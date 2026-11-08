@@ -198,11 +198,9 @@ def check_code(paths: BookPaths, chapter_id: str, problems: list[str]) -> None:
         problems.append(f"code/{chapter_id}/ に確かめ方の記録（RUN_LOG.md）がない")
 
 
-def build_site(
-    paths: BookPaths, design: dict[str, Any], chapter_id: str, statuses: dict[str, str]
-) -> tuple[str, list[str]]:
+def build_site(paths: BookPaths, design: dict[str, Any], chapter_id: str) -> tuple[str, list[str]]:
     page_html, problems = build_chapter_page(paths, design["outline"], chapter_id)
-    build_index(paths, design["outline"], statuses)
+    build_index(paths, design["outline"])
     return page_html, problems
 
 
@@ -212,7 +210,6 @@ def check_chapter(
     chapter_id: str,
     entries: list[LedgerEntry],
     renderer: Renderer,
-    statuses: dict[str, str] | None = None,
 ) -> list[str]:
     """機械で確かめられる条件をすべて見て、不合格の理由を返す（空なら合格）。
 
@@ -234,7 +231,7 @@ def check_chapter(
         problems.append("本文に h1 がある（章の題はページを組むときに付ける。見出しは h2 から）")
 
     # ページ → CSS（ページと図のクラスから作る）→ 図の PNG の順に書き出してから、ページを確かめる
-    page_html, build_problems = build_site(paths, design, chapter_id, statuses or {})
+    page_html, build_problems = build_site(paths, design, chapter_id)
     problems += build_problems
     problems += renderer.build_stylesheet(paths)
     for source in paths.figure_sources(chapter_id):

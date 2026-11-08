@@ -54,6 +54,11 @@ async def test_write_all_chapters_after_the_plan(book, run_plan):
     page = paths.page_path("ch01").read_text(encoding="utf-8")
     assert 'href="#ref-1">[1]</a>' in page and 'id="ref-1"' in page
     assert (paths.images_dir / "fig-01-01_figure-1.png").exists()
+    # 書き出した本は読者に見せるもの。ループの中の状態（合格・これから・要確認・試行）は出さない
+    for page_path in paths.site_dir.rglob("*.html"):
+        text = page_path.read_text(encoding="utf-8")
+        for word in ("合格", "これから", "要確認", "試行"):
+            assert word not in text, f"{page_path.name} に「{word}」"
 
     # 台帳：用語集から始まり、ch01 の候補が入り、ch03 の矛盾した候補は入らずに残る
     entries = Ledger(paths).entries()

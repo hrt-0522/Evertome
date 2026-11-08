@@ -38,12 +38,6 @@ def store_of(node_context: NodeContext) -> WriteStore:
     return WriteStore(paths_of(node_context))
 
 
-def statuses(progress: Progress | None) -> dict[str, str]:
-    if progress is None:
-        return {}
-    return {chapter.id: STATUS_LABELS[chapter.status] for chapter in progress.chapters}
-
-
 # ---- 本のグラフ ----
 
 
@@ -133,10 +127,10 @@ def last_writer_report(node_context: NodeContext) -> WriterReport | None:
     return WriterReport.model_validate(data) if data else None
 
 
-def refresh_index(node_context: NodeContext, progress: Progress) -> None:
+def refresh_index(node_context: NodeContext) -> None:
     design = PlanStore(paths_of(node_context)).latest_design()
     if design is not None:
-        build_index(paths_of(node_context), design["outline"], statuses(progress))
+        build_index(paths_of(node_context), design["outline"])
 
 
 def record_passed(node_context: NodeContext) -> NodeResult:
@@ -156,7 +150,7 @@ def record_passed(node_context: NodeContext) -> NodeResult:
     if conflicts:
         chapter.note += f"。台帳と矛盾した候補 {len(conflicts)} 件（write/conflicts.md）"
     store.save_progress(progress)
-    refresh_index(node_context, progress)
+    refresh_index(node_context)
     return NodeResult(
         "recorded",
         attributes={"book.ledger.added": len(added), "book.ledger.conflicts": len(conflicts)},
@@ -178,7 +172,7 @@ def record_failed(node_context: NodeContext) -> NodeResult:
     if chapter.attempts >= MAX_ATTEMPTS:
         chapter.status = "needs_human"
     store.save_progress(progress)
-    refresh_index(node_context, progress)
+    refresh_index(node_context)
     return NodeResult(
         "recorded", note=f"{chapter_id} → {STATUS_LABELS[chapter.status]}（{chapter.note[:200]}）"
     )
@@ -187,7 +181,7 @@ def record_failed(node_context: NodeContext) -> NodeResult:
 def summarize(node_context: NodeContext) -> NodeResult:
     progress = store_of(node_context).progress()
     assert progress is not None
-    refresh_index(node_context, progress)
+    refresh_index(node_context)
     counts = progress.counts()
     note = f"合格 {counts['passed']} 章、要確認 {counts['needs_human']} 章"
     if counts["needs_human"]:
@@ -224,7 +218,6 @@ def machine_check(root: Path, chapter_id: str) -> list[str]:
         chapter_id,
         Ledger(paths).entries(),
         renderer_for(paths),
-        statuses(WriteStore(paths).progress()),
     )
 
 

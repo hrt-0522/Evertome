@@ -344,8 +344,8 @@ def build_chapter_page(
     return text, problems
 
 
-def build_index(paths: BookPaths, outline: dict[str, Any], statuses: dict[str, str]) -> None:
-    """表紙と目次（site/index.html）。statuses は章の ID → 状態の表示。"""
+def build_index(paths: BookPaths, outline: dict[str, Any]) -> None:
+    """表紙と目次（site/index.html）。読者に見せるものなので、ループの中の状態（合格など）は出さない。"""
     links = chapter_links(paths, outline)
     by_id = {link.id: link for link in links}
     sections = []
@@ -355,11 +355,7 @@ def build_index(paths: BookPaths, outline: dict[str, Any], statuses: dict[str, s
             link = by_id[chapter["id"]]
             label = html.escape(f"第 {chapter_number(link.id)} 章　{link.title}")
             title = anchor(f"chapters/{link.id}.html", label) if link.available else label
-            status = html.escape(statuses.get(link.id, ""))
-            rows.append(
-                f'<li class="flex justify-between gap-4 py-1"><span>{title}</span>'
-                f'<span class="shrink-0 text-[14px] text-ink-muted">{status}</span></li>'
-            )
+            rows.append(f'<li class="py-1">{title}</li>')
         sections.append(
             f"<h2>{html.escape(part['title'])}</h2>"
             f'<ul class="list-none space-y-0 pl-0">{"".join(rows)}</ul>'
