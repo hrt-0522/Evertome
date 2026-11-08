@@ -18,8 +18,6 @@ REFERENCES_HEADER = ["キー", "題", "発行元と日付", "URL", "確認日", 
 
 
 LINK_CLASS = "text-main underline"
-TITLE_CLASS = "text-[32px] font-bold leading-snug"
-PART_CLASS = "text-[22px] font-bold"
 
 
 def anchor(href: str, label: str, css_class: str = LINK_CLASS) -> str:
@@ -94,48 +92,129 @@ def references_section(order: list[str], references: dict[str, Reference]) -> st
         )
     if not items:
         return ""
-    return (
-        '<section class="mt-14 border-t border-ink-line pt-2">'
-        '<h2 id="references" class="mt-6">参考文献</h2>'
-        f'<ol class="mt-4 space-y-3 text-[14px] leading-relaxed">{"".join(items)}</ol>'
-        "</section>"
-    )
+    return f'<h2 id="references">参考文献</h2><ol class="references">{"".join(items)}</ol>'
 
 
 @dataclass(frozen=True)
 class ChapterLink:
     id: str
     title: str
+    part_title: str
     available: bool  # 原稿があり、ページを作ったか
 
 
 def chapter_links(paths: BookPaths, outline: dict[str, Any]) -> list[ChapterLink]:
     return [
-        ChapterLink(chapter["id"], chapter["title"], paths.draft_path(chapter["id"]).exists())
+        ChapterLink(
+            chapter["id"], chapter["title"], part["title"], paths.draft_path(chapter["id"]).exists()
+        )
         for part in outline.get("parts", [])
         for chapter in part.get("chapters", [])
     ]
 
 
-def navigation(outline: dict[str, Any], links: list[ChapterLink], prefix: str, current: str) -> str:
-    rows = [f'<li><a class="font-bold" href="{prefix}index.html">0　目次</a></li>']
+SUBTITLE_SEPARATOR = re.compile(r"\s*[―—]\s*")
+HEADING = re.compile(r"<h2\b([^>]*)>(.*?)</h2>", re.S)
+SECTION_NUMBER = re.compile(r"(\d+(?:\.\d+)+)[\s　]")
+
+
+def short_title(title: str) -> str:
+    """左の目次に出す題。「題 ― 副題」の副題は省く（ページには全部出す）。"""
+    return SUBTITLE_SEPARATOR.split(title, maxsplit=1)[0]
+
+
+def section_headings(fragment: str) -> tuple[str, list[tuple[str, str]]]:
+    """番号の付いた h2 を拾う。id がなければ s<章>-<節> を付ける（左の目次から飛べるように）。"""
+    sections: list[tuple[str, str]] = []
+
+    def visit(match: re.Match[str]) -> str:
+        attributes, inner = match.group(1), match.group(2)
+        text = re.sub(r"<[^>]+>", "", inner).strip()
+        number = SECTION_NUMBER.match(text)
+        if number is None:
+            return match.group(0)
+        found = re.search(r'\bid="([^"]+)"', attributes)
+        anchor_id = found.group(1) if found else "s" + number.group(1).replace(".", "-")
+        if not found:
+            attributes = f' id="{anchor_id}"' + attributes
+        sections.append((anchor_id, text))
+        return f"<h2{attributes}>{inner}</h2>"
+
+    return HEADING.sub(visit, fragment), sections
+
+
+NAV_ROW = "flex gap-2 rounded-md border-l-4 px-2 py-1 text-ink no-underline"
+
+
+def nav_row(href: str | None, number: str, label: str, current: bool = False) -> str:
+    """番号を幅をそろえた列に置き、題を別の箱に入れる（折り返した行が題の頭にそろう）。"""
+    state = "border-accent bg-accent/10 font-bold" if current else "border-transparent"
+    hover = "" if current or href is None else " hover:bg-paper"
+    muted = " text-ink-muted" if href is None else ""
+    cells = (
+        f'<span class="w-7 shrink-0 text-right tabular-nums text-ink-muted">{number}</span>'
+        f"<span>{label}</span>"
+    )
+    if href is None:
+        return f'<div class="{NAV_ROW} border-transparent{muted}">{cells}</div>'
+    aria = ' aria-current="page"' if current else ""
+    return f'<a href="{href}"{aria} class="{NAV_ROW} {state}{hover}">{cells}</a>'
+
+
+def section_row(anchor_id: str, text: str) -> str:
+    """今の章の節。番号と題を別の箱に入れ、折り返した行を題の頭にそろえる。"""
+    number = SECTION_NUMBER.match(text + " ")
+    label = text[number.end() :].strip() if number else text
+    cells = (
+        f'<span class="shrink-0 tabular-nums">{html.escape(number.group(1))}</span>'
+        if number
+        else ""
+    ) + f"<span>{html.escape(label)}</span>"
+    return (
+        f'<li><a href="#{anchor_id}" class="flex gap-2 py-0.5 text-ink-muted no-underline '
+        f'hover:text-ink">{cells}</a></li>'
+    )
+
+
+def navigation(
+    outline: dict[str, Any],
+    links: list[ChapterLink],
+    prefix: str,
+    current: str,
+    sections: list[tuple[str, str]] | None = None,
+) -> str:
     by_id = {link.id: link for link in links}
+    parts = [
+        f'<a href="{prefix}index.html" class="mb-3 block font-bold text-ink no-underline">'
+        f"{html.escape(outline.get('title', ''))}</a>",
+        f"<ul><li>{nav_row(f'{prefix}index.html', '0', '目次', current == '')}</li></ul>",
+    ]
     for part in outline.get("parts", []):
-        rows.append(f'<li class="mt-4 text-ink-muted">{html.escape(part["title"])}</li>')
+        parts.append(
+            f'<p class="mb-1 mt-5 font-bold text-ink">{html.escape(part["title"])}</p>'
+            '<ul class="space-y-0.5">'
+        )
         for chapter in part.get("chapters", []):
             link = by_id[chapter["id"]]
-            label = html.escape(f"{chapter_number(link.id)}　{link.title}")
-            if link.available:
-                weight = " font-bold text-main" if link.id == current else ""
-                href = f"{prefix}chapters/{link.id}.html"
-                rows.append(f"<li>{anchor(href, label, f'block py-0.5{weight}')}</li>")
-            else:
-                rows.append(f'<li class="py-0.5 text-ink-muted">{label}</li>')
+            href = f"{prefix}chapters/{link.id}.html" if link.available else None
+            row = nav_row(
+                href,
+                chapter_number(link.id),
+                html.escape(short_title(link.title)),
+                link.id == current,
+            )
+            if link.id == current and sections:
+                items = "".join(section_row(anchor_id, text) for anchor_id, text in sections)
+                row += (
+                    '<ul class="mb-1 ml-8 mt-1 space-y-0.5 border-l border-ink-line pl-2">'
+                    f"{items}</ul>"
+                )
+            parts.append(f"<li>{row}</li>")
+        parts.append("</ul>")
     return (
-        '<nav aria-label="目次" class="hidden w-[280px] shrink-0 overflow-y-auto border-r '
-        "border-ink-line bg-paper px-5 py-8 text-[14px] leading-relaxed "
-        'lg:block lg:sticky lg:top-0 lg:h-screen">'
-        f"<ul>{''.join(rows)}</ul></nav>"
+        '<nav aria-label="目次" class="hidden w-[300px] shrink-0 overflow-y-auto border-r '
+        "border-ink-line bg-white px-4 py-8 text-[14px] leading-snug "
+        'lg:sticky lg:top-0 lg:block lg:h-screen">' + "".join(parts) + "</nav>"
     )
 
 
@@ -166,6 +245,17 @@ def page(title: str, book_title: str, stylesheet: str, nav: str, body: str, inde
 """
 
 
+def chapter_header(link: ChapterLink) -> str:
+    """道しるべ（目次／部）、小さな「第 N 章」、大きな題。"""
+    return (
+        '<p class="text-[14px] text-ink-muted">'
+        f"{anchor('../index.html', '目次', 'text-main no-underline hover:underline')}"
+        f"　／　{html.escape(link.part_title)}</p>"
+        f'<p class="mt-6 text-[17px] font-bold text-ink-muted">第 {chapter_number(link.id)} 章</p>'
+        f'<h1 class="mt-1 mb-8 text-[32px] font-bold leading-snug">{html.escape(link.title)}</h1>'
+    )
+
+
 def build_chapter_page(
     paths: BookPaths, outline: dict[str, Any], chapter_id: str
 ) -> tuple[str, list[str]]:
@@ -173,7 +263,7 @@ def build_chapter_page(
     links = chapter_links(paths, outline)
     index = next(i for i, link in enumerate(links) if link.id == chapter_id)
     current = links[index]
-    fragment = paths.draft_path(chapter_id).read_text(encoding="utf-8")
+    fragment, sections = section_headings(paths.draft_path(chapter_id).read_text(encoding="utf-8"))
     references_file = paths.references_path(chapter_id)
     references, problems = (
         read_references(references_file.read_text(encoding="utf-8"))
@@ -184,6 +274,8 @@ def build_chapter_page(
     body = number_citations(fragment, order) + references_section(
         order, {reference.key: reference for reference in references}
     )
+    if order:
+        sections = [*sections, ("references", "参考文献")]
     previous_link = next((link for link in reversed(links[:index]) if link.available), None)
     next_link = next((link for link in links[index + 1 :] if link.available), None)
     footer = [anchor("../index.html", "目次に戻る")]
@@ -198,16 +290,12 @@ def build_chapter_page(
         + "".join(footer)
         + "</footer>"
     )
-    heading = (
-        f'<h1 class="{TITLE_CLASS}">'
-        f"第 {chapter_number(chapter_id)} 章　{html.escape(current.title)}</h1>"
-    )
     text = page(
         current.title,
         outline.get("title", ""),
         "../assets/book.css",
-        navigation(outline, links, "../", chapter_id),
-        heading + "\n" + body,
+        navigation(outline, links, "../", chapter_id, sections),
+        chapter_header(current) + "\n" + body,
         "../index.html",
     )
     target = paths.page_path(chapter_id)
@@ -233,12 +321,13 @@ def build_index(paths: BookPaths, outline: dict[str, Any], statuses: dict[str, s
                 f'<span class="shrink-0 text-[14px] text-ink-muted">{status}</span></li>'
             )
         sections.append(
-            f'<section class="mt-10"><h2 class="{PART_CLASS}">{html.escape(part["title"])}</h2>'
-            f'<ul class="mt-3 list-none pl-0">{"".join(rows)}</ul></section>'
+            f"<h2>{html.escape(part['title'])}</h2>"
+            f'<ul class="list-none space-y-0 pl-0">{"".join(rows)}</ul>'
         )
     body = (
-        f'<h1 class="{TITLE_CLASS}">{html.escape(outline.get("title", ""))}</h1>'
-        f'<p class="mt-4">{html.escape(outline.get("summary", ""))}</p>' + "".join(sections)
+        f'<h1 class="mb-6 text-[32px] font-bold leading-snug">'
+        f"{html.escape(outline.get('title', ''))}</h1>"
+        f"<p>{html.escape(outline.get('summary', ''))}</p>" + "".join(sections)
     )
     text = page(
         "目次",

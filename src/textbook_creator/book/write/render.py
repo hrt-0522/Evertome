@@ -1,11 +1,13 @@
 """ページの CSS と図の PNG を作る（決まった手順なので、プログラムで行う）。
 
-- CSS：Tailwind の単体の CLI（pytailwindcss が版を固定して入れる）で、theme/ から作る
+- CSS：Tailwind の単体の CLI（pytailwindcss が版を固定して入れる）で、theme/ から作る。
+  書体（Noto Sans JP）も theme/ に同梱していて、CSS と一緒に site/assets/fonts/ に写す
 - 図：figures/*.html を、ヘッドレスの Chromium（Playwright）で 1280×720 の PNG にする。
   ブラウザが固まってループが止まらないよう、別のプロセスで動かし、時間で打ち切る
 - 作り物の本では、どちらも作り物にする（道具を入れずに流れを試せる）
 """
 
+import shutil
 import struct
 import subprocess
 import sys
@@ -98,6 +100,7 @@ class BrowserRenderer:
                 output = (error.stderr or error.output or b"").decode("utf-8", "replace")
                 return [f"CSS を作れなかった：{output.strip()[-300:]}"]
             replace_if_changed(built, paths.stylesheet_path)
+        copy_fonts(paths)
         return []
 
     def render_figures(self, paths: BookPaths, sources: list[Path]) -> list[str]:
@@ -150,6 +153,19 @@ def replace_if_changed(built: Path, target: Path) -> None:
     if target.exists() and target.read_bytes() == content:
         return
     target.write_bytes(content)
+
+
+def copy_fonts(paths: BookPaths) -> None:
+    """テーマの書体を site/assets/fonts/ に写す（book.css が読む場所。足りないものだけ）。"""
+    target_dir = paths.stylesheet_path.parent / "fonts"
+    for source in sorted((THEME_DIR / "fonts").rglob("*")):
+        if not source.is_file():
+            continue
+        target = target_dir / source.relative_to(THEME_DIR / "fonts")
+        if target.exists() and target.stat().st_size == source.stat().st_size:
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
 
 
 def renderer_for(paths: BookPaths) -> Renderer:

@@ -15,7 +15,7 @@ module.exports = {
         accent: { DEFAULT: "#c2410c", ink: "#ffffff" },
       },
       fontFamily: {
-        sans: ['"Hiragino Sans"', '"Noto Sans JP"', '"Noto Sans CJK JP"', "sans-serif"],
+        sans: ['"Noto Sans JP Variable"', '"Hiragino Sans"', '"Noto Sans CJK JP"', "sans-serif"],
         mono: ['"SF Mono"', "Menlo", '"DejaVu Sans Mono"', "monospace"],
       },
       maxWidth: { prose: "none" },

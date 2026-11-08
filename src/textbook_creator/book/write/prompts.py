@@ -18,7 +18,7 @@ PAGE_RULES = """## 本文の HTML の書き方（ページの部品）
 - 見出しは h2（節）と h3（項）だけ。設計書の節ごとに h2 を 1 つ置き、`<h2 id="s{number}-…">{{節の番号}}　{{題}}</h2>` のように、節の番号と全角の空白で始める（例：`<h2 id="s1-2">1.2　変化と安定</h2>`）。h3 は「1.2.1　…」。
 - 見出し・段落・箇条書き・表・コードの基本の見た目は、テーマが付ける（クラスを書かなくてよい）。それ以外の見た目は Tailwind のクラスで付ける。`<style>`・`<script>`・外の CSS や画像（CDN）は使わない。背景は白だけで、`dark:` は書かない。
 - 文字の大きさは 5 段階だけ：章の題 32px（自動）、h2 は 22px、h3 は 19px、本文 17px（行間 1.9）、キャプション・表の中身・注記は 14px。`text-[22px]` のように書き、ほかの値（13px、15px など）を使わない。
-- 図：`<figure class="my-8 border-2 border-ink bg-white p-4"><img src="../images/fig-NN-MM_name.png" width="1280" height="720" alt="図が言っていること" class="w-full"><figcaption class="mt-3 text-[14px]">キャプション</figcaption></figure>`。図 1 枚にキャプション 1 つ。alt は空にしない。
+- 図：`<figure><img src="../images/fig-NN-MM_name.png" width="1280" height="720" alt="図が言っていること"><figcaption><b>図 N-M：題。</b>図の読み方や補足の説明</figcaption></figure>`。枠・余白・キャプションの見た目はテーマが付けるので、クラスは書かない。図 1 枚にキャプション 1 つ。alt は空にしない。
 - 表：画像にせず HTML の `<table>` で書き、`<caption>` を付ける。横にはみ出すなら `<div class="overflow-x-auto">` で包む。
 - コード：`<pre class="overflow-x-auto rounded bg-paper p-4 text-[14px]"><code>…</code></pre>`。`<`・`>`・`&` は文字参照にする。
 - 出典：事実の主張のあとに `{{{{キー}}}}` と書く（例：`…と定義しています{{{{AWS-DEVOPS}}}}。`）。キーは英大文字・数字・ハイフン。プログラムが本文の初出順に [n] を振り、参考文献の一覧を作る。
@@ -31,6 +31,7 @@ FIGURE_RULES = """## 図の描き方（HTML ＋ Tailwind → PNG）
 - 土台：`<!doctype html><html lang="ja"><head><meta charset="utf-8"><link rel="stylesheet" href="../site/assets/book.css"></head>` と `<body class="m-0 h-[720px] w-[1280px] overflow-hidden bg-white font-sans text-ink">`。中に `<div class="relative h-[720px] w-[1280px]" role="img" aria-label="図が言っていること">` を置き、要素は絶対配置（`absolute left-[..px] top-[..px]`）で並べる。CSS はこの 1 つだけを読む（CDN は使わない）。`<style>`・`<script>` は書かない。
 - 部品：構成要素は `node-main`（主役）、`node-sub`（副）、`node-data`（データ・設定）、`node-person`（人・承認）、`node-external`（外部・既存のもの）、`node-plain`（全体にかかわるもの）。注記は `note`、章番号の札は `ch-badge`。色は意味で選び、同じ意味には同じ色を使う。
 - 矢印・境界線など HTML で描きにくいものだけ、`<svg class="absolute inset-0" width="1280" height="720" viewBox="0 0 1280 720" aria-hidden="true">` を 1 枚重ねて描く。線の文法：実線＝制御・流れ、破線（`stroke-dasharray="7 5"`）＝データ、点線（`stroke-dasharray="2 6"`）＝イベント。矢印にはできるだけラベルを付ける。
+- 1280×720 の全体を使う。要素を上や片側に寄せて、大きな空白を残さない（ページでは幅 900px ほどに縮むので、空白が多いと文字が小さく見える）。
 - 文字は 14px（注記）・16px（ラベル）・18px（見出し）の 3 段階だけ。図の中は体言止め・句点なし。説明はキャプションに書く。事実の主張を図に書くなら、キャプションに出典を付ける。
 - 書いたら機械の検査を動かして PNG を作り、PNG を Read で開いて目で確かめる（文字が線や枠に重なっていないか、はみ出していないか）。直したら、もう一度動かして確かめる。"""
 
@@ -248,7 +249,7 @@ CONTENT_STEPS = """## 読むもの
 - 「AI っぽさ」：太字の見出しを付けた箇条書きの連続、何でも三つに並べる、節の最後での言い直し、決まり文句、単調なリズム。段落で書けるところを箇条書きにしていないか
 
 ### 図
-- PNG を開いて、文字が線・枠に重なっていないか、はみ出していないか
+- PNG を開いて、文字が線・枠に重なっていないか、はみ出していないか。要素が上や片側に寄って、大きな空白が残っていないか（そのせいで文字が読めないほど小さく見えるなら誤り、そうでなければ改善）
 - 図とキャプションと本文が食い違っていないか。alt が図の言っていることを表しているか
 
 ### コード（ある場合）

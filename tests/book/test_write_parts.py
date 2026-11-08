@@ -253,3 +253,24 @@ def test_browser_renderer_builds_css_and_png(tmp_path):
     BrowserRenderer().build_stylesheet(paths)
     assert stale_figures(paths, paths.figure_sources("ch01")) == []
     shutil.rmtree(paths.site_dir)
+
+
+def test_navigation_aligns_numbers_and_lists_the_current_chapter_sections(tmp_path):
+    from textbook_creator.book.write.site import section_headings, short_title
+
+    assert short_title("開発と運用の壁 ― なぜ DevOps が必要なのか") == "開発と運用の壁"
+    assert short_title("CI/CD を AWS で組む") == "CI/CD を AWS で組む"
+    fragment, sections = section_headings(
+        '<h2>1.1　背景</h2><h2 id="x">1.2　流れ</h2><h2>補足</h2>'
+    )
+    assert sections == [("s1-1", "1.1　背景"), ("x", "1.2　流れ")]
+    assert '<h2 id="s1-1">' in fragment
+
+    paths = write_chapter(tmp_path)
+    check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    page = paths.page_path("ch01").read_text(encoding="utf-8")
+    nav = page[page.index("<nav") : page.index("</nav>")]
+    assert 'aria-current="page"' in nav  # 今の章を目立たせる
+    assert 'href="#s1-0"' in nav and 'href="#references"' in nav  # 今の章の節
+    assert '<span class="w-7 shrink-0' in nav  # 番号は幅をそろえた列
+    assert "第 1 章</p>" in page and "第1部" not in page

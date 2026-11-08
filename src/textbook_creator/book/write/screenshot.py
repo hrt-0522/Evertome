@@ -46,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 page.goto(source.resolve().as_uri(), timeout=arguments.timeout * 1000)
                 page.wait_for_load_state("networkidle", timeout=arguments.timeout * 1000)
+                page.evaluate("document.fonts.ready.then(() => true)")  # 書体を読み終えてから撮る
                 page.screenshot(path=str(output), timeout=arguments.timeout * 1000)
             except Error as error:
                 problems.append(f"図 {source.name} を PNG にできなかった：{str(error)[:200]}")
