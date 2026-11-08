@@ -69,6 +69,7 @@ export const api = {
   createBook: (body: { name: string; simulate?: boolean }) => send<BookSummary>("POST", "/api/books", body),
   start: (bookId: string, fresh = false) => send<BookStatus>("POST", `${bookBase(bookId)}/start`, { fresh }),
   stop: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/stop`),
+  restart: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/restart`),
 
   documents: (bookId: string) => getJson<DomainDocument[]>(`${bookBase(bookId)}/documents`),
   intake: (bookId: string) => getJson<IntakeState>(`${bookBase(bookId)}/intake`),

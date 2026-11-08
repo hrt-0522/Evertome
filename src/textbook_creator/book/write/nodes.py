@@ -14,7 +14,7 @@ from textbook_creator.book.write.ledger import Ledger, initial_entries
 from textbook_creator.book.write.render import renderer_for
 from textbook_creator.book.write.roles import MAX_ATTEMPTS, ROUNDS_PER_ATTEMPT
 from textbook_creator.book.write.schemas import WriterReport
-from textbook_creator.book.write.site import build_index
+from textbook_creator.book.write.site import build_all_pages
 from textbook_creator.book.write.store import (
     STATUS_LABELS,
     ChapterProgress,
@@ -130,7 +130,7 @@ def last_writer_report(node_context: NodeContext) -> WriterReport | None:
 def refresh_index(node_context: NodeContext) -> None:
     design = PlanStore(paths_of(node_context)).latest_design()
     if design is not None:
-        build_index(paths_of(node_context), design["outline"])
+        build_all_pages(paths_of(node_context), design["outline"])
 
 
 def record_passed(node_context: NodeContext) -> NodeResult:

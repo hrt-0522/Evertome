@@ -375,3 +375,17 @@ def build_index(paths: BookPaths, outline: dict[str, Any]) -> None:
     )
     paths.site_dir.mkdir(parents=True, exist_ok=True)
     (paths.site_dir / "index.html").write_text(text, encoding="utf-8")
+
+
+def build_all_pages(paths: BookPaths, outline: dict[str, Any]) -> dict[str, tuple[str, list[str]]]:
+    """原稿のあるすべての章のページと表紙を組み直す（作りを変えたとき、古いページを残さない）。
+
+    章の ID → （ページ、形の誤り）を返す。
+    """
+    built = {
+        link.id: build_chapter_page(paths, outline, link.id)
+        for link in chapter_links(paths, outline)
+        if link.available
+    }
+    build_index(paths, outline)
+    return built

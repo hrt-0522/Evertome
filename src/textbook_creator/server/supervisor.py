@@ -3,6 +3,8 @@
 - 状態は <本>/runs/control.json に持つ（サーバーを再起動しても残る）
 - running：ループのプロセスがいなければ起こす。終わっていない実行があれば daemon
   （続きから）、新しく始めるよう頼まれていれば run（新しい実行）
+- restart：道具を更新したあと、動いているループをノードの切れ目で止め、新しいコードで続きから
+  動かす（停止ファイルを置き、プロセスがいなくなったら daemon で起こし直す）
 - graph：Start で選んだグラフ（計画か実行）。Start のときに本の状態で決めて覚えておき、
   そのグラフの実行だけを見る（計画が終わっても、実行は次の Start まで始めない）
 - stopped：停止ファイルを置く（ループはノードの切れ目で止まる）
@@ -30,6 +32,17 @@ logger = logging.getLogger(__name__)
 
 Desired = Literal["running", "stopped", "idle"]
 RESPAWN_SECONDS = 60  # 落ちたあと、起こし直すまでに空ける時間
+PACKAGE_DIR = Path(__file__).resolve().parents[1]  # textbook_creator のパッケージ
+
+
+def newest_code_time() -> float:
+    """ループが読み込むコードとテーマの、いちばん新しい更新時刻（画面の static は除く）。"""
+    newest = 0.0
+    for path in PACKAGE_DIR.rglob("*"):
+        if "__pycache__" in path.parts or "static" in path.parts or not path.is_file():
+            continue
+        newest = max(newest, path.stat().st_mtime)
+    return newest
 
 
 CAFFEINATE = Path("/usr/bin/caffeinate")  # macOS：動いているあいだ、スリープさせない
@@ -59,6 +72,9 @@ class BookStatus:
     graph: str  # 見ているグラフ（最後に Start したもの）
     next_graph: str  # 次に Start したら始まるグラフ
     design_version: str | None = None  # 確定したいちばん新しい設計書の版（v001 など）
+    # 動いているループが、起こしたあとに更新したコードより古いコードで動いているか
+    code_outdated: bool = False
+    restarting: bool = False  # 新しいコードで続きから動かすため、止めている途中
     message: str = ""
 
     def to_json(self) -> dict[str, Any]:
@@ -90,6 +106,8 @@ class BookStatus:
             "next_graph": self.next_graph,
             "next_graph_label": PHASE_LABELS.get(self.next_graph, self.next_graph),
             "design_version": self.design_version,
+            "code_outdated": self.code_outdated,
+            "restarting": self.restarting,
             "message": self.message,
         }
 
@@ -126,14 +144,33 @@ class Supervisor:
             stop_file.touch()
         elif not fresh:
             stop_file.unlink(missing_ok=True)  # 止める途中なら、止めるのを取り消す
-        self.save_state(book, desired="running", fresh=fresh, last_spawn=0, graph=graph)
+        # 起こし直しの途中だったなら、その印も消す
+        self.save_state(
+            book, desired="running", fresh=fresh, last_spawn=0, graph=graph, restart=False
+        )
         return self.tick_book(book)
+
+    def restart(self, book: Book) -> BookStatus:
+        """新しいコードで続きから動かす。動いていればノードの切れ目で止め、止まったら起こし直す。"""
+        if self.live_pid(book) is None:
+            return self.start(book)
+        stop_file = book.paths.stop_file
+        stop_file.parent.mkdir(parents=True, exist_ok=True)
+        stop_file.touch()
+        self.save_state(
+            book,
+            desired="running",
+            restart=True,
+            last_spawn=0,
+            message="新しいコードで続きから動かすため、ノードの切れ目で止めています",
+        )
+        return self.status(book)
 
     def stop(self, book: Book) -> BookStatus:
         stop_file = book.paths.stop_file
         stop_file.parent.mkdir(parents=True, exist_ok=True)
         stop_file.touch()
-        self.save_state(book, desired="stopped", fresh=False)
+        self.save_state(book, desired="stopped", fresh=False, restart=False)
         return self.status(book)
 
     def status(self, book: Book) -> BookStatus:
@@ -151,8 +188,19 @@ class Supervisor:
             design_version=versions[-1].stem
             if (versions := book.paths.design_versions())
             else None,
+            code_outdated=pid is not None and self.started_before_code_change(book),
+            restarting=pid is not None and bool(state.get("restart")),
             message=state.get("message", ""),
         )
+
+    @staticmethod
+    def started_before_code_change(book: Book) -> bool:
+        """ループのプロセスが動き始めた時刻（LOCK を書いた時刻）より、コードが新しいか。"""
+        try:
+            started = (book.paths.runs_dir / "LOCK").stat().st_mtime
+        except FileNotFoundError:
+            return False
+        return newest_code_time() > started
 
     @staticmethod
     def watched_graph(state: dict[str, Any], upcoming: str) -> str:
@@ -179,11 +227,17 @@ class Supervisor:
             latest = self.latest_run(book.paths.runs_dir, graph)
             if state.get("fresh") or latest is None:
                 self.spawn(book, "run", graph)
-                self.save_state(book, fresh=False, message="新しい実行を始めました")
+                self.save_state(book, fresh=False, restart=False, message="新しい実行を始めました")
             elif latest["status"] in RESUMABLE:
                 if self.clock() - state.get("last_spawn", 0) >= RESPAWN_SECONDS:
                     self.spawn(book, "daemon", graph)
-                    self.save_state(book, message="続きから動かしました")
+                    restarted = bool(state.get("restart"))
+                    message = (
+                        "新しいコードで続きから動かしました"
+                        if restarted
+                        else "続きから動かしました"
+                    )
+                    self.save_state(book, restart=False, message=message)
             else:
                 label = "終わりました" if latest["status"] == "completed" else "失敗しました"
                 phase = PHASE_LABELS.get(graph, graph)

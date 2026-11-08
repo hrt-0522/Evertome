@@ -172,6 +172,8 @@ export interface BookStatus {
   next_graph: string; // 次に Start したら始まるグラフ
   next_graph_label: string;
   design_version: string | null; // 確定したいちばん新しい設計書の版
+  code_outdated: boolean; // 動いているループが、更新前の古いコードで動いているか
+  restarting: boolean; // 新しいコードで続きから動かすため、止めている途中
   message: string;
 }
 

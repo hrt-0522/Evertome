@@ -1,4 +1,4 @@
-import { Loader2, Play, Square } from "lucide-react";
+import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { BookSummary } from "../../api/types";
@@ -10,20 +10,24 @@ const RESUMABLE = ["running", "waiting", "paused", "stopped"];
 /** Start と Stop。押すと「動かしたいか」を切り替え、サーバーがループのプロセスを起こす・止める。
  *  Start が始めるのは、本の状態で決まるフェーズ（設計書がなければ計画、あれば実行）。 */
 export function ControlBar({ summary, onChange }: { summary: BookSummary; onChange: () => void }) {
-  const [pending, setPending] = useState<"start" | "stop" | null>(null);
+  const [pending, setPending] = useState<"start" | "stop" | "restart" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const status = summary.status;
   if (!status) return null;
   const stopping = status.desired === "stopped" && status.alive;
   const latest = status.latest_run;
   const resumable = latest && status.graph === status.next_graph && RESUMABLE.includes(latest.status);
-  const startLabel = `${status.next_graph_label}を${resumable ? "続ける" : "始める"}`;
+  const restarting = status.restarting && status.alive;
+  // 止めている途中に押すと、止めるのを取り消す（起こし直さない）。表示も動きのとおりにする
+  const startLabel = stopping ? "止めるのを取り消す" : `${status.next_graph_label}を${resumable ? "続ける" : "始める"}`;
+  const outdated = status.alive && status.code_outdated && !stopping && !restarting;
 
-  const act = async (action: "start" | "stop") => {
+  const act = async (action: "start" | "stop" | "restart") => {
     setPending(action);
     setError(null);
     try {
       if (action === "start") await api.start(summary.book.id);
+      else if (action === "restart") await api.restart(summary.book.id);
       else await api.stop(summary.book.id);
       onChange();
     } catch (caught) {
@@ -45,7 +49,9 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
           {status.alive
             ? stopping
               ? "止めています（ノードの切れ目で止まります）"
-              : `${status.graph_label}のループが動いています`
+              : restarting
+                ? "新しいコードで起こし直しています（ノードの切れ目で止まったら、続きから動かします）"
+                : `${status.graph_label}のループが動いています`
             : "ループは止まっています"}
         </span>
         <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-400">
@@ -58,7 +64,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
         <button
           type="button"
           onClick={() => act("start")}
-          disabled={pending !== null || (status.alive && !stopping)}
+          disabled={pending !== null || (status.alive && !stopping) || restarting}
           className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
         >
           {pending === "start" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
@@ -74,6 +80,22 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
           Stop
         </button>
       </div>
+      {outdated && (
+        <div className="flex w-full flex-wrap items-center gap-3 rounded-lg bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200">
+          <span>
+            このループは、道具を更新する前の古いコードで動いています。新しいコードにするには、ノードの切れ目で止めてから続きから動かします。
+          </span>
+          <button
+            type="button"
+            onClick={() => act("restart")}
+            disabled={pending !== null}
+            className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-amber-300/90 px-3 py-1 text-[12px] font-semibold text-slate-950 hover:bg-amber-200 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          >
+            {pending === "restart" ? <Loader2 size={13} className="animate-spin" /> : <RotateCw size={13} />}
+            新しいコードで続きから動かす
+          </button>
+        </div>
+      )}
       {error && <div className="w-full text-[12px] text-rose-300">{error}</div>}
     </div>
   );

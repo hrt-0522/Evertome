@@ -304,3 +304,16 @@ def test_every_heading_needs_a_number_and_references_are_not_written_by_hand(tmp
         "見出し「この章のまとめ」に番号がない（h2 は「1.2　題」、h3 は「1.2.1　題」）" in problems
     )
     assert any("本文に「1.2　参考資料」の節がある" in problem for problem in problems)
+
+
+def test_every_written_chapter_page_is_rebuilt(tmp_path):
+    paths = write_chapter(tmp_path)
+    paths.chapter_dir("ch02").mkdir()
+    paths.draft_path("ch02").write_text("<h2>2.1　次</h2><p>本文</p>", encoding="utf-8")
+    old_page = paths.page_path("ch02")
+    old_page.parent.mkdir(parents=True)
+    old_page.write_text("古い作りのページ", encoding="utf-8")
+    check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    # ch01 の検査でも、原稿のあるほかの章のページを今の作りで組み直す
+    assert "古い作りのページ" not in old_page.read_text(encoding="utf-8")
+    assert 'aria-current="page"' in old_page.read_text(encoding="utf-8")

@@ -13,12 +13,7 @@ from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.ledger import avoid_hits
 from textbook_creator.book.write.render import Renderer, stale_figures
 from textbook_creator.book.write.schemas import LedgerEntry
-from textbook_creator.book.write.site import (
-    CITATION,
-    build_chapter_page,
-    build_index,
-    read_references,
-)
+from textbook_creator.book.write.site import CITATION, build_all_pages, read_references
 
 # 使ってよい文字の大きさ（ページは 5 段階、図は 3 段階）
 PAGE_FONT_SIZES = {14, 17, 19, 22, 32}
@@ -183,7 +178,16 @@ def check_figures(
                 f"図のファイル名 {source.name} が"
                 "「fig-章2桁-図2桁_英小文字の名前.html」になっていない"
             )
-    problems += renderer.render_figures(paths, stale_figures(paths, sources))
+    # CSS が変わると、ほかの章の図も古くなる。どの章の図も描き直し、問題はこの章の分だけ出す
+    every_figure = (
+        sorted(paths.figures_dir.glob("fig-*.html")) if paths.figures_dir.exists() else []
+    )
+    names = {source.name for source in sources}
+    problems += [
+        problem
+        for problem in renderer.render_figures(paths, stale_figures(paths, every_figure))
+        if any(name in problem for name in names) or "図の書き出しが" in problem
+    ]
     for source in stale_figures(paths, sources):
         problems.append(f"図 {source.name} の PNG ができていない")
     planned = len(plan.detail.get("figures", []))
@@ -199,9 +203,8 @@ def check_code(paths: BookPaths, chapter_id: str, problems: list[str]) -> None:
 
 
 def build_site(paths: BookPaths, design: dict[str, Any], chapter_id: str) -> tuple[str, list[str]]:
-    page_html, problems = build_chapter_page(paths, design["outline"], chapter_id)
-    build_index(paths, design["outline"])
-    return page_html, problems
+    """全章のページを組み直し、この章のページと形の誤りを返す。"""
+    return build_all_pages(paths, design["outline"])[chapter_id]
 
 
 def check_chapter(

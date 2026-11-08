@@ -117,6 +117,11 @@ def create_app(
     def start(book_id: str, fresh: Annotated[bool, Body(embed=True)] = False):
         return supervisor.start(book_or_404(book_id), fresh=fresh).to_json()
 
+    @app.post("/api/books/{book_id}/restart", dependencies=protected)
+    def restart(book_id: str):
+        """道具を更新したあと、動いているループを新しいコードで続きから動かす。"""
+        return supervisor.restart(book_or_404(book_id)).to_json()
+
     @app.post("/api/books/{book_id}/stop", dependencies=protected)
     def stop(book_id: str):
         return supervisor.stop(book_or_404(book_id)).to_json()
