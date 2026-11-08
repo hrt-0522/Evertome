@@ -12,6 +12,13 @@ import secrets
 from fastapi import HTTPException, Request
 
 TOKEN_HEADER = "X-Textbook-Token"
+# トークンで断ったときの理由（画面が読む）。missing：付いていない、mismatch：今のものと違う
+TOKEN_PROBLEM_HEADER = "X-Textbook-Token-Problem"
+MISSING_TOKEN = "画面のトークンが付いていません。ページを読み込み直してください"
+MISMATCHED_TOKEN = (
+    "画面のトークンが、今のサーバーのトークンと違います"
+    "（トークンはサーバーを起動するたびに変わります）。ページを読み込み直してください"
+)
 
 
 class RequestGuard:
@@ -37,5 +44,8 @@ class RequestGuard:
         origin = request.headers.get("origin")
         if origin is not None and origin not in self.allowed_origins:
             raise HTTPException(403, "ほかのサイトからの操作は受け付けません")
-        if not secrets.compare_digest(request.headers.get(TOKEN_HEADER, ""), self.token):
-            raise HTTPException(403, "画面のトークンがありません")
+        sent = request.headers.get(TOKEN_HEADER, "")
+        if not sent:
+            raise HTTPException(403, MISSING_TOKEN, headers={TOKEN_PROBLEM_HEADER: "missing"})
+        if not secrets.compare_digest(sent, self.token):
+            raise HTTPException(403, MISMATCHED_TOKEN, headers={TOKEN_PROBLEM_HEADER: "mismatch"})

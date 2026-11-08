@@ -10,18 +10,20 @@ import type {
 } from "./types";
 
 let tokenPromise: Promise<string> | null = null;
+const TOKEN_PROBLEM_HEADER = "X-Textbook-Token-Problem";
 
 /** 操作に付けるトークン。画面に埋め込まれたものを使い、開発用サーバーのときだけ取りに行く。 */
 function pageToken(): Promise<string> {
   if (!tokenPromise) {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="textbook-token"]');
     const embedded = meta?.content ?? "";
-    tokenPromise =
-      embedded && !embedded.startsWith("__")
-        ? Promise.resolve(embedded)
-        : getJson<{ token: string }>("/api/token").then((value) => value.token);
+    tokenPromise = embedded && !embedded.startsWith("__") ? Promise.resolve(embedded) : fetchToken();
   }
   return tokenPromise;
+}
+
+function fetchToken(): Promise<string> {
+  return getJson<{ token: string }>("/api/token").then((value) => value.token);
 }
 
 async function readError(response: Response): Promise<string> {
@@ -40,12 +42,20 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** 操作を送る。サーバーを起動し直してトークンが変わっていたら（mismatch）、
+ *  今のトークンを取り直して 1 回だけ送り直す（断られた操作は何もしていないので、送り直してよい）。 */
 async function send<T>(method: "POST" | "PUT", path: string, body?: unknown): Promise<T> {
-  const response = await fetch(path, {
-    method,
-    headers: { "Content-Type": "application/json", "X-Textbook-Token": await pageToken() },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const post = async () =>
+    fetch(path, {
+      method,
+      headers: { "Content-Type": "application/json", "X-Textbook-Token": await pageToken() },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  let response = await post();
+  if (response.status === 403 && response.headers.get(TOKEN_PROBLEM_HEADER) === "mismatch") {
+    tokenPromise = fetchToken();
+    response = await post();
+  }
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as T;
 }

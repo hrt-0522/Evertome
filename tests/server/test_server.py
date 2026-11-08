@@ -127,7 +127,17 @@ def test_same_name_is_refused(client):
 
 def test_operations_need_the_page_token_and_origin(client, library):
     book_id = client.post("/api/books", json={"name": "本"}, headers=HEADERS).json()["book"]["id"]
-    assert client.post(f"/api/books/{book_id}/start").status_code == 403
+    missing = client.post(f"/api/books/{book_id}/start")
+    assert missing.status_code == 403
+    assert missing.headers["X-Textbook-Token-Problem"] == "missing"
+    assert "付いていません" in missing.json()["detail"]
+    # サーバーを起動し直すと変わるトークン（古いトークン）は、違うと言って断る
+    stale = {"X-Textbook-Token": "old-token", "Origin": "http://127.0.0.1:8765"}
+    mismatched = client.post(f"/api/books/{book_id}/start", headers=stale)
+    assert mismatched.status_code == 403
+    assert mismatched.headers["X-Textbook-Token-Problem"] == "mismatch"
+    assert "今のサーバーのトークンと違います" in mismatched.json()["detail"]
+    assert client.get("/api/token").json()["token"] == TOKEN
     evil = {"X-Textbook-Token": TOKEN, "Origin": "https://evil.example"}
     assert client.post(f"/api/books/{book_id}/start", headers=evil).status_code == 403
     assert client.post("/api/books", json={"name": "x"}).status_code == 403
