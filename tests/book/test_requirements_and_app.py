@@ -1,8 +1,12 @@
+import platform
+
 from book_fixtures import REQUIREMENTS
 
 from textbook_creator.book.app import make_app
 from textbook_creator.book.library import Library, folder_name
 from textbook_creator.book.requirements.spec import validate
+from textbook_creator.engine.app import make_runner
+from textbook_creator.engine.runtime import MacNotifier
 
 
 def test_requirements_validator():
@@ -16,6 +20,13 @@ def test_app_keeps_runs_inside_the_book(book):
     app = make_app(book)
     assert app.settings.runs_dir == book.resolve() / "runs"
     assert app.settings.stop_file == book.resolve() / "runs" / "STOP"
+
+
+def test_mac_notification_title_stays_textbook_creator(book, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    runner = make_runner(make_app(book))
+    titles = [n.title for n in runner.notifier.notifiers if isinstance(n, MacNotifier)]
+    assert titles == ["Textbook Creator"]
 
 
 def test_library_lists_folders_with_book_json(tmp_path):

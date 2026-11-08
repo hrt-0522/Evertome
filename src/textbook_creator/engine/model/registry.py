@@ -1,4 +1,4 @@
-"""名前で参照されるものの実体。領域の層がここに登録する。"""
+"""名前で参照されるものの実体。使う側がここに登録する。"""
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -17,7 +17,7 @@ class Registry:
     conditions: dict[str, Condition] = field(default_factory=dict)
     roles: dict[str, Role] = field(default_factory=dict)
     graphs: dict[str, Graph] = field(default_factory=dict)
-    # 領域の状態をダッシュボードに出す表を返す関数（{"columns": [...], "rows": [...]}）
+    # 使う側の状態をダッシュボードに出す表を返す関数（{"columns": [...], "rows": [...]}）
     domain_view: DomainView | None = None
 
     def add_graph(self, graph: Graph) -> Graph:

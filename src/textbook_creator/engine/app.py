@@ -1,13 +1,13 @@
 """ループ 1 つぶんの組み立て（DomainApp）と、動かすための関数。
 
-使う側（book）は「登録簿を作る関数」と設定を渡すだけで、
+使う側は「登録簿を作る関数」と設定を渡すだけで、
 新しく始める・続きから動かす・常駐して再開する、ができる。
 """
 
 import asyncio
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -33,12 +33,15 @@ class DomainApp:
 
 def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0.4) -> Runner:
     registry = app.build_registry()
+    settings = app.settings
+    if settings.notification_title is None:
+        settings = replace(settings, notification_title=app.name)
     if simulate:
         session = SimulatedSession(app.simulation_responder, simulate_step)
         executor = AgentNodeExecutor(app.project_root, session_runner=session)
     else:
         executor = AgentNodeExecutor(app.project_root)
-    return Runner(registry, app.project_root, app.settings, agent_executor=executor)
+    return Runner(registry, app.project_root, settings, agent_executor=executor)
 
 
 def print_report(report: RunReport) -> int:

@@ -33,6 +33,7 @@ def make_app(root: Path) -> DomainApp:
             runs_dir=paths.runs_dir,
             stop_file=paths.stop_file,
             trace_context_keys=("round", "current_part"),
+            notification_title="Textbook Creator",
         ),
         entry_graph=ENTRY_GRAPH,
         simulation_responder=respond,

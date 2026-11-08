@@ -32,12 +32,15 @@ class FileNotifier:
 
 
 class MacNotifier:
-    """macOS の通知センターに出す（osascript）。"""
+    """macOS の通知センターに出す（osascript）。title は通知の見出し（使う側の名前）。"""
+
+    def __init__(self, title: str) -> None:
+        self.title = title
 
     def notify(self, title: str, message: str, run_id: str | None = None) -> None:
         script = (
             f"display notification {applescript_string(message)} "
-            f"with title {applescript_string('Textbook Creator')} "
+            f"with title {applescript_string(self.title)} "
             f"subtitle {applescript_string(title)}"
         )
         subprocess.run(["osascript", "-e", script], check=False, timeout=10)
@@ -59,8 +62,8 @@ class CompositeNotifier:
                 logger.exception("通知を送れませんでした")
 
 
-def default_notifier(runs_dir: Path) -> Notifier:
+def default_notifier(runs_dir: Path, title: str) -> Notifier:
     notifiers: list[Notifier] = [FileNotifier(runs_dir / "notifications.jsonl")]
     if platform.system() == "Darwin":
-        notifiers.append(MacNotifier())
+        notifiers.append(MacNotifier(title))
     return CompositeNotifier(notifiers)

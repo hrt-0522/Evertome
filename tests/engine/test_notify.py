@@ -1,6 +1,15 @@
 import json
+import platform
+import subprocess
 
-from textbook_creator.engine.runtime import CompositeNotifier, FileNotifier
+from textbook_creator.engine.app import DomainApp, make_runner
+from textbook_creator.engine.model import Registry
+from textbook_creator.engine.runtime import (
+    CompositeNotifier,
+    FileNotifier,
+    MacNotifier,
+    RunnerSettings,
+)
 from textbook_creator.engine.runtime.notify import applescript_string
 
 
@@ -19,3 +28,37 @@ def test_file_notifier_keeps_every_notice(tmp_path):
 
 def test_applescript_strings_are_escaped():
     assert applescript_string('a "b" \\ c') == '"a \\"b\\" \\\\ c"'
+
+
+def mac_titles(notifier) -> list[str]:
+    return [n.title for n in notifier.notifiers if isinstance(n, MacNotifier)]
+
+
+def test_mac_notifier_shows_the_given_title(monkeypatch):
+    scripts = []
+    monkeypatch.setattr(subprocess, "run", lambda args, **kwargs: scripts.append(args[-1]))
+    MacNotifier("Textbook Creator").notify("plan：完了", "終わりました")
+    assert 'with title "Textbook Creator" subtitle "plan：完了"' in scripts[0]
+
+
+def make_app(tmp_path, settings: RunnerSettings) -> DomainApp:
+    return DomainApp(
+        name="使う側の名前",
+        project_root=tmp_path,
+        build_registry=Registry,
+        settings=settings,
+        entry_graph="plan",
+    )
+
+
+def test_title_is_the_app_name_when_not_given(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    runner = make_runner(make_app(tmp_path, RunnerSettings(runs_dir=tmp_path / "runs")))
+    assert mac_titles(runner.notifier) == ["使う側の名前"]
+
+
+def test_given_title_wins_over_the_app_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform, "system", lambda: "Darwin")
+    settings = RunnerSettings(runs_dir=tmp_path / "runs", notification_title="見出し")
+    runner = make_runner(make_app(tmp_path, settings))
+    assert mac_titles(runner.notifier) == ["見出し"]

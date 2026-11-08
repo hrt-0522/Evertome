@@ -2,7 +2,7 @@
 
 ワークフローの形は決めない。ノード・エッジ・役を書いたグラフを渡すと、
 順に動かす・試し直す・続きから再開する・利用枠が尽きたら待つ・トレースを残す。
-技術書の作り方（book）も画面（server）も、ここに依存する。逆の依存はない。
+使う側がここに依存する。逆の依存はない。
 """
 
 from textbook_creator.engine.agents import AgentNodeExecutor

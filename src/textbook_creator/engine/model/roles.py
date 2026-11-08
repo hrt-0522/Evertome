@@ -30,7 +30,7 @@ class Role:
     model: str | None = None
     max_turns: int | None = 500
     max_budget_usd: float | None = 60.0
-    # 本のフォルダの設定と CLAUDE.md だけを読む（個人の ~/.claude は読まない）
+    # 作業フォルダ（project_root）の設定と CLAUDE.md だけを読む（個人の ~/.claude は読まない）
     setting_sources: tuple[str, ...] = ("project",)
     # allowed_tools にない道具は聞かずに断る（人が見ていないので）
     permission_mode: str = "dontAsk"

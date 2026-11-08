@@ -36,7 +36,10 @@ from textbook_creator.engine.runtime.settings import RunnerSettings
 from textbook_creator.engine.runtime.store import GRAPH_FILE, Checkpoint, Frame, RunRecord, RunStore
 from textbook_creator.engine.tracing import Span, Tracer, semconv
 
-logger = logging.getLogger("graphloop")
+logger = logging.getLogger(__name__)
+
+# 通知の見出しが渡されなかったときに使う、エンジンの名前（トレースの属性 graphloop.* と同じ）
+ENGINE_NAME = "graphloop"
 
 
 class AgentExecutor(Protocol):
@@ -103,7 +106,9 @@ class Runner:
         self.control = StopControl(settings.stop_file)
         self.sleep = sleep
         self.clock = clock
-        self.notifier = notifier or default_notifier(settings.runs_dir)
+        self.notifier = notifier or default_notifier(
+            settings.runs_dir, settings.notification_title or ENGINE_NAME
+        )
 
     # ---- 入口 ---------------------------------------------------------------
 
@@ -455,4 +460,4 @@ class Runner:
         try:
             self.store.save_domain(run_id, self.registry.domain_view())
         except Exception:  # 表が作れなくても実行は止めない
-            logger.exception("領域の状態の表を作れませんでした")
+            logger.exception("使う側の状態の表を作れませんでした")
