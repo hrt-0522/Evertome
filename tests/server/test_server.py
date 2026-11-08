@@ -92,6 +92,32 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     assert titles == ["設計書", "決めきれなかったこと", "計画レビュー"]
     assert (library.books_dir / book_id / "design" / "v001.json").exists()
 
+    # 次の Start で実行が始まる（計画のプロセスが終わるのを待ってから押す）
+    status = wait_until(lambda: (s := client.get(base).json()["status"]) and not s["alive"] and s)
+    assert (status["graph"], status["next_graph"]) == ("plan", "write")
+    assert status["next_graph_label"] == "実行"
+    started = client.post(f"{base}/start", json={}, headers=HEADERS)
+    assert started.json()["graph"] == "write"
+    run = wait_until(
+        lambda: (
+            (runs := client.get(f"{base}/runs").json())
+            and runs[0]["graph"] == "write"
+            and runs[0]["status"] == "completed"
+            and runs[0]
+        ),
+        timeout=240,
+    )
+    assert run["outcome"] == "written"
+    writing = client.get(base).json()["writing"]
+    assert writing["counts"] == {"todo": 0, "passed": 4, "needs_human": 0}
+    assert writing["site"] and writing["conflicts"]
+
+    # 書き出した本を開ける。site/ の外は見せない
+    assert "第 1 章" in client.get(f"/books/{book_id}/site/chapters/ch01.html").text
+    assert client.get(f"/books/{book_id}/site/").status_code == 200
+    assert client.get(f"/books/{book_id}/site/..%2Fbook.json").status_code == 404
+    assert client.get(f"/books/{book_id}/site/nothing.html").status_code == 404
+
 
 def test_same_name_is_refused(client):
     assert client.post("/api/books", json={"name": "本"}, headers=HEADERS).status_code == 200

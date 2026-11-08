@@ -8,4 +8,7 @@ MODELS = {
     "research": SONNET,  # 調査エージェント
     "planner": OPUS,  # 計画エージェント
     "plan_reviewer": OPUS,  # 計画レビュー
+    "writer": OPUS,  # 執筆
+    "content_reviewer": OPUS,  # 内容の検査
+    "citation_reviewer": OPUS,  # 出典の検査（Sonnet を試す候補。設計.md 11 節）
 }

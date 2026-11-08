@@ -1,0 +1,147 @@
+"""--simulate のときの実行フェーズの役の出力（利用枠を使わずにグラフを通す）。
+
+- 執筆：設計書の節・図のとおりに、機械の検査を通る原稿・図・参考文献を書いたことにする
+- 内容の検査：ch02 の初回だけ誤りを 1 件返し、再検査で通す（「次の周」の経路を通すため）
+- 出典の検査：いつも通す
+- 台帳の候補：ch01 で 1 件決め、ch03 で同じ決めごとに別の値を返す（矛盾の記録を通すため）
+"""
+
+import html
+import re
+from pathlib import Path
+from typing import Any
+
+from claude_agent_sdk import ClaudeAgentOptions
+
+from textbook_creator.book.plan.store import PlanStore
+from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write.check import chapter_plan
+from textbook_creator.book.write.schemas import CITATION_REVIEW, CONTENT_REVIEW
+
+REFERENCE_KEY = "SIM-REF"
+
+
+def chapter_in(prompt: str) -> str:
+    match = re.search(r"(ch\d{2})", prompt)
+    return match.group(1) if match else "ch01"
+
+
+def figure_html(title: str) -> str:
+    return (
+        '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
+        '<link rel="stylesheet" href="../site/assets/book.css"></head>'
+        '<body class="m-0 h-[720px] w-[1280px] overflow-hidden bg-white font-sans text-ink">'
+        f'<div class="relative h-[720px] w-[1280px]" role="img" aria-label="{html.escape(title)}">'
+        '<div class="node-main absolute left-[440px] top-[300px] h-[120px] w-[400px] text-[18px]">'
+        f"{html.escape(title)}</div>"
+        "</div></body></html>\n"
+    )
+
+
+def write_chapter(root: Path, chapter_id: str) -> None:
+    paths = BookPaths(root)
+    design = PlanStore(paths).latest_design()
+    assert design is not None
+    plan = chapter_plan(design, chapter_id)
+    number = chapter_id.removeprefix("ch")
+    figures = plan.detail.get("figures", []) or [{"title": "全体像"}]
+    paths.figures_dir.mkdir(parents=True, exist_ok=True)
+    figure_blocks = []
+    for index, figure in enumerate(figures, start=1):
+        name = f"fig-{number}-{index:02d}_figure-{index}"
+        (paths.figures_dir / f"{name}.html").write_text(
+            figure_html(figure["title"]), encoding="utf-8"
+        )
+        title = html.escape(figure["title"])
+        figure_blocks.append(
+            '<figure class="my-8 border-2 border-ink bg-white p-4">'
+            f'<img src="../images/{name}.png" width="1280" height="720" alt="{title}"'
+            ' class="w-full">'
+            f'<figcaption class="mt-3 text-[14px]">図 {int(number)}-{index}：{title}</figcaption>'
+            "</figure>"
+        )
+    sections = plan.detail.get("sections", []) or [{"id": f"{int(number)}.1", "title": "本文"}]
+    blocks = []
+    for index, section in enumerate(sections):
+        blocks.append(
+            f'<h2 id="s{section["id"].replace(".", "-")}" class="mt-12 text-[22px] font-bold">'
+            f"{section['id']}　{html.escape(section['title'])}</h2>"
+            f"<p>{html.escape(section['title'])}について、作り物の本文を書きました{{{{{REFERENCE_KEY}}}}}。</p>"
+        )
+        if index < len(figure_blocks):
+            blocks.append(figure_blocks[index])
+    blocks += figure_blocks[len(sections) :]
+    chapter_dir = paths.chapter_dir(chapter_id)
+    chapter_dir.mkdir(parents=True, exist_ok=True)
+    paths.draft_path(chapter_id).write_text("\n".join(blocks) + "\n", encoding="utf-8")
+    paths.references_path(chapter_id).write_text(
+        "キー\t題\t発行元と日付\tURL\t確認日\t補足\n"
+        f"{REFERENCE_KEY}\t作り物の資料\t作り物の発行元 2026\thttps://example.com/simulated\t2026-11-09\t\n",
+        encoding="utf-8",
+    )
+
+
+def writer(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+    chapter_id = chapter_in(prompt)
+    write_chapter(Path(options.cwd or "."), chapter_id)
+    candidates = []
+    if chapter_id in ("ch01", "ch03"):
+        value = "パイプライン" if chapter_id == "ch01" else "パイプ・ライン"
+        candidates.append(
+            {
+                "kind": "用語",
+                "subject": "pipeline の書き方",
+                "value": value,
+                "avoid": ["パイプ ライン"],
+                "basis": "作り物の根拠",
+            }
+        )
+    return {
+        "summary": f"{chapter_id} の原稿・図・参考文献を書いた（作り物）",
+        "decisions": [],
+        "ledger_candidates": candidates,
+        "plan_problems": [],
+    }
+
+
+def content_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+    chapter_id = chapter_in(prompt)
+    if "再検査" in prompt and "**再検査**" in prompt:
+        return {
+            "scope": "前の周の誤りと差分",
+            "previous_error_checks": [
+                {"previous_error": "節の説明が足りない", "fixed": True, "note": "直っていた"}
+            ],
+            "errors": [],
+            "improvements": [],
+            "limitations": "",
+        }
+    errors = []
+    if chapter_id == "ch02":
+        errors.append(
+            {
+                "location": "節 2.1",
+                "problem": "説明が足りない",
+                "reason": "設計書の書くことの 1 つ目がない",
+                "fix": "1 段落足す",
+            }
+        )
+    return {"scope": "章全体", "errors": errors, "improvements": [], "limitations": ""}
+
+
+def citation_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+    return {
+        "scope": "章全体",
+        "errors": [],
+        "checked_sources": [
+            {"key": REFERENCE_KEY, "claim": "作り物の主張", "result": "支えている"}
+        ],
+        "limitations": "",
+    }
+
+
+RESPONDERS = {
+    "WriterReport": writer,
+    CONTENT_REVIEW: content_review,
+    CITATION_REVIEW: citation_review,
+}

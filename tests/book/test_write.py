@@ -1,0 +1,130 @@
+"""実行フェーズ：作り物のセッションで、計画のあとに章を書き上げるまでを通す。"""
+
+import dataclasses
+import json
+from pathlib import Path
+
+from textbook_creator.book.app import PLAN_GRAPH, WRITE_GRAPH, make_app, next_graph, respond
+from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write import simulated
+from textbook_creator.book.write.ledger import Ledger
+from textbook_creator.book.write.store import WriteStore
+from textbook_creator.engine.app import make_runner
+from textbook_creator.engine.io import write_json_atomic
+
+
+def simulated_book(root: Path) -> None:
+    """作り物の本にする（書き出しも作り物になる）。"""
+    write_json_atomic(BookPaths(root).meta_path, {"name": "本", "simulate": True})
+
+
+async def run_write(root: Path, responder=respond):
+    app = dataclasses.replace(make_app(root, WRITE_GRAPH), simulation_responder=responder)
+    runner = make_runner(app, simulate=True, simulate_step=0)
+    return await runner.start(WRITE_GRAPH, {})
+
+
+def writer_rounds(paths: BookPaths, chapter_id: str) -> list[str]:
+    return sorted(path.name for path in paths.rounds_dir(chapter_id).iterdir())
+
+
+async def test_start_chooses_plan_until_the_design_is_frozen(book, run_plan):
+    simulated_book(book)
+    assert next_graph(book) == PLAN_GRAPH
+    await run_plan(book)
+    assert next_graph(book) == WRITE_GRAPH
+
+
+async def test_write_all_chapters_after_the_plan(book, run_plan):
+    simulated_book(book)
+    await run_plan(book)
+    report = await run_write(book)
+    assert (report.status, report.outcome) == ("completed", "written")
+
+    paths = BookPaths(book)
+    progress = WriteStore(paths).progress()
+    assert [chapter.status for chapter in progress.chapters] == ["passed"] * 4
+    # ch02 は初回の内容の検査で誤りが出るので、2 周目で合格する
+    assert writer_rounds(paths, "ch02") == ["1-1", "1-2"]
+    assert writer_rounds(paths, "ch01") == ["1-1"]
+    assert (paths.rounds_dir("ch02") / "1-2" / "changes.diff").exists()
+
+    # 書き出した本：表紙・章のページ・図の PNG
+    assert (paths.site_dir / "index.html").exists()
+    page = paths.page_path("ch01").read_text(encoding="utf-8")
+    assert 'href="#ref-1">[1]</a>' in page and 'id="ref-1"' in page
+    assert (paths.images_dir / "fig-01-01_figure-1.png").exists()
+
+    # 台帳：用語集から始まり、ch01 の候補が入り、ch03 の矛盾した候補は入らずに残る
+    entries = Ledger(paths).entries()
+    decided = {(entry.subject, entry.value, entry.decided_in) for entry in entries}
+    assert ("pipeline の書き方", "パイプライン", "ch01") in decided
+    assert not any(entry.decided_in == "ch03" for entry in entries)
+    assert "パイプ・ライン" in paths.conflicts_path.read_text(encoding="utf-8")
+    assert "台帳と矛盾" in progress.find("ch03").note
+
+
+async def test_failing_chapter_is_set_aside_and_others_continue(book, run_plan):
+    simulated_book(book)
+    await run_plan(book)
+
+    def strict_reviewer(options, prompt):
+        title = options.output_format["schema"]["title"]
+        output = respond(options, prompt)
+        if title == "ContentReview" and simulated.chapter_in(prompt) == "ch01":
+            output["errors"] = [
+                {"location": "1.1", "problem": "誤り", "reason": "根拠", "fix": "直し方"}
+            ]
+        return output
+
+    report = await run_write(book, strict_reviewer)
+    assert report.outcome == "set_aside"
+    progress = WriteStore(BookPaths(book)).progress()
+    chapter = progress.find("ch01")
+    assert (chapter.status, chapter.attempts) == ("needs_human", 2)
+    assert "内容の検査が合格にしていない" in chapter.note
+    assert [c.status for c in progress.chapters[1:]] == ["passed"] * 3
+    # 2 試行 × 2 周
+    assert writer_rounds(BookPaths(book), "ch01") == ["1-1", "1-2", "2-1", "2-2"]
+
+
+async def test_writer_touching_the_design_invalidates_the_round(book, run_plan):
+    simulated_book(book)
+    await run_plan(book)
+
+    def rogue_writer(options, prompt):
+        output = respond(options, prompt)
+        if options.output_format["schema"]["title"] == "WriterReport":
+            (Path(options.cwd) / "design" / "issues.md").write_text("書き換えた", encoding="utf-8")
+        return output
+
+    report = await run_write(book, rogue_writer)
+    assert report.outcome == "set_aside"
+    chapter = WriteStore(BookPaths(book)).progress().find("ch01")
+    assert chapter.status == "needs_human"
+    assert "取り決め違反" in chapter.note
+
+
+async def test_progress_is_kept_for_unchanged_chapters(book, run_plan):
+    simulated_book(book)
+    await run_plan(book)
+    await run_write(book)
+    paths = BookPaths(book)
+    # 設計書の版を作り直しても、中身の変わらない章の合格は残る
+    design_path = paths.design_versions()[-1]
+    design = json.loads(design_path.read_text(encoding="utf-8"))
+    design["parts"][0]["chapters"][0]["sections"][0]["title"] = "変えた節"
+    write_json_atomic(paths.design_dir / "v002.json", {**design, "version": 2})
+    report = await run_write(book)
+    progress = WriteStore(paths).progress()
+    assert progress.design_version == "v002"
+    assert report.outcome == "written"
+    # ch01 は書き直した（前の版の周の記録はよけてある）。ch02 はそのまま
+    assert writer_rounds(paths, "ch01") == ["1-1"]
+    assert (paths.write_dir / "rounds" / "ch01@v001" / "1-1" / "writer.json").exists()
+    assert writer_rounds(paths, "ch02") == ["1-1", "1-2"]
+    assert not (paths.write_dir / "rounds" / "ch02@v001").exists()
+
+
+def test_simulated_writer_finds_the_chapter_in_the_prompt():
+    assert simulated.chapter_in("今回の対象：ch03「作ってみる」") == "ch03"

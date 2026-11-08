@@ -43,6 +43,11 @@ export function bookHref(bookId: string, view: "" | "intake" | "runs" | "outputs
   return `#/books/${enc(bookId)}${view ? `/${view}` : ""}`;
 }
 
+/** 書き出した本（site/）のページ。画面のサーバーが本のフォルダから出す。 */
+export function siteHref(bookId: string, path = "index.html"): string {
+  return `/books/${encodeURIComponent(bookId)}/site/${path}`;
+}
+
 export function docsHref(bookId: string, docId?: string): string {
   return `#/books/${enc(bookId)}/docs${docId ? `/${enc(docId)}` : ""}`;
 }

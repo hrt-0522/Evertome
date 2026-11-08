@@ -9,6 +9,15 @@
     reviews/         計画レビューの判定（周ごと）
     v001.json …      確定した設計書（版）
     issues.md        決めきれなかったこと（止めずに仮定して進めた記録）
+  manuscript/<章>/   実行フェーズの原稿（draft.html：本文の HTML の断片、references.tsv：参考文献）
+  figures/           図の元の HTML（fig-<章>-<図>_<名前>.html。1280×720）
+  code/<章>/         章に載せるコード（実行はしない。RUN_LOG.md に確かめ方を書く）
+  site/              書き出した本（ページ・CSS・図の PNG）。成果物。手では直さない
+  write/             実行フェーズの記録（ループのコードだけが書く）
+    progress.json    章ごとの状態・試行・周・最後の結果
+    ledger.json      決めごと台帳（ぶれてはいけないこと）
+    conflicts.md     台帳と矛盾したので入れなかった候補（仕上げで人が見る）
+    rounds/<章>/     周ごとの執筆の報告と 2 つの検査の判定、書く前の写し、差分
   runs/              ループの実行の記録（トレース、チェックポイント、ログ）
     STOP             置くと、ノードの切れ目で止まる
     control.json     画面の Start・Stop の状態
@@ -62,3 +71,73 @@ class BookPaths:
 
     def design_versions(self) -> list[Path]:
         return sorted(self.design_dir.glob("v[0-9][0-9][0-9].json"))
+
+    # ---- 実行フェーズ ----
+
+    @property
+    def manuscript_dir(self) -> Path:
+        return self.root / "manuscript"
+
+    def chapter_dir(self, chapter_id: str) -> Path:
+        return self.manuscript_dir / chapter_id
+
+    def draft_path(self, chapter_id: str) -> Path:
+        return self.chapter_dir(chapter_id) / "draft.html"
+
+    def references_path(self, chapter_id: str) -> Path:
+        return self.chapter_dir(chapter_id) / "references.tsv"
+
+    @property
+    def figures_dir(self) -> Path:
+        return self.root / "figures"
+
+    def figure_sources(self, chapter_id: str) -> list[Path]:
+        return sorted(self.figures_dir.glob(f"fig-{chapter_id[2:]}-*.html"))
+
+    @property
+    def code_dir(self) -> Path:
+        return self.root / "code"
+
+    @property
+    def site_dir(self) -> Path:
+        return self.root / "site"
+
+    @property
+    def images_dir(self) -> Path:
+        return self.site_dir / "images"
+
+    def page_path(self, chapter_id: str) -> Path:
+        return self.site_dir / "chapters" / f"{chapter_id}.html"
+
+    @property
+    def stylesheet_path(self) -> Path:
+        return self.site_dir / "assets" / "book.css"
+
+    @property
+    def write_dir(self) -> Path:
+        return self.root / "write"
+
+    @property
+    def progress_path(self) -> Path:
+        return self.write_dir / "progress.json"
+
+    @property
+    def ledger_path(self) -> Path:
+        return self.write_dir / "ledger.json"
+
+    @property
+    def conflicts_path(self) -> Path:
+        return self.write_dir / "conflicts.md"
+
+    def rounds_dir(self, chapter_id: str) -> Path:
+        return self.write_dir / "rounds" / chapter_id
+
+    def chapter_materials(self, chapter_id: str) -> list[Path]:
+        """その章の原稿・図・コード（検査役が見るもの。検査のあとに変わっていないかも見る）。"""
+        chapter_dir = self.chapter_dir(chapter_id)
+        paths = sorted(path for path in chapter_dir.rglob("*") if path.is_file())
+        paths += self.figure_sources(chapter_id)
+        chapter_code_dir = self.code_dir / chapter_id
+        if chapter_code_dir.exists():
+            paths += sorted(path for path in chapter_code_dir.rglob("*") if path.is_file())
+        return paths

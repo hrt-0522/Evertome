@@ -11,11 +11,13 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Body, Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from textbook_creator.book.app import PLAN_GRAPH
 from textbook_creator.book.library import Book, Library
 from textbook_creator.book.requirements.spec import SPEC
+from textbook_creator.book.write.store import progress_summary
 from textbook_creator.engine.runtime.reader import RunReader
 from textbook_creator.server.runs_api import STATIC_DIR, run_router
 from textbook_creator.server.security import RequestGuard
@@ -68,7 +70,11 @@ def create_app(
         return RunReader(book_or_404(book_id).paths.runs_dir)
 
     def summary(book: Book) -> dict[str, Any]:
-        data: dict[str, Any] = {"book": book.to_json(), "intake": SPEC.to_json()}
+        data: dict[str, Any] = {
+            "book": book.to_json(),
+            "intake": SPEC.to_json(),
+            "writing": progress_summary(book.paths),
+        }
         try:
             data["status"] = supervisor.status(book).to_json()
         except Exception as error:  # 一覧は、壊れた本があっても出す
@@ -115,6 +121,17 @@ def create_app(
     def stop(book_id: str):
         return supervisor.stop(book_or_404(book_id)).to_json()
 
+    @app.get("/books/{book_id}/site/{file_path:path}", include_in_schema=False)
+    def book_site(book_id: str, file_path: str) -> FileResponse:
+        """書き出した本（site/）を開く。本のフォルダの site/ の外は見せない。"""
+        site_dir = book_or_404(book_id).paths.site_dir.resolve()
+        target = (site_dir / (file_path or "index.html")).resolve()
+        if target.is_dir():
+            target = target / "index.html"
+        if not target.is_relative_to(site_dir) or not target.is_file():
+            raise HTTPException(404, "ありません")
+        return FileResponse(target, headers={"Cache-Control": "no-store"})
+
     @app.get("/api/books/{book_id}/documents")
     def documents(book_id: str) -> list[dict[str, Any]]:
         return book_or_404(book_id).documents()
@@ -159,13 +176,13 @@ def create_app(
 
     @app.post("/api/books/{book_id}/intake/commit", dependencies=protected)
     def commit(book_id: str):
-        """要件書の版を確定して、新しい実行を始める（ここで制御がグラフに移る）。"""
+        """要件書の版を確定して、計画の新しい実行を始める（ここで制御がグラフに移る）。"""
         book = book_or_404(book_id)
         try:
             version = book.intake().commit()
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
-        status = supervisor.start(book, fresh=True)
+        status = supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
         return {"version": version, "status": status.to_json()}
 
     # ---- 実行を読む ---------------------------------------------------------------

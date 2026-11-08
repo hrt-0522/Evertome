@@ -3,6 +3,8 @@
 - 状態は <本>/runs/control.json に持つ（サーバーを再起動しても残る）
 - running：ループのプロセスがいなければ起こす。終わっていない実行があれば daemon
   （続きから）、新しく始めるよう頼まれていれば run（新しい実行）
+- graph：Start で選んだグラフ（計画か実行）。Start のときに本の状態で決めて覚えておき、
+  そのグラフの実行だけを見る（計画が終わっても、実行は次の Start まで始めない）
 - stopped：停止ファイルを置く（ループはノードの切れ目で止まる）
 - idle：何もしない（実行が終わった・失敗したあと）
 ループのプロセスは別のセッション（start_new_session）で起こすので、サーバーが落ちても動き続ける。
@@ -17,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from textbook_creator.book.app import ENTRY_GRAPH
+from textbook_creator.book.app import PHASE_LABELS, next_graph
 from textbook_creator.book.library import Book, Library
 from textbook_creator.engine.daemon import RESUMABLE
 from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
@@ -33,14 +35,14 @@ RESPAWN_SECONDS = 60  # 落ちたあと、起こし直すまでに空ける時�
 CAFFEINATE = Path("/usr/bin/caffeinate")  # macOS：動いているあいだ、スリープさせない
 
 
-def loop_command(book: Book, subcommand: str) -> list[str]:
+def loop_command(book: Book, subcommand: str, graph: str) -> list[str]:
     """ループのプロセスを起こすコマンド（同じ Python で textbook_creator を動かす）。
 
     macOS では caffeinate を前に付け、ループが動いているあいだ Mac を眠らせない
     （電源につながっていれば -s でシステムのスリープも防ぐ）。
     """
     command = [sys.executable, "-m", "textbook_creator", "loop", "--book", str(book.root)]
-    command.append(subcommand)
+    command += [subcommand, "--graph", graph]
     if CAFFEINATE.exists():
         command = [str(CAFFEINATE), "-is", *command]
     if book.simulate:
@@ -54,6 +56,9 @@ class BookStatus:
     alive: bool
     pid: int | None
     latest_run: dict[str, Any] | None
+    graph: str  # 見ているグラフ（最後に Start したもの）
+    next_graph: str  # 次に Start したら始まるグラフ
+    design_version: str | None = None  # 確定したいちばん新しい設計書の版（v001 など）
     message: str = ""
 
     def to_json(self) -> dict[str, Any]:
@@ -80,6 +85,11 @@ class BookStatus:
                     "error",
                 )
             },
+            "graph": self.graph,
+            "graph_label": PHASE_LABELS.get(self.graph, self.graph),
+            "next_graph": self.next_graph,
+            "next_graph_label": PHASE_LABELS.get(self.next_graph, self.next_graph),
+            "design_version": self.design_version,
             "message": self.message,
         }
 
@@ -103,8 +113,12 @@ class Supervisor:
 
     # ---- 操作 ---------------------------------------------------------------
 
-    def start(self, book: Book, fresh: bool = False) -> BookStatus:
-        """動かしたい。fresh なら、終わっていない実行があっても新しい実行を始める。"""
+    def start(self, book: Book, fresh: bool = False, graph: str | None = None) -> BookStatus:
+        """動かしたい。fresh なら、終わっていない実行があっても新しい実行を始める。
+
+        graph がなければ、本の状態で決める（設計書がなければ計画、あれば実行）。
+        """
+        graph = graph or next_graph(book.root)
         stop_file = book.paths.stop_file
         if fresh and self.live_pid(book) is not None:
             # 動いている実行をノードの切れ目で止めてから、新しい実行を始める
@@ -112,7 +126,7 @@ class Supervisor:
             stop_file.touch()
         elif not fresh:
             stop_file.unlink(missing_ok=True)  # 止める途中なら、止めるのを取り消す
-        self.save_state(book, desired="running", fresh=fresh, last_spawn=0)
+        self.save_state(book, desired="running", fresh=fresh, last_spawn=0, graph=graph)
         return self.tick_book(book)
 
     def stop(self, book: Book) -> BookStatus:
@@ -125,13 +139,25 @@ class Supervisor:
     def status(self, book: Book) -> BookStatus:
         state = self.load_state(book)
         pid = self.live_pid(book)
+        upcoming = next_graph(book.root)
+        graph = self.watched_graph(state, upcoming)
         return BookStatus(
             desired=state["desired"],
             alive=pid is not None,
             pid=pid,
-            latest_run=self.latest_run(book.paths.runs_dir, ENTRY_GRAPH),
+            latest_run=self.latest_run(book.paths.runs_dir, graph),
+            graph=graph,
+            next_graph=upcoming,
+            design_version=versions[-1].stem
+            if (versions := book.paths.design_versions())
+            else None,
             message=state.get("message", ""),
         )
+
+    @staticmethod
+    def watched_graph(state: dict[str, Any], upcoming: str) -> str:
+        """見るグラフ：最後に Start したもの。まだ Start していなければ、次に始まるもの。"""
+        return state.get("graph") or upcoming
 
     # ---- 見回り ---------------------------------------------------------------
 
@@ -149,27 +175,29 @@ class Supervisor:
         state = self.load_state(book)
         if state["desired"] == "running" and self.live_pid(book) is None:
             book.paths.stop_file.unlink(missing_ok=True)
-            latest = self.latest_run(book.paths.runs_dir, ENTRY_GRAPH)
+            graph = self.watched_graph(state, next_graph(book.root))
+            latest = self.latest_run(book.paths.runs_dir, graph)
             if state.get("fresh") or latest is None:
-                self.spawn(book, "run")
+                self.spawn(book, "run", graph)
                 self.save_state(book, fresh=False, message="新しい実行を始めました")
             elif latest["status"] in RESUMABLE:
                 if self.clock() - state.get("last_spawn", 0) >= RESPAWN_SECONDS:
-                    self.spawn(book, "daemon")
+                    self.spawn(book, "daemon", graph)
                     self.save_state(book, message="続きから動かしました")
             else:
                 label = "終わりました" if latest["status"] == "completed" else "失敗しました"
-                self.save_state(book, desired="idle", message=f"実行が{label}")
+                phase = PHASE_LABELS.get(graph, graph)
+                self.save_state(book, desired="idle", message=f"{phase}が{label}")
         return self.status(book)
 
-    def spawn(self, book: Book, subcommand: str) -> None:
+    def spawn(self, book: Book, subcommand: str, graph: str) -> None:
         runs_dir = book.paths.runs_dir
         runs_dir.mkdir(parents=True, exist_ok=True)
         log = (runs_dir / "loop.log").open("a", encoding="utf-8")
-        log.write(f"\n===== {now_iso()} {subcommand} =====\n")
+        log.write(f"\n===== {now_iso()} {subcommand} {graph} =====\n")
         log.flush()
         process = subprocess.Popen(
-            loop_command(book, subcommand),
+            loop_command(book, subcommand, graph),
             cwd=book.root,
             stdin=subprocess.DEVNULL,
             stdout=log,

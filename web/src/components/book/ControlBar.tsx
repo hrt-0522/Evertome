@@ -5,14 +5,19 @@ import type { BookSummary } from "../../api/types";
 import { StatusBadge } from "../ui/Badge";
 
 const DESIRED_LABEL = { running: "動かす", stopped: "止める", idle: "待機" } as const;
+const RESUMABLE = ["running", "waiting", "paused", "stopped"];
 
-/** Start と Stop。押すと「動かしたいか」を切り替え、サーバーがループのプロセスを起こす・止める。 */
+/** Start と Stop。押すと「動かしたいか」を切り替え、サーバーがループのプロセスを起こす・止める。
+ *  Start が始めるのは、本の状態で決まるフェーズ（設計書がなければ計画、あれば実行）。 */
 export function ControlBar({ summary, onChange }: { summary: BookSummary; onChange: () => void }) {
   const [pending, setPending] = useState<"start" | "stop" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const status = summary.status;
   if (!status) return null;
   const stopping = status.desired === "stopped" && status.alive;
+  const latest = status.latest_run;
+  const resumable = latest && status.graph === status.next_graph && RESUMABLE.includes(latest.status);
+  const startLabel = `${status.next_graph_label}を${resumable ? "続ける" : "始める"}`;
 
   const act = async (action: "start" | "stop") => {
     setPending(action);
@@ -40,7 +45,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
           {status.alive
             ? stopping
               ? "止めています（ノードの切れ目で止まります）"
-              : "ループが動いています"
+              : `${status.graph_label}のループが動いています`
             : "ループは止まっています"}
         </span>
         <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-400">
@@ -57,7 +62,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
           className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
         >
           {pending === "start" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
-          Start
+          {startLabel}
         </button>
         <button
           type="button"

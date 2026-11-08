@@ -167,13 +167,41 @@ export interface BookStatus {
         "run_id" | "graph" | "status" | "started_at" | "updated_at" | "wait_until" | "wait_reason" | "outcome" | "error"
       > & { graph_label?: string; outcome_label?: string })
     | null;
+  graph: string; // 見ているグラフ（最後に Start したもの）
+  graph_label: string;
+  next_graph: string; // 次に Start したら始まるグラフ
+  next_graph_label: string;
+  design_version: string | null; // 確定したいちばん新しい設計書の版
   message: string;
+}
+
+export type ChapterStatus = "todo" | "passed" | "needs_human";
+
+export interface ChapterProgress {
+  id: string;
+  title: string;
+  part_id: string;
+  status: ChapterStatus;
+  status_label: string;
+  attempts: number;
+  note: string;
+  page: boolean; // 書き出したページがあるか
+}
+
+/** 実行フェーズの進み具合（実行をまだ始めていなければ null）。 */
+export interface Writing {
+  design_version: string;
+  counts: Record<ChapterStatus, number>;
+  chapters: ChapterProgress[];
+  site: boolean;
+  conflicts: boolean;
 }
 
 export interface BookSummary {
   book: Book;
   intake: { title: string; schema: JsonSchema };
   status?: BookStatus;
+  writing: Writing | null;
   error?: string;
 }
 

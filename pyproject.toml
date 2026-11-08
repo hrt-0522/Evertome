@@ -7,7 +7,9 @@ requires-python = ">=3.12"
 dependencies = [
     "claude-agent-sdk>=0.2.178",
     "fastapi>=0.115",
+    "playwright>=1.64.1",
     "pydantic>=2.10",
+    "pytailwindcss>=0.4.2",
     "uvicorn>=0.30",
 ]
 

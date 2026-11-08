@@ -1,0 +1,51 @@
+/* 本のページと図の共通の CSS（Tailwind v3）。
+   ここ以外に独自の CSS は書かない（原稿・図の HTML にも <style> を書かない）。 */
+@tailwind base;
+
+/* 日本語の改行：行末をそろえる（両端揃え）。行頭禁則は strict。
+   出典番号は .cite で直前の文字と離れないようにする */
+@layer base {
+  html { word-break: normal; line-break: strict; }
+  main p, main li, main dd, main figcaption {
+    text-align: justify;
+    text-justify: inter-character;
+  }
+  nav[aria-label="目次"], h1, h2, h3 { word-break: auto-phrase; }
+  .cite { white-space: nowrap; }
+  table, pre, code { word-break: normal; }
+
+  /* 本文の基本の見た目（原稿にクラスを書かなくても、どの章も同じ見た目になる） */
+  main h1 { @apply mb-10 text-[32px] font-bold leading-snug; }
+  main h2 { @apply mb-4 mt-14 text-[22px] font-bold leading-snug; }
+  main h3 { @apply mb-3 mt-10 text-[19px] font-bold leading-snug; }
+  main p { @apply my-5; }
+  main ul { @apply my-5 list-disc pl-7; }
+  main ol { @apply my-5 list-decimal pl-7; }
+  main li { @apply my-1.5; }
+  main table { @apply my-8 w-full border-collapse text-[14px]; }
+  main caption { @apply mb-2 text-left text-[14px]; }
+  main th, main td { @apply border border-ink-line px-3 py-2 text-left align-top; }
+  main th { @apply bg-paper font-bold; }
+  main pre { @apply my-6 overflow-x-auto rounded bg-paper p-4 text-[14px] leading-relaxed; }
+  main :not(pre) > code { @apply rounded bg-paper px-1 font-mono text-[0.9em]; }
+  main figure { @apply my-8; }
+  main section > ol { @apply list-none pl-0; }
+}
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  /* 図の構成要素（意味ごとの色） */
+  .node { @apply flex items-center justify-center rounded-lg border-2 text-center text-[16px] leading-snug text-ink; }
+  .node-main { @apply node border-main bg-main-soft; }
+  .node-sub { @apply node border-sub bg-sub-soft; }
+  .node-data { @apply node border-data bg-data-soft; }
+  .node-person { @apply node border-person bg-person-soft; }
+  .node-external { @apply node border-external bg-external-soft; }
+  .node-plain { @apply node border-ink-line bg-paper-surface; }
+  .note { @apply text-[14px] leading-snug text-ink-muted; }
+  /* 章番号の札 */
+  .ch-badge {
+    @apply inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md bg-accent px-1.5 font-sans tabular-nums text-[14px] font-bold leading-none text-accent-ink;
+  }
+}

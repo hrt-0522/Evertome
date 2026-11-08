@@ -10,7 +10,7 @@ import { bookHref, docsHref, runHref } from "../lib/router";
 
 /** 本のトップ：4 つのフェーズ（要件定義 → 計画 → 実行 → 仕上げ）と、Start・Stop。 */
 export function BookPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
-  const { book, status } = summary;
+  const { book, status, writing } = summary;
   const [intake, setIntake] = useState<IntakeState | null>(null);
 
   useEffect(() => {
@@ -22,6 +22,10 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
 
   const committed = (intake?.versions.length ?? 0) > 0;
   const latest = status?.latest_run;
+  // 見ているグラフ（最後に Start したもの）の実行だけが latest に入る
+  const planRun = status?.graph === "plan" ? latest : null;
+  const writeRun = status?.graph === "write" ? latest : null;
+  const planned = status?.next_graph === "write";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -46,25 +50,30 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         <PhaseCard
           step="2"
           title="計画"
-          done={latest?.status === "completed"}
+          done={planned}
           icon={FileText}
-          href={
-            latest?.status === "completed"
-              ? docsHref(book.id)
-              : latest
-                ? runHref(book.id, latest.run_id)
-                : bookHref(book.id, "runs")
-          }
-          action={latest?.status === "completed" ? "設計書を見る" : latest ? "動いている様子を見る" : "実行の一覧"}
+          href={planned ? docsHref(book.id) : planRun ? runHref(book.id, planRun.run_id) : bookHref(book.id, "runs")}
+          action={planned ? "設計書を見る" : planRun ? "動いている様子を見る" : "実行の一覧"}
         >
-          {latest
-            ? latestText(latest)
-            : !committed
-              ? "要件書を作ると始まります。"
-              : "まだ始まっていません。Start で始めます。"}
+          {planRun && !planned
+            ? latestText(planRun)
+            : planned
+              ? `設計書 ${status?.design_version ?? ""} が確定しています。` +
+                (writing ? "" : "読んでから「実行を始める」を押します。")
+              : !committed
+                ? "要件書を作ると始まります。"
+                : "まだ始まっていません。Start で始めます。"}
         </PhaseCard>
-        <PhaseCard step="3" title="実行" done={false} icon={PenLine} action="これから作ります">
-          章ごとに執筆し、内容の精査と出典の確認に合格するまで直します。図は HTML で書いて PNG にします。
+        <PhaseCard
+          step="3"
+          title="実行"
+          done={writeRun?.status === "completed" && writing?.counts.todo === 0}
+          icon={PenLine}
+          href={writeRun ? runHref(book.id, writeRun.run_id) : planned ? bookHref(book.id, "runs") : undefined}
+          action={writeRun ? "動いている様子を見る" : planned ? "「実行を始める」で始まります" : "計画のあとに始めます"}
+        >
+          {writing ? writingText(writing) : "章ごとに執筆し、内容の検査と出典の検査に合格するまで直します。"}
+          {writeRun && <div className="mt-1 text-slate-500">{latestText(writeRun)}</div>}
         </PhaseCard>
         <PhaseCard step="4" title="仕上げ" done={false} icon={Sparkles} action="これから作ります">
           一貫性のレビューと図のレビューを並べて 1 回。章をまたぐ食い違いは、あなたが判断します。
@@ -77,6 +86,13 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
       )}
     </div>
   );
+}
+
+function writingText(writing: NonNullable<BookSummary["writing"]>): string {
+  const { counts, chapters } = writing;
+  const parts = [`${chapters.length} 章のうち、合格 ${counts.passed}・これから ${counts.todo}`];
+  if (counts.needs_human) parts.push(`・要確認 ${counts.needs_human}`);
+  return parts.join("") + "。";
 }
 
 type LatestRun = NonNullable<NonNullable<BookSummary["status"]>["latest_run"]>;

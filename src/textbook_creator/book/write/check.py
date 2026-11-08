@@ -1,0 +1,231 @@
+"""章の機械の検査（関門の一部）。check_chapter.py（教科書のループ）を移したもの。
+
+エージェントが「終わった」と言っても、この検査に通らなければ合格にしない。
+内容の正しさや文体はここでは測れないので、2 つの検査役の判定と合わせて関門で決める。
+必須の見出しは決め打ちにせず、設計書の節の番号から確かめる。
+"""
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write.ledger import avoid_hits
+from textbook_creator.book.write.render import Renderer, stale_figures
+from textbook_creator.book.write.schemas import LedgerEntry
+from textbook_creator.book.write.site import (
+    CITATION,
+    build_chapter_page,
+    build_index,
+    read_references,
+)
+
+# 使ってよい文字の大きさ（ページは 5 段階、図は 3 段階）
+PAGE_FONT_SIZES = {14, 17, 19, 22, 32}
+FIGURE_FONT_SIZES = {14, 16, 18}
+# 生成されたページに見える飾りと、ページの作りで使わないもの
+FORBIDDEN_CLASSES = {
+    "tracking-wider": "字間を広げた飾りのラベル",
+    "dark:": "ダークモード用のクラス",
+}
+FORBIDDEN_MARKUP = {
+    " ・ ": "中黒でメタ情報をつなぐ書き方",
+    "→</a>": "リンクの後ろの矢印",
+    "<style": "独自の CSS（テーマの部品を使う）",
+    "<script": "スクリプト",
+}
+EXTERNAL_ASSET = re.compile(r'<(?:link|script|img)\b[^>]*(?:src|href)="(https?:)?//', re.I)
+FIGURE_NAME = re.compile(r"fig-(\d{2})-(\d{2})_[a-z0-9-]+\.html")
+
+
+@dataclass(frozen=True)
+class ChapterPlan:
+    part: dict[str, Any]
+    chapter: dict[str, Any]  # 構成の章（範囲、つながり、根拠の資料）
+    detail: dict[str, Any]  # 細分化（節、図、コード、合格の条件）
+
+
+def chapter_plan(design: dict[str, Any], chapter_id: str) -> ChapterPlan:
+    details = {
+        detail["chapter_id"]: detail
+        for part_detail in design.get("parts", [])
+        for detail in part_detail.get("chapters", [])
+    }
+    for part in design["outline"]["parts"]:
+        for chapter in part["chapters"]:
+            if chapter["id"] == chapter_id:
+                return ChapterPlan(part, chapter, details.get(chapter_id, {}))
+    raise KeyError(f"設計書に {chapter_id} がありません")
+
+
+def visible_text(fragment: str) -> str:
+    return re.sub(r"<[^>]+>", " ", fragment)
+
+
+def heading_numbers(page_html: str) -> list[str]:
+    main = page_html.split("<main", 1)[-1]
+    numbers = []
+    for match in re.finditer(r"<h([23])[^>]*>(.*?)</h\1>", main, re.S):
+        text = re.sub(r"<[^>]+>", "", match.group(2)).strip()
+        number = re.match(r"(\d+(?:\.\d+)+)[\s　]", text)
+        if number:
+            numbers.append(number.group(1))
+    return numbers
+
+
+def check_references(paths: BookPaths, chapter_id: str, fragment: str, problems: list[str]) -> None:
+    references_path = paths.references_path(chapter_id)
+    if not references_path.exists():
+        return
+    references, reference_problems = read_references(references_path.read_text(encoding="utf-8"))
+    problems += reference_problems
+    listed = {reference.key: reference for reference in references}
+    cited = set(CITATION.findall(fragment))
+    if not cited:
+        problems.append("本文に出典（{{キー}}）が 1 つもない")
+    for key in sorted(cited - listed.keys()):
+        problems.append(f"本文の出典 {key} が references.tsv にない")
+    # 同じキーは本全体で同じ資料を指す（ほかの章の references.tsv と照らす）
+    for other in sorted(paths.manuscript_dir.glob("*/references.tsv")):
+        if other.parent.name == chapter_id:
+            continue
+        others, _ = read_references(other.read_text(encoding="utf-8"))
+        for reference in others:
+            mine = listed.get(reference.key)
+            if mine and set(mine.urls) != set(reference.urls):
+                problems.append(
+                    f"出典のキー {reference.key} が {other.parent.name} では別の URL を指している"
+                    "（同じ資料なら URL をそろえ、別の資料ならキーを変える）"
+                )
+
+
+def check_page(
+    paths: BookPaths, page_html: str, plan: ChapterPlan, chapter_id: str, problems: list[str]
+) -> None:
+    if CITATION.search(page_html):
+        problems.append("ページに置き換わっていない {{キー}} が残っている")
+    for number in sorted(set(re.findall(r'href="#ref-(\d+)"', page_html)), key=int):
+        if f'id="ref-{number}"' not in page_html:
+            problems.append(f"出典 [{number}] の参考文献がない")
+    page_dir = paths.page_path(chapter_id).parent
+    for tag in re.findall(r"<img\b[^>]*>", page_html):
+        source = re.search(r'src="([^"]+)"', tag)
+        alt = re.search(r'alt="([^"]*)"', tag)
+        name = source.group(1) if source else "（src なし）"
+        if source is None or not (page_dir / source.group(1)).resolve().exists():
+            problems.append(f"画像がない：{name}")
+        if alt is None or not alt.group(1).strip():
+            problems.append(f"画像の alt が空：{name}")
+    images = len(re.findall(r"<img\b", page_html))
+    captions = len(re.findall(r"<figcaption\b", page_html))
+    if images != captions:
+        problems.append(f"図の数（{images}）とキャプションの数（{captions}）が合わない")
+    numbers = heading_numbers(page_html)
+    if not numbers:
+        problems.append("番号の付いた見出し（h2）が 1 つもない")
+    for section in plan.detail.get("sections", []):
+        if section["id"] not in numbers:
+            problems.append(
+                f"設計書の節 {section['id']}「{section['title']}」の見出しがない"
+                f"（見出しは「{section['id']}　題」の形）"
+            )
+
+
+def check_markup(text: str, where: str, allowed_sizes: set[int], problems: list[str]) -> None:
+    for size in sorted({int(value) for value in re.findall(r"text-\[(\d+)px\]", text)}):
+        if size not in allowed_sizes:
+            problems.append(f"{where}で使わない文字の大きさ {size}px がある")
+    classes = " ".join(re.findall(r'class="([^"]*)"', text))
+    for pattern, explanation in FORBIDDEN_CLASSES.items():
+        if pattern in classes:
+            problems.append(f"{where}に使わないと決めたクラス「{pattern}」がある（{explanation}）")
+    for pattern, explanation in FORBIDDEN_MARKUP.items():
+        if pattern in text:
+            problems.append(
+                f"{where}に使わないと決めたもの「{pattern.strip()}」がある（{explanation}）"
+            )
+    if EXTERNAL_ASSET.search(text):
+        problems.append(
+            f"{where}が外の CSS・スクリプト・画像を読んでいる"
+            "（オフラインで読めるよう、本の中に置く）"
+        )
+
+
+def check_ledger(text: str, where: str, entries: list[LedgerEntry], problems: list[str]) -> None:
+    for phrase, entry in avoid_hits(text, entries):
+        problems.append(
+            f"{where}に台帳で使わない言い方「{phrase}」がある（{entry.subject}は「{entry.value}」と書く）"
+        )
+
+
+def check_figures(
+    paths: BookPaths, chapter_id: str, plan: ChapterPlan, renderer: Renderer, problems: list[str]
+) -> None:
+    sources = paths.figure_sources(chapter_id)
+    for source in sources:
+        if not FIGURE_NAME.fullmatch(source.name):
+            problems.append(
+                f"図のファイル名 {source.name} が"
+                "「fig-章2桁-図2桁_英小文字の名前.html」になっていない"
+            )
+    problems += renderer.render_figures(paths, stale_figures(paths, sources))
+    for source in stale_figures(paths, sources):
+        problems.append(f"図 {source.name} の PNG ができていない")
+    planned = len(plan.detail.get("figures", []))
+    if len(sources) < planned:
+        problems.append(f"図が設計書の {planned} 枚に対して {len(sources)} 枚しかない")
+
+
+def check_code(paths: BookPaths, chapter_id: str, problems: list[str]) -> None:
+    code_dir = paths.code_dir / chapter_id
+    files = [path for path in code_dir.rglob("*") if path.is_file()] if code_dir.exists() else []
+    if files and not (code_dir / "RUN_LOG.md").exists():
+        problems.append(f"code/{chapter_id}/ に確かめ方の記録（RUN_LOG.md）がない")
+
+
+def build_site(
+    paths: BookPaths, design: dict[str, Any], chapter_id: str, statuses: dict[str, str]
+) -> tuple[str, list[str]]:
+    page_html, problems = build_chapter_page(paths, design["outline"], chapter_id)
+    build_index(paths, design["outline"], statuses)
+    return page_html, problems
+
+
+def check_chapter(
+    paths: BookPaths,
+    design: dict[str, Any],
+    chapter_id: str,
+    entries: list[LedgerEntry],
+    renderer: Renderer,
+    statuses: dict[str, str] | None = None,
+) -> list[str]:
+    """機械で確かめられる条件をすべて見て、不合格の理由を返す（空なら合格）。
+
+    ページ・CSS・図の PNG も、ここで作り直す（古いままの書き出しで検査しない）。
+    """
+    plan = chapter_plan(design, chapter_id)
+    problems: list[str] = []
+    for path in (paths.draft_path(chapter_id), paths.references_path(chapter_id)):
+        if not path.exists():
+            problems.append(f"{path.relative_to(paths.root).as_posix()} がない")
+    if not paths.draft_path(chapter_id).exists():
+        return problems
+    fragment = paths.draft_path(chapter_id).read_text(encoding="utf-8")
+    check_references(paths, chapter_id, fragment, problems)
+    check_markup(fragment, "本文", PAGE_FONT_SIZES, problems)
+    check_ledger(visible_text(fragment), "本文", entries, problems)
+    if re.search(r"<h1\b", fragment):
+        problems.append("本文に h1 がある（章の題はページを組むときに付ける。見出しは h2 から）")
+
+    # ページ → CSS（ページと図のクラスから作る）→ 図の PNG の順に書き出してから、ページを確かめる
+    page_html, build_problems = build_site(paths, design, chapter_id, statuses or {})
+    problems += build_problems
+    problems += renderer.build_stylesheet(paths)
+    for source in paths.figure_sources(chapter_id):
+        text = source.read_text(encoding="utf-8")
+        check_markup(text, f"図 {source.name} ", FIGURE_FONT_SIZES, problems)
+        check_ledger(visible_text(text), f"図 {source.name} ", entries, problems)
+    check_figures(paths, chapter_id, plan, renderer, problems)
+    check_page(paths, page_html, plan, chapter_id, problems)
+    check_code(paths, chapter_id, problems)
+    return list(dict.fromkeys(problems))

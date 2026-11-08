@@ -1,3 +1,4 @@
+import json
 import time
 
 from textbook_creator.book.library import Library
@@ -23,8 +24,16 @@ def committed_book(tmp_path):
 
 def test_loop_command_runs_the_same_package_for_one_book(tmp_path):
     _, book = committed_book(tmp_path)
-    command = loop_command(book, "daemon")
-    assert command[-5:] == ["loop", "--book", str(book.root), "daemon", "--simulate"]
+    command = loop_command(book, "daemon", "write")
+    assert command[-7:] == [
+        "loop",
+        "--book",
+        str(book.root),
+        "daemon",
+        "--graph",
+        "write",
+        "--simulate",
+    ]
     assert "textbook_creator" in command
 
 
@@ -44,3 +53,13 @@ def test_stop_then_start_resumes_and_goes_idle_when_done(tmp_path):
     assert status.latest_run["status"] == "completed"
     assert status.latest_run["outcome_label"] == "設計書ができた"
     assert status.desired == "idle"
+    assert status.message == "計画が終わりました"
+
+    # 計画が終わっても、実行は次の Start まで始めない
+    assert (status.graph, status.next_graph) == ("plan", "write")
+    supervisor.tick_book(book)
+    assert not supervisor.status(book).alive
+    graphs = {
+        json.loads(path.read_text())["graph"] for path in book.paths.runs_dir.glob("*/run.json")
+    }
+    assert graphs == {"plan"}

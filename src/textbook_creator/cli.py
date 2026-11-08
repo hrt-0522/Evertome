@@ -3,8 +3,9 @@
 textbook serve [--port 8765]     画面のサーバーを動かす（http://127.0.0.1:8765）
 textbook launchd [--write]       画面のサーバーを launchd で常駐させる設定を出す・書く
 textbook books                   本の一覧
-textbook loop --book DIR <run|daemon|status|check> [--simulate]
+textbook loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simulate]
                                  1 冊のループを動かす（ふだんは画面のサーバーが呼ぶ）
+textbook chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
 """
 
 import argparse
@@ -40,6 +41,12 @@ def main(argv: list[str] | None = None) -> int:
         "--simulate", action="store_true", help="作り物のセッションで動かす（利用枠を使わない）"
     )
     loop_parser.add_argument("--simulate-step", type=float, default=0.4)
+    loop_parser.add_argument(
+        "--graph", choices=["plan", "write"], help="動かすグラフ（なければ本の状態で決める）"
+    )
+    chapter_parser = commands.add_parser("chapter", help="1 章の書き出しと機械の検査")
+    chapter_parser.add_argument("--book", type=Path, required=True)
+    chapter_parser.add_argument("chapter_id")
     arguments = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
@@ -52,11 +59,26 @@ def main(argv: list[str] | None = None) -> int:
             mark = "（作り物）" if book.simulate else ""
             print(f"{book.id:<32} {book.name}{mark}")
         return 0
+    if arguments.command == "chapter":
+        return chapter(arguments.book, arguments.chapter_id)
     return loop(arguments)
 
 
+def chapter(root: Path, chapter_id: str) -> int:
+    from textbook_creator.book.write.nodes import machine_check
+
+    problems = machine_check(root.resolve(), chapter_id)
+    if problems:
+        print(f"{chapter_id}：機械の検査で {len(problems)} 件")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    print(f"{chapter_id}：機械の検査は通った（2 つの検査役の判定はまだ）")
+    return 0
+
+
 def loop(arguments: argparse.Namespace) -> int:
-    app = make_app(arguments.book)
+    app = make_app(arguments.book, arguments.graph)
     if arguments.action == "status":
         for run in RunReader(app.settings.runs_dir).list_runs()[:20]:
             print(f"{run['run_id']:<40} {run['status']:<10} {run.get('outcome') or ''}")

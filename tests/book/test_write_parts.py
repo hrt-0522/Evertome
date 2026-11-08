@@ -1,0 +1,255 @@
+"""実行フェーズの部品：台帳、ページの組み立て、機械の検査、書き出し。"""
+
+import shutil
+from pathlib import Path
+
+import pytest
+
+from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write.check import check_chapter, heading_numbers
+from textbook_creator.book.write.ledger import Ledger, initial_entries
+from textbook_creator.book.write.render import (
+    TAILWIND_VERSION,
+    BrowserRenderer,
+    SimulatedRenderer,
+    stale_figures,
+)
+from textbook_creator.book.write.schemas import LedgerCandidate, LedgerEntry, Review
+from textbook_creator.book.write.site import cited_keys, number_citations, read_references
+
+OUTLINE = {
+    "title": "試しの本",
+    "summary": "流れ",
+    "parts": [
+        {
+            "id": "p1",
+            "title": "基礎",
+            "goal": "分かる",
+            "chapters": [
+                {"id": "ch01", "title": "はじめに", "scope": "全体"},
+                {"id": "ch02", "title": "つぎに", "scope": "部品"},
+            ],
+        }
+    ],
+    "glossary": [{"term": "パイプライン", "definition": "流れ", "first_chapter": "ch01"}],
+    "conventions": ["です・ます で書く"],
+}
+DESIGN = {
+    "version": 1,
+    "requirements_version": 1,
+    "outline": OUTLINE,
+    "parts": [
+        {
+            "part_id": "p1",
+            "chapters": [
+                {
+                    "chapter_id": "ch01",
+                    "sections": [
+                        {"id": "1.0", "title": "全体像", "points": []},
+                        {"id": "1.1", "title": "背景", "points": []},
+                    ],
+                    "figures": [{"id": "fig-01-1", "title": "全体", "purpose": "示す"}],
+                    "code": [],
+                    "acceptance": [],
+                }
+            ],
+        }
+    ],
+}
+REFERENCES = "キー\t題\t発行元と日付\tURL\t確認日\t補足\nAWS-DEVOPS\tDevOps とは\tAWS 2026\thttps://aws.example/devops\t2026-11-09\t\n"
+FIGURE = (
+    '<!doctype html><html lang="ja"><head><meta charset="utf-8">'
+    '<link rel="stylesheet" href="../site/assets/book.css"></head>'
+    '<body class="m-0 h-[720px] w-[1280px] overflow-hidden bg-white font-sans text-ink">'
+    '<div class="node-main absolute left-[100px] top-[100px] h-[80px] w-[300px] text-[16px]">'
+    "全体</div></body></html>"
+)
+FIGURE_BLOCK = (
+    '<figure class="my-8 border-2 border-ink p-4">'
+    '<img src="../images/fig-01-01_overview.png" width="1280" height="720" alt="全体">'
+    '<figcaption class="text-[14px]">図 1-1：全体</figcaption></figure>'
+)
+DRAFT = f"""<h2 id="s1-0" class="text-[22px]">1.0　全体像</h2>
+<p>DevOps は考え方です{{{{AWS-DEVOPS}}}}。</p>
+{FIGURE_BLOCK}
+<h2 id="s1-1" class="text-[22px]">1.1　背景</h2>
+<p>パイプラインで流します{{{{AWS-DEVOPS}}}}。</p>
+"""
+
+
+def write_chapter(root: Path, draft: str = DRAFT, figure: str = FIGURE) -> BookPaths:
+    paths = BookPaths(root)
+    paths.chapter_dir("ch01").mkdir(parents=True)
+    paths.draft_path("ch01").write_text(draft, encoding="utf-8")
+    paths.references_path("ch01").write_text(REFERENCES, encoding="utf-8")
+    paths.figures_dir.mkdir()
+    (paths.figures_dir / "fig-01-01_overview.html").write_text(figure, encoding="utf-8")
+    return paths
+
+
+def entries() -> list[LedgerEntry]:
+    return initial_entries(OUTLINE)
+
+
+# ---- 台帳 ----
+
+
+def candidate(value: str, avoid: list[str] | None = None, subject="pipeline") -> LedgerCandidate:
+    return LedgerCandidate(kind="用語", subject=subject, value=value, avoid=avoid or [], basis="")
+
+
+def test_ledger_starts_from_the_glossary_and_conventions(tmp_path):
+    first = entries()
+    assert [(e.kind, e.value, e.decided_in) for e in first] == [
+        ("用語", "パイプライン", "計画"),
+        ("表記", "です・ます で書く", "計画"),
+    ]
+
+
+def test_ledger_merge_keeps_conflicts_out(tmp_path):
+    paths = BookPaths(tmp_path)
+    ledger = Ledger(paths)
+    ledger.save(entries())
+    added, conflicts = ledger.merge("ch01", [candidate("CI/CD", ["CICD"])])
+    assert [entry.decided_in for entry in added] == ["ch01"] and not conflicts
+    # 同じものは入れ直さない。同じ決めごとに別の値・使わない言い方との衝突は入れない
+    added, conflicts = ledger.merge(
+        "ch02",
+        [
+            candidate("CI/CD", ["CICD"]),
+            candidate("CI-CD"),
+            candidate("CICD", subject="別の決めごと"),
+            candidate("流れ", ["パイプライン"], subject="流れの呼び方"),
+        ],
+    )
+    assert added == []
+    assert [c.reason for c in conflicts] == [
+        "同じ決めごとに、違う値が決まっている",
+        "この値は、台帳で使ってはいけない言い方になっている",
+        "台帳の正しい値を、使ってはいけない言い方にしている",
+    ]
+    assert "## ch02" in paths.conflicts_path.read_text(encoding="utf-8")
+    assert len(ledger.entries()) == 3
+
+
+def test_review_passes_only_without_errors_and_with_previous_errors_fixed():
+    base = {"scope": "章全体", "errors": []}
+    assert Review.model_validate(base).passed
+    unfixed = {"previous_error": "誤り", "fixed": False, "note": "残っている"}
+    assert not Review.model_validate({**base, "previous_error_checks": [unfixed]}).passed
+    error = {"location": "1.1", "problem": "p", "reason": "r", "fix": "f"}
+    assert not Review.model_validate({**base, "errors": [error]}).passed
+
+
+# ---- ページの組み立て ----
+
+
+def test_citations_are_numbered_in_order_of_first_use():
+    fragment = "A{{B-1}} B{{A-2}} C{{B-1}} D{{NONE}}"
+    order = [key for key in cited_keys(fragment) if key != "NONE"]
+    assert order == ["B-1", "A-2"]
+    text = number_citations(fragment, order)
+    assert text.count('href="#ref-1">[1]') == 2 and 'href="#ref-2">[2]' in text
+    assert "{{NONE}}" in text
+
+
+def test_references_need_urls_and_dates():
+    references, problems = read_references("キー\t題\t発行\tURL\t確認日\nK\tT\tP\t\t\n")
+    assert references[0].key == "K"
+    assert problems == ["references.tsv の K に URL がない", "references.tsv の K に確認日がない"]
+
+
+# ---- 機械の検査 ----
+
+
+def test_machine_check_passes_a_good_chapter(tmp_path):
+    paths = write_chapter(tmp_path)
+    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    assert problems == []
+    page = paths.page_path("ch01").read_text(encoding="utf-8")
+    assert heading_numbers(page) == ["1.0", "1.1"]
+    assert 'href="../index.html"' in page and "参考文献" in page
+    assert (paths.site_dir / "index.html").exists()
+
+
+def test_machine_check_finds_problems(tmp_path):
+    draft = (
+        DRAFT.replace("1.1　背景", "背景")
+        .replace("{{AWS-DEVOPS}}。</p>\n<figure", "{{UNKNOWN}}。</p>\n<figure")
+        .replace('alt="全体"', 'alt=""')
+        .replace("流します", "パイプ ラインで流します")
+        .replace("text-[22px]", "text-[15px]", 1)
+    )
+    paths = write_chapter(tmp_path, draft, FIGURE.replace("text-[16px]", "dark:text-[13px]"))
+    ledger = [
+        *entries(),
+        LedgerEntry(**candidate("パイプライン", ["パイプ ライン"]).model_dump(), decided_in="ch01"),
+    ]
+    problems = check_chapter(paths, DESIGN, "ch01", ledger, SimulatedRenderer())
+    joined = "\n".join(problems)
+    for expected in (
+        "本文の出典 UNKNOWN が references.tsv にない",
+        "ページに置き換わっていない {{キー}} が残っている",
+        "画像の alt が空",
+        "設計書の節 1.1「背景」の見出しがない",
+        "本文に台帳で使わない言い方「パイプ ライン」がある",
+        "本文で使わない文字の大きさ 15px がある",
+        "図 fig-01-01_overview.html で使わない文字の大きさ 13px がある",
+        "使わないと決めたクラス「dark:」",
+    ):
+        assert expected in joined, expected
+
+
+def test_machine_check_needs_the_planned_figures_and_files(tmp_path):
+    paths = BookPaths(tmp_path)
+    assert check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer()) == [
+        "manuscript/ch01/draft.html がない",
+        "manuscript/ch01/references.tsv がない",
+    ]
+    write_chapter(tmp_path)
+    (paths.figures_dir / "fig-01-01_overview.html").rename(paths.figures_dir / "figure.html")
+    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    assert "図が設計書の 1 枚に対して 0 枚しかない" in problems
+
+
+def test_same_key_must_point_to_the_same_source_across_chapters(tmp_path):
+    paths = write_chapter(tmp_path)
+    paths.chapter_dir("ch02").mkdir()
+    paths.references_path("ch02").write_text(
+        REFERENCES.replace("https://aws.example/devops", "https://other.example"), encoding="utf-8"
+    )
+    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    assert any("AWS-DEVOPS が ch02 では別の URL" in problem for problem in problems)
+
+
+# ---- 本物の書き出し（Tailwind の単体の CLI と Chromium） ----
+
+
+def browser_tools_ready() -> bool:
+    try:
+        import pytailwindcss
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return False
+    if not pytailwindcss.get_bin_path(TAILWIND_VERSION).exists():
+        return False
+    with sync_playwright() as playwright:
+        return Path(playwright.chromium.executable_path).exists()
+
+
+@pytest.mark.skipif(
+    not browser_tools_ready(), reason="Tailwind の CLI か Chromium がまだ入っていない"
+)
+def test_browser_renderer_builds_css_and_png(tmp_path):
+    paths = write_chapter(tmp_path)
+    problems = check_chapter(paths, DESIGN, "ch01", entries(), BrowserRenderer())
+    assert problems == []
+    css = paths.stylesheet_path.read_text(encoding="utf-8")
+    assert ".node-main" in css and "border-ink" in css
+    png = paths.images_dir / "fig-01-01_overview.png"
+    assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and png.stat().st_size > 5_000
+    # CSS も図も変わらなければ、作り直さない
+    assert stale_figures(paths, paths.figure_sources("ch01")) == []
+    BrowserRenderer().build_stylesheet(paths)
+    assert stale_figures(paths, paths.figure_sources("ch01")) == []
+    shutil.rmtree(paths.site_dir)

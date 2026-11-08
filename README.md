@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 1. 要件定義 | 画面でエージェントと対話して、要件書を作る | 答えて「作る」を押す | できている |
 | 2. 計画 | 構成と細分化を決め、計画レビューで固めて設計書を確定する | なし | できている |
-| 3. 実行 | 章ごとに執筆 → 内容の精査と出典の確認 → 合格するまで直す。図は HTML から PNG にする | なし | これから |
+| 3. 実行 | 章ごとに執筆 → 内容の検査と出典の検査 → 関門。合格するまで直す。図は HTML から PNG にする | 設計書を見て「実行を始める」 | できている |
 | 4. 仕上げ | 一貫性のレビューと図のレビュー。表記・図は自動で直す | 章をまたぐ食い違いの判断と最後の確認 | これから |
 
 ## フォルダ
@@ -24,6 +24,7 @@ textbook_creator/
 │   ├── book/          本の作り方（今は技術書）
 │   │   ├── requirements/  フェーズ 1：要件定義の対話、要件書の形と検査
 │   │   ├── plan/          フェーズ 2：計画のグラフ・役・指示・検査・設計書
+│   │   ├── write/         フェーズ 3：実行のグラフ・役・指示・関門・機械の検査・台帳・ページと図の書き出し（theme/ は本の見た目）
 │   │   ├── library.py     本の一覧（books/ の下のフォルダ）
 │   │   └── workspace.py   本のフォルダの中の置き場所
 │   ├── server/        画面のサーバー（API、画面の配信、ループのプロセスの見張り）
@@ -44,6 +45,11 @@ textbook_creator/
 book.json          本の名前・作った日・作り物で動かすか
 requirements/      要件定義（会話、下書き、versions/ の確定した版、sessions/ の生ログ）
 design/            設計書（v001.json …）、決めきれなかったこと（issues.md）、計画レビュー（reviews/）
+manuscript/<章>/   原稿（draft.html：本文の HTML の断片、references.tsv：参考文献）
+figures/           図の元の HTML（fig-<章>-<図>_<名前>.html）
+code/<章>/         章に載せるコード（実行しない。RUN_LOG.md に確かめ方）
+site/              書き出した本（ページ・CSS・図の PNG）。画面の「成果物」から開く
+write/             進み具合（progress.json）、決めごと台帳（ledger.json）、台帳と矛盾した候補（conflicts.md）、周ごとの報告・判定・差分（rounds/）
 runs/              ループの実行の記録（トレース、チェックポイント、loop.log）、STOP、画面の Start・Stop の状態
 ```
 
@@ -64,11 +70,14 @@ open http://127.0.0.1:8765
 ```bash
 uv run textbook serve                    # 画面のサーバーを手で動かす（launchd を使わないとき）
 uv run textbook books                    # 本の一覧
-uv run textbook loop --book books/<本> check     # 計画のグラフを動かす前の検査（利用枠を使わない）
+uv run textbook loop --book books/<本> check     # 次に動かすグラフの、動かす前の検査（利用枠を使わない）
+uv run textbook chapter --book books/<本> ch01  # 1 章のページと図を書き出し、機械の検査をする（執筆も使う）
 launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server   # サーバーを再起動
 ```
 
 ループのプロセスは画面のサーバーが起こす（Start・「作る」）。サーバーが落ちても、ループは別のプロセスで動き続ける。
+計画は要件定義の「作る」で始まる。実行は、設計書を読んでから画面の「実行を始める」で始める（計画が終わっても自動では始めない）。
+図とページの書き出しに使う Tailwind の CLI と Chromium は、初回の書き出しで自動で入る。
 macOS では caffeinate を付けて起こすので、ループが動いているあいだ Mac は眠らない。
 
 ## 開発
