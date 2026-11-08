@@ -1,0 +1,91 @@
+# Textbook Creator
+
+要件書を作れば、計画・執筆・仕上げをエージェントのループが自動で回して、教科書を作る道具。
+最初の分野は技術（技術書）。法律・英語・数学などの分野は、あとから「分野の設定」として足していく。
+画面は http://127.0.0.1:8765 （ブックマークして使う）。
+
+| フェーズ | すること | 人がすること | 状態 |
+|---|---|---|---|
+| 1. 要件定義 | 画面でエージェントと対話して、要件書を作る | 答えて「作る」を押す | できている |
+| 2. 計画 | 構成と細分化を決め、計画レビューで固めて設計書を確定する | なし | できている |
+| 3. 実行 | 章ごとに執筆 → 内容の精査と出典の確認 → 合格するまで直す。図は HTML から PNG にする | なし | これから |
+| 4. 仕上げ | 一貫性のレビューと図のレビュー。表記・図は自動で直す | 章をまたぐ食い違いの判断と最後の確認 | これから |
+
+## フォルダ
+
+```
+textbook_creator/
+├── src/textbook_creator/
+│   ├── engine/        グラフを止まらずに動かし、記録を残す（ワークフローの形は決めない）
+│   │   ├── model/     グラフ・ノード・エッジ・役の型と、動かす前の検査
+│   │   ├── runtime/   実行器、チェックポイント、再開、ロック、利用枠の待ち、通知、実行の読み出し
+│   │   ├── agents/    Agent SDK のセッション、フック、スキル、作り物のセッション
+│   │   └── tracing/   トレース（spans.jsonl）とその集計
+│   ├── book/          本の作り方（今は技術書）
+│   │   ├── requirements/  フェーズ 1：要件定義の対話、要件書の形と検査
+│   │   ├── plan/          フェーズ 2：計画のグラフ・役・指示・検査・設計書
+│   │   ├── library.py     本の一覧（books/ の下のフォルダ）
+│   │   └── workspace.py   本のフォルダの中の置き場所
+│   ├── server/        画面のサーバー（API、画面の配信、ループのプロセスの見張り）
+│   │   └── static/    ビルドした画面（web/ から npm run build で作る）
+│   └── cli.py         textbook コマンド
+├── web/               画面のソース（React + TypeScript + Tailwind）
+├── tests/             engine / server / book に分けたテスト
+├── docs/              引き継ぎ.md（決めたこと・次の作業）、設計.md（フェーズ・受け渡し・決めごと）、workflow.pdf（エージェントの流れの図）
+├── books/             このアプリで作った本（1 冊 1 フォルダ。git には入れない）
+└── logs/              画面のサーバーのログ（launchd で動かすとき）
+```
+
+依存の向きは engine ← book ← server の一方向。engine は book も server も知らない。
+
+### 本のフォルダ（books/<本>/）
+
+```
+book.json          本の名前・作った日・作り物で動かすか
+requirements/      要件定義（会話、下書き、versions/ の確定した版、sessions/ の生ログ）
+design/            設計書（v001.json …）、決めきれなかったこと（issues.md）、計画レビュー（reviews/）
+runs/              ループの実行の記録（トレース、チェックポイント、loop.log）、STOP、画面の Start・Stop の状態
+```
+
+ふだんは画面だけで足りる。フォルダを開くのは、うまく動かないときに記録を確かめるときくらい。
+
+## はじめに
+
+```bash
+cd ~/Private/Tech/Dev/textbook_creator
+uv sync
+uv run textbook launchd --write          # 画面のサーバーを launchd で常駐させる設定を書く
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.textbook-creator.server.plist
+open http://127.0.0.1:8765
+```
+
+## コマンド
+
+```bash
+uv run textbook serve                    # 画面のサーバーを手で動かす（launchd を使わないとき）
+uv run textbook books                    # 本の一覧
+uv run textbook loop --book books/<本> check     # 計画のグラフを動かす前の検査（利用枠を使わない）
+launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server   # サーバーを再起動
+```
+
+ループのプロセスは画面のサーバーが起こす（Start・「作る」）。サーバーが落ちても、ループは別のプロセスで動き続ける。
+macOS では caffeinate を付けて起こすので、ループが動いているあいだ Mac は眠らない。
+
+## 開発
+
+変えたら、次の 2 つが通ることを確かめる。
+
+```bash
+# Python（エンジン・本の作り方・サーバー）：テスト、検査（ruff check）、整形（ruff format）
+uv run pytest -q
+uv run ruff check src tests && uv run ruff format --check src tests
+
+# 画面（web/）：型の検査（tsc）、書き方の検査（oxlint）、整形（Prettier）
+cd web && npm install
+npm run check          # まとめて確かめる
+npm run format         # 整形する（Tailwind のクラスの並びも揃える）
+npm run build          # 画面を作り直して src/textbook_creator/server/static に置く
+npm run dev            # 画面の開発用サーバー（http://127.0.0.1:5173、API は 8765 に送る）
+```
+
+作り物で動かす本（新しい本で「作り物で動かす」）は、Agent SDK を呼ばずに画面と流れだけを試せる。

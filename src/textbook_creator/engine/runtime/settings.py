@@ -1,0 +1,18 @@
+"""実行器の設定。"""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from textbook_creator.engine.runtime.limits import WaitPolicy
+
+
+@dataclass(frozen=True)
+class RunnerSettings:
+    runs_dir: Path  # 実行ごとのフォルダを置く場所
+    stop_file: Path | None = None  # これがあれば、ノードの切れ目で止める
+    max_steps: int = 10_000  # 定義の誤りで無限に回るのを防ぐ上限
+    wait: WaitPolicy = field(default_factory=WaitPolicy)
+    # ノードのスパンに属性として残す文脈のキー（例：chapter_id、round）
+    trace_context_keys: tuple[str, ...] = ()
+    # この札で終わったノードは、スパンを error にする
+    error_outcomes: tuple[str, ...] = ("error", "violated")

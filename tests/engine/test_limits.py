@@ -1,0 +1,47 @@
+from datetime import UTC, datetime
+
+from textbook_creator.engine.runtime import RateLimited, WaitPolicy, decide_wait
+
+NOW = datetime(2026, 11, 7, 1, 0, tzinfo=UTC)
+
+
+def seconds_until(decision) -> float:
+    return (decision.until - NOW).total_seconds()
+
+
+def test_known_reset_waits_with_margin():
+    decision = decide_wait(WaitPolicy(), RateLimited("x", int(NOW.timestamp()) + 600), 1, NOW)
+    assert decision.action == "wait"
+    assert seconds_until(decision) == 660
+    assert not decision.notify
+
+
+def test_weekly_reset_days_away_still_waits_and_notifies():
+    days_away = int(NOW.timestamp()) + 3 * 24 * 3600
+    decision = decide_wait(WaitPolicy(), RateLimited("x", days_away, "seven_day"), 1, NOW)
+    assert decision.action == "wait"
+    assert seconds_until(decision) == 3 * 24 * 3600 + 60
+    assert decision.notify
+
+
+def test_unknown_reset_backs_off_up_to_a_ceiling():
+    waits = [
+        seconds_until(decide_wait(WaitPolicy(), RateLimited("x"), n, NOW)) for n in (1, 2, 3, 4, 5)
+    ]
+    assert waits == [1800, 3600, 7200, 14400, 14400]
+
+
+def test_many_consecutive_failures_never_pause_by_default():
+    policy = WaitPolicy(notify_wait_seconds=10**9)  # 待ちの長さでは通知しない
+    known = int(NOW.timestamp()) + 600
+    decisions = [decide_wait(policy, RateLimited("x", known), n, NOW) for n in range(1, 40)]
+    assert all(decision.action == "wait" for decision in decisions)
+    notified = [n for n, decision in enumerate(decisions, start=1) if decision.notify]
+    assert notified == [6, 12, 18, 24, 30, 36]
+
+
+def test_pause_only_when_limits_are_configured():
+    policy = WaitPolicy(max_wait_seconds=6 * 3600, max_consecutive=12)
+    days_away = int(NOW.timestamp()) + 3 * 24 * 3600
+    assert decide_wait(policy, RateLimited("x", days_away), 1, NOW).action == "pause"
+    assert decide_wait(policy, RateLimited("x", int(NOW.timestamp())), 13, NOW).action == "pause"

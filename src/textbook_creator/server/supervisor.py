@@ -1,0 +1,215 @@
+"""本ごとに「動かしたいか、止めたいか」を持ち、ループのプロセスを起こし・止め・起こし直す。
+
+- 状態は <本>/runs/control.json に持つ（サーバーを再起動しても残る）
+- running：ループのプロセスがいなければ起こす。終わっていない実行があれば daemon
+  （続きから）、新しく始めるよう頼まれていれば run（新しい実行）
+- stopped：停止ファイルを置く（ループはノードの切れ目で止まる）
+- idle：何もしない（実行が終わった・失敗したあと）
+ループのプロセスは別のセッション（start_new_session）で起こすので、サーバーが落ちても動き続ける。
+"""
+
+import asyncio
+import logging
+import subprocess
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
+
+from textbook_creator.book.app import ENTRY_GRAPH
+from textbook_creator.book.library import Book, Library
+from textbook_creator.engine.daemon import RESUMABLE
+from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
+from textbook_creator.engine.runtime.lock import process_alive
+from textbook_creator.engine.runtime.reader import RunReader
+
+logger = logging.getLogger(__name__)
+
+Desired = Literal["running", "stopped", "idle"]
+RESPAWN_SECONDS = 60  # 落ちたあと、起こし直すまでに空ける時間
+
+
+CAFFEINATE = Path("/usr/bin/caffeinate")  # macOS：動いているあいだ、スリープさせない
+
+
+def loop_command(book: Book, subcommand: str) -> list[str]:
+    """ループのプロセスを起こすコマンド（同じ Python で textbook_creator を動かす）。
+
+    macOS では caffeinate を前に付け、ループが動いているあいだ Mac を眠らせない
+    （電源につながっていれば -s でシステムのスリープも防ぐ）。
+    """
+    command = [sys.executable, "-m", "textbook_creator", "loop", "--book", str(book.root)]
+    command.append(subcommand)
+    if CAFFEINATE.exists():
+        command = [str(CAFFEINATE), "-is", *command]
+    if book.simulate:
+        command.append("--simulate")
+    return command
+
+
+@dataclass
+class BookStatus:
+    desired: Desired
+    alive: bool
+    pid: int | None
+    latest_run: dict[str, Any] | None
+    message: str = ""
+
+    def to_json(self) -> dict[str, Any]:
+        latest = self.latest_run
+        return {
+            "desired": self.desired,
+            "alive": self.alive,
+            "pid": self.pid,
+            "latest_run": None
+            if latest is None
+            else {
+                key: latest.get(key)
+                for key in (
+                    "run_id",
+                    "graph",
+                    "status",
+                    "started_at",
+                    "updated_at",
+                    "wait_until",
+                    "wait_reason",
+                    "outcome",
+                    "graph_label",
+                    "outcome_label",
+                    "error",
+                )
+            },
+            "message": self.message,
+        }
+
+
+class Supervisor:
+    def __init__(self, library: Library, clock=time.time) -> None:
+        self.library = library
+        self.clock = clock
+        self.processes: dict[str, subprocess.Popen] = {}
+
+    # ---- 状態のファイル --------------------------------------------------------
+
+    @staticmethod
+    def load_state(book: Book) -> dict[str, Any]:
+        return read_json(book.paths.control_path) or {"desired": "idle"}
+
+    def save_state(self, book: Book, **changes: Any) -> dict[str, Any]:
+        state = {**self.load_state(book), **changes, "updated_at": now_iso()}
+        write_json_atomic(book.paths.control_path, state)
+        return state
+
+    # ---- 操作 ---------------------------------------------------------------
+
+    def start(self, book: Book, fresh: bool = False) -> BookStatus:
+        """動かしたい。fresh なら、終わっていない実行があっても新しい実行を始める。"""
+        stop_file = book.paths.stop_file
+        if fresh and self.live_pid(book) is not None:
+            # 動いている実行をノードの切れ目で止めてから、新しい実行を始める
+            stop_file.parent.mkdir(parents=True, exist_ok=True)
+            stop_file.touch()
+        elif not fresh:
+            stop_file.unlink(missing_ok=True)  # 止める途中なら、止めるのを取り消す
+        self.save_state(book, desired="running", fresh=fresh, last_spawn=0)
+        return self.tick_book(book)
+
+    def stop(self, book: Book) -> BookStatus:
+        stop_file = book.paths.stop_file
+        stop_file.parent.mkdir(parents=True, exist_ok=True)
+        stop_file.touch()
+        self.save_state(book, desired="stopped", fresh=False)
+        return self.status(book)
+
+    def status(self, book: Book) -> BookStatus:
+        state = self.load_state(book)
+        pid = self.live_pid(book)
+        return BookStatus(
+            desired=state["desired"],
+            alive=pid is not None,
+            pid=pid,
+            latest_run=self.latest_run(book.paths.runs_dir, ENTRY_GRAPH),
+            message=state.get("message", ""),
+        )
+
+    # ---- 見回り ---------------------------------------------------------------
+
+    async def run_forever(self, interval: float = 5.0) -> None:
+        while True:
+            for book in self.library.books():
+                try:
+                    self.tick_book(book)
+                except Exception:  # ひとつの本の誤りで、ほかの本の見回りを止めない
+                    logger.exception("見回りに失敗しました：%s", book.id)
+            await asyncio.sleep(interval)
+
+    def tick_book(self, book: Book) -> BookStatus:
+        self.reap(book)
+        state = self.load_state(book)
+        if state["desired"] == "running" and self.live_pid(book) is None:
+            book.paths.stop_file.unlink(missing_ok=True)
+            latest = self.latest_run(book.paths.runs_dir, ENTRY_GRAPH)
+            if state.get("fresh") or latest is None:
+                self.spawn(book, "run")
+                self.save_state(book, fresh=False, message="新しい実行を始めました")
+            elif latest["status"] in RESUMABLE:
+                if self.clock() - state.get("last_spawn", 0) >= RESPAWN_SECONDS:
+                    self.spawn(book, "daemon")
+                    self.save_state(book, message="続きから動かしました")
+            else:
+                label = "終わりました" if latest["status"] == "completed" else "失敗しました"
+                self.save_state(book, desired="idle", message=f"実行が{label}")
+        return self.status(book)
+
+    def spawn(self, book: Book, subcommand: str) -> None:
+        runs_dir = book.paths.runs_dir
+        runs_dir.mkdir(parents=True, exist_ok=True)
+        log = (runs_dir / "loop.log").open("a", encoding="utf-8")
+        log.write(f"\n===== {now_iso()} {subcommand} =====\n")
+        log.flush()
+        process = subprocess.Popen(
+            loop_command(book, subcommand),
+            cwd=book.root,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
+        )
+        self.processes[book.id] = process
+        self.save_state(book, last_spawn=self.clock(), pid=process.pid)
+        logger.info("%s：%s を起こしました（プロセス %s）", book.id, subcommand, process.pid)
+
+    def reap(self, book: Book) -> None:
+        process = self.processes.get(book.id)
+        if process is not None and process.poll() is not None:
+            del self.processes[book.id]
+
+    def live_pid(self, book: Book) -> int | None:
+        process = self.processes.get(book.id)
+        if process is not None and process.poll() is None:
+            return process.pid
+        try:
+            pid = int((book.paths.runs_dir / "LOCK").read_text().strip())
+        except (FileNotFoundError, ValueError):
+            return None
+        return pid if process_alive(pid) else None
+
+    @staticmethod
+    def latest_run(runs_dir: Path, graph: str) -> dict[str, Any] | None:
+        for run in RunReader(runs_dir).list_runs():
+            if run.get("graph") == graph:
+                return {**run, **graph_labels(runs_dir / run["run_id"], run)}
+        return None
+
+
+def graph_labels(run_dir: Path, run: dict[str, Any]) -> dict[str, str]:
+    """画面に出す名前：グラフの名前と、終わったノード（end）の名前。"""
+    definition = read_json(run_dir / "graph.json") or {}
+    graph = definition.get("graphs", {}).get(run.get("graph"), {})
+    labels = {node["id"]: node.get("label") for node in graph.get("nodes", [])}
+    outcome = run.get("outcome")
+    return {
+        "graph_label": graph.get("label") or run.get("graph", ""),
+        "outcome_label": (labels.get(outcome) or outcome or "") if outcome else "",
+    }

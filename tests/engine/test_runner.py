@@ -1,0 +1,193 @@
+import json
+
+from support import FakeAgent, FakeClock, rate_limited
+
+from textbook_creator.engine.runtime import Runner, RunnerSettings, WaitPolicy
+
+
+class RecordingNotifier:
+    def __init__(self) -> None:
+        self.messages: list[tuple[str, str]] = []
+
+    def notify(self, title, message, run_id=None) -> None:
+        self.messages.append((title, message))
+
+
+def make_runner(
+    tmp_path,
+    registry,
+    agent,
+    clock: FakeClock | None = None,
+    notifier: RecordingNotifier | None = None,
+    **settings,
+):
+    clock = clock or FakeClock()
+    return Runner(
+        registry,
+        tmp_path,
+        RunnerSettings(
+            runs_dir=tmp_path / "runs",
+            stop_file=tmp_path / "STOP",
+            trace_context_keys=("chapter_id", "round"),
+            **settings,
+        ),
+        agent_executor=agent,
+        sleep=clock.sleep,
+        clock=clock,
+        notifier=notifier or RecordingNotifier(),
+    )
+
+
+def read_spans(run_dir):
+    return [json.loads(line) for line in (run_dir / "spans.jsonl").read_text().splitlines()]
+
+
+async def test_book_runs_to_completion_with_retry_round(tmp_path, registry):
+    registry.gate_script.extend(["failed", "passed"])  # ch01 は周 2 で合格
+    agent = FakeAgent({"writer": ["done", "done", "done"]})
+    report = await make_runner(tmp_path, registry, agent).start("book")
+
+    assert report.status == "completed" and report.outcome == "completed"
+    assert registry.chapters["done"] == [("ch01", "passed@2"), ("ch02", "passed@1")]
+    rounds_seen = [context["round"] for _, context in agent.calls]
+    assert rounds_seen == [1, 2, 1]  # 章が変わると周は 1 から
+
+    run_dir = tmp_path / "runs" / report.run_id
+    checkpoint = json.loads((run_dir / "checkpoint.json").read_text())
+    assert checkpoint["edge_counts"]["chapter:gate→prepare_round"] == 1
+    spans = read_spans(run_dir)
+    writer_spans = [span for span in spans if span["name"] == "invoke_agent writer"]
+    assert writer_spans[0]["attributes"]["graphloop.context.chapter_id"] == "ch01"
+    assert writer_spans[1]["attributes"]["graphloop.context.round"] == 2
+    by_id = {span["span_id"]: span for span in spans}
+    chapter_graph = by_id[writer_spans[0]["parent_span_id"]]
+    assert chapter_graph["name"] == "invoke_workflow chapter"
+    assert by_id[chapter_graph["parent_span_id"]]["name"] == "subgraph chapter"
+    assert all(span["end_time"] for span in spans)
+    domain = json.loads((run_dir / "domain.json").read_text())
+    assert domain["rows"][0] == ["ch01", "passed@2"]
+
+
+async def test_stop_file_stops_between_nodes_and_resume_continues(tmp_path, registry):
+    agent = FakeAgent({"writer": ["done", "done"]})
+    runner = make_runner(tmp_path, registry, agent)
+    (tmp_path / "STOP").touch()
+    first = await runner.start("book")
+    assert first.status == "stopped"
+    run_dir = tmp_path / "runs" / first.run_id
+    assert json.loads((run_dir / "checkpoint.json").read_text())["frames"][0]["node"] == (
+        "chapter_attempt"
+    )
+
+    (tmp_path / "STOP").unlink()
+    second = await runner.resume(first.run_id)
+    assert second.status == "completed"
+    assert [name for name, _ in agent.calls] == ["writer", "writer"]
+    record = json.loads((run_dir / "run.json").read_text())
+    assert len(record["resumed_at"]) == 1
+
+
+async def test_rate_limit_waits_until_reset_without_counting_attempt(tmp_path, registry):
+    clock = FakeClock()
+    agent = FakeAgent({"writer": [rate_limited(3600, clock.now), "done", "done"]})
+    report = await make_runner(tmp_path, registry, agent, clock).start("book")
+
+    assert report.status == "completed"
+    assert sum(clock.slept) == 3600 + 60  # 戻る時刻と余裕の 60 秒
+    assert max(clock.slept) <= 60  # 60 秒ごとに確かめる
+    spans = read_spans(tmp_path / "runs" / report.run_id)
+    waits = [span for span in spans if span["name"] == "wait rate_limit"]
+    assert waits and waits[0]["attributes"]["graphloop.wait.limit_type"] == "five_hour"
+
+
+async def test_weekly_limit_waits_days_and_notifies_instead_of_stopping(tmp_path, registry):
+    clock = FakeClock()
+    notifier = RecordingNotifier()
+    agent = FakeAgent(
+        {
+            "writer": [
+                rate_limited(3 * 24 * 3600, clock.now, "seven_day"),
+                "done",
+                "done",
+            ]
+        }
+    )
+    runner = make_runner(tmp_path, registry, agent, clock, notifier)
+    report = await runner.start("book")
+
+    assert report.status == "completed"
+    assert sum(clock.slept) == 3 * 24 * 3600 + 60
+    titles = [title for title, _ in notifier.messages]
+    assert titles[0] == "book：利用枠の上限で待っています"
+    assert titles[-1] == "book：終わりました"
+
+
+async def test_configured_limits_still_pause(tmp_path, registry):
+    clock = FakeClock()
+    agent = FakeAgent({"writer": [rate_limited(3 * 24 * 3600, clock.now)]})
+    policy = WaitPolicy(max_wait_seconds=6 * 3600)
+    report = await make_runner(tmp_path, registry, agent, clock, wait=policy).start("book")
+    assert report.status == "paused"
+    record = json.loads((tmp_path / "runs" / report.run_id / "run.json").read_text())
+    assert record["wait_until"].startswith("2026-11-10")
+    assert clock.slept == []
+
+
+async def test_undeclared_outcome_fails_the_run(tmp_path, registry):
+    agent = FakeAgent({"writer": ["maybe"]})
+    report = await make_runner(tmp_path, registry, agent).start("book")
+    assert report.status == "failed"
+    assert "宣言していない札 maybe" in report.error
+
+
+async def test_resume_refuses_changed_graph_version(tmp_path, registry):
+    import dataclasses
+
+    import pytest
+
+    runner = make_runner(tmp_path, registry, FakeAgent({"writer": ["done"]}))
+    (tmp_path / "STOP").touch()
+    first = await runner.start("book")
+    registry.graphs["chapter"] = dataclasses.replace(registry.graphs["chapter"], version="2")
+    with pytest.raises(ValueError, match="版が変わっています"):
+        await runner.resume(first.run_id)
+
+
+async def test_cancel_interrupts_running_agent_and_keeps_checkpoint(tmp_path, registry):
+    import asyncio
+
+    started = asyncio.Event()
+
+    class HangingAgent:
+        async def __call__(self, node_context, role):
+            started.set()
+            await asyncio.Event().wait()
+
+        def preflight(self, registry, graph_names):
+            return []
+
+    runner = make_runner(tmp_path, registry, HangingAgent())
+    task = asyncio.create_task(runner.start("book"))
+    await started.wait()
+    task.cancel()
+    report = await task
+    assert report.status == "stopped"
+    run_dir = tmp_path / "runs" / report.run_id
+    checkpoint = json.loads((run_dir / "checkpoint.json").read_text())
+    assert checkpoint["frames"][-1]["node"] == "writer"  # 再開するとここから
+    writer = [span for span in read_spans(run_dir) if span["name"] == "invoke_agent writer"]
+    assert writer[0]["status"] == "interrupted"
+    assert not (tmp_path / "runs" / "LOCK").exists()
+
+
+def test_second_run_is_refused_while_locked(tmp_path):
+    import os
+
+    import pytest
+
+    from textbook_creator.engine.runtime import RunLock, RunLockedError
+
+    (tmp_path / "LOCK").write_text(str(os.getppid()))  # 生きている別のプロセス
+    with pytest.raises(RunLockedError):
+        with RunLock(tmp_path):
+            pass

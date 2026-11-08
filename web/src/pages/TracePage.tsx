@@ -1,0 +1,108 @@
+import { useMemo, useState } from "react";
+import type { RunData } from "../api/useRunData";
+import { SpanDetail } from "../components/trace/SpanDetail";
+import { KIND_STYLE, Waterfall } from "../components/trace/Waterfall";
+import { Card } from "../components/ui/Card";
+import { EmptyState } from "../components/ui/EmptyState";
+import { type SpanKind, buildRows } from "../lib/spans";
+
+const KINDS: SpanKind[] = ["run", "graph", "node", "agent", "chat", "tool", "wait"];
+
+export function TracePage({ bookId, runId, data, now }: { bookId: string; runId: string; data: RunData; now: number }) {
+  const [hidden, setHidden] = useState<Set<SpanKind>>(() => new Set<SpanKind>(["chat"]));
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const open = useMemo(() => data.detail?.live?.open_spans ?? [], [data.detail?.live?.open_spans]);
+
+  const rows = useMemo(() => {
+    const all = buildRows(data.spans, open, collapsed, hidden);
+    if (!query) return all;
+    const needle = query.toLowerCase();
+    return all.filter(
+      ({ span }) =>
+        span.name.toLowerCase().includes(needle) || JSON.stringify(span.attributes).toLowerCase().includes(needle),
+    );
+  }, [data.spans, open, collapsed, hidden, query]);
+
+  const selected = useMemo(() => {
+    if (!selectedId) return null;
+    const finished = data.spans.find((span) => span.span_id === selectedId);
+    if (finished) return { span: finished, running: false };
+    const running = open.find((span) => span.span_id === selectedId);
+    return running ? { span: running, running: true } : null;
+  }, [selectedId, data.spans, open]);
+
+  const toggle = <T,>(set: Set<T>, value: T) => {
+    const next = new Set(set);
+    if (next.has(value)) next.delete(value);
+    else next.add(value);
+    return next;
+  };
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
+      <Card
+        title={`トレース（${rows.length} 本）`}
+        actions={
+          <div className="flex flex-wrap items-center gap-1.5">
+            {KINDS.map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                onClick={() => setHidden((previous) => toggle(previous, kind))}
+                aria-pressed={!hidden.has(kind)}
+                className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] ring-1 ${
+                  hidden.has(kind) ? "text-slate-500 ring-white/5" : "bg-white/5 text-slate-200 ring-white/10"
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${KIND_STYLE[kind].dot}`} />
+                {KIND_STYLE[kind].label}
+              </button>
+            ))}
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="絞り込み（名前・属性）"
+              className="ml-1 w-44 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-white/10 placeholder:text-slate-600"
+            />
+          </div>
+        }
+        bodyClassName="max-h-[calc(100vh-190px)] overflow-y-auto"
+      >
+        {rows.length === 0 ? (
+          <div className="p-4">
+            <EmptyState title="スパンがありません" />
+          </div>
+        ) : (
+          <Waterfall
+            rows={rows}
+            now={now}
+            selectedId={selectedId}
+            collapsed={collapsed}
+            onToggle={(spanId) => setCollapsed((previous) => toggle(previous, spanId))}
+            onSelect={setSelectedId}
+          />
+        )}
+      </Card>
+      <Card className="sticky top-5 h-[calc(100vh-120px)] overflow-hidden" bodyClassName="h-full">
+        {selected ? (
+          <SpanDetail
+            bookId={bookId}
+            runId={runId}
+            span={selected.span}
+            running={selected.running}
+            now={now}
+            onClose={() => setSelectedId(null)}
+          />
+        ) : (
+          <div className="p-4">
+            <EmptyState title="スパンを選ぶと中身が出ます">
+              属性・出来事・エージェントのセッションのログ（末尾）を見られます。
+            </EmptyState>
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

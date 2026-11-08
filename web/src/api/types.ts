@@ -1,0 +1,227 @@
+// 画面のサーバー（textbook_creator.server）が返す形
+
+export type RunStatus = "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
+
+export interface Totals {
+  count: number;
+  seconds: number;
+  cost_usd: number;
+  errors: number;
+  wait_seconds?: number;
+  "gen_ai.usage.input_tokens": number;
+  "gen_ai.usage.output_tokens": number;
+  "gen_ai.usage.cache_read.input_tokens": number;
+  "gen_ai.usage.cache_creation.input_tokens": number;
+}
+
+export interface RunRecord {
+  run_id: string;
+  graph: string;
+  graph_version: string;
+  status: RunStatus;
+  started_at: string;
+  updated_at: string;
+  ended_at: string | null;
+  outcome: string | null;
+  error: string | null;
+  wait_until: string | null;
+  wait_reason: string | null;
+  resumed_at: string[];
+  totals?: Totals;
+}
+
+export interface GraphNode {
+  id: string;
+  kind: "agent" | "function" | "subgraph" | "end";
+  outcomes: string[];
+  label: string;
+  role: string | null;
+  function: string | null;
+  subgraph: string | null;
+  exports: string[];
+}
+
+export interface GraphEdge {
+  source: string;
+  on: string;
+  target: string;
+  when: string | null;
+  label: string;
+}
+
+export interface GraphDefinition {
+  name: string;
+  version: string;
+  entry: string;
+  label: string;
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+}
+
+export interface RoleDescription {
+  name: string;
+  description: string;
+  allowed_tools: string[];
+  skills: string[];
+  required_skills: string[];
+  protected_paths: string | null;
+  output_schema: string | null;
+  output_handler: string | null;
+  prompt: string | null;
+  model: string | null;
+  max_turns: number | null;
+  max_budget_usd: number | null;
+  setting_sources: string[];
+  permission_mode: string;
+}
+
+export interface Frame {
+  graph: string;
+  node: string;
+  context: Record<string, unknown>;
+}
+
+export interface Checkpoint {
+  frames: Frame[];
+  step: number;
+  edge_counts: Record<string, number>;
+  current: { graph: string; node: string; span_id: string; started_at: string } | null;
+}
+
+export interface SpanEvent {
+  name: string;
+  time: string;
+  attributes: Record<string, unknown>;
+}
+
+export interface Span {
+  trace_id: string;
+  span_id: string;
+  parent_span_id: string | null;
+  name: string;
+  start_time: string;
+  end_time: string | null;
+  status: "ok" | "error" | "interrupted" | "denied" | null;
+  attributes: Record<string, unknown>;
+  events: SpanEvent[];
+}
+
+export interface DomainTable {
+  title?: string;
+  columns: string[];
+  rows: unknown[][];
+}
+
+export interface RunDetail {
+  run: RunRecord;
+  graph: {
+    entry: string;
+    graphs: Record<string, GraphDefinition>;
+    roles: Record<string, RoleDescription>;
+  } | null;
+  checkpoint: Checkpoint | null;
+  live: { open_spans: Span[] } | null;
+  domain: DomainTable | null;
+}
+
+export interface Bucket extends Totals {}
+
+export interface Metrics {
+  totals: Totals;
+  by_role: Record<string, Bucket>;
+  by_node: Record<string, Bucket>;
+  by_context: Record<string, Record<string, Bucket>>;
+  tools: Record<string, Bucket>;
+  waits: Record<string, number>;
+  outcomes: Record<string, Record<string, number>>;
+  skills: Record<string, { configured: string[]; loaded: string[]; used: string[] }>;
+  edges: Record<string, number>;
+}
+
+// ---- 画面のサーバー（本、Start/Stop、要件定義） ----
+
+export type Desired = "running" | "stopped" | "idle";
+
+export interface Book {
+  id: string;
+  name: string;
+  root: string;
+  simulate: boolean;
+  created_at: string;
+}
+
+export interface DomainDocument {
+  id: string;
+  title: string;
+  markdown: string;
+  updated_at: string | null;
+}
+
+export interface BookStatus {
+  desired: Desired;
+  alive: boolean;
+  pid: number | null;
+  latest_run:
+    | (Pick<
+        RunRecord,
+        "run_id" | "graph" | "status" | "started_at" | "updated_at" | "wait_until" | "wait_reason" | "outcome" | "error"
+      > & { graph_label?: string; outcome_label?: string })
+    | null;
+  message: string;
+}
+
+export interface BookSummary {
+  book: Book;
+  intake: { title: string; schema: JsonSchema };
+  status?: BookStatus;
+  error?: string;
+}
+
+export interface JsonSchema {
+  type?: string;
+  title?: string;
+  enum?: string[];
+  items?: JsonSchema;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  description?: string;
+}
+
+export interface IntakeQuestion {
+  id: string;
+  text: string;
+  kind: "single" | "multiple" | "text";
+  options: string[];
+  allow_other: boolean;
+}
+
+export interface IntakeEntry {
+  role: "agent" | "user" | "system";
+  time: string;
+  text?: string;
+  questions?: IntakeQuestion[];
+  answers?: Record<string, unknown>;
+  draft_patch?: Record<string, unknown>;
+  ready?: boolean;
+  version?: number;
+  edited?: boolean;
+}
+
+export interface IntakeState {
+  conversation: IntakeEntry[];
+  draft: Record<string, unknown>;
+  problems: string[];
+  can_commit: boolean;
+  versions: { number: number; path: string; committed_at: string }[];
+  pending_questions: IntakeQuestion[];
+  busy: boolean;
+  error: string | null;
+  activity: IntakeActivity | null;
+  committed: Record<string, unknown> | null;
+}
+
+export interface IntakeActivity {
+  started_at: string | null;
+  steps: { time: string; who: string; what: string }[];
+  count: number;
+}

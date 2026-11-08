@@ -1,0 +1,190 @@
+"""画面のサーバー：画面の配信、本の一覧と新しい本、Start・Stop、要件定義、設計書、実行を読む API。
+
+127.0.0.1 だけで待ち受ける。利用枠を使う操作（Start、要件定義の対話、作る）と、
+状態を変える操作は、すべて RequestGuard（送り元とトークン）で守る。
+"""
+
+import asyncio
+import logging
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any
+
+from fastapi import Body, Depends, FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from textbook_creator.book.library import Book, Library
+from textbook_creator.book.requirements.spec import SPEC
+from textbook_creator.engine.runtime.reader import RunReader
+from textbook_creator.server.runs_api import STATIC_DIR, run_router
+from textbook_creator.server.security import RequestGuard
+from textbook_creator.server.supervisor import Supervisor
+
+logger = logging.getLogger(__name__)
+TOKEN_PLACEHOLDER = "__TEXTBOOK_TOKEN__"
+
+
+def create_app(
+    library: Library,
+    supervisor: Supervisor | None = None,
+    guard: RequestGuard | None = None,
+    poll_seconds: float = 1.0,
+    supervise: bool = True,
+    static_dir: Path = STATIC_DIR,
+) -> FastAPI:
+    supervisor = supervisor or Supervisor(library)
+    guard = guard or RequestGuard(port=8765)
+    intake_jobs: dict[str, asyncio.Task] = {}
+    intake_errors: dict[str, str] = {}
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # 前にサーバーが落ちたとき、考えている途中の印が残っていれば消す
+        # （要件定義の対話は、このサーバーの中でしか動かない）
+        for book in library.books():
+            book.intake_store().busy_path.unlink(missing_ok=True)
+        task = asyncio.create_task(supervisor.run_forever()) if supervise else None
+        yield
+        if task is not None:
+            task.cancel()
+
+    app = FastAPI(title="Textbook Creator", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
+    protected = [Depends(guard.check)]
+
+    @app.middleware("http")
+    async def only_local_hosts(request: Request, call_next):
+        if not guard.check_host(request):
+            return JSONResponse({"detail": "この名前では受け付けません"}, status_code=421)
+        return await call_next(request)
+
+    def book_or_404(book_id: str) -> Book:
+        book = library.get(book_id)
+        if book is None:
+            raise HTTPException(404, f"本がありません：{book_id}")
+        return book
+
+    def reader_for(book_id: str) -> RunReader:
+        return RunReader(book_or_404(book_id).paths.runs_dir)
+
+    def summary(book: Book) -> dict[str, Any]:
+        data: dict[str, Any] = {"book": book.to_json(), "intake": SPEC.to_json()}
+        try:
+            data["status"] = supervisor.status(book).to_json()
+        except Exception as error:  # 一覧は、壊れた本があっても出す
+            data["error"] = str(error)
+        return data
+
+    @app.get("/api/health")
+    def health() -> dict[str, Any]:
+        return {"ok": True, "books_dir": str(library.books_dir)}
+
+    @app.get("/api/token")
+    def token() -> dict[str, str]:
+        """画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、
+        ブラウザの同一オリジンの決まりで、この答えを読めない。"""
+        return {"token": guard.token}
+
+    # ---- 本 -------------------------------------------------------------------
+
+    @app.get("/api/books")
+    def list_books() -> list[dict[str, Any]]:
+        return [summary(book) for book in library.books()]
+
+    @app.post("/api/books", dependencies=protected)
+    def create_book(
+        name: Annotated[str, Body()], simulate: Annotated[bool, Body()] = False
+    ) -> dict[str, Any]:
+        try:
+            book = library.create(name, simulate)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        except FileExistsError as error:
+            raise HTTPException(409, str(error)) from error
+        return summary(book)
+
+    @app.get("/api/books/{book_id}")
+    def book_detail(book_id: str) -> dict[str, Any]:
+        return summary(book_or_404(book_id))
+
+    @app.post("/api/books/{book_id}/start", dependencies=protected)
+    def start(book_id: str, fresh: Annotated[bool, Body(embed=True)] = False):
+        return supervisor.start(book_or_404(book_id), fresh=fresh).to_json()
+
+    @app.post("/api/books/{book_id}/stop", dependencies=protected)
+    def stop(book_id: str):
+        return supervisor.stop(book_or_404(book_id)).to_json()
+
+    @app.get("/api/books/{book_id}/documents")
+    def documents(book_id: str) -> list[dict[str, Any]]:
+        return book_or_404(book_id).documents()
+
+    # ---- 要件定義 -------------------------------------------------------------
+
+    def intake_state(book: Book) -> dict[str, Any]:
+        state = book.intake().start().to_json()
+        job = intake_jobs.get(book.id)
+        state["busy"] = bool(job and not job.done()) or state.get("busy", False)
+        state["error"] = intake_errors.get(book.id)
+        return state
+
+    @app.get("/api/books/{book_id}/intake")
+    def get_intake(book_id: str) -> dict[str, Any]:
+        return intake_state(book_or_404(book_id))
+
+    @app.post("/api/books/{book_id}/intake/answer", dependencies=protected)
+    async def answer(book_id: str, payload: Annotated[dict[str, Any], Body()]):
+        book = book_or_404(book_id)
+        job = intake_jobs.get(book.id)
+        if job and not job.done():
+            raise HTTPException(409, "エージェントが考えている途中です")
+        intake_errors.pop(book.id, None)
+
+        async def run() -> None:
+            try:
+                await book.intake().answer(payload.get("answers", {}), payload.get("text", ""))
+            except Exception as error:
+                logger.exception("要件定義のターンに失敗しました：%s", book.id)
+                intake_errors[book.id] = str(error)
+
+        intake_jobs[book.id] = asyncio.create_task(run())
+        await asyncio.sleep(0)
+        return intake_state(book)
+
+    @app.put("/api/books/{book_id}/intake/draft", dependencies=protected)
+    def edit_draft(book_id: str, draft: Annotated[dict[str, Any], Body()]):
+        book = book_or_404(book_id)
+        book.intake().edit_draft(draft)
+        return intake_state(book)
+
+    @app.post("/api/books/{book_id}/intake/commit", dependencies=protected)
+    def commit(book_id: str):
+        """要件書の版を確定して、新しい実行を始める（ここで制御がグラフに移る）。"""
+        book = book_or_404(book_id)
+        try:
+            version = book.intake().commit()
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        status = supervisor.start(book, fresh=True)
+        return {"version": version, "status": status.to_json()}
+
+    # ---- 実行を読む ---------------------------------------------------------------
+
+    app.include_router(run_router(reader_for, poll_seconds), prefix="/api/books/{book_id}")
+
+    # ---- 画面 -------------------------------------------------------------------
+
+    index_path = static_dir / "index.html"
+
+    def index() -> HTMLResponse:
+        if not index_path.exists():
+            return HTMLResponse("画面がビルドされていません（web で npm run build）")
+        html = index_path.read_text(encoding="utf-8").replace(TOKEN_PLACEHOLDER, guard.token)
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+    app.add_api_route("/", index, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/index.html", index, methods=["GET"], include_in_schema=False)
+    if (static_dir / "assets").exists():
+        app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+
+    return app

@@ -1,0 +1,64 @@
+"""役（エージェントの設定一式）。ノードは役を名前で参照する。"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from textbook_creator.engine.model.results import NodeContext, NodeResult
+
+PromptBuilder = Callable[["NodeContext"], str]
+PathsResolver = Callable[["NodeContext"], list[Path]]
+OutputHandler = Callable[["NodeContext", Any], "NodeResult | str"]
+
+
+@dataclass(frozen=True)
+class Role:
+    name: str
+    allowed_tools: tuple[str, ...]
+    prompt: PromptBuilder
+    # 読ませるスキルの名前。空なら「スキルなし」。"all" のような曖昧な指定はしない
+    skills: tuple[str, ...] = ()
+    # 必ず使うべきスキル。使われなかったら警告（skill.unused）にする
+    required_skills: tuple[str, ...] = ()
+    # 書き込みをフックで止めるファイルとフォルダ（文脈によって変わるので関数で渡す）
+    protected_paths: PathsResolver | None = None
+    # 構造化した出力の形（JSON Schema）と、それを受け取る関数
+    output_schema: dict[str, Any] | None = None
+    output_handler: OutputHandler | None = None
+    model: str | None = None
+    max_turns: int | None = 500
+    max_budget_usd: float | None = 60.0
+    # 本のフォルダの設定と CLAUDE.md だけを読む（個人の ~/.claude は読まない）
+    setting_sources: tuple[str, ...] = ("project",)
+    # allowed_tools にない道具は聞かずに断る（人が見ていないので）
+    permission_mode: str = "dontAsk"
+    description: str = ""
+
+    def describe(self) -> dict[str, Any]:
+        """graph.json とダッシュボードに出す形。関数は名前だけにする。"""
+        return {
+            "name": self.name,
+            "description": self.description,
+            "allowed_tools": list(self.allowed_tools),
+            "skills": list(self.skills),
+            "required_skills": list(self.required_skills),
+            "protected_paths": function_name(self.protected_paths),
+            "output_schema": (self.output_schema or {}).get("title")
+            if self.output_schema
+            else None,
+            "output_handler": function_name(self.output_handler),
+            "prompt": function_name(self.prompt),
+            "model": self.model,
+            "max_turns": self.max_turns,
+            "max_budget_usd": self.max_budget_usd,
+            "setting_sources": list(self.setting_sources),
+            "permission_mode": self.permission_mode,
+        }
+
+
+def function_name(function: Callable[..., Any] | None) -> str | None:
+    if function is None:
+        return None
+    return getattr(function, "__qualname__", repr(function))
