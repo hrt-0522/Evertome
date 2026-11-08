@@ -71,25 +71,65 @@ def number_citations(fragment: str, order: list[str]) -> str:
         number = numbers.get(match.group(1))
         if number is None:
             return match.group(0)  # 一覧にないキーは残す（機械の検査が見つける）
-        return f'<a class="cite text-main" href="#ref-{number}">[{number}]</a>'
+        return f'<sup><a class="text-main no-underline" href="#ref-{number}">[{number}]</a></sup>'
 
-    return CITATION.sub(replace, fragment)
+    return keep_citations_with_preceding_text(CITATION.sub(replace, fragment))
+
+
+CITATION_SEQUENCE = r'(?:<sup><a class="text-main no-underline" href="#ref-\d+">\[\d+\]</a></sup>)+'
+DATE_PATTERN = re.compile(r"\d{4}-\d{2}(?:-\d{2})?")
+
+
+def keep_citations_with_preceding_text(text: str) -> str:
+    """出典番号 [n] が行頭に来ないよう、直前の 1 文字と直後の句読点と一緒に改行しない範囲で包む。
+
+    教科書のループの build_site.py と同じ。
+    """
+    return re.sub(
+        r"([^\s>])(" + CITATION_SEQUENCE + r")([。、，．）」]?)",
+        r'<span class="cite-group">\1\2\3</span>',
+        text,
+    )
+
+
+def keep_dates_on_one_line(text: str) -> str:
+    """「2025-07」が「2025-」と「07」に分かれて折り返されないようにする。"""
+    return DATE_PATTERN.sub(
+        lambda match: f'<span class="whitespace-nowrap">{match.group(0)}</span>', text
+    )
+
+
+def reference_item(number: int, reference: Reference) -> str:
+    """「[n] 題 — 発行元と日付」と「URL（確認日）」の行に分ける（URL が複数なら 1 行に 1 つ）。"""
+    first_line = html.escape(reference.title)
+    if reference.publisher:
+        first_line += f" — {keep_dates_on_one_line(html.escape(reference.publisher))}"
+    lines = [f'<span class="block">{first_line}</span>']
+    links = [anchor(url, html.escape(url), f"break-all {LINK_CLASS}") for url in reference.urls]
+    checked = (
+        f"（確認日：{keep_dates_on_one_line(html.escape(reference.checked_on))}）"
+        if reference.checked_on
+        else ""
+    )
+    if links:
+        links[-1] += f" {checked}" if checked else ""
+    elif checked:
+        links = [checked]
+    lines += [f'<span class="block">{link}</span>' for link in links]
+    if reference.note:
+        lines.append(f'<span class="block text-ink-muted">{html.escape(reference.note)}</span>')
+    return (
+        f'<li id="ref-{number}" class="grid grid-cols-[2.5em_1fr] text-left">'
+        f"<span>[{number}]</span><span>{''.join(lines)}</span></li>"
+    )
 
 
 def references_section(order: list[str], references: dict[str, Reference]) -> str:
-    items = []
-    for number, key in enumerate(order, start=1):
-        reference = references.get(key)
-        if reference is None:
-            continue
-        links = " ".join(
-            anchor(url, html.escape(url), f"break-all {LINK_CLASS}") for url in reference.urls
-        )
-        checked_on = html.escape(reference.checked_on)
-        items.append(
-            f'<li id="ref-{number}" class="pl-1">[{number}] {html.escape(reference.title)}'
-            f" — {html.escape(reference.publisher)}<br>{links}（確認日 {checked_on}）</li>"
-        )
+    items = [
+        reference_item(number, references[key])
+        for number, key in enumerate(order, start=1)
+        if key in references
+    ]
     if not items:
         return ""
     return f'<h2 id="references">参考文献</h2><ol class="references">{"".join(items)}</ol>'

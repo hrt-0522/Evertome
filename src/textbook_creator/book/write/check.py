@@ -73,6 +73,21 @@ def heading_numbers(page_html: str) -> list[str]:
     return numbers
 
 
+REFERENCE_HEADINGS = ("参考文献", "参考資料", "出典一覧")
+
+
+def check_headings(fragment: str, problems: list[str]) -> None:
+    """見出しにはすべて番号を付ける（教科書の検査と同じ）。参考文献の一覧は本文に書かない。"""
+    for match in re.finditer(r"<h([23])[^>]*>(.*?)</h\1>", fragment, re.S):
+        text = re.sub(r"<[^>]+>", "", match.group(2)).strip()
+        if any(word in text for word in REFERENCE_HEADINGS):
+            problems.append(
+                f"本文に「{text}」の節がある（参考文献の一覧はプログラムが作る。本文には書かない）"
+            )
+        elif not re.match(r"\d+(?:\.\d+)+[\s\u3000]", text):
+            problems.append(f"見出し「{text}」に番号がない（h2 は「1.2　題」、h3 は「1.2.1　題」）")
+
+
 def check_references(paths: BookPaths, chapter_id: str, fragment: str, problems: list[str]) -> None:
     references_path = paths.references_path(chapter_id)
     if not references_path.exists():
@@ -212,6 +227,7 @@ def check_chapter(
         return problems
     fragment = paths.draft_path(chapter_id).read_text(encoding="utf-8")
     check_references(paths, chapter_id, fragment, problems)
+    check_headings(fragment, problems)
     check_markup(fragment, "本文", PAGE_FONT_SIZES, problems)
     check_ledger(visible_text(fragment), "本文", entries, problems)
     if re.search(r"<h1\b", fragment):

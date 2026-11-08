@@ -4,7 +4,7 @@
 @tailwind base;
 
 /* 日本語の改行：行末をそろえる（両端揃え）。行頭禁則は strict。
-   出典番号は .cite で直前の文字と離れないようにする */
+   出典番号は .cite-group で直前の文字・直後の句読点と離れないようにする（site.py が包む） */
 @layer base {
   html { word-break: normal; line-break: strict; }
   main p, main li, main dd, main figcaption {
@@ -12,7 +12,7 @@
     text-justify: inter-character;
   }
   nav[aria-label="目次"], h1, h2, h3 { word-break: auto-phrase; }
-  .cite { white-space: nowrap; }
+  .cite-group { white-space: nowrap; }
   table, pre, code { word-break: normal; }
 
   /* 本文の基本の見た目（原稿にクラスを書かなくても、どの章も同じ見た目になる。

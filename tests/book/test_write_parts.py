@@ -274,3 +274,33 @@ def test_navigation_aligns_numbers_and_lists_the_current_chapter_sections(tmp_pa
     assert 'href="#s1-0"' in nav and 'href="#references"' in nav  # 今の章の節
     assert '<span class="w-7 shrink-0' in nav  # 番号は幅をそろえた列
     assert "第 1 章</p>" in page and "第1部" not in page
+
+
+def test_citations_stay_with_the_preceding_character_and_dates_do_not_break():
+    text = number_citations("定義していま{{A}}。次に{{A}}{{B}}、", ["A", "B"])
+    # 出典番号が行頭に来ないよう、直前の 1 文字と直後の句読点と一緒に包む（教科書と同じ）
+    link = '<sup><a class="text-main no-underline" href="#ref-1">[1]</a></sup>'
+    assert f'<span class="cite-group">ま{link}。</span>' in text
+    assert text.count('class="cite-group"') == 2
+
+    from textbook_creator.book.write.site import Reference, reference_item
+
+    item = reference_item(
+        1,
+        Reference(
+            "K", "題", "AWS 2025-07", ("https://a.example", "https://b.example"), "2026-11-09"
+        ),
+    )
+    assert item.count('class="block"') == 3  # 題の行と、URL 1 つに 1 行
+    assert '<span class="whitespace-nowrap">2025-07</span>' in item
+    assert "（確認日：" in item
+
+
+def test_every_heading_needs_a_number_and_references_are_not_written_by_hand(tmp_path):
+    draft = DRAFT + "<h3>この章のまとめ</h3><p>まとめ</p><h2>1.2　参考資料</h2><ul><li>x</li></ul>"
+    paths = write_chapter(tmp_path, draft)
+    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    assert (
+        "見出し「この章のまとめ」に番号がない（h2 は「1.2　題」、h3 は「1.2.1　題」）" in problems
+    )
+    assert any("本文に「1.2　参考資料」の節がある" in problem for problem in problems)
