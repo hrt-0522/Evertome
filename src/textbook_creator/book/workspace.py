@@ -11,6 +11,7 @@
     issues.md        決めきれなかったこと（止めずに仮定して進めた記録）
   manuscript/<章>/   実行フェーズの原稿（draft.html：本文の HTML の断片、references.tsv：参考文献）
   figures/           図の元の HTML（fig-<章>-<図>_<名前>.html。1280×720）
+  assets/<素材>/     図で使う素材（AWS の公式アイコンなど。人が置く。README.md に使い方）
   code/<章>/         章に載せるコード（実行はしない。RUN_LOG.md に確かめ方を書く）
   site/              書き出した本（ページ・CSS・図の PNG）。成果物。手では直さない
   write/             実行フェーズの記録（ループのコードだけが書く）
@@ -93,6 +94,10 @@ class BookPaths:
 
     def figure_sources(self, chapter_id: str) -> list[Path]:
         return sorted(self.figures_dir.glob(f"fig-{chapter_id[2:]}-*.html"))
+
+    @property
+    def assets_dir(self) -> Path:
+        return self.root / "assets"
 
     @property
     def code_dir(self) -> Path:

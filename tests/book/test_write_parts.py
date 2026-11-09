@@ -317,3 +317,36 @@ def test_every_written_chapter_page_is_rebuilt(tmp_path):
     # ch01 の検査でも、原稿のあるほかの章のページを今の作りで組み直す
     assert "古い作りのページ" not in old_page.read_text(encoding="utf-8")
     assert 'aria-current="page"' in old_page.read_text(encoding="utf-8")
+
+
+def test_figures_can_use_book_assets_inside_the_book(tmp_path):
+    from textbook_creator.book.write.assets import assets_summary
+
+    paths = BookPaths(tmp_path)
+    assert assets_summary(paths) == ""
+    icons = paths.assets_dir / "aws-icons"
+    (icons / "Arch_Compute" / "64").mkdir(parents=True)
+    (icons / "Arch_Compute" / "64" / "Arch_AWS-Lambda_64.svg").write_text(
+        "<svg/>", encoding="utf-8"
+    )
+    (icons / "README.md").write_text("AWS の公式アイコン（2026-07-31 版）", encoding="utf-8")
+    summary = assets_summary(paths)
+    assert "assets/aws-icons/（ファイル 2 個）" in summary and "2026-07-31 版" in summary
+
+    lambda_icon = (
+        '<img src="../assets/aws-icons/Arch_Compute/64/Arch_AWS-Lambda_64.svg" alt="Lambda">'
+    )
+    figure = FIGURE.replace("全体</div>", "全体</div>" + lambda_icon)
+    write_chapter(tmp_path, figure=figure)
+    assert check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer()) == []
+
+    broken = figure.replace("Arch_AWS-Lambda_64.svg", "Arch_Nothing_64.svg").replace(
+        "</body>", '<img src="../../outside.svg" alt=""></body>'
+    )
+    (paths.figures_dir / "fig-01-01_overview.html").write_text(broken, encoding="utf-8")
+    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    assert any(
+        "読む画像がない：../assets/aws-icons/Arch_Compute/64/Arch_Nothing_64.svg" in p
+        for p in problems
+    )
+    assert any("本の外のファイルを読んでいる：../../outside.svg" in p for p in problems)

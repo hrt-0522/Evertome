@@ -133,3 +133,31 @@ async def test_progress_is_kept_for_unchanged_chapters(book, run_plan):
 
 def test_simulated_writer_finds_the_chapter_in_the_prompt():
     assert simulated.chapter_in("今回の対象：ch03「作ってみる」") == "ch03"
+
+
+async def test_reopened_chapter_tells_the_writer_why_and_lists_assets(book, run_plan):
+    from types import SimpleNamespace
+
+    from textbook_creator.book.requirements import IntakeStore
+    from textbook_creator.book.write import roles
+
+    simulated_book(book)
+    await run_plan(book)
+    await run_write(book)
+    paths = BookPaths(book)
+    store = WriteStore(paths)
+    progress = store.progress()
+    chapter = progress.find("ch01")
+    chapter.status, chapter.attempts, chapter.note = "todo", 0, "公式アイコンで描き直す"
+    store.save_progress(progress)
+    (paths.assets_dir / "aws-icons").mkdir(parents=True)
+    (paths.assets_dir / "aws-icons" / "README.md").write_text("公式アイコン", encoding="utf-8")
+    context = {
+        "chapter_id": "ch01",
+        "attempt": 1,
+        "round": 1,
+        "requirements": IntakeStore(paths.requirements_dir).latest(),
+    }
+    prompt = roles.writer_prompt(SimpleNamespace(project_root=book, context=context))
+    assert "この章をやり直しに戻した理由（いちばん先に対応する）：公式アイコンで描き直す" in prompt
+    assert "## 本の素材（assets/）" in prompt and "assets/aws-icons/（ファイル 1 個）" in prompt

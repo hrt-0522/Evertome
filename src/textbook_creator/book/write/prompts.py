@@ -113,9 +113,25 @@ def chapter_context(plan: ChapterPlan) -> str:
 {json_block(plan.detail)}"""
 
 
+ASSET_RULES = """## 本の素材（assets/）
+
+この本には、図で使える素材がある（人が置いたもの）。
+
+- 図の HTML から `../assets/…` の相対パスで、`<img src="../assets/…" class="absolute left-[..px] top-[..px] h-[64px] w-[64px]" alt="…">` のように読む。本の外のファイルや URL は使わない。
+- 素材の形・色・縦横の比率は変えない（切り抜く、回す、色を塗り替える、描き起こして似せる、をしない）。
+- 使うファイルは Glob で探す（名前に何が入っているかは、下の README.md を見る）。
+- 要件書や設計書が素材の使用を求めているなら、必ず素材を使う。似た記号で描いて代えない。
+
+{summary}"""
+
+
 def previous_section(previous: dict[str, Any]) -> str:
     """前の周・前の試行の結果。なければ空。"""
     lines = []
+    if previous.get("reopen_reason"):
+        lines.append(
+            f"- この章をやり直しに戻した理由（いちばん先に対応する）：{previous['reopen_reason']}"
+        )
     if previous.get("note"):
         lines.append(f"- 前の試行の結果：{previous['note']}")
     for label, review in (
@@ -155,6 +171,7 @@ def writer_prompt(
     max_rounds: int,
     previous: dict[str, Any],
     check_command: str,
+    assets: str = "",
 ) -> str:
     chapter_id = plan.chapter["id"]
     number = chapter_id.removeprefix("ch")
@@ -177,6 +194,7 @@ def writer_prompt(
                 chapter_id=chapter_id, number=int(number) if number.isdigit() else number
             ),
             FIGURE_RULES.format(number2=number),
+            ASSET_RULES.format(summary=assets) if assets else "",
             CODE_RULES.format(chapter_id=chapter_id),
             STYLE_RULES.format(style=style),
             WRITER_RULES_TAIL,
@@ -249,6 +267,7 @@ CONTENT_STEPS = """## 読むもの
 - 「AI っぽさ」：太字の見出しを付けた箇条書きの連続、何でも三つに並べる、節の最後での言い直し、決まり文句、単調なリズム。段落で書けるところを箇条書きにしていないか
 
 ### 図
+- assets/ の素材（公式のアイコンなど）を使っているなら、形・色・比率を変えていないか。要件書や設計書が素材の使用を求めているのに、似た記号で描いていないか（していれば誤り）
 - PNG を開いて、文字が線・枠に重なっていないか、はみ出していないか。要素が上や片側に寄って、大きな空白が残っていないか（そのせいで文字が読めないほど小さく見えるなら誤り、そうでなければ改善）
 - 図とキャプションと本文が食い違っていないか。alt が図の言っていることを表しているか
 

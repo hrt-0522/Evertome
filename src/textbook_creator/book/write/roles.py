@@ -15,6 +15,7 @@ from textbook_creator.book.models import MODELS
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write import prompts
+from textbook_creator.book.write.assets import assets_summary
 from textbook_creator.book.write.check import chapter_plan
 from textbook_creator.book.write.ledger import Ledger, render_ledger
 from textbook_creator.book.write.schemas import (
@@ -75,15 +76,16 @@ def previous_results(node_context: NodeContext) -> dict[str, Any]:
             "citations": store.round_file(chapter_id, attempt, round_number - 1, "citations"),
             "gate_problems": node_context.context.get("gate_problems", []),
         }
+    progress = store.progress()
+    note = progress.find(chapter_id).note if progress else ""
     if attempt > 1:
-        progress = store.progress()
-        note = progress.find(chapter_id).note if progress else ""
         return {
             "note": note,
             "content": store.latest_round_file(chapter_id, "content"),
             "citations": store.latest_round_file(chapter_id, "citations"),
         }
-    return {}
+    # 合格した章を人がやり直しに戻したときは、その理由を 1 回目の試行から渡す
+    return {"reopen_reason": note} if note else {}
 
 
 def writer_prompt(node_context: NodeContext) -> str:
@@ -99,6 +101,7 @@ def writer_prompt(node_context: NodeContext) -> str:
         ROUNDS_PER_ATTEMPT,
         previous_results(node_context),
         f"{check_command()} {chapter_id}",
+        assets_summary(paths_of(node_context)),
     )
 
 
@@ -124,7 +127,13 @@ def handle_writer(node_context: NodeContext, output: Any) -> NodeResult:
 
 def writer_protected(node_context: NodeContext) -> list[Path]:
     paths = paths_of(node_context)
-    return [paths.write_dir, paths.design_dir, paths.requirements_dir, paths.meta_path]
+    return [
+        paths.write_dir,
+        paths.design_dir,
+        paths.requirements_dir,
+        paths.assets_dir,
+        paths.meta_path,
+    ]
 
 
 # --- 2 つの検査 ---
@@ -207,6 +216,7 @@ def reviewer_protected(node_context: NodeContext) -> list[Path]:
         paths.manuscript_dir,
         paths.figures_dir,
         paths.code_dir,
+        paths.assets_dir,
         paths.write_dir,
         paths.design_dir,
         paths.requirements_dir,

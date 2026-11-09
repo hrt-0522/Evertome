@@ -7,6 +7,7 @@
 
 import re
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from textbook_creator.book.workspace import BookPaths
@@ -195,6 +196,19 @@ def check_figures(
         problems.append(f"図が設計書の {planned} 枚に対して {len(sources)} 枚しかない")
 
 
+def check_figure_images(paths: BookPaths, source: Path, problems: list[str]) -> None:
+    """図が読む画像（素材）が、本の中にあるか。"""
+    text = source.read_text(encoding="utf-8")
+    for reference in re.findall(r'<img\b[^>]*\bsrc="([^"]+)"', text):
+        if re.match(r"(https?:)?//|data:", reference):
+            continue  # 外のものは EXTERNAL_ASSET が止める。data: は埋め込み
+        target = (source.parent / reference).resolve()
+        if not target.is_relative_to(paths.root.resolve()):
+            problems.append(f"図 {source.name} が本の外のファイルを読んでいる：{reference}")
+        elif not target.is_file():
+            problems.append(f"図 {source.name} が読む画像がない：{reference}")
+
+
 def check_code(paths: BookPaths, chapter_id: str, problems: list[str]) -> None:
     code_dir = paths.code_dir / chapter_id
     files = [path for path in code_dir.rglob("*") if path.is_file()] if code_dir.exists() else []
@@ -241,6 +255,7 @@ def check_chapter(
         text = source.read_text(encoding="utf-8")
         check_markup(text, f"図 {source.name} ", FIGURE_FONT_SIZES, problems)
         check_ledger(visible_text(text), f"図 {source.name} ", entries, problems)
+        check_figure_images(paths, source, problems)
     check_figures(paths, chapter_id, plan, renderer, problems)
     check_page(paths, page_html, plan, chapter_id, problems)
     check_code(paths, chapter_id, problems)
