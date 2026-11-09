@@ -131,11 +131,15 @@ class WriteStore:
 
     # ---- 書く前の写しと差分（再検査の範囲） ----
 
+    def materials(self, chapter_id: str) -> list[Path]:
+        """書く前の写しと差分の対象（章の原稿・図・コード）。修正フェーズは複数のページに広げる。"""
+        return self.paths.chapter_materials(chapter_id)
+
     def snapshot(self, chapter_id: str, attempt: int, round_number: int) -> None:
         before_dir = self.round_dir(chapter_id, attempt, round_number) / "before"
         if before_dir.exists():
             shutil.rmtree(before_dir)
-        for path in self.paths.chapter_materials(chapter_id):
+        for path in self.materials(chapter_id):
             target = before_dir / path.relative_to(self.paths.root)
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
@@ -151,7 +155,7 @@ class WriteStore:
         }
         after = {
             path.relative_to(self.paths.root).as_posix(): path
-            for path in self.paths.chapter_materials(chapter_id)
+            for path in self.materials(chapter_id)
         }
         lines: list[str] = []
         changed: list[str] = []

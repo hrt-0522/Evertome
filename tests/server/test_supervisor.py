@@ -130,3 +130,74 @@ def test_start_after_a_finished_run_and_placed_assets_start_a_new_write_run(tmp_
     # 終わった実行のあとの Start は、続きではなく新しい実行を始める
     supervisor.start(book)
     assert supervisor.status(book).latest_run["run_id"] != first["run_id"]
+
+
+def finished_book(tmp_path):
+    """設計書と原稿があり、全章を書き終えた本（修正の自動起動の判断を試す）。"""
+    from book_fixtures import REQUIREMENTS, write_two_chapter_book
+
+    from textbook_creator.book.write.store import ChapterProgress, Progress, WriteStore
+
+    library = Library(tmp_path / "books")
+    book = library.create("本", simulate=True)
+    book.intake_store().commit(REQUIREMENTS)
+    write_two_chapter_book(book.root)
+    WriteStore(book.paths).save_progress(
+        Progress(
+            design_version="v001",
+            chapters=[
+                ChapterProgress(
+                    id=chapter_id, title="", part_id="p1", plan_digest="", status="passed"
+                )
+                for chapter_id in ("ch01", "ch02")
+            ],
+        )
+    )
+    return library, book
+
+
+def fake_run(book, run_id: str, status: str, started_at: str) -> None:
+    run_dir = book.paths.runs_dir / run_id
+    run_dir.mkdir(parents=True)
+    record = {"run_id": run_id, "graph": "revise", "status": status, "started_at": started_at}
+    (run_dir / "run.json").write_text(json.dumps(record), encoding="utf-8")
+
+
+def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
+    from textbook_creator.book.revise.items import RevisionStore
+
+    library, book = finished_book(tmp_path)
+    supervisor = Supervisor(library, clock=lambda: 10_000.0)
+    idle = {"desired": "idle"}
+    assert not supervisor.revisions_waiting(book, idle)  # 採用した項目がない
+
+    store = RevisionStore(book.paths)
+    candidate = store.add("check", ["ch01"], "機械の検査の誤り")
+    assert not supervisor.revisions_waiting(book, idle)  # 候補だけでは始めない
+    store.set_status(candidate.id, "accepted")
+    assert supervisor.revisions_waiting(book, idle)
+    assert not supervisor.revisions_waiting(book, {"desired": "stopped"})
+
+    meta = json.loads(book.paths.meta_path.read_text(encoding="utf-8"))
+    book.paths.meta_path.write_text(json.dumps({**meta, "auto_revise": False}), encoding="utf-8")
+    assert not supervisor.revisions_waiting(book, idle)  # 自動で直さない本
+    book.paths.meta_path.write_text(json.dumps(meta), encoding="utf-8")
+
+    # 前の修正の実行が失敗していたら、そのあとに採用された項目があるときだけ始める
+    fake_run(book, "20000101-000000-revise", "failed", "2000-01-01T00:00:00+00:00")
+    assert supervisor.revisions_waiting(book, idle)  # 失敗のあとに採用した項目がある
+    fake_run(book, "29990101-000000-revise", "failed", "2999-01-01T00:00:00+00:00")
+    assert not supervisor.revisions_waiting(book, idle)  # 失敗より前の項目しかない
+    fake_run(book, "29990102-000000-revise", "stopped", "2999-01-02T00:00:00+00:00")
+    assert not supervisor.revisions_waiting(book, idle)  # 止めた実行は、人の Start に任せる
+
+
+def test_the_loop_command_accepts_every_graph_the_supervisor_starts(tmp_path):
+    """見回りが起こすコマンドの --graph は、どのフェーズのグラフも受け付ける（修正を含む）。"""
+    from textbook_creator.book.app import PHASE_LABELS
+    from textbook_creator.cli import main
+
+    library, book = finished_book(tmp_path)
+    for graph in PHASE_LABELS:
+        command = loop_command(book, "check", graph)
+        assert main(command[command.index("loop") :]) == 0

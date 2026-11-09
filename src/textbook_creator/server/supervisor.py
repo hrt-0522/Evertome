@@ -9,7 +9,8 @@
   そのグラフの実行だけを見る（計画が終わっても、実行は次の Start まで始めない）
 - stopped：停止ファイルを置く（ループはノードの切れ目で止まる）
 - idle：何もしない（実行が終わった・失敗したあと）。ただし実行が終わったあとに、素材待ちの章の
-  素材が置かれたら、新しい実行を始めて後回しにした章を書く
+  素材が置かれたら、新しい実行を始めて後回しにした章を書く。全章を書き終えていて、採用した修正項目が
+  あれば、修正（revise）の新しい実行を始める（book.json の auto_revise が false の本は始めない）
 ループのプロセスは別のセッション（start_new_session）で起こすので、サーバーが落ちても動き続ける。
 """
 
@@ -22,8 +23,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from textbook_creator.book.app import PHASE_LABELS, WRITE_GRAPH, next_graph
+from textbook_creator.book.app import PHASE_LABELS, REVISE_GRAPH, WRITE_GRAPH, next_graph
 from textbook_creator.book.library import Book, Library
+from textbook_creator.book.revise.items import RevisionStore
 from textbook_creator.book.write.assets import waiting_chapters_ready
 from textbook_creator.engine.daemon import RESUMABLE
 from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
@@ -232,6 +234,10 @@ class Supervisor:
                 book, message="素材が置かれたので、後回しにした章を書く実行を始めました"
             )
             state = self.load_state(book)
+        elif self.revisions_waiting(book, state):
+            self.start(book, fresh=True, graph=REVISE_GRAPH)
+            self.save_state(book, message="採用した修正項目を直す実行を始めました")
+            state = self.load_state(book)
         if state["desired"] == "running" and self.live_pid(book) is None:
             book.paths.stop_file.unlink(missing_ok=True)
             graph = self.watched_graph(state, next_graph(book.root))
@@ -265,6 +271,33 @@ class Supervisor:
         if latest is None or latest["status"] != "completed":
             return False
         return bool(waiting_chapters_ready(book.paths))
+
+    def revisions_waiting(self, book: Book, state: dict[str, Any]) -> bool:
+        """何もしていないときに、自動で直す項目があるか。
+
+        前の修正の実行が失敗していたら、そのあとに項目が採用されるまで起こさない
+        （同じ失敗を繰り返して利用枠を使い続けないため）。
+        """
+        if state["desired"] != "idle" or self.live_pid(book) is not None:
+            return False
+        if not (read_json(book.paths.meta_path) or {}).get("auto_revise", True):
+            return False
+        if next_graph(book.root) != REVISE_GRAPH:
+            return False
+        latest = self.latest_run(book.paths.runs_dir, REVISE_GRAPH)
+        if latest is None or latest["status"] == "completed":
+            return True
+        if latest["status"] in RESUMABLE:
+            return False  # 止めた・待っている実行は、人の Start か見回りの続きに任せる
+        newest = max(
+            (
+                item.updated_at
+                for item in RevisionStore(book.paths).items()
+                if item.status == "accepted"
+            ),
+            default="",
+        )
+        return newest > str(latest.get("started_at", ""))
 
     def spawn(self, book: Book, subcommand: str, graph: str) -> None:
         runs_dir = book.paths.runs_dir

@@ -1,0 +1,95 @@
+"""修正フェーズの直すループ：作り物のセッションで、採用した修正項目を直すまでを通す。"""
+
+import dataclasses
+from pathlib import Path
+
+from textbook_creator.book.app import REVISE_GRAPH, WRITE_GRAPH, make_app, next_graph, respond
+from textbook_creator.book.revise.checks import citation_key_conflicts, import_check_candidates
+from textbook_creator.book.revise.items import RevisionStore
+from textbook_creator.book.workspace import BookPaths
+from textbook_creator.engine.app import make_runner
+from textbook_creator.engine.io import write_json_atomic
+
+
+async def run_graph(root: Path, graph: str):
+    app = dataclasses.replace(make_app(root, graph), simulation_responder=respond)
+    runner = make_runner(app, simulate=True, simulate_step=0)
+    return await runner.start(graph, {})
+
+
+async def written_book(root: Path, run_plan) -> BookPaths:
+    """作り物の本を、計画から全章合格まで書く。"""
+    paths = BookPaths(root)
+    write_json_atomic(paths.meta_path, {"name": "本", "simulate": True})
+    await run_plan(root)
+    report = await run_graph(root, WRITE_GRAPH)
+    assert report.outcome == "written"
+    return paths
+
+
+async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
+    paths = await written_book(book, run_plan)
+    store = RevisionStore(paths)
+    assert next_graph(book) == WRITE_GRAPH  # 採用した項目がなければ修正は始まらない
+    item = store.add("human", ["ch01"], "1.1 の説明が短い", request="1 段落足す")
+    assert next_graph(book) == REVISE_GRAPH
+
+    report = await run_graph(book, REVISE_GRAPH)
+    assert (report.status, report.outcome) == ("completed", "fixed")
+    fixed = store.find(item.id)
+    assert (fixed.status, fixed.attempts) == ("fixed", 1)
+    assert f"修正項目 {item.id}" in paths.draft_path("ch01").read_text(encoding="utf-8")
+    rounds_dir = paths.revision_rounds_dir(item.id)
+    assert (rounds_dir / "baseline.json").exists()
+    assert {path.name for path in (rounds_dir / "1-1").iterdir()} >= {
+        "before",
+        "changes.diff",
+        "fixer.json",
+        "content.json",
+        "citations.json",
+    }
+    assert f"修正項目 {item.id}" in paths.page_path("ch01").read_text(encoding="utf-8")
+    assert next_graph(book) == WRITE_GRAPH  # 直したら、もう修正は始まらない
+
+
+async def test_unfixed_item_becomes_needs_human_and_the_draft_is_restored(book, run_plan):
+    paths = await written_book(book, run_plan)
+    original = paths.draft_path("ch02").read_text(encoding="utf-8")
+    store = RevisionStore(paths)
+    item = store.add(
+        "human", ["ch02"], "直せない指摘", request="直らない（作り物の検査が通さない）"
+    )
+
+    report = await run_graph(book, REVISE_GRAPH)
+    assert report.outcome == "set_aside"
+    result = store.find(item.id)
+    assert (result.status, result.attempts) == ("needs_human", 2)
+    assert "まだ直っていない" in result.history[-1].note
+    # 確かめていない直しは残さない
+    assert paths.draft_path("ch02").read_text(encoding="utf-8") == original
+
+    # 人がやり直しに戻すと、また直すループの対象になる
+    store.set_status(item.id, "accepted")
+    assert next_graph(book) == REVISE_GRAPH
+
+
+async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, run_plan):
+    paths = await written_book(book, run_plan)
+    references = paths.references_path("ch02")
+    text = references.read_text(encoding="utf-8")
+    references.write_text(
+        text.replace("https://example.com/simulated", "https://example.com/other"), encoding="utf-8"
+    )
+    assert list(citation_key_conflicts(paths)) == ["SIM-REF"]
+
+    store = RevisionStore(paths)
+    candidates = import_check_candidates(paths)
+    conflict = next(item for item in candidates if "SIM-REF" in item.problem)
+    assert conflict.status == "candidate"
+    assert next_graph(book) == WRITE_GRAPH  # 候補のままでは直さない
+    store.set_status(conflict.id, "accepted")
+
+    report = await run_graph(book, REVISE_GRAPH)
+    assert report.outcome == "fixed"
+    assert store.find(conflict.id).status == "fixed"
+    assert citation_key_conflicts(paths) == {}

@@ -132,6 +132,7 @@ def writer_protected(node_context: NodeContext) -> list[Path]:
         paths.design_dir,
         paths.requirements_dir,
         paths.assets_dir,
+        paths.revise_dir,
         paths.meta_path,
     ]
 
@@ -220,6 +221,7 @@ def reviewer_protected(node_context: NodeContext) -> list[Path]:
         paths.write_dir,
         paths.design_dir,
         paths.requirements_dir,
+        paths.revise_dir,
     ]
 
 

@@ -237,6 +237,7 @@ export interface RevisionsState {
   items: RevisionItem[];
   counts: Record<RevisionStatus, number>;
   pages: { id: string; label: string }[]; // 選べるページ（表紙・章・付録）
+  auto_revise: boolean; // 採用した項目を、見回りが自動で直すか
 }
 
 /** 設計書が求める、人が入手して置く素材（画面の「あなたがやること」）。 */

@@ -66,6 +66,7 @@ class RevisionItem(BaseModel):
     )
     created_at: str
     updated_at: str
+    attempts: int = Field(default=0, description="直すループが終えた試行の数")
     history: list[HistoryEntry] = Field(default_factory=list)
 
     @property
@@ -179,6 +180,49 @@ class RevisionStore:
         if request is not None:
             item.request = request.strip()
         self._touch(item, "書き直し")
+        self.save(items)
+        return item
+
+    # ---- 直すループだけが使う ----
+
+    def next_accepted(self) -> RevisionItem | None:
+        """次に直す項目（採用した項目のうち、いちばん古いもの）。"""
+        accepted = [item for item in self.items() if item.status == "accepted"]
+        return min(accepted, key=lambda item: item.id) if accepted else None
+
+    def release_stale_fixing(self) -> list[str]:
+        """前の実行が途中で終わり「直し中」のまま残った項目を、採用に戻す。"""
+        items = self.items()
+        released = []
+        for item in items:
+            if item.status == "fixing":
+                item.status = "accepted"
+                self._touch(item, "採用", "前の実行が途中で終わったので、もう一度直す")
+                released.append(item.id)
+        if released:
+            self.save(items)
+        return released
+
+    def start_fixing(self, item_id: str) -> RevisionItem:
+        items = self.items()
+        item = self._pick(items, item_id)
+        item.status = "fixing"
+        self._touch(item, "直し中", f"{item.attempts + 1} 回目の試行")
+        self.save(items)
+        return item
+
+    def finish(self, item_id: str, fixed: bool, note: str, max_attempts: int) -> RevisionItem:
+        """試行の結果を付ける。直らず上限に達したら要確認、まだなら採用に戻して次の試行を待つ。"""
+        items = self.items()
+        item = self._pick(items, item_id)
+        item.attempts += 1
+        if fixed:
+            item.status = "fixed"
+        elif item.attempts >= max_attempts:
+            item.status = "needs_human"
+        else:
+            item.status = "accepted"
+        self._touch(item, STATUS_LABELS[item.status], note)
         self.save(items)
         return item
 

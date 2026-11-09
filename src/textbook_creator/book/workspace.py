@@ -23,6 +23,7 @@
     rounds/<章>/     周ごとの執筆の報告と 2 つの検査の判定、書く前の写し、差分
   revise/            修正フェーズ
     items.json       修正項目（候補・採用・直した など。画面のサーバーとループのコードだけが書く）
+    rounds/<項目>/   周ごとの直す役の報告と 2 つの検査の判定、直す前の写し、差分、直す前の機械の検査
   runs/              ループの実行の記録（トレース、チェックポイント、ログ）
     STOP             置くと、ノードの切れ目で止まる
     control.json     画面の Start・Stop の状態
@@ -166,6 +167,17 @@ class BookPaths:
     @property
     def revision_items_path(self) -> Path:
         return self.revise_dir / "items.json"
+
+    def revision_rounds_dir(self, item_id: str) -> Path:
+        return self.revise_dir / "rounds" / item_id
+
+    def page_materials(self, page_ids: list[str]) -> list[Path]:
+        """いくつかのページ（章・付録・表紙）の原稿・図・コード。重なりは除く。"""
+        seen: dict[Path, None] = {}
+        for page_id in page_ids:
+            for path in self.chapter_materials(page_id):
+                seen.setdefault(path, None)
+        return list(seen)
 
     def rounds_dir(self, chapter_id: str) -> Path:
         return self.write_dir / "rounds" / chapter_id

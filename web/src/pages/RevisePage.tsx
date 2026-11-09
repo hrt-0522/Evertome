@@ -50,7 +50,8 @@ const PRIMARY =
   "rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
 
 /** 修正：修正項目の一覧。候補を採用・見送り、手で足す、機械の検査から取り込む。
- *  採用した項目を直すのは、直すループ（これから作る）。 */
+ *  採用した項目は、直すループ（グラフ revise）が 1 件ずつ直す。自動で直すがオンなら、
+ *  画面のサーバーの見回りが、何も動いていないときに直すループを起こす。 */
 export function RevisePage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
   const bookId = summary.book.id;
   const [state, setState] = useState<RevisionsState | null>(null);
@@ -111,10 +112,24 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         <div>
           <h1 className="text-[22px] font-semibold text-slate-50">修正</h1>
           <p className="mt-1 text-[13px] text-slate-400">
-            あなたの指摘・読者のフィードバック・機械の検査を修正項目として並べます。読者と機械の検査から届いたものは「候補」です。採用したものだけを直します。
+            あなたの指摘・読者のフィードバック・機械の検査を修正項目として並べます。読者と機械の検査から届いたものは「候補」です。採用したものだけを、直すループが
+            1 件ずつ直します（機械の検査と 2
+            つの検査役に合格したら「直した」、直らなければ要確認にして原稿を元に戻します）。
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {state && (
+            <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-slate-300">
+              <input
+                type="checkbox"
+                checked={state.auto_revise}
+                disabled={busy}
+                onChange={(event) => run(() => api.setAutoRevise(bookId, event.target.checked))}
+                className="accent-cyan-400"
+              />
+              採用したら自動で直す
+            </label>
+          )}
           <button
             type="button"
             className={BUTTON}

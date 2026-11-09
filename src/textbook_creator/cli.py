@@ -15,7 +15,7 @@ import os
 import sys
 from pathlib import Path
 
-from textbook_creator.book.app import make_app
+from textbook_creator.book.app import PHASE_LABELS, make_app
 from textbook_creator.book.library import Library
 from textbook_creator.engine.app import make_runner, print_report, run_daemon
 from textbook_creator.engine.daemon import current_path_env, render_launchd_plist
@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     loop_parser.add_argument("--simulate-step", type=float, default=0.4)
     loop_parser.add_argument(
-        "--graph", choices=["plan", "write"], help="動かすグラフ（なければ本の状態で決める）"
+        "--graph", choices=sorted(PHASE_LABELS), help="動かすグラフ（なければ本の状態で決める）"
     )
     chapter_parser = commands.add_parser("chapter", help="1 章の書き出しと機械の検査")
     chapter_parser.add_argument("--book", type=Path, required=True)

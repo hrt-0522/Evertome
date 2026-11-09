@@ -23,6 +23,7 @@ from textbook_creator.book.revise.checks import import_check_candidates
 from textbook_creator.book.revise.items import RevisionError, RevisionStore, revision_summary
 from textbook_creator.book.write.assets import asset_tasks
 from textbook_creator.book.write.store import progress_summary
+from textbook_creator.engine.io import read_json, write_json_atomic
 from textbook_creator.engine.runtime.reader import RunReader
 from textbook_creator.server.runs_api import STATIC_DIR, run_router
 from textbook_creator.server.security import RequestGuard
@@ -217,10 +218,12 @@ def create_app(
 
     def revisions_state(book: Book) -> dict[str, Any]:
         store = RevisionStore(book.paths)
+        meta = read_json(book.paths.meta_path) or {}
         return {
             "items": [item.to_json() for item in store.items()],
             "counts": store.counts(),
             "pages": page_choices(book),
+            "auto_revise": bool(meta.get("auto_revise", True)),
         }
 
     def revision_or_error(book: Book, operation) -> dict[str, Any]:
@@ -282,6 +285,14 @@ def create_app(
                 request=payload.get("request"),
             ),
         )
+
+    @app.post("/api/books/{book_id}/revisions/auto", dependencies=protected)
+    def set_auto_revise(book_id: str, enabled: Annotated[bool, Body(embed=True)]):
+        """採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。"""
+        book = book_or_404(book_id)
+        meta = read_json(book.paths.meta_path) or {}
+        write_json_atomic(book.paths.meta_path, {**meta, "auto_revise": enabled})
+        return revisions_state(book)
 
     @app.post("/api/books/{book_id}/revisions/import-checks", dependencies=protected)
     def import_checks(book_id: str) -> dict[str, Any]:

@@ -8,7 +8,8 @@ const DESIRED_LABEL = { running: "動かす", stopped: "止める", idle: "待�
 const RESUMABLE = ["running", "waiting", "paused", "stopped"];
 
 /** Start と Stop。押すと「動かしたいか」を切り替え、サーバーがループのプロセスを起こす・止める。
- *  Start が始めるのは、本の状態で決まるフェーズ（設計書がなければ計画、あれば実行）。 */
+ *  Start が始めるのは、本の状態で決まるフェーズ（設計書がなければ計画、あれば実行。
+ *  全章を書き終えていて、採用した修正項目があれば修正）。 */
 export function ControlBar({ summary, onChange }: { summary: BookSummary; onChange: () => void }) {
   const [pending, setPending] = useState<"start" | "stop" | "restart" | null>(null);
   const [error, setError] = useState<string | null>(null);

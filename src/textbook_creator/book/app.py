@@ -1,8 +1,11 @@
 """本 1 冊ぶんの、ループの組み立て（エンジンに渡す DomainApp）。
 
-グラフは 2 つ：計画（plan）と実行（write）。どちらも画面の Start で始める（人が設計書を見てから
-実行を始められるように、計画が終わっても実行は自動で始めない）。Start が始めるのは next_graph が
-決めるグラフ：確定した設計書がない、または要件書が設計書より新しければ計画、そうでなければ実行。
+グラフは 3 つ：計画（plan）、実行（write）、修正（revise）。計画と実行は画面の Start で始める
+（人が設計書を見てから実行を始められるように、計画が終わっても実行は自動で始めない）。
+Start が始めるのは next_graph が決めるグラフ：確定した設計書がない、
+または要件書が設計書より新しければ計画。全章を書き終え（これからの章がなく）、採用した修正項目があれば修正。そうでなければ実行。
+修正は、採用した項目があれば画面のサーバーの見回りが自動で始める
+（book.json の auto_revise。既定はオン）。
 """
 
 from functools import partial
@@ -17,16 +20,33 @@ from textbook_creator.book.plan.graphs import PLAN
 from textbook_creator.book.plan.roles import make_roles as make_plan_roles
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements import IntakeStore
+from textbook_creator.book.revise import nodes as revise_nodes
+from textbook_creator.book.revise import simulated as revise_simulated
+from textbook_creator.book.revise.graphs import GRAPHS as REVISE_GRAPHS
+from textbook_creator.book.revise.items import RevisionStore
+from textbook_creator.book.revise.roles import make_roles as make_revise_roles
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write import nodes as write_nodes
 from textbook_creator.book.write import simulated as write_simulated
 from textbook_creator.book.write.graphs import GRAPHS as WRITE_GRAPHS
 from textbook_creator.book.write.roles import make_roles as make_write_roles
+from textbook_creator.book.write.store import WriteStore
 from textbook_creator.engine import DomainApp, Registry, RunnerSettings
 
 PLAN_GRAPH = "plan"
 WRITE_GRAPH = "write"
-PHASE_LABELS = {PLAN_GRAPH: "計画", WRITE_GRAPH: "実行"}
+REVISE_GRAPH = "revise"
+PHASE_LABELS = {PLAN_GRAPH: "計画", WRITE_GRAPH: "実行", REVISE_GRAPH: "修正"}
+
+
+def writing_finished(root: Path) -> bool:
+    """実行フェーズで、これからの章がない（全章が合格か要確認）。"""
+    progress = WriteStore(BookPaths(root)).progress()
+    return progress is not None and progress.counts()["todo"] == 0
+
+
+def has_accepted_revisions(root: Path) -> bool:
+    return RevisionStore(BookPaths(root)).next_accepted() is not None
 
 
 def next_graph(root: Path) -> str:
@@ -38,20 +58,27 @@ def next_graph(root: Path) -> str:
     versions = IntakeStore(paths.requirements_dir).versions()
     if versions and versions[-1].number > int(design.get("requirements_version", 0)):
         return PLAN_GRAPH  # 要件書が変わったので、計画からやり直す
+    if writing_finished(root) and has_accepted_revisions(root):
+        return REVISE_GRAPH
     return WRITE_GRAPH
 
 
 def domain_view(root: Path) -> dict[str, Any]:
-    return write_nodes.domain_view(root) or plan_nodes.domain_view(root)
+    return (
+        revise_nodes.domain_view(root)
+        or write_nodes.domain_view(root)
+        or plan_nodes.domain_view(root)
+    )
 
 
 def build_registry(root: Path) -> Registry:
     registry = Registry(domain_view=partial(domain_view, root))
     plan_nodes.register(registry)
     write_nodes.register(registry)
-    for role in [*make_plan_roles(), *make_write_roles()]:
+    revise_nodes.register(registry)
+    for role in [*make_plan_roles(), *make_write_roles(), *make_revise_roles()]:
         registry.add_role(role)
-    for graph in (PLAN, *WRITE_GRAPHS):
+    for graph in (PLAN, *WRITE_GRAPHS, *REVISE_GRAPHS):
         registry.add_graph(graph)
     return registry
 
@@ -61,6 +88,8 @@ def respond(options: ClaudeAgentOptions, prompt: str) -> Any:
     title = (options.output_format or {}).get("schema", {}).get("title", "")
     if title in write_simulated.RESPONDERS:
         return write_simulated.RESPONDERS[title](options, prompt)
+    if title in revise_simulated.RESPONDERS:
+        return revise_simulated.RESPONDERS[title](options, prompt)
     return plan_simulated.respond(options, prompt)
 
 

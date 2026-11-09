@@ -89,6 +89,8 @@ export const api = {
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/${enc(itemId)}/status`, { status }),
   editRevision: (bookId: string, itemId: string, body: { pages?: string[]; location?: string; request?: string }) =>
     send<RevisionsState>("PUT", `${bookBase(bookId)}/revisions/${enc(itemId)}`, body),
+  setAutoRevise: (bookId: string, enabled: boolean) =>
+    send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/auto`, { enabled }),
   importCheckRevisions: (bookId: string) =>
     send<RevisionsState & { added: number }>("POST", `${bookBase(bookId)}/revisions/import-checks`),
 
