@@ -28,6 +28,13 @@ class ChapterProgress(BaseModel):
     status: ChapterStatus = "todo"
     attempts: int = 0  # 終えた試行の数
     note: str = ""  # 最後の結果
+    waiting_for: list[str] = []  # まだ置かれていない素材の ID。あるあいだは書かずに後回しにする
+
+    @property
+    def status_label(self) -> str:
+        if self.status == "todo" and self.waiting_for:
+            return "素材待ち"
+        return STATUS_LABELS[self.status]
 
 
 class Progress(BaseModel):
@@ -41,13 +48,27 @@ class Progress(BaseModel):
         raise KeyError(f"進み具合に {chapter_id} がありません")
 
     def next_todo(self) -> ChapterProgress | None:
-        return next((chapter for chapter in self.chapters if chapter.status == "todo"), None)
+        """次に書く章。素材待ちの章は飛ばす。"""
+        return next(
+            (
+                chapter
+                for chapter in self.chapters
+                if chapter.status == "todo" and not chapter.waiting_for
+            ),
+            None,
+        )
 
     def counts(self) -> dict[str, int]:
         counts = dict.fromkeys(STATUS_LABELS, 0)
         for chapter in self.chapters:
             counts[chapter.status] += 1
         return counts
+
+    def waiting_count(self) -> int:
+        """素材待ちの章の数（これからの章に含まれる）。"""
+        return sum(
+            1 for chapter in self.chapters if chapter.status == "todo" and chapter.waiting_for
+        )
 
 
 def digest(data: Any) -> str:
@@ -167,15 +188,17 @@ def progress_summary(paths: BookPaths) -> dict[str, Any] | None:
     return {
         "design_version": progress.design_version,
         "counts": progress.counts(),
+        "waiting": progress.waiting_count(),
         "chapters": [
             {
                 "id": chapter.id,
                 "title": chapter.title,
                 "part_id": chapter.part_id,
                 "status": chapter.status,
-                "status_label": STATUS_LABELS[chapter.status],
+                "status_label": chapter.status_label,
                 "attempts": chapter.attempts,
                 "note": chapter.note,
+                "waiting_for": chapter.waiting_for,
                 "page": paths.page_path(chapter.id).exists(),
             }
             for chapter in progress.chapters

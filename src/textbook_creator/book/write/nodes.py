@@ -9,6 +9,7 @@ from typing import Any
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements import IntakeStore
 from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write.assets import missing_assets
 from textbook_creator.book.write.check import check_chapter
 from textbook_creator.book.write.ledger import Ledger, initial_entries
 from textbook_creator.book.write.render import renderer_for
@@ -100,11 +101,32 @@ def load_design(node_context: NodeContext) -> NodeResult:
     )
 
 
+def refresh_waiting(paths: BookPaths, progress: Progress) -> list[str]:
+    """これからの章ごとに、まだ置かれていない素材を見直す。素材待ちになった章を返す。"""
+    design = PlanStore(paths).latest_design()
+    waiting = []
+    for chapter in progress.chapters:
+        if chapter.status != "todo":
+            continue
+        missing = missing_assets(paths, design, chapter.id) if design else []
+        chapter.waiting_for = [asset.id for asset in missing]
+        if missing:
+            waiting.append(chapter.id)
+    return waiting
+
+
 def pick_chapter(node_context: NodeContext) -> NodeResult:
-    progress = store_of(node_context).progress()
-    chapter = progress.next_todo() if progress else None
-    if chapter is None:
+    """次に書く章を選ぶ。要る素材がまだ置かれていない章は書かずに後回しにする。"""
+    store = store_of(node_context)
+    progress = store.progress()
+    if progress is None:
         return NodeResult("none_left", note="これからの章はない")
+    waiting = refresh_waiting(paths_of(node_context), progress)
+    store.save_progress(progress)
+    chapter = progress.next_todo()
+    waiting_text = f"（素材待ちで後回し：{'、'.join(waiting)}）" if waiting else ""
+    if chapter is None:
+        return NodeResult("none_left", note=f"これからの章はない{waiting_text}")
     return NodeResult(
         "found",
         updates={
@@ -115,7 +137,7 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
             "failure_reason": None,
             "error_streak": 0,
         },
-        note=f"{chapter.id} {chapter.title}（{chapter.attempts + 1} 回目の試行）",
+        note=f"{chapter.id} {chapter.title}（{chapter.attempts + 1} 回目の試行）{waiting_text}",
     )
 
 
@@ -183,8 +205,11 @@ def summarize(node_context: NodeContext) -> NodeResult:
     assert progress is not None
     refresh_index(node_context)
     counts = progress.counts()
+    waiting = progress.waiting_count()
     note = f"合格 {counts['passed']} 章、要確認 {counts['needs_human']} 章"
-    if counts["needs_human"]:
+    if waiting:
+        note += f"、素材待ち {waiting} 章（画面の「あなたがやること」の手順で素材を置く）"
+    if counts["needs_human"] or waiting:
         return NodeResult("some_set_aside", note=note)
     return NodeResult("all_passed", note=note)
 
@@ -298,7 +323,8 @@ def domain_view(root) -> dict[str, Any] | None:
     return {
         "title": (
             f"章の状態（設計書 {progress.design_version}。合格 {counts['passed']}・"
-            f"要確認 {counts['needs_human']}・これから {counts['todo']}）"
+            f"要確認 {counts['needs_human']}・これから {counts['todo']}"
+            f"（うち素材待ち {progress.waiting_count()}））"
         ),
         "columns": ["部", "章", "題", "状態", "試行", "最後の結果"],
         "rows": [
@@ -306,13 +332,19 @@ def domain_view(root) -> dict[str, Any] | None:
                 chapter.part_id,
                 chapter.id,
                 chapter.title,
-                STATUS_LABELS[chapter.status],
+                chapter.status_label,
                 chapter.attempts,
-                chapter.note[:160],
+                row_note(chapter)[:160],
             ]
             for chapter in progress.chapters
         ],
     }
+
+
+def row_note(chapter: ChapterProgress) -> str:
+    if chapter.status == "todo" and chapter.waiting_for:
+        return "素材待ち：" + "、".join(chapter.waiting_for)
+    return chapter.note
 
 
 def register(registry: Registry) -> None:

@@ -137,7 +137,7 @@ WRITE = Graph(
             label="まとめる",
         ),
         Node("written", "end", label="全章が合格した"),
-        Node("set_aside", "end", label="要確認の章がある"),
+        Node("set_aside", "end", label="要確認か素材待ちの章がある"),
         Node("no_design", "end", label="設計書がない"),
     ),
     edges=(

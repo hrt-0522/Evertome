@@ -89,6 +89,13 @@ def design_markdown(design: dict[str, Any], frozen: bool) -> str:
     if outline.get("conventions"):
         lines += ["", "## 本全体の決まり", ""]
         lines += [f"- {item}" for item in outline["conventions"]]
+    if outline.get("required_assets"):
+        lines += ["", "## 人が置く素材", ""]
+        for asset in outline["required_assets"]:
+            lines += [
+                f"- **{asset['title']}**（assets/{asset['id']}/、使う章："
+                f"{'、'.join(asset['chapters'])}）：{asset['purpose']}。入手先：{asset['source']}"
+            ]
     return "\n".join(lines) + "\n"
 
 

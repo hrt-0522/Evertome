@@ -350,3 +350,32 @@ def test_figures_can_use_book_assets_inside_the_book(tmp_path):
         for p in problems
     )
     assert any("本の外のファイルを読んでいる：../../outside.svg" in p for p in problems)
+
+
+def test_machine_check_needs_the_required_assets_in_the_figures(tmp_path):
+    asset = {
+        "id": "aws-icons",
+        "title": "AWS 公式アイコン",
+        "purpose": "構成図",
+        "source": "https://aws.amazon.com/architecture/icons/",
+        "steps": ["取ってくる"],
+        "files": "**/*.svg",
+        "chapters": ["ch01"],
+    }
+    design = {**DESIGN, "outline": {**OUTLINE, "required_assets": [asset]}}
+    paths = write_chapter(tmp_path)
+    problems = check_chapter(paths, design, "ch01", entries(), SimulatedRenderer())
+    assert any("assets/aws-icons/ に置かれていない" in p for p in problems)
+
+    icon = paths.assets_dir / "aws-icons" / "Arch_AWS-Lambda_48.svg"
+    icon.parent.mkdir(parents=True)
+    icon.write_text("<svg/>", encoding="utf-8")
+    problems = check_chapter(paths, design, "ch01", entries(), SimulatedRenderer())
+    assert any("どの図も使っていない" in p for p in problems)
+
+    figure = FIGURE.replace(
+        "全体</div>",
+        '全体</div><img src="../assets/aws-icons/Arch_AWS-Lambda_48.svg" alt="Lambda">',
+    )
+    (paths.figures_dir / "fig-01-01_overview.html").write_text(figure, encoding="utf-8")
+    assert check_chapter(paths, design, "ch01", entries(), SimulatedRenderer()) == []

@@ -101,7 +101,7 @@ def writer_prompt(node_context: NodeContext) -> str:
         ROUNDS_PER_ATTEMPT,
         previous_results(node_context),
         f"{check_command()} {chapter_id}",
-        assets_summary(paths_of(node_context)),
+        assets_summary(paths_of(node_context), design),
     )
 
 

@@ -99,3 +99,34 @@ def test_restart_stops_at_a_node_boundary_and_resumes(tmp_path):
     status = supervisor.tick_book(book)
     assert status.latest_run["status"] == "completed"
     assert "daemon plan" in (book.paths.runs_dir / "loop.log").read_text(encoding="utf-8")
+
+
+def test_start_after_a_finished_run_and_placed_assets_start_a_new_write_run(tmp_path):
+    from book_fixtures import require_icons
+
+    library, book = committed_book(tmp_path)
+    supervisor = Supervisor(library, clock=lambda: 10_000.0)
+    supervisor.start(book)  # 計画
+    wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
+    require_icons(book.paths, ["ch02"])
+
+    supervisor.start(book)  # 実行：ch02 は素材待ちで後回し
+    wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
+    first = supervisor.status(book).latest_run
+    assert (first["status"], first["outcome"]) == ("completed", "set_aside")
+
+    supervisor.tick_book(book)  # 素材がまだないので、何もしない
+    assert not supervisor.status(book).alive
+
+    icon = book.paths.assets_dir / "aws-icons" / "Arch_AWS-Lambda_48.svg"
+    icon.parent.mkdir(parents=True)
+    icon.write_text("<svg/>", encoding="utf-8")
+    status = supervisor.tick_book(book)  # 置かれたので、新しい実行で後回しにした章を書く
+    assert status.alive and status.desired == "running"
+    assert "後回しにした章" in supervisor.load_state(book)["message"]
+    wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
+    assert supervisor.status(book).latest_run["run_id"] != first["run_id"]
+
+    # 終わった実行のあとの Start は、続きではなく新しい実行を始める
+    supervisor.start(book)
+    assert supervisor.status(book).latest_run["run_id"] != first["run_id"]

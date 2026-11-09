@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from textbook_creator.book.app import PLAN_GRAPH
 from textbook_creator.book.library import Book, Library
 from textbook_creator.book.requirements.spec import SPEC
+from textbook_creator.book.write.assets import asset_tasks
 from textbook_creator.book.write.store import progress_summary
 from textbook_creator.engine.runtime.reader import RunReader
 from textbook_creator.server.runs_api import STATIC_DIR, run_router
@@ -74,6 +75,7 @@ def create_app(
             "book": book.to_json(),
             "intake": SPEC.to_json(),
             "writing": progress_summary(book.paths),
+            "assets": asset_tasks(book.paths),
         }
         try:
             data["status"] = supervisor.status(book).to_json()

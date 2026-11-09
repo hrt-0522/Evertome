@@ -8,7 +8,8 @@
 - graph：Start で選んだグラフ（計画か実行）。Start のときに本の状態で決めて覚えておき、
   そのグラフの実行だけを見る（計画が終わっても、実行は次の Start まで始めない）
 - stopped：停止ファイルを置く（ループはノードの切れ目で止まる）
-- idle：何もしない（実行が終わった・失敗したあと）
+- idle：何もしない（実行が終わった・失敗したあと）。ただし実行が終わったあとに、素材待ちの章の
+  素材が置かれたら、新しい実行を始めて後回しにした章を書く
 ループのプロセスは別のセッション（start_new_session）で起こすので、サーバーが落ちても動き続ける。
 """
 
@@ -21,8 +22,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from textbook_creator.book.app import PHASE_LABELS, next_graph
+from textbook_creator.book.app import PHASE_LABELS, WRITE_GRAPH, next_graph
 from textbook_creator.book.library import Book, Library
+from textbook_creator.book.write.assets import waiting_chapters_ready
 from textbook_creator.engine.daemon import RESUMABLE
 from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
 from textbook_creator.engine.runtime.lock import process_alive
@@ -144,6 +146,9 @@ class Supervisor:
             stop_file.touch()
         elif not fresh:
             stop_file.unlink(missing_ok=True)  # 止める途中なら、止めるのを取り消す
+            latest = self.latest_run(book.paths.runs_dir, graph)
+            if latest is not None and latest["status"] == "completed":
+                fresh = True  # 終わった実行に続きはない。新しい実行を始める
         # 起こし直しの途中だったなら、その印も消す
         self.save_state(
             book, desired="running", fresh=fresh, last_spawn=0, graph=graph, restart=False
@@ -221,6 +226,12 @@ class Supervisor:
     def tick_book(self, book: Book) -> BookStatus:
         self.reap(book)
         state = self.load_state(book)
+        if self.assets_placed_after_finish(book, state):
+            self.start(book, fresh=True, graph=WRITE_GRAPH)
+            self.save_state(
+                book, message="素材が置かれたので、後回しにした章を書く実行を始めました"
+            )
+            state = self.load_state(book)
         if state["desired"] == "running" and self.live_pid(book) is None:
             book.paths.stop_file.unlink(missing_ok=True)
             graph = self.watched_graph(state, next_graph(book.root))
@@ -243,6 +254,17 @@ class Supervisor:
                 phase = PHASE_LABELS.get(graph, graph)
                 self.save_state(book, desired="idle", message=f"{phase}が{label}")
         return self.status(book)
+
+    def assets_placed_after_finish(self, book: Book, state: dict[str, Any]) -> bool:
+        """実行が終わって何もしていないときに、素材待ちの章の素材が置かれたか。"""
+        if state["desired"] != "idle" or state.get("graph") != WRITE_GRAPH:
+            return False
+        if self.live_pid(book) is not None:
+            return False
+        latest = self.latest_run(book.paths.runs_dir, WRITE_GRAPH)
+        if latest is None or latest["status"] != "completed":
+            return False
+        return bool(waiting_chapters_ready(book.paths))
 
     def spawn(self, book: Book, subcommand: str, graph: str) -> None:
         runs_dir = book.paths.runs_dir

@@ -2,6 +2,7 @@ import { ArrowRight, CheckCircle2, CircleDashed, FileText, MessagesSquare, PenLi
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { IntakeState, BookSummary } from "../api/types";
+import { AssetTasks } from "../components/book/AssetTasks";
 import { ControlBar } from "../components/book/ControlBar";
 import { statusLabel } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
@@ -34,6 +35,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         <p className="font-mono text-[11px] text-slate-500">{book.root}</p>
       </div>
       <ControlBar summary={summary} onChange={reload} />
+      <AssetTasks assets={summary.assets ?? []} />
       <div className="grid gap-4 md:grid-cols-2">
         <PhaseCard
           step="1"
@@ -91,6 +93,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
 function writingText(writing: NonNullable<BookSummary["writing"]>): string {
   const { counts, chapters } = writing;
   const parts = [`${chapters.length} 章のうち、合格 ${counts.passed}・これから ${counts.todo}`];
+  if (writing.waiting) parts.push(`（うち素材待ち ${writing.waiting}）`);
   if (counts.needs_human) parts.push(`・要確認 ${counts.needs_human}`);
   return parts.join("") + "。";
 }

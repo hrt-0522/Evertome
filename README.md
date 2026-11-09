@@ -48,7 +48,7 @@ design/            設計書（v001.json …）、決めきれなかったこと
 manuscript/<章>/   原稿（draft.html：本文の HTML の断片、references.tsv：参考文献）
 figures/           図の元の HTML（fig-<章>-<図>_<名前>.html）
 code/<章>/         章に載せるコード（実行しない。RUN_LOG.md に確かめ方）
-assets/<素材>/     人が置く素材（AWS の公式アイコンなど）。素材ごとに README.md で中身と使い方を書く。執筆の指示に入り、図から ../assets/… で読む
+assets/<素材>/     人が置く素材（AWS の公式アイコンなど）。何をどこから取ってきて置くかは、計画のあとに画面の「あなたがやること」に出る。README.md を添えると執筆の指示に入る。図から ../assets/… で読む
 site/              書き出した本（ページ・CSS・図の PNG）。画面の「成果物」から開く
 write/             進み具合（progress.json）、決めごと台帳（ledger.json）、台帳と矛盾した候補（conflicts.md）、周ごとの報告・判定・差分（rounds/）
 runs/              ループの実行の記録（トレース、チェックポイント、loop.log）、STOP、画面の Start・Stop の状態

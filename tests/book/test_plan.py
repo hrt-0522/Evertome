@@ -133,6 +133,25 @@ def test_check_outline_finds_order_and_id_problems():
     assert check_outline(outline()) == []
 
 
+def test_check_outline_finds_unusable_required_assets():
+    asset = {
+        "id": "AWS Icons",
+        "title": "公式アイコン",
+        "purpose": "構成図",
+        "source": "https://example.com/icons",
+        "steps": [],
+        "files": "../*.svg",
+        "chapters": ["ch99"],
+    }
+    problems = check_outline(outline(required_assets=[asset]))
+    assert any("素材の ID の形が違う" in p for p in problems)
+    assert any("確かめるファイルの形が使えない" in p for p in problems)
+    assert any("人がやる手順がない" in p for p in problems)
+    assert any("知らない章：ch99" in p for p in problems)
+    fixed = {**asset, "id": "aws-icons", "steps": ["取ってくる"], "files": "**/*.svg"}
+    assert check_outline(outline(required_assets=[{**fixed, "chapters": ["ch01"]}])) == []
+
+
 def test_check_part_finds_missing_chapters():
     detail = PartDetail.model_validate(simulated.part_detail("対象の部：p1"))
     assert check_part(outline(), detail) == []

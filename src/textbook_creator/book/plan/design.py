@@ -30,6 +30,22 @@ class Term(BaseModel):
     first_chapter: str = Field(description="最初に定義する章の ID")
 
 
+class RequiredAsset(BaseModel):
+    """執筆が自分では用意できず、人が入手して assets/<id>/ に置く素材（公式のアイコンなど）。"""
+
+    id: str = Field(description="置くフォルダの名前（assets/<id>/）。英小文字・数字・ハイフン")
+    title: str = Field(description="何の素材か（例：AWS 公式アーキテクチャアイコン）")
+    purpose: str = Field(description="本の中で何に使うか")
+    source: str = Field(description="入手先（公式の配布ページの URL）")
+    steps: list[str] = Field(
+        description="人がやる手順（どこから何を取ってきて、どう展開し、どのファイルを置くか）"
+    )
+    files: str = Field(
+        description="置いたかを確かめるファイルの形（assets/<id>/ からの glob。例：**/*.svg）"
+    )
+    chapters: list[str] = Field(description="この素材を使う章の ID")
+
+
 class Outline(BaseModel):
     title: str
     summary: str = Field(description="本全体の流れ（3〜5 文）")
@@ -40,6 +56,10 @@ class Outline(BaseModel):
     )
     assumptions: list[str] = Field(
         default_factory=list, description="要件書で決めきれず、仮定したこと"
+    )
+    required_assets: list[RequiredAsset] = Field(
+        default_factory=list,
+        description="人が入手して置く素材（執筆が自分で用意できないもの）。なければ空",
     )
 
 

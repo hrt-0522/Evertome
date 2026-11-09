@@ -187,6 +187,7 @@ export interface ChapterProgress {
   status_label: string;
   attempts: number;
   note: string;
+  waiting_for: string[]; // まだ置かれていない素材の ID（あるあいだは書かずに後回し）
   page: boolean; // 書き出したページがあるか
 }
 
@@ -194,6 +195,7 @@ export interface ChapterProgress {
 export interface Writing {
   design_version: string;
   counts: Record<ChapterStatus, number>;
+  waiting: number; // 素材待ちの章（これからに含まれる）
   chapters: ChapterProgress[];
   site: boolean;
   conflicts: boolean;
@@ -204,7 +206,22 @@ export interface BookSummary {
   intake: { title: string; schema: JsonSchema };
   status?: BookStatus;
   writing: Writing | null;
+  assets: AssetTask[];
   error?: string;
+}
+
+/** 設計書が求める、人が入手して置く素材（画面の「あなたがやること」）。 */
+export interface AssetTask {
+  id: string;
+  title: string;
+  purpose: string;
+  source: string;
+  steps: string[];
+  files: string; // 置いたかを確かめるファイルの形（glob）
+  chapters: string[];
+  folder: string; // 置く場所
+  placed: boolean;
+  placed_files: number;
 }
 
 export interface JsonSchema {

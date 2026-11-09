@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write.assets import placed_files, required_assets
 from textbook_creator.book.write.ledger import avoid_hits
 from textbook_creator.book.write.render import Renderer, stale_figures
 from textbook_creator.book.write.schemas import LedgerEntry
@@ -209,6 +210,26 @@ def check_figure_images(paths: BookPaths, source: Path, problems: list[str]) -> 
             problems.append(f"図 {source.name} が読む画像がない：{reference}")
 
 
+def check_required_assets(
+    paths: BookPaths, design: dict[str, Any], chapter_id: str, problems: list[str]
+) -> None:
+    """設計書がこの章で使うと決めた素材を、どれかの図が実際に使っているか（似たもので代えない）。"""
+    sources = paths.figure_sources(chapter_id)
+    texts = [source.read_text(encoding="utf-8") for source in sources]
+    for asset in required_assets(design):
+        if chapter_id not in asset.chapters:
+            continue
+        if placed_files(paths, asset) == 0:
+            problems.append(
+                f"設計書が求める素材「{asset.title}」が assets/{asset.id}/ に置かれていない"
+            )
+        elif not any(f"../assets/{asset.id}/" in text for text in texts):
+            problems.append(
+                f"設計書がこの章で使うと決めた素材「{asset.title}」を、どの図も使っていない"
+                f"（図から ../assets/{asset.id}/… を読む。似た記号で代えない）"
+            )
+
+
 def check_code(paths: BookPaths, chapter_id: str, problems: list[str]) -> None:
     code_dir = paths.code_dir / chapter_id
     files = [path for path in code_dir.rglob("*") if path.is_file()] if code_dir.exists() else []
@@ -256,6 +277,7 @@ def check_chapter(
         check_markup(text, f"図 {source.name} ", FIGURE_FONT_SIZES, problems)
         check_ledger(visible_text(text), f"図 {source.name} ", entries, problems)
         check_figure_images(paths, source, problems)
+    check_required_assets(paths, design, chapter_id, problems)
     check_figures(paths, chapter_id, plan, renderer, problems)
     check_page(paths, page_html, plan, chapter_id, problems)
     check_code(paths, chapter_id, problems)

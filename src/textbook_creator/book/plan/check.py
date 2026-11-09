@@ -5,6 +5,7 @@ import re
 from textbook_creator.book.plan.design import Outline, PartDetail
 
 CHAPTER_ID = re.compile(r"^ch\d{2}$")
+ASSET_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
 def check_outline(outline: Outline) -> list[str]:
@@ -33,6 +34,19 @@ def check_outline(outline: Outline) -> list[str]:
     for term in outline.glossary:
         if term.first_chapter not in known:
             problems.append(f"用語「{term.term}」を定義する章 {term.first_chapter} がない")
+    asset_ids = [asset.id for asset in outline.required_assets]
+    if len(set(asset_ids)) != len(asset_ids):
+        problems.append("素材の ID が重なっている")
+    for asset in outline.required_assets:
+        if not ASSET_ID.match(asset.id):
+            problems.append(f"素材の ID の形が違う（英小文字・数字・ハイフン）：{asset.id}")
+        if not asset.files.strip() or asset.files.startswith("/") or ".." in asset.files:
+            problems.append(f"素材 {asset.id} の確かめるファイルの形が使えない：{asset.files!r}")
+        if not asset.steps:
+            problems.append(f"素材 {asset.id} に、人がやる手順がない")
+        unknown = [chapter_id for chapter_id in asset.chapters if chapter_id not in known]
+        if unknown or not asset.chapters:
+            problems.append(f"素材 {asset.id} を使う章がない・知らない章：" + "、".join(unknown))
     return problems
 
 

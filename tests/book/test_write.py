@@ -4,6 +4,8 @@ import dataclasses
 import json
 from pathlib import Path
 
+from book_fixtures import require_icons
+
 from textbook_creator.book.app import PLAN_GRAPH, WRITE_GRAPH, make_app, next_graph, respond
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write import simulated
@@ -161,3 +163,36 @@ async def test_reopened_chapter_tells_the_writer_why_and_lists_assets(book, run_
     prompt = roles.writer_prompt(SimpleNamespace(project_root=book, context=context))
     assert "この章をやり直しに戻した理由（いちばん先に対応する）：公式アイコンで描き直す" in prompt
     assert "## 本の素材（assets/）" in prompt and "assets/aws-icons/（ファイル 1 個）" in prompt
+
+
+async def test_chapters_wait_for_missing_assets_and_come_back_when_placed(book, run_plan):
+    from textbook_creator.book.write.assets import asset_tasks, waiting_chapters_ready
+
+    simulated_book(book)
+    await run_plan(book)
+    paths = BookPaths(book)
+    require_icons(paths, ["ch02"])
+    [task] = asset_tasks(paths)
+    assert not task["placed"] and task["folder"] == str(paths.assets_dir / "aws-icons")
+
+    # 素材がないあいだ、ch02 は書かずに後回しにし、ほかの章を書く（似たもので代えない）
+    report = await run_write(book)
+    assert report.outcome == "set_aside"
+    progress = WriteStore(paths).progress()
+    chapter = progress.find("ch02")
+    assert (chapter.status, chapter.attempts, chapter.waiting_for) == ("todo", 0, ["aws-icons"])
+    assert chapter.status_label == "素材待ち" and progress.waiting_count() == 1
+    assert [c.status for c in progress.chapters if c.id != "ch02"] == ["passed"] * 3
+    assert not paths.rounds_dir("ch02").exists()
+    assert waiting_chapters_ready(paths) == []
+
+    # 置いたら、次の実行で ch02 に戻る。図が素材を使っていなければ、機械の検査が止める
+    icons = paths.assets_dir / "aws-icons" / "Arch_Compute" / "48"
+    icons.mkdir(parents=True)
+    (icons / "Arch_AWS-Lambda_48.svg").write_text("<svg/>", encoding="utf-8")
+    assert asset_tasks(paths)[0]["placed_files"] == 1
+    assert waiting_chapters_ready(paths) == ["ch02"]
+    await run_write(book)
+    chapter = WriteStore(paths).progress().find("ch02")
+    assert chapter.waiting_for == [] and chapter.attempts > 0
+    assert "どの図も使っていない" in chapter.note
