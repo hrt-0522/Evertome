@@ -1,10 +1,11 @@
 """本 1 冊ぶんの、ループの組み立て（エンジンに渡す DomainApp）。
 
-グラフは 3 つ：計画（plan）、実行（write）、修正（revise）。計画と実行は画面の Start で始める
-（人が設計書を見てから実行を始められるように、計画が終わっても実行は自動で始めない）。
-Start が始めるのは next_graph が決めるグラフ：確定した設計書がない、
-または要件書が設計書より新しければ計画。全章を書き終え（これからの章がなく）、採用した修正項目があれば修正。そうでなければ実行。
-修正は、採用した項目があれば画面のサーバーの見回りが自動で始める
+グラフは 4 つ：計画（plan）、実行（write）、仕上げ（finish）、修正（revise）。ライフサイクルは
+要件定義 → 計画 → 実行 → 仕上げ → 完成 → 修正。計画・実行・仕上げは画面の Start で始める
+（人が設計書や報告を見てから次へ進めるように、前のフェーズが終わっても次は自動で始めない）。
+Start が始めるのは next_graph が決めるグラフ：確定した設計書がない、または要件書が設計書より
+新しければ計画。これからの章があれば実行。仕上げて人が完成にするまでは仕上げ。完成のあとは修正。
+修正だけは、完成のあとに採用した項目があれば、画面のサーバーの見回りが自動で始める
 （book.json の auto_revise。既定はオン）。
 """
 
@@ -14,6 +15,11 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
+from textbook_creator.book.finish import nodes as finish_nodes
+from textbook_creator.book.finish import simulated as finish_simulated
+from textbook_creator.book.finish.graphs import GRAPHS as FINISH_GRAPHS
+from textbook_creator.book.finish.roles import make_roles as make_finish_roles
+from textbook_creator.book.finish.state import finish_completed
 from textbook_creator.book.plan import nodes as plan_nodes
 from textbook_creator.book.plan import simulated as plan_simulated
 from textbook_creator.book.plan.graphs import PLAN
@@ -35,8 +41,14 @@ from textbook_creator.engine import DomainApp, Registry, RunnerSettings
 
 PLAN_GRAPH = "plan"
 WRITE_GRAPH = "write"
+FINISH_GRAPH = "finish"
 REVISE_GRAPH = "revise"
-PHASE_LABELS = {PLAN_GRAPH: "計画", WRITE_GRAPH: "実行", REVISE_GRAPH: "修正"}
+PHASE_LABELS = {
+    PLAN_GRAPH: "計画",
+    WRITE_GRAPH: "実行",
+    FINISH_GRAPH: "仕上げ",
+    REVISE_GRAPH: "修正",
+}
 
 
 def writing_finished(root: Path) -> bool:
@@ -58,14 +70,17 @@ def next_graph(root: Path) -> str:
     versions = IntakeStore(paths.requirements_dir).versions()
     if versions and versions[-1].number > int(design.get("requirements_version", 0)):
         return PLAN_GRAPH  # 要件書が変わったので、計画からやり直す
-    if writing_finished(root) and has_accepted_revisions(root):
-        return REVISE_GRAPH
-    return WRITE_GRAPH
+    if not writing_finished(root):
+        return WRITE_GRAPH
+    if not finish_completed(paths):
+        return FINISH_GRAPH
+    return REVISE_GRAPH
 
 
 def domain_view(root: Path) -> dict[str, Any]:
     return (
         revise_nodes.domain_view(root)
+        or finish_nodes.domain_view(root)
         or write_nodes.domain_view(root)
         or plan_nodes.domain_view(root)
     )
@@ -75,10 +90,12 @@ def build_registry(root: Path) -> Registry:
     registry = Registry(domain_view=partial(domain_view, root))
     plan_nodes.register(registry)
     write_nodes.register(registry)
+    finish_nodes.register(registry)
     revise_nodes.register(registry)
-    for role in [*make_plan_roles(), *make_write_roles(), *make_revise_roles()]:
+    roles = [*make_plan_roles(), *make_write_roles(), *make_finish_roles(), *make_revise_roles()]
+    for role in roles:
         registry.add_role(role)
-    for graph in (PLAN, *WRITE_GRAPHS, *REVISE_GRAPHS):
+    for graph in (PLAN, *WRITE_GRAPHS, *FINISH_GRAPHS, *REVISE_GRAPHS):
         registry.add_graph(graph)
     return registry
 
@@ -88,6 +105,8 @@ def respond(options: ClaudeAgentOptions, prompt: str) -> Any:
     title = (options.output_format or {}).get("schema", {}).get("title", "")
     if title in write_simulated.RESPONDERS:
         return write_simulated.RESPONDERS[title](options, prompt)
+    if title in finish_simulated.RESPONDERS:
+        return finish_simulated.RESPONDERS[title](options, prompt)
     if title in revise_simulated.RESPONDERS:
         return revise_simulated.RESPONDERS[title](options, prompt)
     return plan_simulated.respond(options, prompt)

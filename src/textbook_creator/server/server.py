@@ -1,5 +1,5 @@
-"""画面のサーバー：画面の配信、本の一覧と新しい本、Start・Stop、要件定義、設計書、修正項目、
-実行を読む API。
+"""画面のサーバー：画面の配信、本の一覧と新しい本、Start・Stop、要件定義、設計書、仕上げの確認、
+修正項目、実行を読む API。
 
 127.0.0.1 だけで待ち受ける。利用枠を使う操作（Start、要件定義の対話、作る）と、
 状態を変える操作は、すべて RequestGuard（送り元とトークン）で守る。
@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from textbook_creator.book.app import PLAN_GRAPH
+from textbook_creator.book.finish.state import complete, finish_summary, reopen_chapters
 from textbook_creator.book.library import Book, Library
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements.spec import SPEC
@@ -82,6 +83,7 @@ def create_app(
             "writing": progress_summary(book.paths),
             "assets": asset_tasks(book.paths),
             "revisions": revision_summary(book.paths),
+            "finish": finish_summary(book.paths),
         }
         try:
             data["status"] = supervisor.status(book).to_json()
@@ -197,6 +199,41 @@ def create_app(
             raise HTTPException(400, str(error)) from error
         status = supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
         return {"version": version, "status": status.to_json()}
+
+    # ---- 仕上げの確認 -----------------------------------------------------------
+
+    @app.get("/api/books/{book_id}/finish")
+    def get_finish(book_id: str) -> dict[str, Any]:
+        book = book_or_404(book_id)
+        diff_path = book.paths.finish_dir / "changes.diff"
+        return {
+            **(finish_summary(book.paths) or {"state": {}, "report": None}),
+            "diff": diff_path.read_text(encoding="utf-8") if diff_path.exists() else "",
+        }
+
+    @app.post("/api/books/{book_id}/finish/complete", dependencies=protected)
+    def complete_finish(book_id: str, note: Annotated[str, Body(embed=True)] = ""):
+        """人が完成にする（ここから修正フェーズ）。"""
+        book = book_or_404(book_id)
+        try:
+            complete(book.paths, note)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return get_finish(book_id)
+
+    @app.post("/api/books/{book_id}/finish/reopen", dependencies=protected)
+    def reopen_finish(
+        book_id: str,
+        chapters: Annotated[list[str], Body()],
+        reason: Annotated[str, Body()],
+    ):
+        """章を実行に戻す。戻した章を書き終えたら、もう一度仕上げる。"""
+        book = book_or_404(book_id)
+        try:
+            reopen_chapters(book.paths, chapters, reason)
+        except ValueError as error:
+            raise HTTPException(400, str(error)) from error
+        return get_finish(book_id)
 
     # ---- 修正項目 ---------------------------------------------------------------
 

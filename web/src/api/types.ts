@@ -208,7 +208,45 @@ export interface BookSummary {
   writing: Writing | null;
   assets: AssetTask[];
   revisions: { counts: Record<RevisionStatus, number> } | null; // 修正項目（まだなければ null）
+  finish: { state: FinishState; report: FinishReport | null } | null; // 仕上げ（まだなければ null）
   error?: string;
+}
+
+/** 仕上げの状態。awaiting_human：報告ができて、あなたの確認待ち。completed：完成にした。 */
+export interface FinishState {
+  status?: "awaiting_human" | "completed";
+  completed_at?: string;
+  note?: string;
+}
+
+export interface FinishFinding {
+  kind: "表記" | "用語" | "言い回し" | "図" | "食い違い";
+  pages: string[];
+  location: string;
+  problem: string;
+  fix: string;
+  review?: string;
+}
+
+export interface FinishReport {
+  created_at: string;
+  reviews: { name: string; title: string; summary: string; findings: FinishFinding[]; limitations?: string }[];
+  automatic: FinishFinding[];
+  finisher: { summary?: string; results?: { finding: number; done: boolean; note: string }[] };
+  human: FinishFinding[];
+  human_items: string[];
+  ledger: { added?: number; conflicts?: number };
+  checks: { summary?: string; problems?: string[] };
+  needs_human_chapters: { id: string; title: string; note: string }[];
+  assumptions: string[];
+  ledger_conflicts: string;
+  limitations: string[];
+}
+
+export interface FinishInfo {
+  state: FinishState;
+  report: FinishReport | null;
+  diff: string;
 }
 
 /** 修正項目の状態。候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける。 */

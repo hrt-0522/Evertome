@@ -10,6 +10,7 @@ import {
   ListTree,
   MessagesSquare,
   PlaySquare,
+  Sparkles,
   Table2,
   Waypoints,
   Wrench,
@@ -25,7 +26,7 @@ const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   domain: { label: "本の状態", icon: Table2 },
 };
 
-export type Section = "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "revise";
+export type Section = "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise";
 
 interface AppShellProps {
   section: Section;
@@ -79,6 +80,7 @@ export function AppShell(props: AppShellProps) {
                 icon={BookOpen}
                 label="成果物"
               />
+              <NavLink href={bookHref(bookId, "finish")} active={section === "finish"} icon={Sparkles} label="仕上げ" />
               <NavLink href={bookHref(bookId, "revise")} active={section === "revise"} icon={Wrench} label="修正" />
             </>
           )}

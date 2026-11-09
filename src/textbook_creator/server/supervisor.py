@@ -9,8 +9,9 @@
   そのグラフの実行だけを見る（計画が終わっても、実行は次の Start まで始めない）
 - stopped：停止ファイルを置く（ループはノードの切れ目で止まる）
 - idle：何もしない（実行が終わった・失敗したあと）。ただし実行が終わったあとに、素材待ちの章の
-  素材が置かれたら、新しい実行を始めて後回しにした章を書く。全章を書き終えていて、採用した修正項目が
-  あれば、修正（revise）の新しい実行を始める（book.json の auto_revise が false の本は始めない）
+  素材が置かれたら、新しい実行を始めて後回しにした章を書く。仕上げて人が完成にした本で、採用した
+  修正項目があれば、修正（revise）の新しい実行を始める
+  （book.json の auto_revise が false の本は始めない）
 ループのプロセスは別のセッション（start_new_session）で起こすので、サーバーが落ちても動き続ける。
 """
 
@@ -23,7 +24,13 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from textbook_creator.book.app import PHASE_LABELS, REVISE_GRAPH, WRITE_GRAPH, next_graph
+from textbook_creator.book.app import (
+    PHASE_LABELS,
+    REVISE_GRAPH,
+    WRITE_GRAPH,
+    has_accepted_revisions,
+    next_graph,
+)
 from textbook_creator.book.library import Book, Library
 from textbook_creator.book.revise.items import RevisionStore
 from textbook_creator.book.write.assets import waiting_chapters_ready
@@ -282,8 +289,8 @@ class Supervisor:
             return False
         if not (read_json(book.paths.meta_path) or {}).get("auto_revise", True):
             return False
-        if next_graph(book.root) != REVISE_GRAPH:
-            return False
+        if next_graph(book.root) != REVISE_GRAPH or not has_accepted_revisions(book.root):
+            return False  # 完成にする前（ライフサイクル）か、直す項目がない
         latest = self.latest_run(book.paths.runs_dir, REVISE_GRAPH)
         if latest is None or latest["status"] == "completed":
             return True

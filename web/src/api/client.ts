@@ -5,6 +5,7 @@ import type {
   BookStatus,
   BookSummary,
   RunDetail,
+  FinishInfo,
   RevisionsState,
   RevisionStatus,
   RunRecord,
@@ -81,6 +82,12 @@ export const api = {
     send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft),
   commit: (bookId: string) =>
     send<{ version: { number: number }; status: BookStatus }>("POST", `${bookBase(bookId)}/intake/commit`),
+
+  finish: (bookId: string) => getJson<FinishInfo>(`${bookBase(bookId)}/finish`),
+  completeFinish: (bookId: string, note: string) =>
+    send<FinishInfo>("POST", `${bookBase(bookId)}/finish/complete`, { note }),
+  reopenChapters: (bookId: string, chapters: string[], reason: string) =>
+    send<FinishInfo>("POST", `${bookBase(bookId)}/finish/reopen`, { chapters, reason }),
 
   revisions: (bookId: string) => getJson<RevisionsState>(`${bookBase(bookId)}/revisions`),
   addRevision: (bookId: string, body: { pages: string[]; location: string; problem: string; request: string }) =>

@@ -127,9 +127,12 @@ def test_start_after_a_finished_run_and_placed_assets_start_a_new_write_run(tmp_
     wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
     assert supervisor.status(book).latest_run["run_id"] != first["run_id"]
 
-    # 終わった実行のあとの Start は、続きではなく新しい実行を始める
-    supervisor.start(book)
-    assert supervisor.status(book).latest_run["run_id"] != first["run_id"]
+    # 全章を書き終えたら、次の Start は仕上げ（ライフサイクル）
+    assert supervisor.status(book).next_graph == "finish"
+    # 終わった実行のあとに実行を Start すると、続きではなく新しい実行を始める
+    second = supervisor.status(book).latest_run
+    supervisor.start(book, graph="write")
+    wait_while(lambda: supervisor.status(book).latest_run["run_id"] == second["run_id"])
 
 
 def finished_book(tmp_path):
@@ -153,6 +156,9 @@ def finished_book(tmp_path):
             ],
         )
     )
+    from textbook_creator.engine.io import write_json_atomic
+
+    write_json_atomic(book.paths.finish_state_path, {"status": "completed"})
     return library, book
 
 
@@ -170,8 +176,13 @@ def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
     supervisor = Supervisor(library, clock=lambda: 10_000.0)
     idle = {"desired": "idle"}
     assert not supervisor.revisions_waiting(book, idle)  # 採用した項目がない
-
+    book.paths.finish_state_path.unlink()
+    RevisionStore(book.paths).add("human", ["ch01"], "完成の前に足した項目")
+    assert not supervisor.revisions_waiting(book, idle)  # 完成にする前は直さない（ライフサイクル）
+    book.paths.finish_state_path.write_text('{"status": "completed"}', encoding="utf-8")
     store = RevisionStore(book.paths)
+    store.set_status("r0001", "declined")
+
     candidate = store.add("check", ["ch01"], "機械の検査の誤り")
     assert not supervisor.revisions_waiting(book, idle)  # 候補だけでは始めない
     store.set_status(candidate.id, "accepted")

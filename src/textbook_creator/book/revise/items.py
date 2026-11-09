@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
 
-Source = Literal["human", "chat", "feedback", "check"]
+Source = Literal["human", "chat", "feedback", "check", "finish"]
 Status = Literal["candidate", "accepted", "fixing", "fixed", "needs_human", "declined"]
 
 SOURCE_LABELS: dict[str, str] = {
@@ -24,6 +24,7 @@ SOURCE_LABELS: dict[str, str] = {
     "chat": "チャット",
     "feedback": "読者",
     "check": "機械の検査",
+    "finish": "仕上げ",
 }
 STATUS_LABELS: dict[str, str] = {
     "candidate": "候補",

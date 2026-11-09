@@ -1,0 +1,64 @@
+"""仕上げフェーズの役が返す形（構造化した出力）。
+
+一貫性レビューは 2 段（設計.md 3 節）。部ごとに読む段は、指摘に加えて「この部で言っていること」の
+要約と、台帳に載せるべき決めごとを返す。全体を照らす段は、部ごとの要約と決めごとを並べて、
+部をまたぐ食い違いを探す。
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from textbook_creator.book.write.schemas import LedgerCandidate
+
+FindingKind = Literal["表記", "用語", "言い回し", "図", "食い違い"]
+# 仕上げエージェントが自動で直す種類（設計.md 3 節。用語の揺れも表記として扱う）
+AUTO_FIX_KINDS: set[str] = {"表記", "用語", "言い回し", "図"}
+
+PART_REVIEW = "PartConsistencyReview"
+CROSS_REVIEW = "CrossConsistencyReview"
+FIGURE_REVIEW = "FigureReview"
+FINISHER_REPORT = "FinisherReport"
+
+
+class Finding(BaseModel):
+    kind: FindingKind = Field(
+        description=(
+            "表記・用語・言い回し・図は仕上げエージェントが直す。"
+            "食い違い（章と章で事実や説明が矛盾する、参照先が違う）は直さず、人が判断する"
+        )
+    )
+    pages: list[str] = Field(description="関わるページの ID（ch05、appB など）。章をまたぐなら全部")
+    location: str = Field(description="場所。節の番号、図の番号、ファイルの名前")
+    problem: str = Field(description="何が問題か")
+    fix: str = Field(description="どう直すか（表記・用語は、正しい書き方と直す箇所を具体的に）")
+
+
+class Review(BaseModel):
+    summary: str = Field(description="見た範囲の所見の要約（2〜4 文）")
+    findings: list[Finding] = Field(description="指摘。重要な順。なければ空")
+    limitations: str = Field(default="", description="見られなかったこと（読み切れなかった章など）")
+
+
+class PartReview(Review):
+    part_summary: list[str] = Field(
+        description=(
+            "この部で言っていること。ほかの部と食い違いうる主張・勧め・定義・数値・"
+            "章どうしの参照を、1 行 1 件で（章の ID を添える）"
+        )
+    )
+    ledger_candidates: list[LedgerCandidate] = Field(
+        default_factory=list,
+        description="台帳にまだなく、本全体でぶれてはいけない決めごと（用語・数値・名前など）",
+    )
+
+
+class FixResult(BaseModel):
+    finding: int = Field(description="渡された指摘の番号（0 から）")
+    done: bool
+    note: str = Field(description="何をどう直したか。直さなかったなら理由")
+
+
+class FinisherReport(BaseModel):
+    summary: str = Field(description="直したことの要約")
+    results: list[FixResult] = Field(description="渡された指摘の 1 件ごとの結果")

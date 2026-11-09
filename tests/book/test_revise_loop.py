@@ -3,7 +3,14 @@
 import dataclasses
 from pathlib import Path
 
-from textbook_creator.book.app import REVISE_GRAPH, WRITE_GRAPH, make_app, next_graph, respond
+from textbook_creator.book.app import (
+    REVISE_GRAPH,
+    WRITE_GRAPH,
+    has_accepted_revisions,
+    make_app,
+    next_graph,
+    respond,
+)
 from textbook_creator.book.revise.checks import citation_key_conflicts, import_check_candidates
 from textbook_creator.book.revise.items import RevisionStore
 from textbook_creator.book.workspace import BookPaths
@@ -18,21 +25,23 @@ async def run_graph(root: Path, graph: str):
 
 
 async def written_book(root: Path, run_plan) -> BookPaths:
-    """作り物の本を、計画から全章合格まで書く。"""
+    """作り物の本を、計画から全章合格まで書き、人が完成にしたことにする（修正は完成のあと）。"""
     paths = BookPaths(root)
     write_json_atomic(paths.meta_path, {"name": "本", "simulate": True})
     await run_plan(root)
     report = await run_graph(root, WRITE_GRAPH)
     assert report.outcome == "written"
+    write_json_atomic(paths.finish_state_path, {"status": "completed"})
     return paths
 
 
 async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
     paths = await written_book(book, run_plan)
     store = RevisionStore(paths)
-    assert next_graph(book) == WRITE_GRAPH  # 採用した項目がなければ修正は始まらない
+    assert next_graph(book) == REVISE_GRAPH  # 完成のあとは修正のフェーズ
+    assert not has_accepted_revisions(book)
     item = store.add("human", ["ch01"], "1.1 の説明が短い", request="1 段落足す")
-    assert next_graph(book) == REVISE_GRAPH
+    assert has_accepted_revisions(book)
 
     report = await run_graph(book, REVISE_GRAPH)
     assert (report.status, report.outcome) == ("completed", "fixed")
@@ -49,7 +58,7 @@ async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
         "citations.json",
     }
     assert f"修正項目 {item.id}" in paths.page_path("ch01").read_text(encoding="utf-8")
-    assert next_graph(book) == WRITE_GRAPH  # 直したら、もう修正は始まらない
+    assert not has_accepted_revisions(book)  # 直したら、もう直す項目はない
 
 
 async def test_unfixed_item_becomes_needs_human_and_the_draft_is_restored(book, run_plan):
@@ -70,7 +79,7 @@ async def test_unfixed_item_becomes_needs_human_and_the_draft_is_restored(book, 
 
     # 人がやり直しに戻すと、また直すループの対象になる
     store.set_status(item.id, "accepted")
-    assert next_graph(book) == REVISE_GRAPH
+    assert has_accepted_revisions(book)
 
 
 async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, run_plan):
@@ -86,7 +95,7 @@ async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, 
     candidates = import_check_candidates(paths)
     conflict = next(item for item in candidates if "SIM-REF" in item.problem)
     assert conflict.status == "candidate"
-    assert next_graph(book) == WRITE_GRAPH  # 候補のままでは直さない
+    assert not has_accepted_revisions(book)  # 候補のままでは直さない
     store.set_status(conflict.id, "accepted")
 
     report = await run_graph(book, REVISE_GRAPH)

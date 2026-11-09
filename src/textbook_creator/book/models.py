@@ -11,4 +11,7 @@ MODELS = {
     "writer": OPUS,  # 執筆
     "content_reviewer": OPUS,  # 内容の検査
     "citation_reviewer": OPUS,  # 出典の検査（Sonnet を試す候補。設計.md 11 節）
+    "consistency_reviewer": OPUS,  # 仕上げの一貫性レビュー（全章を通して読む、長い推論）
+    "figure_reviewer": OPUS,  # 仕上げの図のレビュー
+    "finisher": SONNET,  # 仕上げエージェント（指摘どおりに表記・言い回し・図を直す）
 }

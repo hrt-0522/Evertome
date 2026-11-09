@@ -21,6 +21,10 @@
     ledger.json      決めごと台帳（ぶれてはいけないこと）
     conflicts.md     台帳と矛盾したので入れなかった候補（仕上げで人が見る）
     rounds/<章>/     周ごとの執筆の報告と 2 つの検査の判定、書く前の写し、差分
+  finish/            仕上げフェーズ
+    state.json       人の確認の状態（確認待ち・完成）
+    report.json      仕上げの報告（2 つのレビューの指摘、直したこと、機械の検査）
+    before/          仕上げエージェントが直す前の写し。changes.diff は直した差分
   revise/            修正フェーズ
     items.json       修正項目（候補・採用・直した など。画面のサーバーとループのコードだけが書く）
     rounds/<項目>/   周ごとの直す役の報告と 2 つの検査の判定、直す前の写し、差分、直す前の機械の検査
@@ -157,6 +161,26 @@ class BookPaths:
     @property
     def conflicts_path(self) -> Path:
         return self.write_dir / "conflicts.md"
+
+    # ---- 仕上げフェーズ ----
+
+    @property
+    def finish_dir(self) -> Path:
+        return self.root / "finish"
+
+    @property
+    def finish_state_path(self) -> Path:
+        return self.finish_dir / "state.json"
+
+    @property
+    def finish_report_path(self) -> Path:
+        return self.finish_dir / "report.json"
+
+    def all_pages(self) -> list[str]:
+        """原稿のあるページ（章・付録・表紙）の ID。"""
+        if not self.manuscript_dir.exists():
+            return []
+        return sorted(path.name for path in self.manuscript_dir.iterdir() if path.is_dir())
 
     # ---- 修正フェーズ ----
 

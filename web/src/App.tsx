@@ -11,6 +11,7 @@ import { IntakePage } from "./pages/IntakePage";
 import { MetricsPage } from "./pages/MetricsPage";
 import { OutputsPage } from "./pages/OutputsPage";
 import { OverviewPage } from "./pages/OverviewPage";
+import { FinishPage } from "./pages/FinishPage";
 import { RevisePage } from "./pages/RevisePage";
 import { BookPage } from "./pages/BookPage";
 import { BooksPage } from "./pages/BooksPage";
@@ -77,6 +78,13 @@ export function App() {
     return (
       <AppShell {...shell}>
         <OutputsPage summary={summary} />
+      </AppShell>
+    );
+  }
+  if (route.page === "finish") {
+    return (
+      <AppShell {...shell}>
+        <FinishPage summary={summary} reload={reload} />
       </AppShell>
     );
   }
