@@ -196,3 +196,25 @@ async def test_chapters_wait_for_missing_assets_and_come_back_when_placed(book, 
     chapter = WriteStore(paths).progress().find("ch02")
     assert chapter.waiting_for == [] and chapter.attempts > 0
     assert "どの図も使っていない" in chapter.note
+
+
+async def test_frozen_site_is_left_as_it_is(book, run_plan):
+    """取り込んだ本（site_frozen）は成果物の site/ を変えず、write/site_preview/ に書き出す。"""
+    write_json_atomic(
+        BookPaths(book).meta_path, {"name": "本", "simulate": True, "site_frozen": True}
+    )
+    paths = BookPaths(book)
+    published_index = paths.site_dir / "index.html"
+    published_index.parent.mkdir(parents=True)
+    published_index.write_text("取り込んだときの表紙", encoding="utf-8")
+    await run_plan(book)
+    report = await run_write(book)
+    assert (report.status, report.outcome) == ("completed", "written")
+
+    assert published_index.read_text(encoding="utf-8") == "取り込んだときの表紙"
+    assert sorted(path.name for path in paths.site_dir.iterdir()) == ["index.html"]
+    preview_dir = paths.write_dir / "site_preview"
+    assert paths.page_path("ch01") == preview_dir / "chapters" / "ch01.html"
+    assert paths.page_path("ch01").exists()
+    assert (preview_dir / "index.html").exists()
+    assert (preview_dir / "images" / "fig-01-01_figure-1.png").exists()

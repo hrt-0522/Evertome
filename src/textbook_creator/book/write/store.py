@@ -199,7 +199,7 @@ def progress_summary(paths: BookPaths) -> dict[str, Any] | None:
                 "attempts": chapter.attempts,
                 "note": chapter.note,
                 "waiting_for": chapter.waiting_for,
-                "page": paths.page_path(chapter.id).exists(),
+                "page": paths.published_page_path(chapter.id).exists(),
             }
             for chapter in progress.chapters
         ],

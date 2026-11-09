@@ -373,8 +373,8 @@ def build_index(paths: BookPaths, outline: dict[str, Any]) -> None:
         body,
         "index.html",
     )
-    paths.site_dir.mkdir(parents=True, exist_ok=True)
-    (paths.site_dir / "index.html").write_text(text, encoding="utf-8")
+    paths.build_dir.mkdir(parents=True, exist_ok=True)
+    (paths.build_dir / "index.html").write_text(text, encoding="utf-8")
 
 
 def build_all_pages(paths: BookPaths, outline: dict[str, Any]) -> dict[str, tuple[str, list[str]]]:

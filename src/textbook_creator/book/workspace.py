@@ -14,6 +14,8 @@
   assets/<素材>/     図で使う素材（AWS の公式アイコンなど。人が置く。README.md に使い方）
   code/<章>/         章に載せるコード（実行はしない。RUN_LOG.md に確かめ方を書く）
   site/              書き出した本（ページ・CSS・図の PNG）。成果物。手では直さない
+                     book.json の site_frozen が true の本（ほかの道具で作って取り込んだ本）は、
+                     site/ を書き出しで変えない。書き出しと機械の検査は write/site_preview/ に書く
   write/             実行フェーズの記録（ループのコードだけが書く）
     progress.json    章ごとの状態・試行・周・最後の結果
     ledger.json      決めごと台帳（ぶれてはいけないこと）
@@ -26,6 +28,8 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+
+from textbook_creator.engine.io import read_json
 
 
 @dataclass(frozen=True)
@@ -108,15 +112,32 @@ class BookPaths:
         return self.root / "site"
 
     @property
+    def site_frozen(self) -> bool:
+        """成果物（site/）を書き出しで変えない本か（book.json の site_frozen）。
+
+        ほかの道具で作った本を取り込んだとき、その道具が作った site/ をそのまま成果物として残す。
+        """
+        return bool((read_json(self.meta_path) or {}).get("site_frozen"))
+
+    @property
+    def build_dir(self) -> Path:
+        """書き出し（ページ・CSS・図の PNG）を置く場所。ふだんは site/。"""
+        return self.write_dir / "site_preview" if self.site_frozen else self.site_dir
+
+    @property
     def images_dir(self) -> Path:
-        return self.site_dir / "images"
+        return self.build_dir / "images"
 
     def page_path(self, chapter_id: str) -> Path:
+        return self.build_dir / "chapters" / f"{chapter_id}.html"
+
+    def published_page_path(self, chapter_id: str) -> Path:
+        """成果物（site/）の章のページ。画面の「成果物」が開く。"""
         return self.site_dir / "chapters" / f"{chapter_id}.html"
 
     @property
     def stylesheet_path(self) -> Path:
-        return self.site_dir / "assets" / "book.css"
+        return self.build_dir / "assets" / "book.css"
 
     @property
     def write_dir(self) -> Path:

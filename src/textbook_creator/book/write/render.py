@@ -66,7 +66,7 @@ def stale_figures(paths: BookPaths, sources: list[Path]) -> list[Path]:
 def tailwind_config(paths: BookPaths) -> str:
     """テーマの設定に、この本の HTML の場所を足した設定（絶対パス）。"""
     content = [
-        (paths.site_dir / "**" / "*.html").as_posix(),
+        (paths.build_dir / "**" / "*.html").as_posix(),
         (paths.figures_dir / "**" / "*.html").as_posix(),
     ]
     theme = (THEME_DIR / "tailwind.config.js").as_posix()
