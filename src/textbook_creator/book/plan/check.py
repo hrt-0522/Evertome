@@ -6,6 +6,7 @@ from textbook_creator.book.plan.design import Outline, PartDetail
 
 CHAPTER_ID = re.compile(r"^ch\d{2}$")
 ASSET_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+APPENDIX_ID = re.compile(r"^app[A-Z]$")
 
 
 def check_outline(outline: Outline) -> list[str]:
@@ -34,6 +35,12 @@ def check_outline(outline: Outline) -> list[str]:
     for term in outline.glossary:
         if term.first_chapter not in known:
             problems.append(f"用語「{term.term}」を定義する章 {term.first_chapter} がない")
+    appendix_ids = [appendix.id for appendix in outline.appendices]
+    if len(set(appendix_ids)) != len(appendix_ids):
+        problems.append("付録の ID が重なっている")
+    bad_appendices = [i for i in appendix_ids if not APPENDIX_ID.match(i)]
+    if bad_appendices:
+        problems.append("付録の ID の形が違う（appA の形にする）：" + "、".join(bad_appendices))
     asset_ids = [asset.id for asset in outline.required_assets]
     if len(set(asset_ids)) != len(asset_ids):
         problems.append("素材の ID が重なっている")

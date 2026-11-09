@@ -12,6 +12,7 @@ module.exports = {
         data: { DEFAULT: "#b8780e", soft: "#fbf1df" },
         person: { DEFAULT: "#d93d42", soft: "#fbe6e6" },
         external: { DEFAULT: "#767c8c", soft: "#eceef2" },
+        extra: { DEFAULT: "#6e56cf", soft: "#eeeafb" }, // 5 つで足りないときの 6 つ目の意味
         accent: { DEFAULT: "#c2410c", ink: "#ffffff" },
       },
       fontFamily: {

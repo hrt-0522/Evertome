@@ -46,6 +46,14 @@ class RequiredAsset(BaseModel):
     chapters: list[str] = Field(description="この素材を使う章の ID")
 
 
+class AppendixPlan(BaseModel):
+    """付録（章の後ろに置く、本文の章ではないページ）。原稿は manuscript/<id>/draft.html。"""
+
+    id: str = Field(description="付録の ID。appA のように app と英大文字 1 字")
+    title: str
+    scope: str = Field(default="", description="この付録に載せること")
+
+
 class Outline(BaseModel):
     title: str
     summary: str = Field(description="本全体の流れ（3〜5 文）")
@@ -60,6 +68,9 @@ class Outline(BaseModel):
     required_assets: list[RequiredAsset] = Field(
         default_factory=list,
         description="人が入手して置く素材（執筆が自分で用意できないもの）。なければ空",
+    )
+    appendices: list[AppendixPlan] = Field(
+        default_factory=list, description="付録（開発環境の準備、コードの一覧など）。なければ空"
     )
 
 

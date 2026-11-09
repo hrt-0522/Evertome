@@ -2,18 +2,20 @@
 
 一度だけ使う取り込みの道具。元のフォルダは読むだけで、何も書き換えない。
 
-- 成果物の site/ は元のものをそのまま写し、book.json に site_frozen を立てる
-  （Textbook Creator の書き出しは付録・表紙・コードの写しをまだ作れないので、成果物を変えない）
+- 原稿は Textbook Creator の形（本文だけの断片）に変える。ページの枠・章の頭・参考文献の節・
+  前後のリンクは外し、色の名前はテーマの名前に置き換える（llm → extra、harness → main など）
+- 付録 A〜D は設計書の appendices に、表紙の本文は manuscript/index/ に置く
+- 図は Textbook Creator の CSS（../site/assets/book.css）と素材（../assets/aws-icons/）を読むように直す
+- site/ は写さない。Textbook Creator の書き出しで作る（--build で、ページ・CSS・図の PNG まで作る）
 - 要件書は guide/00・01 の決定事項から、設計書は guide/03 の目次・各章の design.md・本文の見出しから作る
 - 進み具合は、元のループの状態（loop/chapters.json）をそのまま写す（合格 → 合格、要確認 → 要確認）
 
 使い方（textbook_creator のフォルダで）：
     uv run python scripts/import_ai_agent_system_textbook.py \\
-        --source ~/Private/Tech/Book/AI_Agent_System_Textbook
+        --source ~/Private/Tech/Book/AI_Agent_System_Textbook --build
 """
 
 import argparse
-import hashlib
 import html
 import json
 import re
@@ -25,6 +27,7 @@ from typing import Any
 from textbook_creator.book.library import DEFAULT_BOOKS_DIR
 from textbook_creator.book.plan.check import check_outline, check_part
 from textbook_creator.book.plan.design import (
+    AppendixPlan,
     Artifact,
     ChapterDetail,
     ChapterPlan,
@@ -40,6 +43,8 @@ from textbook_creator.book.requirements.spec import SCHEMA, validate
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.ledger import Ledger, initial_entries
 from textbook_creator.book.write.nodes import build_progress
+from textbook_creator.book.write.render import BrowserRenderer
+from textbook_creator.book.write.site import INDEX_ID, TOC_MARKER, build_all_pages
 from textbook_creator.book.write.store import WriteStore
 from textbook_creator.engine.io import now_iso, write_json_atomic
 
@@ -129,6 +134,28 @@ FIGURE_IMAGE = re.compile(r'src="\.\./images/(fig-\d{2}-\d{2})_[^"]*\.png"')
 FIGURE_CAPTION = re.compile(r"<figcaption\b[^>]*>(.*?)</figcaption>", re.S)
 LISTING_CAPTION = re.compile(r"リスト (\d+)-(\d+)[：:]\s*([^<]+)")
 SOURCE_LABEL = "~/Private/Tech/Book/AI_Agent_System_Textbook"
+APPENDIX_IDS = ["appA", "appB", "appC", "appD"]
+ICONS_ASSET = "aws-icons"
+
+# 元の色の名前 → Textbook Creator のテーマの色の名前（色の値はどれも同じ）
+COLOR_NAMES = {
+    "llm": "extra",
+    "harness": "main",
+    "tool": "sub",
+    "memory": "data",
+    "human": "person",
+    "env": "external",
+}
+CLASS_ATTRIBUTE = re.compile(r'class="([^"]*)"')
+COLOR_CLASS = re.compile(r"^((?:[a-z-]+:)*)([a-z0-9-]*-)(" + "|".join(COLOR_NAMES) + r")(-soft)?$")
+HEADER_BLOCK = re.compile(r"<header\b[^>]*>(.*?)</header>", re.S)
+MAIN_BLOCK = re.compile(r"<main>(.*)</main>", re.S)
+FOOTER_BLOCK = re.compile(r"<footer\b[^>]*>(.*?)</footer>", re.S)
+TITLE_HEADING = re.compile(r"<h1\b[^>]*>(.*?)</h1>", re.S)
+REFERENCES_SECTION = re.compile(
+    r"<h2\b[^>]*>[^<]*参考文献</h2>\s*<ol\b[^>]*>\s*<!--REFS-->\s*</ol>", re.S
+)
+PAGE_LINKS = re.compile(r"<nav\b[^>]*>.*?</nav>", re.S)
 
 
 def plain_text(fragment: str) -> str:
@@ -174,6 +201,118 @@ def read_table_of_contents(source: Path) -> list[dict[str, Any]]:
     return parts
 
 
+LIST_TAG = re.compile(r'<(ol|ul)\b([^>]*)class="([^"]*)"')
+
+
+def keep_unmarked_lists_plain(text: str) -> str:
+    """印の形を書いていない箇条（部の帯、手で組んだ参考文献）に list-none を足す。
+
+    元の CSS では箇条に印が付かなかったが、Textbook Creator のテーマは本文の箇条に印を付けるので。
+    """
+
+    def add(match: re.Match[str]) -> str:
+        tag, before, classes = match.groups()
+        if re.search(r"(^|\s)list-", classes):
+            return match.group(0)
+        return f'<{tag}{before}class="list-none pl-0 {classes}"'
+
+    return LIST_TAG.sub(add, text)
+
+
+def rename_color_classes(text: str) -> str:
+    """class 属性の中の色の名前だけを置き換える（本文の言葉は変えない）。"""
+
+    def rename(token: str) -> str:
+        match = COLOR_CLASS.match(token)
+        if match is None:
+            return token
+        variants, prefix, name, soft = match.groups()
+        return f"{variants}{prefix}{COLOR_NAMES[name]}{soft or ''}"
+
+    return CLASS_ATTRIBUTE.sub(
+        lambda match: 'class="' + " ".join(rename(token) for token in match.group(1).split()) + '"',
+        text,
+    )
+
+
+def page_fragment(draft: str) -> str:
+    """元のページ全体の HTML から、本文だけの断片を取り出す。
+
+    章の頭の導入文（header の中の段落）は本文の最初に残し、ページの最後の更新日は本文の最後に残す。
+    章番号・題（h1）・参考文献の節（一覧はプログラムが作る）・前後のページへのリンクは外す。
+    """
+    header = HEADER_BLOCK.search(draft)
+    main = MAIN_BLOCK.search(draft)
+    if header is None or main is None:
+        raise ValueError("header か main がない")
+    lead = [
+        paragraph
+        for paragraph in re.findall(r"<p\b[^>]*>.*?</p>", header.group(1), re.S)
+        if "max-w-prose" in paragraph
+    ]
+    body, references_removed = REFERENCES_SECTION.subn("", main.group(1))
+    if "<!--REFS-->" in body or references_removed > 1:
+        raise ValueError("参考文献の節の形が想定と違う")
+    body = PAGE_LINKS.sub("", body).strip()
+    footer = FOOTER_BLOCK.search(draft)
+    tail = (
+        [f'<p class="mt-12 text-[14px] text-ink-muted">{footer.group(1).strip()}</p>']
+        if footer
+        else []
+    )
+    return keep_unmarked_lists_plain(rename_color_classes("\n".join([*lead, body, *tail]) + "\n"))
+
+
+def cover_fragment(draft: str) -> str:
+    """表紙の原稿から、表紙の本文を取り出す。目次の節は、目次の印（プログラムが作る）に替える。"""
+    header = HEADER_BLOCK.search(draft)
+    main = MAIN_BLOCK.search(draft)
+    if header is None or main is None:
+        raise ValueError("表紙に header か main がない")
+    intro = TITLE_HEADING.sub("", header.group(1)).strip()
+    body = main.group(1)
+    toc_start = body.index('<h2 id="toc"')
+    toc_heading_end = body.index("</h2>", toc_start) + len("</h2>")
+    toc_end = body.index("<!-- 参考文献 -->")
+    body = body[:toc_heading_end] + "\n" + TOC_MARKER + "\n" + body[toc_end:]
+    footer = FOOTER_BLOCK.search(draft)
+    tail = (
+        f'<p class="mt-12 text-[14px] text-ink-muted">{footer.group(1).strip()}</p>'
+        if footer
+        else ""
+    )
+    return keep_unmarked_lists_plain(rename_color_classes(f"{intro}\n{body.strip()}\n{tail}\n"))
+
+
+def figure_source(text: str) -> str:
+    """図が読む CSS と素材の場所を、Textbook Creator の決まりに合わせる。"""
+    text = text.replace("../site/assets/tailwind.css", "../site/assets/book.css")
+    text = text.replace("../site/assets/aws-icons/", f"../assets/{ICONS_ASSET}/")
+    return rename_color_classes(text)
+
+
+def part_titles(source: Path) -> list[str]:
+    """表紙の目次の部の名前（「第I部　全体像」。添え書きの small は外す）。"""
+    draft = (source / "src" / INDEX_ID / "draft.html").read_text(encoding="utf-8")
+    toc = draft[draft.index('<h2 id="toc"') : draft.index("<!-- 参考文献 -->")]
+    titles = [
+        # 「第I部　全体像」の全角の空白は残す（plain_text は空白を 1 つの半角にまとめるので使わない）
+        html.unescape(TAGS.sub("", re.sub(r"<small.*?</small>", "", heading, flags=re.S))).strip()
+        for heading in re.findall(r"<h3\b[^>]*>(.*?)</h3>", toc, re.S)
+    ]
+    return [title for title in titles if title != "付録"]
+
+
+def appendix_plans(source: Path) -> list[AppendixPlan]:
+    plans = []
+    for appendix_id in APPENDIX_IDS:
+        draft = (source / "src" / appendix_id / "draft.html").read_text(encoding="utf-8")
+        title = TITLE_HEADING.search(draft)
+        assert title is not None, appendix_id
+        plans.append(AppendixPlan(id=appendix_id, title=plain_text(title.group(1))))
+    return plans
+
+
 def chapter_plan(row: list[str], state: dict[str, Any]) -> ChapterPlan:
     number = int(row[0])
     # 第 I〜VI 部：章 | タイトル | 主な内容 | 主な一次資料 | 表現 | 状態
@@ -215,6 +354,8 @@ def chapter_detail(source: Path, chapter_id: str) -> ChapterDetail:
     sections = []
     for section_id, title in SECTION_HEADING.findall(draft):
         title = plain_text(title)
+        if title == "参考文献":
+            continue  # 参考文献の一覧は Textbook Creator がページを組むときに付ける
         sections.append(
             SectionPlan(
                 id=section_id,
@@ -279,6 +420,7 @@ def build_design(
 ) -> tuple[Outline, list[PartDetail]]:
     parts = []
     details = []
+    short_titles = part_titles(source)
     for index, part in enumerate(read_table_of_contents(source), start=1):
         chapters = [
             chapter_plan(row, loop_state.get(f"ch{int(row[0]):02d}", {})) for row in part["rows"]
@@ -287,7 +429,7 @@ def build_design(
         parts.append(
             PartPlan(
                 id=f"p{index}",
-                title=f"{part['label']}　{part['title']}",
+                title=short_titles[index - 1],
                 goal=f"{part['title']}（第 {first}〜{last} 章）の内容を説明し、設計に使える",
                 chapters=chapters,
             )
@@ -308,6 +450,7 @@ def build_design(
         ),
         parts=parts,
         glossary=read_glossary(source),
+        appendices=appendix_plans(source),
         conventions=[
             "本文は「です・ます」調。見出しや図中ラベルは体言止め（guide/01 の 3 章）",
             "見出しは内容を表す具体的な名詞句にし、比喩・口語にしない。すべてに項番を付ける",
@@ -319,10 +462,10 @@ def build_design(
             f"取り込み（{now_iso()[:10]}）：要件書・設計書は、取り込み元の guide/ と"
             "各章の design.md・本文の見出しからプログラムで作った。計画フェーズは動かしていない",
             "取り込み：部の到達目標は元の目次に記載がないので、部の題と章の範囲から作った",
-            "取り込み：図は AWS 公式アイコンを site/assets/aws-icons/ から読んでいる（元の作りのまま）ので、"
-            "人が置く素材（assets/）としては登録していない",
-            "取り込み：成果物の site/ は取り込み元のビルド（付録・表紙・コードの写しを含む）で作ったもの。"
-            "book.json の site_frozen により、Textbook Creator の書き出しでは変えない",
+            "取り込み：図の AWS 公式アイコン（2026-01-30 版）は、取り込み元の site/assets/aws-icons/ を"
+            "assets/aws-icons/ に写した。人が置く素材としては登録していない",
+            "取り込み：付録 B・C・D の一覧は Textbook Creator の一覧に替えた（元の、発行元ごとの分け方と"
+            "五十音の並べ方は持ち込んでいない）",
         ],
     )
     return outline, details
@@ -343,25 +486,39 @@ def copy_tree(source: Path, target: Path) -> None:
 
 
 def copy_sources(source: Path, paths: BookPaths, chapter_ids: list[str]) -> None:
-    copy_tree(source / "site", paths.site_dir)
     copy_tree(source / "code", paths.code_dir)
+    copy_tree(source / "site" / "assets" / "aws-icons", paths.assets_dir / ICONS_ASSET)
+    (paths.assets_dir / ICONS_ASSET / "README.md").write_text(
+        "# AWS 公式アーキテクチャアイコン（2026-01-30 版）\n\n"
+        "第 VI・VII 部の構成図で使う。図からは ../assets/aws-icons/… で読む。"
+        "取り込み元の site/assets/aws-icons/ から写した。\n",
+        encoding="utf-8",
+    )
     paths.figures_dir.mkdir(parents=True)
     for figure in sorted((source / "diagrams").glob("fig-*.html")):
-        shutil.copy2(figure, paths.figures_dir / figure.name)
+        target = paths.figures_dir / figure.name
+        target.write_text(figure_source(figure.read_text(encoding="utf-8")), encoding="utf-8")
     imported_dir = paths.write_dir / "imported"
     for chapter_dir in sorted((source / "src").iterdir()):
         if not chapter_dir.is_dir():
             continue
         is_chapter = chapter_dir.name in chapter_ids
         for file in sorted(chapter_dir.iterdir()):
-            # 原稿（本文・参考文献・用語集）は manuscript/ に、章設計や検査役の記録は write/imported/ に置く
-            is_manuscript = file.name in ("draft.html", "references.tsv", "glossary.tsv")
-            if is_manuscript or not is_chapter:
-                target = paths.manuscript_dir / chapter_dir.name / file.name
-            else:
-                target = imported_dir / chapter_dir.name / file.name
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(file, target)
+            # 元の原稿はすべて write/imported/ に残し、原稿の置き場所には変えたものを置く
+            original = imported_dir / chapter_dir.name / file.name
+            original.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(file, original)
+            target = paths.manuscript_dir / chapter_dir.name / file.name
+            if file.name == "draft.html":
+                text = file.read_text(encoding="utf-8")
+                converted = (
+                    cover_fragment(text) if chapter_dir.name == INDEX_ID else page_fragment(text)
+                )
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(converted, encoding="utf-8")
+            elif file.name in ("references.tsv", "glossary.tsv") or not is_chapter:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(file, target)
     copy_tree(source / "guide", paths.design_dir / "guide")
     shutil.copy2(source / "todo.md", paths.design_dir / "guide" / "todo.md")
     shutil.copy2(source / "loop" / "progress.md", imported_dir / "loop_progress.md")
@@ -369,12 +526,13 @@ def copy_sources(source: Path, paths: BookPaths, chapter_ids: list[str]) -> None
     copy_tree(source / "review_book", imported_dir / "review_book")
 
 
-def tree_digest(root: Path) -> dict[str, str]:
-    return {
-        path.relative_to(root).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
-        for path in sorted(root.rglob("*"))
-        if path.is_file() and path.name != ".DS_Store"
-    }
+def build_book(paths: BookPaths, outline: dict[str, Any]) -> list[str]:
+    """ページ・CSS・図の PNG を書き出す（Textbook Creator の書き出しと同じ部品を使う）。"""
+    build_all_pages(paths, outline)
+    renderer = BrowserRenderer()
+    problems = renderer.build_stylesheet(paths)
+    problems += renderer.render_figures(paths, sorted(paths.figures_dir.glob("fig-*.html")))
+    return problems
 
 
 def main() -> None:
@@ -383,6 +541,9 @@ def main() -> None:
         "--source", type=Path, required=True, help="AI_Agent_System_Textbook のフォルダ"
     )
     parser.add_argument("--books-dir", type=Path, default=DEFAULT_BOOKS_DIR)
+    parser.add_argument(
+        "--build", action="store_true", help="取り込んだあと、ページ・CSS・図の PNG を書き出す"
+    )
     args = parser.parse_args()
     source = args.source.expanduser().resolve()
     root = args.books_dir / BOOK_FOLDER
@@ -433,8 +594,7 @@ def main() -> None:
     WriteStore(paths).save_progress(progress)
     Ledger(paths).save(initial_entries(design["outline"]))
 
-    if tree_digest(source / "site") != tree_digest(paths.site_dir):
-        raise SystemExit("成果物の site/ が元と一致しない（写しに失敗した）")
+    build_problems = build_book(paths, design["outline"]) if args.build else []
     # book.json を最後に書く（それまでは本の一覧に出ない）
     write_json_atomic(
         paths.meta_path,
@@ -442,7 +602,6 @@ def main() -> None:
             "name": BOOK_TITLE,
             "simulate": False,
             "created_at": now_iso(),
-            "site_frozen": True,
             "imported_from": {
                 "path": SOURCE_LABEL,
                 "revision": git_revision(source),
@@ -454,8 +613,10 @@ def main() -> None:
     print(
         f"取り込んだ：{root}\n"
         f"  章 {len(progress.chapters)}（合格 {counts['passed']}、要確認 {counts['needs_human']}）、"
-        f"用語 {len(outline.glossary)}、site/ のファイル {len(tree_digest(paths.site_dir))}（元と一致）"
+        f"付録 {len(outline.appendices)}、用語 {len(outline.glossary)}"
     )
+    for problem in build_problems:
+        print(f"  書き出しの問題：{problem}")
 
 
 if __name__ == "__main__":

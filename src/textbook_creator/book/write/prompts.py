@@ -29,7 +29,7 @@ FIGURE_RULES = """## 図の描き方（HTML ＋ Tailwind → PNG）
 
 - `figures/fig-{number2}-MM_<英小文字とハイフンの名前>.html` に 1 枚ずつ書く（例：`figures/fig-{number2}-01_overview.html`）。MM は章の中の図の番号（2 桁）。PNG は `site/images/` に同じ名前でできる。
 - 土台：`<!doctype html><html lang="ja"><head><meta charset="utf-8"><link rel="stylesheet" href="../site/assets/book.css"></head>` と `<body class="m-0 h-[720px] w-[1280px] overflow-hidden bg-white font-sans text-ink">`。中に `<div class="relative h-[720px] w-[1280px]" role="img" aria-label="図が言っていること">` を置き、要素は絶対配置（`absolute left-[..px] top-[..px]`）で並べる。CSS はこの 1 つだけを読む（CDN は使わない）。`<style>`・`<script>` は書かない。
-- 部品：構成要素は `node-main`（主役）、`node-sub`（副）、`node-data`（データ・設定）、`node-person`（人・承認）、`node-external`（外部・既存のもの）、`node-plain`（全体にかかわるもの）。注記は `note`、章番号の札は `ch-badge`。色は意味で選び、同じ意味には同じ色を使う。
+- 部品：構成要素は `node-main`（主役）、`node-sub`（副）、`node-data`（データ・設定）、`node-person`（人・承認）、`node-external`（外部・既存のもの）、`node-extra`（5 つで足りないときの 6 つ目の意味。図の凡例かキャプションで意味を書く）、`node-plain`（全体にかかわるもの）。注記は `note`、章番号の札は `ch-badge`。色は意味で選び、同じ意味には同じ色を使う。
 - 矢印・境界線など HTML で描きにくいものだけ、`<svg class="absolute inset-0" width="1280" height="720" viewBox="0 0 1280 720" aria-hidden="true">` を 1 枚重ねて描く。線の文法：実線＝制御・流れ、破線（`stroke-dasharray="7 5"`）＝データ、点線（`stroke-dasharray="2 6"`）＝イベント。矢印にはできるだけラベルを付ける。
 - 1280×720 の全体を使う。要素を上や片側に寄せて、大きな空白を残さない（ページでは幅 900px ほどに縮むので、空白が多いと文字が小さく見える）。
 - 文字は 14px（注記）・16px（ラベル）・18px（見出し）の 3 段階だけ。図の中は体言止め・句点なし。説明はキャプションに書く。事実の主張を図に書くなら、キャプションに出典を付ける。

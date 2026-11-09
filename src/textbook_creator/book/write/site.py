@@ -4,6 +4,10 @@
 - 出典は本文に {{キー}} と書き、references.tsv に並べる。ここで、本文の初出順に [n] を振り、
   章の終わりに参考文献の一覧を付ける
 - 左の目次・前後の章へのリンク・表紙（site/index.html）もここで作る
+- 付録（設計書の appendices。原稿は manuscript/appA/ など）も章と同じ形で組む。
+  付録の原稿の印には一覧を差し込む（appendix.py）。code/ は site/code/ に写す
+- 表紙の本文の原稿（manuscript/index/draft.html）があれば表紙に載せ、<!--TOC--> の位置
+  （なければ後ろ）に目次を置く
 """
 
 import html
@@ -12,9 +16,13 @@ from dataclasses import dataclass
 from typing import Any
 
 from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write import appendix
 
 CITATION = re.compile(r"\{\{([A-Za-z0-9][A-Za-z0-9_.-]*)\}\}")
 REFERENCES_HEADER = ["キー", "題", "発行元と日付", "URL", "確認日", "補足"]
+APPENDIX_PART_TITLE = "付録"
+INDEX_ID = "index"  # 表紙の本文の原稿の置き場所（manuscript/index/）
+TOC_MARKER = "<!--TOC-->"
 
 
 LINK_CLASS = "text-main underline"
@@ -144,18 +152,37 @@ class ChapterLink:
 
 
 def chapter_links(paths: BookPaths, outline: dict[str, Any]) -> list[ChapterLink]:
-    return [
+    """章と付録のページ（読む順）。付録は章の後ろに置く。"""
+    chapters = [
         ChapterLink(
             chapter["id"], chapter["title"], part["title"], paths.draft_path(chapter["id"]).exists()
         )
         for part in outline.get("parts", [])
         for chapter in part.get("chapters", [])
     ]
+    appendices = [
+        ChapterLink(
+            item["id"], item["title"], APPENDIX_PART_TITLE, paths.draft_path(item["id"]).exists()
+        )
+        for item in outline.get("appendices", [])
+    ]
+    return chapters + appendices
+
+
+def is_appendix(page_id: str) -> bool:
+    return page_id.startswith("app")
+
+
+def page_label(link: ChapterLink) -> str:
+    """「第 5 章　題」「付録 A　題」。"""
+    kind = "付録" if is_appendix(link.id) else "第"
+    suffix = "" if is_appendix(link.id) else " 章"
+    return f"{kind} {chapter_number(link.id)}{suffix}　{link.title}"
 
 
 SUBTITLE_SEPARATOR = re.compile(r"\s*[―—]\s*")
 HEADING = re.compile(r"<h2\b([^>]*)>(.*?)</h2>", re.S)
-SECTION_NUMBER = re.compile(r"(\d+(?:\.\d+)+)[\s　]")
+SECTION_NUMBER = re.compile(r"((?:\d+|[A-Z])(?:\.\d+)+)[\s　]")
 
 
 def short_title(title: str) -> str:
@@ -229,13 +256,19 @@ def navigation(
         f"{html.escape(outline.get('title', ''))}</a>",
         f"<ul><li>{nav_row(f'{prefix}index.html', '0', '目次', current == '')}</li></ul>",
     ]
-    for part in outline.get("parts", []):
+    groups = [
+        (part["title"], [chapter["id"] for chapter in part.get("chapters", [])])
+        for part in outline.get("parts", [])
+    ]
+    if outline.get("appendices"):
+        groups.append((APPENDIX_PART_TITLE, [item["id"] for item in outline["appendices"]]))
+    for group_title, page_ids in groups:
         parts.append(
-            f'<p class="mb-1 mt-5 font-bold text-ink">{html.escape(part["title"])}</p>'
+            f'<p class="mb-1 mt-5 font-bold text-ink">{html.escape(group_title)}</p>'
             '<ul class="space-y-0.5">'
         )
-        for chapter in part.get("chapters", []):
-            link = by_id[chapter["id"]]
+        for page_id in page_ids:
+            link = by_id[page_id]
             href = f"{prefix}chapters/{link.id}.html" if link.available else None
             row = nav_row(
                 href,
@@ -259,6 +292,8 @@ def navigation(
 
 
 def chapter_number(chapter_id: str) -> str:
+    if is_appendix(chapter_id):
+        return chapter_id.removeprefix("app")
     digits = chapter_id.removeprefix("ch")
     return str(int(digits)) if digits.isdigit() else chapter_id
 
@@ -291,9 +326,52 @@ def chapter_header(link: ChapterLink) -> str:
         '<p class="text-[14px] text-ink-muted">'
         f"{anchor('../index.html', '目次', 'text-main no-underline hover:underline')}"
         f"　／　{html.escape(link.part_title)}</p>"
-        f'<p class="mt-6 text-[17px] font-bold text-ink-muted">第 {chapter_number(link.id)} 章</p>'
+        '<p class="mt-6 text-[17px] font-bold text-ink-muted">'
+        f"{html.escape(kind_label(link.id))}</p>"
         f'<h1 class="mt-1 mb-8 text-[32px] font-bold leading-snug">{html.escape(link.title)}</h1>'
     )
+
+
+def kind_label(page_id: str) -> str:
+    """章の頭の小さな見出し（「第 5 章」「付録 A」）。"""
+    number = chapter_number(page_id)
+    return f"付録 {number}" if is_appendix(page_id) else f"第 {number} 章"
+
+
+def page_references(paths: BookPaths, page_id: str) -> tuple[list[Reference], list[str]]:
+    references_file = paths.references_path(page_id)
+    if not references_file.exists():
+        return [], []
+    return read_references(references_file.read_text(encoding="utf-8"))
+
+
+def fill_generated_lists(paths: BookPaths, outline: dict[str, Any], fragment: str) -> str:
+    """付録の原稿の印の位置に、プログラムで作る一覧を差し込む。"""
+    markers = (appendix.CODE_INDEX_MARKER, appendix.ALL_REFERENCES_MARKER, appendix.GLOSSARY_MARKER)
+    if not any(marker in fragment for marker in markers):
+        return fragment
+    pages = [
+        appendix.PageEntry(link.id, page_label(link)) for link in chapter_links(paths, outline)
+    ]
+    if appendix.CODE_INDEX_MARKER in fragment:
+        fragment = fragment.replace(appendix.CODE_INDEX_MARKER, appendix.code_index(paths, pages))
+    if appendix.ALL_REFERENCES_MARKER in fragment:
+        listed = appendix.all_references(
+            pages, lambda page_id: page_references(paths, page_id)[0], reference_item
+        )
+        fragment = fragment.replace(appendix.ALL_REFERENCES_MARKER, listed)
+    if appendix.GLOSSARY_MARKER in fragment:
+        fragment = fragment.replace(appendix.GLOSSARY_MARKER, appendix.glossary(outline, pages))
+    return fragment
+
+
+def citations_and_references(fragment: str, references: list[Reference]) -> tuple[str, bool]:
+    """出典番号を振り、参考文献の一覧を後ろに付ける。一覧を付けたかも返す。"""
+    order = [key for key in cited_keys(fragment) if key in {r.key for r in references}]
+    body = number_citations(fragment, order) + references_section(
+        order, {reference.key: reference for reference in references}
+    )
+    return body, bool(order)
 
 
 def build_chapter_page(
@@ -303,28 +381,21 @@ def build_chapter_page(
     links = chapter_links(paths, outline)
     index = next(i for i, link in enumerate(links) if link.id == chapter_id)
     current = links[index]
-    fragment, sections = section_headings(paths.draft_path(chapter_id).read_text(encoding="utf-8"))
-    references_file = paths.references_path(chapter_id)
-    references, problems = (
-        read_references(references_file.read_text(encoding="utf-8"))
-        if references_file.exists()
-        else ([], [])
-    )
-    order = [key for key in cited_keys(fragment) if key in {r.key for r in references}]
-    body = number_citations(fragment, order) + references_section(
-        order, {reference.key: reference for reference in references}
-    )
-    if order:
+    draft = paths.draft_path(chapter_id).read_text(encoding="utf-8")
+    fragment, sections = section_headings(fill_generated_lists(paths, outline, draft))
+    references, problems = page_references(paths, chapter_id)
+    body, has_references = citations_and_references(fragment, references)
+    if has_references:
         sections = [*sections, ("references", "参考文献")]
     previous_link = next((link for link in reversed(links[:index]) if link.available), None)
     next_link = next((link for link in links[index + 1 :] if link.available), None)
     footer = [anchor("../index.html", "目次に戻る")]
     if previous_link:
         footer.append(
-            anchor(f"{previous_link.id}.html", f"前の章：{html.escape(previous_link.title)}")
+            anchor(f"{previous_link.id}.html", f"前へ：{html.escape(page_label(previous_link))}")
         )
     if next_link:
-        footer.append(anchor(f"{next_link.id}.html", f"次の章：{html.escape(next_link.title)}"))
+        footer.append(anchor(f"{next_link.id}.html", f"次へ：{html.escape(page_label(next_link))}"))
     body += (
         '<footer class="mt-16 flex flex-wrap gap-6 border-t border-ink-line pt-6 text-[14px]">'
         + "".join(footer)
@@ -344,26 +415,48 @@ def build_chapter_page(
     return text, problems
 
 
-def build_index(paths: BookPaths, outline: dict[str, Any]) -> None:
-    """表紙と目次（site/index.html）。読者に見せるものなので、ループの中の状態（合格など）は出さない。"""
-    links = chapter_links(paths, outline)
+def table_of_contents(outline: dict[str, Any], links: list[ChapterLink]) -> str:
     by_id = {link.id: link for link in links}
+    groups = [
+        (part["title"], [chapter["id"] for chapter in part.get("chapters", [])])
+        for part in outline.get("parts", [])
+    ]
+    if outline.get("appendices"):
+        groups.append((APPENDIX_PART_TITLE, [item["id"] for item in outline["appendices"]]))
     sections = []
-    for part in outline.get("parts", []):
+    for group_title, page_ids in groups:
         rows = []
-        for chapter in part.get("chapters", []):
-            link = by_id[chapter["id"]]
-            label = html.escape(f"第 {chapter_number(link.id)} 章　{link.title}")
+        for page_id in page_ids:
+            link = by_id[page_id]
+            label = html.escape(page_label(link))
             title = anchor(f"chapters/{link.id}.html", label) if link.available else label
             rows.append(f'<li class="py-1">{title}</li>')
         sections.append(
-            f"<h2>{html.escape(part['title'])}</h2>"
+            f"<h2>{html.escape(group_title)}</h2>"
             f'<ul class="list-none space-y-0 pl-0">{"".join(rows)}</ul>'
         )
+    return "".join(sections)
+
+
+def build_index(paths: BookPaths, outline: dict[str, Any]) -> None:
+    """表紙と目次（site/index.html）。読者に見せるものなので、ループの中の状態（合格など）は出さない。
+
+    表紙の本文の原稿（manuscript/index/draft.html）があれば、要約の代わりに載せる。
+    """
+    links = chapter_links(paths, outline)
+    contents = table_of_contents(outline, links)
+    cover_path = paths.draft_path(INDEX_ID)
+    if cover_path.exists():
+        cover, _ = section_headings(cover_path.read_text(encoding="utf-8"))
+        references, _ = page_references(paths, INDEX_ID)
+        cover, _ = citations_and_references(cover, references)
+        cover = cover.replace("../chapters/", "chapters/").replace("../images/", "images/")
+        content = cover.replace(TOC_MARKER, contents) if TOC_MARKER in cover else cover + contents
+    else:
+        content = f"<p>{html.escape(outline.get('summary', ''))}</p>" + contents
     body = (
         f'<h1 class="mb-6 text-[32px] font-bold leading-snug">'
-        f"{html.escape(outline.get('title', ''))}</h1>"
-        f"<p>{html.escape(outline.get('summary', ''))}</p>" + "".join(sections)
+        f"{html.escape(outline.get('title', ''))}</h1>" + content
     )
     text = page(
         "目次",
@@ -388,4 +481,5 @@ def build_all_pages(paths: BookPaths, outline: dict[str, Any]) -> dict[str, tupl
         if link.available
     }
     build_index(paths, outline)
+    appendix.publish_code(paths)
     return built

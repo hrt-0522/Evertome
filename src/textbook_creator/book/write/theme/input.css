@@ -45,6 +45,7 @@
   .node-data { @apply node border-data bg-data-soft; }
   .node-person { @apply node border-person bg-person-soft; }
   .node-external { @apply node border-external bg-external-soft; }
+  .node-extra { @apply node border-extra bg-extra-soft; }
   .node-plain { @apply node border-ink-line bg-paper-surface; }
   .note { @apply text-[14px] leading-snug text-ink-muted; }
   /* 章番号の札 */
