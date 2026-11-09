@@ -21,6 +21,8 @@
     ledger.json      決めごと台帳（ぶれてはいけないこと）
     conflicts.md     台帳と矛盾したので入れなかった候補（仕上げで人が見る）
     rounds/<章>/     周ごとの執筆の報告と 2 つの検査の判定、書く前の写し、差分
+  revise/            修正フェーズ
+    items.json       修正項目（候補・採用・直した など。画面のサーバーとループのコードだけが書く）
   runs/              ループの実行の記録（トレース、チェックポイント、ログ）
     STOP             置くと、ノードの切れ目で止まる
     control.json     画面の Start・Stop の状態
@@ -154,6 +156,16 @@ class BookPaths:
     @property
     def conflicts_path(self) -> Path:
         return self.write_dir / "conflicts.md"
+
+    # ---- 修正フェーズ ----
+
+    @property
+    def revise_dir(self) -> Path:
+        return self.root / "revise"
+
+    @property
+    def revision_items_path(self) -> Path:
+        return self.revise_dir / "items.json"
 
     def rounds_dir(self, chapter_id: str) -> Path:
         return self.write_dir / "rounds" / chapter_id

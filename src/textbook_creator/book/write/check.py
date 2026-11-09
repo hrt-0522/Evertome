@@ -242,18 +242,11 @@ def build_site(paths: BookPaths, design: dict[str, Any], chapter_id: str) -> tup
     return build_all_pages(paths, design["outline"])[chapter_id]
 
 
-def check_chapter(
-    paths: BookPaths,
-    design: dict[str, Any],
-    chapter_id: str,
-    entries: list[LedgerEntry],
-    renderer: Renderer,
-) -> list[str]:
-    """機械で確かめられる条件をすべて見て、不合格の理由を返す（空なら合格）。
+def manuscript_problems(paths: BookPaths, chapter_id: str, entries: list[LedgerEntry]) -> list[str]:
+    """原稿と参考文献だけで確かめられる誤り（ページ・CSS・図を書き出さずに済むもの）。
 
-    ページ・CSS・図の PNG も、ここで作り直す（古いままの書き出しで検査しない）。
+    関門の機械の検査の前半。修正フェーズは、これを使って誤りを修正項目の候補にする。
     """
-    plan = chapter_plan(design, chapter_id)
     problems: list[str] = []
     for path in (paths.draft_path(chapter_id), paths.references_path(chapter_id)):
         if not path.exists():
@@ -267,6 +260,24 @@ def check_chapter(
     check_ledger(visible_text(fragment), "本文", entries, problems)
     if re.search(r"<h1\b", fragment):
         problems.append("本文に h1 がある（章の題はページを組むときに付ける。見出しは h2 から）")
+    return problems
+
+
+def check_chapter(
+    paths: BookPaths,
+    design: dict[str, Any],
+    chapter_id: str,
+    entries: list[LedgerEntry],
+    renderer: Renderer,
+) -> list[str]:
+    """機械で確かめられる条件をすべて見て、不合格の理由を返す（空なら合格）。
+
+    ページ・CSS・図の PNG も、ここで作り直す（古いままの書き出しで検査しない）。
+    """
+    plan = chapter_plan(design, chapter_id)
+    problems = manuscript_problems(paths, chapter_id, entries)
+    if not paths.draft_path(chapter_id).exists():
+        return problems
 
     # ページ → CSS（ページと図のクラスから作る）→ 図の PNG の順に書き出してから、ページを確かめる
     page_html, build_problems = build_site(paths, design, chapter_id)

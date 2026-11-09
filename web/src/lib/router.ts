@@ -10,6 +10,7 @@ export const TABS: Tab[] = ["overview", "trace", "metrics", "roles", "domain"];
  *   #/books/<本>/intake             要件定義
  *   #/books/<本>/docs/<文書>        設計書
  *   #/books/<本>/outputs            成果物（本の HTML・PDF・書き出し）
+ *   #/books/<本>/revise             修正（修正項目の一覧）
  *   #/books/<本>/runs               実行の一覧
  *   #/books/<本>/runs/<実行>/<タブ>  実行の中身
  */
@@ -20,6 +21,7 @@ export type Route =
   | { page: "docs"; bookId: string; docId: string | null }
   | { page: "runs"; bookId: string }
   | { page: "outputs"; bookId: string }
+  | { page: "revise"; bookId: string }
   | { page: "run"; bookId: string; runId: string; tab: Tab };
 
 export function parseHash(hash: string): Route {
@@ -34,12 +36,13 @@ export function parseHash(hash: string): Route {
   }
   if (parts[2] === "runs") return { page: "runs", bookId };
   if (parts[2] === "outputs") return { page: "outputs", bookId };
+  if (parts[2] === "revise") return { page: "revise", bookId };
   return { page: "book", bookId };
 }
 
 const enc = encodeURIComponent;
 
-export function bookHref(bookId: string, view: "" | "intake" | "runs" | "outputs" = ""): string {
+export function bookHref(bookId: string, view: "" | "intake" | "runs" | "outputs" | "revise" = ""): string {
   return `#/books/${enc(bookId)}${view ? `/${view}` : ""}`;
 }
 

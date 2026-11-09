@@ -12,6 +12,7 @@ import {
   PlaySquare,
   Table2,
   Waypoints,
+  Wrench,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
@@ -24,7 +25,7 @@ const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   domain: { label: "本の状態", icon: Table2 },
 };
 
-export type Section = "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs";
+export type Section = "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "revise";
 
 interface AppShellProps {
   section: Section;
@@ -78,6 +79,7 @@ export function AppShell(props: AppShellProps) {
                 icon={BookOpen}
                 label="成果物"
               />
+              <NavLink href={bookHref(bookId, "revise")} active={section === "revise"} icon={Wrench} label="修正" />
             </>
           )}
           {bookId && runId && (

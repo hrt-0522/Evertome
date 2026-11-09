@@ -5,6 +5,8 @@ import type {
   BookStatus,
   BookSummary,
   RunDetail,
+  RevisionsState,
+  RevisionStatus,
   RunRecord,
   Span,
 } from "./types";
@@ -79,6 +81,16 @@ export const api = {
     send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft),
   commit: (bookId: string) =>
     send<{ version: { number: number }; status: BookStatus }>("POST", `${bookBase(bookId)}/intake/commit`),
+
+  revisions: (bookId: string) => getJson<RevisionsState>(`${bookBase(bookId)}/revisions`),
+  addRevision: (bookId: string, body: { pages: string[]; location: string; problem: string; request: string }) =>
+    send<RevisionsState>("POST", `${bookBase(bookId)}/revisions`, body),
+  setRevisionStatus: (bookId: string, itemId: string, status: RevisionStatus) =>
+    send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/${enc(itemId)}/status`, { status }),
+  editRevision: (bookId: string, itemId: string, body: { pages?: string[]; location?: string; request?: string }) =>
+    send<RevisionsState>("PUT", `${bookBase(bookId)}/revisions/${enc(itemId)}`, body),
+  importCheckRevisions: (bookId: string) =>
+    send<RevisionsState & { added: number }>("POST", `${bookBase(bookId)}/revisions/import-checks`),
 
   runs: (bookId: string) => getJson<RunRecord[]>(`${bookBase(bookId)}/runs`),
   detail: (bookId: string, runId: string) => getJson<RunDetail>(`${bookBase(bookId)}/runs/${enc(runId)}`),

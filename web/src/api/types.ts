@@ -207,7 +207,36 @@ export interface BookSummary {
   status?: BookStatus;
   writing: Writing | null;
   assets: AssetTask[];
+  revisions: { counts: Record<RevisionStatus, number> } | null; // 修正項目（まだなければ null）
   error?: string;
+}
+
+/** 修正項目の状態。候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける。 */
+export type RevisionStatus = "candidate" | "accepted" | "fixing" | "fixed" | "needs_human" | "declined";
+export type RevisionSource = "human" | "chat" | "feedback" | "check";
+
+export interface RevisionItem {
+  id: string;
+  source: RevisionSource;
+  source_label: string;
+  status: RevisionStatus;
+  status_label: string;
+  pages: string[];
+  location: string;
+  problem: string;
+  request: string;
+  quoted: boolean; // problem が読者の書いた文そのままか
+  created_at: string;
+  updated_at: string;
+  history: { time: string; event: string; note: string }[];
+  editable: boolean;
+  next_statuses: RevisionStatus[]; // 人が移せる状態
+}
+
+export interface RevisionsState {
+  items: RevisionItem[];
+  counts: Record<RevisionStatus, number>;
+  pages: { id: string; label: string }[]; // 選べるページ（表紙・章・付録）
 }
 
 /** 設計書が求める、人が入手して置く素材（画面の「あなたがやること」）。 */

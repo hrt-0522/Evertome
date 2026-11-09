@@ -1,4 +1,13 @@
-import { ArrowRight, CheckCircle2, CircleDashed, FileText, MessagesSquare, PenLine, Sparkles } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  CircleDashed,
+  FileText,
+  MessagesSquare,
+  PenLine,
+  Sparkles,
+  Wrench,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { IntakeState, BookSummary } from "../api/types";
@@ -9,9 +18,9 @@ import { Card } from "../components/ui/Card";
 import { formatDateTime } from "../lib/format";
 import { bookHref, docsHref, runHref } from "../lib/router";
 
-/** 本のトップ：4 つのフェーズ（要件定義 → 計画 → 実行 → 仕上げ）と、Start・Stop。 */
+/** 本のトップ：5 つのフェーズ（要件定義 → 計画 → 実行 → 仕上げ → 修正）と、Start・Stop。 */
 export function BookPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
-  const { book, status, writing } = summary;
+  const { book, status, writing, revisions } = summary;
   const [intake, setIntake] = useState<IntakeState | null>(null);
 
   useEffect(() => {
@@ -69,7 +78,13 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         <PhaseCard
           step="3"
           title="実行"
-          done={writeRun?.status === "completed" && writing?.counts.todo === 0}
+          // 取り込んだ本のように実行の記録がなくても、全章を書き終えていれば済み
+          done={
+            !!writing &&
+            writing.chapters.length > 0 &&
+            writing.counts.todo === 0 &&
+            (!writeRun || writeRun.status === "completed")
+          }
           icon={PenLine}
           href={writeRun ? runHref(book.id, writeRun.run_id) : planned ? bookHref(book.id, "runs") : undefined}
           action={writeRun ? "動いている様子を見る" : planned ? "「実行を始める」で始まります" : "計画のあとに始めます"}
@@ -79,6 +94,18 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         </PhaseCard>
         <PhaseCard step="4" title="仕上げ" done={false} icon={Sparkles} action="これから作ります">
           一貫性のレビューと図のレビューを並べて 1 回。章をまたぐ食い違いは、あなたが判断します。
+        </PhaseCard>
+        <PhaseCard
+          step="5"
+          title="修正"
+          done={false}
+          icon={Wrench}
+          href={writing ? bookHref(book.id, "revise") : undefined}
+          action={writing ? "修正項目を見る・足す" : "実行のあとに使えます"}
+        >
+          {revisions
+            ? revisionText(revisions.counts)
+            : "あなたの指摘・読者のフィードバック・機械の検査を修正項目にして、直し続けます。"}
         </PhaseCard>
       </div>
       {latest?.error && (
@@ -94,6 +121,12 @@ function writingText(writing: NonNullable<BookSummary["writing"]>): string {
   const { counts, chapters } = writing;
   const parts = [`${chapters.length} 章のうち、合格 ${counts.passed}・これから ${counts.todo}`];
   if (writing.waiting) parts.push(`（うち素材待ち ${writing.waiting}）`);
+  if (counts.needs_human) parts.push(`・要確認 ${counts.needs_human}`);
+  return parts.join("") + "。";
+}
+
+function revisionText(counts: NonNullable<BookSummary["revisions"]>["counts"]): string {
+  const parts = [`候補 ${counts.candidate}・採用 ${counts.accepted}・直し中 ${counts.fixing}・直した ${counts.fixed}`];
   if (counts.needs_human) parts.push(`・要確認 ${counts.needs_human}`);
   return parts.join("") + "。";
 }

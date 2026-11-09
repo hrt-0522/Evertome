@@ -1,4 +1,5 @@
-"""画面のサーバー：画面の配信、本の一覧と新しい本、Start・Stop、要件定義、設計書、実行を読む API。
+"""画面のサーバー：画面の配信、本の一覧と新しい本、Start・Stop、要件定義、設計書、修正項目、
+実行を読む API。
 
 127.0.0.1 だけで待ち受ける。利用枠を使う操作（Start、要件定義の対話、作る）と、
 状態を変える操作は、すべて RequestGuard（送り元とトークン）で守る。
@@ -16,7 +17,10 @@ from fastapi.staticfiles import StaticFiles
 
 from textbook_creator.book.app import PLAN_GRAPH
 from textbook_creator.book.library import Book, Library
+from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements.spec import SPEC
+from textbook_creator.book.revise.checks import import_check_candidates
+from textbook_creator.book.revise.items import RevisionError, RevisionStore, revision_summary
 from textbook_creator.book.write.assets import asset_tasks
 from textbook_creator.book.write.store import progress_summary
 from textbook_creator.engine.runtime.reader import RunReader
@@ -76,6 +80,7 @@ def create_app(
             "intake": SPEC.to_json(),
             "writing": progress_summary(book.paths),
             "assets": asset_tasks(book.paths),
+            "revisions": revision_summary(book.paths),
         }
         try:
             data["status"] = supervisor.status(book).to_json()
@@ -191,6 +196,99 @@ def create_app(
             raise HTTPException(400, str(error)) from error
         status = supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
         return {"version": version, "status": status.to_json()}
+
+    # ---- 修正項目 ---------------------------------------------------------------
+
+    def page_choices(book: Book) -> list[dict[str, str]]:
+        """修正項目で選べるページ（章・付録・表紙）。"""
+        design = PlanStore(book.paths).latest_design()
+        if design is None:
+            return []
+        outline = design["outline"]
+        pages = [{"id": "index", "label": "表紙"}]
+        for part in outline.get("parts", []):
+            for chapter in part.get("chapters", []):
+                number = int(chapter["id"].removeprefix("ch"))
+                pages.append({"id": chapter["id"], "label": f"第 {number} 章　{chapter['title']}"})
+        for appendix in outline.get("appendices", []):
+            letter = appendix["id"].removeprefix("app")
+            pages.append({"id": appendix["id"], "label": f"付録 {letter}　{appendix['title']}"})
+        return pages
+
+    def revisions_state(book: Book) -> dict[str, Any]:
+        store = RevisionStore(book.paths)
+        return {
+            "items": [item.to_json() for item in store.items()],
+            "counts": store.counts(),
+            "pages": page_choices(book),
+        }
+
+    def revision_or_error(book: Book, operation) -> dict[str, Any]:
+        try:
+            operation()
+        except KeyError as error:
+            raise HTTPException(404, f"修正項目がありません：{error}") from error
+        except RevisionError as error:
+            raise HTTPException(400, str(error)) from error
+        return revisions_state(book)
+
+    @app.get("/api/books/{book_id}/revisions")
+    def get_revisions(book_id: str) -> dict[str, Any]:
+        return revisions_state(book_or_404(book_id))
+
+    @app.post("/api/books/{book_id}/revisions", dependencies=protected)
+    def add_revision(book_id: str, payload: Annotated[dict[str, Any], Body()]):
+        """画面で人が足す修正項目（はじめから採用）。"""
+        book = book_or_404(book_id)
+        known = {page["id"] for page in page_choices(book)}
+        pages = [str(page) for page in payload.get("pages") or []]
+        unknown = [page for page in pages if page not in known]
+        if unknown:
+            raise HTTPException(400, "知らないページ：" + "、".join(unknown))
+        return revision_or_error(
+            book,
+            lambda: RevisionStore(book.paths).add(
+                "human",
+                pages,
+                str(payload.get("problem", "")),
+                request=str(payload.get("request", "")),
+                location=str(payload.get("location", "")),
+            ),
+        )
+
+    @app.post("/api/books/{book_id}/revisions/{item_id}/status", dependencies=protected)
+    def set_revision_status(book_id: str, item_id: str, payload: Annotated[dict[str, Any], Body()]):
+        book = book_or_404(book_id)
+        return revision_or_error(
+            book,
+            lambda: RevisionStore(book.paths).set_status(
+                item_id, str(payload.get("status", "")), str(payload.get("note", ""))
+            ),
+        )
+
+    @app.put("/api/books/{book_id}/revisions/{item_id}", dependencies=protected)
+    def edit_revision(book_id: str, item_id: str, payload: Annotated[dict[str, Any], Body()]):
+        book = book_or_404(book_id)
+        known = {page["id"] for page in page_choices(book)}
+        pages = payload.get("pages")
+        if pages is not None and any(str(page) not in known for page in pages):
+            raise HTTPException(400, "知らないページがあります")
+        return revision_or_error(
+            book,
+            lambda: RevisionStore(book.paths).edit(
+                item_id,
+                pages=[str(page) for page in pages] if pages is not None else None,
+                location=payload.get("location"),
+                request=payload.get("request"),
+            ),
+        )
+
+    @app.post("/api/books/{book_id}/revisions/import-checks", dependencies=protected)
+    def import_checks(book_id: str) -> dict[str, Any]:
+        """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、候補として足す。"""
+        book = book_or_404(book_id)
+        added = import_check_candidates(book.paths)
+        return {"added": len(added), **revisions_state(book)}
 
     # ---- 実行を読む ---------------------------------------------------------------
 
