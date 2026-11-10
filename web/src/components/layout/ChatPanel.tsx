@@ -1,4 +1,4 @@
-import { Bot, Check, ListPlus, Loader2, MessageCircle, X } from "lucide-react";
+import { Bot, Check, ListPlus, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { ChatEntry, ChatProposal, ChatState } from "../../api/types";
@@ -16,19 +16,6 @@ const MAX_WIDTH = 900;
 export const REVISIONS_CHANGED = "textbook-creator:revisions-changed";
 const PRIMARY =
   "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
-
-/** 右のチャット欄を開くボタン（閉じているときだけ、画面の右下に出す）。 */
-export function ChatToggle({ onOpen }: { onOpen: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-2 rounded-full bg-cyan-400/90 px-4 py-2.5 text-[13px] font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 hover:bg-cyan-300"
-    >
-      <MessageCircle size={16} /> チャット
-    </button>
-  );
-}
 
 export function useChatOpen() {
   return useStoredBoolean(OPEN_KEY, false);
