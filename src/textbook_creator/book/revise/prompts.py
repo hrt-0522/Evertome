@@ -237,3 +237,84 @@ def citation_review_prompt(
         ]
         if part
     )
+
+
+# --- 振り分け役 ---
+
+JUDGE_RULES = """## 振り分けの決まり
+
+著者が見るのは「あなたが決められなかったもの」だけです。著者の手を煩わせないことが、この役の目的です。1 件ずつ原稿・図・参考文献・決めごと台帳を実際に開いて確かめ、次のどれかにします。
+
+- **fix（あなたが直し方を決める）**：次のどれかに当たるもの。
+  - 根拠で正解が決まる：計算・表と本文の数字のずれ、参照先の章や節の誤り（実際に開いて正しい参照先を確かめる）、図とキャプションの食い違いで、本文や凡例・図解の約束から正しいほうが分かるもの、台帳・設計書・要件書に答えがあるもの、資料の原文で決まるもの
+  - 本の多数派に合わせればよい：表記・用語・言い回し・図の色や線の使い方のゆれ
+  - どちらを選んでも本の主張は変わらず、差が小さい：重複した説明をどちらの章に寄せるか（先に出る章や、その話題を主に扱う章を正にし、あとの章は参照に縮める）、参照の書き方、キャプションの言い回し
+  - request には、直す役がそのまま直せる具体さで書く（どのページのどこを、どう直すか。選んだ案と、その理由を 1 文）
+- **duplicate**：ほかの項目（下の「ほかの修正項目」か、今回渡した項目どうし）と同じ問題。古いほう・具体的なほうを残し、もう一方を duplicate にする。duplicate_of に残すほうの ID を書く
+- **not_a_problem**：確かめたら本のほうが正しい、または既に直っている。reason に確かめた箇所を書く
+- **ask（著者に決めてもらう）**：次のどれかに当たるものだけ。
+  - 本の方針・定義・構成を変える：中心となる用語の定義、部や章の役割分担（どの部品を何章の札にするか、など）、本全体の決まり（参考文献の方針など）
+  - 案のどちらにも筋が通り、どちらを選ぶかで読者が受け取る内容が変わる
+  - 著者しか知らない事実が要る（実際に確かめた日付、意図した数字など）
+  - ask には、1 文の問い、案（2〜3 個。それぞれで何が変わるか）、あなたのおすすめとその理由を書く。著者がこれだけ読んで選べるように
+
+reason・request・ask は、指摘が英語で書かれていても、日本語で書く（著者が画面で読む）。
+
+迷ったら、まず原稿を開いて確かめる。確かめても決められないときだけ ask にする。「人が判断する」と書かれていることは、ask の理由になりません（指摘を書いた役が、確かめずにそう書いただけのことが多い）。"""
+
+JUDGE_TAIL = """## やってはいけないこと
+
+- ファイルを書き換えること（あなたは判断するだけ。直すのは、このあと動く直す役です。書き換えると、この回は無効になります）
+- 人に質問すること（答える人はいない。決められないものは ask にする）
+
+## 返すもの（構造化した出力）
+
+judgments：渡した修正項目すべてについて 1 件ずつ（item_id・decision・reason、decision に応じて request・duplicate_of・ask）"""
+
+
+def judged_item_section(item: RevisionItem) -> str:
+    lines = [f"### {item.id}（{item.source}、ページ：{'、'.join(item.pages)}）"]
+    if item.location:
+        lines.append(f"- 場所：{item.location}")
+    if item.quoted:
+        lines += [f"- 何が問題か（読者の文）：\n\n```\n{item.problem}\n```"]
+    else:
+        lines.append(f"- 何が問題か：{item.problem}")
+    if item.request:
+        lines.append(f"- 指摘を書いた役の案：{item.request}")
+    return "\n".join(lines)
+
+
+def judge_prompt(
+    requirements: dict[str, Any],
+    design: dict[str, Any],
+    items: list[RevisionItem],
+    others: list[RevisionItem],
+    ledger_text: str,
+) -> str:
+    other_lines = [
+        f"- {other.id}（{other.status_label}、{'、'.join(other.pages)}）{other.problem[:160]}"
+        for other in others
+    ]
+    return "\n\n".join(
+        part
+        for part in [
+            f"あなたは「{design['outline']['title']}」の修正項目の振り分け役です。人は見ていません。"
+            "本はもう書き上がっています。仕上げのレビューや読者から届いた修正項目を 1 件ずつ見て、"
+            "あなたが直し方を決められるものと、著者に決めてもらうものに分けます。",
+            JUDGE_RULES,
+            "## 今回振り分ける修正項目\n\n"
+            + "\n\n".join(judged_item_section(item) for item in items),
+            READER_TEXT_NOTE if any(item.quoted for item in items) else "",
+            "## ほかの修正項目（重複を見つけるため。振り分けない）\n\n"
+            + ("\n".join(other_lines) if other_lines else "（なし）"),
+            "## 決めごと台帳\n\n" + ledger_text,
+            book_context(requirements, design),
+            "## 読むもの\n\n"
+            "- 原稿：`manuscript/<ページ>/draft.html`、参考文献：`manuscript/<ページ>/references.tsv`\n"
+            "- 図：`figures/*.html`（PNG は `site/images/`）\n"
+            "- 設計書：`design/`、要件書：`requirements/`",
+            JUDGE_TAIL,
+        ]
+        if part
+    )

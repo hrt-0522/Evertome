@@ -1,8 +1,11 @@
 """修正項目（本のフォルダの revise/items.json）。
 
-入口（画面で足す・チャット・読者のフィードバック・機械の検査）から届いた指摘を 1 か所に並べる。
-読者のフィードバックと機械の検査の誤りは「候補」として届き、人が採用したものだけを直す。
-画面で人が足したもの・チャットで人が確かめたものは、はじめから「採用」にする。
+入口（画面で足す・チャット・読者のフィードバック・仕上げ・機械の検査）から届いた指摘を
+1 か所に並べる。
+画面で人が足したもの・チャットで人が確かめたもの・機械の検査の誤りは、はじめから「採用」にする。
+読者のフィードバックと仕上げの指摘は「候補」として届き、直すループの振り分け役が 1 件ずつ見て、
+決められるものは採用（頼み方を具体的に書き直す）か見送りにし、人が決めるものだけを候補に残す
+（design.md 15.2 節）。
 
 書き換えるのは画面のサーバーとループのコードだけ（エージェントには書かせない）。
 人が変えられる状態の移り方は ALLOWED_BY_HUMAN に決め、それ以外（直し中・直した・要確認）は
@@ -44,6 +47,8 @@ ALLOWED_BY_HUMAN: dict[str, set[str]] = {
     "fixed": {"accepted"},  # 直したが、まだ足りないとき
     "fixing": set(),
 }
+# 振り分け役が見る候補の出どころ（人の判断が要るかもしれないもの）
+JUDGED_SOURCES = ("feedback", "finish")
 # 人が中身（ページ・場所・頼み方）を書き直せる状態（直し中は直すループが読んでいる）
 EDITABLE: set[str] = {"candidate", "accepted", "needs_human", "declined"}
 
@@ -69,6 +74,13 @@ class RevisionItem(BaseModel):
     created_at: str
     updated_at: str
     attempts: int = Field(default=0, description="直すループが終えた試行の数")
+    judged: bool = Field(
+        default=False, description="振り分け役が見たか（読者と仕上げから届いた候補だけが使う）"
+    )
+    ask: str = Field(
+        default="",
+        description="人に決めてほしいこと（振り分け役が書く。何を決めるか・案・おすすめ）",
+    )
     history: list[HistoryEntry] = Field(default_factory=list)
 
     @property
@@ -188,6 +200,59 @@ class RevisionStore:
 
     # ---- 直すループだけが使う ----
 
+    def unjudged(self) -> list[RevisionItem]:
+        """振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）。古い順。"""
+        return [
+            item
+            for item in self.items()
+            if item.status == "candidate" and item.source in JUDGED_SOURCES and not item.judged
+        ]
+
+    def apply_judgment(
+        self, item_id: str, decision: str, request: str, ask: str, reason: str
+    ) -> RevisionItem:
+        """振り分け役の判断を付ける。
+
+        fix は採用、duplicate・not_a_problem は見送り、ask は候補のまま（人に聞くことを残す）。
+        """
+        items = self.items()
+        item = self._pick(items, item_id)
+        if item.status != "candidate":
+            return item  # 振り分けている間に、人が先に決めた
+        item.judged = True
+        if decision == "fix":
+            item.status = "accepted"
+            if request.strip():
+                item.request = request.strip()
+            self._touch(item, "採用", f"振り分け役が決めた：{reason}")
+        elif decision in ("duplicate", "not_a_problem"):
+            item.status = "declined"
+            self._touch(item, "見送り", f"振り分け役：{reason}")
+        else:
+            item.ask = ask.strip()
+            self._touch(item, "あなたに確認", f"振り分け役：{reason}")
+        self.save(items)
+        return item
+
+    def decline_stale_checks(self, current: set[tuple[tuple[str, ...], str]]) -> list[str]:
+        """機械の検査でもう出てこない誤りの項目（まだ直していないもの）を見送りにする。"""
+        items = self.items()
+        declined = []
+        for item in items:
+            if (
+                item.source == "check"
+                and item.status in ("candidate", "accepted")
+                and (tuple(item.pages), item.problem) not in current
+            ):
+                item.status = "declined"
+                self._touch(
+                    item, "見送り", "機械の検査でもう出てこない（直ったか、決めごとが変わった）"
+                )
+                declined.append(item.id)
+        if declined:
+            self.save(items)
+        return declined
+
     def next_accepted(self) -> RevisionItem | None:
         """次に直す項目（採用した項目のうち、いちばん古いもの）。"""
         accepted = [item for item in self.items() if item.status == "accepted"]
@@ -252,7 +317,14 @@ def revision_summary(paths: BookPaths) -> dict | None:
     """画面に出す、修正項目の数（項目がまだなければ None）。"""
     if not paths.revision_items_path.exists():
         return None
-    return {"counts": RevisionStore(paths).counts()}
+    store = RevisionStore(paths)
+    counts = store.counts()
+    unjudged = len(store.unjudged())
+    return {
+        "counts": counts,
+        "unjudged": unjudged,  # 振り分け役がまだ見ていない候補
+        "yours": counts["candidate"] - unjudged + counts["needs_human"],  # あなたの判断待ち
+    }
 
 
 def revision_pages(paths: BookPaths) -> list[dict[str, str]]:

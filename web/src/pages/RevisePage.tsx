@@ -36,13 +36,22 @@ const ACTION_LABEL: Record<RevisionStatus, string> = {
   needs_human: "",
 };
 
-type Filter = RevisionStatus | "open" | "all";
+type Filter = RevisionStatus | "yours" | "all";
 const FILTERS: { id: Filter; label: string }[] = [
-  { id: "open", label: "対応が要るもの" },
+  { id: "yours", label: "あなたの判断待ち" },
   ...STATUS_ORDER.map((status) => ({ id: status as Filter, label: STATUS_LABEL[status] })),
   { id: "all", label: "すべて" },
 ];
-const OPEN: RevisionStatus[] = ["candidate", "accepted", "fixing", "needs_human"];
+// 振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）。直すループが先に振り分ける
+const JUDGED_SOURCES = ["feedback", "finish"];
+function waitingForJudge(item: RevisionItem): boolean {
+  return item.status === "candidate" && JUDGED_SOURCES.includes(item.source) && !item.judged;
+}
+/** あなたが決めること：振り分け役が残した候補と、直すループで直らなかった項目。
+ *  採用・直し中はループの仕事なので入れない。 */
+function isYours(item: RevisionItem): boolean {
+  return item.status === "needs_human" || (item.status === "candidate" && !waitingForJudge(item));
+}
 
 const FIELD =
   "w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
@@ -59,7 +68,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
   const [state, setState] = useState<RevisionsState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("open");
+  const [filter, setFilter] = useState<Filter>("yours");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -109,7 +118,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
   const shown = useMemo(() => {
     const items = [...(state?.items ?? [])].reverse(); // 新しい順
     if (filter === "all") return items;
-    if (filter === "open") return items.filter((item) => OPEN.includes(item.status));
+    if (filter === "yours") return items.filter(isYours);
     return items.filter((item) => item.status === filter);
   }, [state?.items, filter]);
 
@@ -119,9 +128,9 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         <div>
           <h1 className="text-[22px] font-semibold text-slate-50">修正</h1>
           <p className="mt-1 text-[13px] text-slate-400">
-            あなたの指摘・読者のフィードバック・機械の検査を修正項目として並べます。読者と仕上げから届いたものは「候補」です。機械の検査で見つかったもの（台帳の決めごとからのずれ、出典の食い違い）は、採用済みで足されます。採用したものだけを、直すループが
-            1 件ずつ直します（機械の検査と 2
-            つの検査役に合格したら「直した」、直らなければ要確認にして原稿を元に戻します）。
+            あなたの指摘・読者のフィードバック・仕上げ・機械の検査を修正項目として並べ、採用したものを直すループが 1
+            件ずつ直します。機械の検査で見つかったもの（表記のゆれ、出典の URL
+            の食い違いなど）は採用で入ります。読者と仕上げから届いたものは、直すループの振り分け役が先に原稿と照らし、直し方を決められるものは採用、重複や問題でないものは見送りにします。「あなたの判断待ち」には、振り分け役があなたに決めてほしいと残したものと、直らなかったもの（要確認）だけが出ます。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -181,8 +190,8 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
           const count =
             option.id === "all"
               ? state?.items.length
-              : option.id === "open"
-                ? OPEN.reduce((total, status) => total + (state?.counts[status] ?? 0), 0)
+              : option.id === "yours"
+                ? state?.items.filter(isYours).length
                 : state?.counts[option.id];
           return (
             <button
@@ -340,6 +349,7 @@ function ItemCard({
         <Pill tone={STATUS_TONE[item.status]}>{item.status_label}</Pill>
         <span className="text-[12px] text-slate-400">{item.source_label}</span>
         <span className="text-[12px] text-slate-500">{formatDateTime(item.updated_at)}</span>
+        {waitingForJudge(item) && <Pill tone="slate">振り分け待ち</Pill>}
         <div className="ml-auto flex flex-wrap gap-1.5">
           {item.next_statuses.map((status) => (
             <button
@@ -376,6 +386,12 @@ function ItemCard({
           item.problem
         )}
       </div>
+      {item.ask && item.status === "candidate" && (
+        <div className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-[13px] whitespace-pre-wrap text-amber-100 ring-1 ring-amber-400/20">
+          <div className="mb-0.5 text-[11.5px] font-semibold text-amber-300">あなたに決めてほしいこと</div>
+          {item.ask}
+        </div>
+      )}
       <div className="mt-2 text-[13px] text-slate-300">
         {editing ? (
           <div className="space-y-2">

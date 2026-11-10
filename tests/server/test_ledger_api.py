@@ -30,9 +30,12 @@ def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, libr
     book_id = make_book(library)
     base = f"/api/books/{book_id}/ledger"
     state = client.get(base).json()
-    # 決定と矛盾する候補（tool を「道具」にする）は、はじめから入らない
-    assert state["counts"] == {"decided": 1, "candidate": 1, "rejected": 0}
-    entry_id = next(entry["id"] for entry in state["entries"] if entry["status"] == "candidate")
+    # 決定と矛盾する候補（tool を「道具」にする）も候補に入り、矛盾する決定が添えられる
+    assert state["counts"] == {"decided": 1, "candidate": 2, "rejected": 0}
+    tool = next(entry for entry in state["entries"] if entry["value"] == "道具")
+    assert [conflict["id"] for conflict in tool["conflicts"]] == ["L001"]
+    assert client.post(f"{base}/{tool['id']}/reject", headers=headers).status_code == 200
+    entry_id = next(entry["id"] for entry in state["entries"] if entry["subject"] == "序数")
 
     # 書き換えと承認は、トークンがなければ断る
     assert client.post(f"{base}/{entry_id}/approve").status_code == 403
@@ -41,7 +44,7 @@ def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, libr
     assert edited.status_code == 200, edited.text
     approved = client.post(f"{base}/{entry_id}/approve", headers=headers)
     assert approved.status_code == 200, approved.text
-    assert approved.json()["counts"] == {"decided": 2, "candidate": 0, "rejected": 0}
+    assert approved.json()["counts"] == {"decided": 2, "candidate": 0, "rejected": 1}
     assert [entry.value for entry in Ledger(library.get(book_id).paths).entries()] == [
         "ツール",
         "1 つ目",
@@ -61,8 +64,9 @@ def test_remaining_candidates_can_be_approved_together(client, library, headers)
     assert client.post(f"{base}/approve-all").status_code == 403
 
     result = client.post(f"{base}/approve-all", headers=headers).json()
-    assert (result["approved"], result["held"]) == (2, 0)
-    assert result["counts"] == {"decided": 3, "candidate": 0, "rejected": 0}
+    # 決定と矛盾する候補（tool を「道具」にする）は承認せずに残す
+    assert (result["approved"], result["held"]) == (2, 1)
+    assert result["counts"] == {"decided": 3, "candidate": 1, "rejected": 0}
     assert result["revisions_added"] == 0  # 原稿がないので、直す修正項目はできない
 
 
@@ -71,3 +75,18 @@ def test_triage_approves_candidates_that_do_not_clash_with_the_book(client, libr
     triaged = client.post(f"{base}/triage", headers=headers).json()
     assert triaged["summary"].startswith("台帳の候補：自動で承認 1 件")
     assert triaged["counts"]["candidate"] == 0
+
+
+def test_a_conflicting_candidate_can_replace_the_decision(client, library, headers):
+    book_id = make_book(library)
+    Ledger(library.get(book_id).paths).merge(
+        "仕上げ", [candidate("道具の呼び方", "道具", ["ツール"])], status="candidate"
+    )
+    base = f"/api/books/{book_id}/ledger"
+    state = client.get(base).json()
+    entry = next(entry for entry in state["entries"] if entry["subject"] == "道具の呼び方")
+    assert [conflict["id"] for conflict in entry["conflicts"]] == ["L001"]
+    assert client.post(f"{base}/{entry['id']}/approve", headers=headers).status_code == 400
+    replaced = client.post(f"{base}/{entry['id']}/approve?replace=true", headers=headers).json()
+    statuses = {item["id"]: item["status"] for item in replaced["entries"]}
+    assert (statuses["L001"], statuses[entry["id"]]) == ("rejected", "decided")

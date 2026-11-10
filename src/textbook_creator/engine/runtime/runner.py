@@ -42,6 +42,10 @@ logger = logging.getLogger(__name__)
 ENGINE_NAME = "graphloop"
 
 
+class GraphVersionChanged(ValueError):
+    """続きから動かそうとした実行と、今のコードのグラフの版が違う（続きからは動かせない）。"""
+
+
 class AgentExecutor(Protocol):
     """エージェントのノードを 1 回動かすもの（textbook_creator.engine.agents が本物を持つ）。"""
 
@@ -140,7 +144,7 @@ class Runner:
             saved_version = saved_graphs.get(name, {}).get("version")
             current_version = self.registry.graphs[name].version
             if saved_version != current_version:
-                raise ValueError(
+                raise GraphVersionChanged(
                     f"グラフ {name} の版が変わっています（{saved_version} → "
                     f"{current_version}）。新しい実行として始めてください"
                 )

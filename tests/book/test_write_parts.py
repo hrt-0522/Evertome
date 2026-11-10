@@ -145,14 +145,16 @@ def test_ledger_candidates_wait_for_a_person(tmp_path):
             candidate(
                 "一つ目", ["1 つ目"], subject="序数の書き方"
             ),  # 候補どうしの食い違いは両方入る
-            candidate("CICD", subject="パイプライン"),  # 決定と矛盾するものは入れない
+            # 決定と矛盾するものも候補に入れ、理由をメモする（振り分けか人が決める）
+            candidate("CICD", subject="パイプライン"),
         ],
         status="candidate",
     )
-    assert [entry.id for entry in added] == ["L003", "L004", "L005"] and len(conflicts) == 1
+    assert [entry.id for entry in added] == ["L003", "L004", "L005", "L006"]
+    assert len(conflicts) == 1 and "矛盾する" in added[-1].note
     # 候補は機械の検査と役に渡す決定には入らない
     assert [entry.id for entry in ledger.entries()] == ["L001", "L002"]
-    assert ledger.counts() == {"decided": 2, "candidate": 3, "rejected": 0}
+    assert ledger.counts() == {"decided": 2, "candidate": 4, "rejected": 0}
 
     # 広すぎる「使ってはいけない言い方」を削ってから承認する
     ledger.edit("L003", avoid=[])
@@ -166,7 +168,8 @@ def test_ledger_candidates_wait_for_a_person(tmp_path):
         ledger.approve("L005")
     with pytest.raises(KeyError):
         ledger.approve("L999")
-    assert ledger.counts() == {"decided": 4, "candidate": 0, "rejected": 1}
+    ledger.reject("L006")  # 決定と矛盾して入った候補
+    assert ledger.counts() == {"decided": 4, "candidate": 0, "rejected": 2}
 
     # 却下したものも、同じ候補はまた足さない
     added, _ = ledger.merge(

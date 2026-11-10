@@ -12,6 +12,8 @@
    - 出てくるが、正しい値のほうが原稿にはっきり多い（CLEAR_MAJORITY 倍以上）→ 承認
      （少ないほうを直す修正項目が、機械の検査から自動でできる）
    - それ以外（差が小さい、正しい値のほうが少ない、正しい値が文で数えられない）
+   承認するとき、仕上げ・修正で機械が足した決定と矛盾すれば、その決定を却下して置き換える
+   （原稿の多数派に合うのは候補のほうなので）。計画と章で決めた決定と矛盾すれば、人に聞く
      → 候補のまま人に聞く。理由をメモに書く
 
 承認したら、機械の検査を取り込む。台帳に反する言い方は、本文を直す修正項目（採用）になり、
@@ -24,7 +26,12 @@ from dataclasses import dataclass, field
 
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.check import visible_text
-from textbook_creator.book.write.ledger import Ledger, LedgerError, normalized
+from textbook_creator.book.write.ledger import (
+    REPLACEABLE_ORIGINS,
+    Ledger,
+    LedgerError,
+    normalized,
+)
 from textbook_creator.book.write.schemas import LedgerEntry
 
 COUNTABLE_VALUE_LENGTH = 20  # 正しい値がこれより短い語なら、原稿での回数を数えて比べる
@@ -39,12 +46,16 @@ class TriageReport:
     approved: list[str] = field(default_factory=list)
     rejected: list[str] = field(default_factory=list)
     asked: list[str] = field(default_factory=list)  # 人に聞くもの（候補のまま）
+    replaced: list[str] = field(default_factory=list)  # 承認した候補に置き換えた決定
 
     def summary(self) -> str:
-        return (
+        text = (
             f"台帳の候補：自動で承認 {len(self.approved)} 件、"
             f"重複・正反対で却下 {len(self.rejected)} 件、人に聞く {len(self.asked)} 件"
         )
+        if self.replaced:
+            text += f"（原稿の多数派に合わない決定 {len(self.replaced)} 件を置き換えた）"
+        return text
 
 
 class PhraseCounter:
@@ -188,8 +199,16 @@ def triage_candidates(paths: BookPaths) -> TriageReport:
     ledger.update(list(changed.values()))
     for entry_id in to_approve:
         try:
-            ledger.approve(entry_id)
+            # 矛盾する決定が仕上げ・修正で機械が足したものだけなら、原稿の多数派の候補に置き換える
+            # （計画と章で決めたことは置き換えない。人に聞く）
+            conflicts = ledger.conflicts(entry_id)
+            replace = bool(conflicts) and all(
+                conflict.existing.decided_in.startswith(REPLACEABLE_ORIGINS)
+                for conflict in conflicts
+            )
+            ledger.approve(entry_id, replace=replace)
             report.approved.append(entry_id)
+            report.replaced += [conflict.existing.id for conflict in conflicts]
         except LedgerError as error:
             # 決定と矛盾する候補は、人に聞く（承認できない理由をメモに残す）
             _, entry = ledger.find(entry_id)

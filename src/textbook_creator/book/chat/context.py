@@ -9,7 +9,11 @@ from typing import Any
 
 from textbook_creator.book.app import PHASE_LABELS, next_graph
 from textbook_creator.book.finish.state import finish_state
-from textbook_creator.book.revise.items import STATUS_LABELS, RevisionStore, revision_pages
+from textbook_creator.book.revise.items import (
+    STATUS_LABELS,
+    revision_pages,
+    revision_summary,
+)
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.ledger import Ledger
 from textbook_creator.book.write.store import WriteStore
@@ -17,8 +21,12 @@ from textbook_creator.engine.io import read_json
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 DOCUMENTS = {
+    "docs/manual.md": (
+        "画面の使い方（いちばん先に読む）。フェーズ・ボタン・状態の意味、修正項目と振り分け役、"
+        "台帳、よくある質問（16 節）、困ったとき（17 節）、用語（18 節）、本のフォルダ（19 節）、"
+        "コマンド（20 節）"
+    ),
     "README.md": "道具の全体・動く環境・コマンド",
-    "docs/manual.md": "画面の使い方（ページごとの操作）",
     "docs/design.md": "設計（フェーズ・受け渡すもの・決めごと台帳・決めた理由）",
     "docs/handoff.md": "決めたことと、次の作業（まだ作っていないもの）",
 }
@@ -64,13 +72,44 @@ def book_state(paths: BookPaths) -> dict[str, Any]:
         state["仕上げ"] = {"awaiting_human": "確認待ち", "completed": "完成"}.get(
             finish.get("status", ""), finish.get("status", "")
         )
-    if paths.revision_items_path.exists():
-        counts = RevisionStore(paths).counts()
-        state["修正項目"] = {STATUS_LABELS[key]: value for key, value in counts.items() if value}
+    summary = revision_summary(paths)
+    if summary:
+        state["修正項目"] = {
+            "あなたの判断待ち": summary["yours"],
+            "振り分け待ち": summary["unjudged"],
+            **{STATUS_LABELS[key]: value for key, value in summary["counts"].items() if value},
+        }
     if paths.ledger_path.exists():
         ledger = Ledger(paths).counts()
         state["決めごと台帳"] = {"決定": ledger["decided"], "候補": ledger["candidate"]}
+    state["ループ"] = loop_state(paths)
     return state
+
+
+def loop_state(paths: BookPaths) -> dict[str, Any]:
+    """見回りへの指示と最後の知らせ、いちばん新しい実行（画面の上の帯と同じもの）。"""
+    control = read_json(paths.control_path) or {}
+    desired = {"running": "動かす", "stopped": "止める", "idle": "待機"}
+    loop: dict[str, Any] = {
+        "指示": desired.get(control.get("desired", ""), control.get("desired", "")),
+        "最後の知らせ": control.get("message", ""),
+    }
+    runs = (
+        sorted(
+            (path for path in paths.runs_dir.glob("*/run.json")),
+            key=lambda path: path.parent.name,
+        )
+        if paths.runs_dir.exists()
+        else []
+    )
+    if runs:
+        latest = read_json(runs[-1]) or {}
+        loop["いちばん新しい実行"] = {
+            key: latest.get(key)
+            for key in ("run_id", "graph", "status", "outcome", "error", "wait_until")
+            if latest.get(key)
+        }
+    return loop
 
 
 def pages_section(paths: BookPaths) -> str:

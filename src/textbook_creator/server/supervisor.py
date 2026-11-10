@@ -28,7 +28,7 @@ from textbook_creator.book.app import (
     PHASE_LABELS,
     REVISE_GRAPH,
     WRITE_GRAPH,
-    has_accepted_revisions,
+    has_revision_work,
     next_graph,
 )
 from textbook_creator.book.library import Book, Library
@@ -289,21 +289,16 @@ class Supervisor:
             return False
         if not (read_json(book.paths.meta_path) or {}).get("auto_revise", True):
             return False
-        if next_graph(book.root) != REVISE_GRAPH or not has_accepted_revisions(book.root):
-            return False  # 完成にする前（ライフサイクル）か、直す項目がない
+        if next_graph(book.root) != REVISE_GRAPH or not has_revision_work(book.root):
+            return False  # 完成にする前（ライフサイクル）か、直す項目も振り分ける候補もない
         latest = self.latest_run(book.paths.runs_dir, REVISE_GRAPH)
         if latest is None or latest["status"] == "completed":
             return True
         if latest["status"] in RESUMABLE:
             return False  # 止めた・待っている実行は、人の Start か見回りの続きに任せる
-        newest = max(
-            (
-                item.updated_at
-                for item in RevisionStore(book.paths).items()
-                if item.status == "accepted"
-            ),
-            default="",
-        )
+        store = RevisionStore(book.paths)
+        waiting = [item for item in store.items() if item.status == "accepted"] + store.unjudged()
+        newest = max((item.updated_at for item in waiting), default="")
         return newest > str(latest.get("started_at", ""))
 
     def spawn(self, book: Book, subcommand: str, graph: str) -> None:

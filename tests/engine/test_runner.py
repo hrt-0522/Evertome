@@ -191,3 +191,50 @@ def test_second_run_is_refused_while_locked(tmp_path):
     with pytest.raises(RunLockedError):
         with RunLock(tmp_path):
             pass
+
+
+def daemon_app(tmp_path, registry, fresh: frozenset[str]):
+    from textbook_creator.engine.app import DomainApp
+
+    return DomainApp(
+        name="book",
+        project_root=tmp_path,
+        build_registry=lambda: registry,
+        settings=RunnerSettings(runs_dir=tmp_path / "runs", stop_file=tmp_path / "STOP"),
+        entry_graph="book",
+        fresh_on_version_change=fresh,
+    )
+
+
+def stopped_run_with_old_graph(tmp_path, registry):
+    """止めた実行を作り、そのあとコードの更新でグラフの版が変わったことにする。"""
+    import asyncio
+    import dataclasses
+
+    runner = make_runner(tmp_path, registry, FakeAgent({"writer": ["done"] * 20}))
+    (tmp_path / "STOP").touch()
+    first = asyncio.run(runner.start("book"))
+    (tmp_path / "STOP").unlink()
+    registry.graphs["chapter"] = dataclasses.replace(registry.graphs["chapter"], version="2")
+    return runner, first.run_id
+
+
+def test_daemon_starts_a_new_run_when_the_graph_version_changed(tmp_path, registry):
+    from textbook_creator.engine.app import run_daemon
+
+    runner, old_run = stopped_run_with_old_graph(tmp_path, registry)
+    run_daemon(daemon_app(tmp_path, registry, frozenset({"book"})), runner)
+    old = json.loads((tmp_path / "runs" / old_run / "run.json").read_text())
+    assert old["status"] == "stopped" and "始め直した" in old["error"]
+    runs = [path.name for path in (tmp_path / "runs").iterdir() if path.is_dir()]
+    assert len(runs) == 2  # 新しい実行を始めた（同じ実行を続きから動かそうとし続けない）
+
+
+def test_daemon_closes_the_run_and_notifies_when_restart_is_not_safe(tmp_path, registry):
+    from textbook_creator.engine.app import run_daemon
+
+    runner, old_run = stopped_run_with_old_graph(tmp_path, registry)
+    run_daemon(daemon_app(tmp_path, registry, frozenset()), runner)
+    old = json.loads((tmp_path / "runs" / old_run / "run.json").read_text())
+    assert old["status"] == "failed" and "版が変わっています" in old["error"]
+    assert "続きから動かせない" in runner.notifier.messages[-1][0]

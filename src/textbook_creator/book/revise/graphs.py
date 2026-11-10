@@ -1,6 +1,7 @@
 """修正フェーズのグラフ。
 
-revise（修正）：修正項目を読む → 次の項目 → 項目の試行（子グラフ）
+revise（修正）：修正項目を読む → 振り分け（読者と仕上げの候補を、振り分け役が束ごとに見る）
+  → 次の項目 → 項目の試行（子グラフ）
   → 直した・直らなかったを記録 → 次の項目 …
   採用した項目がなくなったら終わる。試行の上限まで直らない項目は要確認にして、ほかを進める
 revision（項目の試行）：周を始める → 直す → 差分と書き出し → 内容の検査 → 出典の検査 → 関門
@@ -10,7 +11,7 @@ revision（項目の試行）：周を始める → 直す → 差分と書き�
 from textbook_creator.engine import Edge, Graph, Node
 
 AGENT_OUTCOMES = ("done", "error", "violated")
-VERSION = "1"
+VERSION = "2"  # 2：振り分け役を入れた（2026-11-11）
 
 REVISION = Graph(
     name="revision",
@@ -118,6 +119,28 @@ REVISE = Graph(
             label="修正項目を読む",
         ),
         Node(
+            "pick_judge_batch",
+            "function",
+            ("found", "none_left"),
+            function="pick_judge_batch",
+            label="振り分ける束",
+        ),
+        Node("judge", "agent", AGENT_OUTCOMES, role="revision_judge", label="振り分け"),
+        Node(
+            "judge_error",
+            "function",
+            ("retry", "give_up"),
+            function="judge_error",
+            label="試し直す",
+        ),
+        Node(
+            "skip_judging",
+            "function",
+            ("skipped",),
+            function="skip_judging",
+            label="振り分けを止める",
+        ),
+        Node(
             "pick_revision",
             "function",
             ("found", "none_left"),
@@ -154,7 +177,15 @@ REVISE = Graph(
         Node("no_design", "end", label="設計書がない"),
     ),
     edges=(
-        Edge("load_revisions", "ready", "pick_revision"),
+        Edge("load_revisions", "ready", "pick_judge_batch"),
+        Edge("pick_judge_batch", "found", "judge"),
+        Edge("pick_judge_batch", "none_left", "pick_revision"),
+        Edge("judge", "done", "pick_judge_batch"),
+        Edge("judge", "violated", "skip_judging"),
+        Edge("judge", "error", "judge_error"),
+        Edge("judge_error", "retry", "judge"),
+        Edge("judge_error", "give_up", "skip_judging"),
+        Edge("skip_judging", "skipped", "pick_revision"),
         Edge("load_revisions", "missing", "no_design"),
         Edge("pick_revision", "found", "revision_attempt"),
         Edge("pick_revision", "none_left", "summarize"),

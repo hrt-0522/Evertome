@@ -1,7 +1,7 @@
 """直すループの関数のノード（決まった手順なので、プログラムで行う）。
 
-revise（修正）：修正項目を読む → 次の項目 → 項目の試行（子グラフ revision）
-  → 直した・直らなかったを記録 → 次の項目 …
+revise（修正）：修正項目を読む → 振り分ける束を選ぶ → 振り分け役 → 次の束 …
+  → 次の項目 → 項目の試行（子グラフ revision）→ 直した・直らなかったを記録 → 次の項目 …
 revision（項目の試行）：周を始める → 直す → 差分と書き出し → 内容の検査 → 出典の検査 → 関門
   → 不合格で周が残っていれば、周を始めるに戻る
 
@@ -109,8 +109,18 @@ def load_revisions(node_context: NodeContext) -> NodeResult:
         return NodeResult("missing", note="確定した設計書がない（先に計画と実行を動かす）")
     store = RevisionStore(paths)
     released = store.release_stale_fixing()
+    # 機械の検査を取り込み直す：新しい誤りは採用で足し、もう出てこないものは見送りにする
+    before = {item.id: item.status for item in store.items()}
+    added = import_check_candidates(paths)
+    gone = [
+        item.id
+        for item in store.items()
+        if item.status == "declined" and before.get(item.id) not in (None, "declined")
+    ]
     counts = store.counts()
     note = f"採用 {counts['accepted']} 件、要確認 {counts['needs_human']} 件"
+    if added or gone:
+        note += f"（機械の検査：足した {len(added)} 件、もう出てこない {len(gone)} 件）"
     if released:
         note += f"（途中で終わった {len(released)} 件を採用に戻した）"
     return NodeResult(
@@ -122,6 +132,30 @@ def load_revisions(node_context: NodeContext) -> NodeResult:
         },
         note=note,
     )
+
+
+JUDGE_BATCH_SIZE = 12  # 1 セッションで振り分ける修正項目の数（1 件ずつ原稿を開いて確かめるため）
+
+
+def pick_judge_batch(node_context: NodeContext) -> NodeResult:
+    """振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）を、古い順に束で選ぶ。"""
+    unjudged = RevisionStore(paths_of(node_context)).unjudged()
+    if not unjudged:
+        return NodeResult("none_left", note="振り分ける候補はない")
+    batch = sorted(unjudged, key=lambda item: item.id)[:JUDGE_BATCH_SIZE]
+    return NodeResult(
+        "found",
+        updates={"judge_ids": [item.id for item in batch], "error_streak": 0},
+        note=(
+            f"{len(batch)} 件を振り分ける（残り {len(unjudged)} 件）："
+            f"{'、'.join(item.id for item in batch)}"
+        ),
+    )
+
+
+def skip_judging(node_context: NodeContext) -> NodeResult:
+    """振り分け役が続けて失敗した・取り決めに違反した。この実行では振り分けず、採用した項目を直す。"""
+    return NodeResult("skipped", note="振り分けをこの実行では止めた（候補はそのまま残す）")
 
 
 def pick_revision(node_context: NodeContext) -> NodeResult:
@@ -339,6 +373,8 @@ def register(registry: Registry) -> None:
 
     for function in (
         load_revisions,
+        pick_judge_batch,
+        skip_judging,
         pick_revision,
         record_fixed,
         record_unfixed,
@@ -349,5 +385,5 @@ def register(registry: Registry) -> None:
         revision_mark_invalid,
     ):
         registry.function()(function)
-    for name in ("fixer", "revision_content", "revision_citation"):
+    for name in ("fixer", "revision_content", "revision_citation", "judge"):
         registry.function(f"{name}_error")(error_streak)
