@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
+import { ChatPanel, ChatToggle, useChatOpen } from "./ChatPanel";
 
 const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   overview: { label: "概要", icon: Waypoints },
@@ -41,6 +42,7 @@ interface AppShellProps {
 
 export function AppShell(props: AppShellProps) {
   const { section, bookId, bookName, runId, tab, connected, header, children } = props;
+  const [chatOpen, setChatOpen] = useChatOpen();
   return (
     <div className="flex min-h-screen">
       <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-white/5 bg-black/20 px-3 py-5 backdrop-blur">
@@ -114,6 +116,11 @@ export function AppShell(props: AppShellProps) {
         {header}
         {children}
       </main>
+      {chatOpen ? (
+        <ChatPanel bookId={bookId} section={section} onClose={() => setChatOpen(false)} />
+      ) : (
+        <ChatToggle onOpen={() => setChatOpen(true)} />
+      )}
     </div>
   );
 }

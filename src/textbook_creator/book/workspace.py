@@ -28,6 +28,7 @@
   revise/            修正フェーズ
     items.json       修正項目（候補・採用・直した など。画面のサーバーとループのコードだけが書く）
     rounds/<項目>/   周ごとの直す役の報告と 2 つの検査の判定、直す前の写し、差分、直す前の機械の検査
+  chat/              画面の右のチャット欄の会話（conversation.jsonl）とセッションの生ログ
   runs/              ループの実行の記録（トレース、チェックポイント、ログ）
     STOP             置くと、ノードの切れ目で止まる
     control.json     画面の Start・Stop の状態
@@ -181,6 +182,12 @@ class BookPaths:
         if not self.manuscript_dir.exists():
             return []
         return sorted(path.name for path in self.manuscript_dir.iterdir() if path.is_dir())
+
+    # ---- チャット欄 ----
+
+    @property
+    def chat_dir(self) -> Path:
+        return self.root / "chat"
 
     # ---- 修正フェーズ ----
 

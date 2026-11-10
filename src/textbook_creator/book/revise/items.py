@@ -13,6 +13,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
 
@@ -251,3 +252,20 @@ def revision_summary(paths: BookPaths) -> dict | None:
     if not paths.revision_items_path.exists():
         return None
     return {"counts": RevisionStore(paths).counts()}
+
+
+def revision_pages(paths: BookPaths) -> list[dict[str, str]]:
+    """修正項目で選べるページ（章・付録・表紙）。設計書がなければ空。"""
+    design = PlanStore(paths).latest_design()
+    if design is None:
+        return []
+    outline = design["outline"]
+    pages = [{"id": "index", "label": "表紙"}]
+    for part in outline.get("parts", []):
+        for chapter in part.get("chapters", []):
+            number = int(chapter["id"].removeprefix("ch"))
+            pages.append({"id": chapter["id"], "label": f"第 {number} 章　{chapter['title']}"})
+    for appendix in outline.get("appendices", []):
+        letter = appendix["id"].removeprefix("app")
+        pages.append({"id": appendix["id"], "label": f"付録 {letter}　{appendix['title']}"})
+    return pages

@@ -357,3 +357,33 @@ export interface LedgerState {
   entries: LedgerEntry[];
   counts: Record<LedgerStatus, number>;
 }
+
+// 右のチャット欄。「修正」のページでは、修正項目の案（proposals）を返す。
+export interface ChatProposal {
+  id: string;
+  pages: string[];
+  location: string;
+  problem: string;
+  request: string;
+}
+
+export interface ChatEntry {
+  role: "agent" | "user" | "system";
+  time: string;
+  text?: string;
+  page?: string;
+  questions?: IntakeQuestion[];
+  answers?: Record<string, unknown>;
+  proposals?: ChatProposal[];
+  proposal?: string;
+  item?: string;
+}
+
+export interface ChatState {
+  conversation: ChatEntry[];
+  accepted: Record<string, string>; // 案の ID → 修正項目の ID
+  pending_questions: IntakeQuestion[];
+  busy: boolean;
+  error: string | null;
+  activity: IntakeActivity | null;
+}

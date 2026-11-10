@@ -116,10 +116,14 @@ export function Composer({
   form,
   disabled,
   onSubmit,
+  submitLabel = "答える",
+  placeholder,
 }: {
   form: QuestionAnswers;
   disabled: boolean;
   onSubmit: (answers: Answers, text: string) => void;
+  submitLabel?: string;
+  placeholder?: string;
 }) {
   const { questions, text, setText, collected, ready } = form;
   const send = () => {
@@ -142,9 +146,10 @@ export function Composer({
         }}
         rows={2}
         placeholder={
-          questions.length
+          placeholder ??
+          (questions.length
             ? "ほかに伝えたいこと（なくてもかまいません）。⌘ + Enter で送れます"
-            : "答えを書いてください。⌘ + Enter で送れます"
+            : "答えを書いてください。⌘ + Enter で送れます")
         }
         className="max-h-32 min-h-[44px] flex-1 resize-y rounded-xl bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
       />
@@ -153,7 +158,7 @@ export function Composer({
         disabled={!ready || disabled}
         className="inline-flex h-[44px] items-center gap-1.5 rounded-xl bg-cyan-400/90 px-4 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
       >
-        <Send size={14} /> 答える
+        <Send size={14} /> {submitLabel}
       </button>
     </form>
   );

@@ -1,0 +1,264 @@
+import { Bot, Check, ListPlus, Loader2, MessageCircle, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "../../api/client";
+import type { ChatEntry, ChatProposal, ChatState } from "../../api/types";
+import { bookHref } from "../../lib/router";
+import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionForm";
+import type { Section } from "./AppShell";
+
+const OPEN_KEY = "textbook-creator.chat.open";
+/** 案を修正項目にしたときに投げる。開いている「修正」のページが一覧を読み直す。 */
+export const REVISIONS_CHANGED = "textbook-creator:revisions-changed";
+const PRIMARY =
+  "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
+
+function readOpen(): boolean {
+  try {
+    return window.localStorage.getItem(OPEN_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeOpen(open: boolean) {
+  try {
+    window.localStorage.setItem(OPEN_KEY, open ? "1" : "0");
+  } catch {
+    // 保存できなくても、開け閉めはできる
+  }
+}
+
+/** 右のチャット欄を開くボタン（閉じているときだけ、画面の右下に出す）。 */
+export function ChatToggle({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="fixed right-5 bottom-5 z-30 inline-flex items-center gap-2 rounded-full bg-cyan-400/90 px-4 py-2.5 text-[13px] font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 hover:bg-cyan-300"
+    >
+      <MessageCircle size={16} /> チャット
+    </button>
+  );
+}
+
+export function useChatOpen() {
+  const [open, setOpen] = useState(readOpen);
+  const change = useCallback((value: boolean) => {
+    setOpen(value);
+    writeOpen(value);
+  }, []);
+  return [open, change] as const;
+}
+
+/** 右のチャット欄：使い方の説明役。「修正」のページでは修正の聞き取り役も兼ね、修正項目の案を出す。
+ *  会話は本ごとに残る。エージェントは読むだけで、原稿も修正項目も書き換えない。 */
+export function ChatPanel({ bookId, section, onClose }: { bookId?: string; section: Section; onClose: () => void }) {
+  return (
+    <aside className="sticky top-0 flex h-screen w-[380px] shrink-0 flex-col border-l border-white/5 bg-black/20 backdrop-blur">
+      <header className="flex items-center justify-between border-b border-white/5 px-4 py-3">
+        <div>
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-100">
+            <Bot size={15} /> チャット
+          </div>
+          <div className="text-[11px] text-slate-500">
+            {section === "revise" ? "使い方の説明と、修正の聞き取り" : "使い方の説明"}
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          title="閉じる"
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5"
+        >
+          <X size={16} />
+        </button>
+      </header>
+      {bookId ? (
+        <ChatBody key={bookId} bookId={bookId} section={section} />
+      ) : (
+        <div className="p-4 text-[13px] text-slate-400">本を開くと使えます。会話は本ごとに残ります。</div>
+      )}
+    </aside>
+  );
+}
+
+function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
+  const [state, setState] = useState<ChatState | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  const load = useCallback(() => {
+    api
+      .chat(bookId)
+      .then((value) => {
+        setState(value);
+        setError(null);
+      })
+      .catch((caught) => setError(String(caught)));
+  }, [bookId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // 考えている間だけ読み直す
+  const busy = state?.busy ?? false;
+  useEffect(() => {
+    if (!busy) return;
+    const timer = window.setInterval(load, 1000);
+    return () => window.clearInterval(timer);
+  }, [busy, load]);
+
+  const count = state?.conversation.length ?? 0;
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [count, busy]);
+
+  const form = useQuestionAnswers(state?.pending_questions ?? []);
+
+  const run = async (operation: () => Promise<ChatState>, done?: () => void) => {
+    setSending(true);
+    try {
+      setState(await operation());
+      setError(null);
+      done?.();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const disabled = sending || busy;
+  return (
+    <>
+      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
+        {state && state.conversation.length === 0 && (
+          <div className="rounded-xl bg-white/[0.03] p-3 text-[12.5px] leading-relaxed text-slate-400 ring-1 ring-white/5">
+            Textbook Creator の使い方や、この本の状態を聞けます。
+            {section === "revise"
+              ? " 直したいところを書くと、修正項目の案にします。案は「修正項目にする」を押すまで修正項目になりません。"
+              : " 本を直したいときは、「修正」のページで話しかけてください。"}
+          </div>
+        )}
+        {state?.conversation.map((entry, index) => (
+          <Entry
+            key={`${entry.time}-${index}`}
+            entry={entry}
+            accepted={state.accepted}
+            bookId={bookId}
+            disabled={disabled}
+            onAccept={(proposal) =>
+              run(
+                () => api.acceptChatProposal(bookId, proposal.id),
+                () => window.dispatchEvent(new Event(REVISIONS_CHANGED)),
+              )
+            }
+          />
+        ))}
+        {busy && (
+          <div className="flex items-start gap-2 text-[12px] text-slate-400">
+            <Loader2 size={14} className="mt-0.5 animate-spin" />
+            <div>
+              考えています…
+              {state?.activity?.steps.slice(-3).map((step, index) => (
+                <div key={index} className="truncate text-[11px] text-slate-500">
+                  {step.what}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {!busy && state && <QuestionCards form={form} disabled={disabled} />}
+        {(error || state?.error) && (
+          <div className="rounded-xl bg-rose-500/10 px-3 py-2 text-[12.5px] text-rose-200">{error ?? state?.error}</div>
+        )}
+        <div ref={bottom} />
+      </div>
+      <div className="border-t border-white/5 p-3">
+        <Composer
+          form={form}
+          disabled={disabled || !state}
+          submitLabel="送る"
+          placeholder={
+            section === "revise"
+              ? "直したいところや、聞きたいこと（⌘ + Enter で送る）"
+              : "聞きたいこと（⌘ + Enter で送る）"
+          }
+          onSubmit={(answers, text) =>
+            run(
+              () => api.sendChat(bookId, { text, answers, page: section }),
+              () => form.setText(""),
+            )
+          }
+        />
+      </div>
+    </>
+  );
+}
+
+function Entry({
+  entry,
+  accepted,
+  bookId,
+  disabled,
+  onAccept,
+}: {
+  entry: ChatEntry;
+  accepted: Record<string, string>;
+  bookId: string;
+  disabled: boolean;
+  onAccept: (proposal: ChatProposal) => void;
+}) {
+  if (entry.role === "system") {
+    return <div className="text-center text-[11.5px] text-slate-500">{entry.text}</div>;
+  }
+  if (entry.role === "user") {
+    const answers = Object.values(entry.answers ?? {})
+      .flat()
+      .map(String);
+    return (
+      <div className="ml-8 rounded-xl bg-cyan-400/10 px-3 py-2 text-[13px] whitespace-pre-wrap text-cyan-50 ring-1 ring-cyan-400/20">
+        {[...answers, entry.text].filter(Boolean).join("\n")}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <div className="mr-4 rounded-xl bg-white/[0.04] px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap text-slate-200 ring-1 ring-white/5">
+        {entry.text}
+      </div>
+      {entry.proposals?.map((proposal) => {
+        const itemId = accepted[proposal.id];
+        return (
+          <div
+            key={proposal.id}
+            className="mr-4 rounded-xl bg-violet-400/[0.07] p-3 text-[12.5px] ring-1 ring-violet-400/25"
+          >
+            <div className="mb-1 text-[11px] font-medium text-violet-300">
+              修正項目の案（{proposal.pages.join("、")}）
+            </div>
+            {proposal.location && <div className="text-slate-400">場所：{proposal.location}</div>}
+            <div className="text-slate-100">{proposal.problem}</div>
+            {proposal.request && <div className="mt-1 text-slate-400">直し方：{proposal.request}</div>}
+            <div className="mt-2">
+              {itemId ? (
+                <a
+                  href={bookHref(bookId, "revise")}
+                  className="inline-flex items-center gap-1 text-[12px] text-lime-300"
+                >
+                  <Check size={13} /> 修正項目 {itemId} にしました
+                </a>
+              ) : (
+                <button type="button" className={PRIMARY} disabled={disabled} onClick={() => onAccept(proposal)}>
+                  <ListPlus size={13} /> 修正項目にする
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
