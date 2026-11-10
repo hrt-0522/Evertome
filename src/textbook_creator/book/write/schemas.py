@@ -26,8 +26,19 @@ class LedgerCandidate(BaseModel):
     basis: str = Field(description="根拠。資料のキーか URL、または決めた理由")
 
 
+LedgerStatus = Literal["decided", "candidate", "rejected"]
+
+
 class LedgerEntry(LedgerCandidate):
     decided_in: str = Field(description="決めた章の ID。計画で決めたものは「計画」")
+    id: str = Field(default="", description="台帳の中の番号（L001 など）。保存するときに振る")
+    status: LedgerStatus = Field(
+        default="decided",
+        description=(
+            "decided：決定（機械の検査とすべての役が守る）。candidate：候補（人が承認するまで使わない）。"
+            "rejected：人が却下した（同じ候補をまた足さないために残す）"
+        ),
+    )
 
 
 class WriterReport(BaseModel):

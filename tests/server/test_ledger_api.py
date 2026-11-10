@@ -1,0 +1,52 @@
+"""決めごと台帳の API：候補を読む・承認する・却下する・書き換える。"""
+
+from textbook_creator.book.write.ledger import Ledger
+from textbook_creator.book.write.schemas import LedgerCandidate, LedgerEntry
+
+
+def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:
+    return LedgerCandidate(kind="用語", subject=subject, value=value, avoid=avoid, basis="")
+
+
+def make_book(library) -> str:
+    book = library.create("台帳の本")
+    ledger = Ledger(book.paths)
+    ledger.save(
+        [
+            LedgerEntry(
+                kind="用語", subject="tool", value="ツール", avoid=[], basis="", decided_in="計画"
+            )
+        ]
+    )
+    ledger.merge(
+        "仕上げ",
+        [candidate("序数", "1 つ目", ["一つ目"]), candidate("tool", "道具", [])],
+        status="candidate",
+    )
+    return book.id
+
+
+def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, library, headers):
+    book_id = make_book(library)
+    base = f"/api/books/{book_id}/ledger"
+    state = client.get(base).json()
+    # 決定と矛盾する候補（tool を「道具」にする）は、はじめから入らない
+    assert state["counts"] == {"decided": 1, "candidate": 1, "rejected": 0}
+    entry_id = next(entry["id"] for entry in state["entries"] if entry["status"] == "candidate")
+
+    # 書き換えと承認は、トークンがなければ断る
+    assert client.post(f"{base}/{entry_id}/approve").status_code == 403
+
+    edited = client.put(f"{base}/{entry_id}", json={"avoid": []}, headers=headers)
+    assert edited.status_code == 200, edited.text
+    approved = client.post(f"{base}/{entry_id}/approve", headers=headers)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["counts"] == {"decided": 2, "candidate": 0, "rejected": 0}
+    assert [entry.value for entry in Ledger(library.get(book_id).paths).entries()] == [
+        "ツール",
+        "1 つ目",
+    ]
+
+    # もう候補ではないものは、承認も却下もできない
+    assert client.post(f"{base}/{entry_id}/reject", headers=headers).status_code == 400
+    assert client.post(f"{base}/L999/approve", headers=headers).status_code == 404

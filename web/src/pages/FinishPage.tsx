@@ -2,6 +2,7 @@ import { CheckCircle2, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { BookSummary, FinishFinding, FinishInfo } from "../api/types";
+import { LedgerCandidates } from "../components/LedgerCandidates";
 import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -166,12 +167,15 @@ export function FinishPage({ summary, reload }: { summary: BookSummary; reload: 
                 ))}
               </Section>
               <div className="text-slate-400">
-                台帳：仕上げで {report.ledger.added ?? 0} 件を足しました
-                {report.ledger.conflicts ? `（台帳と矛盾して入れなかった候補 ${report.ledger.conflicts} 件）` : ""}。
+                台帳：仕上げで候補を {report.ledger.candidates ?? report.ledger.added ?? 0}{" "}
+                件見つけました（下の「決めごと台帳の候補」で承認するまで使いません）
+                {report.ledger.conflicts ? `。決定と矛盾して入れなかった候補 ${report.ledger.conflicts} 件` : ""}。
                 {report.ledger_conflicts && "台帳と矛盾した候補は write/conflicts.md にあります。"}
               </div>
             </div>
           </Card>
+
+          <LedgerCandidates bookId={bookId} />
 
           <Card title="レビューごとの所見">
             <ul className="space-y-2 text-[13px]">

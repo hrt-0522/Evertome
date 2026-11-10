@@ -23,6 +23,7 @@ from textbook_creator.book.requirements.spec import SPEC
 from textbook_creator.book.revise.checks import import_check_candidates
 from textbook_creator.book.revise.items import RevisionError, RevisionStore, revision_summary
 from textbook_creator.book.write.assets import asset_tasks
+from textbook_creator.book.write.ledger import Ledger, LedgerError
 from textbook_creator.book.write.store import progress_summary
 from textbook_creator.engine.io import read_json, write_json_atomic
 from textbook_creator.engine.runtime.reader import RunReader
@@ -337,6 +338,55 @@ def create_app(
         book = book_or_404(book_id)
         added = import_check_candidates(book.paths)
         return {"added": len(added), **revisions_state(book)}
+
+    # ---- 決めごと台帳 -------------------------------------------------------------
+    # 台帳は全フェーズで 1 つ。仕上げと修正から来た候補を、人が承認・却下・書き換えする。
+
+    def ledger_state(book: Book) -> dict[str, Any]:
+        ledger = Ledger(book.paths)
+        return {
+            "entries": [entry.model_dump() for entry in ledger.all_entries()],
+            "counts": ledger.counts(),
+        }
+
+    def ledger_or_error(book: Book, operation) -> dict[str, Any]:
+        try:
+            operation()
+        except KeyError as error:
+            raise HTTPException(404, f"台帳の項目がありません：{error}") from error
+        except LedgerError as error:
+            raise HTTPException(400, str(error)) from error
+        return ledger_state(book)
+
+    @app.get("/api/books/{book_id}/ledger")
+    def get_ledger(book_id: str) -> dict[str, Any]:
+        return ledger_state(book_or_404(book_id))
+
+    @app.post("/api/books/{book_id}/ledger/{entry_id}/approve", dependencies=protected)
+    def approve_ledger_entry(book_id: str, entry_id: str) -> dict[str, Any]:
+        book = book_or_404(book_id)
+        return ledger_or_error(book, lambda: Ledger(book.paths).approve(entry_id))
+
+    @app.post("/api/books/{book_id}/ledger/{entry_id}/reject", dependencies=protected)
+    def reject_ledger_entry(book_id: str, entry_id: str) -> dict[str, Any]:
+        book = book_or_404(book_id)
+        return ledger_or_error(book, lambda: Ledger(book.paths).reject(entry_id))
+
+    @app.put("/api/books/{book_id}/ledger/{entry_id}", dependencies=protected)
+    def edit_ledger_entry(
+        book_id: str, entry_id: str, payload: Annotated[dict[str, Any], Body()]
+    ) -> dict[str, Any]:
+        book = book_or_404(book_id)
+        avoid = payload.get("avoid")
+        return ledger_or_error(
+            book,
+            lambda: Ledger(book.paths).edit(
+                entry_id,
+                subject=payload.get("subject"),
+                value=payload.get("value"),
+                avoid=[str(phrase) for phrase in avoid] if avoid is not None else None,
+            ),
+        )
 
     # ---- 実行を読む ---------------------------------------------------------------
 

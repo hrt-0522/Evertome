@@ -61,7 +61,21 @@ def fixer(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
             encoding="utf-8",
         )
         summary = f"{item.id}：{item.pages[0]} に段落を足した（作り物）"
-    return {"summary": summary, "decisions": [], "ledger_candidates": [], "plan_problems": []}
+        candidates = [
+            {
+                "kind": "表記",
+                "subject": f"{item.id} で決めた書き方（作り物）",
+                "value": "直した段落",
+                "avoid": [],
+                "basis": "修正項目の直し（作り物）",
+            }
+        ]
+    return {
+        "summary": summary,
+        "decisions": [],
+        "ledger_candidates": candidates if not key else [],
+        "plan_problems": [],
+    }
 
 
 def review(resolved: bool, scope: str) -> dict[str, Any]:

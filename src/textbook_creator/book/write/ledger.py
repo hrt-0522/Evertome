@@ -4,16 +4,23 @@
 - 章が合格したときだけ、その章の最後の周の候補を入れる。入れる前に既にある項目と照らし、
   矛盾したら入れずに conflicts.md に残す（食い違いを、生まれたその場で見つける）
 - 「使ってはいけない言い方」は、機械の検査が本文と図から文字列で探す
+- 台帳は全フェーズで 1 つ。項目には状態がある。決定（decided）だけを機械の検査と役が守る。
+  仕上げと修正から来たものは候補（candidate）として入れ、人が承認したら決定にする。
+  却下したもの（rejected）も残し、同じ候補をまた足さない
 """
 
 from dataclasses import dataclass
 from typing import Any
 
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.book.write.schemas import LedgerCandidate, LedgerEntry
+from textbook_creator.book.write.schemas import LedgerCandidate, LedgerEntry, LedgerStatus
 from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
 
 PLAN_DECIDED = "計画"
+
+
+class LedgerError(ValueError):
+    """人の操作（承認・却下・書き換え）が今の台帳では行えない。"""
 
 
 def initial_entries(outline: dict[str, Any]) -> list[LedgerEntry]:
@@ -78,42 +85,125 @@ class Ledger:
     def __init__(self, paths: BookPaths) -> None:
         self.paths = paths
 
-    def entries(self) -> list[LedgerEntry]:
+    def all_entries(self) -> list[LedgerEntry]:
+        """決定・候補・却下のすべて。"""
         data = read_json(self.paths.ledger_path) or {}
         return [LedgerEntry.model_validate(entry) for entry in data.get("entries", [])]
 
+    def entries(self) -> list[LedgerEntry]:
+        """決定した項目だけ（機械の検査と役が守るもの）。"""
+        return [entry for entry in self.all_entries() if entry.status == "decided"]
+
+    def candidates(self) -> list[LedgerEntry]:
+        return [entry for entry in self.all_entries() if entry.status == "candidate"]
+
     def save(self, entries: list[LedgerEntry]) -> None:
+        numbers = [int(entry.id[1:]) for entry in entries if entry.id[1:].isdigit()]
+        next_number = max(numbers, default=0) + 1
+        for entry in entries:
+            if not entry.id:
+                entry.id = f"L{next_number:03d}"
+                next_number += 1
         write_json_atomic(
             self.paths.ledger_path,
             {"updated_at": now_iso(), "entries": [entry.model_dump() for entry in entries]},
         )
 
     def merge(
-        self, chapter_id: str, candidates: list[LedgerCandidate]
+        self,
+        decided_in: str,
+        candidates: list[LedgerCandidate],
+        status: LedgerStatus = "decided",
     ) -> tuple[list[LedgerEntry], list[Conflict]]:
-        """合格した章の候補を入れる。矛盾したものは入れずに返し、conflicts.md に残す。"""
-        entries = self.entries()
+        """候補を入れる。決定した項目と矛盾したものは入れずに返し、conflicts.md に残す。
+
+        status が decided なら決定として（実行で章が合格したとき）、candidate なら候補として
+        （仕上げ・修正。人が承認するまで使わない）入れる。決定・候補・却下のどれかと同じものは足さない。
+        """
+        entries = self.all_entries()
+        decided = [entry for entry in entries if entry.status == "decided"]
         added: list[LedgerEntry] = []
         conflicts: list[Conflict] = []
         for candidate in candidates:
             if is_duplicate(candidate, entries):
                 continue
-            conflict = find_conflict(candidate, entries)
+            conflict = find_conflict(candidate, decided)
             if conflict is not None:
                 conflicts.append(conflict)
                 continue
-            entry = LedgerEntry(**candidate.model_dump(), decided_in=chapter_id)
+            entry = LedgerEntry(**candidate.model_dump(), decided_in=decided_in, status=status)
             entries.append(entry)
             added.append(entry)
+            if status == "decided":
+                decided.append(entry)
         self.save(entries)
         if conflicts:
-            self.record_conflicts(chapter_id, conflicts)
+            self.record_conflicts(decided_in, conflicts)
         return added, conflicts
 
-    def record_conflicts(self, chapter_id: str, conflicts: list[Conflict]) -> None:
+    def find(self, entry_id: str) -> tuple[list[LedgerEntry], LedgerEntry]:
+        entries = self.all_entries()
+        for entry in entries:
+            if entry.id == entry_id:
+                return entries, entry
+        raise KeyError(entry_id)
+
+    def approve(self, entry_id: str) -> LedgerEntry:
+        """候補を決定にする。決定した項目と矛盾していれば承認しない（先に書き換えるか却下する）。"""
+        entries, entry = self.find(entry_id)
+        if entry.status != "candidate":
+            raise LedgerError(f"{entry_id} は候補ではない")
+        decided = [other for other in entries if other.status == "decided"]
+        conflict = find_conflict(entry, decided)
+        if conflict is not None:
+            raise LedgerError(
+                f"{entry_id} は {conflict.existing.id}（{conflict.existing.subject}：「"
+                f"{conflict.existing.value}」）と矛盾する。{conflict.reason}"
+            )
+        entry.status = "decided"
+        self.save(entries)
+        return entry
+
+    def reject(self, entry_id: str) -> LedgerEntry:
+        entries, entry = self.find(entry_id)
+        if entry.status != "candidate":
+            raise LedgerError(f"{entry_id} は候補ではない")
+        entry.status = "rejected"
+        self.save(entries)
+        return entry
+
+    def edit(
+        self,
+        entry_id: str,
+        subject: str | None = None,
+        value: str | None = None,
+        avoid: list[str] | None = None,
+    ) -> LedgerEntry:
+        """候補を承認する前に直す（広すぎる「使ってはいけない言い方」を削るなど）。"""
+        entries, entry = self.find(entry_id)
+        if entry.status != "candidate":
+            raise LedgerError(f"{entry_id} は候補ではない（決定した項目は画面からは変えない）")
+        if subject is not None:
+            entry.subject = subject.strip() or entry.subject
+        if value is not None:
+            if not value.strip():
+                raise LedgerError("正しい値が空")
+            entry.value = value.strip()
+        if avoid is not None:
+            entry.avoid = [phrase.strip() for phrase in avoid if phrase.strip()]
+        self.save(entries)
+        return entry
+
+    def counts(self) -> dict[str, int]:
+        counts = {"decided": 0, "candidate": 0, "rejected": 0}
+        for entry in self.all_entries():
+            counts[entry.status] += 1
+        return counts
+
+    def record_conflicts(self, decided_in: str, conflicts: list[Conflict]) -> None:
         path = self.paths.conflicts_path
         lines = [] if path.exists() else ["# 台帳と矛盾したので入れなかった候補", ""]
-        lines.append(f"## {chapter_id}（{now_iso()[:10]}）")
+        lines.append(f"## {decided_in}（{now_iso()[:10]}）")
         lines.append("")
         for conflict in conflicts:
             candidate, existing = conflict.candidate, conflict.existing

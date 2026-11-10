@@ -14,6 +14,7 @@ from textbook_creator.book.app import (
 from textbook_creator.book.revise.checks import citation_key_conflicts, import_check_candidates
 from textbook_creator.book.revise.items import RevisionStore
 from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write.ledger import Ledger
 from textbook_creator.engine.app import make_runner
 from textbook_creator.engine.io import write_json_atomic
 
@@ -59,6 +60,10 @@ async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
     }
     assert f"修正項目 {item.id}" in paths.page_path("ch01").read_text(encoding="utf-8")
     assert not has_accepted_revisions(book)  # 直したら、もう直す項目はない
+    # 直す役が返した決めごとは、台帳の候補になる（人が承認するまで決定には入らない）
+    ledger = Ledger(paths)
+    assert [entry.decided_in for entry in ledger.candidates()] == [f"修正 {item.id}"]
+    assert not any(entry.decided_in.startswith("修正") for entry in ledger.entries())
 
 
 async def test_unfixed_item_becomes_needs_human_and_the_draft_is_restored(book, run_plan):

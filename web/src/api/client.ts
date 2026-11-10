@@ -6,6 +6,7 @@ import type {
   BookSummary,
   RunDetail,
   FinishInfo,
+  LedgerState,
   RevisionsState,
   RevisionStatus,
   RunRecord,
@@ -98,6 +99,13 @@ export const api = {
     send<RevisionsState>("PUT", `${bookBase(bookId)}/revisions/${enc(itemId)}`, body),
   setAutoRevise: (bookId: string, enabled: boolean) =>
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/auto`, { enabled }),
+  ledger: (bookId: string) => getJson<LedgerState>(`${bookBase(bookId)}/ledger`),
+  approveLedgerEntry: (bookId: string, entryId: string) =>
+    send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/approve`),
+  rejectLedgerEntry: (bookId: string, entryId: string) =>
+    send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/reject`),
+  editLedgerEntry: (bookId: string, entryId: string, body: { subject?: string; value?: string; avoid?: string[] }) =>
+    send<LedgerState>("PUT", `${bookBase(bookId)}/ledger/${enc(entryId)}`, body),
   importCheckRevisions: (bookId: string) =>
     send<RevisionsState & { added: number }>("POST", `${bookBase(bookId)}/revisions/import-checks`),
 

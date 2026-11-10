@@ -235,7 +235,7 @@ export interface FinishReport {
   finisher: { summary?: string; results?: { finding: number; done: boolean; note: string }[] };
   human: FinishFinding[];
   human_items: string[];
-  ledger: { added?: number; conflicts?: number };
+  ledger: { candidates?: number; added?: number; conflicts?: number }; // added は台帳に直接足していた頃の報告
   checks: { summary?: string; problems?: string[] };
   needs_human_chapters: { id: string; title: string; note: string }[];
   assumptions: string[];
@@ -251,7 +251,7 @@ export interface FinishInfo {
 
 /** 修正項目の状態。候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける。 */
 export type RevisionStatus = "candidate" | "accepted" | "fixing" | "fixed" | "needs_human" | "declined";
-export type RevisionSource = "human" | "chat" | "feedback" | "check";
+export type RevisionSource = "human" | "chat" | "feedback" | "check" | "finish";
 
 export interface RevisionItem {
   id: string;
@@ -339,4 +339,21 @@ export interface IntakeActivity {
   started_at: string | null;
   steps: { time: string; who: string; what: string }[];
   count: number;
+}
+
+// 決めごと台帳（全フェーズで 1 つ）。decided だけを機械の検査と役が守る。
+export type LedgerStatus = "decided" | "candidate" | "rejected";
+export interface LedgerEntry {
+  id: string;
+  kind: string;
+  subject: string;
+  value: string;
+  avoid: string[];
+  basis: string;
+  decided_in: string;
+  status: LedgerStatus;
+}
+export interface LedgerState {
+  entries: LedgerEntry[];
+  counts: Record<LedgerStatus, number>;
 }

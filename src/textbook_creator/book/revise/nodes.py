@@ -8,6 +8,7 @@ revision（項目の試行）：周を始める → 直す → 差分と書き�
 関門の機械の検査は、直す前からあった問題では落とさない（その項目の範囲ではないため）。
 直しで新しく出た問題と、機械の検査から来た項目ならその誤りが残っていることで落とす。
 上限まで直らなかった項目は要確認にし、原稿を直す前に戻す（確かめていない直しを残さない）。
+直した項目の直す役が挙げた決めごとは、台帳の候補として足す（人が承認するまで使わない）。
 """
 
 import shutil
@@ -19,8 +20,10 @@ from textbook_creator.book.requirements import IntakeStore
 from textbook_creator.book.revise.checks import check_candidates
 from textbook_creator.book.revise.items import RevisionItem, RevisionStore
 from textbook_creator.book.workspace import BookPaths
+from textbook_creator.book.write.ledger import Ledger
 from textbook_creator.book.write.nodes import error_streak, machine_check
 from textbook_creator.book.write.roles import MAX_ATTEMPTS
+from textbook_creator.book.write.schemas import WriterReport
 from textbook_creator.book.write.site import CITATION, build_all_pages, read_references
 from textbook_creator.book.write.store import WriteStore, digest
 from textbook_creator.engine import NodeContext, NodeResult, Registry
@@ -162,10 +165,19 @@ def restore_original(paths: BookPaths, item_id: str, pages: list[str]) -> None:
 
 def record_fixed(node_context: NodeContext) -> NodeResult:
     context = node_context.context
-    item = RevisionStore(paths_of(node_context)).finish(
+    paths = paths_of(node_context)
+    item = RevisionStore(paths).finish(
         context["revision_id"], True, "機械の検査と 2 つの検査役に合格", MAX_ATTEMPTS
     )
-    return NodeResult("recorded", note=f"{item.id} → 直した")
+    data = rounds_of(node_context).round_file(
+        item.id, int(context["attempt"]), int(context["round"]), "fixer"
+    )
+    candidates = WriterReport.model_validate(data).ledger_candidates if data else []
+    added, conflicts = Ledger(paths).merge(f"修正 {item.id}", candidates, status="candidate")
+    note = f"{item.id} → 直した"
+    if added or conflicts:
+        note += f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件）"
+    return NodeResult("recorded", note=note)
 
 
 def record_unfixed(node_context: NodeContext) -> NodeResult:

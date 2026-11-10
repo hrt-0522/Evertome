@@ -162,7 +162,7 @@ def give_up_cross_review(node_context: NodeContext) -> NodeResult:
 
 def merge_findings(node_context: NodeContext) -> NodeResult:
     """レビューの指摘を、直すもの（表記・用語・言い回し・図）と人が判断するもの（食い違い）に分け、
-    部ごとのレビューが書き出した決めごとを台帳に足す。"""
+    部ごとのレビューが書き出した決めごとを台帳の候補として足す（人が承認するまで使わない）。"""
     paths = paths_of(node_context)
     automatic, human = [], []
     added_total, conflicts_total = 0, 0
@@ -177,7 +177,7 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
             for candidate in review.get("ledger_candidates", [])
         ]
         if candidates:
-            added, conflicts = ledger.merge(FINISH_DECIDED, candidates)
+            added, conflicts = ledger.merge(FINISH_DECIDED, candidates, status="candidate")
             added_total += len(added)
             conflicts_total += len(conflicts)
     write_json_atomic(
@@ -185,7 +185,7 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
         {
             "automatic": automatic,
             "human": human,
-            "ledger": {"added": added_total, "conflicts": conflicts_total},
+            "ledger": {"candidates": added_total, "conflicts": conflicts_total},
         },
     )
     return NodeResult(
@@ -193,7 +193,7 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
         updates={"automatic_findings": automatic},
         note=(
             f"直す指摘 {len(automatic)} 件、人が判断する指摘 {len(human)} 件、"
-            f"台帳に {added_total} 件（矛盾 {conflicts_total} 件）"
+            f"台帳の候補 {added_total} 件（決定と矛盾 {conflicts_total} 件）"
         ),
     )
 

@@ -7,7 +7,7 @@ import pytest
 
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.check import check_chapter, heading_numbers
-from textbook_creator.book.write.ledger import Ledger, initial_entries
+from textbook_creator.book.write.ledger import Ledger, LedgerError, initial_entries
 from textbook_creator.book.write.render import (
     TAILWIND_VERSION,
     BrowserRenderer,
@@ -130,6 +130,49 @@ def test_ledger_merge_keeps_conflicts_out(tmp_path):
     ]
     assert "## ch02" in paths.conflicts_path.read_text(encoding="utf-8")
     assert len(ledger.entries()) == 3
+
+
+def test_ledger_candidates_wait_for_a_person(tmp_path):
+    paths = BookPaths(tmp_path)
+    ledger = Ledger(paths)
+    ledger.save(entries())
+    assert [entry.id for entry in ledger.all_entries()] == ["L001", "L002"]
+    added, conflicts = ledger.merge(
+        "仕上げ",
+        [
+            candidate("ツール", ["道具"], subject="tool"),
+            candidate("1 つ目", ["一つ目"], subject="序数"),
+            candidate(
+                "一つ目", ["1 つ目"], subject="序数の書き方"
+            ),  # 候補どうしの食い違いは両方入る
+            candidate("CICD", subject="パイプライン"),  # 決定と矛盾するものは入れない
+        ],
+        status="candidate",
+    )
+    assert [entry.id for entry in added] == ["L003", "L004", "L005"] and len(conflicts) == 1
+    # 候補は機械の検査と役に渡す決定には入らない
+    assert [entry.id for entry in ledger.entries()] == ["L001", "L002"]
+    assert ledger.counts() == {"decided": 2, "candidate": 3, "rejected": 0}
+
+    # 広すぎる「使ってはいけない言い方」を削ってから承認する
+    ledger.edit("L003", avoid=[])
+    assert ledger.approve("L003").avoid == []
+    ledger.approve("L004")
+    # 決定と矛盾する候補は承認できない
+    with pytest.raises(LedgerError, match="L004"):
+        ledger.approve("L005")
+    ledger.reject("L005")
+    with pytest.raises(LedgerError):
+        ledger.approve("L005")
+    with pytest.raises(KeyError):
+        ledger.approve("L999")
+    assert ledger.counts() == {"decided": 4, "candidate": 0, "rejected": 1}
+
+    # 却下したものも、同じ候補はまた足さない
+    added, _ = ledger.merge(
+        "修正 R001", [candidate("一つ目", ["1 つ目"], subject="序数の書き方")], "candidate"
+    )
+    assert added == []
 
 
 def test_review_passes_only_without_errors_and_with_previous_errors_fixed():

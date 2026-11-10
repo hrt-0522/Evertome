@@ -2,6 +2,7 @@ import { ListPlus, RefreshCw, ScanSearch } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { BookSummary, RevisionItem, RevisionsState, RevisionStatus } from "../api/types";
+import { LedgerCandidates } from "../components/LedgerCandidates";
 import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -158,6 +159,8 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
 
       {error && <div className="rounded-xl bg-rose-500/10 px-4 py-2 text-[13px] text-rose-200">{error}</div>}
       {notice && <div className="rounded-xl bg-cyan-400/10 px-4 py-2 text-[13px] text-cyan-100">{notice}</div>}
+
+      <LedgerCandidates bookId={bookId} />
 
       {state && (
         <AddForm
