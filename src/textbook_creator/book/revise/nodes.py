@@ -17,8 +17,9 @@ from typing import Any
 
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements import IntakeStore
-from textbook_creator.book.revise.checks import check_candidates
+from textbook_creator.book.revise.checks import check_candidates, import_check_candidates
 from textbook_creator.book.revise.items import RevisionItem, RevisionStore
+from textbook_creator.book.revise.triage import triage_candidates
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.ledger import Ledger
 from textbook_creator.book.write.nodes import error_streak, machine_check
@@ -176,7 +177,14 @@ def record_fixed(node_context: NodeContext) -> NodeResult:
     added, conflicts = Ledger(paths).merge(f"修正 {item.id}", candidates, status="candidate")
     note = f"{item.id} → 直した"
     if added or conflicts:
-        note += f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件）"
+        # 振り分けて、承認した決めごとに反する言い方があれば、直す修正項目を足す
+        # （このループが続けて直す）
+        triage = triage_candidates(paths)
+        new_items = import_check_candidates(paths)
+        note += (
+            f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件。{triage.summary()}。"
+            f"足した修正項目 {len(new_items)} 件）"
+        )
     return NodeResult("recorded", note=note)
 
 

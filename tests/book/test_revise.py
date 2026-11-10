@@ -21,14 +21,17 @@ def test_items_start_as_candidate_or_accepted_by_source(tmp_path):
 
 def test_human_transitions_are_limited(tmp_path):
     store = RevisionStore(BookPaths(tmp_path))
-    item = store.add("check", ["ch01"], "誤り")
+    item = store.add("feedback", ["ch01"], "誤り", quoted=True)
+    assert item.status == "candidate"
     assert store.set_status(item.id, "accepted").status == "accepted"
     assert store.set_status(item.id, "declined").status == "declined"
     assert store.set_status(item.id, "candidate").status == "candidate"
     with pytest.raises(RevisionError):
         store.set_status(item.id, "fixed")  # 直したは直すループだけが付ける
     events = [entry.event for entry in store.find(item.id).history]
-    assert events == ["機械の検査が足した", "採用", "見送り", "候補"]
+    assert events[1:] == ["採用", "見送り", "候補"]
+    # 機械の検査で見つかったもの（台帳の決めごとからのずれなど）は、はじめから採用になる
+    assert store.add("check", ["ch01"], "台帳からのずれ").status == "accepted"
 
 
 def test_edit_keeps_the_reported_problem(tmp_path):
@@ -50,7 +53,7 @@ def test_check_candidates_group_key_conflicts_and_are_not_repeated(tmp_path):
     added = import_check_candidates(paths)
     problems = {item.problem: item for item in added}
     conflict = next(item for item in added if "DOC" in item.problem)
-    assert conflict.pages == ["ch01", "ch02"] and conflict.status == "candidate"
+    assert conflict.pages == ["ch01", "ch02"] and conflict.status == "accepted"
     assert sum("DOC" in problem for problem in problems) == 1  # 章ごとに重ならない
     assert any(
         "番号がない" in problem and item.pages == ["ch02"] for problem, item in problems.items()

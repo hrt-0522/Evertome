@@ -352,10 +352,17 @@ export interface LedgerEntry {
   basis: string;
   decided_in: string;
   status: LedgerStatus;
+  note: string; // 自動の振り分けのメモ（人に聞く理由、却下の理由）
 }
 export interface LedgerState {
   entries: LedgerEntry[];
   counts: Record<LedgerStatus, number>;
+}
+export interface LedgerBulkResult extends LedgerState {
+  revisions_added: number; // 承認した決めごとに合わせて本文を直す修正項目（採用済み）
+  approved?: number; // まとめて承認
+  held?: number; // まとめて承認で、決定と矛盾して残した候補
+  summary?: string; // 振り分け直す
 }
 
 // 右のチャット欄。「修正」のページでは、修正項目の案（proposals）を返す。

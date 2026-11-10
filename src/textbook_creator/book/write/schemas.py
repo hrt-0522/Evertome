@@ -39,6 +39,10 @@ class LedgerEntry(LedgerCandidate):
             "rejected：人が却下した（同じ候補をまた足さないために残す）"
         ),
     )
+    note: str = Field(
+        default="",
+        description="候補を人に回した理由や、自動で決めた理由（画面に出す）",
+    )
 
 
 class WriterReport(BaseModel):

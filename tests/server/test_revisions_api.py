@@ -38,15 +38,16 @@ def test_import_checks_then_accept_decline_and_edit(client, library, headers):
     base = f"/api/books/{make_book(library)}/revisions"
     imported = client.post(f"{base}/import-checks", headers=headers).json()
     assert imported["added"] == 2
-    assert {item["status"] for item in imported["items"]} == {"candidate"}
+    # 機械の検査で見つかったものは、人に聞かずに採用になる
+    assert {item["status"] for item in imported["items"]} == {"accepted"}
     again = client.post(f"{base}/import-checks", headers=headers).json()
     assert again["added"] == 0
 
     first, second = imported["items"]
-    accepted = client.post(
-        f"{base}/{first['id']}/status", json={"status": "accepted"}, headers=headers
+    back = client.post(
+        f"{base}/{first['id']}/status", json={"status": "candidate"}, headers=headers
     )
-    assert accepted.json()["items"][0]["status"] == "accepted"
+    assert back.json()["items"][0]["status"] == "candidate"
     refused = client.post(f"{base}/{first['id']}/status", json={"status": "fixed"}, headers=headers)
     assert refused.status_code == 400
     missing = client.post(f"{base}/r9999/status", json={"status": "accepted"}, headers=headers)

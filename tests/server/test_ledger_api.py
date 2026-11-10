@@ -50,3 +50,24 @@ def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, libr
     # もう候補ではないものは、承認も却下もできない
     assert client.post(f"{base}/{entry_id}/reject", headers=headers).status_code == 400
     assert client.post(f"{base}/L999/approve", headers=headers).status_code == 404
+
+
+def test_remaining_candidates_can_be_approved_together(client, library, headers):
+    book_id = make_book(library)
+    Ledger(library.get(book_id).paths).merge(
+        "仕上げ", [candidate("API", "API", ["エーピーアイ"])], status="candidate"
+    )
+    base = f"/api/books/{book_id}/ledger"
+    assert client.post(f"{base}/approve-all").status_code == 403
+
+    result = client.post(f"{base}/approve-all", headers=headers).json()
+    assert (result["approved"], result["held"]) == (2, 0)
+    assert result["counts"] == {"decided": 3, "candidate": 0, "rejected": 0}
+    assert result["revisions_added"] == 0  # 原稿がないので、直す修正項目はできない
+
+
+def test_triage_approves_candidates_that_do_not_clash_with_the_book(client, library, headers):
+    base = f"/api/books/{make_book(library)}/ledger"
+    triaged = client.post(f"{base}/triage", headers=headers).json()
+    assert triaged["summary"].startswith("台帳の候補：自動で承認 1 件")
+    assert triaged["counts"]["candidate"] == 0

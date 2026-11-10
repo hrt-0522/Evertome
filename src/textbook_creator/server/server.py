@@ -27,6 +27,7 @@ from textbook_creator.book.revise.items import (
     revision_pages,
     revision_summary,
 )
+from textbook_creator.book.revise.triage import triage_candidates
 from textbook_creator.book.write.assets import asset_tasks
 from textbook_creator.book.write.ledger import Ledger, LedgerError
 from textbook_creator.book.write.store import progress_summary
@@ -329,7 +330,7 @@ def create_app(
 
     @app.post("/api/books/{book_id}/revisions/import-checks", dependencies=protected)
     def import_checks(book_id: str) -> dict[str, Any]:
-        """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、候補として足す。"""
+        """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"""
         book = book_or_404(book_id)
         added = import_check_candidates(book.paths)
         return {"added": len(added), **revisions_state(book)}
@@ -411,8 +412,45 @@ def create_app(
 
     @app.post("/api/books/{book_id}/ledger/{entry_id}/approve", dependencies=protected)
     def approve_ledger_entry(book_id: str, entry_id: str) -> dict[str, Any]:
+        """承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。"""
         book = book_or_404(book_id)
-        return ledger_or_error(book, lambda: Ledger(book.paths).approve(entry_id))
+
+        def approve() -> None:
+            Ledger(book.paths).approve(entry_id)
+            import_check_candidates(book.paths)
+
+        return ledger_or_error(book, approve)
+
+    @app.post("/api/books/{book_id}/ledger/approve-all", dependencies=protected)
+    def approve_all_ledger_entries(book_id: str) -> dict[str, Any]:
+        """残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。"""
+        book = book_or_404(book_id)
+        ledger = Ledger(book.paths)
+        approved, held = 0, 0
+        for entry in ledger.candidates():
+            try:
+                ledger.approve(entry.id)
+                approved += 1
+            except LedgerError as error:
+                _, kept = ledger.find(entry.id)
+                kept.note = str(error)
+                ledger.update([kept])
+                held += 1
+        added = import_check_candidates(book.paths)
+        return {
+            **ledger_state(book),
+            "approved": approved,
+            "held": held,
+            "revisions_added": len(added),
+        }
+
+    @app.post("/api/books/{book_id}/ledger/triage", dependencies=protected)
+    def triage_ledger(book_id: str) -> dict[str, Any]:
+        """候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。"""
+        book = book_or_404(book_id)
+        report = triage_candidates(book.paths)
+        added = import_check_candidates(book.paths)
+        return {**ledger_state(book), "summary": report.summary(), "revisions_added": len(added)}
 
     @app.post("/api/books/{book_id}/ledger/{entry_id}/reject", dependencies=protected)
     def reject_ledger_entry(book_id: str, entry_id: str) -> dict[str, Any]:
