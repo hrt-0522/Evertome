@@ -60,10 +60,13 @@ async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
     }
     assert f"修正項目 {item.id}" in paths.page_path("ch01").read_text(encoding="utf-8")
     assert not has_accepted_revisions(book)  # 直したら、もう直す項目はない
-    # 直す役が返した決めごとは、台帳の候補になる（人が承認するまで決定には入らない）
+    # 直す役が返した決めごとは、台帳の候補になって自動で振り分けられる
+    # （原稿とぶつからないものは、人に聞かずに決定になる）
     ledger = Ledger(paths)
-    assert [entry.decided_in for entry in ledger.candidates()] == [f"修正 {item.id}"]
-    assert not any(entry.decided_in.startswith("修正") for entry in ledger.entries())
+    from_revise = [entry for entry in ledger.all_entries() if entry.decided_in.startswith("修正")]
+    assert [(entry.decided_in, entry.status) for entry in from_revise] == [
+        (f"修正 {item.id}", "decided")
+    ]
 
 
 async def test_unfixed_item_becomes_needs_human_and_the_draft_is_restored(book, run_plan):
@@ -99,9 +102,8 @@ async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, 
     store = RevisionStore(paths)
     candidates = import_check_candidates(paths)
     conflict = next(item for item in candidates if "SIM-REF" in item.problem)
-    assert conflict.status == "candidate"
-    assert not has_accepted_revisions(book)  # 候補のままでは直さない
-    store.set_status(conflict.id, "accepted")
+    # 機械の検査で見つかったものは、人に聞かずに採用になる
+    assert conflict.status == "accepted" and has_accepted_revisions(book)
 
     report = await run_graph(book, REVISE_GRAPH)
     assert report.outcome == "fixed"

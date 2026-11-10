@@ -164,13 +164,21 @@ class Ledger:
         self.save(entries)
         return entry
 
-    def reject(self, entry_id: str) -> LedgerEntry:
+    def reject(self, entry_id: str, note: str = "") -> LedgerEntry:
         entries, entry = self.find(entry_id)
         if entry.status != "candidate":
             raise LedgerError(f"{entry_id} は候補ではない")
         entry.status = "rejected"
+        if note:
+            entry.note = note
         self.save(entries)
         return entry
+
+    def update(self, changed: list[LedgerEntry]) -> None:
+        """自動の振り分けが変えた項目（状態とメモ）を書き戻す。"""
+        by_id = {entry.id: entry for entry in changed}
+        entries = [by_id.get(entry.id, entry) for entry in self.all_entries()]
+        self.save(entries)
 
     def edit(
         self,

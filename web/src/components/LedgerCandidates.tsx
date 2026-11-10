@@ -1,7 +1,8 @@
 import { BookCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { LedgerEntry, LedgerState } from "../api/types";
+import type { LedgerBulkResult, LedgerEntry, LedgerState } from "../api/types";
+import { REVISIONS_CHANGED } from "./layout/ChatPanel";
 import { Pill } from "./ui/Badge";
 import { Card } from "./ui/Card";
 
@@ -20,13 +21,15 @@ function splitPhrases(text: string): string[] {
     .filter(Boolean);
 }
 
-/** 決めごと台帳の候補：仕上げと修正から来た決めごと。人が承認するまで、機械の検査も役も使わない。
- *  承認すると決定になり、以後のすべてのフェーズで守られる。広すぎる「使ってはいけない言い方」は、
- *  承認の前に削る。候補がなければ何も出さない。 */
+/** 決めごと台帳の候補：仕上げと修正から来た決めごとのうち、自動の振り分け（design.md 5 節）で
+ *  人に聞くことにしたもの。本の多数派に合うものは自動で承認され、重複・正反対は自動で却下される。
+ *  承認すると決定になり、以後のすべてのフェーズで守られる。本文がずれていれば、直す修正項目（採用済み）が
+ *  修正の一覧に足される。候補がなければ何も出さない。 */
 export function LedgerCandidates({ bookId }: { bookId: string }) {
   const [state, setState] = useState<LedgerState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(() => {
     api
@@ -42,11 +45,15 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
     load();
   }, [load]);
 
-  const run = useCallback(async (operation: () => Promise<LedgerState>) => {
+  const run = useCallback(async (operation: () => Promise<LedgerState | LedgerBulkResult>) => {
     setBusy(true);
     try {
-      setState(await operation());
+      const value = await operation();
+      setState(value);
       setError(null);
+      setNotice(bulkNotice(value));
+      // 承認すると、本文を直す修正項目が足されることがある
+      window.dispatchEvent(new Event(REVISIONS_CHANGED));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {
@@ -55,7 +62,7 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
   }, []);
 
   const candidates = (state?.entries ?? []).filter((entry) => entry.status === "candidate");
-  if (!state || (candidates.length === 0 && !error)) return null;
+  if (!state || (candidates.length === 0 && !error && !notice)) return null;
 
   return (
     <Card
@@ -66,10 +73,26 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
       }
     >
       <p className="mb-3 text-[12.5px] text-slate-400">
-        仕上げと修正で見つかった「本全体でぶれてはいけないこと」です。承認するまで、機械の検査も役も使いません。承認すると決定になり、以後のすべてのフェーズで守られます（いま決定
+        仕上げと修正で見つかった「本全体でぶれてはいけないこと」のうち、人が決めるべきものです。本の多数派に合うものは自動で承認し、重複・正反対は自動で却下しています（いま決定
         {state.counts.decided} 件、却下 {state.counts.rejected}{" "}
-        件）。「使ってはいけない言い方」は本文から文字列で探すので、普通の言葉としても使う語が入っていたら、削ってから承認してください。
+        件）。承認すると、本文をそろえる修正項目が採用済みで足されます。「使ってはいけない言い方」は本文から文字列で探すので、普通の言葉としても使う語が入っていたら、削ってから承認してください。
       </p>
+      {candidates.length > 0 && (
+        <div className="mb-3 flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            className={PRIMARY}
+            disabled={busy}
+            onClick={() => run(() => api.approveAllLedgerEntries(bookId))}
+          >
+            まとめて承認する（{candidates.length} 件）
+          </button>
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => run(() => api.triageLedger(bookId))}>
+            振り分け直す
+          </button>
+        </div>
+      )}
+      {notice && <div className="mb-3 rounded-xl bg-cyan-400/10 px-4 py-2 text-[13px] text-cyan-100">{notice}</div>}
       {error && <div className="mb-3 rounded-xl bg-rose-500/10 px-4 py-2 text-[13px] text-rose-200">{error}</div>}
       <ul className="space-y-2">
         {candidates.map((entry) => (
@@ -85,6 +108,17 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
       </ul>
     </Card>
   );
+}
+
+/** まとめて承認・振り分け直すの結果を、1 行の知らせにする。1 件ずつの操作なら何も出さない。 */
+function bulkNotice(value: LedgerState | LedgerBulkResult): string | null {
+  if (!("revisions_added" in value)) return null;
+  const parts: string[] = [];
+  if (value.summary) parts.push(value.summary);
+  if (value.approved !== undefined) parts.push(`${value.approved} 件を承認しました`);
+  if (value.held) parts.push(`決定と矛盾する ${value.held} 件は残しました（理由は各候補のメモ）`);
+  parts.push(`本文をそろえる修正項目を ${value.revisions_added} 件足しました`);
+  return `${parts.join("。")}。`;
 }
 
 function CandidateRow({
@@ -131,6 +165,9 @@ function CandidateRow({
               <div>正しい値：{entry.value}</div>
               <div>使ってはいけない言い方：{entry.avoid.length ? entry.avoid.join("、") : "—"}</div>
               {entry.basis && <div className="text-[12px] text-slate-500">根拠：{entry.basis}</div>}
+              {entry.note && (
+                <div className="rounded-lg bg-amber-400/10 px-2 py-1 text-[12px] text-amber-100">{entry.note}</div>
+              )}
             </div>
           )}
         </div>

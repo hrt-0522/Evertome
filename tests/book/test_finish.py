@@ -68,11 +68,13 @@ async def test_finish_reviews_fixes_and_waits_for_the_human(book, run_plan):
     # 章をまたぐ食い違いは直さず、修正項目の候補にする
     item = RevisionStore(paths).find(result["human_items"][0])
     assert (item.source, item.status, item.pages) == ("finish", "candidate", ["ch01", "ch02"])
-    # 部ごとのレビューが書き出した決めごとは台帳の候補になり、承認するまで決定には入らない
+    # 部ごとのレビューが書き出した決めごとは台帳の候補になり、自動で振り分けられる。
+    # 原稿とぶつからない（使ってはいけない言い方がない）ものは、人に聞かずに決定になる
     ledger = Ledger(paths)
-    finish_candidates = [entry for entry in ledger.candidates() if entry.decided_in == "仕上げ"]
-    assert finish_candidates and result["ledger"]["candidates"] == len(finish_candidates)
-    assert not any(entry.decided_in == "仕上げ" for entry in ledger.entries())
+    from_finish = [entry for entry in ledger.all_entries() if entry.decided_in == "仕上げ"]
+    assert from_finish and result["ledger"]["candidates"] == len(from_finish)
+    assert all(entry.status == "decided" for entry in from_finish)
+    assert result["ledger_candidates"] == 0
 
     complete(paths, "通して読んだ")
     assert finish_completed(paths)

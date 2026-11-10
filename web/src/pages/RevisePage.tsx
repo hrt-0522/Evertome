@@ -119,7 +119,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         <div>
           <h1 className="text-[22px] font-semibold text-slate-50">修正</h1>
           <p className="mt-1 text-[13px] text-slate-400">
-            あなたの指摘・読者のフィードバック・機械の検査を修正項目として並べます。読者と機械の検査から届いたものは「候補」です。採用したものだけを、直すループが
+            あなたの指摘・読者のフィードバック・機械の検査を修正項目として並べます。読者と仕上げから届いたものは「候補」です。機械の検査で見つかったもの（台帳の決めごとからのずれ、出典の食い違い）は、採用済みで足されます。採用したものだけを、直すループが
             1 件ずつ直します（機械の検査と 2
             つの検査役に合格したら「直した」、直らなければ要確認にして原稿を元に戻します）。
           </p>
@@ -147,7 +147,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
                 (value) =>
                   setNotice(
                     "added" in value && typeof value.added === "number"
-                      ? `機械の検査から ${value.added} 件の候補を足しました。`
+                      ? `機械の検査から ${value.added} 件の修正項目を足しました（採用済み）。`
                       : null,
                   ),
               )
@@ -202,7 +202,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
       {!state && !error && <div className="text-[13px] text-slate-500">読み込み中…</div>}
       {state && shown.length === 0 && (
         <EmptyState title="ここに出す修正項目はありません">
-          上の欄から足すか、「機械の検査から取り込む」で候補を作れます。
+          上の欄から足すか、「機械の検査から取り込む」で修正項目を作れます。
         </EmptyState>
       )}
       <div className="space-y-3">

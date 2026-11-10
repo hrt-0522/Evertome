@@ -16,8 +16,10 @@ from textbook_creator.book.finish.schemas import AUTO_FIX_KINDS
 from textbook_creator.book.finish.state import finish_state, mark_awaiting
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements import IntakeStore
+from textbook_creator.book.revise.checks import import_check_candidates
 from textbook_creator.book.revise.items import RevisionStore
 from textbook_creator.book.revise.nodes import page_problems
+from textbook_creator.book.revise.triage import triage_candidates
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.ledger import Ledger
 from textbook_creator.book.write.nodes import error_streak
@@ -194,12 +196,14 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
         },
     )
     write_json_atomic(finisher_path(paths), {"summary": "", "batches": [], "results": []})
+    # 台帳の候補を振り分ける。人に聞くのは本の多数派に逆らうものだけ（design.md 5 節）
+    triage = triage_candidates(paths)
     return NodeResult(
         "has_fixes" if automatic else "no_fixes",
         updates={"finisher_batch": 0, "automatic_findings": [], "error_streak": 0},
         note=(
             f"直す指摘 {len(automatic)} 件、人が判断する指摘 {len(human)} 件、"
-            f"台帳の候補 {added_total} 件（決定と矛盾 {conflicts_total} 件）"
+            f"台帳の候補 {added_total} 件（決定と矛盾 {conflicts_total} 件）。{triage.summary()}"
         ),
     )
 
@@ -321,6 +325,9 @@ def write_report(node_context: NodeContext) -> NodeResult:
         for path in sorted(reviews_dir(paths).glob("*.json"))
     ]
     item_ids = human_items(paths, findings.get("human", []))
+    # 機械で確かめられる誤り（台帳に反する言い方、出典の URL の食い違いなど）は、
+    # 採用の修正項目にする。完成にしたあと、直すループが直す
+    check_items = [item.id for item in import_check_candidates(paths)]
     report = {
         "created_at": now_iso(),
         "reviews": reviews,
@@ -328,6 +335,8 @@ def write_report(node_context: NodeContext) -> NodeResult:
         "finisher": finisher,
         "human": findings.get("human", []),
         "human_items": item_ids,
+        "check_items": check_items,
+        "ledger_candidates": len(Ledger(paths).candidates()),
         "ledger": findings.get("ledger", {}),
         "checks": checks,
         "diff": "finish/changes.diff",

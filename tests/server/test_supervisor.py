@@ -183,7 +183,7 @@ def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
     store = RevisionStore(book.paths)
     store.set_status("r0001", "declined")
 
-    candidate = store.add("check", ["ch01"], "機械の検査の誤り")
+    candidate = store.add("feedback", ["ch01"], "読者の指摘", quoted=True)
     assert not supervisor.revisions_waiting(book, idle)  # 候補だけでは始めない
     store.set_status(candidate.id, "accepted")
     assert supervisor.revisions_waiting(book, idle)

@@ -7,6 +7,7 @@ import type {
   RunDetail,
   FinishInfo,
   ChatState,
+  LedgerBulkResult,
   LedgerState,
   RevisionsState,
   RevisionStatus,
@@ -108,6 +109,8 @@ export const api = {
   ledger: (bookId: string) => getJson<LedgerState>(`${bookBase(bookId)}/ledger`),
   approveLedgerEntry: (bookId: string, entryId: string) =>
     send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/approve`),
+  approveAllLedgerEntries: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/approve-all`),
+  triageLedger: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/triage`),
   rejectLedgerEntry: (bookId: string, entryId: string) =>
     send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/reject`),
   editLedgerEntry: (bookId: string, entryId: string, body: { subject?: string; value?: string; avoid?: string[] }) =>

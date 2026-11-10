@@ -129,8 +129,9 @@ class RevisionStore:
             raise RevisionError("何が問題かを書いてください")
         items = self.items()
         now = now_iso()
-        # 人が足したものは、はじめから採用。届いたもの（読者・機械の検査）は候補
-        status: Status = "accepted" if source in ("human", "chat") else "candidate"
+        # 人が足したもの・機械で確かめられる誤りは、はじめから採用。
+        # 人の判断が要るもの（読者の文・仕上げの食い違い）は候補
+        status: Status = "accepted" if source in ("human", "chat", "check") else "candidate"
         item = RevisionItem(
             id=self.next_id(items),
             source=source,

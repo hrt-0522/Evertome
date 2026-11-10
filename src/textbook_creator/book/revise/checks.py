@@ -4,7 +4,10 @@
   ページ・CSS・図は書き出さない（速く、成果物を変えない）
 - 出典のキーの食い違い（同じキーが別の URL を指す）は、章ごとに出すと 1 件が何章にも重なるので、
   キーごとに 1 件にまとめ、関わる章をすべて直すページにする
-- 前に同じ候補を作っていれば（見送りにしたものも）作り直さない
+- 台帳に反する言い方も、章ごとに出すと同じ決めごとが何章にも重なるので、
+  決めごとと部ごとに 1 件にまとめる（直す役が 1 回に直す量を、部の大きさに抑える）
+- 機械で確かめられる誤りなので、はじめから採用にして直すループに直させる（2026-11-11 本人の決定）
+- 前に同じ項目を作っていれば（見送りにしたものも）作り直さない
 """
 
 from collections import defaultdict
@@ -13,11 +16,16 @@ from typing import Any
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.revise.items import RevisionItem, RevisionStore
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.book.write.check import manuscript_problems
-from textbook_creator.book.write.ledger import Ledger
+from textbook_creator.book.write.check import manuscript_problems, visible_text
+from textbook_creator.book.write.ledger import Ledger, avoid_hits
 from textbook_creator.book.write.site import read_references
 
 KEY_CONFLICT_PREFIX = "出典のキー "
+LEDGER_PREFIX = "本文に台帳で使わない言い方"
+LEDGER_REQUEST = (
+    "台帳の決めごとに合わせて言い換える。引用や製品の画面の文言など、"
+    "言い換えると意味が変わる箇所は直さず、理由を報告する"
+)
 KEY_CONFLICT_REQUEST = (
     "同じ資料なら、どの章でも同じ URL にそろえる。別の資料なら、どれかのキーを変える"
 )
@@ -52,9 +60,10 @@ def check_candidates(paths: BookPaths) -> list[tuple[list[str], str, str]]:
     candidates: list[tuple[list[str], str, str]] = []
     for chapter_id in chapter_ids(design):
         for problem in manuscript_problems(paths, chapter_id, entries):
-            if problem.startswith(KEY_CONFLICT_PREFIX):
-                continue  # キーごとにまとめて下で足す
+            if problem.startswith((KEY_CONFLICT_PREFIX, LEDGER_PREFIX)):
+                continue  # キーごと・決めごとと部ごとにまとめて下で足す
             candidates.append(([chapter_id], problem, ""))
+    candidates += ledger_candidates(paths, design, entries)
     for key, pages in sorted(citation_key_conflicts(paths).items()):
         problem = f"出典のキー {key} が、ページによって別の URL を指している（{'、'.join(pages)}）"
         candidates.append((pages, problem, KEY_CONFLICT_REQUEST))
@@ -62,7 +71,7 @@ def check_candidates(paths: BookPaths) -> list[tuple[list[str], str, str]]:
 
 
 def import_check_candidates(paths: BookPaths) -> list[RevisionItem]:
-    """機械の検査の誤りを候補として足す。足した項目を返す。"""
+    """機械の検査の誤りを修正項目として足す（はじめから採用）。足した項目を返す。"""
     store = RevisionStore(paths)
     known = {(tuple(item.pages), item.problem) for item in store.items() if item.source == "check"}
     added = []
@@ -72,3 +81,32 @@ def import_check_candidates(paths: BookPaths) -> list[RevisionItem]:
         added.append(store.add("check", pages, problem, request=request))
         known.add((tuple(pages), problem))
     return added
+
+
+def ledger_candidates(
+    paths: BookPaths, design: dict[str, Any], entries: list
+) -> list[tuple[list[str], str, str]]:
+    """台帳に反する言い方を、決めごとと部ごとに 1 件にまとめる。"""
+    found: dict[tuple[str, str], tuple[str, set[str], list[str]]] = {}
+    subject_by_value = {entry.value: entry.subject for entry in entries}
+    for part in design["outline"].get("parts", []):
+        for chapter in part.get("chapters", []):
+            draft = paths.draft_path(chapter["id"])
+            if not draft.exists():
+                continue
+            text = visible_text(draft.read_text(encoding="utf-8"))
+            for phrase, entry in avoid_hits(text, entries):
+                # 同じ正しい値の決めごとが重なっていても、直すのは 1 回で済むようにまとめる
+                key = (entry.value, part["id"])
+                title, phrases, pages = found.setdefault(key, (part.get("title", ""), set(), []))
+                phrases.add(phrase)
+                if chapter["id"] not in pages:
+                    pages.append(chapter["id"])
+    candidates = []
+    for (value, _), (title, phrases, pages) in sorted(found.items()):
+        problem = (
+            f"{LEDGER_PREFIX}「{'」「'.join(sorted(phrases))}」がある"
+            f"（{subject_by_value[value]}は「{value}」と書く。{title}）"
+        )
+        candidates.append((pages, problem, LEDGER_REQUEST))
+    return candidates
