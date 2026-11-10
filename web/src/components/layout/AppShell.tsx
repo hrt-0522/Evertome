@@ -9,6 +9,8 @@ import {
   LayoutGrid,
   ListTree,
   MessagesSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   PlaySquare,
   Sparkles,
   Table2,
@@ -17,7 +19,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
-import { ChatPanel, ChatToggle, useChatOpen } from "./ChatPanel";
+import { useStoredBoolean } from "../../lib/storage";
+import { ChatPanel, ChatToggle, useChatOpen, useChatWidth } from "./ChatPanel";
 
 const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   overview: { label: "概要", icon: Waypoints },
@@ -43,56 +46,100 @@ interface AppShellProps {
 export function AppShell(props: AppShellProps) {
   const { section, bookId, bookName, runId, tab, connected, header, children } = props;
   const [chatOpen, setChatOpen] = useChatOpen();
+  const [chatWidth, setChatWidth] = useChatWidth();
+  const [navCollapsed, setNavCollapsed] = useStoredBoolean("textbook-creator.nav.collapsed", false);
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-white/5 bg-black/20 px-3 py-5 backdrop-blur">
-        <a href="#/" className="mb-6 flex items-center gap-2 px-2">
-          <div className="grid h-8 w-8 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
+      <aside
+        className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-white/5 bg-black/20 py-5 backdrop-blur transition-[width] ${
+          navCollapsed ? "w-14 px-2" : "w-60 px-3"
+        }`}
+      >
+        <a href="#/" className="mb-6 flex items-center gap-2 px-1.5" title="Textbook Creator">
+          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
             <GitBranch size={17} strokeWidth={2.5} />
           </div>
-          <div>
-            <div className="text-sm font-semibold tracking-wide text-slate-100">Textbook Creator</div>
-            <div className="text-[10px] text-slate-500">本をつくるループ</div>
-          </div>
+          {!navCollapsed && (
+            <div>
+              <div className="text-sm font-semibold tracking-wide text-slate-100">Textbook Creator</div>
+              <div className="text-[10px] text-slate-500">本をつくるループ</div>
+            </div>
+          )}
         </a>
         <nav className="flex flex-col gap-1 text-[13px]">
-          <NavLink href="#/" active={section === "books"} icon={LayoutGrid} label="本の一覧" />
+          <NavItem collapsed={navCollapsed} href="#/" active={section === "books"} icon={LayoutGrid} label="本の一覧" />
           {bookId && (
             <>
-              <div className="mt-4 mb-1 truncate px-2 text-[11px] font-medium text-slate-400" title={bookName}>
-                {bookName ?? bookId}
-              </div>
-              <NavLink href={bookHref(bookId)} active={section === "book"} icon={Gauge} label="状態と操作" />
-              <NavLink
+              {navCollapsed ? (
+                <div className="mx-2 my-3 border-t border-white/10" />
+              ) : (
+                <div className="mt-4 mb-1 truncate px-2 text-[11px] font-medium text-slate-400" title={bookName}>
+                  {bookName ?? bookId}
+                </div>
+              )}
+              <NavItem
+                collapsed={navCollapsed}
+                href={bookHref(bookId)}
+                active={section === "book"}
+                icon={Gauge}
+                label="状態と操作"
+              />
+              <NavItem
+                collapsed={navCollapsed}
                 href={bookHref(bookId, "intake")}
                 active={section === "intake"}
                 icon={MessagesSquare}
                 label="要件定義"
               />
-              <NavLink href={docsHref(bookId)} active={section === "docs"} icon={FileText} label="設計書" />
-              <NavLink
+              <NavItem
+                collapsed={navCollapsed}
+                href={docsHref(bookId)}
+                active={section === "docs"}
+                icon={FileText}
+                label="設計書"
+              />
+              <NavItem
+                collapsed={navCollapsed}
                 href={bookHref(bookId, "runs")}
                 active={section === "runs"}
                 icon={PlaySquare}
                 label="実行の一覧"
               />
-              <NavLink
+              <NavItem
+                collapsed={navCollapsed}
                 href={bookHref(bookId, "outputs")}
                 active={section === "outputs"}
                 icon={BookOpen}
                 label="成果物"
               />
-              <NavLink href={bookHref(bookId, "finish")} active={section === "finish"} icon={Sparkles} label="仕上げ" />
-              <NavLink href={bookHref(bookId, "revise")} active={section === "revise"} icon={Wrench} label="修正" />
+              <NavItem
+                collapsed={navCollapsed}
+                href={bookHref(bookId, "finish")}
+                active={section === "finish"}
+                icon={Sparkles}
+                label="仕上げ"
+              />
+              <NavItem
+                collapsed={navCollapsed}
+                href={bookHref(bookId, "revise")}
+                active={section === "revise"}
+                icon={Wrench}
+                label="修正"
+              />
             </>
           )}
           {bookId && runId && (
             <>
-              <div className="mt-4 mb-1 truncate px-2 font-mono text-[10px] text-slate-500" title={runId}>
-                {runId}
-              </div>
+              {navCollapsed ? (
+                <div className="mx-2 my-3 border-t border-white/10" title={runId} />
+              ) : (
+                <div className="mt-4 mb-1 truncate px-2 font-mono text-[10px] text-slate-500" title={runId}>
+                  {runId}
+                </div>
+              )}
               {(Object.keys(TAB_META) as Tab[]).map((key) => (
-                <NavLink
+                <NavItem
+                  collapsed={navCollapsed}
                   key={key}
                   href={runHref(bookId, runId, key)}
                   active={tab === key}
@@ -103,21 +150,41 @@ export function AppShell(props: AppShellProps) {
             </>
           )}
         </nav>
-        {runId && (
-          <div className="mt-auto flex items-center gap-2 px-2 text-[11px] text-slate-500">
-            <span
-              className={`h-2 w-2 rounded-full ${connected ? "bg-lime-400 shadow-[0_0_8px_#a3e635]" : "bg-slate-600"}`}
-            />
-            {connected ? "ライブ接続中" : "接続していない"}
-          </div>
-        )}
+        <div className="mt-auto flex flex-col gap-3">
+          {runId && (
+            <div
+              className="flex items-center gap-2 px-2 text-[11px] text-slate-500"
+              title={connected ? "ライブ接続中" : "接続していない"}
+            >
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-lime-400 shadow-[0_0_8px_#a3e635]" : "bg-slate-600"}`}
+              />
+              {!navCollapsed && (connected ? "ライブ接続中" : "接続していない")}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setNavCollapsed(!navCollapsed)}
+            title={navCollapsed ? "メニューを広げる" : "メニューをたたむ"}
+            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-slate-500 hover:bg-white/5 hover:text-slate-300"
+          >
+            {navCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+            {!navCollapsed && "たたむ"}
+          </button>
+        </div>
       </aside>
       <main className="min-w-0 flex-1 px-6 py-5">
         {header}
         {children}
       </main>
       {chatOpen ? (
-        <ChatPanel bookId={bookId} section={section} onClose={() => setChatOpen(false)} />
+        <ChatPanel
+          bookId={bookId}
+          section={section}
+          width={chatWidth}
+          onResize={setChatWidth}
+          onClose={() => setChatOpen(false)}
+        />
       ) : (
         <ChatToggle onOpen={() => setChatOpen(true)} />
       )}
@@ -125,28 +192,27 @@ export function AppShell(props: AppShellProps) {
   );
 }
 
-function NavLink({
-  href,
-  active,
-  icon: Icon,
-  label,
-}: {
+interface NavLinkProps {
   href: string;
   active: boolean;
   icon: typeof Activity;
   label: string;
-}) {
+}
+
+/** 左のメニューの 1 行。たたんでいるときはアイコンだけにし、名前はマウスを載せると出す。 */
+function NavItem({ href, active, icon: Icon, label, collapsed }: NavLinkProps & { collapsed: boolean }) {
   return (
     <a
       href={href}
+      title={collapsed ? label : undefined}
       className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
         active
           ? "bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/20"
           : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
       }`}
     >
-      <Icon size={16} />
-      {label}
+      <Icon size={16} className="shrink-0" />
+      {!collapsed && label}
     </a>
   );
 }

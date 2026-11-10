@@ -1,8 +1,18 @@
-import { Background, BackgroundVariant, Controls, type Edge, MarkerType, type Node, ReactFlow } from "@xyflow/react";
+import {
+  Background,
+  BackgroundVariant,
+  Controls,
+  type Edge,
+  MarkerType,
+  type Node,
+  ReactFlow,
+  useNodesInitialized,
+  useReactFlow,
+} from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import type { Checkpoint, GraphDefinition, Metrics, Span } from "../../api/types";
-import { layoutGraph } from "../../lib/graphLayout";
+import { NODE_HEIGHT, NODE_WIDTH, layoutGraph } from "../../lib/graphLayout";
 import { secondsBetween } from "../../lib/format";
 import { ATTR } from "../../lib/spans";
 import { type FlowNodeData, GraphNodeView, type NodeState } from "./GraphNode";
@@ -17,9 +27,38 @@ interface GraphViewProps {
   now: number;
   onSelectNode?: (nodeId: string) => void;
   height?: number;
+  /** このノードの近くに寄せて見せる（今いるノード）。null なら全体を収める */
+  focusNodeId?: string | null;
 }
 
-export function GraphView({ graph, checkpoint, metrics, spans, now, onSelectNode, height = 460 }: GraphViewProps) {
+/** 指定のノード（今いるノード、終わった実行なら最後に着いたノード）を真ん中に、読める大きさで見せる。
+ *  ノードがなければ全体を収める。グラフは横に長いので、全体を収めると文字が読めなくなるため。
+ *  ノードの場所はレイアウトで決まっているので、それを使う（描画を待たずに動かせる）。 */
+function FocusOnNode({ position }: { position: { x: number; y: number } | null }) {
+  const { setCenter, fitView } = useReactFlow();
+  const initialized = useNodesInitialized();
+  const x = position?.x;
+  const y = position?.y;
+  useEffect(() => {
+    if (x !== undefined && y !== undefined) {
+      void setCenter(x + NODE_WIDTH / 2, y + NODE_HEIGHT / 2, { zoom: 0.9, duration: 400 });
+    } else if (initialized) {
+      void fitView({ padding: 0.12, duration: 400 });
+    }
+  }, [x, y, initialized, setCenter, fitView]);
+  return null;
+}
+
+export function GraphView({
+  graph,
+  checkpoint,
+  metrics,
+  spans,
+  now,
+  onSelectNode,
+  height = 460,
+  focusNodeId = null,
+}: GraphViewProps) {
   const positions = useMemo(() => layoutGraph(graph), [graph]);
 
   // 最後に通ったエッジ（このグラフで）を光らせる
@@ -106,8 +145,6 @@ export function GraphView({ graph, checkpoint, metrics, spans, now, onSelectNode
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
-        fitView
-        fitViewOptions={{ padding: 0.12 }}
         minZoom={0.2}
         nodesConnectable={false}
         onNodeClick={(_, node) => onSelectNode?.(node.id)}
@@ -116,6 +153,7 @@ export function GraphView({ graph, checkpoint, metrics, spans, now, onSelectNode
       >
         <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(148,163,184,0.12)" />
         <Controls showInteractive={false} />
+        <FocusOnNode position={focusNodeId ? (positions[focusNodeId] ?? null) : null} />
       </ReactFlow>
     </div>
   );
