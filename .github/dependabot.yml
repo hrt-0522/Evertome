@@ -1,0 +1,10 @@
+# GitHub Actions のバージョンを、月に 1 回まとめて上げる pull request を作る。
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
