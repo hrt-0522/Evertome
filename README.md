@@ -9,8 +9,8 @@
 | 1. 要件定義 | 画面でエージェントと対話して、要件書を作る | 答えて「作る」を押す | できている |
 | 2. 計画 | 構成と細分化を決め、計画レビューで固めて設計書を確定する | なし | できている |
 | 3. 実行 | 章ごとに執筆 → 内容の検査と出典の検査 → 関門。合格するまで直す。図は HTML から PNG にする | 設計書を見て「実行を始める」 | できている |
-| 4. 仕上げ | 部ごとの一貫性レビューと図のレビュー、全体を照らすレビュー。表記・用語・言い回し・図は仕上げエージェントが直す（ループなし） | 章をまたぐ食い違いの判断と、完成にするか章を戻すかの決定 | できている（2026-11-09〜10 に本物で動かし、台帳の候補・束ごとの直し・上限のあとのやり直しを足した） |
-| 5. 修正 | 人の指摘・読者のフィードバック・機械の検査を修正項目にし、採用したものを直すループで直し続ける | 候補の採用・見送り、修正項目を足す | 修正項目の一覧と直すループ（チャット欄・フィードバックはこれから） |
+| 4. 仕上げ | 部ごとの一貫性レビューと図のレビュー、全体を照らすレビュー。表記・用語・言い回し・図は仕上げエージェントが直す（ループなし） | 章をまたぐ食い違いの判断と、完成にするか章を戻すかの決定 | できている |
+| 5. 修正 | 人の指摘・読者のフィードバック・機械の検査を修正項目にし、採用したものを直すループで直し続ける | 候補の採用・見送り、修正項目を足す | できている（チャット欄と読者のフィードバックはこれから） |
 
 ## フォルダ
 
@@ -61,46 +61,70 @@ runs/              ループの実行の記録（トレース、チェックポ�
 
 ふだんは画面だけで足りる。フォルダを開くのは、うまく動かないときに記録を確かめるときくらい。
 
+## 動く環境
+
+- macOS（画面のサーバーを launchd で常駐させ、ループの間は caffeinate で眠らせない）
+- Python 3.12 以上と [uv](https://docs.astral.sh/uv/)
+- Claude Code にログインしていること。エージェントは Claude Agent SDK で動き、その認証と Claude のプランの利用枠を使う（環境変数 `ANTHROPIC_API_KEY` があれば API の従量課金になる）
+- Node.js（画面を作り直すときだけ。ビルドした画面は `src/textbook_creator/server/static` に入っている）
+
 ## はじめに
 
 ```bash
-cd ~/Private/Tech/Dev/textbook_creator
+git clone https://github.com/hrt-0522/textbook-creator.git textbook_creator
+cd textbook_creator
 uv sync
-uv run textbook launchd --write          # 画面のサーバーを launchd で常駐させる設定を書く
+```
+
+画面のサーバーを launchd で常駐させる設定を書き、読み込んで、画面を開く。
+
+```bash
+uv run textbook launchd --write
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.textbook-creator.server.plist
 open http://127.0.0.1:8765
 ```
 
 ## コマンド
 
-```bash
-uv run textbook serve                    # 画面のサーバーを手で動かす（launchd を使わないとき）
-uv run textbook books                    # 本の一覧
-uv run textbook loop --book books/<本> check     # 次に動かすグラフの、動かす前の検査（利用枠を使わない）
-uv run textbook chapter --book books/<本> ch01  # 1 章のページと図を書き出し、機械の検査をする（執筆も使う）
-launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server   # サーバーを再起動
-```
+どれも、このフォルダ（clone したところ）で動かす。
+
+| コマンド | すること |
+|---|---|
+| `uv run textbook serve` | 画面のサーバーを手で動かす（launchd を使わないとき） |
+| `uv run textbook books` | 本の一覧 |
+| `uv run textbook loop --book books/<本> check` | 次に動かすグラフの、動かす前の検査（利用枠を使わない） |
+| `uv run textbook chapter --book books/<本> ch01` | 1 章のページと図を書き出し、機械の検査をする（執筆も使う） |
+| `launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server` | サーバーを再起動する（道具を更新したあと） |
 
 ループのプロセスは画面のサーバーが起こす（Start・「作る」）。サーバーが落ちても、ループは別のプロセスで動き続ける。
 計画は要件定義の「作る」で始まる。実行は、設計書を読んでから画面の「実行を始める」で始める（計画が終わっても自動では始めない）。
 図とページの書き出しに使う Tailwind の CLI と Chromium は、初回の書き出しで自動で入る。
-macOS では caffeinate を付けて起こすので、ループが動いているあいだ Mac は眠らない。
+books/ は git に入れないので、本の控えは別にとる。
 
 ## 開発
 
 変えたら、次の 2 つが通ることを確かめる。
 
+Python（エンジン・本の作り方・サーバー）：テスト、検査（ruff check）、整形（ruff format）。
+
 ```bash
-# Python（エンジン・本の作り方・サーバー）：テスト、検査（ruff check）、整形（ruff format）
 uv run pytest -q
 uv run ruff check src tests && uv run ruff format --check src tests
-
-# 画面（web/）：型の検査（tsc）、書き方の検査（oxlint）、整形（Prettier）
-cd web && npm install
-npm run check          # まとめて確かめる
-npm run format         # 整形する（Tailwind のクラスの並びも揃える）
-npm run build          # 画面を作り直して src/textbook_creator/server/static に置く
-npm run dev            # 画面の開発用サーバー（http://127.0.0.1:5173、API は 8765 に送る）
 ```
+
+画面（web/）：型の検査（tsc）、書き方の検査（oxlint）、整形（Prettier）。
+
+```bash
+cd web
+npm ci
+npm run check
+```
+
+| コマンド（web/ で） | すること |
+|---|---|
+| `npm run check` | 型・書き方・整形をまとめて確かめる |
+| `npm run format` | 整形する（Tailwind のクラスの並びも揃える） |
+| `npm run build` | 画面を作り直して `src/textbook_creator/server/static` に置く |
+| `npm run dev` | 画面の開発用サーバー（http://127.0.0.1:5173、API は 8765 に送る） |
 
 作り物で動かす本（新しい本で「作り物で動かす」）は、Agent SDK を呼ばずに画面と流れだけを試せる。
