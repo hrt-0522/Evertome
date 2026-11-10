@@ -1,8 +1,10 @@
 """仕上げのグラフの関数のノード（決まった手順なので、プログラムで行う）。
 
 finish（仕上げ）：仕上げを始める → 次の部 →（一貫性レビュー → 図のレビュー）× 部の数
-  → 全体を照らすレビュー → 指摘をまとめる → 仕上げエージェント（直す指摘があれば）
+  → 全体を照らすレビュー → 指摘をまとめる →（次の束 → 仕上げエージェント）× 束の数
   → 機械の検査 → 報告を作る（人の確認待ちで終わる）
+直す指摘は、レビューごとに最大 BATCH_SIZE 件の束に分け、束ごとに別のセッションで直す。
+1 つのセッションに全部を渡すと、確かめ漏れが増え、利用枠の上限で止まったときに失うものも大きい。
 ループは置かない。レビューのセッションが失敗し続けた部は、見られなかったことを報告に残して先へ進む。
 """
 
@@ -25,6 +27,7 @@ from textbook_creator.engine import NodeContext, NodeResult, Registry
 from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
 
 FINISH_DECIDED = "仕上げ"
+BATCH_SIZE = 25  # 仕上げエージェントの 1 セッションに渡す指摘の数の上限
 APPENDIX_GROUP = "appendices"
 
 
@@ -180,21 +183,99 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
             added, conflicts = ledger.merge(FINISH_DECIDED, candidates, status="candidate")
             added_total += len(added)
             conflicts_total += len(conflicts)
+    automatic = [{"番号": number, **finding} for number, finding in enumerate(automatic)]
     write_json_atomic(
         paths.finish_dir / "findings.json",
         {
             "automatic": automatic,
+            "batches": batches_of(automatic),
             "human": human,
             "ledger": {"candidates": added_total, "conflicts": conflicts_total},
         },
     )
+    write_json_atomic(finisher_path(paths), {"summary": "", "batches": [], "results": []})
     return NodeResult(
         "has_fixes" if automatic else "no_fixes",
-        updates={"automatic_findings": automatic},
+        updates={"finisher_batch": 0, "automatic_findings": [], "error_streak": 0},
         note=(
             f"直す指摘 {len(automatic)} 件、人が判断する指摘 {len(human)} 件、"
             f"台帳の候補 {added_total} 件（決定と矛盾 {conflicts_total} 件）"
         ),
+    )
+
+
+def batches_of(findings: list[dict[str, Any]]) -> list[list[int]]:
+    """直す指摘の番号を、レビューごとに最大 BATCH_SIZE 件の束に分ける。"""
+    by_review: dict[str, list[int]] = {}
+    for finding in findings:
+        by_review.setdefault(finding.get("review", ""), []).append(finding["番号"])
+    return [
+        numbers[start : start + BATCH_SIZE]
+        for numbers in by_review.values()
+        for start in range(0, len(numbers), BATCH_SIZE)
+    ]
+
+
+def finisher_path(paths: BookPaths) -> Path:
+    return paths.finish_dir / "finisher.json"
+
+
+def pick_batch(node_context: NodeContext) -> NodeResult:
+    findings = read_json(paths_of(node_context).finish_dir / "findings.json") or {}
+    batches = findings.get("batches", [])
+    index = int(node_context.context.get("finisher_batch", 0))
+    if index >= len(batches):
+        return NodeResult("none_left", note="直す指摘の束はもうない")
+    by_number = {finding["番号"]: finding for finding in findings.get("automatic", [])}
+    batch = [by_number[number] for number in batches[index]]
+    return NodeResult(
+        "found",
+        updates={"automatic_findings": batch, "error_streak": 0},
+        note=f"束 {index + 1}/{len(batches)}：{len(batch)} 件（{batch[0].get('review', '')}）",
+    )
+
+
+def record_batch(paths: BookPaths, batch: list[dict[str, Any]], summary: str, results) -> dict:
+    """束の結果を finisher.json に足す。報告のなかった指摘は、直さなかったとして残す。"""
+    data = read_json(finisher_path(paths)) or {"summary": "", "batches": [], "results": []}
+    numbers = [finding["番号"] for finding in batch]
+    reported = {result["finding"]: result for result in results if result["finding"] in numbers}
+    batch_results = [
+        reported.get(number)
+        or {"finding": number, "done": False, "note": "仕上げエージェントの報告になかった"}
+        for number in numbers
+    ]
+    data["batches"].append({"summary": summary, "findings": numbers})
+    data["results"] += batch_results
+    data["summary"] = "\n\n".join(item["summary"] for item in data["batches"] if item["summary"])
+    write_json_atomic(finisher_path(paths), data)
+    return {
+        "done": sum(1 for result in batch_results if result["done"]),
+        "total": len(batch_results),
+    }
+
+
+def skip_batch(node_context: NodeContext) -> NodeResult:
+    """セッションのエラーが続いた束・取り決めに違反した束は、直さなかったとして残して次の束へ。"""
+    context = node_context.context
+    # セッションのエラーが続いたときは error_streak が理由を入れる。ないのは取り決めに違反したとき
+    reason = (
+        context.get("failure_reason") or "仕上げエージェントが取り決めに違反したので、この束は無効"
+    )
+    batch = context.get("automatic_findings", [])
+    record_batch(
+        paths_of(node_context),
+        batch,
+        "",
+        [{"finding": finding["番号"], "done": False, "note": reason} for finding in batch],
+    )
+    return NodeResult(
+        "set",
+        updates={
+            "finisher_batch": int(context.get("finisher_batch", 0)) + 1,
+            "failure_reason": None,
+        },
+        note=f"束を飛ばした（{len(batch)} 件）：{reason}",
     )
 
 
@@ -232,7 +313,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
     paths = paths_of(node_context)
     design = PlanStore(paths).latest_design() or {"outline": {}}
     findings = read_json(paths.finish_dir / "findings.json") or {}
-    finisher = read_json(paths.finish_dir / "finisher.json") or {}
+    finisher = read_json(finisher_path(paths)) or {}
     checks = read_json(paths.finish_dir / "checks.json") or {}
     progress = WriteStore(paths).progress()
     reviews = [
@@ -309,6 +390,8 @@ def register(registry: Registry) -> None:
         give_up_figure_review,
         give_up_cross_review,
         merge_findings,
+        pick_batch,
+        skip_batch,
         finish_checks,
         write_report,
     ):

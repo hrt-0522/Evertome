@@ -65,6 +65,7 @@ EVENT_GUARD_DENIED = "guard.denied"
 EVENT_SKILL_MISSING = "skill.missing"
 EVENT_SKILL_UNUSED = "skill.unused"
 EVENT_RATE_LIMITED = "rate_limited"
+EVENT_SESSION_RETRY = "session.retry"  # 利用枠の上限のあと、同じノードをやり直した
 EVENT_VIOLATION = "role.violation"
 
 

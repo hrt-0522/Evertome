@@ -10,7 +10,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from textbook_creator.book.finish import prompts
-from textbook_creator.book.finish.nodes import paths_of, review_name, review_path
+from textbook_creator.book.finish.nodes import paths_of, record_batch, review_name, review_path
 from textbook_creator.book.finish.schemas import (
     CROSS_REVIEW,
     FIGURE_REVIEW,
@@ -107,12 +107,22 @@ def handle_finisher(node_context: NodeContext, output: Any) -> NodeResult:
         report = FinisherReport.model_validate(output)
     except ValidationError as error:
         return invalid_output(error)
-    write_json_atomic(paths_of(node_context).finish_dir / "finisher.json", report.model_dump())
-    fixed = sum(1 for result in report.results if result.done)
+    counts = record_batch(
+        paths_of(node_context),
+        node_context.context.get("automatic_findings", []),
+        report.summary,
+        [result.model_dump() for result in report.results],
+    )
     return NodeResult(
         "done",
-        updates={"error_streak": 0},
-        note=f"直した指摘 {fixed} 件、直さなかった指摘 {len(report.results) - fixed} 件",
+        updates={
+            "error_streak": 0,
+            "finisher_batch": int(node_context.context.get("finisher_batch", 0)) + 1,
+        },
+        note=(
+            f"直した指摘 {counts['done']} 件、"
+            f"直さなかった指摘 {counts['total'] - counts['done']} 件"
+        ),
     )
 
 

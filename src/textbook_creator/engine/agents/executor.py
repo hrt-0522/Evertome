@@ -7,6 +7,11 @@
 - 設定したスキルが読み込まれていない → error（skill.missing）
 - 必須のスキルが使われていない → 警告（skill.unused）。札は変えない
 - 構造化した出力がある役 → 出力を受け取る関数が札を決める
+
+利用枠の上限で待ったあと、実行器は同じノードを同じスパンでもう一度動かす。そのときは
+- 前の回のログを残すため、ログを別のファイルにする（<ノード>-<スパン>-2.jsonl …）
+- 前の回が途中まで作業してファイルを変えているので、そのことと前の回のログの場所を、
+  プロンプトの最後に書き足す（知らせないと、やり直した回が前の回の変更を自分の作業と取り違える）
 """
 
 from pathlib import Path
@@ -34,6 +39,32 @@ def file_stamps(paths: list[Path]) -> dict[str, float | str]:
     return stamps
 
 
+def session_log_paths(node_context: NodeContext, label: str) -> tuple[Path, list[Path]]:
+    """この回のログの置き場所と、同じスパンの前の回のログ（利用枠の上限で止まった回）。"""
+    first = node_context.session_log_path(label)
+    previous: list[Path] = []
+    path, number = first, 1
+    while path.exists():
+        previous.append(path)
+        number += 1
+        path = first.with_name(f"{label}-{number}.jsonl")
+    return path, previous
+
+
+def retry_note(previous: list[Path]) -> str:
+    logs = "\n".join(f"- {path}" for path in previous)
+    return (
+        "\n\n## この作業はやり直しです\n\n"
+        f"前の回（{len(previous)} 回）が利用枠の上限で途中で止まったので、"
+        "同じ作業を最初から頼んでいます。"
+        "前の回が入れた変更は、ファイルにそのまま残っています。"
+        "ファイルに入っている変更を、この回の自分の作業と思い込まないでください。"
+        "すでに入っている変更は、今のファイルを読んで、頼まれたとおりかを確かめてから"
+        "済んだものとして扱います。前の回が何をしたかは、次のセッションのログ"
+        "（JSON Lines。Edit・Write の呼び出しを Grep で探す）で確かめられます。\n\n" + logs
+    )
+
+
 class AgentNodeExecutor:
     def __init__(self, project_root: Path, session_runner: SessionRunner = run_session) -> None:
         self.project_root = project_root.resolve()
@@ -55,16 +86,29 @@ class AgentNodeExecutor:
         protected = role.protected_paths(node_context) if role.protected_paths else []
         hooks = ToolHooks(node_context.project_root, protected, role.name, span.tracer, span)
         options = build_options(role, node_context, hooks.as_options_hooks())
-        log_path = node_context.session_log_path(f"{node_context.node_id}-{span.span_id}")
+        log_path, previous_logs = session_log_paths(
+            node_context, f"{node_context.node_id}-{span.span_id}"
+        )
         span.set_attributes(
             {
                 semconv.SESSION_LOG: str(log_path.relative_to(node_context.run_dir)),
                 semconv.SKILLS_CONFIGURED: list(role.skills),
             }
         )
+        prompt = role.prompt(node_context)
+        if previous_logs:
+            span.add_event(
+                semconv.EVENT_SESSION_RETRY,
+                {
+                    "previous_logs": [
+                        str(path.relative_to(node_context.run_dir)) for path in previous_logs
+                    ]
+                },
+            )
+            prompt += retry_note(previous_logs)
         stamps_before = file_stamps(protected)
         try:
-            outcome = await self.session_runner(role.prompt(node_context), options, log_path)
+            outcome = await self.session_runner(prompt, options, log_path)
         finally:
             hooks.close_leftovers()
         record_session(span, role, outcome, hooks)

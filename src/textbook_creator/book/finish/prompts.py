@@ -40,7 +40,8 @@ def part_review_prompt(
             f"あなたは「{design['outline']['title']}」の一貫性レビュー役です（1 段目：部ごとに読む）。"
             "本はもう書き上がっています。部の中を通して読み、章をまたぐ揃いを見ます。人は見ていません。",
             f"## 今回読む部：{group_title}\n\n{pages_list(pages)}\n\n"
-            "それぞれの原稿を最初から最後まで読みます。読み切れなかった章は limitations に書きます（読んだふりをしない）。",
+            "それぞれの原稿を最初から最後まで読みます。読み切れなかった章は limitations に書きます（読んだふりをしない）。"
+            "原稿に参考文献の節はありません。参考文献は `manuscript/<章>/references.tsv` にあり、ページを組むときに章末へ並べるので、節がないことは指摘しません。",
             KINDS,
             "## 決めごと台帳（本全体でぶれてはいけないこと）\n\n" + ledger_text,
             book_context(requirements, design),
@@ -110,11 +111,14 @@ def finisher_prompt(
     check_command: str,
 ) -> str:
     style = requirements.get("style", "です・ます")
-    numbered = [{"番号": index, **finding} for index, finding in enumerate(findings)]
+    numbered = [
+        {"番号": finding.get("番号", index), **finding} for index, finding in enumerate(findings)
+    ]
     return "\n\n".join(
         [
             f"あなたは「{design['outline']['title']}」の仕上げエージェントです。人は見ていません。"
             "レビューの指摘のうち、表記・用語・言い回し・図だけを、指摘の fix のとおりに直します。"
+            "指摘は束に分けて渡しており、この回に渡すのはその 1 束です。"
             "内容（事実・主張・構成）は変えません。判断が要るものは直さず、理由を返します。",
             "## 直す指摘\n\n" + json_block(numbered),
             "## 手順\n\n"
@@ -122,6 +126,11 @@ def finisher_prompt(
             "2. 直すと意味が変わってしまう、指摘が誤っている、と判断したものは直さず、results に理由を書く。\n"
             f"3. 直した章ごとに機械の検査を動かす：`{check_command} <章>`。直しで新しく出た問題はなくす。\n"
             "4. 指摘の 1 件ごとの結果を返す。",
+            "## done にしてよいもの\n\n"
+            "done=true は、この回の終わりに、該当するファイルを Read か Grep で開き、指摘の箇所が fix のとおりになっているのを自分の目で確かめたものだけにする。"
+            "直しがはじめから入っていた（ほかの束や前の回が直した）ものも、確かめたうえで done=true にし、note にそう書く。"
+            "確かめていないもの、確かめられなかったものは done=false にし、note に理由を書く。推測で done にしない。"
+            "results には、渡した指摘の番号をすべて 1 件ずつ入れる（報告のない番号は、直さなかったとして扱う）。",
             "## 決めごと台帳（必ず守る）\n\n" + ledger_text,
             FIGURE_RULES.format(number2="NN"),
             STYLE_RULES.format(style=style),
@@ -129,6 +138,6 @@ def finisher_prompt(
             "- 指摘にない箇所を直すこと。事実・主張・節の構成を変えること\n"
             "- 判定や記録（`finish/`・`revise/`・`write/` の下）、設計書（`design/`）、要件書（`requirements/`）を書き換えること（書き換えると無効になる）\n"
             "- 人に質問すること",
-            "## 返すもの（構造化した出力）\n\n- summary：直したことの要約\n- results：指摘の番号ごとに、直したか（done）と、何をどう直したか・直さなかった理由（note）",
+            "## 返すもの（構造化した出力）\n\n- summary：直したことの要約\n- results：指摘の番号ごとに、直したか（done）と、何をどう直したか・どう確かめたか・直さなかった理由（note）",
         ]
     )

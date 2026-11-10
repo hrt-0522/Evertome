@@ -9,7 +9,7 @@
 from textbook_creator.engine import Edge, Graph, Node
 
 AGENT_OUTCOMES = ("done", "error", "violated")
-VERSION = "1"
+VERSION = "2"  # 2：仕上げエージェントを束ごとに動かす
 RETRY = ("retry", "give_up")
 
 FINISH = Graph(
@@ -82,8 +82,16 @@ FINISH = Graph(
             function="merge_findings",
             label="指摘をまとめる",
         ),
+        Node(
+            "pick_batch",
+            "function",
+            ("found", "none_left"),
+            function="pick_batch",
+            label="次の束",
+        ),
         Node("finisher", "agent", AGENT_OUTCOMES, role="finisher", label="仕上げエージェント"),
         Node("finisher_error", "function", RETRY, function="finisher_error", label="試し直す"),
+        Node("skip_batch", "function", ("set",), function="skip_batch", label="束を飛ばす"),
         Node("finish_checks", "function", ("ready",), function="finish_checks", label="機械の検査"),
         Node("write_report", "function", ("ready",), function="write_report", label="報告を作る"),
         Node("awaiting_human", "end", label="あなたの確認待ち"),
@@ -115,13 +123,16 @@ FINISH = Graph(
         Edge("cross_error", "retry", "cross_reviewer"),
         Edge("cross_error", "give_up", "cross_give_up"),
         Edge("cross_give_up", "set", "merge_findings"),
-        Edge("merge_findings", "has_fixes", "finisher"),
+        Edge("merge_findings", "has_fixes", "pick_batch"),
         Edge("merge_findings", "no_fixes", "finish_checks"),
-        Edge("finisher", "done", "finish_checks"),
-        Edge("finisher", "violated", "finish_checks"),
+        Edge("pick_batch", "found", "finisher"),
+        Edge("pick_batch", "none_left", "finish_checks"),
+        Edge("finisher", "done", "pick_batch"),
+        Edge("finisher", "violated", "skip_batch"),
         Edge("finisher", "error", "finisher_error"),
         Edge("finisher_error", "retry", "finisher"),
-        Edge("finisher_error", "give_up", "finish_checks"),
+        Edge("finisher_error", "give_up", "skip_batch"),
+        Edge("skip_batch", "set", "pick_batch"),
         Edge("finish_checks", "ready", "write_report"),
         Edge("write_report", "ready", "awaiting_human"),
     ),

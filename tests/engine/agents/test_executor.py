@@ -158,6 +158,38 @@ async def test_unavailable_raises_rate_limited(tmp_path):
     assert raised.value.limit_type == "five_hour"
 
 
+async def test_retry_after_rate_limit_keeps_the_first_log_and_says_it_is_a_retry(tmp_path):
+    """利用枠の上限で待ったあと、実行器は同じスパンでノードをやり直す。前の回のログを残し、
+    やり直しであることと前の回のログの場所をプロンプトで伝える。"""
+    calls = []
+
+    async def fake_session(prompt, options, log_path):
+        calls.append((prompt, log_path))
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        log_path.write_text(f"{len(calls)} 回目\n")
+        if len(calls) == 1:
+            return outcome(log_path, status="unavailable", limit_type="five_hour")
+        return outcome(log_path)
+
+    node_context = make_context(tmp_path)
+    executor = AgentNodeExecutor(tmp_path, session_runner=fake_session)
+    role = writer_role(tmp_path)
+    with pytest.raises(RateLimited):
+        await executor(node_context, role)
+    result = await executor(node_context, role)
+    assert result.outcome == "done"
+
+    (first_prompt, first_log), (second_prompt, second_log) = calls
+    assert first_log != second_log and second_log.name.endswith("-2.jsonl")
+    assert first_log.read_text() == "1 回目\n"  # 前の回のログは上書きしない
+    assert "やり直し" not in first_prompt
+    assert "この作業はやり直しです" in second_prompt and str(first_log) in second_prompt
+    node_context.span.end("ok")
+    span = next(item for item in read_spans(tmp_path) if item["name"] == "invoke_agent writer")
+    assert span["attributes"][semconv.SESSION_LOG].endswith("-2.jsonl")
+    assert any(event["name"] == semconv.EVENT_SESSION_RETRY for event in span["events"])
+
+
 async def test_missing_skill_at_start_is_error(tmp_path):
     async def fake_session(prompt, options, log_path):
         return outcome(log_path, init={"skills": []})

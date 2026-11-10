@@ -54,7 +54,7 @@ class PartReview(Review):
 
 
 class FixResult(BaseModel):
-    finding: int = Field(description="渡された指摘の番号（0 から）")
+    finding: int = Field(description="渡された指摘の「番号」")
     done: bool
     note: str = Field(description="何をどう直したか。直さなかったなら理由")
 

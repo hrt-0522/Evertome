@@ -13,6 +13,7 @@ from textbook_creator.book.app import (
     next_graph,
     respond,
 )
+from textbook_creator.book.finish.nodes import batches_of, finisher_path, record_batch
 from textbook_creator.book.finish.state import (
     complete,
     finish_completed,
@@ -56,6 +57,9 @@ async def test_finish_reviews_fixes_and_waits_for_the_human(book, run_plan):
     # 表記の指摘は仕上げエージェントが直し、差分が残る
     assert [finding["kind"] for finding in result["automatic"]] == ["表記"]
     assert result["finisher"]["results"][0]["done"] is True
+    # 直す指摘はレビューごとの束に分け、束ごとに別のセッションで直す
+    findings = read_json(paths.finish_dir / "findings.json")
+    assert len(result["finisher"]["batches"]) == len(findings["batches"]) >= 1
     assert "仕上げで表記をそろえた段落" in paths.draft_path("ch01").read_text(encoding="utf-8")
     assert "仕上げで表記をそろえた段落" in (paths.finish_dir / "changes.diff").read_text(
         encoding="utf-8"
@@ -94,3 +98,33 @@ async def test_reopened_chapters_go_back_to_the_execution_phase(book, run_plan):
 def test_complete_needs_a_finish_report(tmp_path):
     with pytest.raises(ValueError):
         complete(BookPaths(tmp_path))
+
+
+def test_findings_are_split_into_batches_per_review_and_unreported_ones_stay_undone(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr("textbook_creator.book.finish.nodes.BATCH_SIZE", 2)
+    findings = [
+        {"番号": number, "review": review}
+        for number, review in enumerate(["p1-text", "p1-text", "p1-text", "p1-figures"])
+    ]
+    assert batches_of(findings) == [[0, 1], [2], [3]]
+
+    paths = BookPaths(tmp_path)
+    write_json_atomic(finisher_path(paths), {"summary": "", "batches": [], "results": []})
+    counts = record_batch(
+        paths,
+        findings[:2],
+        "0 を直した",
+        [
+            {"finding": 0, "done": True, "note": "直して Grep で確かめた"},
+            {"finding": 9, "done": True, "note": "渡していない番号は捨てる"},
+        ],
+    )
+    assert counts == {"done": 1, "total": 2}
+    data = read_json(finisher_path(paths))
+    assert [(result["finding"], result["done"]) for result in data["results"]] == [
+        (0, True),
+        (1, False),
+    ]
+    assert data["results"][1]["note"] == "仕上げエージェントの報告になかった"
