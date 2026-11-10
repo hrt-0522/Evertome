@@ -14,10 +14,15 @@ from textbook_creator.book.requirements.model import (
     patch_schema,
     required_problems,
 )
-from textbook_creator.book.requirements.store import IntakeStore, RequirementsVersion
+from textbook_creator.book.requirements.store import (
+    ConversationStore,
+    IntakeStore,
+    RequirementsVersion,
+)
 from textbook_creator.book.requirements.turn import IntakeTurnRunner
 
 __all__ = [
+    "ConversationStore",
     "IntakeSpec",
     "IntakeState",
     "IntakeStore",

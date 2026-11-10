@@ -6,6 +6,7 @@ import type {
   BookSummary,
   RunDetail,
   FinishInfo,
+  ChatState,
   LedgerState,
   RevisionsState,
   RevisionStatus,
@@ -99,6 +100,11 @@ export const api = {
     send<RevisionsState>("PUT", `${bookBase(bookId)}/revisions/${enc(itemId)}`, body),
   setAutoRevise: (bookId: string, enabled: boolean) =>
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/auto`, { enabled }),
+  chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),
+  sendChat: (bookId: string, body: { text: string; answers: Record<string, unknown>; page: string }) =>
+    send<ChatState>("POST", `${bookBase(bookId)}/chat/message`, body),
+  acceptChatProposal: (bookId: string, proposalId: string) =>
+    send<ChatState>("POST", `${bookBase(bookId)}/chat/proposals/${enc(proposalId)}/accept`),
   ledger: (bookId: string) => getJson<LedgerState>(`${bookBase(bookId)}/ledger`),
   approveLedgerEntry: (bookId: string, entryId: string) =>
     send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/approve`),

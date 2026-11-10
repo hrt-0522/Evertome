@@ -16,12 +16,17 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from textbook_creator.book.app import PLAN_GRAPH
+from textbook_creator.book.chat import ChatError, ChatStore, ChatTurnRunner
 from textbook_creator.book.finish.state import complete, finish_summary, reopen_chapters
 from textbook_creator.book.library import Book, Library
-from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements.spec import SPEC
 from textbook_creator.book.revise.checks import import_check_candidates
-from textbook_creator.book.revise.items import RevisionError, RevisionStore, revision_summary
+from textbook_creator.book.revise.items import (
+    RevisionError,
+    RevisionStore,
+    revision_pages,
+    revision_summary,
+)
 from textbook_creator.book.write.assets import asset_tasks
 from textbook_creator.book.write.ledger import Ledger, LedgerError
 from textbook_creator.book.write.store import progress_summary
@@ -47,13 +52,16 @@ def create_app(
     guard = guard or RequestGuard(port=8765)
     intake_jobs: dict[str, asyncio.Task] = {}
     intake_errors: dict[str, str] = {}
+    chat_jobs: dict[str, asyncio.Task] = {}
+    chat_errors: dict[str, str] = {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         # 前にサーバーが落ちたとき、考えている途中の印が残っていれば消す
-        # （要件定義の対話は、このサーバーの中でしか動かない）
+        # （要件定義とチャット欄の対話は、このサーバーの中でしか動かない）
         for book in library.books():
             book.intake_store().busy_path.unlink(missing_ok=True)
+            ChatStore(book.paths).busy_path.unlink(missing_ok=True)
         task = asyncio.create_task(supervisor.run_forever()) if supervise else None
         yield
         if task is not None:
@@ -239,20 +247,7 @@ def create_app(
     # ---- 修正項目 ---------------------------------------------------------------
 
     def page_choices(book: Book) -> list[dict[str, str]]:
-        """修正項目で選べるページ（章・付録・表紙）。"""
-        design = PlanStore(book.paths).latest_design()
-        if design is None:
-            return []
-        outline = design["outline"]
-        pages = [{"id": "index", "label": "表紙"}]
-        for part in outline.get("parts", []):
-            for chapter in part.get("chapters", []):
-                number = int(chapter["id"].removeprefix("ch"))
-                pages.append({"id": chapter["id"], "label": f"第 {number} 章　{chapter['title']}"})
-        for appendix in outline.get("appendices", []):
-            letter = appendix["id"].removeprefix("app")
-            pages.append({"id": appendix["id"], "label": f"付録 {letter}　{appendix['title']}"})
-        return pages
+        return revision_pages(book.paths)
 
     def revisions_state(book: Book) -> dict[str, Any]:
         store = RevisionStore(book.paths)
@@ -338,6 +333,58 @@ def create_app(
         book = book_or_404(book_id)
         added = import_check_candidates(book.paths)
         return {"added": len(added), **revisions_state(book)}
+
+    # ---- 右のチャット欄 -----------------------------------------------------------
+    # 使い方の説明役。「修正」のページでは修正の聞き取り役も兼ね、
+    # 修正項目の案を返す（design.md 15.3）
+
+    def chat_runner(book: Book) -> ChatTurnRunner:
+        return ChatTurnRunner(book.paths, simulate=book.simulate)
+
+    def chat_state(book: Book) -> dict[str, Any]:
+        state = chat_runner(book).state()
+        job = chat_jobs.get(book.id)
+        state["busy"] = bool(job and not job.done()) or state["busy"]
+        state["error"] = chat_errors.get(book.id)
+        return state
+
+    @app.get("/api/books/{book_id}/chat")
+    def get_chat(book_id: str) -> dict[str, Any]:
+        return chat_state(book_or_404(book_id))
+
+    @app.post("/api/books/{book_id}/chat/message", dependencies=protected)
+    async def chat_message(book_id: str, payload: Annotated[dict[str, Any], Body()]):
+        """発言（または聞き返しへの答え）を送る。page は今開いている画面のページ。"""
+        book = book_or_404(book_id)
+        job = chat_jobs.get(book.id)
+        if job and not job.done():
+            raise HTTPException(409, "エージェントが考えている途中です")
+        text = str(payload.get("text", "")).strip()
+        answers = payload.get("answers") or {}
+        if not text and not answers:
+            raise HTTPException(400, "何か書いてください")
+        chat_errors.pop(book.id, None)
+
+        async def run() -> None:
+            try:
+                await chat_runner(book).send(text, answers, str(payload.get("page", "book")))
+            except Exception as error:
+                logger.exception("チャットのターンに失敗しました：%s", book.id)
+                chat_errors[book.id] = str(error)
+
+        chat_jobs[book.id] = asyncio.create_task(run())
+        await asyncio.sleep(0)
+        return chat_state(book)
+
+    @app.post("/api/books/{book_id}/chat/proposals/{proposal_id}/accept", dependencies=protected)
+    def accept_chat_proposal(book_id: str, proposal_id: str) -> dict[str, Any]:
+        """修正項目の案を、採用の修正項目にする。"""
+        book = book_or_404(book_id)
+        try:
+            chat_runner(book).accept(proposal_id)
+        except (ChatError, RevisionError) as error:
+            raise HTTPException(400, str(error)) from error
+        return chat_state(book)
 
     # ---- 決めごと台帳 -------------------------------------------------------------
     # 台帳は全フェーズで 1 つ。仕上げと修正から来た候補を、人が承認・却下・書き換えする。

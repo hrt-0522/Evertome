@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { BookSummary, RevisionItem, RevisionsState, RevisionStatus } from "../api/types";
 import { LedgerCandidates } from "../components/LedgerCandidates";
+import { REVISIONS_CHANGED } from "../components/layout/ChatPanel";
 import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -74,7 +75,12 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
   useEffect(() => {
     load();
     const timer = window.setInterval(load, 5000);
-    return () => window.clearInterval(timer);
+    // チャット欄で案を修正項目にしたら、すぐ読み直す
+    window.addEventListener(REVISIONS_CHANGED, load);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener(REVISIONS_CHANGED, load);
+    };
   }, [load]);
 
   /** 操作を送り、返ってきた一覧に置き換える（失敗したら理由を出す）。 */
