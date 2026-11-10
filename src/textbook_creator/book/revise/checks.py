@@ -71,11 +71,16 @@ def check_candidates(paths: BookPaths) -> list[tuple[list[str], str, str]]:
 
 
 def import_check_candidates(paths: BookPaths) -> list[RevisionItem]:
-    """機械の検査の誤りを修正項目として足す（はじめから採用）。足した項目を返す。"""
+    """機械の検査の誤りを修正項目として足す（はじめから採用）。足した項目を返す。
+
+    もう出てこない誤りの項目（まだ直していないもの）は見送りにする（直ったか、決めごとが変わった）。
+    """
     store = RevisionStore(paths)
+    found = check_candidates(paths)
+    store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _ in found})
     known = {(tuple(item.pages), item.problem) for item in store.items() if item.source == "check"}
     added = []
-    for pages, problem, request in check_candidates(paths):
+    for pages, problem, request in found:
         if (tuple(pages), problem) in known:
             continue
         added.append(store.add("check", pages, problem, request=request))

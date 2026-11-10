@@ -25,13 +25,19 @@ class Finding(BaseModel):
     kind: FindingKind = Field(
         description=(
             "表記・用語・言い回し・図は仕上げエージェントが直す。"
-            "食い違い（章と章で事実や説明が矛盾する、参照先が違う）は直さず、人が判断する"
+            "食い違い（章と章で事実や説明が矛盾する、参照先が違う）は仕上げでは直さず、"
+            "修正の振り分け役に回す（直し方を決めるか、著者に聞くかを決める）"
         )
     )
     pages: list[str] = Field(description="関わるページの ID（ch05、appB など）。章をまたぐなら全部")
     location: str = Field(description="場所。節の番号、図の番号、ファイルの名前")
     problem: str = Field(description="何が問題か")
-    fix: str = Field(description="どう直すか（表記・用語は、正しい書き方と直す箇所を具体的に）")
+    fix: str = Field(
+        description=(
+            "どう直すか（表記・用語は、正しい書き方と直す箇所を具体的に。"
+            "食い違いは、原稿を確かめたうえで、どちらを正とするのがよいかの案と根拠）"
+        )
+    )
 
 
 class Review(BaseModel):

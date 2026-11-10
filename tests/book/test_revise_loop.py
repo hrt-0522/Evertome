@@ -7,6 +7,7 @@ from textbook_creator.book.app import (
     REVISE_GRAPH,
     WRITE_GRAPH,
     has_accepted_revisions,
+    has_revision_work,
     make_app,
     next_graph,
     respond,
@@ -109,3 +110,33 @@ async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, 
     assert report.outcome == "fixed"
     assert store.find(conflict.id).status == "fixed"
     assert citation_key_conflicts(paths) == {}
+
+
+async def test_judge_decides_finish_candidates_before_fixing(book, run_plan):
+    paths = await written_book(book, run_plan)
+    store = RevisionStore(paths)
+    decided = store.add("finish", ["ch01"], "図と本文の数字が食い違う", request="人が判断する")
+    asked = store.add("finish", ["ch02"], "用語の定義が章で違う（著者が決める）")
+    assert not has_accepted_revisions(book) and has_revision_work(book)
+
+    report = await run_graph(book, REVISE_GRAPH)
+    assert report.status == "completed"
+    # 振り分け役が直し方を決めたものは、そのまま直すループが直す
+    fixed = store.find(decided.id)
+    assert fixed.status == "fixed" and fixed.judged
+    assert fixed.request == "ch01 を本文に合わせて直す（作り物）"
+    # 著者が決めるものは、問いを付けて候補に残す
+    left = store.find(asked.id)
+    assert (left.status, left.judged) == ("candidate", True) and left.ask
+    assert not has_revision_work(book)
+    judged = list((paths.revise_dir / "judgments").glob("*.json"))
+    assert len(judged) == 1
+
+
+async def test_each_run_rechecks_and_declines_check_items_that_are_gone(book, run_plan):
+    paths = await written_book(book, run_plan)
+    store = RevisionStore(paths)
+    gone = store.add("check", ["ch01"], "もう出てこない誤り")
+    report = await run_graph(book, REVISE_GRAPH)
+    assert report.status == "completed"
+    assert store.find(gone.id).status == "declined"

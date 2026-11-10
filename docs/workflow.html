@@ -391,11 +391,11 @@
                 </div>
                 <div style="flex:1;min-width:200px;text-align:center">
                     <div class="down">↓<span>食い違い</span></div>
-                    <div class="node file">修正項目の候補<small>自動では直さない</small></div>
+                    <div class="node file">修正項目の候補<small>修正の振り分け役に回す</small></div>
                 </div>
                 <div style="flex:1;min-width:200px;text-align:center">
                     <div class="down">↓<span>決めごと</span></div>
-                    <div class="node file">台帳の候補<small>あなたが承認するまで使わない</small></div>
+                    <div class="node file">台帳の候補<small>原稿の多数派で自動で振り分ける</small></div>
                 </div>
             </div>
             <div class="down">↓</div>
@@ -418,19 +418,21 @@
         <!-- 修正 -->
         <section class="phase">
             <h2>5. 修正（グラフ revise。項目ごとに子グラフ revision）</h2>
-            <p class="sub">修正項目を 1 件ずつ直す。採用するかどうかは、あなたが決める。</p>
+            <p class="sub">修正項目を振り分け、採用したものを 1 件ずつ直す。あなたが決めるのは、振り分け役が決められなかったものと要確認だけ。</p>
             <div class="row">
-                <div class="node human">あなた<small>画面で足す（はじめから採用）</small></div>
-                <div class="node">機械の検査<small>「取り込む」で候補に</small></div>
-                <div class="node">仕上げの食い違い<small>候補に</small></div>
+                <div class="node human">あなた<small>画面で足す（採用）</small></div>
                 <div class="node">チャット欄<small>案を「修正項目にする」で採用</small></div>
-                <div class="node later">読者のフィードバック<small>これから</small></div>
+                <div class="node">機械の検査<small>実行のはじめに取り込み直す（採用。もう出ない項目は見送り）</small></div>
+                <div class="node">仕上げの食い違い<small>候補</small></div>
+                <div class="node later">読者のフィードバック<small>候補。これから</small></div>
             </div>
-            <div class="down">↓</div>
+            <div class="down">↓<span>候補（仕上げ・読者）</span></div>
             <div class="row">
-                <div class="node file">修正項目<small>候補 → 採用／見送り（revise/items.json）</small></div>
-                <span class="right">←</span>
-                <div class="node human">あなたが採用する</div>
+                <div class="node agent">振り分け役<small>Opus。12 件ずつ原稿と照らす</small></div>
+                <span class="right">→</span>
+                <div class="node file">決められる → 採用<small>直し方を具体的に書き直す</small></div>
+                <div class="node file">重複・問題なし → 見送り</div>
+                <div class="node human">著者が決めること → 候補に残す<small>問い・案・おすすめ。「あなたの判断待ち」</small></div>
             </div>
             <div class="down">↓<span>採用した項目（「採用したら自動で直す」がオンなら、見回りが起こす）</span></div>
             <div class="row">
@@ -444,7 +446,7 @@
             </div>
             <div class="loop">
                 <b>↻ 不合格なら</b>：次の周（1 試行 2 周、最大 2 試行）。上限まで直らなければ<b>要確認</b>にし、原稿を直す前に戻す（確かめていない直しを残さない）。<br>
-                <b>合格なら</b>：「直した」にする。直す役が挙げた決めごとは台帳の<b>候補</b>にする。
+                <b>合格なら</b>：「直した」にする。直す役が挙げた決めごとは台帳の<b>候補</b>にし、自動で振り分ける。
             </div>
             <div class="down">↓</div>
             <div class="row">
@@ -475,17 +477,17 @@
                 </tr>
                 <tr>
                     <td>仕上げ（部ごとのレビュー）</td>
-                    <td>候補</td>
+                    <td>候補（自動で振り分け）</td>
                     <td>何章もまたいで見る役は、広すぎる規則を作りやすい</td>
                 </tr>
                 <tr>
                     <td>修正（直した項目）</td>
-                    <td>候補</td>
+                    <td>候補（自動で振り分け）</td>
                     <td>修正は人が採用して進めるフェーズなので、それにそろえる</td>
                 </tr>
             </table>
             <p class="sub" style="margin-top:8px">
-                候補は修正と仕上げの画面で、承認・書き換え・却下する。決定と矛盾する候補は承認できない。却下したものも残し、同じ候補をまた足さない。
+                候補は原稿での回数で振り分ける：原稿の多数派（2 倍以上）に合うものと、原稿とぶつからないものは決定。重複と正反対の少ないほうは却下。仕上げ・修正で決めた決定が少数派なら、候補に置き換える。それ以外（差が小さい、計画や章の決定と矛盾するなど）は、あなたが修正と仕上げの画面で決める。却下したものも残し、同じ候補をまた足さない。
             </p>
         </section>
 
@@ -496,7 +498,7 @@
                 <li><b>役の取り決め</b>：検査役は原稿を、書く役は判定や記録を書き換えられない（フックで止める。止められない経路で変わったら、その周を無効にする）。</li>
                 <li><b>セッションのエラー</b>：同じノードを試し直す。続けば、その章・項目・束をあきらめて記録し、先へ進む。</li>
                 <li><b>利用枠の上限</b>：戻る時刻まで待ち、同じノードをやり直す。前の回のログは残し（<code>…-2.jsonl</code>）、やり直しであることと前の回のログの場所を伝える。</li>
-                <li><b>見回り</b>：画面のサーバーが、Start した本のループのプロセスがいなければ起こし（終わっていない実行は続きから）、素材が届いた章や採用した修正項目があれば新しい実行を始める。実行中は Mac のスリープを止める。</li>
+                <li><b>見回り</b>：画面のサーバーが、Start した本のループのプロセスがいなければ起こし（終わっていない実行は続きから）、素材が届いた章や、採用した修正項目・振り分け待ちの候補があれば新しい実行を始める。道具の更新でグラフの版が変わったら、実行と修正は新しい実行で始め直す。実行中は Mac のスリープを止める。</li>
             </ul>
         </section>
     </main>

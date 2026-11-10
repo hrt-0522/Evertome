@@ -107,4 +107,6 @@ def test_book_state_tells_the_phase_and_counts(tmp_path):
     RevisionStore(paths).add("human", ["ch01"], "直す")
     state = book_state(paths)
     assert state["次の Start で動くフェーズ"] == "実行"
-    assert state["修正項目"] == {"採用": 1}
+    assert state["修正項目"] == {"あなたの判断待ち": 0, "振り分け待ち": 0, "採用": 1}
+    # 画面の上の帯と同じ、ループの指示と最後の知らせ（まだ動かしていない）
+    assert state["ループ"]["指示"] == ""

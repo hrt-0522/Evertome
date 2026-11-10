@@ -29,7 +29,7 @@ from textbook_creator.book.revise.items import (
 )
 from textbook_creator.book.revise.triage import triage_candidates
 from textbook_creator.book.write.assets import asset_tasks
-from textbook_creator.book.write.ledger import Ledger, LedgerError
+from textbook_creator.book.write.ledger import Ledger, LedgerError, all_conflicts
 from textbook_creator.book.write.store import progress_summary
 from textbook_creator.engine.io import read_json, write_json_atomic
 from textbook_creator.engine.runtime.reader import RunReader
@@ -392,8 +392,25 @@ def create_app(
 
     def ledger_state(book: Book) -> dict[str, Any]:
         ledger = Ledger(book.paths)
+        decided = [entry for entry in ledger.all_entries() if entry.status == "decided"]
+
+        def view(entry) -> dict[str, Any]:
+            data = entry.model_dump()
+            if entry.status == "candidate":
+                # 矛盾する決定（画面で「取り消して承認する」を出すため）
+                data["conflicts"] = [
+                    {
+                        "id": conflict.existing.id,
+                        "subject": conflict.existing.subject,
+                        "value": conflict.existing.value,
+                        "reason": conflict.reason,
+                    }
+                    for conflict in all_conflicts(entry, decided)
+                ]
+            return data
+
         return {
-            "entries": [entry.model_dump() for entry in ledger.all_entries()],
+            "entries": [view(entry) for entry in ledger.all_entries()],
             "counts": ledger.counts(),
         }
 
@@ -411,12 +428,15 @@ def create_app(
         return ledger_state(book_or_404(book_id))
 
     @app.post("/api/books/{book_id}/ledger/{entry_id}/approve", dependencies=protected)
-    def approve_ledger_entry(book_id: str, entry_id: str) -> dict[str, Any]:
-        """承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。"""
+    def approve_ledger_entry(book_id: str, entry_id: str, replace: bool = False) -> dict[str, Any]:
+        """承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。
+
+        replace なら、矛盾する決定を取り消して（却下にして）承認する。
+        """
         book = book_or_404(book_id)
 
         def approve() -> None:
-            Ledger(book.paths).approve(entry_id)
+            Ledger(book.paths).approve(entry_id, replace=replace)
             import_check_candidates(book.paths)
 
         return ledger_or_error(book, approve)

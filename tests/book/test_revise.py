@@ -61,3 +61,39 @@ def test_check_candidates_group_key_conflicts_and_are_not_repeated(tmp_path):
 
     RevisionStore(paths).set_status(conflict.id, "declined")
     assert import_check_candidates(paths) == []  # 見送りにしたものも作り直さない
+
+
+def test_check_items_that_no_longer_appear_are_declined(tmp_path):
+    paths = write_two_chapter_book(tmp_path)
+    store = RevisionStore(paths)
+    stale = store.add("check", ["ch01"], "もう出てこない誤り")
+    fixing = store.add("check", ["ch01"], "直している最中の誤り")
+    store.start_fixing(fixing.id)
+
+    import_check_candidates(paths)
+    assert store.find(stale.id).status == "declined"
+    assert "もう出てこない" in store.find(stale.id).history[-1].note
+    assert store.find(fixing.id).status == "fixing"  # 直すループが持っているものは触らない
+
+
+def test_judgments_accept_decline_or_leave_a_question(tmp_path):
+    store = RevisionStore(BookPaths(tmp_path))
+    fix = store.add("finish", ["ch01"], "表と本文の数字が違う", request="人が判断する")
+    duplicate = store.add("finish", ["ch01"], "同じ食い違い")
+    ask = store.add("finish", ["ch02"], "用語の定義が章で違う")
+    human = store.add("human", ["ch01"], "あなたが足した")
+    store.set_status(human.id, "candidate")
+    assert [item.id for item in store.unjudged()] == [fix.id, duplicate.id, ask.id]
+
+    store.apply_judgment(fix.id, "fix", "表 1-1 を本文の 20 回に合わせる", "", "本文が正しい")
+    store.apply_judgment(duplicate.id, "duplicate", "", "", f"{fix.id} と同じ問題")
+    store.apply_judgment(ask.id, "ask", "", "どちらの定義にしますか。案 A…", "本の定義に関わる")
+    assert store.find(fix.id).status == "accepted"
+    assert store.find(fix.id).request == "表 1-1 を本文の 20 回に合わせる"
+    assert store.find(duplicate.id).status == "declined"
+    asked = store.find(ask.id)
+    assert (asked.status, asked.judged) == ("candidate", True) and asked.ask.startswith("どちら")
+    assert store.unjudged() == []
+
+    summary = revision_summary(BookPaths(tmp_path))
+    assert (summary["yours"], summary["unjudged"]) == (2, 0)  # 残した問いと、人が戻した候補

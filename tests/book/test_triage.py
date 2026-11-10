@@ -91,3 +91,54 @@ def test_values_listing_terms_are_counted_term_by_term():
     assert value_terms("1 段目・2 段目・3 段目") == ["1 段目", "2 段目", "3 段目"]
     assert value_terms("漢数字で書く（一つ目）。個数は算用数字") is None
     assert value_terms("範囲は「〜」、並列は「・」") is None
+
+
+def decided(subject: str, value: str, decided_in: str) -> LedgerEntry:
+    return LedgerEntry(
+        kind="用語", subject=subject, value=value, avoid=[], basis="", decided_in=decided_in
+    )
+
+
+def test_a_machine_decision_against_the_book_is_replaced(tmp_path):
+    # 仕上げが少数派の「資格情報」を決定にしていた。原稿の多数派の候補に置き換える
+    paths = book_with_text(tmp_path, "認証情報。" * 5 + "資格情報。")
+    ledger = Ledger(paths)
+    ledger.save([decided("credentials の訳", "資格情報", "仕上げ")])
+    ledger.merge(
+        "仕上げ", [candidate("credentials の訳語", "認証情報", ["資格情報"])], status="candidate"
+    )
+    report = triage_candidates(paths)
+    assert len(report.approved) == 1 and len(report.replaced) == 1
+    result = statuses(paths)
+    assert result["credentials の訳語"][0] == "decided"
+    assert (
+        result["credentials の訳"][0] == "rejected"
+        and "置き換えた" in result["credentials の訳"][1]
+    )
+
+
+def test_a_planned_decision_is_not_replaced_without_asking(tmp_path):
+    paths = book_with_text(tmp_path, "認証情報。" * 5 + "資格情報。")
+    ledger = Ledger(paths)
+    ledger.save([decided("credentials の訳", "資格情報", "計画")])
+    ledger.merge(
+        "仕上げ", [candidate("credentials の訳語", "認証情報", ["資格情報"])], status="candidate"
+    )
+    report = triage_candidates(paths)
+    assert len(report.asked) == 1 and not report.replaced
+    assert statuses(paths)["credentials の訳"][0] == "decided"
+    # 人が置き換えると決めたら、決定を取り消して承認できる
+    entry_id = next(entry.id for entry in Ledger(paths).candidates())
+    Ledger(paths).approve(entry_id, replace=True)
+    assert statuses(paths)["credentials の訳"][0] == "rejected"
+
+
+def test_a_decision_whose_value_contains_the_avoided_phrase_conflicts(tmp_path):
+    paths = book_with_text(tmp_path, "")
+    ledger = Ledger(paths)
+    ledger.save([decided("秘密の呼び方", "資格情報（書き込みの資格情報）", "仕上げ")])
+    ledger.merge("仕上げ", [candidate("訳語", "認証情報", ["資格情報"])], status="candidate")
+    entry_id = next(entry.id for entry in Ledger(paths).candidates())
+    assert [conflict.existing.subject for conflict in ledger.conflicts(entry_id)] == [
+        "秘密の呼び方"
+    ]

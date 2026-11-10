@@ -61,6 +61,12 @@ def has_accepted_revisions(root: Path) -> bool:
     return RevisionStore(BookPaths(root)).next_accepted() is not None
 
 
+def has_revision_work(root: Path) -> bool:
+    """直すループの仕事があるか（採用した項目か、振り分け役がまだ見ていない候補）。"""
+    store = RevisionStore(BookPaths(root))
+    return store.next_accepted() is not None or bool(store.unjudged())
+
+
 def next_graph(root: Path) -> str:
     """Start が始めるグラフ。"""
     paths = BookPaths(root)
@@ -127,4 +133,7 @@ def make_app(root: Path, graph: str | None = None) -> DomainApp:
         ),
         entry_graph=graph or next_graph(root),
         simulation_responder=respond,
+        # 実行と修正は進み具合を本のフォルダに持っているので、始め直しても
+        # 終えた章・項目は繰り返さない
+        fresh_on_version_change=frozenset({WRITE_GRAPH, REVISE_GRAPH}),
     )

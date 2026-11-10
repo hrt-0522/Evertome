@@ -207,7 +207,8 @@ export interface BookSummary {
   status?: BookStatus;
   writing: Writing | null;
   assets: AssetTask[];
-  revisions: { counts: Record<RevisionStatus, number> } | null; // 修正項目（まだなければ null）
+  // 修正項目（まだなければ null）。yours はあなたの判断待ち、unjudged は振り分け役がまだ見ていない候補
+  revisions: { counts: Record<RevisionStatus, number>; yours: number; unjudged: number } | null;
   finish: { state: FinishState; report: FinishReport | null } | null; // 仕上げ（まだなければ null）
   error?: string;
 }
@@ -269,6 +270,8 @@ export interface RevisionItem {
   history: { time: string; event: string; note: string }[];
   editable: boolean;
   next_statuses: RevisionStatus[]; // 人が移せる状態
+  judged: boolean; // 振り分け役が見たか（読者と仕上げから届いた候補だけが使う）
+  ask: string; // 振り分け役が、あなたに決めてほしいこと
 }
 
 export interface RevisionsState {
@@ -353,6 +356,7 @@ export interface LedgerEntry {
   decided_in: string;
   status: LedgerStatus;
   note: string; // 自動の振り分けのメモ（人に聞く理由、却下の理由）
+  conflicts?: { id: string; subject: string; value: string; reason: string }[]; // 候補と矛盾する決定
 }
 export interface LedgerState {
   entries: LedgerEntry[];

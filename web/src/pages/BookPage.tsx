@@ -133,7 +133,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           action={writing ? "修正項目を見る・足す" : "実行のあとに使えます"}
         >
           {revisions
-            ? revisionText(revisions.counts)
+            ? revisionText(revisions)
             : "あなたの指摘・読者のフィードバック・機械の検査を修正項目にして、直し続けます。"}
         </PhaseCard>
       </div>
@@ -154,9 +154,11 @@ function writingText(writing: NonNullable<BookSummary["writing"]>): string {
   return parts.join("") + "。";
 }
 
-function revisionText(counts: NonNullable<BookSummary["revisions"]>["counts"]): string {
-  const parts = [`候補 ${counts.candidate}・採用 ${counts.accepted}・直し中 ${counts.fixing}・直した ${counts.fixed}`];
-  if (counts.needs_human) parts.push(`・要確認 ${counts.needs_human}`);
+function revisionText(revisions: NonNullable<BookSummary["revisions"]>): string {
+  const { counts } = revisions;
+  const parts = [`あなたの判断待ち ${revisions.yours ?? 0}`];
+  if (revisions.unjudged) parts.push(`・振り分け待ち ${revisions.unjudged}`);
+  parts.push(`・直す待ち ${counts.accepted + counts.fixing}・直した ${counts.fixed}`);
   return parts.join("") + "。";
 }
 

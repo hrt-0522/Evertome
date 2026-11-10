@@ -72,6 +72,28 @@ def find_conflict(candidate: LedgerCandidate, entries: list[LedgerEntry]) -> Con
     return None
 
 
+def all_conflicts(candidate: LedgerCandidate, entries: list[LedgerEntry]) -> list[Conflict]:
+    """候補と矛盾する決定をすべて返す。
+
+    find_conflict の 3 つに加えて、決定の正しい値の中に、候補が使ってはいけないとする言い方が
+    入っているもの（「資格情報（書き込みの資格情報…）」と、資格情報を禁じる候補など）も矛盾とする。
+    """
+    found = []
+    for entry in entries:
+        conflict = find_conflict(candidate, [entry])
+        if conflict is None and any(phrase and phrase in entry.value for phrase in candidate.avoid):
+            conflict = Conflict(
+                candidate, entry, "台帳の正しい値に、この候補が使ってはいけない言い方が入っている"
+            )
+        if conflict is not None:
+            found.append(conflict)
+    return found
+
+
+# 決定を置き換えてよい出どころ（計画と実行の章で決めたことは、人が置き換えるときだけ変える）
+REPLACEABLE_ORIGINS = ("仕上げ", "修正")
+
+
 def is_duplicate(candidate: LedgerCandidate, entries: list[LedgerEntry]) -> bool:
     return any(
         entry.kind == candidate.kind
@@ -115,10 +137,12 @@ class Ledger:
         candidates: list[LedgerCandidate],
         status: LedgerStatus = "decided",
     ) -> tuple[list[LedgerEntry], list[Conflict]]:
-        """候補を入れる。決定した項目と矛盾したものは入れずに返し、conflicts.md に残す。
+        """候補を入れる。決定した項目と矛盾したものは返し、conflicts.md に残す。
 
-        status が decided なら決定として（実行で章が合格したとき）、candidate なら候補として
-        （仕上げ・修正。人が承認するまで使わない）入れる。決定・候補・却下のどれかと同じものは足さない。
+        status が decided なら決定として（実行で章が合格したとき）入れ、矛盾したものは入れない。
+        candidate なら候補として（仕上げ・修正。振り分けか人が承認するまで使わない）入れ、
+        矛盾したものも候補に入れて理由をメモする（決定のほうが原稿の多数派に合わないこともあるので、
+        振り分けで決める。design.md 5 節）。決定・候補・却下のどれかと同じものは足さない。
         """
         entries = self.all_entries()
         decided = [entry for entry in entries if entry.status == "decided"]
@@ -128,10 +152,16 @@ class Ledger:
             if is_duplicate(candidate, entries):
                 continue
             conflict = find_conflict(candidate, decided)
+            note = ""
             if conflict is not None:
                 conflicts.append(conflict)
-                continue
-            entry = LedgerEntry(**candidate.model_dump(), decided_in=decided_in, status=status)
+                if status == "decided":
+                    continue
+                existing = conflict.existing
+                note = f"{existing.id}（{existing.value}）と矛盾する。{conflict.reason}"
+            entry = LedgerEntry(
+                **candidate.model_dump(), decided_in=decided_in, status=status, note=note
+            )
             entries.append(entry)
             added.append(entry)
             if status == "decided":
@@ -148,19 +178,33 @@ class Ledger:
                 return entries, entry
         raise KeyError(entry_id)
 
-    def approve(self, entry_id: str) -> LedgerEntry:
-        """候補を決定にする。決定した項目と矛盾していれば承認しない（先に書き換えるか却下する）。"""
+    def conflicts(self, entry_id: str) -> list[Conflict]:
+        """候補と矛盾する決定。"""
+        entries, entry = self.find(entry_id)
+        return all_conflicts(entry, [other for other in entries if other.status == "decided"])
+
+    def approve(self, entry_id: str, replace: bool = False) -> LedgerEntry:
+        """候補を決定にする。
+
+        決定した項目と矛盾していれば、replace でなければ承認しない（先に書き換えるか却下する）。
+        replace なら、矛盾する決定を却下にして（この候補に置き換えたとメモする）承認する。
+        """
         entries, entry = self.find(entry_id)
         if entry.status != "candidate":
             raise LedgerError(f"{entry_id} は候補ではない")
         decided = [other for other in entries if other.status == "decided"]
-        conflict = find_conflict(entry, decided)
-        if conflict is not None:
+        conflicts = all_conflicts(entry, decided)
+        if conflicts and not replace:
+            conflict = conflicts[0]
             raise LedgerError(
                 f"{entry_id} は {conflict.existing.id}（{conflict.existing.subject}：「"
                 f"{conflict.existing.value}」）と矛盾する。{conflict.reason}"
             )
+        for conflict in conflicts:
+            conflict.existing.status = "rejected"
+            conflict.existing.note = f"{entry_id}（「{entry.value}」）に置き換えた"
         entry.status = "decided"
+        entry.note = ""
         self.save(entries)
         return entry
 

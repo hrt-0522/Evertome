@@ -100,7 +100,7 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
             key={entry.id}
             entry={entry}
             busy={busy}
-            onApprove={() => run(() => api.approveLedgerEntry(bookId, entry.id))}
+            onApprove={(replace) => run(() => api.approveLedgerEntry(bookId, entry.id, replace))}
             onReject={() => run(() => api.rejectLedgerEntry(bookId, entry.id))}
             onEdit={(body) => run(() => api.editLedgerEntry(bookId, entry.id, body))}
           />
@@ -130,7 +130,7 @@ function CandidateRow({
 }: {
   entry: LedgerEntry;
   busy: boolean;
-  onApprove: () => void;
+  onApprove: (replace: boolean) => void;
   onReject: () => void;
   onEdit: (body: { value: string; avoid: string[] }) => void;
 }) {
@@ -165,7 +165,12 @@ function CandidateRow({
               <div>正しい値：{entry.value}</div>
               <div>使ってはいけない言い方：{entry.avoid.length ? entry.avoid.join("、") : "—"}</div>
               {entry.basis && <div className="text-[12px] text-slate-500">根拠：{entry.basis}</div>}
-              {entry.note && (
+              {(entry.conflicts ?? []).map((conflict) => (
+                <div key={conflict.id} className="rounded-lg bg-rose-500/10 px-2 py-1 text-[12px] text-rose-100">
+                  決定 {conflict.id}（{conflict.subject}：「{conflict.value}」）と矛盾する。{conflict.reason}
+                </div>
+              ))}
+              {entry.note && !(entry.conflicts ?? []).length && (
                 <div className="rounded-lg bg-amber-400/10 px-2 py-1 text-[12px] text-amber-100">{entry.note}</div>
               )}
             </div>
@@ -199,9 +204,21 @@ function CandidateRow({
             </>
           ) : (
             <>
-              <button type="button" className={PRIMARY} disabled={busy} onClick={onApprove}>
-                承認する
-              </button>
+              {(entry.conflicts ?? []).length > 0 ? (
+                <button
+                  type="button"
+                  className={PRIMARY}
+                  disabled={busy}
+                  onClick={() => onApprove(true)}
+                  title="矛盾する決定を却下にして、この候補を決定にする"
+                >
+                  決定を置き換えて承認する
+                </button>
+              ) : (
+                <button type="button" className={PRIMARY} disabled={busy} onClick={() => onApprove(false)}>
+                  承認する
+                </button>
+              )}
               <button type="button" className={BUTTON} disabled={busy} onClick={() => setEditing(true)}>
                 書き換える
               </button>

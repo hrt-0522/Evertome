@@ -107,8 +107,8 @@ export const api = {
   acceptChatProposal: (bookId: string, proposalId: string) =>
     send<ChatState>("POST", `${bookBase(bookId)}/chat/proposals/${enc(proposalId)}/accept`),
   ledger: (bookId: string) => getJson<LedgerState>(`${bookBase(bookId)}/ledger`),
-  approveLedgerEntry: (bookId: string, entryId: string) =>
-    send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/approve`),
+  approveLedgerEntry: (bookId: string, entryId: string, replace = false) =>
+    send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/approve${replace ? "?replace=true" : ""}`),
   approveAllLedgerEntries: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/approve-all`),
   triageLedger: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/triage`),
   rejectLedgerEntry: (bookId: string, entryId: string) =>

@@ -1,4 +1,4 @@
-"""直すループの役：直す役、内容の検査役、出典の検査役。
+"""直すループの役：振り分け役、直す役、内容の検査役、出典の検査役。
 
 実行フェーズの役と同じ取り決め：直す役は原稿・図・コードだけを書き、報告を構造化した出力で返す。
 2 つの検査役は書く道具を持たず、判定を構造化した出力で返す。受け取る関数が revise/rounds/ に書く。
@@ -12,11 +12,14 @@ from pydantic import ValidationError
 from textbook_creator.book.models import MODELS
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.revise import prompts
+from textbook_creator.book.revise.items import RevisionStore
 from textbook_creator.book.revise.nodes import item_of, paths_of, rounds_of
 from textbook_creator.book.revise.schemas import (
     FIXER_REPORT,
+    JUDGE_REPORT,
     REVISION_CITATION_REVIEW,
     REVISION_CONTENT_REVIEW,
+    JudgeReport,
     RevisionReview,
 )
 from textbook_creator.book.write.ledger import Ledger, render_ledger
@@ -29,6 +32,7 @@ from textbook_creator.book.write.roles import (
 )
 from textbook_creator.book.write.schemas import WriterReport, schema_titled
 from textbook_creator.engine import NodeContext, NodeResult, Role
+from textbook_creator.engine.io import write_json_atomic
 
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:
@@ -50,6 +54,83 @@ def diff_path_of(node_context: NodeContext) -> str:
     item_id, attempt, round_number = position(node_context)
     path = rounds_of(node_context).round_dir(item_id, attempt, round_number) / "changes.diff"
     return path.relative_to(node_context.project_root).as_posix()
+
+
+# --- 振り分け役 ---
+
+
+def judge_prompt(node_context: NodeContext) -> str:
+    store = RevisionStore(paths_of(node_context))
+    ids = list(node_context.context["judge_ids"])
+    items = [store.find(item_id) for item_id in ids]
+    others = [
+        item for item in store.items() if item.id not in ids and item.status not in ("declined",)
+    ]
+    return prompts.judge_prompt(
+        node_context.context["requirements"],
+        design_of(node_context),
+        items,
+        others,
+        render_ledger(Ledger(paths_of(node_context)).entries()),
+    )
+
+
+def handle_judge(node_context: NodeContext, output: Any) -> NodeResult:
+    try:
+        report = JudgeReport.model_validate(output)
+    except ValidationError as error:
+        return invalid_output(error)
+    paths = paths_of(node_context)
+    store = RevisionStore(paths)
+    ids = list(node_context.context["judge_ids"])
+    write_json_atomic(paths.revise_dir / "judgments" / f"{ids[0]}.json", report.model_dump())
+    counts: dict[str, int] = {}
+    returned = set()
+    for judgment in report.judgments:
+        if judgment.item_id not in ids or judgment.item_id in returned:
+            continue  # 渡していない項目・2 回目の判断は使わない
+        returned.add(judgment.item_id)
+        reason = judgment.reason
+        if judgment.decision == "duplicate" and judgment.duplicate_of:
+            reason = f"{judgment.duplicate_of} と同じ問題。{reason}"
+        store.apply_judgment(
+            judgment.item_id, judgment.decision, judgment.request, judgment.ask, reason
+        )
+        counts[judgment.decision] = counts.get(judgment.decision, 0) + 1
+    for item_id in ids:
+        if (
+            item_id not in returned
+        ):  # 判断が返ってこなかったものは、人に回す（同じ束を繰り返さない）
+            store.apply_judgment(
+                item_id,
+                "ask",
+                "",
+                "振り分け役が判断を返さなかった。直すか見送るかを決めてください",
+                "",
+            )
+            counts["ask"] = counts.get("ask", 0) + 1
+    labels = {
+        "fix": "採用",
+        "duplicate": "重複",
+        "not_a_problem": "問題なし",
+        "ask": "あなたに確認",
+    }
+    note = "、".join(f"{labels[name]} {count} 件" for name, count in counts.items())
+    return NodeResult("done", updates={"error_streak": 0}, note=note)
+
+
+def judge_protected(node_context: NodeContext) -> list[Path]:
+    paths = paths_of(node_context)
+    return [
+        paths.manuscript_dir,
+        paths.figures_dir,
+        paths.code_dir,
+        paths.assets_dir,
+        paths.revise_dir,
+        paths.write_dir,
+        paths.design_dir,
+        paths.requirements_dir,
+    ]
 
 
 # --- 直す役 ---
@@ -192,6 +273,17 @@ def reviewer_protected(node_context: NodeContext) -> list[Path]:
 def make_roles() -> list[Role]:
     common: dict[str, Any] = {"setting_sources": (), "max_turns": 500, "max_budget_usd": 60.0}
     return [
+        Role(
+            "revision_judge",
+            (*READ_TOOLS, *WEB_TOOLS),
+            prompt=judge_prompt,
+            protected_paths=judge_protected,
+            output_schema=schema_titled(JudgeReport, JUDGE_REPORT),
+            output_handler=handle_judge,
+            model=MODELS["revision_judge"],
+            description="読者と仕上げから届いた候補を、直し方を決めて採用するか、著者に聞くかに振り分ける",
+            **common,
+        ),
         Role(
             "fixer",
             writer_tools(),

@@ -17,6 +17,7 @@ from textbook_creator.engine.daemon import decide_daemon_action
 from textbook_creator.engine.model import Registry
 from textbook_creator.engine.runtime import Runner, RunnerSettings, RunReport
 from textbook_creator.engine.runtime.reader import RunReader
+from textbook_creator.engine.runtime.runner import GraphVersionChanged
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,9 @@ class DomainApp:
     initial_context: Callable[[], dict[str, Any]] = dict
     # 作り物のセッションで動かすとき、構造化した出力を返す役の出力を作る
     simulation_responder: StructuredResponder | None = None
+    # コードを更新してグラフの版が変わったとき、新しい実行で始め直してよいグラフ
+    # （進み具合を実行の外に持っていて、始め直しても終えた仕事を繰り返さないもの）
+    fresh_on_version_change: frozenset[str] = frozenset()
 
 
 def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0.4) -> Runner:
@@ -52,13 +56,42 @@ def print_report(report: RunReport) -> int:
     return 0 if report.status in ("completed", "stopped", "paused") else 1
 
 
+def restart_after_version_change(
+    app: DomainApp, runner: Runner, run_id: str, reason: str
+) -> RunReport | None:
+    """版が変わって続きから動かせない実行を閉じ、始め直してよいグラフなら新しい実行を始める。
+
+    閉じないと、見回りが同じ実行を続きから動かそうとして失敗し続ける。
+    """
+    record = runner.store.load_run(run_id)
+    restart = record.graph in app.fresh_on_version_change
+    record.status = "stopped" if restart else "failed"
+    record.error = reason + ("（新しい実行で始め直した）" if restart else "")
+    runner.store.save_run(record)
+    print(record.error)
+    if not restart:
+        runner.notifier.notify(
+            f"{app.name}：コードの更新で続きから動かせない実行があります",
+            f"{run_id}：{reason}",
+            run_id,
+        )
+        return None
+    print("新しい実行として始めます")
+    return asyncio.run(runner.start(record.graph, app.initial_context()))
+
+
 def run_daemon(app: DomainApp, runner: Runner) -> int:
     """続きがあれば再開し、なければ始める。終わっていれば何もしない。"""
     runs = RunReader(app.settings.runs_dir).list_runs()
     action = decide_daemon_action(runs, app.entry_graph)
     if action.kind == "resume":
         print(f"実行 {action.run_id} を続きから動かします")
-        report = asyncio.run(runner.resume(action.run_id or ""))
+        try:
+            report = asyncio.run(runner.resume(action.run_id or ""))
+        except GraphVersionChanged as error:
+            report = restart_after_version_change(app, runner, action.run_id or "", str(error))
+            if report is None:
+                return 0
     elif action.kind == "start":
         print("実行がないので、新しく始めます")
         report = asyncio.run(runner.start(app.entry_graph, app.initial_context()))
