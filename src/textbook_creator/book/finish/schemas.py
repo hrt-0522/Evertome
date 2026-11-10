@@ -1,6 +1,6 @@
 """仕上げフェーズの役が返す形（構造化した出力）。
 
-一貫性レビューは 2 段（設計.md 3 節）。部ごとに読む段は、指摘に加えて「この部で言っていること」の
+一貫性レビューは 2 段（design.md 3 節）。部ごとに読む段は、指摘に加えて「この部で言っていること」の
 要約と、台帳に載せるべき決めごとを返す。全体を照らす段は、部ごとの要約と決めごとを並べて、
 部をまたぐ食い違いを探す。
 """
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from textbook_creator.book.write.schemas import LedgerCandidate
 
 FindingKind = Literal["表記", "用語", "言い回し", "図", "食い違い"]
-# 仕上げエージェントが自動で直す種類（設計.md 3 節。用語の揺れも表記として扱う）
+# 仕上げエージェントが自動で直す種類（design.md 3 節。用語の揺れも表記として扱う）
 AUTO_FIX_KINDS: set[str] = {"表記", "用語", "言い回し", "図"}
 
 PART_REVIEW = "PartConsistencyReview"

@@ -4,31 +4,27 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>技術書パイプラインのエージェントの流れ（要件定義・計画・実行・仕上げ）</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet">
+    <title>Textbook Creator のエージェントの流れ（要件定義・計画・実行・仕上げ・修正）</title>
     <style>
         :root {
-            color-scheme: light dark;
             --bg: #ffffff;
             --text: #2c2c2a;
             --muted: #5f5e5a;
             --line: #888780;
             --frame: #b4b2a9;
             --box-fill: #f1efe8;
-            --box-stroke: #888780;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg: #1f1e1c;
-                --text: #f1efe8;
-                --muted: #b4b2a9;
-                --line: #b4b2a9;
-                --frame: #5f5e5a;
-                --box-fill: #2c2c2a;
-                --box-stroke: #888780;
-            }
+            --agent-fill: #eeedfe;
+            --agent-line: #534ab7;
+            --agent-text: #3c3489;
+            --file-fill: #faeeda;
+            --file-line: #854f0b;
+            --file-text: #633806;
+            --human-fill: #faece7;
+            --human-line: #993c1d;
+            --human-text: #712b13;
+            --done-fill: #eaf3de;
+            --done-line: #3b6d11;
+            --done-text: #27500a;
         }
 
         html,
@@ -36,11 +32,11 @@
             margin: 0;
             background: var(--bg);
             color: var(--text);
-            font-family: "Noto Sans JP", sans-serif;
+            font-family: "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans", sans-serif;
         }
 
         main {
-            max-width: 760px;
+            max-width: 860px;
             margin: 0 auto;
             padding: 32px 20px 48px;
         }
@@ -51,172 +47,215 @@
             margin: 0 0 6px;
         }
 
-        p.lead {
+        h2 {
+            font-size: 16px;
+            font-weight: 500;
+            margin: 0 0 4px;
+        }
+
+        p,
+        li {
             font-size: 14px;
+            line-height: 1.75;
+        }
+
+        p.lead,
+        .phase>p.sub {
             color: var(--muted);
-            margin: 0 0 24px;
-            line-height: 1.7;
+            margin: 0 0 16px;
         }
 
-        ul.notes {
-            font-size: 14px;
-            color: var(--muted);
-            line-height: 1.8;
-            padding-left: 1.2em;
-            margin: 24px 0 0;
+        /* フェーズの枠 */
+        .phase {
+            border: 1px solid var(--frame);
+            border-radius: 16px;
+            padding: 16px 18px 18px;
+            margin: 0 0 10px;
+            break-inside: avoid;
         }
 
-        svg text {
-            font-family: "Noto Sans JP", sans-serif;
+        .phase.outside {
+            border-style: dashed;
         }
 
-        .t {
-            font-size: 14px;
-            fill: var(--text);
+        /* ノード */
+        .row {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+            justify-content: center;
+            flex-wrap: nowrap;
         }
 
-        .ts {
-            font-size: 12px;
-            fill: var(--muted);
-        }
-
-        .th {
+        .node {
+            flex: 0 1 auto;
+            border: 1px solid var(--line);
+            background: var(--box-fill);
+            border-radius: 8px;
+            padding: 7px 12px;
+            min-width: 110px;
+            text-align: center;
             font-size: 14px;
             font-weight: 500;
-            fill: var(--text);
         }
 
-        .box {
-            fill: var(--box-fill);
-            stroke: var(--box-stroke);
+        .node small {
+            display: block;
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--muted);
+            margin-top: 2px;
         }
 
-        .arr {
-            stroke: var(--line);
-            stroke-width: 1.5;
-            fill: none;
+        .agent {
+            background: var(--agent-fill);
+            border-color: var(--agent-line);
+            color: var(--agent-text);
         }
 
-        .frame {
-            stroke: var(--frame);
+        .agent small {
+            color: var(--agent-line);
         }
 
-        .c-purple>rect {
-            fill: #EEEDFE;
-            stroke: #534AB7;
+        .file {
+            background: var(--file-fill);
+            border-color: var(--file-line);
+            color: var(--file-text);
         }
 
-        .c-purple>.th {
-            fill: #3C3489;
+        .file small {
+            color: var(--file-line);
         }
 
-        .c-purple>.ts {
-            fill: #534AB7;
+        .human {
+            background: var(--human-fill);
+            border-color: var(--human-line);
+            color: var(--human-text);
         }
 
-        .c-amber>rect {
-            fill: #FAEEDA;
-            stroke: #854F0B;
+        .human small {
+            color: var(--human-line);
         }
 
-        .c-amber>.th {
-            fill: #633806;
+        .done {
+            background: var(--done-fill);
+            border-color: var(--done-line);
+            color: var(--done-text);
         }
 
-        .c-amber>.ts {
-            fill: #854F0B;
+        .done small {
+            color: var(--done-line);
         }
 
-        .c-coral>rect {
-            fill: #FAECE7;
-            stroke: #993C1D;
+        .later {
+            border-style: dashed;
+            opacity: 0.75;
         }
 
-        .c-coral>.th {
-            fill: #712B13;
+        /* 矢印と、ループ・分かれ道の説明 */
+        .down {
+            text-align: center;
+            color: var(--line);
+            font-size: 16px;
+            line-height: 1;
+            margin: 5px 0;
         }
 
-        .c-coral>.ts {
-            fill: #993C1D;
+        .down span {
+            font-size: 12px;
+            color: var(--muted);
+            margin-left: 6px;
         }
 
-        .c-green>rect {
-            fill: #EAF3DE;
-            stroke: #3B6D11;
+        .right {
+            align-self: center;
+            color: var(--line);
+            font-size: 16px;
         }
 
-        .c-green>.th {
-            fill: #27500A;
+        .loop {
+            margin: 8px auto 0;
+            max-width: 640px;
+            border-left: 3px solid var(--line);
+            padding: 2px 0 2px 10px;
+            font-size: 12.5px;
+            line-height: 1.7;
+            color: var(--muted);
         }
 
-        .c-green>.ts {
-            fill: #3B6D11;
+        .loop b {
+            color: var(--text);
+            font-weight: 500;
         }
 
-        @media (prefers-color-scheme: dark) {
-            .c-purple>rect {
-                fill: #3C3489;
-                stroke: #AFA9EC;
-            }
+        .between {
+            text-align: center;
+            color: var(--line);
+            font-size: 18px;
+            margin: 4px 0 10px;
+        }
 
-            .c-purple>.th {
-                fill: #EEEDFE;
-            }
+        .between span {
+            font-size: 12px;
+            color: var(--muted);
+            margin-left: 6px;
+        }
 
-            .c-purple>.ts {
-                fill: #CECBF6;
-            }
+        /* 全体のライフサイクル */
+        .lifecycle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 0 0 6px;
+        }
 
-            .c-amber>rect {
-                fill: #633806;
-                stroke: #EF9F27;
-            }
+        .lifecycle .node {
+            min-width: 0;
+        }
 
-            .c-amber>.th {
-                fill: #FAEEDA;
-            }
+        .legend {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            font-size: 12px;
+            color: var(--muted);
+            margin: 0 0 20px;
+        }
 
-            .c-amber>.ts {
-                fill: #FAC775;
-            }
+        .legend i {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            border: 1px solid var(--line);
+            vertical-align: -2px;
+            margin-right: 4px;
+        }
 
-            .c-coral>rect {
-                fill: #712B13;
-                stroke: #F0997B;
-            }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 13px;
+            margin-top: 8px;
+        }
 
-            .c-coral>.th {
-                fill: #FAECE7;
-            }
+        th,
+        td {
+            border: 1px solid var(--frame);
+            padding: 5px 8px;
+            text-align: left;
+            vertical-align: top;
+            line-height: 1.6;
+        }
 
-            .c-coral>.ts {
-                fill: #F5C4B3;
-            }
-
-            .c-green>rect {
-                fill: #27500A;
-                stroke: #97C459;
-            }
-
-            .c-green>.th {
-                fill: #EAF3DE;
-            }
-
-            .c-green>.ts {
-                fill: #C0DD97;
-            }
+        th {
+            background: var(--box-fill);
+            font-weight: 500;
         }
 
         @media print {
-            :root {
-                --bg: #ffffff;
-                --text: #2c2c2a;
-                --muted: #5f5e5a;
-                --line: #888780;
-                --frame: #b4b2a9;
-                --box-fill: #f1efe8;
-            }
-
             main {
                 padding: 0;
             }
@@ -226,188 +265,240 @@
 
 <body>
     <main>
-        <h1>技術書パイプラインのエージェントの流れ</h1>
-        <p class="lead">要件定義・計画・実行・仕上げの 4 フェーズ。太い矢印がループ、点線は判断したときだけ通る戻り道。2026-11-08 時点の設計（未実装）。</p>
-        <svg width="100%" viewBox="0 0 680 1600" role="img" xmlns="http://www.w3.org/2000/svg">
-            <title>要件定義・計画・実行・仕上げの 4 フェーズのエージェントの流れ</title>
-            <desc>チャットで要件書を作り、計画エージェントと計画レビューのループで設計書を作り、実行フェーズで章ごとに執筆と 2
-                つの検査のループを回して合格した章の決めごとを台帳に足し、仕上げフェーズで一貫性と図のレビューを並列に行ってあなたが確認する。</desc>
-            <defs>
-                <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
-                    orient="auto-start-reverse">
-                    <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round"
-                        stroke-linejoin="round" />
-                </marker>
-            </defs>
-            <rect class="frame" x="40" y="20" width="570" height="196" rx="16" fill="none" stroke-width="0.8"
-                stroke-dasharray="6 5" />
-            <text class="th" x="60" y="44" dominant-baseline="central">要件定義（チャット・グラフの外）</text>
-            <g class="c-coral">
-                <rect x="50" y="70" width="110" height="56" rx="8" stroke-width="0.5" /><text class="th" x="105" y="89"
-                    text-anchor="middle" dominant-baseline="central">あなた</text><text class="ts" x="105" y="108"
-                    text-anchor="middle" dominant-baseline="central">書きたい本</text>
-            </g>
-            <g class="c-purple">
-                <rect x="190" y="70" width="220" height="56" rx="8" stroke-width="0.5" /><text class="th" x="300" y="89"
-                    text-anchor="middle" dominant-baseline="central">要件定義の支援</text><text class="ts" x="300" y="108"
-                    text-anchor="middle" dominant-baseline="central">メインの会話・スキル</text>
-            </g>
-            <g class="c-purple">
-                <rect x="445" y="70" width="155" height="56" rx="8" stroke-width="0.5" /><text class="th" x="522" y="89"
-                    text-anchor="middle" dominant-baseline="central">調査エージェント</text><text class="ts" x="522" y="108"
-                    text-anchor="middle" dominant-baseline="central">テーマを調べる</text>
-            </g>
-            <line x1="162" y1="98" x2="188" y2="98" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)" />
-            <line x1="412" y1="98" x2="443" y2="98" class="arr" marker-start="url(#arrow)" marker-end="url(#arrow)" />
-            <line x1="300" y1="126" x2="300" y2="148" class="arr" marker-end="url(#arrow)" />
-            <g>
-                <rect class="box" x="190" y="150" width="220" height="44" rx="8" stroke-width="0.5" /><text class="th"
-                    x="300" y="172" text-anchor="middle" dominant-baseline="central">要件書の検査（スクリプト）</text>
-            </g>
-            <path d="M190 172 L175 172 L175 114 L188 114" class="arr" style="stroke-width:2.5"
-                marker-end="url(#arrow)" />
-            <text class="ts" x="420" y="172" dominant-baseline="central">↻ 通るまで聞き直す</text>
-            <line x1="300" y1="194" x2="300" y2="238" class="arr" marker-end="url(#arrow)" />
-            <text class="ts" x="310" y="222" dominant-baseline="central">合格</text>
-            <g class="c-amber">
-                <rect x="210" y="240" width="180" height="44" rx="8" stroke-width="0.5" /><text class="th" x="300"
-                    y="262" text-anchor="middle" dominant-baseline="central">要件書</text>
-            </g>
-            <line x1="300" y1="284" x2="300" y2="360" class="arr" marker-end="url(#arrow)" />
+        <h1>Textbook Creator のエージェントの流れ</h1>
+        <p class="lead">
+            要件定義・計画・実行・仕上げ・修正の 5 フェーズ。Start を押すと、本の状態から次のフェーズのグラフが動く。
+            「↻」はループ、点線の箱はこれから作るもの。2026-11-10 時点の実装。
+        </p>
 
-            <rect class="frame" x="40" y="320" width="570" height="210" rx="16" fill="none" stroke-width="0.8" />
-            <text class="th" x="60" y="344" dominant-baseline="central">計画フェーズ</text>
-            <g class="c-purple">
-                <rect x="170" y="362" width="260" height="56" rx="8" stroke-width="0.5" /><text class="th" x="300"
-                    y="381" text-anchor="middle" dominant-baseline="central">計画エージェント</text><text class="ts" x="300"
-                    y="400" text-anchor="middle" dominant-baseline="central">章立て・章内のタスクに細分化</text>
-            </g>
-            <line x1="300" y1="418" x2="300" y2="448" class="arr" marker-end="url(#arrow)" />
-            <g class="c-purple">
-                <rect x="170" y="450" width="260" height="56" rx="8" stroke-width="0.5" /><text class="th" x="300"
-                    y="469" text-anchor="middle" dominant-baseline="central">計画レビューエージェント</text><text class="ts" x="300"
-                    y="488" text-anchor="middle" dominant-baseline="central">計画の正しさを判定</text>
-            </g>
-            <path d="M170 478 L70 478 L70 390 L168 390" class="arr" style="stroke-width:2.5" marker-end="url(#arrow)" />
-            <text class="ts" x="80" y="416" dominant-baseline="central">不合格</text>
-            <text class="ts" x="80" y="440" dominant-baseline="central">↻ 練り直す</text>
-            <line x1="300" y1="506" x2="300" y2="568" class="arr" marker-end="url(#arrow)" />
-            <text class="ts" x="310" y="548" dominant-baseline="central">合格</text>
-            <g class="c-amber">
-                <rect x="210" y="570" width="180" height="48" rx="8" stroke-width="0.5" /><text class="th" x="300"
-                    y="594" text-anchor="middle" dominant-baseline="central">設計書</text>
-            </g>
-            <line x1="300" y1="618" x2="300" y2="682" class="arr" marker-end="url(#arrow)" />
-            <rect class="frame" x="40" y="654" width="570" height="310" rx="16" fill="none" stroke-width="0.8" />
-            <text class="th" x="60" y="678" dominant-baseline="central">実行フェーズ</text>
-            <g class="c-purple">
-                <rect x="180" y="684" width="240" height="56" rx="8" stroke-width="0.5" /><text class="th" x="300"
-                    y="703" text-anchor="middle" dominant-baseline="central">執筆エージェント</text><text class="ts" x="300"
-                    y="722" text-anchor="middle" dominant-baseline="central">第 N 章を書く・直す</text>
-            </g>
-            <path d="M300 740 L300 764 L200 764 L200 790" class="arr" marker-end="url(#arrow)" />
-            <path d="M300 764 L400 764 L400 790" class="arr" marker-end="url(#arrow)" />
-            <g class="c-purple">
-                <rect x="110" y="792" width="180" height="56" rx="8" stroke-width="0.5" /><text class="th" x="200"
-                    y="811" text-anchor="middle" dominant-baseline="central">内容精査エージェント</text><text class="ts" x="200"
-                    y="830" text-anchor="middle" dominant-baseline="central">合格／不合格</text>
-            </g>
-            <g class="c-purple">
-                <rect x="310" y="792" width="180" height="56" rx="8" stroke-width="0.5" /><text class="th" x="400"
-                    y="811" text-anchor="middle" dominant-baseline="central">出典確認エージェント</text><text class="ts" x="400"
-                    y="830" text-anchor="middle" dominant-baseline="central">合格／不合格</text>
-            </g>
-            <path d="M200 848 L200 874 L300 874 L300 892" class="arr" marker-end="url(#arrow)" />
-            <path d="M400 848 L400 874 L300 874" class="arr" />
-            <g>
-                <rect class="box" x="210" y="894" width="180" height="48" rx="8" stroke-width="0.5" /><text class="th"
-                    x="300" y="918" text-anchor="middle" dominant-baseline="central">両方とも合格？</text>
-            </g>
-            <path d="M210 918 L70 918 L70 712 L178 712" class="arr" style="stroke-width:2.5" marker-end="url(#arrow)" />
-            <text class="ts" x="80" y="730" dominant-baseline="central">不合格</text>
-            <text class="ts" x="80" y="876" dominant-baseline="central">↻ 指摘を返して</text>
-            <text class="ts" x="80" y="894" dominant-baseline="central">書き直す</text>
-            <path d="M390 918 L560 918 L560 782" class="arr" style="stroke-width:2.5" marker-end="url(#arrow)" />
-            <text class="ts" x="500" y="876" text-anchor="middle" dominant-baseline="central">↻ 合格なら</text>
-            <text class="ts" x="500" y="894" text-anchor="middle" dominant-baseline="central">次の章へ</text>
-            <path d="M420 696 L630 696 L630 390 L432 390" class="arr" stroke-dasharray="5 4" marker-end="url(#arrow)" />
-            <path d="M490 820 L630 820 L630 696" class="arr" stroke-dasharray="5 4" />
-            <text class="ts" x="620" y="636" text-anchor="end" dominant-baseline="central">計画がおかしい → 計画フェーズへ</text>
-            <rect class="frame" x="40" y="1020" width="570" height="560" rx="16" fill="none" stroke-width="0.8" />
-            <text class="th" x="60" y="1044" dominant-baseline="central">仕上げフェーズ</text>
-            <path d="M300 942 L300 1052 L200 1052 L200 1072" class="arr" marker-end="url(#arrow)" />
-            <path d="M300 1052 L480 1052 L480 1072" class="arr" marker-end="url(#arrow)" />
-            <text class="ts" x="310" y="990" dominant-baseline="central">全章が合格</text>
-            <text class="ts" x="340" y="1064" text-anchor="middle" dominant-baseline="central">並列</text>
-            <g class="c-purple">
-                <rect x="110" y="1074" width="180" height="56" rx="8" stroke-width="0.5" /><text class="th" x="200"
-                    y="1093" text-anchor="middle" dominant-baseline="central">一貫性レビュー</text><text class="ts" x="200"
-                    y="1112" text-anchor="middle" dominant-baseline="central">章と章を通して読む</text>
-            </g>
-            <g class="c-purple">
-                <rect x="390" y="1074" width="180" height="56" rx="8" stroke-width="0.5" /><text class="th" x="480"
-                    y="1093" text-anchor="middle" dominant-baseline="central">図のレビュー</text><text class="ts" x="480"
-                    y="1112" text-anchor="middle" dominant-baseline="central">図の誤り・見た目</text>
-            </g>
-            <line x1="200" y1="1130" x2="200" y2="1168" class="arr" marker-end="url(#arrow)" />
-            <g>
-                <rect class="box" x="110" y="1170" width="180" height="44" rx="8" stroke-width="0.5" /><text class="th"
-                    x="200" y="1192" text-anchor="middle" dominant-baseline="central">指摘を分ける</text>
-            </g>
-            <line x1="200" y1="1214" x2="200" y2="1252" class="arr" marker-end="url(#arrow)" />
-            <text class="ts" x="210" y="1234" dominant-baseline="central">食い違い</text>
-            <path d="M290 1192 L440 1192 L440 1252" class="arr" marker-end="url(#arrow)" />
-            <text class="ts" x="365" y="1180" text-anchor="middle" dominant-baseline="central">表記・言い回し</text>
-            <line x1="520" y1="1130" x2="520" y2="1252" class="arr" marker-end="url(#arrow)" />
-            <text class="ts" x="530" y="1194" dominant-baseline="central">図</text>
-            <g class="c-amber">
-                <rect x="110" y="1254" width="180" height="56" rx="8" stroke-width="0.5" /><text class="th" x="200"
-                    y="1273" text-anchor="middle" dominant-baseline="central">指摘事項</text><text class="ts" x="200"
-                    y="1292" text-anchor="middle" dominant-baseline="central">自動では直さない</text>
-            </g>
-            <g class="c-purple">
-                <rect x="390" y="1254" width="180" height="56" rx="8" stroke-width="0.5" /><text class="th" x="480"
-                    y="1273" text-anchor="middle" dominant-baseline="central">仕上げエージェント</text><text class="ts" x="480"
-                    y="1292" text-anchor="middle" dominant-baseline="central">表記・言い回し・図を直す</text>
-            </g>
-            <line x1="480" y1="1310" x2="480" y2="1338" class="arr" marker-end="url(#arrow)" />
-            <g>
-                <rect class="box" x="390" y="1340" width="180" height="56" rx="8" stroke-width="0.5" /><text class="th"
-                    x="480" y="1359" text-anchor="middle" dominant-baseline="central">機械の検査</text><text class="ts"
-                    x="480" y="1378" text-anchor="middle" dominant-baseline="central">図の書き出し・ページ</text>
-            </g>
-            <line x1="200" y1="1310" x2="200" y2="1432" class="arr" marker-end="url(#arrow)" />
-            <path d="M480 1396 L480 1462 L412 1462" class="arr" marker-end="url(#arrow)" />
-            <text class="ts" x="490" y="1434" dominant-baseline="central">直した内容と結果</text>
-            <g class="c-coral">
-                <rect x="170" y="1434" width="240" height="56" rx="8" stroke-width="0.5" /><text class="th" x="290"
-                    y="1453" text-anchor="middle" dominant-baseline="central">あなたが確認</text><text class="ts" x="290"
-                    y="1472" text-anchor="middle" dominant-baseline="central">食い違い・直した内容・検査結果</text>
-            </g>
-            <line x1="360" y1="1490" x2="360" y2="1532" class="arr" marker-end="url(#arrow)" />
-            <g class="c-green">
-                <rect x="300" y="1534" width="120" height="40" rx="8" stroke-width="0.5" /><text class="th" x="360"
-                    y="1554" text-anchor="middle" dominant-baseline="central">完成</text>
-            </g>
-            <path d="M230 1490 L230 1554 L50 1554 L50 700 L178 700" class="arr" stroke-dasharray="5 4"
-                marker-end="url(#arrow)" />
-            <text class="ts" x="60" y="1540" dominant-baseline="central">戻すと決めた章</text>
-            <path d="M560 740 L560 728 L422 728" class="arr" style="stroke-width:2.5" marker-end="url(#arrow)" />
-            <g class="c-amber">
-                <rect x="515" y="742" width="90" height="38" rx="8" stroke-width="0.5" /><text class="th" x="560"
-                    y="761" text-anchor="middle" dominant-baseline="central">台帳に追加</text>
-            </g>
-        </svg>
+        <div class="lifecycle">
+            <div class="node">要件定義</div><span class="right">→</span>
+            <div class="node">計画</div><span class="right">→</span>
+            <div class="node">実行</div><span class="right">→</span>
+            <div class="node">仕上げ</div><span class="right">→</span>
+            <div class="node done">完成</div><span class="right">→</span>
+            <div class="node">修正</div><span class="right">↻</span>
+        </div>
+        <p class="lead" style="text-align:center">
+            要件書を変えると計画からやり直す。仕上げで「章を実行に戻す」と、その章だけ実行に戻る。完成のあとは修正を繰り返す。
+        </p>
+        <div class="legend">
+            <span><i style="background:var(--agent-fill);border-color:var(--agent-line)"></i>エージェント（セッション）</span>
+            <span><i></i>プログラム（関数のノード）</span>
+            <span><i style="background:var(--file-fill);border-color:var(--file-line)"></i>作られるもの</span>
+            <span><i style="background:var(--human-fill);border-color:var(--human-line)"></i>あなた</span>
+        </div>
 
-        <ul class="notes">
-            <li>要件定義：グラフの外で、チャットで行う。メインの会話がスキルに沿って聞き出し、調べ物は調査エージェント（サブエージェント）に任せる。書いた要件書はスクリプトで検査し、通るまで聞き直す。</li>
-            <li>計画フェーズ：計画エージェントが章立てと章内のタスクを決め、計画レビューエージェントが合格を出すまで練り直す。合格した設計書だけが実行フェーズに渡る。</li>
-            <li>実行フェーズ：章ごとに執筆エージェントが書き、内容精査と出典確認の 2
-                つが判定する。不合格なら指摘を返して書き直し、合格なら、執筆エージェントが出した決めごとの候補を台帳に足して次の章へ。台帳は次の章の執筆エージェントに必ず渡す。計画の誤りに気づいたら計画フェーズへ戻す。
-            </li>
-            <li>仕上げフェーズ：全章の合格後に、一貫性レビューと図のレビューを並列に 1
-                回だけ動かす。表記・言い回し・図は仕上げエージェントが直して機械の検査を通す。章と章の食い違いは自動で直さず、あなたが確認して、戻す章を決める。ここにはループを置かない。</li>
-        </ul>
+        <!-- 要件定義 -->
+        <section class="phase outside">
+            <h2>1. 要件定義（画面のチャット。グラフの外）</h2>
+            <p class="sub">どんな本を書きたいかを、選択肢つきの質問で聞き出して要件書にする。</p>
+            <div class="row">
+                <div class="node human">あなた<small>答える</small></div>
+                <span class="right">⇄</span>
+                <div class="node agent">要件定義の支援<small>Opus。次に聞くことと下書きの足し</small></div>
+                <span class="right">⇄</span>
+                <div class="node agent">調査エージェント<small>Sonnet。テーマを調べる</small></div>
+            </div>
+            <div class="down">↓</div>
+            <div class="row">
+                <div class="node">要件書の検査<small>必須の項目がそろったか</small></div>
+            </div>
+            <div class="down">↓<span>そろったら</span></div>
+            <div class="row">
+                <div class="node file">要件書<small>版を重ねる（requirements/）</small></div>
+            </div>
+        </section>
+        <div class="between">↓</div>
+
+        <!-- 計画 -->
+        <section class="phase">
+            <h2>2. 計画（グラフ plan）</h2>
+            <p class="sub">要件書から設計書（部・章・節・図・用語集・本全体の決まり）を作る。</p>
+            <div class="row">
+                <div class="node agent">構成を決める<small>計画エージェント（Opus）</small></div>
+                <span class="right">→</span>
+                <div class="node agent">部を細分化する<small>部ごとに 1 回</small></div>
+            </div>
+            <div class="down">↓</div>
+            <div class="row">
+                <div class="node">設計書の機械の検査</div>
+                <span class="right">→</span>
+                <div class="node agent">計画レビュー<small>Opus。合格／不合格</small></div>
+                <span class="right">→</span>
+                <div class="node">振り分け</div>
+            </div>
+            <div class="loop">
+                <b>↻ 不合格なら</b>：指摘に応じて「構成から直す」か「部だけ直す」。<b>4 周</b>で直りきらなければ、残った指摘を記録して確定する。
+            </div>
+            <div class="down">↓<span>合格</span></div>
+            <div class="row">
+                <div class="node file">設計書<small>確定した版（design/）</small></div>
+                <div class="node file">決めごと台帳<small>用語集と本全体の決まりから最初の形を作る（決定）</small></div>
+            </div>
+        </section>
+        <div class="between">↓</div>
+
+        <!-- 実行 -->
+        <section class="phase">
+            <h2>3. 実行（グラフ write。章ごとに子グラフ chapter）</h2>
+            <p class="sub">章を 1 つずつ書き、2 つの検査役と機械の検査に合格させる。人は見ていない。</p>
+            <div class="row">
+                <div class="node agent">執筆<small>Opus。台帳を必ず読む</small></div>
+                <span class="right">→</span>
+                <div class="node agent">内容の検査<small>Opus。合格／不合格</small></div>
+                <span class="right">→</span>
+                <div class="node agent">出典の検査<small>Opus。合格／不合格</small></div>
+                <span class="right">→</span>
+                <div class="node">関門<small>機械の検査と 2 つの判定</small></div>
+            </div>
+            <div class="loop">
+                <b>↻ 不合格なら</b>：指摘を返して次の周（1 試行 2 周、最大 2 試行）。上限まで合格しなければ<b>要確認</b>にして脇に置き、次の章へ。<br>
+                <b>合格なら</b>：その章の決めごとを台帳に<b>決定</b>として足し（決定と矛盾するものは入れずに記録）、次の章へ。<br>
+                あなたが用意する素材（スクリーンショットなど）が要る章は<b>素材待ち</b>にして後回しにし、素材が届いたら書く。執筆が設計書の誤りに気づいたら、報告に残す（自動では計画に戻さない）。
+            </div>
+            <div class="down">↓<span>全章を書き終えた（要確認の章は、仕上げの報告に出る）</span></div>
+            <div class="row">
+                <div class="node file">原稿・図・コード・ページ<small>manuscript/・figures/・code/・site/</small></div>
+            </div>
+        </section>
+        <div class="between">↓</div>
+
+        <!-- 仕上げ -->
+        <section class="phase">
+            <h2>4. 仕上げ（グラフ finish。ループは置かない）</h2>
+            <p class="sub">内容の精査ではなく、本全体の揃い（表記・用語・言い回し・図）と、章と章の食い違いを見る。</p>
+            <div class="row">
+                <div class="node agent">一貫性レビュー<small>Opus。部の中を通して読む</small></div>
+                <span class="right">→</span>
+                <div class="node agent">図のレビュー<small>Opus。部の図を見る</small></div>
+            </div>
+            <div class="loop"><b>部ごとに順に</b>（第 I 部 … 表紙と付録）。部の要約と、台帳の決めごとの候補も返す。</div>
+            <div class="down">↓</div>
+            <div class="row">
+                <div class="node agent">全体を照らすレビュー<small>Opus。部の要約を並べて食い違いを探し、怪しいところだけ原文で確かめる</small></div>
+            </div>
+            <div class="down">↓</div>
+            <div class="row">
+                <div class="node">指摘をまとめる</div>
+            </div>
+            <div class="row" style="margin-top:10px">
+                <div style="flex:1;min-width:230px;text-align:center">
+                    <div class="down">↓<span>表記・用語・言い回し・図</span></div>
+                    <div class="node agent">仕上げエージェント<small>Sonnet。最大 25 件の束ごとに別のセッション。確かめたものだけ done</small></div>
+                    <div class="down">↓</div>
+                    <div class="node">機械の検査<small>全ページ</small></div>
+                </div>
+                <div style="flex:1;min-width:200px;text-align:center">
+                    <div class="down">↓<span>食い違い</span></div>
+                    <div class="node file">修正項目の候補<small>自動では直さない</small></div>
+                </div>
+                <div style="flex:1;min-width:200px;text-align:center">
+                    <div class="down">↓<span>決めごと</span></div>
+                    <div class="node file">台帳の候補<small>あなたが承認するまで使わない</small></div>
+                </div>
+            </div>
+            <div class="down">↓</div>
+            <div class="row">
+                <div class="node human">あなたが確認<small>報告：食い違い・直したことと差分・機械の検査・見られなかったこと</small></div>
+            </div>
+            <div class="row" style="margin-top:10px">
+                <div style="text-align:center">
+                    <div class="down">↓<span>完成にする</span></div>
+                    <div class="node done">完成</div>
+                </div>
+                <div style="text-align:center">
+                    <div class="down">↓<span>章を実行に戻す（理由を書く）</span></div>
+                    <div class="node">その章を実行へ<small>書き直したら、仕上げをもう一度</small></div>
+                </div>
+            </div>
+        </section>
+        <div class="between">↓<span>完成のあと</span></div>
+
+        <!-- 修正 -->
+        <section class="phase">
+            <h2>5. 修正（グラフ revise。項目ごとに子グラフ revision）</h2>
+            <p class="sub">修正項目を 1 件ずつ直す。採用するかどうかは、あなたが決める。</p>
+            <div class="row">
+                <div class="node human">あなた<small>画面で足す（はじめから採用）</small></div>
+                <div class="node">機械の検査<small>「取り込む」で候補に</small></div>
+                <div class="node">仕上げの食い違い<small>候補に</small></div>
+                <div class="node later">チャット欄<small>これから</small></div>
+                <div class="node later">読者のフィードバック<small>これから</small></div>
+            </div>
+            <div class="down">↓</div>
+            <div class="row">
+                <div class="node file">修正項目<small>候補 → 採用／見送り（revise/items.json）</small></div>
+                <span class="right">←</span>
+                <div class="node human">あなたが採用する</div>
+            </div>
+            <div class="down">↓<span>採用した項目（「採用したら自動で直す」がオンなら、見回りが起こす）</span></div>
+            <div class="row">
+                <div class="node agent">直す役<small>Opus。その項目だけを直す</small></div>
+                <span class="right">→</span>
+                <div class="node agent">内容の検査</div>
+                <span class="right">→</span>
+                <div class="node agent">出典の検査</div>
+                <span class="right">→</span>
+                <div class="node">関門<small>直しで新しく出た問題だけで落とす</small></div>
+            </div>
+            <div class="loop">
+                <b>↻ 不合格なら</b>：次の周（1 試行 2 周、最大 2 試行）。上限まで直らなければ<b>要確認</b>にし、原稿を直す前に戻す（確かめていない直しを残さない）。<br>
+                <b>合格なら</b>：「直した」にする。直す役が挙げた決めごとは台帳の<b>候補</b>にする。
+            </div>
+            <div class="down">↓</div>
+            <div class="row">
+                <div class="node done">直した</div>
+                <div class="node human">要確認<small>あなたが見る</small></div>
+            </div>
+        </section>
+
+        <!-- 台帳 -->
+        <section class="phase" style="margin-top:20px">
+            <h2>決めごと台帳（全フェーズで 1 つ。write/ledger.json）</h2>
+            <p class="sub">本全体でぶれてはいけないこと（用語・数値・名前・表記）。決定だけを、機械の検査とすべての役が守る。</p>
+            <table>
+                <tr>
+                    <th>足すところ</th>
+                    <th>足したときの状態</th>
+                    <th>理由</th>
+                </tr>
+                <tr>
+                    <td>計画（用語集・本全体の決まり）</td>
+                    <td>決定</td>
+                    <td>計画レビューを通った設計書から作る</td>
+                </tr>
+                <tr>
+                    <td>実行（章が合格したとき）</td>
+                    <td>決定</td>
+                    <td>人の承認なしで続けて書くので、前の章の決めごとを次の章がすぐ守れるようにする</td>
+                </tr>
+                <tr>
+                    <td>仕上げ（部ごとのレビュー）</td>
+                    <td>候補</td>
+                    <td>何章もまたいで見る役は、広すぎる規則を作りやすい</td>
+                </tr>
+                <tr>
+                    <td>修正（直した項目）</td>
+                    <td>候補</td>
+                    <td>修正は人が採用して進めるフェーズなので、それにそろえる</td>
+                </tr>
+            </table>
+            <p class="sub" style="margin-top:8px">
+                候補は修正と仕上げの画面で、承認・書き換え・却下する。決定と矛盾する候補は承認できない。却下したものも残し、同じ候補をまた足さない。
+            </p>
+        </section>
+
+        <!-- 共通 -->
+        <section class="phase">
+            <h2>どのフェーズにも共通すること</h2>
+            <ul>
+                <li><b>役の取り決め</b>：検査役は原稿を、書く役は判定や記録を書き換えられない（フックで止める。止められない経路で変わったら、その周を無効にする）。</li>
+                <li><b>セッションのエラー</b>：同じノードを試し直す。続けば、その章・項目・束をあきらめて記録し、先へ進む。</li>
+                <li><b>利用枠の上限</b>：戻る時刻まで待ち、同じノードをやり直す。前の回のログは残し（<code>…-2.jsonl</code>）、やり直しであることと前の回のログの場所を伝える。</li>
+                <li><b>見回り</b>：画面のサーバーが、Start した本のループのプロセスがいなければ起こし（終わっていない実行は続きから）、素材が届いた章や採用した修正項目があれば新しい実行を始める。実行中は Mac のスリープを止める。</li>
+            </ul>
+        </section>
     </main>
 </body>
 
