@@ -8,6 +8,7 @@ import {
   GitBranch,
   LayoutGrid,
   ListTree,
+  MessageCircle,
   MessagesSquare,
   PanelLeftClose,
   PanelLeftOpen,
@@ -20,7 +21,7 @@ import {
 import type { ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
-import { ChatPanel, ChatToggle, useChatOpen, useChatWidth } from "./ChatPanel";
+import { ChatPanel, useChatOpen, useChatWidth } from "./ChatPanel";
 
 const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   overview: { label: "概要", icon: Waypoints },
@@ -164,6 +165,19 @@ export function AppShell(props: AppShellProps) {
           )}
           <button
             type="button"
+            onClick={() => setChatOpen(!chatOpen)}
+            title={chatOpen ? "チャットを閉じる" : "チャットを開く（使い方を聞く・修正を頼む）"}
+            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
+              chatOpen
+                ? "bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/20"
+                : "text-slate-300 hover:bg-white/5 hover:text-slate-100"
+            }`}
+          >
+            <MessageCircle size={16} className="shrink-0" />
+            {!navCollapsed && "チャット"}
+          </button>
+          <button
+            type="button"
             onClick={() => setNavCollapsed(!navCollapsed)}
             title={navCollapsed ? "メニューを広げる" : "メニューをたたむ"}
             className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-slate-500 hover:bg-white/5 hover:text-slate-300"
@@ -177,7 +191,7 @@ export function AppShell(props: AppShellProps) {
         {header}
         {children}
       </main>
-      {chatOpen ? (
+      {chatOpen && (
         <ChatPanel
           bookId={bookId}
           section={section}
@@ -185,8 +199,6 @@ export function AppShell(props: AppShellProps) {
           onResize={setChatWidth}
           onClose={() => setChatOpen(false)}
         />
-      ) : (
-        <ChatToggle onOpen={() => setChatOpen(true)} />
       )}
     </div>
   );
