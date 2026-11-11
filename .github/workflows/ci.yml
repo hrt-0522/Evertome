@@ -37,6 +37,9 @@ jobs:
 
       - name: ruff check
         run: uv run ruff check src tests
+      
+      - name: 層の向き（import-linter）
+        run: uv run lint-imports
 
       - name: ruff format
         run: uv run ruff format --check src tests
