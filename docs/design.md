@@ -5,7 +5,7 @@
 フォルダとコマンドは README.md、決めたことの一覧と次の作業は handoff.md を見る。
 
 - フェーズは 要件定義 → 計画 → 実行 → 仕上げ → 完成 → 修正（ライフサイクル。2026-11-09 本人の決定で守る）。要件定義・計画・実行・仕上げは実装済み、修正は一部（15 節）
-- エージェントの流れの図：workflow.pdf
+- エージェントの流れの図：workflow.html
 - 「エンジン」は src/textbook_creator/engine/（旧 graphloop）、「本の作り方」は src/textbook_creator/book/（旧 techbook）
 
 ## 1. フェーズとエージェント
