@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.io import write_json_atomic
+from textbook_creator.common.files import write_json_atomic
 
 REQUIREMENTS = {
     "title": "AI エージェントの教科書",

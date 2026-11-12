@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Protocol
 
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.io import read_json
+from textbook_creator.common.files import read_json
 
 TAILWIND_VERSION = "v3.4.17"
 THEME_DIR = Path(__file__).resolve().parent / "theme"

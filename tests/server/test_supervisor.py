@@ -156,7 +156,7 @@ def finished_book(tmp_path):
             ],
         )
     )
-    from textbook_creator.engine.io import write_json_atomic
+    from textbook_creator.common.files import write_json_atomic
 
     write_json_atomic(book.paths.finish_state_path, {"status": "completed"})
     return library, book
@@ -208,7 +208,7 @@ def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
 def test_the_loop_command_accepts_every_graph_the_supervisor_starts(tmp_path):
     """見回りが起こすコマンドの --graph は、どのフェーズのグラフも受け付ける（修正を含む）。"""
     from textbook_creator.book.app import PHASE_LABELS
-    from textbook_creator.cli import main
+    from textbook_creator.entrypoints.cli import main
 
     library, book = finished_book(tmp_path)
     for graph in PHASE_LABELS:

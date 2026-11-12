@@ -6,7 +6,7 @@ from typing import Any
 
 from textbook_creator.book.plan.design import Outline, PartDetail
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
+from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 
 
 def issue_line(issue: dict[str, Any]) -> str:

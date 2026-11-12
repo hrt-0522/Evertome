@@ -25,8 +25,8 @@ from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.write.ledger import Ledger, render_ledger
 from textbook_creator.book.write.roles import READ_TOOLS, check_command, writer_tools
 from textbook_creator.book.write.schemas import schema_titled
-from textbook_creator.engine import NodeContext, NodeResult, Role
-from textbook_creator.engine.io import read_json, write_json_atomic
+from textbook_creator.common.files import read_json, write_json_atomic
+from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:

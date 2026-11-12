@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.engine.io import append_json_line, now_iso, read_json, write_json_atomic
+from textbook_creator.common.files import append_json_line, now_iso, read_json, write_json_atomic
 
 
 @dataclass(frozen=True)

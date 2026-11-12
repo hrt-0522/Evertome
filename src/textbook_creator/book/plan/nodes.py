@@ -6,7 +6,7 @@ from textbook_creator.book.plan.check import check_outline, check_part
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.requirements import IntakeStore
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine import NodeContext, NodeResult, Registry
+from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 MAX_ROUNDS = 4  # 計画レビューの周の上限。超えたら、残った指摘を記録して確定する
 MAX_ERROR_STREAK = 3  # セッションのエラーが続いたときに試し直す回数

@@ -1,0 +1,51 @@
+import plistlib
+
+from textbook_creator.application.loops import decide_daemon_action
+from textbook_creator.entrypoints.launchd import render_launchd_plist
+
+
+def run(run_id: str, status: str, graph: str = "book") -> dict:
+    return {"run_id": run_id, "status": status, "graph": graph}
+
+
+def test_no_runs_starts_a_new_one():
+    assert decide_daemon_action([], "book").kind == "start"
+
+
+def test_unfinished_latest_run_is_resumed_even_after_a_crash():
+    for status in ("running", "waiting", "paused", "stopped"):
+        action = decide_daemon_action([run("r2", status), run("r1", "completed")], "book")
+        assert (action.kind, action.run_id) == ("resume", "r2")
+
+
+def test_finished_or_failed_runs_are_left_alone():
+    assert decide_daemon_action([run("r2", "completed")], "book").kind == "done"
+    assert decide_daemon_action([run("r2", "failed")], "book").kind == "failed"
+
+
+def test_runs_of_other_graphs_are_ignored():
+    action = decide_daemon_action([run("x", "running", "other"), run("r1", "stopped")], "book")
+    assert action.run_id == "r1"
+
+
+def test_server_plist_is_always_kept_alive(tmp_path):
+    arguments = ["/venv/bin/python", "-m", "textbook_creator", "serve"]
+    text = render_launchd_plist(
+        "local.textbook-creator.server",
+        arguments,
+        tmp_path,
+        tmp_path / "logs",
+        "/usr/bin:/bin",
+        keep_alive_always=True,
+    )
+    plist = plistlib.loads(text.encode())
+    assert plist["Label"] == "local.textbook-creator.server"
+    assert plist["ProgramArguments"] == arguments
+    assert plist["KeepAlive"] is True
+    assert plist["RunAtLoad"] is True
+    assert plist["StandardErrorPath"].endswith("logs/server.err")
+
+
+def test_plist_without_always_restarts_only_after_a_crash(tmp_path):
+    text = render_launchd_plist("x", ["/bin/true"], tmp_path, tmp_path, "/usr/bin")
+    assert plistlib.loads(text.encode())["KeepAlive"] == {"SuccessfulExit": False}

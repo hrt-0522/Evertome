@@ -31,8 +31,8 @@ from textbook_creator.book.write.roles import (
     writer_tools,
 )
 from textbook_creator.book.write.schemas import WriterReport, schema_titled
-from textbook_creator.engine import NodeContext, NodeResult, Role
-from textbook_creator.engine.io import write_json_atomic
+from textbook_creator.common.files import write_json_atomic
+from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:

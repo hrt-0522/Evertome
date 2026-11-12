@@ -11,8 +11,8 @@ from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write import simulated
 from textbook_creator.book.write.ledger import Ledger
 from textbook_creator.book.write.store import WriteStore
-from textbook_creator.engine.app import make_runner
-from textbook_creator.engine.io import write_json_atomic
+from textbook_creator.common.files import write_json_atomic
+from textbook_creator.entrypoints.bootstrap import make_runner
 
 
 def simulated_book(root: Path) -> None:

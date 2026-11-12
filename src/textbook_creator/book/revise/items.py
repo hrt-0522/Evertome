@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
+from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 
 Source = Literal["human", "chat", "feedback", "check", "finish"]
 Status = Literal["candidate", "accepted", "fixing", "fixed", "needs_human", "declined"]

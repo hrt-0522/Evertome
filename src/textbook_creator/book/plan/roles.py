@@ -13,7 +13,7 @@ from textbook_creator.book.plan import prompts
 from textbook_creator.book.plan.design import Outline, PartDetail, PlanReview, schema_of
 from textbook_creator.book.plan.store import PlanStore
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine import NodeContext, NodeResult, Role
+from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 RESEARCH_TOOLS = ("WebSearch", "WebFetch")
 

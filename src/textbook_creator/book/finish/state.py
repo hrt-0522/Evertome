@@ -13,7 +13,7 @@ from typing import Any
 
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.store import WriteStore
-from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
+from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 
 
 def finish_state(paths: BookPaths) -> dict[str, Any]:

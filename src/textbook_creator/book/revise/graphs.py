@@ -8,7 +8,7 @@ revision（項目の試行）：周を始める → 直す → 差分と書き�
   → 不合格で周が残っていれば、周を始めるに戻る（実行フェーズの章の試行と同じ形）
 """
 
-from textbook_creator.engine import Edge, Graph, Node
+from textbook_creator.workflow import Edge, Graph, Node
 
 AGENT_OUTCOMES = ("done", "error", "violated")
 VERSION = "2"  # 2：振り分け役を入れた（2026-11-11）

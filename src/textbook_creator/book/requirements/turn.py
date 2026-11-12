@@ -10,6 +10,7 @@ from typing import Any
 
 from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
 
+from textbook_creator.adapters.claude.session import SessionRunner, run_session
 from textbook_creator.book.requirements.model import (
     IntakeSpec,
     IntakeState,
@@ -18,7 +19,6 @@ from textbook_creator.book.requirements.model import (
     turn_schema,
 )
 from textbook_creator.book.requirements.store import IntakeStore
-from textbook_creator.engine.agents.session import SessionRunner, run_session
 
 PROTOCOL = """\
 ## 対話のしかた（画面の決まり）

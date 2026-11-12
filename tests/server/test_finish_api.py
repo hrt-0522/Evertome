@@ -4,7 +4,7 @@ from book_fixtures import write_two_chapter_book
 
 from textbook_creator.book.finish.state import mark_awaiting
 from textbook_creator.book.write.store import ChapterProgress, Progress, WriteStore
-from textbook_creator.engine.io import write_json_atomic
+from textbook_creator.common.files import write_json_atomic
 
 
 def make_book(library) -> str:
