@@ -111,6 +111,7 @@ open http://127.0.0.1:8765
 | [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
 | [docs/handoff.md](docs/handoff.md) | 引き継ぎ：決めたことと、次の作業 |
+| [docs/contributing.md](docs/contributing.md) | 開発の約束：コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
 | [docs/code-walkthrough.md](docs/code-walkthrough.md) | コードの解説：ファイルを動く順に 1 つずつ、場面ごとのシーケンス図つきで |
 
 ## フォルダの構成
@@ -177,7 +178,7 @@ textbook_creator/
 
 ## 開発
 
-変えたら、Python と画面の検査がどちらも通ることを確かめます。
+変えたら、Python と画面の検査がどちらも通ることを確かめます。コミットのメッセージとブランチ名の書き方は [docs/contributing.md](docs/contributing.md) にあります。
 
 Python（エンジン・本の作り方・サーバー）：
 
@@ -185,6 +186,7 @@ Python（エンジン・本の作り方・サーバー）：
 uv run pytest -q
 uv run ruff check src tests
 uv run ruff format --check src tests
+uv run lint-imports
 ```
 
 画面（web/）：
