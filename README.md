@@ -107,9 +107,10 @@ open http://127.0.0.1:8765
 | ファイル | 中身 |
 |---|---|
 | [docs/manual.md](docs/manual.md) | 画面の使い方（写真つき） |
-| [docs/workflow.pdf](docs/workflow.pdf) | エージェントの流れの図（[HTML 版](docs/workflow.html)） |
+| [docs/workflow.html](docs/workflow.html) | エージェントの流れの図 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
 | [docs/handoff.md](docs/handoff.md) | 引き継ぎ：決めたことと、次の作業 |
+| [docs/code-walkthrough.md](docs/code-walkthrough.md) | コードの解説：ファイルを動く順に 1 つずつ、場面ごとのシーケンス図つきで |
 
 ## フォルダの構成
 
