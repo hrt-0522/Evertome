@@ -15,23 +15,26 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from textbook_creator.book.app import PLAN_GRAPH
-from textbook_creator.book.chat import ChatError, ChatStore, ChatTurnRunner
-from textbook_creator.book.finish.state import complete, finish_summary, reopen_chapters
-from textbook_creator.book.library import Book, Library
-from textbook_creator.book.requirements.spec import SPEC
-from textbook_creator.book.revise.checks import import_check_candidates
-from textbook_creator.book.revise.items import (
-    RevisionError,
-    RevisionStore,
+from textbook_creator.adapters.storage.conversations import ChatStore
+from textbook_creator.adapters.storage.finish import complete, finish_summary, reopen_chapters
+from textbook_creator.adapters.storage.ledger import Ledger
+from textbook_creator.adapters.storage.library import Book, Library
+from textbook_creator.adapters.storage.progress import progress_summary
+from textbook_creator.adapters.storage.revisions import RevisionStore
+from textbook_creator.application import books
+from textbook_creator.application.app import PLAN_GRAPH
+from textbook_creator.application.assets import asset_tasks
+from textbook_creator.application.chat.turn import ChatError, ChatTurnRunner
+from textbook_creator.application.ledger import triage_candidates
+from textbook_creator.application.phases.requirements.spec import SPEC
+from textbook_creator.application.revisions import (
+    import_check_candidates,
     revision_pages,
     revision_summary,
 )
-from textbook_creator.book.revise.triage import triage_candidates
-from textbook_creator.book.write.assets import asset_tasks
-from textbook_creator.book.write.ledger import Ledger, LedgerError, all_conflicts
-from textbook_creator.book.write.store import progress_summary
 from textbook_creator.common.files import read_json, write_json_atomic
+from textbook_creator.domain.ledger import LedgerError, all_conflicts
+from textbook_creator.domain.revisions import RevisionError
 from textbook_creator.server.runs_api import STATIC_DIR, run_router
 from textbook_creator.server.security import RequestGuard
 from textbook_creator.server.supervisor import Supervisor
@@ -159,12 +162,12 @@ def create_app(
 
     @app.get("/api/books/{book_id}/documents")
     def documents(book_id: str) -> list[dict[str, Any]]:
-        return book_or_404(book_id).documents()
+        return books.documents(book_or_404(book_id))
 
     # ---- 要件定義 -------------------------------------------------------------
 
     def intake_state(book: Book) -> dict[str, Any]:
-        state = book.intake().start().to_json()
+        state = books.intake(book).start().to_json()
         job = intake_jobs.get(book.id)
         state["busy"] = bool(job and not job.done()) or state.get("busy", False)
         state["error"] = intake_errors.get(book.id)
@@ -184,7 +187,7 @@ def create_app(
 
         async def run() -> None:
             try:
-                await book.intake().answer(payload.get("answers", {}), payload.get("text", ""))
+                await books.intake(book).answer(payload.get("answers", {}), payload.get("text", ""))
             except Exception as error:
                 logger.exception("要件定義のターンに失敗しました：%s", book.id)
                 intake_errors[book.id] = str(error)
@@ -196,7 +199,7 @@ def create_app(
     @app.put("/api/books/{book_id}/intake/draft", dependencies=protected)
     def edit_draft(book_id: str, draft: Annotated[dict[str, Any], Body()]):
         book = book_or_404(book_id)
-        book.intake().edit_draft(draft)
+        books.intake(book).edit_draft(draft)
         return intake_state(book)
 
     @app.post("/api/books/{book_id}/intake/commit", dependencies=protected)
@@ -204,7 +207,7 @@ def create_app(
         """要件書の版を確定して、計画の新しい実行を始める（ここで制御がグラフに移る）。"""
         book = book_or_404(book_id)
         try:
-            version = book.intake().commit()
+            version = books.intake(book).commit()
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
         status = supervisor.start(book, fresh=True, graph=PLAN_GRAPH)

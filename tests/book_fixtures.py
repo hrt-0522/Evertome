@@ -3,8 +3,8 @@
 import json
 from pathlib import Path
 
-from textbook_creator.book.workspace import BookPaths
 from textbook_creator.common.files import write_json_atomic
+from textbook_creator.domain.layout import BookPaths
 
 REQUIREMENTS = {
     "title": "AI エージェントの教科書",

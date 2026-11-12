@@ -4,6 +4,7 @@
 途中でプロセスが落ちても、壊れたファイルを残さないため。
 """
 
+import hashlib
 import json
 import os
 from datetime import UTC, datetime
@@ -53,3 +54,8 @@ def file_stamps(paths: list[Path]) -> dict[str, float | str]:
         else:
             stamps[str(path)] = "missing"
     return stamps
+
+
+def digest(data: Any) -> str:
+    text = json.dumps(data, ensure_ascii=False, sort_keys=True)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]

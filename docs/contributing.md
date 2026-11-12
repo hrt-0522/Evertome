@@ -40,8 +40,8 @@
 
 | scope | 場所 |
 | --- | --- |
-| workflow・application・adapters・entrypoints・common・domain | src/textbook_creator/ の同じ名前のフォルダ（domain はアーキテクチャの移行の PR 3 から） |
-| book・server | 移行中に残っている src/textbook_creator/book/・server/ |
+| workflow・application・adapters・entrypoints・common・domain | src/textbook_creator/ の同じ名前のフォルダ |
+| server | 移行中に残っている src/textbook_creator/server/（移行の PR 4 まで） |
 | web | 画面（web/） |
 | genres | ジャンルの設定（移行の PR 5 から） |
 

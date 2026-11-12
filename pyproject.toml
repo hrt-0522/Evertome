@@ -50,23 +50,23 @@ select = ["E", "F", "B", "UP", "I"]
 [tool.ruff.lint.per-file-ignores]
 # エージェントに渡す指示の文面は、渡す形のまま 1 行で持つ
 "src/textbook_creator/**/prompts.py" = ["E501"]
-"src/textbook_creator/book/requirements/turn.py" = ["E501"]
+"src/textbook_creator/application/phases/requirements/turn.py" = ["E501"]
 
-# 層の向き。CI の lint-imports で検査する。
-# アーキテクチャの移行（ポートとアダプター）の途中なので、まだ book/ と server/ が残っている。
+# 層の向き。CI の lint-imports で検査する（docs/architecture.md 2 節）。
+# アーキテクチャの移行（ポートとアダプター）の途中なので、まだ server/ が残っている（PR 4 で entrypoints/api へ）。
 # 移行が進むたびに、新しい層の名前に書き換える。
 [tool.importlinter]
 root_package = "textbook_creator"
 
 [[tool.importlinter.contracts]]
-name = "層の向き：entrypoints → server → book → application → workflow → common"
+name = "層の向き：entrypoints → server → application → domain・workflow → common"
 type = "layers"
 layers = [
     "textbook_creator.entrypoints",
     "textbook_creator.server",
-    "textbook_creator.book",
     "textbook_creator.application",
-    "textbook_creator.workflow",
+    # domain と workflow は互いを知らない
+    "textbook_creator.domain | textbook_creator.workflow",
     "textbook_creator.common",
 ]
 
@@ -75,10 +75,19 @@ name = "内側は外部とのつながり（adapters）を知らない"
 type = "forbidden"
 source_modules = [
     "textbook_creator.application",
+    "textbook_creator.domain",
     "textbook_creator.workflow",
     "textbook_creator.common",
 ]
 forbidden_modules = ["textbook_creator.adapters"]
+# 移行中だけ認める例外（docs/architecture.md 3.2）。PR 3b で ports と差し込みに置き換えて消す
+ignore_imports = [
+    "textbook_creator.application.** -> textbook_creator.adapters.storage.**",
+    "textbook_creator.application.checks -> textbook_creator.adapters.rendering.browser",
+    "textbook_creator.application.checks -> textbook_creator.adapters.fake.rendering",
+    "textbook_creator.application.chat.turn -> textbook_creator.adapters.claude.session",
+    "textbook_creator.application.phases.requirements.turn -> textbook_creator.adapters.claude.session",
+]
 
 [[tool.importlinter.contracts]]
 name = "adapters は内側の約束だけを使う"
@@ -87,6 +96,16 @@ source_modules = ["textbook_creator.adapters"]
 forbidden_modules = [
     "textbook_creator.entrypoints",
     "textbook_creator.server",
-    "textbook_creator.book",
     "textbook_creator.application",
+]
+
+[[tool.importlinter.contracts]]
+name = "フェーズどうしは互いを知らない"
+type = "independence"
+modules = [
+    "textbook_creator.application.phases.requirements",
+    "textbook_creator.application.phases.plan",
+    "textbook_creator.application.phases.write",
+    "textbook_creator.application.phases.finish",
+    "textbook_creator.application.phases.revise",
 ]

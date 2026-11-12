@@ -24,17 +24,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from textbook_creator.application.loops import RESUMABLE
-from textbook_creator.book.app import (
+from textbook_creator.adapters.storage.library import Book, Library
+from textbook_creator.adapters.storage.revisions import RevisionStore
+from textbook_creator.application.app import (
     PHASE_LABELS,
     REVISE_GRAPH,
     WRITE_GRAPH,
     has_revision_work,
     next_graph,
 )
-from textbook_creator.book.library import Book, Library
-from textbook_creator.book.revise.items import RevisionStore
-from textbook_creator.book.write.assets import waiting_chapters_ready
+from textbook_creator.application.assets import waiting_chapters_ready
+from textbook_creator.application.loops import RESUMABLE
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.workflow.runtime.lock import process_alive
 from textbook_creator.workflow.runtime.reader import RunReader

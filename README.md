@@ -123,21 +123,25 @@ textbook_creator/
 │   │   ├── model/     グラフ・ノード・エッジ・役の型と、動かす前の検査
 │   │   ├── runtime/   実行器、チェックポイント、再開、ロック、利用枠の待ち、ファイルの通知、実行の読み出し
 │   │   └── tracing/   トレース（spans.jsonl）とその集計
+│   ├── domain/        本の規則（本のフォルダの置き場所、設計書の形と検査、台帳、修正項目、振り分けの規則、ports）
+│   ├── application/   ユースケース（今は技術書の作り方）
+│   │   ├── phases/        フェーズのグラフ・役・指示（互いを import しない）
+│   │   │   ├── requirements/  フェーズ 1：要件定義の対話、要件書の形と検査
+│   │   │   ├── plan/          フェーズ 2：計画のグラフ・役・指示
+│   │   │   ├── write/         フェーズ 3：実行のグラフ・役・指示・関門
+│   │   │   ├── finish/        フェーズ 4：仕上げのグラフ・レビューの役・仕上げエージェント・報告
+│   │   │   └── revise/        フェーズ 5：直すループ
+│   │   ├── chat/          画面の右のチャット欄（使い方の説明役と、修正の聞き取り役）
+│   │   ├── site/          ページを組む（左の目次・出典番号・付録の一覧）
+│   │   ├── app.py         ループの組み立て（どのグラフを動かすか）
+│   │   └── checks.py ほか  フェーズをまたいで使うもの（機械の検査、台帳と修正項目の手順、共通の指示と道具）
 │   ├── adapters/      外部とのつながり（内側の約束を実装する）
 │   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口
-│   │   ├── fake/      作り物のセッション（テストと、利用枠を使わない試し）
+│   │   ├── storage/   本のフォルダの状態のファイルの読み書き、本の一覧（books/ の下のフォルダ）
+│   │   ├── rendering/ ページの CSS（Tailwind）と図の PNG（Playwright）、テーマと書体
+│   │   ├── fake/      作り物のセッションと書き出し（テストと、利用枠を使わない試し）
 │   │   └── notify/    macOS の通知センター
-│   ├── application/   ユースケース（今はループの組み立てと、続きから動かす判断）
 │   ├── common/        どの層からも使う道具（壊れない書き込みなど）
-│   ├── book/          本の作り方（今は技術書）
-│   │   ├── requirements/  フェーズ 1：要件定義の対話、要件書の形と検査
-│   │   ├── plan/          フェーズ 2：計画のグラフ・役・指示・検査・設計書
-│   │   ├── write/         フェーズ 3：実行のグラフ・役・指示・関門・機械の検査・台帳・ページと図の書き出し
-│   │   ├── finish/        フェーズ 4：仕上げのグラフ・レビューの役・仕上げエージェント・報告
-│   │   ├── revise/        フェーズ 5：修正項目、機械の検査からの取り込み、直すループ
-│   │   ├── chat/          画面の右のチャット欄（使い方の説明役と、修正の聞き取り役）
-│   │   ├── library.py     本の一覧（books/ の下のフォルダ）
-│   │   └── workspace.py   本のフォルダの中の置き場所
 │   ├── server/        画面のサーバー（API、画面の配信、ループのプロセスの見張り）
 │   │   └── static/    ビルドした画面（web/ から npm run build で作る）
 │   └── entrypoints/   外からの入口
@@ -151,7 +155,7 @@ textbook_creator/
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
-ポートとアダプターの形に移している途中です。依存の向きは entrypoints → server → book → application → workflow → common の一方向で、内側（application・workflow・common）は adapters を知りません。adapters は内側の約束だけを使います。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture.md](docs/architecture.md) にあります。
+ポートとアダプターの形に移している途中です。依存の向きは entrypoints → server → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）は adapters を知りません（移行中の例外は docs/architecture.md 3.2 節）。adapters は内側の約束だけを使います。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture.md](docs/architecture.md) にあります。
 
 <details>
 <summary>本のフォルダ（books/&lt;本&gt;/）の中身</summary>

@@ -62,7 +62,9 @@ flowchart TB
 
 ### 2.2 フェーズどうしは互いを知らない
 
-application/phases/ の各フェーズ（plan・write・finish・revise）は、互いを import しません。フェーズの間で使うもの（決めごと台帳、修正項目、参考文献）は domain か application の直下に置きます。
+application/phases/ の各フェーズ（requirements・plan・write・finish・revise）は、互いを import しません。フェーズの間で使うもの（決めごと台帳、修正項目、参考文献、機械の検査、共通の指示と道具）は domain か application の直下に置きます。この約束も import-linter の independence の契約で検査します。
+
+application の直下のものはフェーズを import しません。例外は、全フェーズをつないでループを組み立てる application/app.py と、要件定義の対話を作る application/books.py だけです。
 
 ## 3. 移行の進み具合
 
@@ -71,8 +73,9 @@ application/phases/ の各フェーズ（plan・write・finish・revise）は、
 | PR | 中身 | 状態 |
 | --- | --- | --- |
 | 1（#8） | import-linter を入れ、今の層の向きを CI で検査する | 済み |
-| 2（#9） | engine を workflow・adapters・application・common・entrypoints に分ける | この PR |
-| 3 | book を分ける：規則を domain に、ファイルの読み書きを adapters/storage に、フェーズを application/phases に | まだ |
+| 2（#9） | engine を workflow・adapters・application・common・entrypoints に分ける | 済み |
+| 3a | book を移す：規則を domain に、ファイルの読み書きと書き出しを adapters/storage・adapters/rendering に、フェーズを application/phases に。中身は変えず、フェーズどうしの import をなくす | この PR |
+| 3b | ports と差し込み：保存・書き出し・エージェントとの対話の約束を domain/ports.py に置き、外から渡す（ノードには workflow の NodeContext に足す差し込み口から渡す。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す。3.2 の例外を消す | まだ |
 | 4 | server を entrypoints/api のルーターに分け、処理を application のユースケースに移す | まだ |
 | 5 | ジャンルの設定（GenreProfile と genres/tech_book.toml）。books/ の形に版を付ける | まだ |
 | 6 | 更新のバッチ（参考文献の写しと確かめ直し、フィードバックの回収、entrypoints/batch.py） | まだ |
@@ -81,25 +84,35 @@ application/phases/ の各フェーズ（plan・write・finish・revise）は、
 
 ```text
 src/textbook_creator/
+├── domain/         layout.py（本のフォルダの置き場所）・design.py・book.py・ledger.py・revisions.py・
+│                   triage.py・ports.py（今は Renderer だけ）
 ├── workflow/       グラフを止まらずに動かし、記録を残す（旧 engine）
-├── adapters/       claude/（Agent SDK）・fake/（作り物のセッション）・notify/（macOS の通知）
-├── application/    loops.py（ループの組み立てと、続きから動かす判断）
+├── application/    phases/（requirements・plan・write・finish・revise）・chat/・site/・app.py・
+│                   loops.py・books.py・checks.py・ledger.py・revisions.py・assets.py・
+│                   agents.py・prompts.py・reports.py・retries.py・dialog.py・models.py
+├── adapters/       claude/・storage/（状態のファイル・本の一覧）・rendering/（Tailwind・Playwright・
+│                   テーマ）・fake/（作り物のセッションと書き出し）・notify/
 ├── common/         files.py
-├── book/           技術書の作り方（PR 3 で domain・adapters・application に分ける）
 ├── server/         画面のサーバー（PR 4 で entrypoints/api に移す）
 └── entrypoints/    cli.py・launchd.py・bootstrap.py
 ```
 
 ### 3.2 移行中だけ認めている例外
 
-- **book と server が残っている**：import-linter の層の契約では、entrypoints → server → book → application → workflow → common の順に置いている。PR 3・4 で消える。
-- **book が adapters/claude を直接 import している**：チャットと要件定義の対話（book/chat/turn.py・book/requirements/turn.py）が `run_session` を直接呼んでいる。PR 3 で、エージェントを動かす口を外から差し込む形に直す。
+- **server が残っている**：import-linter の層の契約では、entrypoints → server → application → domain・workflow → common の順に置いている。server は adapters/storage も直接使っている。PR 4 で消える。
+- **application が adapters を直接 import している**：PR 3b で ports と差し込みに置き換える。それまでは pyproject.toml の契約の `ignore_imports` に、次のものだけを書いて認める（ほかの import は今までどおり落ちる）。
+  - application → adapters/storage：ノードや画面の処理が、置き場のクラス（PlanStore・Ledger・RevisionStore など）を自分で作っている
+  - application/checks.py → adapters/rendering・adapters/fake/rendering：renderer_for が本物か作り物の書き出しを選んでいる
+  - application/chat/turn.py・application/phases/requirements/turn.py → adapters/claude/session：チャットと要件定義の対話が `run_session` を直接呼んでいる
+- **application が外部のライブラリを使っている**：app.py・chat/turn.py・phases/requirements/turn.py・各フェーズの simulated.py が claude_agent_sdk の型（ClaudeAgentOptions など）を使っている。import-linter は外部のパッケージを見ないので、契約では落ちない。PR 3b で、外部のパッケージも見る契約を足して消す。
 
 ## 4. 目指すフォルダ構成
 
 ```text
 src/textbook_creator/
 ├── domain/
+│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）
+│   ├── design.py        設計書の形と、その機械の検査
 │   ├── book.py          本・章とその状態、「人の判断待ち」
 │   ├── genre.py         ジャンルの設定の型（GenreProfile）
 │   ├── sources.py       参考文献と確認日、確かめ直す期限の判定
