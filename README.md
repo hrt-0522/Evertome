@@ -108,6 +108,7 @@ open http://127.0.0.1:8765
 |---|---|
 | [docs/manual.md](docs/manual.md) | 画面の使い方（写真つき） |
 | [docs/workflow.html](docs/workflow.html) | エージェントの流れの図 |
+| [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
 | [docs/handoff.md](docs/handoff.md) | 引き継ぎ：決めたことと、次の作業 |
 | [docs/code-walkthrough.md](docs/code-walkthrough.md) | コードの解説：ファイルを動く順に 1 つずつ、場面ごとのシーケンス図つきで |
@@ -149,7 +150,7 @@ textbook_creator/
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
-ポートとアダプターの形に移している途中です。依存の向きは entrypoints → server → book → application → workflow → common の一方向で、内側（application・workflow・common）は adapters を知りません。adapters は内側の約束だけを使います。この向きは `uv run lint-imports`（CI でも動く）で検査します。
+ポートとアダプターの形に移している途中です。依存の向きは entrypoints → server → book → application → workflow → common の一方向で、内側（application・workflow・common）は adapters を知りません。adapters は内側の約束だけを使います。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture.md](docs/architecture.md) にあります。
 
 <details>
 <summary>本のフォルダ（books/&lt;本&gt;/）の中身</summary>
