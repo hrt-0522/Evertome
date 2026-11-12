@@ -27,9 +27,8 @@ from textbook_creator.book.write.roles import MAX_ATTEMPTS
 from textbook_creator.book.write.schemas import WriterReport
 from textbook_creator.book.write.site import CITATION, build_all_pages, read_references
 from textbook_creator.book.write.store import WriteStore, digest
-from textbook_creator.engine import NodeContext, NodeResult, Registry
-from textbook_creator.engine.agents.executor import file_stamps
-from textbook_creator.engine.io import read_json, write_json_atomic
+from textbook_creator.common.files import file_stamps, read_json, write_json_atomic
+from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 VIOLATION_NOTE = (
     "役割の取り決め違反で無効（直す役が判定や修正項目を、または検査役が原稿を書き換えた）"

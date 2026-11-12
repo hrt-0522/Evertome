@@ -3,10 +3,10 @@
 import pytest
 from book_fixtures import write_two_chapter_book
 
+from textbook_creator.adapters.claude.session import SessionOutcome
 from textbook_creator.book.chat import ChatError, ChatTurnRunner
 from textbook_creator.book.chat.context import REPOSITORY_ROOT, book_state
 from textbook_creator.book.revise.items import RevisionStore
-from textbook_creator.engine.agents.session import SessionOutcome
 
 
 def fake_session(output, calls):

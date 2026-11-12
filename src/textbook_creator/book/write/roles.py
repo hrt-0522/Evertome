@@ -26,7 +26,7 @@ from textbook_creator.book.write.schemas import (
     schema_titled,
 )
 from textbook_creator.book.write.store import WriteStore
-from textbook_creator.engine import NodeContext, NodeResult, Role
+from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 ROUNDS_PER_ATTEMPT = 2  # 1 試行あたりの「書く → 検査」の周の数（教科書のループと同じ）
 MAX_ATTEMPTS = 2  # 章ごとの試行の上限。超えたら要確認にして脇に置く

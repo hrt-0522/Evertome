@@ -15,6 +15,7 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
+from textbook_creator.application.loops import DomainApp
 from textbook_creator.book.finish import nodes as finish_nodes
 from textbook_creator.book.finish import simulated as finish_simulated
 from textbook_creator.book.finish.graphs import GRAPHS as FINISH_GRAPHS
@@ -37,7 +38,7 @@ from textbook_creator.book.write import simulated as write_simulated
 from textbook_creator.book.write.graphs import GRAPHS as WRITE_GRAPHS
 from textbook_creator.book.write.roles import make_roles as make_write_roles
 from textbook_creator.book.write.store import WriteStore
-from textbook_creator.engine import DomainApp, Registry, RunnerSettings
+from textbook_creator.workflow import Registry, RunnerSettings
 
 PLAN_GRAPH = "plan"
 WRITE_GRAPH = "write"

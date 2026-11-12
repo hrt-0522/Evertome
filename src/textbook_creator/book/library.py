@@ -13,7 +13,7 @@ from textbook_creator.book.plan.document import plan_documents
 from textbook_creator.book.requirements import IntakeStore, IntakeTurnRunner
 from textbook_creator.book.requirements.spec import SPEC
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.io import now_iso, read_json, write_json_atomic
+from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 
 # textbook_creator のフォルダの books/（src/textbook_creator/book/ から 3 つ上）。
 # テストや別の置き場所で試すときは TEXTBOOK_BOOKS_DIR で変える

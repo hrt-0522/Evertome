@@ -1,0 +1,61 @@
+"""macOS の launchd の設定（常駐させる plist を書き出す）。
+
+プロセスが落ちたら launchd が起こし直し、application/loops.py の判断でまた続きから動く。
+あなたが止めた（STOP ファイル）ときは、正常に終わるので起こし直されない。
+"""
+
+import os
+from pathlib import Path
+from xml.sax.saxutils import escape
+
+
+def render_launchd_plist(
+    label: str,
+    arguments: list[str],
+    working_directory: Path,
+    log_directory: Path,
+    path_env: str,
+    keep_alive_always: bool = False,
+) -> str:
+    # keep_alive_always：いつでも起こし直す（画面のサーバー）。
+    # そうでなければ、落ちたときだけ起こし直す
+    keep_alive = (
+        "  <true/>"
+        if keep_alive_always
+        else "  <dict>\n    <key>SuccessfulExit</key>\n    <false/>\n  </dict>"
+    )
+    argument_lines = "\n".join(f"    <string>{escape(argument)}</string>" for argument in arguments)
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{escape(label)}</string>
+  <key>ProgramArguments</key>
+  <array>
+{argument_lines}
+  </array>
+  <key>WorkingDirectory</key>
+  <string>{escape(str(working_directory))}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>{escape(path_env)}</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+{keep_alive}
+  <key>ThrottleInterval</key>
+  <integer>60</integer>
+  <key>StandardOutPath</key>
+  <string>{escape(str(log_directory / "server.out"))}</string>
+  <key>StandardErrorPath</key>
+  <string>{escape(str(log_directory / "server.err"))}</string>
+</dict>
+</plist>
+"""
+
+
+def current_path_env() -> str:
+    return os.environ.get("PATH", "/usr/bin:/bin:/usr/sbin:/sbin")

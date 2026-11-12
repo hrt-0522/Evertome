@@ -5,6 +5,7 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
+from textbook_creator.adapters.claude.session import SessionRunner, run_session
 from textbook_creator.book.chat.context import (
     PAGE_LABELS,
     REPOSITORY_ROOT,
@@ -20,7 +21,6 @@ from textbook_creator.book.chat.store import ChatStore
 from textbook_creator.book.models import MODELS
 from textbook_creator.book.revise.items import RevisionStore, revision_pages
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.agents.session import SessionRunner, run_session
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
 MAX_TURNS = 30

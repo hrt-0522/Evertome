@@ -7,7 +7,7 @@ from book_fixtures import REQUIREMENTS
 from textbook_creator.book.app import make_app
 from textbook_creator.book.requirements import IntakeStore
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.app import make_runner
+from textbook_creator.entrypoints.bootstrap import make_runner
 
 
 @pytest.fixture

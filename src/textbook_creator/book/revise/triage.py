@@ -26,12 +26,7 @@ from dataclasses import dataclass, field
 
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.check import visible_text
-from textbook_creator.book.write.ledger import (
-    REPLACEABLE_ORIGINS,
-    Ledger,
-    LedgerError,
-    normalized,
-)
+from textbook_creator.book.write.ledger import REPLACEABLE_ORIGINS, Ledger, LedgerError, normalized
 from textbook_creator.book.write.schemas import LedgerEntry
 
 COUNTABLE_VALUE_LENGTH = 20  # 正しい値がこれより短い語なら、原稿での回数を数えて比べる

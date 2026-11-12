@@ -37,7 +37,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from textbook_creator.engine.io import read_json
+from textbook_creator.common.files import read_json
 
 
 @dataclass(frozen=True)

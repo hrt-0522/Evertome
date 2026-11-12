@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-textbook = "textbook_creator.cli:main"
+textbook = "textbook_creator.entrypoints.cli:main"
 
 [dependency-groups]
 dev = [
@@ -52,17 +52,41 @@ select = ["E", "F", "B", "UP", "I"]
 "src/textbook_creator/**/prompts.py" = ["E501"]
 "src/textbook_creator/book/requirements/turn.py" = ["E501"]
 
-# 層の向き（上の層だけが下の層を import してよい）。CI の lint-imports で検査する。
-# アーキテクチャの移行（ポートとアダプター）の 1 つ目。移行が進むたびに、新しい層の名前に書き換える。
+# 層の向き。CI の lint-imports で検査する。
+# アーキテクチャの移行（ポートとアダプター）の途中なので、まだ book/ と server/ が残っている。
+# 移行が進むたびに、新しい層の名前に書き換える。
 [tool.importlinter]
 root_package = "textbook_creator"
 
 [[tool.importlinter.contracts]]
-name = "層の向き：cli → server → book → engine"
+name = "層の向き：entrypoints → server → book → application → workflow → common"
 type = "layers"
 layers = [
-    "textbook_creator.cli",
+    "textbook_creator.entrypoints",
     "textbook_creator.server",
     "textbook_creator.book",
-    "textbook_creator.engine",
+    "textbook_creator.application",
+    "textbook_creator.workflow",
+    "textbook_creator.common",
+]
+
+[[tool.importlinter.contracts]]
+name = "内側は外部とのつながり（adapters）を知らない"
+type = "forbidden"
+source_modules = [
+    "textbook_creator.application",
+    "textbook_creator.workflow",
+    "textbook_creator.common",
+]
+forbidden_modules = ["textbook_creator.adapters"]
+
+[[tool.importlinter.contracts]]
+name = "adapters は内側の約束だけを使う"
+type = "forbidden"
+source_modules = ["textbook_creator.adapters"]
+forbidden_modules = [
+    "textbook_creator.entrypoints",
+    "textbook_creator.server",
+    "textbook_creator.book",
+    "textbook_creator.application",
 ]

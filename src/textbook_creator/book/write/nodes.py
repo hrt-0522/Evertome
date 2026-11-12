@@ -23,8 +23,8 @@ from textbook_creator.book.write.store import (
     WriteStore,
     digest,
 )
-from textbook_creator.engine import NodeContext, NodeResult, Registry
-from textbook_creator.engine.agents.executor import file_stamps
+from textbook_creator.common.files import file_stamps
+from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 MAX_ERROR_STREAK = 3  # セッションのエラーが続いたときに試し直す回数
 VIOLATION_NOTE = "役割の取り決め違反で無効（執筆が判定や設計書を、または検査役が原稿を書き換えた）"

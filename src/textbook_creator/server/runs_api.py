@@ -13,8 +13,8 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from textbook_creator.engine.runtime.reader import RunReader, UnknownRunError
-from textbook_creator.engine.tracing.metrics import aggregate
+from textbook_creator.workflow.runtime.reader import RunReader, UnknownRunError
+from textbook_creator.workflow.tracing.metrics import aggregate
 
 STATIC_DIR = Path(__file__).parent / "static"  # 画面（frontend をビルドしたもの）
 

@@ -6,7 +6,7 @@
   → 周の上限まで直らなければ、残った指摘を記録して確定する（止めない）
 """
 
-from textbook_creator.engine import Edge, Graph, Node
+from textbook_creator.workflow import Edge, Graph, Node
 
 AGENT_OUTCOMES = ("done", "error", "violated")
 

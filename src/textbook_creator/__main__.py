@@ -1,3 +1,3 @@
-from textbook_creator.cli import main
+from textbook_creator.entrypoints.cli import main
 
 raise SystemExit(main())

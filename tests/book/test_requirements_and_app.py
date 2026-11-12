@@ -2,11 +2,11 @@ import platform
 
 from book_fixtures import REQUIREMENTS
 
+from textbook_creator.adapters.notify import MacNotifier
 from textbook_creator.book.app import make_app
 from textbook_creator.book.library import Library, folder_name
 from textbook_creator.book.requirements.spec import validate
-from textbook_creator.engine.app import make_runner
-from textbook_creator.engine.runtime import MacNotifier
+from textbook_creator.entrypoints.bootstrap import make_runner
 
 
 def test_requirements_validator():

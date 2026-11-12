@@ -9,15 +9,11 @@ from typing import Any
 
 from textbook_creator.book.app import PHASE_LABELS, next_graph
 from textbook_creator.book.finish.state import finish_state
-from textbook_creator.book.revise.items import (
-    STATUS_LABELS,
-    revision_pages,
-    revision_summary,
-)
+from textbook_creator.book.revise.items import STATUS_LABELS, revision_pages, revision_summary
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.ledger import Ledger
 from textbook_creator.book.write.store import WriteStore
-from textbook_creator.engine.io import read_json
+from textbook_creator.common.files import read_json
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
 DOCUMENTS = {

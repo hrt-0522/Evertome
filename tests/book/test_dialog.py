@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from textbook_creator.adapters.claude.session import SessionOutcome
 from textbook_creator.book.requirements import (
     IntakeSpec,
     IntakeStore,
@@ -9,7 +10,6 @@ from textbook_creator.book.requirements import (
     Question,
     TurnResult,
 )
-from textbook_creator.engine.agents.session import SessionOutcome
 
 SCHEMA = {
     "type": "object",

@@ -16,8 +16,8 @@ from textbook_creator.book.revise.checks import citation_key_conflicts, import_c
 from textbook_creator.book.revise.items import RevisionStore
 from textbook_creator.book.workspace import BookPaths
 from textbook_creator.book.write.ledger import Ledger
-from textbook_creator.engine.app import make_runner
-from textbook_creator.engine.io import write_json_atomic
+from textbook_creator.common.files import write_json_atomic
+from textbook_creator.entrypoints.bootstrap import make_runner
 
 
 async def run_graph(root: Path, graph: str):

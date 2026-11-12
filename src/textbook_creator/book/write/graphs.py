@@ -6,7 +6,7 @@ chapter（章の試行）：周を始める → 執筆 → 差分と書き出し
   → 不合格で周が残っていれば、周を始めるに戻る
 """
 
-from textbook_creator.engine import Edge, Graph, Node
+from textbook_creator.workflow import Edge, Graph, Node
 
 AGENT_OUTCOMES = ("done", "error", "violated")
 VERSION = "1"

@@ -14,7 +14,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from textbook_creator.book.workspace import BookPaths
-from textbook_creator.engine.io import read_json, write_json_atomic
+from textbook_creator.common.files import read_json, write_json_atomic
 
 ChapterStatus = Literal["todo", "passed", "needs_human"]
 STATUS_LABELS = {"todo": "これから", "passed": "合格", "needs_human": "要確認"}

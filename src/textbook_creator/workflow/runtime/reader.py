@@ -1,0 +1,88 @@
+"""runs/ のファイルを読むだけの層。ダッシュボードはここ以外から実行器に触れない。"""
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from textbook_creator.common.files import read_json
+from textbook_creator.workflow.tracing.metrics import summarize_run_totals
+
+RUN_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+STATE_FILES = ("run.json", "graph.json", "checkpoint.json", "live.json", "domain.json")
+
+
+class UnknownRunError(LookupError):
+    pass
+
+
+class RunReader:
+    def __init__(self, runs_dir: Path) -> None:
+        self.runs_dir = runs_dir.resolve()
+        self.totals_cache: dict[str, tuple[int, dict[str, Any]]] = {}
+
+    def run_dir(self, run_id: str) -> Path:
+        """実行 ID を検査してからフォルダを返す（runs/ の外は読ませない）。"""
+        if not RUN_ID_PATTERN.match(run_id):
+            raise UnknownRunError(run_id)
+        path = (self.runs_dir / run_id).resolve()
+        if path.parent != self.runs_dir or not (path / "run.json").exists():
+            raise UnknownRunError(run_id)
+        return path
+
+    def list_runs(self) -> list[dict[str, Any]]:
+        runs = []
+        if not self.runs_dir.exists():
+            return runs
+        for path in self.runs_dir.iterdir():
+            record = read_json(path / "run.json") if path.is_dir() else None
+            if record is None:
+                continue
+            runs.append({**record, "totals": self.totals(path)})
+        return sorted(runs, key=lambda run: run["started_at"], reverse=True)
+
+    def totals(self, run_dir: Path) -> dict[str, Any]:
+        """実行ごとの合計。spans.jsonl が伸びたときだけ計算し直す。"""
+        spans_path = run_dir / "spans.jsonl"
+        size = spans_path.stat().st_size if spans_path.exists() else 0
+        cached = self.totals_cache.get(run_dir.name)
+        if cached and cached[0] == size:
+            return cached[1]
+        totals = summarize_run_totals(self.spans(run_dir.name)[0] if size else [])
+        self.totals_cache[run_dir.name] = (size, totals)
+        return totals
+
+    def detail(self, run_id: str) -> dict[str, Any]:
+        run_dir = self.run_dir(run_id)
+        return {name.removesuffix(".json"): read_json(run_dir / name) for name in STATE_FILES}
+
+    def spans(self, run_id: str, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
+        """offset（バイト）から先のスパンと、次に読む位置。追記だけなので差分で読める。"""
+        path = self.run_dir(run_id) / "spans.jsonl"
+        if not path.exists():
+            return [], 0
+        with path.open("rb") as file:
+            file.seek(offset)
+            data = file.read()
+        complete = data[: data.rfind(b"\n") + 1]  # 書きかけの行は次回に回す
+        records = [json.loads(line) for line in complete.splitlines() if line.strip()]
+        return records, offset + len(complete)
+
+    def session_log(self, run_id: str, log_name: str, tail: int = 300) -> list[Any]:
+        if not re.match(r"^[A-Za-z0-9._-]+\.jsonl$", log_name):
+            raise UnknownRunError(log_name)
+        path = self.run_dir(run_id) / "sessions" / log_name
+        if not path.exists():
+            raise UnknownRunError(log_name)
+        lines = path.read_text(encoding="utf-8").splitlines()[-tail:]
+        return [json.loads(line) for line in lines if line.strip()]
+
+    def signature(self, run_id: str) -> dict[str, tuple[int, int]]:
+        """ファイルが変わったかを見分ける印（更新時刻と大きさ）。"""
+        run_dir = self.run_dir(run_id)
+        marks = {}
+        for name in (*STATE_FILES, "spans.jsonl"):
+            path = run_dir / name
+            stat = path.stat() if path.exists() else None
+            marks[name] = (stat.st_mtime_ns, stat.st_size) if stat else (0, 0)
+        return marks

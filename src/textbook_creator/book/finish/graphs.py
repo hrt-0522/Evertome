@@ -6,7 +6,7 @@
 レビューのセッションのエラーが続いたら、見られなかったことを残して先へ進む。
 """
 
-from textbook_creator.engine import Edge, Graph, Node
+from textbook_creator.workflow import Edge, Graph, Node
 
 AGENT_OUTCOMES = ("done", "error", "violated")
 VERSION = "2"  # 2：仕上げエージェントを束ごとに動かす

@@ -10,7 +10,7 @@
 Mac で launchd の常駐サーバーとして動かし、Claude はサブスクリプションの利用枠で使う。画面は http://127.0.0.1:8765。
 
 - 置き場所：~/Private/Tech/Dev/textbook_creator（フォルダの説明は README.md）
-- 中は engine（グラフを止まらずに動かす。旧 graphloop）・book（技術書の作り方）・server（画面のサーバー）の 3 層。依存は engine ← book ← server の一方向
+- 中はポートとアダプターの形に移している途中（2026-11-12 から。PR を分けて進める）。今は workflow（グラフを止まらずに動かす。旧 engine・graphloop）・adapters（Claude Agent SDK・通知・作り物のセッション）・application・common・book（技術書の作り方）・server（画面のサーバー）・entrypoints（コマンドと組み立て）。依存の向きは pyproject.toml の import-linter の契約で CI が検査する
 - このアプリで作った本は books/ の下に 1 冊 1 フォルダ。最初の本は books/DevOps（計画まで済み、設計書 v001。実行はまだ）
 - 「AIエージェントシステムの教科書」を books/AI_Agent_System_Textbook に取り込んだ（2026-11-09。取り込みのスクリプトは使い終わったので消した。コミット 74994a9 の `scripts/import_ai_agent_system_textbook.py`）。今後はこちらを正本にする（本人の決定）。要件書・設計書 v001 は元の guide/ と各章の design.md・本文の見出しからプログラムで作り、進み具合は元のループの状態を写した（合格 28 章、要確認 2 章：ch16・ch18）。元の章設計・検査役の記録・通しの検査は write/imported/、元の guide/ と todo.md は design/guide/ にある。
   - 原稿は Textbook Creator の形（本文だけの断片）に変え、色の名前はテーマの名前に置き換えた（llm → extra など）。付録 A〜D は設計書の appendices、表紙の本文は manuscript/index/。site/ は Textbook Creator の書き出しで作った（2026-11-09。表の罫線・付録の一覧の作りなど体裁が少し変わるのは本人が了承）。元の site/ は取り込み元のフォルダに残っている
@@ -48,7 +48,7 @@ Mac で launchd の常駐サーバーとして動かし、Claude はサブスク
    - 人が置く素材（2026-11-09 に作った）：計画が要る素材と入手の手順を設計書に書き、画面の「あなたがやること」に出す。置くまでその章は素材待ちで後回し。DevOps の本は AWS 公式アイコン（2026-07-31 版）を assets/aws-icons/ に置き、設計書 v001 に要る素材を書き足した
    - 教科書のループから移していないもの（付録の一覧、code/ を site/ に写す、HTML とコードの整形の検査）は design.md 13 節の表にある
 2. 分野を差し替えられる形にする（今の book/ は技術書の作り方。演習問題と解答の検査、数式の表示はどの分野でも使う部品として作る）
-   - engine/daemon.py の launchd の設定で、ログの名前が server.out に決め打ち（使う側から渡す形にする）
+   - entrypoints/launchd.py の launchd の設定で、ログの名前が server.out に決め打ち（使う側から渡す形にする）
 3. 仕上げを本物のエージェントで動かす（AIエージェントシステムの教科書で）。部ごとのレビューが 1 つのセッションで読み切れるか、全体を照らすレビューが部をまたぐ食い違いを見つけられるか、仕上げエージェントが内容に踏み込まずに直せるかを見て、指示を直す
    - 仕上げフェーズは 2026-11-09 に作った（design.md 16 節）。ライフサイクル（実行 → 仕上げ → 完成 → 修正）を守るため、修正のチャット欄より先に作った（本人の決定）
    - 並列のノードと人の確認待ちのノードは足していない（レビューは順に動かし、人の確認は画面で行う）。PDF と索引はまだ

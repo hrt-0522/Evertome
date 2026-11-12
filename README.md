@@ -108,6 +108,7 @@ open http://127.0.0.1:8765
 |---|---|
 | [docs/manual.md](docs/manual.md) | 画面の使い方（写真つき） |
 | [docs/workflow.html](docs/workflow.html) | エージェントの流れの図 |
+| [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
 | [docs/handoff.md](docs/handoff.md) | 引き継ぎ：決めたことと、次の作業 |
 | [docs/code-walkthrough.md](docs/code-walkthrough.md) | コードの解説：ファイルを動く順に 1 つずつ、場面ごとのシーケンス図つきで |
@@ -117,11 +118,16 @@ open http://127.0.0.1:8765
 ```
 textbook_creator/
 ├── src/textbook_creator/
-│   ├── engine/        グラフを止まらずに動かし、記録を残す（ワークフローの形は決めない）
+│   ├── workflow/      グラフを止まらずに動かし、記録を残す（本も Claude も知らない）
 │   │   ├── model/     グラフ・ノード・エッジ・役の型と、動かす前の検査
-│   │   ├── runtime/   実行器、チェックポイント、再開、ロック、利用枠の待ち、通知、実行の読み出し
-│   │   ├── agents/    Agent SDK のセッション、フック、スキル、作り物のセッション
+│   │   ├── runtime/   実行器、チェックポイント、再開、ロック、利用枠の待ち、ファイルの通知、実行の読み出し
 │   │   └── tracing/   トレース（spans.jsonl）とその集計
+│   ├── adapters/      外部とのつながり（内側の約束を実装する）
+│   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口
+│   │   ├── fake/      作り物のセッション（テストと、利用枠を使わない試し）
+│   │   └── notify/    macOS の通知センター
+│   ├── application/   ユースケース（今はループの組み立てと、続きから動かす判断）
+│   ├── common/        どの層からも使う道具（壊れない書き込みなど）
 │   ├── book/          本の作り方（今は技術書）
 │   │   ├── requirements/  フェーズ 1：要件定義の対話、要件書の形と検査
 │   │   ├── plan/          フェーズ 2：計画のグラフ・役・指示・検査・設計書
@@ -133,15 +139,18 @@ textbook_creator/
 │   │   └── workspace.py   本のフォルダの中の置き場所
 │   ├── server/        画面のサーバー（API、画面の配信、ループのプロセスの見張り）
 │   │   └── static/    ビルドした画面（web/ から npm run build で作る）
-│   └── cli.py         textbook コマンド
+│   └── entrypoints/   外からの入口
+│       ├── cli.py         textbook コマンド
+│       ├── launchd.py     常駐させる launchd の設定
+│       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
 ├── web/               画面のソース（React + TypeScript + Tailwind）
-├── tests/             engine / server / book に分けたテスト
+├── tests/             src と同じ分け方のテスト
 ├── docs/              使い方・設計・引き継ぎ・流れの図
 ├── books/             このアプリで作った本（1 冊 1 フォルダ。git には入れない）
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
-依存の向きは engine ← book ← server の一方向です。engine は book も server も知りません。
+ポートとアダプターの形に移している途中です。依存の向きは entrypoints → server → book → application → workflow → common の一方向で、内側（application・workflow・common）は adapters を知りません。adapters は内側の約束だけを使います。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture.md](docs/architecture.md) にあります。
 
 <details>
 <summary>本のフォルダ（books/&lt;本&gt;/）の中身</summary>

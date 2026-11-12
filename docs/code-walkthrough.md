@@ -6,6 +6,21 @@
 
 main ブランチ（edf872b、PR #6 振り分け役まで）の Python 本体 100 ファイルと画面 47 ファイルを、**動く順**に 1 ファイルずつ解説します。各節は、まずその場面のシーケンス図、次にファイルを登場する順に並べた表です。フォント（Noto Sans JP の woff2 約 130 個）とビルド済みの画面（server/static）は中身が生成物なので、1 行でまとめます。
 
+> **この解説のあとで場所が変わったファイル**：ポートとアダプターの形への移行で、engine/ と cli.py は次の場所に移りました（中身はそのまま）。下の表のパスは edf872b 時点のものなので、この対応表で読み替えてください。移行が終わったら、この解説を書き直します。
+>
+> | edf872b の場所 | 今の場所 |
+> | --- | --- |
+> | engine/model/・engine/tracing/・engine/runtime/ | workflow/model/・workflow/tracing/・workflow/runtime/（store.py は run\_store.py） |
+> | engine/runtime/notify.py の MacNotifier・default\_notifier | adapters/notify/（ファイルの通知と束ねる部品は workflow/runtime/notify.py に残る） |
+> | engine/agents/（simulated.py 以外） | adapters/claude/ |
+> | engine/agents/simulated.py | adapters/fake/session.py |
+> | engine/app.py の make\_runner | entrypoints/bootstrap.py |
+> | engine/app.py のそれ以外と、engine/daemon.py の decide\_daemon\_action | application/loops.py |
+> | engine/daemon.py の render\_launchd\_plist・current\_path\_env | entrypoints/launchd.py |
+> | engine/io.py と、engine/agents/executor.py の file\_stamps | common/files.py |
+> | cli.py | entrypoints/cli.py |
+> | tests/engine/ | tests/workflow/・tests/adapters/・tests/application/ |
+
 ### 全体の地図
 
 依存は **engine ← book ← server** の一方向です。
