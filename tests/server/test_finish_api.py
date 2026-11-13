@@ -2,10 +2,10 @@
 
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.adapters.storage.finish import mark_awaiting
 from textbook_creator.adapters.storage.progress import WriteStore
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.book import ChapterProgress, Progress
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def make_book(library) -> str:
@@ -33,7 +33,7 @@ def test_complete_needs_a_report_then_marks_the_book_completed(client, library, 
 
     paths = library.get(book_id).paths
     write_json_atomic(paths.finish_report_path, {"reviews": []})
-    mark_awaiting(paths)
+    open_book(paths.root).finish.mark_awaiting()
     assert (
         client.get(f"/api/books/{book_id}").json()["finish"]["state"]["status"] == "awaiting_human"
     )
@@ -46,7 +46,7 @@ def test_reopen_sends_chapters_back_to_the_execution_phase(client, library, head
     book_id = make_book(library)
     base = f"/api/books/{book_id}/finish"
     paths = library.get(book_id).paths
-    mark_awaiting(paths)
+    open_book(paths.root).finish.mark_awaiting()
     refused = client.post(
         f"{base}/reopen", json={"chapters": ["ch02"], "reason": ""}, headers=headers
     )

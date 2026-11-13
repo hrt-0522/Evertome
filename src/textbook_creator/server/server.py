@@ -7,6 +7,7 @@
 
 import asyncio
 import logging
+from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Any
@@ -15,12 +16,8 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from textbook_creator.adapters.storage.conversations import ChatStore
-from textbook_creator.adapters.storage.finish import complete, finish_summary, reopen_chapters
-from textbook_creator.adapters.storage.ledger import Ledger
 from textbook_creator.adapters.storage.library import Book, Library
 from textbook_creator.adapters.storage.progress import progress_summary
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application import books
 from textbook_creator.application.app import PLAN_GRAPH
 from textbook_creator.application.assets import asset_tasks
@@ -32,6 +29,7 @@ from textbook_creator.application.revisions import (
     revision_pages,
     revision_summary,
 )
+from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.ledger import LedgerError, all_conflicts
 from textbook_creator.domain.revisions import RevisionError
@@ -51,13 +49,24 @@ def create_app(
     poll_seconds: float = 1.0,
     supervise: bool = True,
     static_dir: Path = STATIC_DIR,
+    *,
+    open_book: Callable[[Path], BookServices],
 ) -> FastAPI:
-    supervisor = supervisor or Supervisor(library)
+    """画面のサーバー。
+
+    open_book は、本のフォルダから保存の置き場と書き出しを組み立てる関数
+    （entrypoints/bootstrap.py の open_book）。
+    server は entrypoints を import しないので、外から渡す。
+    """
+    supervisor = supervisor or Supervisor(library, open_book)
     guard = guard or RequestGuard(port=8765)
     intake_jobs: dict[str, asyncio.Task] = {}
     intake_errors: dict[str, str] = {}
     chat_jobs: dict[str, asyncio.Task] = {}
     chat_errors: dict[str, str] = {}
+
+    def services(book: Book) -> BookServices:
+        return open_book(book.root)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -65,7 +74,7 @@ def create_app(
         # （要件定義とチャット欄の対話は、このサーバーの中でしか動かない）
         for book in library.books():
             book.intake_store().busy_path.unlink(missing_ok=True)
-            ChatStore(book.paths).busy_path.unlink(missing_ok=True)
+            services(book).chat.busy_path.unlink(missing_ok=True)
         task = asyncio.create_task(supervisor.run_forever()) if supervise else None
         yield
         if task is not None:
@@ -94,9 +103,9 @@ def create_app(
             "book": book.to_json(),
             "intake": SPEC.to_json(),
             "writing": progress_summary(book.paths),
-            "assets": asset_tasks(book.paths),
-            "revisions": revision_summary(book.paths),
-            "finish": finish_summary(book.paths),
+            "assets": asset_tasks(services(book)),
+            "revisions": revision_summary(services(book)),
+            "finish": services(book).finish.summary(),
         }
         try:
             data["status"] = supervisor.status(book).to_json()
@@ -162,12 +171,12 @@ def create_app(
 
     @app.get("/api/books/{book_id}/documents")
     def documents(book_id: str) -> list[dict[str, Any]]:
-        return books.documents(book_or_404(book_id))
+        return books.plan_documents(services(book_or_404(book_id)))
 
     # ---- 要件定義 -------------------------------------------------------------
 
     def intake_state(book: Book) -> dict[str, Any]:
-        state = books.intake(book).start().to_json()
+        state = books.intake(services(book), book.simulate).start().to_json()
         job = intake_jobs.get(book.id)
         state["busy"] = bool(job and not job.done()) or state.get("busy", False)
         state["error"] = intake_errors.get(book.id)
@@ -187,7 +196,9 @@ def create_app(
 
         async def run() -> None:
             try:
-                await books.intake(book).answer(payload.get("answers", {}), payload.get("text", ""))
+                await books.intake(services(book), book.simulate).answer(
+                    payload.get("answers", {}), payload.get("text", "")
+                )
             except Exception as error:
                 logger.exception("要件定義のターンに失敗しました：%s", book.id)
                 intake_errors[book.id] = str(error)
@@ -199,7 +210,7 @@ def create_app(
     @app.put("/api/books/{book_id}/intake/draft", dependencies=protected)
     def edit_draft(book_id: str, draft: Annotated[dict[str, Any], Body()]):
         book = book_or_404(book_id)
-        books.intake(book).edit_draft(draft)
+        books.intake(services(book), book.simulate).edit_draft(draft)
         return intake_state(book)
 
     @app.post("/api/books/{book_id}/intake/commit", dependencies=protected)
@@ -207,7 +218,7 @@ def create_app(
         """要件書の版を確定して、計画の新しい実行を始める（ここで制御がグラフに移る）。"""
         book = book_or_404(book_id)
         try:
-            version = books.intake(book).commit()
+            version = books.intake(services(book), book.simulate).commit()
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
         status = supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
@@ -220,7 +231,7 @@ def create_app(
         book = book_or_404(book_id)
         diff_path = book.paths.finish_dir / "changes.diff"
         return {
-            **(finish_summary(book.paths) or {"state": {}, "report": None}),
+            **(services(book).finish.summary() or {"state": {}, "report": None}),
             "diff": diff_path.read_text(encoding="utf-8") if diff_path.exists() else "",
         }
 
@@ -229,7 +240,7 @@ def create_app(
         """人が完成にする（ここから修正フェーズ）。"""
         book = book_or_404(book_id)
         try:
-            complete(book.paths, note)
+            services(book).finish.complete(note)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
         return get_finish(book_id)
@@ -243,7 +254,7 @@ def create_app(
         """章を実行に戻す。戻した章を書き終えたら、もう一度仕上げる。"""
         book = book_or_404(book_id)
         try:
-            reopen_chapters(book.paths, chapters, reason)
+            services(book).finish.reopen_chapters(chapters, reason)
         except ValueError as error:
             raise HTTPException(400, str(error)) from error
         return get_finish(book_id)
@@ -251,10 +262,10 @@ def create_app(
     # ---- 修正項目 ---------------------------------------------------------------
 
     def page_choices(book: Book) -> list[dict[str, str]]:
-        return revision_pages(book.paths)
+        return revision_pages(services(book))
 
     def revisions_state(book: Book) -> dict[str, Any]:
-        store = RevisionStore(book.paths)
+        store = services(book).revisions
         meta = read_json(book.paths.meta_path) or {}
         return {
             "items": [item.to_json() for item in store.items()],
@@ -287,7 +298,7 @@ def create_app(
             raise HTTPException(400, "知らないページ：" + "、".join(unknown))
         return revision_or_error(
             book,
-            lambda: RevisionStore(book.paths).add(
+            lambda: services(book).revisions.add(
                 "human",
                 pages,
                 str(payload.get("problem", "")),
@@ -301,7 +312,7 @@ def create_app(
         book = book_or_404(book_id)
         return revision_or_error(
             book,
-            lambda: RevisionStore(book.paths).set_status(
+            lambda: services(book).revisions.set_status(
                 item_id, str(payload.get("status", "")), str(payload.get("note", ""))
             ),
         )
@@ -315,7 +326,7 @@ def create_app(
             raise HTTPException(400, "知らないページがあります")
         return revision_or_error(
             book,
-            lambda: RevisionStore(book.paths).edit(
+            lambda: services(book).revisions.edit(
                 item_id,
                 pages=[str(page) for page in pages] if pages is not None else None,
                 location=payload.get("location"),
@@ -335,7 +346,7 @@ def create_app(
     def import_checks(book_id: str) -> dict[str, Any]:
         """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"""
         book = book_or_404(book_id)
-        added = import_check_candidates(book.paths)
+        added = import_check_candidates(services(book))
         return {"added": len(added), **revisions_state(book)}
 
     # ---- 右のチャット欄 -----------------------------------------------------------
@@ -343,7 +354,7 @@ def create_app(
     # 修正項目の案を返す（design.md 15.3）
 
     def chat_runner(book: Book) -> ChatTurnRunner:
-        return ChatTurnRunner(book.paths, simulate=book.simulate)
+        return ChatTurnRunner(services(book), simulate=book.simulate)
 
     def chat_state(book: Book) -> dict[str, Any]:
         state = chat_runner(book).state()
@@ -394,7 +405,7 @@ def create_app(
     # 台帳は全フェーズで 1 つ。仕上げと修正から来た候補を、人が承認・却下・書き換えする。
 
     def ledger_state(book: Book) -> dict[str, Any]:
-        ledger = Ledger(book.paths)
+        ledger = services(book).ledger
         decided = [entry for entry in ledger.all_entries() if entry.status == "decided"]
 
         def view(entry) -> dict[str, Any]:
@@ -439,8 +450,8 @@ def create_app(
         book = book_or_404(book_id)
 
         def approve() -> None:
-            Ledger(book.paths).approve(entry_id, replace=replace)
-            import_check_candidates(book.paths)
+            services(book).ledger.approve(entry_id, replace=replace)
+            import_check_candidates(services(book))
 
         return ledger_or_error(book, approve)
 
@@ -448,7 +459,7 @@ def create_app(
     def approve_all_ledger_entries(book_id: str) -> dict[str, Any]:
         """残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。"""
         book = book_or_404(book_id)
-        ledger = Ledger(book.paths)
+        ledger = services(book).ledger
         approved, held = 0, 0
         for entry in ledger.candidates():
             try:
@@ -459,7 +470,7 @@ def create_app(
                 kept.note = str(error)
                 ledger.update([kept])
                 held += 1
-        added = import_check_candidates(book.paths)
+        added = import_check_candidates(services(book))
         return {
             **ledger_state(book),
             "approved": approved,
@@ -471,14 +482,14 @@ def create_app(
     def triage_ledger(book_id: str) -> dict[str, Any]:
         """候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。"""
         book = book_or_404(book_id)
-        report = triage_candidates(book.paths)
-        added = import_check_candidates(book.paths)
+        report = triage_candidates(services(book))
+        added = import_check_candidates(services(book))
         return {**ledger_state(book), "summary": report.summary(), "revisions_added": len(added)}
 
     @app.post("/api/books/{book_id}/ledger/{entry_id}/reject", dependencies=protected)
     def reject_ledger_entry(book_id: str, entry_id: str) -> dict[str, Any]:
         book = book_or_404(book_id)
-        return ledger_or_error(book, lambda: Ledger(book.paths).reject(entry_id))
+        return ledger_or_error(book, lambda: services(book).ledger.reject(entry_id))
 
     @app.put("/api/books/{book_id}/ledger/{entry_id}", dependencies=protected)
     def edit_ledger_entry(
@@ -488,7 +499,7 @@ def create_app(
         avoid = payload.get("avoid")
         return ledger_or_error(
             book,
-            lambda: Ledger(book.paths).edit(
+            lambda: services(book).ledger.edit(
                 entry_id,
                 subject=payload.get("subject"),
                 value=payload.get("value"),

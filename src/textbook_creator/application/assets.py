@@ -10,8 +10,7 @@
 
 from typing import Any
 
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import WriteStore
+from textbook_creator.application.services import BookServices
 from textbook_creator.domain.design import RequiredAsset
 from textbook_creator.domain.layout import BookPaths
 
@@ -72,9 +71,10 @@ def missing_assets(
     ]
 
 
-def asset_tasks(paths: BookPaths) -> list[dict[str, Any]]:
+def asset_tasks(services: BookServices) -> list[dict[str, Any]]:
     """画面の「あなたがやること」に出す、置く素材と置いたかどうか。"""
-    design = PlanStore(paths).latest_design()
+    paths = services.paths
+    design = services.plan.latest_design()
     tasks = []
     for asset in required_assets(design):
         count = placed_files(paths, asset)
@@ -89,10 +89,11 @@ def asset_tasks(paths: BookPaths) -> list[dict[str, Any]]:
     return tasks
 
 
-def waiting_chapters_ready(paths: BookPaths) -> list[str]:
+def waiting_chapters_ready(services: BookServices) -> list[str]:
     """素材待ちだった章のうち、素材がすべて置かれた章（ループを起こし直せば書ける）。"""
-    progress = WriteStore(paths).progress()
-    design = PlanStore(paths).latest_design()
+    paths = services.paths
+    progress = services.progress.progress()
+    design = services.plan.latest_design()
     if progress is None or design is None:
         return []
     return [

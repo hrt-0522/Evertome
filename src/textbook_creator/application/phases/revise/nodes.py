@@ -12,23 +12,19 @@ revision（項目の試行）：周を始める → 直す → 差分と書き�
 """
 
 import shutil
-from pathlib import Path
 from typing import Any
 
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import RevisionRounds
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.agents import MAX_ATTEMPTS
 from textbook_creator.application.checks import page_problems
 from textbook_creator.application.ledger import triage_candidates
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.revisions import check_candidates, import_check_candidates
+from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.application.site.pages import build_all_pages
 from textbook_creator.common.files import digest, file_stamps, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.ports import RoundsRepository
 from textbook_creator.domain.revisions import RevisionItem
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
@@ -45,11 +41,11 @@ def paths_of(node_context: NodeContext) -> BookPaths:
 
 
 def item_of(node_context: NodeContext) -> RevisionItem:
-    return RevisionStore(paths_of(node_context)).find(node_context.context["revision_id"])
+    return services_of(node_context).revisions.find(node_context.context["revision_id"])
 
 
-def rounds_of(node_context: NodeContext) -> RevisionRounds:
-    return RevisionRounds(paths_of(node_context), list(node_context.context["pages"]))
+def rounds_of(node_context: NodeContext) -> RoundsRepository:
+    return services_of(node_context).revision_rounds(list(node_context.context["pages"]))
 
 
 def materials_digest(node_context: NodeContext) -> str:
@@ -57,16 +53,16 @@ def materials_digest(node_context: NodeContext) -> str:
 
 
 def load_revisions(node_context: NodeContext) -> NodeResult:
-    paths = paths_of(node_context)
-    design = PlanStore(paths).latest_design()
-    requirements = IntakeStore(paths.requirements_dir).latest()
+    services = services_of(node_context)
+    design = services.plan.latest_design()
+    requirements = services.intake.latest()
     if design is None or requirements is None:
         return NodeResult("missing", note="確定した設計書がない（先に計画と実行を動かす）")
-    store = RevisionStore(paths)
+    store = services.revisions
     released = store.release_stale_fixing()
     # 機械の検査を取り込み直す：新しい誤りは採用で足し、もう出てこないものは見送りにする
     before = {item.id: item.status for item in store.items()}
-    added = import_check_candidates(paths)
+    added = import_check_candidates(services)
     gone = [
         item.id
         for item in store.items()
@@ -94,7 +90,7 @@ JUDGE_BATCH_SIZE = 12  # 1 セッションで振り分ける修正項目の数�
 
 def pick_judge_batch(node_context: NodeContext) -> NodeResult:
     """振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）を、古い順に束で選ぶ。"""
-    unjudged = RevisionStore(paths_of(node_context)).unjudged()
+    unjudged = services_of(node_context).revisions.unjudged()
     if not unjudged:
         return NodeResult("none_left", note="振り分ける候補はない")
     batch = sorted(unjudged, key=lambda item: item.id)[:JUDGE_BATCH_SIZE]
@@ -114,7 +110,7 @@ def skip_judging(node_context: NodeContext) -> NodeResult:
 
 
 def pick_revision(node_context: NodeContext) -> NodeResult:
-    store = RevisionStore(paths_of(node_context))
+    store = services_of(node_context).revisions
     item = store.next_accepted()
     if item is None:
         return NodeResult("none_left", note="採用した修正項目はもうない")
@@ -154,22 +150,22 @@ def restore_original(paths: BookPaths, item_id: str, pages: list[str]) -> None:
 
 
 def record_fixed(node_context: NodeContext) -> NodeResult:
+    services = services_of(node_context)
     context = node_context.context
-    paths = paths_of(node_context)
-    item = RevisionStore(paths).finish(
+    item = services.revisions.finish(
         context["revision_id"], True, "機械の検査と 2 つの検査役に合格", MAX_ATTEMPTS
     )
     data = rounds_of(node_context).round_file(
         item.id, int(context["attempt"]), int(context["round"]), "fixer"
     )
     candidates = WriterReport.model_validate(data).ledger_candidates if data else []
-    added, conflicts = Ledger(paths).merge(f"修正 {item.id}", candidates, status="candidate")
+    added, conflicts = services.ledger.merge(f"修正 {item.id}", candidates, status="candidate")
     note = f"{item.id} → 直した"
     if added or conflicts:
         # 振り分けて、承認した決めごとに反する言い方があれば、直す修正項目を足す
         # （このループが続けて直す）
-        triage = triage_candidates(paths)
-        new_items = import_check_candidates(paths)
+        triage = triage_candidates(services)
+        new_items = import_check_candidates(services)
         note += (
             f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件。{triage.summary()}。"
             f"足した修正項目 {len(new_items)} 件）"
@@ -178,22 +174,23 @@ def record_fixed(node_context: NodeContext) -> NodeResult:
 
 
 def record_unfixed(node_context: NodeContext) -> NodeResult:
+    services = services_of(node_context)
     context = node_context.context
     paths = paths_of(node_context)
     reason = context.get("failure_reason") or "；".join(context.get("gate_problems", [])[:3])
-    item = RevisionStore(paths).finish(
+    item = services.revisions.finish(
         context["revision_id"], False, reason or "直らなかった", MAX_ATTEMPTS
     )
     if item.status == "needs_human":
         restore_original(paths, item.id, item.pages)
-        design = PlanStore(paths).latest_design()
+        design = services.plan.latest_design()
         if design is not None:
             build_all_pages(paths, design["outline"])
     return NodeResult("recorded", note=f"{item.id} → {item.status_label}（{reason[:160]}）")
 
 
 def summarize_revisions(node_context: NodeContext) -> NodeResult:
-    counts = RevisionStore(paths_of(node_context)).counts()
+    counts = services_of(node_context).revisions.counts()
     note = f"直した {counts['fixed']} 件、要確認 {counts['needs_human']} 件"
     return NodeResult("some_set_aside" if counts["needs_human"] else "all_fixed", note=note)
 
@@ -210,7 +207,7 @@ def prepare_revision_round(node_context: NodeContext) -> NodeResult:
     )
     if not baseline_path.exists():
         write_json_atomic(
-            baseline_path, {"problems": page_problems(node_context.project_root, context["pages"])}
+            baseline_path, {"problems": page_problems(services_of(node_context), context["pages"])}
         )
     return NodeResult(
         "ready", updates={"round": round_number, "error_streak": 0}, note=f"{round_number} 周目"
@@ -223,7 +220,7 @@ def prepare_revision_review(node_context: NodeContext) -> NodeResult:
     _, summary = rounds_of(node_context).write_diff(
         context["revision_id"], int(context["attempt"]), int(context["round"])
     )
-    problems = page_problems(node_context.project_root, context["pages"])
+    problems = page_problems(services_of(node_context), context["pages"])
     return NodeResult(
         "ready",
         updates={"materials_digest": materials_digest(node_context)},
@@ -239,7 +236,7 @@ def new_problems(node_context: NodeContext) -> list[str]:
         paths_of(node_context).revision_rounds_dir(context["revision_id"]) / BASELINE_FILE
     )
     baseline = set((read_json(baseline_path) or {}).get("problems", []))
-    current = page_problems(node_context.project_root, context["pages"])
+    current = page_problems(services_of(node_context), context["pages"])
     return [problem for problem in current if problem not in baseline]
 
 
@@ -249,7 +246,7 @@ def check_item_remains(node_context: NodeContext) -> list[str]:
     if item.source != "check":
         return []
     remaining = {
-        (tuple(pages), problem) for pages, problem, _ in check_candidates(paths_of(node_context))
+        (tuple(pages), problem) for pages, problem, _ in check_candidates(services_of(node_context))
     }
     if (tuple(item.pages), item.problem) in remaining:
         return [f"修正項目の誤りが、機械の検査にまだ出ている：{item.problem}"]
@@ -292,12 +289,13 @@ def revision_mark_invalid(node_context: NodeContext) -> NodeResult:
     return NodeResult("set", updates={"failure_reason": VIOLATION_NOTE}, note=VIOLATION_NOTE)
 
 
-def domain_view(root: Path) -> dict[str, Any] | None:
+def domain_view(services: BookServices) -> dict[str, Any] | None:
     """修正項目の表（画面の「本の状態」）。項目がなければ None。"""
+    root = services.paths.root
     paths = BookPaths(root)
     if not paths.revision_items_path.exists():
         return None
-    store = RevisionStore(paths)
+    store = services.revisions
     counts = store.counts()
     return {
         "title": (

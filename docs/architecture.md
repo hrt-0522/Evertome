@@ -74,8 +74,9 @@ application の直下のものはフェーズを import しません。例外は
 | --- | --- | --- |
 | 1（#8） | import-linter を入れ、今の層の向きを CI で検査する | 済み |
 | 2（#9） | engine を workflow・adapters・application・common・entrypoints に分ける | 済み |
-| 3a | book を移す：規則を domain に、ファイルの読み書きと書き出しを adapters/storage・adapters/rendering に、フェーズを application/phases に。中身は変えず、フェーズどうしの import をなくす | この PR |
-| 3b | ports と差し込み：保存・書き出し・エージェントとの対話の約束を domain/ports.py に置き、外から渡す（ノードには workflow の NodeContext に足す差し込み口から渡す。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す。3.2 の例外を消す | まだ |
+| 3a（#11） | book を移す：規則を domain に、ファイルの読み書きと書き出しを adapters/storage・adapters/rendering に、フェーズを application/phases に。中身は変えず、フェーズどうしの import をなくす | 済み |
+| 3b | 保存と書き出しの差し込み：約束を domain/ports.py に置き、entrypoints/bootstrap.py の open_book が組み立てた BookServices を外から渡す（ノードには workflow の NodeContext.services から。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す | この PR |
+| 3c | エージェントとの対話の差し込み：チャットと要件定義が run_session を直接呼ばないようにし、claude_agent_sdk の型を application から出す。外部のパッケージも見る契約を足す | まだ |
 | 4 | server を entrypoints/api のルーターに分け、処理を application のユースケースに移す | まだ |
 | 5 | ジャンルの設定（GenreProfile と genres/tech_book.toml）。books/ の形に版を付ける | まだ |
 | 6 | 更新のバッチ（参考文献の写しと確かめ直し、フィードバックの回収、entrypoints/batch.py） | まだ |
@@ -85,26 +86,25 @@ application の直下のものはフェーズを import しません。例外は
 ```text
 src/textbook_creator/
 ├── domain/         layout.py（本のフォルダの置き場所）・design.py・book.py・ledger.py・revisions.py・
-│                   triage.py・ports.py（今は Renderer だけ）
+│                   triage.py・ports.py（保存と書き出しの約束）
 ├── workflow/       グラフを止まらずに動かし、記録を残す（旧 engine）
 ├── application/    phases/（requirements・plan・write・finish・revise）・chat/・site/・app.py・
-│                   loops.py・books.py・checks.py・ledger.py・revisions.py・assets.py・
+│                   loops.py・services.py（差し込むものの一式）・records.py（台帳・修正項目・仕上げの
+│                   状態の操作）・books.py・checks.py・ledger.py・revisions.py・assets.py・
 │                   agents.py・prompts.py・reports.py・retries.py・dialog.py・models.py
 ├── adapters/       claude/・storage/（状態のファイル・本の一覧）・rendering/（Tailwind・Playwright・
 │                   テーマ）・fake/（作り物のセッションと書き出し）・notify/
 ├── common/         files.py
 ├── server/         画面のサーバー（PR 4 で entrypoints/api に移す）
-└── entrypoints/    cli.py・launchd.py・bootstrap.py
+└── entrypoints/    cli.py・launchd.py・bootstrap.py（open_book：本 1 冊ぶんの置き場と書き出しを組み立てる）
 ```
 
 ### 3.2 移行中だけ認めている例外
 
-- **server が残っている**：import-linter の層の契約では、entrypoints → server → application → domain・workflow → common の順に置いている。server は adapters/storage も直接使っている。PR 4 で消える。
-- **application が adapters を直接 import している**：PR 3b で ports と差し込みに置き換える。それまでは pyproject.toml の契約の `ignore_imports` に、次のものだけを書いて認める（ほかの import は今までどおり落ちる）。
-  - application → adapters/storage：ノードや画面の処理が、置き場のクラス（PlanStore・Ledger・RevisionStore など）を自分で作っている
-  - application/checks.py → adapters/rendering・adapters/fake/rendering：renderer_for が本物か作り物の書き出しを選んでいる
-  - application/chat/turn.py・application/phases/requirements/turn.py → adapters/claude/session：チャットと要件定義の対話が `run_session` を直接呼んでいる
-- **application が外部のライブラリを使っている**：app.py・chat/turn.py・phases/requirements/turn.py・各フェーズの simulated.py が claude_agent_sdk の型（ClaudeAgentOptions など）を使っている。import-linter は外部のパッケージを見ないので、契約では落ちない。PR 3b で、外部のパッケージも見る契約を足して消す。
+- **server が残っている**：import-linter の層の契約では、entrypoints → server → application → domain・workflow → common の順に置いている。server は adapters/storage の本の一覧（Library・Book）と進み具合のまとめ（progress_summary）を直接使っている。保存の置き場は、entrypoints から渡された open_book で組み立てて使う。PR 4 で消える。
+- **application が adapters/claude を直接 import している**：チャットと要件定義の対話（application/chat/turn.py・application/phases/requirements/turn.py）が `run_session` を直接呼んでいる。PR 3c で直すまで、pyproject.toml の契約の `ignore_imports` にこの 2 つだけを書いて認める（ほかの import は今までどおり落ちる）。
+- **application が外部のライブラリを使っている**：app.py・chat/turn.py・phases/requirements/turn.py・各フェーズの simulated.py が claude_agent_sdk の型（ClaudeAgentOptions など）を使っている。import-linter は外部のパッケージを見ないので、契約では落ちない。PR 3c で、外部のパッケージも見る契約を足して消す。
+- **ports の約束は型では確かめていない**：型検査の道具を入れていないので、adapters の実装が約束を満たすかは、tests/adapters/test_ports.py でメソッドと属性の名前だけを確かめている。
 
 ## 4. 目指すフォルダ構成
 

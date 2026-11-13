@@ -59,3 +59,18 @@ class Progress(BaseModel):
         return sum(
             1 for chapter in self.chapters if chapter.status == "todo" and chapter.waiting_for
         )
+
+
+def reopen_chapters(progress: Progress, chapter_ids: list[str], reason: str) -> None:
+    """章を実行の「これから」に戻す（仕上げで人が選んだとき）。理由は執筆役に渡す。"""
+    known = {chapter.id for chapter in progress.chapters}
+    unknown = [chapter_id for chapter_id in chapter_ids if chapter_id not in known]
+    if unknown or not chapter_ids:
+        raise ValueError("戻す章がない・知らない章：" + "、".join(unknown))
+    if not reason.strip():
+        raise ValueError("戻す理由を書いてください（執筆役に渡します）")
+    for chapter in progress.chapters:
+        if chapter.id in chapter_ids:
+            chapter.status = "todo"
+            chapter.attempts = 0
+            chapter.note = f"仕上げで実行に戻した：{reason.strip()}"

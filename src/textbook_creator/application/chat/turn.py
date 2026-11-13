@@ -6,8 +6,6 @@ from typing import Any
 from claude_agent_sdk import ClaudeAgentOptions
 
 from textbook_creator.adapters.claude.session import SessionRunner, run_session
-from textbook_creator.adapters.storage.conversations import ChatStore
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.chat.context import (
     PAGE_LABELS,
     REPOSITORY_ROOT,
@@ -21,7 +19,7 @@ from textbook_creator.application.chat.prompts import INSTRUCTIONS
 from textbook_creator.application.chat.simulated import simulated_turn
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.revisions import revision_pages
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.application.services import BookServices
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
 
@@ -39,12 +37,13 @@ class ChatError(ValueError):
 class ChatTurnRunner:
     def __init__(
         self,
-        paths: BookPaths,
+        services: BookServices,
         session_runner: SessionRunner = run_session,
         simulate: bool = False,
     ) -> None:
-        self.paths = paths
-        self.store = ChatStore(paths)
+        self.services = services
+        self.paths = services.paths
+        self.store = services.chat
         self.session_runner = session_runner
         self.simulate = simulate
 
@@ -72,7 +71,7 @@ class ChatTurnRunner:
         finally:
             self.store.busy_path.unlink(missing_ok=True)
         number = sum(1 for entry in self.store.conversation() if entry["role"] == "agent") + 1
-        known = {item["id"] for item in revision_pages(self.paths)}
+        known = {item["id"] for item in revision_pages(self.services)}
         proposals = []
         if page == REVISE_PAGE:  # 修正のページ以外の案は捨てる（指示でも出さないように言っている）
             for index, proposal in enumerate(turn.proposals, start=1):
@@ -98,7 +97,7 @@ class ChatTurnRunner:
             proposal = self.store.find_proposal(proposal_id)
         except KeyError as error:
             raise ChatError(f"案 {proposal_id} がありません") from error
-        item = RevisionStore(self.paths).add(
+        item = self.services.revisions.add(
             "chat",
             list(proposal["pages"]),
             proposal["problem"],
@@ -127,7 +126,7 @@ class ChatTurnRunner:
         return ChatTurn.from_json(outcome.structured_output)
 
     def options(self) -> ClaudeAgentOptions:
-        page_ids = [page["id"] for page in revision_pages(self.paths)]
+        page_ids = [page["id"] for page in revision_pages(self.services)]
         return ClaudeAgentOptions(
             system_prompt=INSTRUCTIONS,
             allowed_tools=READ_TOOLS,
@@ -152,8 +151,8 @@ class ChatTurnRunner:
                 f"## 開いているページ\n\n{PAGE_LABELS[page]}。{role}",
                 "## 読むドキュメント（答える前に、要るところを読む）\n\n" + documents_section(),
                 f"## この本\n\n本のフォルダ：{self.paths.root}\n\n"
-                + json.dumps(book_state(self.paths), ensure_ascii=False, indent=1),
-                "## この本のページ（修正項目の案で使う ID）\n\n" + pages_section(self.paths),
+                + json.dumps(book_state(self.services), ensure_ascii=False, indent=1),
+                "## この本のページ（修正項目の案で使う ID）\n\n" + pages_section(self.services),
                 "## これまでの会話（古い順）\n\n"
                 + "\n".join(render_entry(entry) for entry in recent),
                 "最後の人の発言に、JSON で答えてください。",

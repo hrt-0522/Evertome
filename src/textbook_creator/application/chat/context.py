@@ -7,11 +7,9 @@
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.adapters.storage.finish import finish_state
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.progress import WriteStore
 from textbook_creator.application.app import PHASE_LABELS, next_graph
 from textbook_creator.application.revisions import revision_pages, revision_summary
+from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import read_json
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.revisions import STATUS_LABELS
@@ -53,15 +51,16 @@ def documents_section() -> str:
     return "\n".join(lines)
 
 
-def book_state(paths: BookPaths) -> dict[str, Any]:
+def book_state(services: BookServices) -> dict[str, Any]:
     """本の今の状態（フェーズ・進み具合・修正項目・台帳）。"""
+    paths = services.paths
     meta = read_json(paths.meta_path) or {}
     state: dict[str, Any] = {
         "本の名前": meta.get("name", paths.root.name),
         "作り物で動かす本": bool(meta.get("simulate", False)),
-        "次の Start で動くフェーズ": PHASE_LABELS.get(next_graph(paths.root), ""),
+        "次の Start で動くフェーズ": PHASE_LABELS.get(next_graph(services), ""),
     }
-    progress = WriteStore(paths).progress()
+    progress = services.progress.progress()
     if progress is not None:
         counts = progress.counts()
         state["実行の進み具合"] = {
@@ -69,12 +68,12 @@ def book_state(paths: BookPaths) -> dict[str, Any]:
             "これから": counts.get("todo", 0),
             "要確認": counts.get("needs_human", 0),
         }
-    finish = finish_state(paths)
+    finish = services.finish.state()
     if finish:
         state["仕上げ"] = {"awaiting_human": "確認待ち", "completed": "完成"}.get(
             finish.get("status", ""), finish.get("status", "")
         )
-    summary = revision_summary(paths)
+    summary = revision_summary(services)
     if summary:
         state["修正項目"] = {
             "あなたの判断待ち": summary["yours"],
@@ -82,7 +81,7 @@ def book_state(paths: BookPaths) -> dict[str, Any]:
             **{STATUS_LABELS[key]: value for key, value in summary["counts"].items() if value},
         }
     if paths.ledger_path.exists():
-        ledger = Ledger(paths).counts()
+        ledger = services.ledger.counts()
         state["決めごと台帳"] = {"決定": ledger["decided"], "候補": ledger["candidate"]}
     state["ループ"] = loop_state(paths)
     return state
@@ -114,8 +113,8 @@ def loop_state(paths: BookPaths) -> dict[str, Any]:
     return loop
 
 
-def pages_section(paths: BookPaths) -> str:
-    pages = revision_pages(paths)
+def pages_section(services: BookServices) -> str:
+    pages = revision_pages(services)
     if not pages:
         return "（設計書がまだないので、ページはありません）"
     return "\n".join(f"- {page['id']}：{page['label']}" for page in pages)

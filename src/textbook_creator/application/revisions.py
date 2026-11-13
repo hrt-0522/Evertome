@@ -15,10 +15,8 @@
 from collections import defaultdict
 from typing import Any
 
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.checks import manuscript_problems, visible_text
+from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import read_references
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
@@ -61,12 +59,13 @@ def citation_key_conflicts(paths: BookPaths) -> dict[str, list[str]]:
     }
 
 
-def check_candidates(paths: BookPaths) -> list[tuple[list[str], str, str]]:
+def check_candidates(services: BookServices) -> list[tuple[list[str], str, str]]:
     """（直すページ、問題、頼み方）の並び。"""
-    design = PlanStore(paths).latest_design()
+    paths = services.paths
+    design = services.plan.latest_design()
     if design is None:
         return []
-    entries = Ledger(paths).entries()
+    entries = services.ledger.entries()
     candidates: list[tuple[list[str], str, str]] = []
     for chapter_id in chapter_ids(design):
         for problem in manuscript_problems(paths, chapter_id, entries):
@@ -80,13 +79,13 @@ def check_candidates(paths: BookPaths) -> list[tuple[list[str], str, str]]:
     return candidates
 
 
-def import_check_candidates(paths: BookPaths) -> list[RevisionItem]:
+def import_check_candidates(services: BookServices) -> list[RevisionItem]:
     """機械の検査の誤りを修正項目として足す（はじめから採用）。足した項目を返す。
 
     もう出てこない誤りの項目（まだ直していないもの）は見送りにする（直ったか、決めごとが変わった）。
     """
-    store = RevisionStore(paths)
-    found = check_candidates(paths)
+    store = services.revisions
+    found = check_candidates(services)
     store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _ in found})
     known = {(tuple(item.pages), item.problem) for item in store.items() if item.source == "check"}
     added = []
@@ -127,11 +126,12 @@ def ledger_candidates(
     return candidates
 
 
-def revision_summary(paths: BookPaths) -> dict | None:
+def revision_summary(services: BookServices) -> dict | None:
     """画面に出す、修正項目の数（項目がまだなければ None）。"""
+    paths = services.paths
     if not paths.revision_items_path.exists():
         return None
-    store = RevisionStore(paths)
+    store = services.revisions
     counts = store.counts()
     unjudged = len(store.unjudged())
     return {
@@ -141,9 +141,9 @@ def revision_summary(paths: BookPaths) -> dict | None:
     }
 
 
-def revision_pages(paths: BookPaths) -> list[dict[str, str]]:
+def revision_pages(services: BookServices) -> list[dict[str, str]]:
     """修正項目で選べるページ（章・付録・表紙）。設計書がなければ空。"""
-    design = PlanStore(paths).latest_design()
+    design = services.plan.latest_design()
     if design is None:
         return []
     outline = design["outline"]

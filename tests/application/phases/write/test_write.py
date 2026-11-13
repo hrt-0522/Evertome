@@ -6,13 +6,12 @@ from pathlib import Path
 
 from book_fixtures import require_icons
 
-from textbook_creator.adapters.storage.ledger import Ledger
 from textbook_creator.adapters.storage.progress import WriteStore
-from textbook_creator.application.app import PLAN_GRAPH, WRITE_GRAPH, make_app, next_graph, respond
+from textbook_creator.application.app import PLAN_GRAPH, WRITE_GRAPH, next_graph, respond
 from textbook_creator.application.phases.write import simulated
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import make_runner
+from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
 
 
 def simulated_book(root: Path) -> None:
@@ -21,7 +20,7 @@ def simulated_book(root: Path) -> None:
 
 
 async def run_write(root: Path, responder=respond):
-    app = dataclasses.replace(make_app(root, WRITE_GRAPH), simulation_responder=responder)
+    app = dataclasses.replace(book_app(root, WRITE_GRAPH), simulation_responder=responder)
     runner = make_runner(app, simulate=True, simulate_step=0)
     return await runner.start(WRITE_GRAPH, {})
 
@@ -32,9 +31,9 @@ def writer_rounds(paths: BookPaths, chapter_id: str) -> list[str]:
 
 async def test_start_chooses_plan_until_the_design_is_frozen(book, run_plan):
     simulated_book(book)
-    assert next_graph(book) == PLAN_GRAPH
+    assert next_graph(open_book(book)) == PLAN_GRAPH
     await run_plan(book)
-    assert next_graph(book) == WRITE_GRAPH
+    assert next_graph(open_book(book)) == WRITE_GRAPH
 
 
 async def test_write_all_chapters_after_the_plan(book, run_plan):
@@ -63,7 +62,7 @@ async def test_write_all_chapters_after_the_plan(book, run_plan):
             assert word not in text, f"{page_path.name} に「{word}」"
 
     # 台帳：用語集から始まり、ch01 の候補が入り、ch03 の矛盾した候補は入らずに残る
-    entries = Ledger(paths).entries()
+    entries = open_book(paths.root).ledger.entries()
     decided = {(entry.subject, entry.value, entry.decided_in) for entry in entries}
     assert ("pipeline の書き方", "パイプライン", "ch01") in decided
     assert not any(entry.decided_in == "ch03" for entry in entries)
@@ -75,9 +74,9 @@ async def test_failing_chapter_is_set_aside_and_others_continue(book, run_plan):
     simulated_book(book)
     await run_plan(book)
 
-    def strict_reviewer(options, prompt):
+    def strict_reviewer(options, prompt, services):
         title = options.output_format["schema"]["title"]
-        output = respond(options, prompt)
+        output = respond(options, prompt, services)
         if title == "ContentReview" and simulated.chapter_in(prompt) == "ch01":
             output["errors"] = [
                 {"location": "1.1", "problem": "誤り", "reason": "根拠", "fix": "直し方"}
@@ -99,8 +98,8 @@ async def test_writer_touching_the_design_invalidates_the_round(book, run_plan):
     simulated_book(book)
     await run_plan(book)
 
-    def rogue_writer(options, prompt):
-        output = respond(options, prompt)
+    def rogue_writer(options, prompt, services):
+        output = respond(options, prompt, services)
         if options.output_format["schema"]["title"] == "WriterReport":
             (Path(options.cwd) / "design" / "issues.md").write_text("書き換えた", encoding="utf-8")
         return output
@@ -160,7 +159,9 @@ async def test_reopened_chapter_tells_the_writer_why_and_lists_assets(book, run_
         "round": 1,
         "requirements": IntakeStore(paths.requirements_dir).latest(),
     }
-    prompt = roles.writer_prompt(SimpleNamespace(project_root=book, context=context))
+    prompt = roles.writer_prompt(
+        SimpleNamespace(project_root=book, context=context, services=open_book(book))
+    )
     assert "この章をやり直しに戻した理由（いちばん先に対応する）：公式アイコンで描き直す" in prompt
     assert "## 本の素材（assets/）" in prompt and "assets/aws-icons/（ファイル 1 個）" in prompt
 
@@ -172,7 +173,7 @@ async def test_chapters_wait_for_missing_assets_and_come_back_when_placed(book, 
     await run_plan(book)
     paths = BookPaths(book)
     require_icons(paths, ["ch02"])
-    [task] = asset_tasks(paths)
+    [task] = asset_tasks(open_book(paths.root))
     assert not task["placed"] and task["folder"] == str(paths.assets_dir / "aws-icons")
 
     # 素材がないあいだ、ch02 は書かずに後回しにし、ほかの章を書く（似たもので代えない）
@@ -184,14 +185,14 @@ async def test_chapters_wait_for_missing_assets_and_come_back_when_placed(book, 
     assert chapter.status_label == "素材待ち" and progress.waiting_count() == 1
     assert [c.status for c in progress.chapters if c.id != "ch02"] == ["passed"] * 3
     assert not paths.rounds_dir("ch02").exists()
-    assert waiting_chapters_ready(paths) == []
+    assert waiting_chapters_ready(open_book(paths.root)) == []
 
     # 置いたら、次の実行で ch02 に戻る。図が素材を使っていなければ、機械の検査が止める
     icons = paths.assets_dir / "aws-icons" / "Arch_Compute" / "48"
     icons.mkdir(parents=True)
     (icons / "Arch_AWS-Lambda_48.svg").write_text("<svg/>", encoding="utf-8")
-    assert asset_tasks(paths)[0]["placed_files"] == 1
-    assert waiting_chapters_ready(paths) == ["ch02"]
+    assert asset_tasks(open_book(paths.root))[0]["placed_files"] == 1
+    assert waiting_chapters_ready(open_book(paths.root)) == ["ch02"]
     await run_write(book)
     chapter = WriteStore(paths).progress().find("ch02")
     assert chapter.waiting_for == [] and chapter.attempts > 0

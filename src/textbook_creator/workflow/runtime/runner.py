@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 from textbook_creator.common.files import now_iso, read_json
 from textbook_creator.workflow.model import (
@@ -104,6 +104,7 @@ class Runner:
         sleep: Sleep = asyncio.sleep,
         clock: Clock = lambda: datetime.now(UTC),
         notifier: Notifier | None = None,
+        services: Any = None,
     ) -> None:
         self.registry = registry
         self.project_root = project_root.resolve()
@@ -115,6 +116,8 @@ class Runner:
         self.clock = clock
         # 渡されなければファイルにだけ残す。macOS の通知は entrypoints/bootstrap.py が組み立てて渡す
         self.notifier = notifier or FileNotifier(settings.runs_dir / "notifications.jsonl")
+        # ノードに NodeContext.services として渡すもの（中身は見ない）
+        self.services = services
 
     # ---- 入口 ---------------------------------------------------------------
 
@@ -369,6 +372,7 @@ class Runner:
             project_root=self.project_root,
             run_dir=self.store.run_dir(state.record.run_id),
             span=node_span,
+            services=self.services,
         )
         if node.kind == "agent":
             assert self.agent_executor is not None

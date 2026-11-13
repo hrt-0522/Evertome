@@ -16,9 +16,9 @@ import sys
 from pathlib import Path
 
 from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.app import PHASE_LABELS, make_app
+from textbook_creator.application.app import PHASE_LABELS
 from textbook_creator.application.loops import print_report, run_daemon
-from textbook_creator.entrypoints.bootstrap import make_runner
+from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
 from textbook_creator.entrypoints.launchd import current_path_env, render_launchd_plist
 from textbook_creator.workflow.runtime.reader import RunReader
 
@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
 def chapter(root: Path, chapter_id: str) -> int:
     from textbook_creator.application.checks import machine_check
 
-    problems = machine_check(root.resolve(), chapter_id)
+    problems = machine_check(open_book(root.resolve()), chapter_id)
     if problems:
         print(f"{chapter_id}：機械の検査で {len(problems)} 件")
         for problem in problems:
@@ -79,7 +79,7 @@ def chapter(root: Path, chapter_id: str) -> int:
 
 
 def loop(arguments: argparse.Namespace) -> int:
-    app = make_app(arguments.book, arguments.graph)
+    app = book_app(arguments.book, arguments.graph)
     if arguments.action == "status":
         for run in RunReader(app.settings.runs_dir).list_runs()[:20]:
             print(f"{run['run_id']:<40} {run['status']:<10} {run.get('outcome') or ''}")
@@ -101,7 +101,7 @@ def serve(host: str, port: int) -> int:
     from textbook_creator.server.server import create_app
 
     library = Library()
-    app = create_app(library, guard=RequestGuard(port))
+    app = create_app(library, guard=RequestGuard(port), open_book=open_book)
     print(f"画面：http://{host}:{port}（本の置き場所：{library.books_dir}）")
     uvicorn.run(app, host=host, port=port, log_level="warning")
     return 0

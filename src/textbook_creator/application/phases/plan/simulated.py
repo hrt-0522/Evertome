@@ -10,6 +10,8 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
+from textbook_creator.application.services import BookServices
+
 
 def requirements_title(prompt: str) -> str:
     match = re.search(r'"title":\s*"([^"]+)"', prompt)
@@ -120,7 +122,7 @@ def review(prompt: str) -> dict[str, Any]:
 RESPONDERS = {"Outline": outline, "PartDetail": part_detail, "PlanReview": review}
 
 
-def respond(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def respond(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> dict[str, Any]:
     output_format = options.output_format or {}
     title = output_format.get("schema", {}).get("title", "")
     return RESPONDERS[title](prompt)

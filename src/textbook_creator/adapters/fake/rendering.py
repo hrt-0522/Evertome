@@ -4,8 +4,7 @@ import struct
 import zlib
 from pathlib import Path
 
-from textbook_creator.adapters.rendering.browser import figure_png
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.layout import BookPaths, figure_png
 
 
 def blank_png() -> bytes:

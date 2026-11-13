@@ -4,28 +4,28 @@ import pytest
 from book_fixtures import write_two_chapter_book
 
 from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.revisions import (
     citation_key_conflicts,
     import_check_candidates,
     revision_summary,
 )
-from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.revisions import RevisionError
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def test_items_start_as_candidate_or_accepted_by_source(tmp_path):
-    store = RevisionStore(BookPaths(tmp_path))
-    assert revision_summary(store.paths) is None
+    services = open_book(tmp_path)
+    store = services.revisions
+    assert revision_summary(services) is None
     mine = store.add("human", ["ch05"], "5.4 が分かりにくい", request="例を足す")
     reader = store.add("feedback", ["ch05"], "ここ違うと思う", quoted=True)
     assert (mine.id, mine.status) == ("r0001", "accepted")
     assert (reader.id, reader.status, reader.quoted) == ("r0002", "candidate", True)
-    assert revision_summary(store.paths)["counts"]["candidate"] == 1
+    assert revision_summary(services)["counts"]["candidate"] == 1
 
 
 def test_human_transitions_are_limited(tmp_path):
-    store = RevisionStore(BookPaths(tmp_path))
+    store = open_book(tmp_path).revisions
     item = store.add("feedback", ["ch01"], "誤り", quoted=True)
     assert item.status == "candidate"
     assert store.set_status(item.id, "accepted").status == "accepted"
@@ -40,7 +40,7 @@ def test_human_transitions_are_limited(tmp_path):
 
 
 def test_edit_keeps_the_reported_problem(tmp_path):
-    store = RevisionStore(BookPaths(tmp_path))
+    store = open_book(tmp_path).revisions
     item = store.add("feedback", ["ch01"], "読者の文", quoted=True)
     edited = store.edit(item.id, pages=["ch01", "ch02"], request="二つの章でそろえる")
     assert edited.problem == "読者の文" and edited.pages == ["ch01", "ch02"]
@@ -55,7 +55,7 @@ def test_check_candidates_group_key_conflicts_and_are_not_repeated(tmp_path):
     assert PlanStore(paths).latest_design() is not None
     assert citation_key_conflicts(paths) == {"DOC": ["ch01", "ch02"]}
 
-    added = import_check_candidates(paths)
+    added = import_check_candidates(open_book(paths.root))
     problems = {item.problem: item for item in added}
     conflict = next(item for item in added if "DOC" in item.problem)
     assert conflict.pages == ["ch01", "ch02"] and conflict.status == "accepted"
@@ -64,25 +64,25 @@ def test_check_candidates_group_key_conflicts_and_are_not_repeated(tmp_path):
         "番号がない" in problem and item.pages == ["ch02"] for problem, item in problems.items()
     )
 
-    RevisionStore(paths).set_status(conflict.id, "declined")
-    assert import_check_candidates(paths) == []  # 見送りにしたものも作り直さない
+    open_book(paths.root).revisions.set_status(conflict.id, "declined")
+    assert import_check_candidates(open_book(paths.root)) == []  # 見送りにしたものも作り直さない
 
 
 def test_check_items_that_no_longer_appear_are_declined(tmp_path):
     paths = write_two_chapter_book(tmp_path)
-    store = RevisionStore(paths)
+    store = open_book(paths.root).revisions
     stale = store.add("check", ["ch01"], "もう出てこない誤り")
     fixing = store.add("check", ["ch01"], "直している最中の誤り")
     store.start_fixing(fixing.id)
 
-    import_check_candidates(paths)
+    import_check_candidates(open_book(paths.root))
     assert store.find(stale.id).status == "declined"
     assert "もう出てこない" in store.find(stale.id).history[-1].note
     assert store.find(fixing.id).status == "fixing"  # 直すループが持っているものは触らない
 
 
 def test_judgments_accept_decline_or_leave_a_question(tmp_path):
-    store = RevisionStore(BookPaths(tmp_path))
+    store = open_book(tmp_path).revisions
     fix = store.add("finish", ["ch01"], "表と本文の数字が違う", request="人が判断する")
     duplicate = store.add("finish", ["ch01"], "同じ食い違い")
     ask = store.add("finish", ["ch02"], "用語の定義が章で違う")
@@ -100,5 +100,5 @@ def test_judgments_accept_decline_or_leave_a_question(tmp_path):
     assert (asked.status, asked.judged) == ("candidate", True) and asked.ask.startswith("どちら")
     assert store.unjudged() == []
 
-    summary = revision_summary(BookPaths(tmp_path))
+    summary = revision_summary(open_book(tmp_path))
     assert (summary["yours"], summary["unjudged"]) == (2, 0)  # 残した問いと、人が戻した候補

@@ -1,7 +1,7 @@
 """決めごと台帳の API：候補を読む・承認する・却下する・書き換える。"""
 
-from textbook_creator.adapters.storage.ledger import Ledger
 from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:
@@ -10,7 +10,7 @@ def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:
 
 def make_book(library) -> str:
     book = library.create("台帳の本")
-    ledger = Ledger(book.paths)
+    ledger = open_book(book.paths.root).ledger
     ledger.save(
         [
             LedgerEntry(
@@ -45,7 +45,9 @@ def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, libr
     approved = client.post(f"{base}/{entry_id}/approve", headers=headers)
     assert approved.status_code == 200, approved.text
     assert approved.json()["counts"] == {"decided": 2, "candidate": 0, "rejected": 1}
-    assert [entry.value for entry in Ledger(library.get(book_id).paths).entries()] == [
+    assert [
+        entry.value for entry in open_book(library.get(book_id).paths.root).ledger.entries()
+    ] == [
         "ツール",
         "1 つ目",
     ]
@@ -57,7 +59,7 @@ def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, libr
 
 def test_remaining_candidates_can_be_approved_together(client, library, headers):
     book_id = make_book(library)
-    Ledger(library.get(book_id).paths).merge(
+    open_book(library.get(book_id).paths.root).ledger.merge(
         "仕上げ", [candidate("API", "API", ["エーピーアイ"])], status="candidate"
     )
     base = f"/api/books/{book_id}/ledger"
@@ -79,7 +81,7 @@ def test_triage_approves_candidates_that_do_not_clash_with_the_book(client, libr
 
 def test_a_conflicting_candidate_can_replace_the_decision(client, library, headers):
     book_id = make_book(library)
-    Ledger(library.get(book_id).paths).merge(
+    open_book(library.get(book_id).paths.root).ledger.merge(
         "仕上げ", [candidate("道具の呼び方", "道具", ["ツール"])], status="candidate"
     )
     base = f"/api/books/{book_id}/ledger"

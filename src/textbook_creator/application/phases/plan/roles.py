@@ -8,19 +8,19 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.plan import prompts
 from textbook_creator.application.phases.plan.schemas import PlanReview, schema_of
+from textbook_creator.application.services import services_of
 from textbook_creator.domain.design import Outline, PartDetail
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.ports import PlanRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 RESEARCH_TOOLS = ("WebSearch", "WebFetch")
 
 
-def store_of(node_context: NodeContext) -> PlanStore:
-    return PlanStore(BookPaths(node_context.project_root))
+def store_of(node_context: NodeContext) -> PlanRepository:
+    return services_of(node_context).plan
 
 
 def errors_for(context: dict[str, Any], target: str) -> list[dict[str, Any]]:

@@ -28,23 +28,6 @@ FIGURE_TIMEOUT_SECONDS = 120  # 1 枚あたり
 STYLESHEET_TIMEOUT_SECONDS = 300
 
 
-def figure_png(paths: BookPaths, source: Path) -> Path:
-    return paths.images_dir / f"{source.stem}.png"
-
-
-def stale_figures(paths: BookPaths, sources: list[Path]) -> list[Path]:
-    """PNG がない、または HTML か CSS のほうが新しい図。"""
-    stylesheet = paths.stylesheet_path
-    stylesheet_time = stylesheet.stat().st_mtime if stylesheet.exists() else 0.0
-    stale = []
-    for source in sources:
-        png = figure_png(paths, source)
-        newest_input = max(source.stat().st_mtime, stylesheet_time)
-        if not png.exists() or png.stat().st_mtime < newest_input:
-            stale.append(source)
-    return stale
-
-
 def tailwind_config(paths: BookPaths) -> str:
     """テーマの設定に、この本の HTML の場所を足した設定（絶対パス）。"""
     content = [

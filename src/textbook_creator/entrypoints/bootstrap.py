@@ -2,15 +2,78 @@
 
 - エージェントを動かす口：本物は Claude Agent SDK、作り物で動かすときは adapters/fake のセッション
 - 通知：ファイルに残す通知に、macOS なら通知センターを足す
+- 本 1 冊ぶんの保存の置き場と書き出し（open_book）：ノードには Runner から
+  NodeContext.services として、画面のサーバーとコマンドには関数として渡す
 """
 
 from dataclasses import replace
+from pathlib import Path
+from typing import Any
 
 from textbook_creator.adapters.claude import AgentNodeExecutor
+from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.fake.session import SimulatedSession
 from textbook_creator.adapters.notify import default_notifier
+from textbook_creator.adapters.rendering.browser import BrowserRenderer
+from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
+from textbook_creator.adapters.storage.finish import FinishFile
+from textbook_creator.adapters.storage.ledger import LedgerFile
+from textbook_creator.adapters.storage.plan import PlanStore
+from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
+from textbook_creator.adapters.storage.revisions import RevisionFile
+from textbook_creator.application.app import make_app
 from textbook_creator.application.loops import DomainApp
+from textbook_creator.application.records import Finishing, Ledger, Revisions
+from textbook_creator.application.services import BookServices
+from textbook_creator.common.files import read_json
+from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.ports import Renderer
 from textbook_creator.workflow.runtime import Runner
+
+
+class BookRenderer:
+    """本ごとに、本物か作り物の書き出しを選ぶ。作り物の本（book.json の simulate）は道具を使わない。
+
+    呼ばれるたびに book.json を読む
+    （実行の途中で作り物かどうかが変わっても、次の書き出しから従う）。
+    """
+
+    def __init__(self, paths: BookPaths) -> None:
+        self.paths = paths
+
+    def chosen(self) -> Renderer:
+        meta = read_json(self.paths.meta_path) or {}
+        return SimulatedRenderer() if meta.get("simulate") else BrowserRenderer()
+
+    def build_stylesheet(self, paths: BookPaths) -> list[str]:
+        return self.chosen().build_stylesheet(paths)
+
+    def render_figures(self, paths: BookPaths, sources: list[Path]) -> list[str]:
+        return self.chosen().render_figures(paths, sources)
+
+
+def open_book(root: Path) -> BookServices:
+    """本のフォルダ 1 つぶんの保存の置き場と書き出しを組み立てる。"""
+    paths = BookPaths(root)
+    progress = WriteStore(paths)
+    return BookServices(
+        paths=paths,
+        plan=PlanStore(paths),
+        progress=progress,
+        intake=IntakeStore(paths.requirements_dir),
+        chat=ChatStore(paths),
+        ledger=Ledger(LedgerFile(paths)),
+        revisions=Revisions(RevisionFile(paths)),
+        finish=Finishing(FinishFile(paths), progress),
+        renderer=BookRenderer(paths),
+        finish_snapshot=FinishSnapshot(paths),
+        revision_rounds=lambda pages: RevisionRounds(paths, pages),
+    )
+
+
+def book_app(root: Path, graph: str | None = None) -> DomainApp:
+    """本のフォルダ 1 つぶんのループ（graph を渡さなければ、次に動かすグラフ）。"""
+    return make_app(open_book(root.resolve()), graph)
 
 
 def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0.4) -> Runner:
@@ -18,10 +81,25 @@ def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0
     settings = app.settings
     if settings.notification_title is None:
         settings = replace(settings, notification_title=app.name)
+    # ノードが前に BookPaths(node_context.project_root) で作っていたのと同じく、解決したパスで開く
+    services = open_book(app.project_root.resolve())
     if simulate:
-        session = SimulatedSession(app.simulation_responder, simulate_step)
+        responder = app.simulation_responder
+
+        def respond(options: Any, prompt: str) -> Any:
+            assert responder is not None
+            return responder(options, prompt, services)
+
+        session = SimulatedSession(respond if responder else None, simulate_step)
         executor = AgentNodeExecutor(app.project_root, session_runner=session)
     else:
         executor = AgentNodeExecutor(app.project_root)
     notifier = default_notifier(settings.runs_dir, settings.notification_title or app.name)
-    return Runner(registry, app.project_root, settings, agent_executor=executor, notifier=notifier)
+    return Runner(
+        registry,
+        app.project_root,
+        settings,
+        agent_executor=executor,
+        notifier=notifier,
+        services=services,
+    )

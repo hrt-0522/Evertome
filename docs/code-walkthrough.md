@@ -22,25 +22,26 @@ main ブランチ（edf872b、PR #6 振り分け役まで）の Python 本体 10
 > | tests/engine/ | tests/workflow/・tests/adapters/・tests/application/ |
 > | book/workspace.py | domain/layout.py |
 > | book/models.py・book/app.py | application/models.py・application/app.py |
-> | book/library.py | adapters/storage/library.py（Book.intake()・documents() は application/books.py の intake()・documents()） |
+> | book/library.py | adapters/storage/library.py（Book.intake()・documents() は application/books.py の intake()・plan\_documents()） |
 > | book/requirements/・plan/・write/・finish/・revise/ のグラフ・ノード・役・指示・作り物 | application/phases/ の同じ名前のフォルダ |
 > | book/chat/（store.py 以外） | application/chat/ |
 > | requirements/store.py・chat/store.py | adapters/storage/conversations.py |
 > | requirements/model.py の Question | application/dialog.py |
 > | plan/design.py・plan/check.py | domain/design.py（PlanError・PlanReview・schema\_of は application/phases/plan/schemas.py） |
 > | plan/store.py・plan/document.py | adapters/storage/plan.py・application/books.py |
-> | write/ledger.py・write/schemas.py の台帳の形 | domain/ledger.py（Ledger クラスは adapters/storage/ledger.py） |
+> | write/ledger.py・write/schemas.py の台帳の形 | domain/ledger.py（規則）、application/records.py（Ledger）、adapters/storage/ledger.py（LedgerFile：読み書き） |
 > | write/schemas.py のそれ以外 | application/reports.py |
 > | write/store.py | domain/book.py（Progress・ChapterProgress）、common/files.py（digest）、adapters/storage/progress.py（WriteStore。RevisionRounds・FinishSnapshot もここ） |
 > | write/roles.py の道具と上限・write/prompts.py の共通の部品 | application/agents.py・application/prompts.py |
 > | write/nodes.py の error\_streak・machine\_check、revise/nodes.py の page\_problems | application/retries.py・application/checks.py |
 > | write/check.py | application/checks.py |
 > | write/site.py・write/appendix.py・write/assets.py | application/site/pages.py・application/site/appendix.py・application/assets.py |
-> | write/render.py・write/screenshot.py・write/theme/ | adapters/rendering/（Renderer は domain/ports.py、SimulatedRenderer は adapters/fake/rendering.py、renderer\_for は application/checks.py） |
-> | finish/state.py | adapters/storage/finish.py |
-> | revise/items.py | domain/revisions.py（項目の形と状態の決まり）、adapters/storage/revisions.py（RevisionStore）、application/revisions.py（revision\_summary・revision\_pages） |
+> | write/render.py・write/screenshot.py・write/theme/ | adapters/rendering/（Renderer は domain/ports.py、SimulatedRenderer は adapters/fake/rendering.py、figure\_png・stale\_figures は domain/layout.py、renderer\_for は entrypoints/bootstrap.py の BookRenderer） |
+> | finish/state.py | application/records.py（Finishing）、domain/book.py（章を実行に戻す規則）、adapters/storage/finish.py（FinishFile：読み書き） |
+> | revise/items.py | domain/revisions.py（項目の形と状態の決まり）、application/records.py（Revisions）、adapters/storage/revisions.py（RevisionFile：読み書き）、application/revisions.py（revision\_summary・revision\_pages） |
 > | revise/checks.py | application/revisions.py |
 > | revise/triage.py | domain/triage.py（規則）、application/ledger.py（triage\_candidates） |
+> | 各ファイルで XxxStore(BookPaths(...)) と作っていた置き場 | application/services.py の BookServices にまとめ、entrypoints/bootstrap.py の open_book で組み立てる。ノードは services\_of(node\_context)、画面のサーバーとコマンドは open_book を受け取る |
 > | tests/book/ | tests/application/ |
 
 ### 全体の地図

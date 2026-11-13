@@ -14,24 +14,26 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.phases.revise.schemas import (
     FIXER_REPORT,
     JUDGE_REPORT,
     REVISION_CITATION_REVIEW,
     REVISION_CONTENT_REVIEW,
 )
+from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.revisions import RevisionItem
 
 KEY_IN_PROBLEM = re.compile(r"出典のキー (\S+) が")
 
 
-def item_in(options: ClaudeAgentOptions, prompt: str) -> tuple[BookPaths, RevisionItem]:
+def item_in(
+    options: ClaudeAgentOptions, prompt: str, services: BookServices
+) -> tuple[BookPaths, RevisionItem]:
     paths = BookPaths(Path(options.cwd or "."))
     match = re.search(r"修正項目：(r\d{4})", prompt)
     assert match, "指示に修正項目の ID がない"
-    return paths, RevisionStore(paths).find(match.group(1))
+    return paths, services.revisions.find(match.group(1))
 
 
 def align_key(paths: BookPaths, key: str, pages: list[str]) -> None:
@@ -51,8 +53,8 @@ def align_key(paths: BookPaths, key: str, pages: list[str]) -> None:
         path.write_text("".join(lines), encoding="utf-8")
 
 
-def fixer(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
-    paths, item = item_in(options, prompt)
+def fixer(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> dict[str, Any]:
+    paths, item = item_in(options, prompt, services)
     key = KEY_IN_PROBLEM.search(item.problem)
     if key:
         align_key(paths, key.group(1), item.pages)
@@ -82,9 +84,8 @@ def fixer(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
     }
 
 
-def judge(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
-    paths = BookPaths(Path(options.cwd or "."))
-    store = RevisionStore(paths)
+def judge(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> dict[str, Any]:
+    store = services.revisions
     judgments = []
     for item_id in re.findall(r"^### (r\d{4})（", prompt, flags=re.MULTILINE):
         item = store.find(item_id)
@@ -120,12 +121,16 @@ def review(resolved: bool, scope: str) -> dict[str, Any]:
     }
 
 
-def content_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
-    _, item = item_in(options, prompt)
+def content_review(
+    options: ClaudeAgentOptions, prompt: str, services: BookServices
+) -> dict[str, Any]:
+    _, item = item_in(options, prompt, services)
     return review("直らない" not in item.request, "修正項目と差分")
 
 
-def citation_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def citation_review(
+    options: ClaudeAgentOptions, prompt: str, services: BookServices
+) -> dict[str, Any]:
     return review(True, "差分の出典")
 
 

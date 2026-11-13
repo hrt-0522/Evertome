@@ -2,10 +2,9 @@
 
 from typing import Any
 
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.adapters.storage.plan import PlanStore
+from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.domain.design import check_outline, check_part
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.ports import PlanRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 MAX_ROUNDS = 4  # 計画レビューの周の上限。超えたら、残った指摘を記録して確定する
@@ -14,12 +13,12 @@ MAX_ROUNDS = 4  # 計画レビューの周の上限。超えたら、残った�
 MAX_ERROR_STREAK = 3  # セッションのエラーが続いたときに試し直す回数
 
 
-def store_of(node_context: NodeContext) -> PlanStore:
-    return PlanStore(BookPaths(node_context.project_root))
+def store_of(node_context: NodeContext) -> PlanRepository:
+    return services_of(node_context).plan
 
 
 def load_requirements(node_context: NodeContext) -> NodeResult:
-    store = IntakeStore(BookPaths(node_context.project_root).requirements_dir)
+    store = services_of(node_context).intake
     versions = store.versions()
     if not versions:
         return NodeResult("missing", note="要件書がまだ確定していない")
@@ -51,7 +50,7 @@ def pick_part(node_context: NodeContext) -> NodeResult:
     )
 
 
-def machine_errors(store: PlanStore) -> list[dict[str, Any]]:
+def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
     outline = store.outline()
     if outline is None:
         return [
@@ -144,8 +143,8 @@ def error_streak(node_context: NodeContext) -> NodeResult:
     )
 
 
-def domain_view(root) -> dict[str, Any]:
-    store = PlanStore(BookPaths(root))
+def domain_view(services: BookServices) -> dict[str, Any]:
+    store = services.plan
     outline = store.outline()
     rows = []
     if outline:
@@ -163,7 +162,7 @@ def domain_view(root) -> dict[str, Any]:
                         len(planned.acceptance) if planned else "—",
                     ]
                 )
-    versions = [path.stem for path in store.paths.design_versions()]
+    versions = [path.stem for path in services.paths.design_versions()]
     return {
         "title": f"設計書（確定：{versions[-1] if versions else 'まだ'}）",
         "columns": ["部", "章", "題", "節", "合格の条件"],

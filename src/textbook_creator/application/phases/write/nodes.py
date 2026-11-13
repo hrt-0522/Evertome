@@ -5,20 +5,18 @@
 
 from typing import Any
 
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import WriteStore
 from textbook_creator.application.agents import MAX_ATTEMPTS, ROUNDS_PER_ATTEMPT
 from textbook_creator.application.assets import missing_assets
 from textbook_creator.application.checks import machine_check
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
+from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.application.site.pages import build_all_pages
 from textbook_creator.common.files import digest, file_stamps
 from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progress
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import initial_entries
+from textbook_creator.domain.ports import ProgressRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 VIOLATION_NOTE = "役割の取り決め違反で無効（執筆が判定や設計書を、または検査役が原稿を書き換えた）"
@@ -28,8 +26,8 @@ def paths_of(node_context: NodeContext) -> BookPaths:
     return BookPaths(node_context.project_root)
 
 
-def store_of(node_context: NodeContext) -> WriteStore:
-    return WriteStore(paths_of(node_context))
+def store_of(node_context: NodeContext) -> ProgressRepository:
+    return services_of(node_context).progress
 
 
 def build_progress(design: dict[str, Any], version_name: str, old: Progress | None) -> Progress:
@@ -60,9 +58,10 @@ def build_progress(design: dict[str, Any], version_name: str, old: Progress | No
 
 
 def load_design(node_context: NodeContext) -> NodeResult:
+    services = services_of(node_context)
     paths = paths_of(node_context)
-    design = PlanStore(paths).latest_design()
-    requirements = IntakeStore(paths.requirements_dir).latest()
+    design = services.plan.latest_design()
+    requirements = services.intake.latest()
     if design is None or requirements is None:
         return NodeResult("missing", note="確定した設計書がない（先に計画を動かす）")
     version_name = f"v{design['version']:03d}"
@@ -75,7 +74,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
             if chapter.id not in kept and chapter.attempts:
                 store.set_aside_rounds(chapter.id, old.design_version)
     store.save_progress(progress)
-    ledger = Ledger(paths)
+    ledger = services.ledger
     if not paths.ledger_path.exists():
         ledger.save(initial_entries(design["outline"]))
     counts = progress.counts()
@@ -91,9 +90,10 @@ def load_design(node_context: NodeContext) -> NodeResult:
     )
 
 
-def refresh_waiting(paths: BookPaths, progress: Progress) -> list[str]:
+def refresh_waiting(services: BookServices, progress: Progress) -> list[str]:
     """これからの章ごとに、まだ置かれていない素材を見直す。素材待ちになった章を返す。"""
-    design = PlanStore(paths).latest_design()
+    paths = services.paths
+    design = services.plan.latest_design()
     waiting = []
     for chapter in progress.chapters:
         if chapter.status != "todo":
@@ -111,7 +111,7 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
     progress = store.progress()
     if progress is None:
         return NodeResult("none_left", note="これからの章はない")
-    waiting = refresh_waiting(paths_of(node_context), progress)
+    waiting = refresh_waiting(services_of(node_context), progress)
     store.save_progress(progress)
     chapter = progress.next_todo()
     waiting_text = f"（素材待ちで後回し：{'、'.join(waiting)}）" if waiting else ""
@@ -140,7 +140,7 @@ def last_writer_report(node_context: NodeContext) -> WriterReport | None:
 
 
 def refresh_index(node_context: NodeContext) -> None:
-    design = PlanStore(paths_of(node_context)).latest_design()
+    design = services_of(node_context).plan.latest_design()
     if design is not None:
         build_all_pages(paths_of(node_context), design["outline"])
 
@@ -156,7 +156,7 @@ def record_passed(node_context: NodeContext) -> NodeResult:
     chapter.attempts += 1
     chapter.note = "機械の検査と 2 つの検査役に合格（人はまだ読んでいない）"
     report = last_writer_report(node_context)
-    added, conflicts = Ledger(paths_of(node_context)).merge(
+    added, conflicts = services_of(node_context).ledger.merge(
         chapter_id, report.ledger_candidates if report else []
     )
     if conflicts:
@@ -219,7 +219,7 @@ def materials_digest(paths: BookPaths, chapter_id: str) -> str:
 
 
 def run_machine_check(node_context: NodeContext) -> list[str]:
-    return machine_check(node_context.project_root, node_context.context["chapter_id"])
+    return machine_check(services_of(node_context), node_context.context["chapter_id"])
 
 
 def prepare_review(node_context: NodeContext) -> NodeResult:
@@ -274,9 +274,9 @@ def rounds_left(context: dict[str, Any]) -> bool:
     return int(context.get("round", 0)) < ROUNDS_PER_ATTEMPT
 
 
-def domain_view(root) -> dict[str, Any] | None:
+def domain_view(services: BookServices) -> dict[str, Any] | None:
     """実行フェーズの状態の表。進み具合がなければ None。"""
-    progress = WriteStore(BookPaths(root)).progress()
+    progress = services.progress.progress()
     if progress is None:
         return None
     counts = progress.counts()

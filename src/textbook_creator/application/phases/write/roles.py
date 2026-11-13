@@ -10,9 +10,6 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import WriteStore
 from textbook_creator.application.agents import (
     READ_TOOLS,
     ROUNDS_PER_ATTEMPT,
@@ -31,6 +28,7 @@ from textbook_creator.application.reports import (
     WriterReport,
     schema_titled,
 )
+from textbook_creator.application.services import services_of
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import render_ledger
 from textbook_creator.workflow import NodeContext, NodeResult, Role
@@ -41,7 +39,7 @@ def paths_of(node_context: NodeContext) -> BookPaths:
 
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:
-    design = PlanStore(paths_of(node_context)).latest_design()
+    design = services_of(node_context).plan.latest_design()
     assert design is not None, "設計書がない"
     return {**design, "version_name": node_context.context.get("design_version", "")}
 
@@ -57,7 +55,7 @@ def invalid_output(error: ValidationError) -> NodeResult:
 
 def previous_results(node_context: NodeContext) -> dict[str, Any]:
     """前の周（同じ試行）か、前の試行の最後の周の指摘。"""
-    store = WriteStore(paths_of(node_context))
+    store = services_of(node_context).progress
     chapter_id, attempt, round_number = position(node_context)
     if round_number > 1:
         return {
@@ -84,7 +82,7 @@ def writer_prompt(node_context: NodeContext) -> str:
         node_context.context["requirements"],
         design,
         chapter_plan(design, chapter_id),
-        render_ledger(Ledger(paths_of(node_context)).entries()),
+        render_ledger(services_of(node_context).ledger.entries()),
         attempt,
         round_number,
         ROUNDS_PER_ATTEMPT,
@@ -100,7 +98,7 @@ def handle_writer(node_context: NodeContext, output: Any) -> NodeResult:
     except ValidationError as error:
         return invalid_output(error)
     chapter_id, attempt, round_number = position(node_context)
-    WriteStore(paths_of(node_context)).save_round_file(
+    services_of(node_context).progress.save_round_file(
         chapter_id, attempt, round_number, "writer", report.model_dump()
     )
     return NodeResult(
@@ -131,7 +129,7 @@ def recheck_of(node_context: NodeContext, name: str) -> dict[str, Any] | None:
     chapter_id, attempt, round_number = position(node_context)
     if round_number <= 1:
         return None
-    store = WriteStore(paths_of(node_context))
+    store = services_of(node_context).progress
     previous = store.round_file(chapter_id, attempt, round_number - 1, name)
     if previous is None:
         return None
@@ -145,12 +143,12 @@ def recheck_of(node_context: NodeContext, name: str) -> dict[str, Any] | None:
 def content_prompt(node_context: NodeContext) -> str:
     chapter_id, attempt, round_number = position(node_context)
     design = design_of(node_context)
-    store = WriteStore(paths_of(node_context))
+    store = services_of(node_context).progress
     return prompts.content_review_prompt(
         node_context.context["requirements"],
         design,
         chapter_plan(design, chapter_id),
-        render_ledger(Ledger(paths_of(node_context)).entries()),
+        render_ledger(services_of(node_context).ledger.entries()),
         store.round_file(chapter_id, attempt, round_number, "writer"),
         recheck_of(node_context, "content"),
     )
@@ -174,7 +172,7 @@ def make_review_handler(name: str, label: str):
         except ValidationError as error:
             return invalid_output(error)
         chapter_id, attempt, round_number = position(node_context)
-        WriteStore(paths_of(node_context)).save_round_file(
+        services_of(node_context).progress.save_round_file(
             chapter_id,
             attempt,
             round_number,
