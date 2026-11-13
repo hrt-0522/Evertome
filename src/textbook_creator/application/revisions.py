@@ -85,15 +85,21 @@ def import_check_candidates(services: BookServices) -> list[RevisionItem]:
     もう出てこない誤りの項目（まだ直していないもの）は見送りにする（直ったか、決めごとが変わった）。
     """
     store = services.revisions
+    # 検査は時間がかかる（ページの書き出しを含む）ので、ロックの外で行う
     found = check_candidates(services)
-    store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _ in found})
-    known = {(tuple(item.pages), item.problem) for item in store.items() if item.source == "check"}
-    added = []
-    for pages, problem, request in found:
-        if (tuple(pages), problem) in known:
-            continue
-        added.append(store.add("check", pages, problem, request=request))
-        known.add((tuple(pages), problem))
+    # 今ある項目と比べて足すまでを 1 つのロックで囲む
+    # （画面とループが同時に取り込んでも、同じ項目を二重に足さない）
+    with store.locked():
+        store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _ in found})
+        known = {
+            (tuple(item.pages), item.problem) for item in store.items() if item.source == "check"
+        }
+        added = []
+        for pages, problem, request in found:
+            if (tuple(pages), problem) in known:
+                continue
+            added.append(store.add("check", pages, problem, request=request))
+            known.add((tuple(pages), problem))
     return added
 
 

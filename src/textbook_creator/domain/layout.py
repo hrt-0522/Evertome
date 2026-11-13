@@ -57,6 +57,11 @@ class BookPaths:
         return self.root / "runs"
 
     @property
+    def state_lock_path(self) -> Path:
+        """状態のファイル（台帳・修正項目・仕上げの状態・進み具合）を書き換えるときのロック。"""
+        return self.root / ".state.lock"
+
+    @property
     def stop_file(self) -> Path:
         return self.runs_dir / "STOP"
 

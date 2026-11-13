@@ -12,6 +12,7 @@
 - 書き出し：ページの CSS と図の PNG
 """
 
+from contextlib import AbstractContextManager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
@@ -235,3 +236,18 @@ class AgentDialog(Protocol):
     async def __call__(
         self, prompt: str, request: DialogRequest, log_path: Path
     ) -> DialogReply: ...
+
+
+# ---- 状態のファイルを書き換えるときのロック ----
+
+
+@runtime_checkable
+class StateLock(Protocol):
+    """本 1 冊の状態のファイルを「読む → 変える → 書く」あいだ、ほかの書き手を待たせる。
+
+    画面のサーバーとループは別のプロセスで、どちらも同じファイルを書き換える。サーバーの中でも、
+    同時に来た要求は別のスレッドで動く。どちらのあいだでも排他になること。
+    同じスレッドの中では入れ子にできること（手順全体を囲み、その中でメソッドがまた囲む）。
+    """
+
+    def hold(self) -> AbstractContextManager[None]: ...
