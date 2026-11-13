@@ -6,22 +6,18 @@ from pathlib import Path
 import pytest
 
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
-from textbook_creator.adapters.rendering.browser import (
-    TAILWIND_VERSION,
-    BrowserRenderer,
-    stale_figures,
-)
-from textbook_creator.adapters.storage.ledger import Ledger
+from textbook_creator.adapters.rendering.browser import TAILWIND_VERSION, BrowserRenderer
 from textbook_creator.application.checks import check_chapter, heading_numbers
 from textbook_creator.application.reports import Review
 from textbook_creator.application.site.pages import cited_keys, number_citations, read_references
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.layout import BookPaths, stale_figures
 from textbook_creator.domain.ledger import (
     LedgerCandidate,
     LedgerEntry,
     LedgerError,
     initial_entries,
 )
+from textbook_creator.entrypoints.bootstrap import open_book
 
 OUTLINE = {
     "title": "試しの本",
@@ -114,7 +110,7 @@ def test_ledger_starts_from_the_glossary_and_conventions(tmp_path):
 
 def test_ledger_merge_keeps_conflicts_out(tmp_path):
     paths = BookPaths(tmp_path)
-    ledger = Ledger(paths)
+    ledger = open_book(paths.root).ledger
     ledger.save(entries())
     added, conflicts = ledger.merge("ch01", [candidate("CI/CD", ["CICD"])])
     assert [entry.decided_in for entry in added] == ["ch01"] and not conflicts
@@ -140,7 +136,7 @@ def test_ledger_merge_keeps_conflicts_out(tmp_path):
 
 def test_ledger_candidates_wait_for_a_person(tmp_path):
     paths = BookPaths(tmp_path)
-    ledger = Ledger(paths)
+    ledger = open_book(paths.root).ledger
     ledger.save(entries())
     assert [entry.id for entry in ledger.all_entries()] == ["L001", "L002"]
     added, conflicts = ledger.merge(

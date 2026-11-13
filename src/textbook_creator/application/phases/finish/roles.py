@@ -9,8 +9,6 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.application.agents import READ_TOOLS, check_command, writer_tools
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.finish import prompts
@@ -30,19 +28,20 @@ from textbook_creator.application.phases.finish.schemas import (
     Review,
 )
 from textbook_creator.application.reports import schema_titled
+from textbook_creator.application.services import services_of
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.ledger import render_ledger
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:
-    design = PlanStore(paths_of(node_context)).latest_design()
+    design = services_of(node_context).plan.latest_design()
     assert design is not None, "設計書がない"
     return {**design, "version_name": node_context.context.get("design_version", "")}
 
 
 def ledger_text(node_context: NodeContext) -> str:
-    return render_ledger(Ledger(paths_of(node_context)).entries())
+    return render_ledger(services_of(node_context).ledger.entries())
 
 
 def invalid_output(error: ValidationError) -> NodeResult:

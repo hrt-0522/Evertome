@@ -7,7 +7,7 @@
 ここには、検査を動かす入口も置く。
 - machine_check：1 章の書き出しと機械の検査（関門と、執筆が動かす textbook chapter の両方が使う）
 - page_problems：修正・仕上げで直したページの機械の検査
-- renderer_for：本ごとに、本物か作り物の書き出しを選ぶ（PR 3b で外から差し込む形に直す）
+- 書き出し（本物か作り物か）は、entrypoints/bootstrap.py が BookServices.renderer として差し込む
 """
 
 import re
@@ -15,14 +15,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.adapters.fake.rendering import SimulatedRenderer
-from textbook_creator.adapters.rendering.browser import BrowserRenderer, stale_figures
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.application.assets import placed_files, required_assets
+from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import CITATION, build_all_pages, read_references
-from textbook_creator.common.files import read_json
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.layout import BookPaths, stale_figures
 from textbook_creator.domain.ledger import LedgerEntry, avoid_hits
 from textbook_creator.domain.ports import Renderer
 
@@ -314,24 +310,19 @@ def check_chapter(
     return list(dict.fromkeys(problems))
 
 
-def machine_check(root: Path, chapter_id: str) -> list[str]:
+def machine_check(services: BookServices, chapter_id: str) -> list[str]:
     """1 章の書き出しと機械の検査（関門と、執筆が動かす textbook chapter の両方が使う）。"""
-    paths = BookPaths(root)
-    design = PlanStore(paths).latest_design()
+    paths = services.paths
+    design = services.plan.latest_design()
     if design is None:
         return ["確定した設計書がない"]
     return check_chapter(
         paths,
         design,
         chapter_id,
-        Ledger(paths).entries(),
-        renderer_for(paths),
+        services.ledger.entries(),
+        services.renderer,
     )
-
-
-def renderer_for(paths: BookPaths) -> Renderer:
-    meta = read_json(paths.meta_path) or {}
-    return SimulatedRenderer() if meta.get("simulate") else BrowserRenderer()
 
 
 def chapter_pages(design: dict[str, Any], pages: list[str]) -> list[str]:
@@ -341,16 +332,16 @@ def chapter_pages(design: dict[str, Any], pages: list[str]) -> list[str]:
     return [page for page in pages if page in chapters]
 
 
-def page_problems(root: Path, pages: list[str]) -> list[str]:
+def page_problems(services: BookServices, pages: list[str]) -> list[str]:
     """直すページの機械の検査。章は実行フェーズと同じ検査、付録と表紙はページの組み立てだけを見る。"""
-    paths = BookPaths(root)
-    design = PlanStore(paths).latest_design()
+    paths = services.paths
+    design = services.plan.latest_design()
     if design is None:
         return ["確定した設計書がない"]
     chapters = chapter_pages(design, pages)
     problems: list[str] = []
     for chapter_id in chapters:
-        problems += [f"{chapter_id}：{problem}" for problem in machine_check(root, chapter_id)]
+        problems += [f"{chapter_id}：{problem}" for problem in machine_check(services, chapter_id)]
     others = [page for page in pages if page not in chapters]
     if others:
         build_all_pages(paths, design["outline"])

@@ -4,9 +4,9 @@ import pytest
 from book_fixtures import write_two_chapter_book
 
 from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.chat.context import REPOSITORY_ROOT, book_state
 from textbook_creator.application.chat.turn import ChatError, ChatTurnRunner
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def fake_session(output, calls):
@@ -25,7 +25,7 @@ def fake_session(output, calls):
 
 async def test_simulated_chat_proposes_only_on_the_revise_page_and_accepts_once(tmp_path):
     paths = write_two_chapter_book(tmp_path)
-    runner = ChatTurnRunner(paths, simulate=True)
+    runner = ChatTurnRunner(open_book(paths.root), simulate=True)
 
     state = await runner.send("仕上げはどう始める？", {}, "book")
     agent = state["conversation"][-1]
@@ -35,10 +35,10 @@ async def test_simulated_chat_proposes_only_on_the_revise_page_and_accepts_once(
     state = await runner.send("ch02 の見出しに番号がない", {}, "revise")
     proposal = state["conversation"][-1]["proposals"][0]
     assert proposal["pages"] == ["ch02"] and proposal["id"] == "c002-1"
-    assert RevisionStore(paths).items() == []  # 押すまでは修正項目にならない
+    assert open_book(paths.root).revisions.items() == []  # 押すまでは修正項目にならない
 
     state = runner.accept(proposal["id"])
-    item = RevisionStore(paths).items()[0]
+    item = open_book(paths.root).revisions.items()[0]
     assert (item.source, item.status, item.pages) == ("chat", "accepted", ["ch02"])
     assert state["accepted"] == {proposal["id"]: item.id}
     with pytest.raises(ChatError):
@@ -47,7 +47,9 @@ async def test_simulated_chat_proposes_only_on_the_revise_page_and_accepts_once(
         runner.accept("c999-1")
 
     # 会話は本ごとに残る
-    assert len(ChatTurnRunner(paths).state()["conversation"]) == len(state["conversation"])
+    assert len(ChatTurnRunner(open_book(paths.root)).state()["conversation"]) == len(
+        state["conversation"]
+    )
 
 
 async def test_real_turn_reads_only_and_drops_unknown_pages(tmp_path):
@@ -61,7 +63,7 @@ async def test_real_turn_reads_only_and_drops_unknown_pages(tmp_path):
             {"pages": ["ch99"], "location": "", "problem": "ない章", "request": ""},
         ],
     }
-    runner = ChatTurnRunner(paths, session_runner=fake_session(output, calls))
+    runner = ChatTurnRunner(open_book(paths.root), session_runner=fake_session(output, calls))
     state = await runner.send("1.1 が短い", {}, "revise")
 
     prompt, options, log_path = calls[0]
@@ -94,7 +96,7 @@ async def test_failed_turn_is_recorded_and_clears_busy(tmp_path):
             ended_at="2026-11-10T00:00:01.000+00:00",
         )
 
-    runner = ChatTurnRunner(paths, session_runner=broken)
+    runner = ChatTurnRunner(open_book(paths.root), session_runner=broken)
     with pytest.raises(RuntimeError, match="利用枠"):
         await runner.send("こんにちは", {}, "book")
     state = runner.state()
@@ -104,8 +106,8 @@ async def test_failed_turn_is_recorded_and_clears_busy(tmp_path):
 
 def test_book_state_tells_the_phase_and_counts(tmp_path):
     paths = write_two_chapter_book(tmp_path)
-    RevisionStore(paths).add("human", ["ch01"], "直す")
-    state = book_state(paths)
+    open_book(paths.root).revisions.add("human", ["ch01"], "直す")
+    state = book_state(open_book(paths.root))
     assert state["次の Start で動くフェーズ"] == "実行"
     assert state["修正項目"] == {"あなたの判断待ち": 0, "振り分け待ち": 0, "採用": 1}
     # 画面の上の帯と同じ、ループの指示と最後の知らせ（まだ動かしていない）

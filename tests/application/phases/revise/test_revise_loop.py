@@ -3,25 +3,22 @@
 import dataclasses
 from pathlib import Path
 
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.app import (
     REVISE_GRAPH,
     WRITE_GRAPH,
     has_accepted_revisions,
     has_revision_work,
-    make_app,
     next_graph,
     respond,
 )
 from textbook_creator.application.revisions import citation_key_conflicts, import_check_candidates
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import make_runner
+from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
 
 
 async def run_graph(root: Path, graph: str):
-    app = dataclasses.replace(make_app(root, graph), simulation_responder=respond)
+    app = dataclasses.replace(book_app(root, graph), simulation_responder=respond)
     runner = make_runner(app, simulate=True, simulate_step=0)
     return await runner.start(graph, {})
 
@@ -39,11 +36,11 @@ async def written_book(root: Path, run_plan) -> BookPaths:
 
 async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
     paths = await written_book(book, run_plan)
-    store = RevisionStore(paths)
-    assert next_graph(book) == REVISE_GRAPH  # 完成のあとは修正のフェーズ
-    assert not has_accepted_revisions(book)
+    store = open_book(paths.root).revisions
+    assert next_graph(open_book(book)) == REVISE_GRAPH  # 完成のあとは修正のフェーズ
+    assert not has_accepted_revisions(open_book(book))
     item = store.add("human", ["ch01"], "1.1 の説明が短い", request="1 段落足す")
-    assert has_accepted_revisions(book)
+    assert has_accepted_revisions(open_book(book))
 
     report = await run_graph(book, REVISE_GRAPH)
     assert (report.status, report.outcome) == ("completed", "fixed")
@@ -60,10 +57,10 @@ async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
         "citations.json",
     }
     assert f"修正項目 {item.id}" in paths.page_path("ch01").read_text(encoding="utf-8")
-    assert not has_accepted_revisions(book)  # 直したら、もう直す項目はない
+    assert not has_accepted_revisions(open_book(book))  # 直したら、もう直す項目はない
     # 直す役が返した決めごとは、台帳の候補になって自動で振り分けられる
     # （原稿とぶつからないものは、人に聞かずに決定になる）
-    ledger = Ledger(paths)
+    ledger = open_book(paths.root).ledger
     from_revise = [entry for entry in ledger.all_entries() if entry.decided_in.startswith("修正")]
     assert [(entry.decided_in, entry.status) for entry in from_revise] == [
         (f"修正 {item.id}", "decided")
@@ -73,7 +70,7 @@ async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
 async def test_unfixed_item_becomes_needs_human_and_the_draft_is_restored(book, run_plan):
     paths = await written_book(book, run_plan)
     original = paths.draft_path("ch02").read_text(encoding="utf-8")
-    store = RevisionStore(paths)
+    store = open_book(paths.root).revisions
     item = store.add(
         "human", ["ch02"], "直せない指摘", request="直らない（作り物の検査が通さない）"
     )
@@ -88,7 +85,7 @@ async def test_unfixed_item_becomes_needs_human_and_the_draft_is_restored(book, 
 
     # 人がやり直しに戻すと、また直すループの対象になる
     store.set_status(item.id, "accepted")
-    assert has_accepted_revisions(book)
+    assert has_accepted_revisions(open_book(book))
 
 
 async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, run_plan):
@@ -100,11 +97,11 @@ async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, 
     )
     assert list(citation_key_conflicts(paths)) == ["SIM-REF"]
 
-    store = RevisionStore(paths)
-    candidates = import_check_candidates(paths)
+    store = open_book(paths.root).revisions
+    candidates = import_check_candidates(open_book(paths.root))
     conflict = next(item for item in candidates if "SIM-REF" in item.problem)
     # 機械の検査で見つかったものは、人に聞かずに採用になる
-    assert conflict.status == "accepted" and has_accepted_revisions(book)
+    assert conflict.status == "accepted" and has_accepted_revisions(open_book(book))
 
     report = await run_graph(book, REVISE_GRAPH)
     assert report.outcome == "fixed"
@@ -114,10 +111,10 @@ async def test_check_item_is_fixed_only_when_the_check_no_longer_finds_it(book, 
 
 async def test_judge_decides_finish_candidates_before_fixing(book, run_plan):
     paths = await written_book(book, run_plan)
-    store = RevisionStore(paths)
+    store = open_book(paths.root).revisions
     decided = store.add("finish", ["ch01"], "図と本文の数字が食い違う", request="人が判断する")
     asked = store.add("finish", ["ch02"], "用語の定義が章で違う（著者が決める）")
-    assert not has_accepted_revisions(book) and has_revision_work(book)
+    assert not has_accepted_revisions(open_book(book)) and has_revision_work(open_book(book))
 
     report = await run_graph(book, REVISE_GRAPH)
     assert report.status == "completed"
@@ -128,14 +125,14 @@ async def test_judge_decides_finish_candidates_before_fixing(book, run_plan):
     # 著者が決めるものは、問いを付けて候補に残す
     left = store.find(asked.id)
     assert (left.status, left.judged) == ("candidate", True) and left.ask
-    assert not has_revision_work(book)
+    assert not has_revision_work(open_book(book))
     judged = list((paths.revise_dir / "judgments").glob("*.json"))
     assert len(judged) == 1
 
 
 async def test_each_run_rechecks_and_declines_check_items_that_are_gone(book, run_plan):
     paths = await written_book(book, run_plan)
-    store = RevisionStore(paths)
+    store = open_book(paths.root).revisions
     gone = store.add("check", ["ch01"], "もう出てこない誤り")
     report = await run_graph(book, REVISE_GRAPH)
     assert report.status == "completed"

@@ -10,16 +10,10 @@ Start が始めるのは next_graph が決めるグラフ：確定した設計�
 """
 
 from functools import partial
-from pathlib import Path
 from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.adapters.storage.finish import finish_completed
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import WriteStore
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.loops import DomainApp
 from textbook_creator.application.phases.finish import nodes as finish_nodes
 from textbook_creator.application.phases.finish import simulated as finish_simulated
@@ -37,7 +31,7 @@ from textbook_creator.application.phases.write import nodes as write_nodes
 from textbook_creator.application.phases.write import simulated as write_simulated
 from textbook_creator.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from textbook_creator.application.phases.write.roles import make_roles as make_write_roles
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.application.services import BookServices
 from textbook_creator.workflow import Registry, RunnerSettings
 
 PLAN_GRAPH = "plan"
@@ -60,49 +54,48 @@ PHASE_LABELS = {
 }
 
 
-def writing_finished(root: Path) -> bool:
+def writing_finished(services: BookServices) -> bool:
     """実行フェーズで、これからの章がない（全章が合格か要確認）。"""
-    progress = WriteStore(BookPaths(root)).progress()
+    progress = services.progress.progress()
     return progress is not None and progress.counts()["todo"] == 0
 
 
-def has_accepted_revisions(root: Path) -> bool:
-    return RevisionStore(BookPaths(root)).next_accepted() is not None
+def has_accepted_revisions(services: BookServices) -> bool:
+    return services.revisions.next_accepted() is not None
 
 
-def has_revision_work(root: Path) -> bool:
+def has_revision_work(services: BookServices) -> bool:
     """直すループの仕事があるか（採用した項目か、振り分け役がまだ見ていない候補）。"""
-    store = RevisionStore(BookPaths(root))
+    store = services.revisions
     return store.next_accepted() is not None or bool(store.unjudged())
 
 
-def next_graph(root: Path) -> str:
+def next_graph(services: BookServices) -> str:
     """Start が始めるグラフ。"""
-    paths = BookPaths(root)
-    design = PlanStore(paths).latest_design()
+    design = services.plan.latest_design()
     if design is None:
         return PLAN_GRAPH
-    versions = IntakeStore(paths.requirements_dir).versions()
+    versions = services.intake.versions()
     if versions and versions[-1].number > int(design.get("requirements_version", 0)):
         return PLAN_GRAPH  # 要件書が変わったので、計画からやり直す
-    if not writing_finished(root):
+    if not writing_finished(services):
         return WRITE_GRAPH
-    if not finish_completed(paths):
+    if not services.finish.completed():
         return FINISH_GRAPH
     return REVISE_GRAPH
 
 
-def domain_view(root: Path) -> dict[str, Any]:
+def domain_view(services: BookServices) -> dict[str, Any]:
     return (
-        revise_nodes.domain_view(root)
-        or finish_nodes.domain_view(root)
-        or write_nodes.domain_view(root)
-        or plan_nodes.domain_view(root)
+        revise_nodes.domain_view(services)
+        or finish_nodes.domain_view(services)
+        or write_nodes.domain_view(services)
+        or plan_nodes.domain_view(services)
     )
 
 
-def build_registry(root: Path) -> Registry:
-    registry = Registry(domain_view=partial(domain_view, root))
+def build_registry(services: BookServices) -> Registry:
+    registry = Registry(domain_view=partial(domain_view, services))
     plan_nodes.register(registry)
     write_nodes.register(registry)
     finish_nodes.register(registry)
@@ -115,32 +108,36 @@ def build_registry(root: Path) -> Registry:
     return registry
 
 
-def respond(options: ClaudeAgentOptions, prompt: str) -> Any:
+def respond(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> Any:
     """作り物のセッションで、構造化した出力を返す役の出力を作る（形の名前で選ぶ）。"""
     title = (options.output_format or {}).get("schema", {}).get("title", "")
     if title in write_simulated.RESPONDERS:
-        return write_simulated.RESPONDERS[title](options, prompt)
+        return write_simulated.RESPONDERS[title](options, prompt, services)
     if title in finish_simulated.RESPONDERS:
-        return finish_simulated.RESPONDERS[title](options, prompt)
+        return finish_simulated.RESPONDERS[title](options, prompt, services)
     if title in revise_simulated.RESPONDERS:
-        return revise_simulated.RESPONDERS[title](options, prompt)
-    return plan_simulated.respond(options, prompt)
+        return revise_simulated.RESPONDERS[title](options, prompt, services)
+    return plan_simulated.respond(options, prompt, services)
 
 
-def make_app(root: Path, graph: str | None = None) -> DomainApp:
-    root = root.resolve()
-    paths = BookPaths(root)
+def make_app(services: BookServices, graph: str | None = None) -> DomainApp:
+    """本 1 冊ぶんのループ。
+
+    services は entrypoints/bootstrap.py の open_book で、解決したパスで開いたもの。
+    """
+    paths = services.paths
+    root = paths.root
     return DomainApp(
         name="textbook",
         project_root=root,
-        build_registry=partial(build_registry, root),
+        build_registry=partial(build_registry, services),
         settings=RunnerSettings(
             runs_dir=paths.runs_dir,
             stop_file=paths.stop_file,
             trace_context_keys=("round", "current_part", "chapter_id", "attempt"),
             notification_title="Textbook Creator",
         ),
-        entry_graph=graph or next_graph(root),
+        entry_graph=graph or next_graph(services),
         simulation_responder=respond,
         # 実行と修正は進み具合を本のフォルダに持っているので、始め直しても
         # 終えた章・項目は繰り返さない

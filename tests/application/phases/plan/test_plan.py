@@ -5,6 +5,7 @@ from textbook_creator.application.phases.plan import simulated
 from textbook_creator.application.phases.plan.nodes import MAX_ROUNDS
 from textbook_creator.domain.design import Outline, PartDetail, check_outline, check_part
 from textbook_creator.domain.layout import BookPaths
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def spans(root):
@@ -53,10 +54,10 @@ async def test_outline_errors_restart_from_the_outline(book, run_plan):
         ]
     )
 
-    def responder(options, prompt):
+    def responder(options, prompt, services):
         if options.output_format["schema"]["title"] == "PlanReview":
             return next(reviews)
-        return simulated.respond(options, prompt)
+        return simulated.respond(options, prompt, services)
 
     report = await run_plan(book, responder)
 
@@ -68,7 +69,7 @@ async def test_outline_errors_restart_from_the_outline(book, run_plan):
 
 
 async def test_review_that_never_passes_is_recorded_and_does_not_stop(book, run_plan):
-    def responder(options, prompt):
+    def responder(options, prompt, services):
         if options.output_format["schema"]["title"] == "PlanReview":
             return {
                 "errors": [
@@ -81,7 +82,7 @@ async def test_review_that_never_passes_is_recorded_and_does_not_stop(book, run_
                 ],
                 "summary": "だめ",
             }
-        return simulated.respond(options, prompt)
+        return simulated.respond(options, prompt, services)
 
     report = await run_plan(book, responder)
 
@@ -93,7 +94,7 @@ async def test_review_that_never_passes_is_recorded_and_does_not_stop(book, run_
 
 
 async def test_broken_output_is_retried_then_gives_up(book, run_plan):
-    def responder(options, prompt):
+    def responder(options, prompt, services):
         return {"nonsense": True}
 
     report = await run_plan(book, responder)
@@ -162,7 +163,7 @@ async def test_design_is_readable_as_documents(book, run_plan):
     from textbook_creator.application.books import plan_documents
 
     await run_plan(book)
-    documents = {d["id"]: d for d in plan_documents(book)}
+    documents = {d["id"]: d for d in plan_documents(open_book(book))}
     assert set(documents) == {"design", "issues", "reviews"}
     design = documents["design"]["markdown"]
     assert "設計書 v001" in design

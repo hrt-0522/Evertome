@@ -12,17 +12,12 @@ import shutil
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.adapters.storage.finish import finish_state, mark_awaiting
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import FinishSnapshot, WriteStore
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.checks import page_problems
 from textbook_creator.application.ledger import triage_candidates
 from textbook_creator.application.phases.finish.schemas import AUTO_FIX_KINDS
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.revisions import import_check_candidates
+from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import LedgerCandidate
@@ -71,17 +66,18 @@ def groups_of(paths: BookPaths, design: dict[str, Any]) -> list[dict[str, Any]]:
 
 def load_finish(node_context: NodeContext) -> NodeResult:
     """前の仕上げの記録をよけ、直す前の写しを取り、読む単位を決める。"""
+    services = services_of(node_context)
     paths = paths_of(node_context)
-    design = PlanStore(paths).latest_design()
-    requirements = IntakeStore(paths.requirements_dir).latest()
-    progress = WriteStore(paths).progress()
+    design = services.plan.latest_design()
+    requirements = services.intake.latest()
+    progress = services.progress.progress()
     if design is None or requirements is None or progress is None:
         return NodeResult("missing", note="設計書か進み具合がない（先に計画と実行を動かす）")
     if progress.counts()["todo"]:
         return NodeResult("missing", note="これからの章がある（先に実行で全章を書く）")
     if paths.finish_dir.exists():
         shutil.rmtree(paths.finish_dir)  # 前の仕上げの報告と状態は、新しい仕上げで置き換える
-    FinishSnapshot(paths).snapshot("finish", 1, 1)
+    services.finish_snapshot.snapshot("finish", 1, 1)
     groups = groups_of(paths, design)
     return NodeResult(
         "ready",
@@ -159,10 +155,11 @@ def give_up_cross_review(node_context: NodeContext) -> NodeResult:
 def merge_findings(node_context: NodeContext) -> NodeResult:
     """レビューの指摘を、直すもの（表記・用語・言い回し・図）と人が判断するもの（食い違い）に分け、
     部ごとのレビューが書き出した決めごとを台帳の候補として足す（人が承認するまで使わない）。"""
+    services = services_of(node_context)
     paths = paths_of(node_context)
     automatic, human = [], []
     added_total, conflicts_total = 0, 0
-    ledger = Ledger(paths)
+    ledger = services.ledger
     for path in sorted(reviews_dir(paths).glob("*.json")):
         review = read_json(path) or {}
         for finding in review.get("findings", []):
@@ -188,7 +185,7 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
     )
     write_json_atomic(finisher_path(paths), {"summary": "", "batches": [], "results": []})
     # 台帳の候補を振り分ける。人に聞くのは本の多数派に逆らうものだけ（design.md 5 節）
-    triage = triage_candidates(paths)
+    triage = triage_candidates(services)
     return NodeResult(
         "has_fixes" if automatic else "no_fixes",
         updates={"finisher_batch": 0, "automatic_findings": [], "error_streak": 0},
@@ -276,9 +273,10 @@ def skip_batch(node_context: NodeContext) -> NodeResult:
 
 def finish_checks(node_context: NodeContext) -> NodeResult:
     """仕上げエージェントが直した差分を作り、機械の検査を全ページに 1 回通す。"""
+    services = services_of(node_context)
     paths = paths_of(node_context)
-    _, summary = FinishSnapshot(paths).write_diff("finish", 1, 1)
-    problems = page_problems(node_context.project_root, paths.all_pages())
+    _, summary = services.finish_snapshot.write_diff("finish", 1, 1)
+    problems = page_problems(services, paths.all_pages())
     write_json_atomic(paths.finish_dir / "checks.json", {"summary": summary, "problems": problems})
     return NodeResult(
         "ready",
@@ -287,9 +285,9 @@ def finish_checks(node_context: NodeContext) -> NodeResult:
     )
 
 
-def human_items(paths: BookPaths, human: list[dict[str, Any]]) -> list[str]:
+def human_items(services: BookServices, human: list[dict[str, Any]]) -> list[str]:
     """人が判断する指摘を、修正項目の候補にする（前に同じものを作っていれば作り直さない）。"""
-    store = RevisionStore(paths)
+    store = services.revisions
     known = {(tuple(item.pages), item.problem) for item in store.items() if item.source == "finish"}
     ids = []
     for finding in human:
@@ -305,20 +303,21 @@ def human_items(paths: BookPaths, human: list[dict[str, Any]]) -> list[str]:
 
 def write_report(node_context: NodeContext) -> NodeResult:
     """報告を作り、人の確認待ちにする。"""
+    services = services_of(node_context)
     paths = paths_of(node_context)
-    design = PlanStore(paths).latest_design() or {"outline": {}}
+    design = services.plan.latest_design() or {"outline": {}}
     findings = read_json(paths.finish_dir / "findings.json") or {}
     finisher = read_json(finisher_path(paths)) or {}
     checks = read_json(paths.finish_dir / "checks.json") or {}
-    progress = WriteStore(paths).progress()
+    progress = services.progress.progress()
     reviews = [
         {"name": path.stem, **(read_json(path) or {})}
         for path in sorted(reviews_dir(paths).glob("*.json"))
     ]
-    item_ids = human_items(paths, findings.get("human", []))
+    item_ids = human_items(services, findings.get("human", []))
     # 機械で確かめられる誤り（台帳に反する言い方、出典の URL の食い違いなど）は、
     # 採用の修正項目にする。完成にしたあと、直すループが直す
-    check_items = [item.id for item in import_check_candidates(paths)]
+    check_items = [item.id for item in import_check_candidates(services)]
     report = {
         "created_at": now_iso(),
         "reviews": reviews,
@@ -327,7 +326,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
         "human": findings.get("human", []),
         "human_items": item_ids,
         "check_items": check_items,
-        "ledger_candidates": len(Ledger(paths).candidates()),
+        "ledger_candidates": len(services.ledger.candidates()),
         "ledger": findings.get("ledger", {}),
         "checks": checks,
         "diff": "finish/changes.diff",
@@ -349,7 +348,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
         ],
     }
     write_json_atomic(paths.finish_report_path, report)
-    mark_awaiting(paths)
+    services.finish.mark_awaiting()
     fixed = sum(1 for result in finisher.get("results", []) if result.get("done"))
     return NodeResult(
         "ready",
@@ -357,9 +356,10 @@ def write_report(node_context: NodeContext) -> NodeResult:
     )
 
 
-def domain_view(root: Path) -> dict[str, Any] | None:
+def domain_view(services: BookServices) -> dict[str, Any] | None:
+    root = services.paths.root
     paths = BookPaths(root)
-    state = finish_state(paths)
+    state = services.finish.state()
     report = read_json(paths.finish_report_path)
     if not state or report is None:
         return None

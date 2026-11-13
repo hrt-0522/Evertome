@@ -4,9 +4,8 @@ from book_fixtures import REQUIREMENTS
 
 from textbook_creator.adapters.notify import MacNotifier
 from textbook_creator.adapters.storage.library import Library, folder_name
-from textbook_creator.application.app import make_app
 from textbook_creator.application.phases.requirements.spec import validate
-from textbook_creator.entrypoints.bootstrap import make_runner
+from textbook_creator.entrypoints.bootstrap import book_app, make_runner
 
 
 def test_requirements_validator():
@@ -17,14 +16,14 @@ def test_requirements_validator():
 
 
 def test_app_keeps_runs_inside_the_book(book):
-    app = make_app(book)
+    app = book_app(book)
     assert app.settings.runs_dir == book.resolve() / "runs"
     assert app.settings.stop_file == book.resolve() / "runs" / "STOP"
 
 
 def test_mac_notification_title_stays_textbook_creator(book, monkeypatch):
     monkeypatch.setattr(platform, "system", lambda: "Darwin")
-    runner = make_runner(make_app(book))
+    runner = make_runner(book_app(book))
     titles = [n.title for n in runner.notifier.notifiers if isinstance(n, MacNotifier)]
     assert titles == ["Textbook Creator"]
 

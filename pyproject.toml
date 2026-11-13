@@ -80,11 +80,8 @@ source_modules = [
     "textbook_creator.common",
 ]
 forbidden_modules = ["textbook_creator.adapters"]
-# 移行中だけ認める例外（docs/architecture.md 3.2）。PR 3b で ports と差し込みに置き換えて消す
+# 移行中だけ認める例外（docs/architecture.md 3.2）。PR 3c で対話の口を差し込む形に直して消す
 ignore_imports = [
-    "textbook_creator.application.** -> textbook_creator.adapters.storage.**",
-    "textbook_creator.application.checks -> textbook_creator.adapters.rendering.browser",
-    "textbook_creator.application.checks -> textbook_creator.adapters.fake.rendering",
     "textbook_creator.application.chat.turn -> textbook_creator.adapters.claude.session",
     "textbook_creator.application.phases.requirements.turn -> textbook_creator.adapters.claude.session",
 ]

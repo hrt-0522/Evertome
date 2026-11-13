@@ -2,11 +2,11 @@
 
 from pathlib import Path
 
-from textbook_creator.adapters.storage.ledger import Ledger
 from textbook_creator.application.ledger import triage_candidates
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
 from textbook_creator.domain.triage import value_terms
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:
@@ -23,12 +23,15 @@ def book_with_text(tmp_path: Path, text: str) -> BookPaths:
 
 
 def statuses(paths: BookPaths) -> dict[str, tuple[str, str]]:
-    return {entry.subject: (entry.status, entry.note) for entry in Ledger(paths).all_entries()}
+    return {
+        entry.subject: (entry.status, entry.note)
+        for entry in open_book(paths.root).ledger.all_entries()
+    }
 
 
 def test_candidates_that_follow_the_book_are_approved_without_asking(tmp_path):
     paths = book_with_text(tmp_path, "ツールを呼ぶ。ツールの結果。ツールを選ぶ。道具。")
-    Ledger(paths).merge(
+    open_book(paths.root).ledger.merge(
         "仕上げ",
         [
             candidate("tool", "ツール", ["道具"]),  # 多数派（3 対 1）に合わせる
@@ -36,15 +39,17 @@ def test_candidates_that_follow_the_book_are_approved_without_asking(tmp_path):
         ],
         status="candidate",
     )
-    report = triage_candidates(paths)
+    report = triage_candidates(open_book(paths.root))
     assert (len(report.approved), len(report.rejected), len(report.asked)) == (2, 0, 0)
     assert all(status == "decided" for status, _ in statuses(paths).values())
 
 
 def test_candidates_against_the_majority_are_asked_with_a_note(tmp_path):
     paths = book_with_text(tmp_path, "お客様が問い合わせる。お客様の声。利用者の画面。")
-    Ledger(paths).merge("仕上げ", [candidate("顧客", "利用者", ["お客様"])], status="candidate")
-    report = triage_candidates(paths)
+    open_book(paths.root).ledger.merge(
+        "仕上げ", [candidate("顧客", "利用者", ["お客様"])], status="candidate"
+    )
+    report = triage_candidates(open_book(paths.root))
     assert len(report.asked) == 1
     status, note = statuses(paths)["顧客"]
     assert status == "candidate" and "「お客様」が 2 回" in note and "「利用者」は 1 回" in note
@@ -53,13 +58,15 @@ def test_candidates_against_the_majority_are_asked_with_a_note(tmp_path):
 def test_a_close_count_is_asked_because_the_book_may_use_both(tmp_path):
     # 3 対 2 は「はっきり多い」とは言えない（書き分けているかもしれない）
     paths = book_with_text(tmp_path, "利用者。利用者。利用者。お客様。お客様。")
-    Ledger(paths).merge("仕上げ", [candidate("顧客", "利用者", ["お客様"])], status="candidate")
-    assert len(triage_candidates(paths).asked) == 1
+    open_book(paths.root).ledger.merge(
+        "仕上げ", [candidate("顧客", "利用者", ["お客様"])], status="candidate"
+    )
+    assert len(triage_candidates(open_book(paths.root)).asked) == 1
 
 
 def test_duplicates_and_opposites_are_rejected(tmp_path):
     paths = book_with_text(tmp_path, "やりとり。やりとり。やりとり。やり取り。")
-    ledger = Ledger(paths)
+    ledger = open_book(paths.root).ledger
     ledger.save(
         [
             LedgerEntry(
@@ -76,12 +83,16 @@ def test_duplicates_and_opposites_are_rejected(tmp_path):
         ],
         status="candidate",
     )
-    report = triage_candidates(paths)
+    report = triage_candidates(open_book(paths.root))
     result = statuses(paths)
     assert result["やりとり"][0] == "decided"
     assert result["やり取り"][0] == "rejected" and result["やり取り"][1]
     assert len(report.approved) == 1 and len(report.rejected) >= 1 and not report.asked
-    assert [entry.status for entry in Ledger(paths).all_entries() if entry.subject == "tool"] in (
+    assert [
+        entry.status
+        for entry in open_book(paths.root).ledger.all_entries()
+        if entry.subject == "tool"
+    ] in (
         ["decided"],  # 台帳に入れるときに重なりを落とした
         ["decided", "rejected"],  # 振り分けで却下した
     )
@@ -103,12 +114,12 @@ def decided(subject: str, value: str, decided_in: str) -> LedgerEntry:
 def test_a_machine_decision_against_the_book_is_replaced(tmp_path):
     # 仕上げが少数派の「資格情報」を決定にしていた。原稿の多数派の候補に置き換える
     paths = book_with_text(tmp_path, "認証情報。" * 5 + "資格情報。")
-    ledger = Ledger(paths)
+    ledger = open_book(paths.root).ledger
     ledger.save([decided("credentials の訳", "資格情報", "仕上げ")])
     ledger.merge(
         "仕上げ", [candidate("credentials の訳語", "認証情報", ["資格情報"])], status="candidate"
     )
-    report = triage_candidates(paths)
+    report = triage_candidates(open_book(paths.root))
     assert len(report.approved) == 1 and len(report.replaced) == 1
     result = statuses(paths)
     assert result["credentials の訳語"][0] == "decided"
@@ -120,26 +131,26 @@ def test_a_machine_decision_against_the_book_is_replaced(tmp_path):
 
 def test_a_planned_decision_is_not_replaced_without_asking(tmp_path):
     paths = book_with_text(tmp_path, "認証情報。" * 5 + "資格情報。")
-    ledger = Ledger(paths)
+    ledger = open_book(paths.root).ledger
     ledger.save([decided("credentials の訳", "資格情報", "計画")])
     ledger.merge(
         "仕上げ", [candidate("credentials の訳語", "認証情報", ["資格情報"])], status="candidate"
     )
-    report = triage_candidates(paths)
+    report = triage_candidates(open_book(paths.root))
     assert len(report.asked) == 1 and not report.replaced
     assert statuses(paths)["credentials の訳"][0] == "decided"
     # 人が置き換えると決めたら、決定を取り消して承認できる
-    entry_id = next(entry.id for entry in Ledger(paths).candidates())
-    Ledger(paths).approve(entry_id, replace=True)
+    entry_id = next(entry.id for entry in open_book(paths.root).ledger.candidates())
+    open_book(paths.root).ledger.approve(entry_id, replace=True)
     assert statuses(paths)["credentials の訳"][0] == "rejected"
 
 
 def test_a_decision_whose_value_contains_the_avoided_phrase_conflicts(tmp_path):
     paths = book_with_text(tmp_path, "")
-    ledger = Ledger(paths)
+    ledger = open_book(paths.root).ledger
     ledger.save([decided("秘密の呼び方", "資格情報（書き込みの資格情報）", "仕上げ")])
     ledger.merge("仕上げ", [candidate("訳語", "認証情報", ["資格情報"])], status="candidate")
-    entry_id = next(entry.id for entry in Ledger(paths).candidates())
+    entry_id = next(entry.id for entry in open_book(paths.root).ledger.candidates())
     assert [conflict.existing.subject for conflict in ledger.conflicts(entry_id)] == [
         "秘密の呼び方"
     ]

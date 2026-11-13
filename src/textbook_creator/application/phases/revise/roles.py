@@ -9,9 +9,6 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from textbook_creator.adapters.storage.ledger import Ledger
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.agents import (
     READ_TOOLS,
     ROUNDS_PER_ATTEMPT,
@@ -31,13 +28,14 @@ from textbook_creator.application.phases.revise.schemas import (
     RevisionReview,
 )
 from textbook_creator.application.reports import WriterReport, schema_titled
+from textbook_creator.application.services import services_of
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.ledger import render_ledger
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:
-    design = PlanStore(paths_of(node_context)).latest_design()
+    design = services_of(node_context).plan.latest_design()
     assert design is not None, "設計書がない"
     return {**design, "version_name": node_context.context.get("design_version", "")}
 
@@ -58,7 +56,7 @@ def diff_path_of(node_context: NodeContext) -> str:
 
 
 def judge_prompt(node_context: NodeContext) -> str:
-    store = RevisionStore(paths_of(node_context))
+    store = services_of(node_context).revisions
     ids = list(node_context.context["judge_ids"])
     items = [store.find(item_id) for item_id in ids]
     others = [
@@ -69,17 +67,18 @@ def judge_prompt(node_context: NodeContext) -> str:
         design_of(node_context),
         items,
         others,
-        render_ledger(Ledger(paths_of(node_context)).entries()),
+        render_ledger(services_of(node_context).ledger.entries()),
     )
 
 
 def handle_judge(node_context: NodeContext, output: Any) -> NodeResult:
+    services = services_of(node_context)
     try:
         report = JudgeReport.model_validate(output)
     except ValidationError as error:
         return invalid_output(error)
     paths = paths_of(node_context)
-    store = RevisionStore(paths)
+    store = services.revisions
     ids = list(node_context.context["judge_ids"])
     write_json_atomic(paths.revise_dir / "judgments" / f"{ids[0]}.json", report.model_dump())
     counts: dict[str, int] = {}
@@ -152,7 +151,7 @@ def fixer_prompt(node_context: NodeContext) -> str:
         node_context.context["requirements"],
         design_of(node_context),
         item_of(node_context),
-        render_ledger(Ledger(paths_of(node_context)).entries()),
+        render_ledger(services_of(node_context).ledger.entries()),
         round_number,
         ROUNDS_PER_ATTEMPT,
         previous_results(node_context),
@@ -201,7 +200,7 @@ def content_prompt(node_context: NodeContext) -> str:
         node_context.context["requirements"],
         design_of(node_context),
         item_of(node_context),
-        render_ledger(Ledger(paths_of(node_context)).entries()),
+        render_ledger(services_of(node_context).ledger.entries()),
         diff_path_of(node_context),
         fixer_report(node_context),
         previous_review(node_context, "content"),

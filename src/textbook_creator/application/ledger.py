@@ -22,8 +22,8 @@
 
 from collections import defaultdict
 
-from textbook_creator.adapters.storage.ledger import Ledger
 from textbook_creator.application.checks import visible_text
+from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import REPLACEABLE_ORIGINS, LedgerEntry, LedgerError, normalized
 from textbook_creator.domain.triage import CLEAR_MAJORITY, TriageReport, opposite, value_terms
@@ -57,8 +57,9 @@ class PhraseCounter:
         return sum(self.count(term) for term in terms)
 
 
-def triage_candidates(paths: BookPaths) -> TriageReport:
-    ledger = Ledger(paths)
+def triage_candidates(services: BookServices) -> TriageReport:
+    paths = services.paths
+    ledger = services.ledger
     entries = ledger.all_entries()
     counter = PhraseCounter(paths)
     report = TriageReport()

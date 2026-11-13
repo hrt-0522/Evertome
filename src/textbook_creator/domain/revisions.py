@@ -18,6 +18,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from textbook_creator.common.files import now_iso
+
 Source = Literal["human", "chat", "feedback", "check", "finish"]
 
 
@@ -108,3 +110,183 @@ class RevisionItem(BaseModel):
 
 class RevisionError(ValueError):
     """人の操作として受け付けられない（画面には理由を出す）。"""
+
+
+# ---- 修正項目の操作の規則 ----
+# 読み書きは application/records.py の Revisions が、保存の約束を通して行う
+
+
+def pick_item(items: list[RevisionItem], item_id: str) -> RevisionItem:
+    for item in items:
+        if item.id == item_id:
+            return item
+    raise KeyError(item_id)
+
+
+def touch(item: RevisionItem, event: str, note: str = "") -> None:
+    """更新した時刻と、履歴の 1 行を足す。"""
+    item.updated_at = now_iso()
+    item.history.append(HistoryEntry(time=item.updated_at, event=event, note=note.strip()))
+
+
+def next_id(items: list[RevisionItem]) -> str:
+    numbers = [int(item.id[1:]) for item in items if item.id[1:].isdigit()]
+    return f"r{max(numbers, default=0) + 1:04d}"
+
+
+def new_item(
+    items: list[RevisionItem],
+    source: Source,
+    pages: list[str],
+    problem: str,
+    request: str = "",
+    location: str = "",
+    quoted: bool = False,
+) -> RevisionItem:
+    """新しい項目（items にはまだ足さない）。"""
+    pages = [page.strip() for page in pages if page.strip()]
+    if not pages:
+        raise RevisionError("直すページを 1 つ以上選んでください")
+    if not problem.strip():
+        raise RevisionError("何が問題かを書いてください")
+    now = now_iso()
+    # 人が足したもの・機械で確かめられる誤りは、はじめから採用。
+    # 人の判断が要るもの（読者の文・仕上げの食い違い）は候補
+    status: Status = "accepted" if source in ("human", "chat", "check") else "candidate"
+    return RevisionItem(
+        id=next_id(items),
+        source=source,
+        status=status,
+        pages=pages,
+        location=location.strip(),
+        problem=problem.strip(),
+        request=request.strip(),
+        quoted=quoted,
+        created_at=now,
+        updated_at=now,
+        history=[HistoryEntry(time=now, event=f"{SOURCE_LABELS[source]}が足した")],
+    )
+
+
+def set_status_by_human(item: RevisionItem, status: str, note: str = "") -> RevisionItem:
+    """人の操作で状態を変える（採用・見送り・候補に戻す・やり直す）。"""
+    if status not in ALLOWED_BY_HUMAN.get(item.status, set()):
+        raise RevisionError(
+            f"{item.status_label}の項目は「{STATUS_LABELS.get(status, status)}」にできません"
+        )
+    item.status = status  # type: ignore[assignment]
+    touch(item, STATUS_LABELS[status], note)
+    return item
+
+
+def edit_item(
+    item: RevisionItem,
+    pages: list[str] | None = None,
+    location: str | None = None,
+    request: str | None = None,
+) -> RevisionItem:
+    """中身を書き直す。読者の書いた問題（problem）は書き換えず、頼み方（request）で直す。"""
+    if item.status not in EDITABLE:
+        raise RevisionError(f"{item.status_label}の項目は書き直せません")
+    if pages is not None:
+        pages = [page.strip() for page in pages if page.strip()]
+        if not pages:
+            raise RevisionError("直すページを 1 つ以上選んでください")
+        item.pages = pages
+    if location is not None:
+        item.location = location.strip()
+    if request is not None:
+        item.request = request.strip()
+    touch(item, "書き直し")
+    return item
+
+
+def unjudged(items: list[RevisionItem]) -> list[RevisionItem]:
+    """振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）。古い順。"""
+    return [
+        item
+        for item in items
+        if item.status == "candidate" and item.source in JUDGED_SOURCES and not item.judged
+    ]
+
+
+def apply_judgment(
+    item: RevisionItem, decision: str, request: str, ask: str, reason: str
+) -> RevisionItem:
+    """振り分け役の判断を付ける（候補の項目だけに使う）。
+
+    fix は採用、duplicate・not_a_problem は見送り、ask は候補のまま（人に聞くことを残す）。
+    """
+    item.judged = True
+    if decision == "fix":
+        item.status = "accepted"
+        if request.strip():
+            item.request = request.strip()
+        touch(item, "採用", f"振り分け役が決めた：{reason}")
+    elif decision in ("duplicate", "not_a_problem"):
+        item.status = "declined"
+        touch(item, "見送り", f"振り分け役：{reason}")
+    else:
+        item.ask = ask.strip()
+        touch(item, "あなたに確認", f"振り分け役：{reason}")
+    return item
+
+
+def decline_stale_checks(
+    items: list[RevisionItem], current: set[tuple[tuple[str, ...], str]]
+) -> list[str]:
+    """機械の検査でもう出てこない誤りの項目（まだ直していないもの）を見送りにする。"""
+    declined = []
+    for item in items:
+        if (
+            item.source == "check"
+            and item.status in ("candidate", "accepted")
+            and (tuple(item.pages), item.problem) not in current
+        ):
+            item.status = "declined"
+            touch(item, "見送り", "機械の検査でもう出てこない（直ったか、決めごとが変わった）")
+            declined.append(item.id)
+    return declined
+
+
+def next_accepted(items: list[RevisionItem]) -> RevisionItem | None:
+    """次に直す項目（採用した項目のうち、いちばん古いもの）。"""
+    accepted = [item for item in items if item.status == "accepted"]
+    return min(accepted, key=lambda item: item.id) if accepted else None
+
+
+def release_stale_fixing(items: list[RevisionItem]) -> list[str]:
+    """前の実行が途中で終わり「直し中」のまま残った項目を、採用に戻す。"""
+    released = []
+    for item in items:
+        if item.status == "fixing":
+            item.status = "accepted"
+            touch(item, "採用", "前の実行が途中で終わったので、もう一度直す")
+            released.append(item.id)
+    return released
+
+
+def start_fixing(item: RevisionItem) -> RevisionItem:
+    item.status = "fixing"
+    touch(item, "直し中", f"{item.attempts + 1} 回目の試行")
+    return item
+
+
+def finish_attempt(item: RevisionItem, fixed: bool, note: str, max_attempts: int) -> RevisionItem:
+    """試行の結果を付ける。直らず上限に達したら要確認、まだなら採用に戻して次の試行を待つ。"""
+    item.attempts += 1
+    if fixed:
+        item.status = "fixed"
+    elif item.attempts >= max_attempts:
+        item.status = "needs_human"
+    else:
+        item.status = "accepted"
+    touch(item, STATUS_LABELS[item.status], note)
+    return item
+
+
+def count_items(items: list[RevisionItem]) -> dict[str, int]:
+    counts = dict.fromkeys(STATUS_LABELS, 0)
+    for item in items:
+        counts[item.status] += 1
+    return counts

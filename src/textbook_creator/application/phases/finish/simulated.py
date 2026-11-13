@@ -19,6 +19,7 @@ from textbook_creator.application.phases.finish.schemas import (
     FINISHER_REPORT,
     PART_REVIEW,
 )
+from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
 
 
@@ -26,7 +27,7 @@ def chapters_in(prompt: str) -> list[str]:
     return list(dict.fromkeys(re.findall(r"(ch\d{2})", prompt)))
 
 
-def part_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def part_review(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> dict[str, Any]:
     chapters = chapters_in(prompt.split("## 指摘の種類")[0])
     first = chapters[0] if chapters else "ch01"
     findings = []
@@ -59,11 +60,15 @@ def part_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
     }
 
 
-def figure_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def figure_review(
+    options: ClaudeAgentOptions, prompt: str, services: BookServices
+) -> dict[str, Any]:
     return {"summary": "図はそろっている（作り物）", "findings": [], "limitations": ""}
 
 
-def cross_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def cross_review(
+    options: ClaudeAgentOptions, prompt: str, services: BookServices
+) -> dict[str, Any]:
     return {
         "summary": "部をまたぐ食い違いが 1 件（作り物）",
         "findings": [
@@ -79,7 +84,7 @@ def cross_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
     }
 
 
-def finisher(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def finisher(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> dict[str, Any]:
     paths = BookPaths(Path(options.cwd or "."))
     block = prompt.split("```json\n", 1)[1].split("\n```", 1)[0]
     findings = json.loads(block)

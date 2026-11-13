@@ -23,9 +23,10 @@ from textbook_creator.workflow.runtime import Runner, RunnerSettings, RunReport
 from textbook_creator.workflow.runtime.reader import RunReader
 from textbook_creator.workflow.runtime.runner import GraphVersionChanged
 
-# 作り物のセッションで、構造化した出力を返す役の出力を作る関数（options, prompt を受け取る）。
-# 形は adapters/fake/session.py の StructuredResponder と同じ
-SimulationResponder = Callable[[Any, str], Any]
+# 作り物のセッションで、構造化した出力を返す役の出力を作る関数。
+# options・prompt と、本 1 冊ぶんの差し込み（entrypoints/bootstrap.py の open_book）を受け取る。
+# bootstrap が差し込みを結びつけて、adapters/fake/session.py の StructuredResponder の形にして渡す
+SimulationResponder = Callable[[Any, str, Any], Any]
 
 
 RESUMABLE = ("running", "waiting", "paused", "stopped")

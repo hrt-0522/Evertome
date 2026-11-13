@@ -9,26 +9,12 @@
 """
 
 import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from textbook_creator.common.files import append_json_line, now_iso, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
-
-
-@dataclass(frozen=True)
-class RequirementsVersion:
-    number: int
-    path: Path
-    committed_at: str
-
-    def to_json(self) -> dict[str, Any]:
-        return {
-            "number": self.number,
-            "path": str(self.path),
-            "committed_at": self.committed_at,
-        }
+from textbook_creator.domain.ports import RequirementsVersion
 
 
 class ConversationStore:

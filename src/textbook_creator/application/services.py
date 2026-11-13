@@ -1,0 +1,46 @@
+"""本 1 冊ぶんの、外から差し込むもの（保存の置き場と書き出し）。
+
+entrypoints/bootstrap.py の open_book が adapters を組み立てて作る。
+ノードは NodeContext.services から（services_of）受け取る。
+画面のサーバーとコマンドは、組み立てたものを引数で受け取る。
+"""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+from textbook_creator.application.records import Finishing, Ledger, Revisions
+from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.ports import (
+    ChatRepository,
+    IntakeRepository,
+    PlanRepository,
+    ProgressRepository,
+    Renderer,
+    RoundsRepository,
+)
+from textbook_creator.workflow.model.results import NodeContext
+
+
+@dataclass(frozen=True)
+class BookServices:
+    paths: BookPaths
+    plan: PlanRepository  # 設計書（design/）
+    progress: ProgressRepository  # 実行の進み具合と周の記録（write/）
+    intake: IntakeRepository  # 要件定義の会話・下書き・版（requirements/）
+    chat: ChatRepository  # チャット欄の会話（chat/）
+    ledger: Ledger  # 決めごと台帳
+    revisions: Revisions  # 修正項目
+    finish: Finishing  # 仕上げの人の確認の状態と報告
+    renderer: Renderer  # ページの CSS と図の PNG
+    finish_snapshot: RoundsRepository  # 仕上げエージェントが直す前の写しと差分（finish/before）
+    # 修正項目ごとの周の記録（revise/rounds/<項目>/）。写しと差分は、直すページすべてにわたる
+    revision_rounds: Callable[[list[str]], RoundsRepository]
+
+
+def services_of(node_context: NodeContext) -> BookServices:
+    services = node_context.services
+    if not isinstance(services, BookServices):
+        raise TypeError(
+            "NodeContext.services に BookServices がない（entrypoints/bootstrap.py で渡す）"
+        )
+    return services

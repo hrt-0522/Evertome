@@ -8,14 +8,13 @@
 
 import html
 import re
-from pathlib import Path
 from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
-from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.application.checks import chapter_plan
 from textbook_creator.application.reports import CITATION_REVIEW, CONTENT_REVIEW
+from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
 
 REFERENCE_KEY = "SIM-REF"
@@ -38,9 +37,10 @@ def figure_html(title: str) -> str:
     )
 
 
-def write_chapter(root: Path, chapter_id: str) -> None:
+def write_chapter(services: BookServices, chapter_id: str) -> None:
+    root = services.paths.root
     paths = BookPaths(root)
-    design = PlanStore(paths).latest_design()
+    design = services.plan.latest_design()
     assert design is not None
     plan = chapter_plan(design, chapter_id)
     number = chapter_id.removeprefix("ch")
@@ -81,9 +81,9 @@ def write_chapter(root: Path, chapter_id: str) -> None:
     )
 
 
-def writer(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def writer(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
-    write_chapter(Path(options.cwd or "."), chapter_id)
+    write_chapter(services, chapter_id)
     candidates = []
     if chapter_id in ("ch01", "ch03"):
         value = "パイプライン" if chapter_id == "ch01" else "パイプ・ライン"
@@ -104,7 +104,9 @@ def writer(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
     }
 
 
-def content_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def content_review(
+    options: ClaudeAgentOptions, prompt: str, services: BookServices
+) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
     if "再検査" in prompt and "**再検査**" in prompt:
         return {
@@ -129,7 +131,9 @@ def content_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
     return {"scope": "章全体", "errors": errors, "improvements": [], "limitations": ""}
 
 
-def citation_review(options: ClaudeAgentOptions, prompt: str) -> dict[str, Any]:
+def citation_review(
+    options: ClaudeAgentOptions, prompt: str, services: BookServices
+) -> dict[str, Any]:
     return {
         "scope": "章全体",
         "errors": [],

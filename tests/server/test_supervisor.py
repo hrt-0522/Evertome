@@ -2,6 +2,7 @@ import json
 import time
 
 from textbook_creator.adapters.storage.library import Library
+from textbook_creator.entrypoints.bootstrap import open_book
 from textbook_creator.server.supervisor import Supervisor, loop_command
 
 
@@ -39,7 +40,7 @@ def test_loop_command_runs_the_same_package_for_one_book(tmp_path):
 
 def test_stop_then_start_resumes_and_goes_idle_when_done(tmp_path):
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
 
     assert supervisor.start(book).alive  # 実行がないので run
     wait_while(lambda: not list(book.paths.runs_dir.glob("*/run.json")))
@@ -69,7 +70,7 @@ def test_outdated_code_is_detected_from_when_the_loop_started(tmp_path):
     import os
 
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library)
+    supervisor = Supervisor(library, open_book)
     lock = book.paths.runs_dir / "LOCK"
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.write_text(str(os.getpid()))  # 動いているループのふり（このテストのプロセス）
@@ -84,7 +85,7 @@ def test_outdated_code_is_detected_from_when_the_loop_started(tmp_path):
 
 def test_restart_stops_at_a_node_boundary_and_resumes(tmp_path):
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
     supervisor.start(book)
     wait_while(lambda: not list(book.paths.runs_dir.glob("*/run.json")))
     first_pid = supervisor.status(book).pid
@@ -105,7 +106,7 @@ def test_start_after_a_finished_run_and_placed_assets_start_a_new_write_run(tmp_
     from book_fixtures import require_icons
 
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
     supervisor.start(book)  # 計画
     wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
     require_icons(book.paths, ["ch02"])
@@ -171,17 +172,16 @@ def fake_run(book, run_id: str, status: str, started_at: str) -> None:
 
 
 def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
-    from textbook_creator.adapters.storage.revisions import RevisionStore
 
     library, book = finished_book(tmp_path)
-    supervisor = Supervisor(library, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
     idle = {"desired": "idle"}
     assert not supervisor.revisions_waiting(book, idle)  # 採用した項目がない
     book.paths.finish_state_path.unlink()
-    RevisionStore(book.paths).add("human", ["ch01"], "完成の前に足した項目")
+    open_book(book.paths.root).revisions.add("human", ["ch01"], "完成の前に足した項目")
     assert not supervisor.revisions_waiting(book, idle)  # 完成にする前は直さない（ライフサイクル）
     book.paths.finish_state_path.write_text('{"status": "completed"}', encoding="utf-8")
-    store = RevisionStore(book.paths)
+    store = open_book(book.paths.root).revisions
     store.set_status("r0001", "declined")
 
     candidate = store.add("feedback", ["ch01"], "読者の指摘", quoted=True)

@@ -1,12 +1,192 @@
-"""外部とつながるものの約束（Protocol）。実装は adapters/ に置く。"""
+"""外部とつながるものの約束（Protocol）。
 
+実装は adapters/ に置き、entrypoints/bootstrap.py が差し込む。
+
+内側（application）はここの約束だけを使い、どこにどう保存するかは知らない。
+どの約束も runtime_checkable にして、adapters の実装が約束を満たすかをテストで確かめる
+（確かめられるのはメソッドと属性の名前まで。引数と戻り値の型は見ない）。
+
+- 保存：本のフォルダの状態のファイル（設計書、進み具合と周の記録、台帳、修正項目、仕上げの状態、
+  要件定義とチャットの会話）。原稿・図・コード・サイト（エージェントと一緒に読み書きする作業の場所）は
+  置き場の約束にせず、domain/layout.py の BookPaths で場所だけを決める
+- 書き出し：ページの CSS と図の PNG
+"""
+
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol, runtime_checkable
 
+from textbook_creator.domain.book import Progress
+from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.ledger import Conflict, LedgerEntry
+from textbook_creator.domain.revisions import RevisionItem
+
+# ---- 書き出し ----
 
 
+@runtime_checkable
 class Renderer(Protocol):
     def build_stylesheet(self, paths: BookPaths) -> list[str]: ...
 
     def render_figures(self, paths: BookPaths, sources: list[Path]) -> list[str]: ...
+
+
+# ---- 計画（design/） ----
+
+
+@runtime_checkable
+class PlanRepository(Protocol):
+    def outline(self) -> Outline | None: ...
+
+    def save_outline(self, outline: Outline) -> None: ...
+
+    def part(self, part_id: str) -> PartDetail | None: ...
+
+    def save_part(self, detail: PartDetail) -> None: ...
+
+    def details(self) -> list[PartDetail]: ...
+
+    def save_review(self, round_number: int, review: dict[str, Any]) -> None: ...
+
+    def freeze(self, requirements_version: int, issues: list[dict[str, Any]]) -> Path: ...
+
+    def write_issues(
+        self, version: int, outline: Outline, issues: list[dict[str, Any]]
+    ) -> None: ...
+
+    def latest_design(self) -> dict[str, Any] | None: ...
+
+
+# ---- 実行の進み具合と周の記録（write/）、書く前の写しと差分 ----
+
+
+@runtime_checkable
+class RoundsRepository(Protocol):
+    """周ごとの記録と、書く前の写しと差分。実行・修正・仕上げで置き場所だけが違う。"""
+
+    def round_dir(self, chapter_id: str, attempt: int, round_number: int) -> Path: ...
+
+    def save_round_file(
+        self, chapter_id: str, attempt: int, round_number: int, name: str, data: dict[str, Any]
+    ) -> Path: ...
+
+    def round_file(
+        self, chapter_id: str, attempt: int, round_number: int, name: str
+    ) -> dict[str, Any] | None: ...
+
+    def latest_round_file(self, chapter_id: str, name: str) -> dict[str, Any] | None: ...
+
+    def materials(self, chapter_id: str) -> list[Path]: ...
+
+    def snapshot(self, chapter_id: str, attempt: int, round_number: int) -> None: ...
+
+    def write_diff(self, chapter_id: str, attempt: int, round_number: int) -> tuple[Path, str]: ...
+
+
+@runtime_checkable
+class ProgressRepository(RoundsRepository, Protocol):
+    """実行フェーズの置き場：章の進み具合と、章ごとの周の記録。"""
+
+    def progress(self) -> Progress | None: ...
+
+    def save_progress(self, progress: Progress) -> None: ...
+
+    def set_aside_rounds(self, chapter_id: str, design_version: str) -> None: ...
+
+
+# ---- 決めごと台帳（write/ledger.json） ----
+
+
+@runtime_checkable
+class LedgerRepository(Protocol):
+    def load(self) -> list[LedgerEntry]: ...
+
+    def save(self, entries: list[LedgerEntry]) -> None: ...
+
+    def record_conflicts(self, decided_in: str, conflicts: list[Conflict]) -> None: ...
+
+
+# ---- 修正項目（revise/items.json） ----
+
+
+@runtime_checkable
+class RevisionRepository(Protocol):
+    def load(self) -> list[RevisionItem]: ...
+
+    def save(self, items: list[RevisionItem]) -> None: ...
+
+
+# ---- 仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json） ----
+
+
+@runtime_checkable
+class FinishRepository(Protocol):
+    def state(self) -> dict[str, Any]: ...
+
+    def save_state(self, state: dict[str, Any]) -> None: ...
+
+    def clear_state(self) -> None: ...
+
+    def report(self) -> dict[str, Any] | None: ...
+
+
+# ---- 会話（要件定義の requirements/ と、チャット欄の chat/） ----
+
+
+@dataclass(frozen=True)
+class RequirementsVersion:
+    """確定した要件書の版。"""
+
+    number: int
+    path: Path
+    committed_at: str
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "number": self.number,
+            "path": str(self.path),
+            "committed_at": self.committed_at,
+        }
+
+
+@runtime_checkable
+class ConversationRepository(Protocol):
+    """会話・セッションの生ログ・考えている最中の印（BUSY）。"""
+
+    dir: Path  # エージェントの作業の場所（要件定義の対話は、ここを cwd にして動かす）
+    busy_path: Path
+
+    def conversation(self) -> list[dict[str, Any]]: ...
+
+    def append(self, role: str, **content: Any) -> dict[str, Any]: ...
+
+    def pending_questions(self) -> list[dict[str, Any]]: ...
+
+    def session_log_path(self) -> Path: ...
+
+    def activity(self, limit: int = 8) -> dict[str, Any]: ...
+
+
+@runtime_checkable
+class IntakeRepository(ConversationRepository, Protocol):
+    """要件定義：会話に加えて、下書きと確定した版。"""
+
+    def draft(self) -> dict[str, Any]: ...
+
+    def save_draft(self, draft: dict[str, Any]) -> None: ...
+
+    def versions(self) -> list[RequirementsVersion]: ...
+
+    def latest(self) -> dict[str, Any] | None: ...
+
+    def commit(self, draft: dict[str, Any]) -> RequirementsVersion: ...
+
+
+@runtime_checkable
+class ChatRepository(ConversationRepository, Protocol):
+    """チャット欄：会話に加えて、修正項目にした案。"""
+
+    def accepted_proposals(self) -> dict[str, str]: ...
+
+    def find_proposal(self, proposal_id: str) -> dict[str, Any]: ...

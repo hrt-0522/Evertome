@@ -8,10 +8,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.adapters.storage.library import Book
-from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.application.phases.requirements.spec import SPEC
 from textbook_creator.application.phases.requirements.turn import IntakeTurnRunner
+from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
 
 
@@ -128,9 +127,10 @@ def reviews_markdown(paths: BookPaths) -> str | None:
     return "\n".join(lines)
 
 
-def plan_documents(root: Path) -> list[dict[str, Any]]:
+def plan_documents(services: BookServices) -> list[dict[str, Any]]:
+    root = services.paths.root
     paths = BookPaths(root)
-    store = PlanStore(paths)
+    store = services.plan
     documents = []
     design = store.latest_design()
     if design is not None:
@@ -177,11 +177,6 @@ def plan_documents(root: Path) -> list[dict[str, Any]]:
     return documents
 
 
-def intake(book: Book) -> IntakeTurnRunner:
-    """要件定義の対話（もとは Book.intake()）。"""
-    return IntakeTurnRunner(SPEC, book.intake_store(), simulate=book.simulate)
-
-
-def documents(book: Book) -> list[dict[str, Any]]:
-    """画面の「成果物」に出すもの（もとは Book.documents()）。"""
-    return plan_documents(book.root)
+def intake(services: BookServices, simulate: bool) -> IntakeTurnRunner:
+    """要件定義の対話。simulate は book.json の simulate（作り物の本）。"""
+    return IntakeTurnRunner(SPEC, services.intake, simulate=simulate)

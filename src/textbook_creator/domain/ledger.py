@@ -161,3 +161,135 @@ def render_ledger(entries: list[LedgerEntry]) -> str:
             f"| {entry.kind} | {entry.subject} | {entry.value} | {avoid} | {entry.decided_in} |"
         )
     return "\n".join(lines)
+
+
+# ---- 台帳の操作の規則 ----
+# 読み書きは application/records.py の Ledger が、保存の約束を通して行う
+
+
+def number_new_entries(entries: list[LedgerEntry]) -> None:
+    """ID のない項目に、続きの番号（L001 から）を振る。"""
+    numbers = [int(entry.id[1:]) for entry in entries if entry.id[1:].isdigit()]
+    next_number = max(numbers, default=0) + 1
+    for entry in entries:
+        if not entry.id:
+            entry.id = f"L{next_number:03d}"
+            next_number += 1
+
+
+def merge_candidates(
+    entries: list[LedgerEntry],
+    decided_in: str,
+    candidates: list[LedgerCandidate],
+    status: LedgerStatus = "decided",
+) -> tuple[list[LedgerEntry], list[Conflict]]:
+    """候補を entries に足す。足した項目と、決定した項目と矛盾したものを返す。
+
+    status が decided なら決定として（実行で章が合格したとき）入れ、矛盾したものは入れない。
+    candidate なら候補として（仕上げ・修正。振り分けか人が承認するまで使わない）入れ、
+    矛盾したものも候補に入れて理由をメモする（決定のほうが原稿の多数派に合わないこともあるので、
+    振り分けで決める。design.md 5 節）。決定・候補・却下のどれかと同じものは足さない。
+    """
+    decided = [entry for entry in entries if entry.status == "decided"]
+    added: list[LedgerEntry] = []
+    conflicts: list[Conflict] = []
+    for candidate in candidates:
+        if is_duplicate(candidate, entries):
+            continue
+        conflict = find_conflict(candidate, decided)
+        note = ""
+        if conflict is not None:
+            conflicts.append(conflict)
+            if status == "decided":
+                continue
+            existing = conflict.existing
+            note = f"{existing.id}（{existing.value}）と矛盾する。{conflict.reason}"
+        entry = LedgerEntry(
+            **candidate.model_dump(), decided_in=decided_in, status=status, note=note
+        )
+        entries.append(entry)
+        added.append(entry)
+        if status == "decided":
+            decided.append(entry)
+    return added, conflicts
+
+
+def find_entry(entries: list[LedgerEntry], entry_id: str) -> LedgerEntry:
+    for entry in entries:
+        if entry.id == entry_id:
+            return entry
+    raise KeyError(entry_id)
+
+
+def decided_conflicts(entries: list[LedgerEntry], entry: LedgerEntry) -> list[Conflict]:
+    """項目と矛盾する決定。"""
+    return all_conflicts(entry, [other for other in entries if other.status == "decided"])
+
+
+def approve_entry(entries: list[LedgerEntry], entry_id: str, replace: bool = False) -> LedgerEntry:
+    """候補を決定にする。
+
+    決定した項目と矛盾していれば、replace でなければ承認しない（先に書き換えるか却下する）。
+    replace なら、矛盾する決定を却下にして（この候補に置き換えたとメモする）承認する。
+    """
+    entry = find_entry(entries, entry_id)
+    if entry.status != "candidate":
+        raise LedgerError(f"{entry_id} は候補ではない")
+    conflicts = decided_conflicts(entries, entry)
+    if conflicts and not replace:
+        conflict = conflicts[0]
+        raise LedgerError(
+            f"{entry_id} は {conflict.existing.id}（{conflict.existing.subject}：「"
+            f"{conflict.existing.value}」）と矛盾する。{conflict.reason}"
+        )
+    for conflict in conflicts:
+        conflict.existing.status = "rejected"
+        conflict.existing.note = f"{entry_id}（「{entry.value}」）に置き換えた"
+    entry.status = "decided"
+    entry.note = ""
+    return entry
+
+
+def reject_entry(entries: list[LedgerEntry], entry_id: str, note: str = "") -> LedgerEntry:
+    entry = find_entry(entries, entry_id)
+    if entry.status != "candidate":
+        raise LedgerError(f"{entry_id} は候補ではない")
+    entry.status = "rejected"
+    if note:
+        entry.note = note
+    return entry
+
+
+def edit_entry(
+    entries: list[LedgerEntry],
+    entry_id: str,
+    subject: str | None = None,
+    value: str | None = None,
+    avoid: list[str] | None = None,
+) -> LedgerEntry:
+    """候補を承認する前に直す（広すぎる「使ってはいけない言い方」を削るなど）。"""
+    entry = find_entry(entries, entry_id)
+    if entry.status != "candidate":
+        raise LedgerError(f"{entry_id} は候補ではない（決定した項目は画面からは変えない）")
+    if subject is not None:
+        entry.subject = subject.strip() or entry.subject
+    if value is not None:
+        if not value.strip():
+            raise LedgerError("正しい値が空")
+        entry.value = value.strip()
+    if avoid is not None:
+        entry.avoid = [phrase.strip() for phrase in avoid if phrase.strip()]
+    return entry
+
+
+def replace_changed(entries: list[LedgerEntry], changed: list[LedgerEntry]) -> list[LedgerEntry]:
+    """自動の振り分けが変えた項目（状態とメモ）で置き換えた一覧。"""
+    by_id = {entry.id: entry for entry in changed}
+    return [by_id.get(entry.id, entry) for entry in entries]
+
+
+def count_entries(entries: list[LedgerEntry]) -> dict[str, int]:
+    counts = {"decided": 0, "candidate": 0, "rejected": 0}
+    for entry in entries:
+        counts[entry.status] += 1
+    return counts

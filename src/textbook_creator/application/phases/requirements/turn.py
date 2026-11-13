@@ -11,7 +11,6 @@ from typing import Any
 from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
 
 from textbook_creator.adapters.claude.session import SessionRunner, run_session
-from textbook_creator.adapters.storage.conversations import IntakeStore
 from textbook_creator.application.phases.requirements.model import (
     IntakeSpec,
     IntakeState,
@@ -19,6 +18,7 @@ from textbook_creator.application.phases.requirements.model import (
     required_problems,
     turn_schema,
 )
+from textbook_creator.domain.ports import IntakeRepository
 
 PROTOCOL = """\
 ## 対話のしかた（画面の決まり）
@@ -41,7 +41,7 @@ class IntakeTurnRunner:
     def __init__(
         self,
         spec: IntakeSpec,
-        store: IntakeStore,
+        store: IntakeRepository,
         session_runner: SessionRunner = run_session,
         simulate: bool = False,
     ) -> None:

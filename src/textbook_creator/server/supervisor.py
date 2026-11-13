@@ -20,12 +20,12 @@ import logging
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 from textbook_creator.adapters.storage.library import Book, Library
-from textbook_creator.adapters.storage.revisions import RevisionStore
 from textbook_creator.application.app import (
     PHASE_LABELS,
     REVISE_GRAPH,
@@ -35,6 +35,7 @@ from textbook_creator.application.app import (
 )
 from textbook_creator.application.assets import waiting_chapters_ready
 from textbook_creator.application.loops import RESUMABLE
+from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.workflow.runtime.lock import process_alive
 from textbook_creator.workflow.runtime.reader import RunReader
@@ -124,8 +125,15 @@ class BookStatus:
 
 
 class Supervisor:
-    def __init__(self, library: Library, clock=time.time) -> None:
+    def __init__(
+        self,
+        library: Library,
+        open_book: Callable[[Path], BookServices],
+        clock=time.time,
+    ) -> None:
         self.library = library
+        # 本のフォルダから保存の置き場を組み立てる関数（entrypoints/bootstrap.py の open_book）
+        self.open_book = open_book
         self.clock = clock
         self.processes: dict[str, subprocess.Popen] = {}
 
@@ -147,7 +155,7 @@ class Supervisor:
 
         graph がなければ、本の状態で決める（設計書がなければ計画、あれば実行）。
         """
-        graph = graph or next_graph(book.root)
+        graph = graph or next_graph(self.open_book(book.root))
         stop_file = book.paths.stop_file
         if fresh and self.live_pid(book) is not None:
             # 動いている実行をノードの切れ目で止めてから、新しい実行を始める
@@ -190,7 +198,7 @@ class Supervisor:
     def status(self, book: Book) -> BookStatus:
         state = self.load_state(book)
         pid = self.live_pid(book)
-        upcoming = next_graph(book.root)
+        upcoming = next_graph(self.open_book(book.root))
         graph = self.watched_graph(state, upcoming)
         return BookStatus(
             desired=state["desired"],
@@ -247,7 +255,7 @@ class Supervisor:
             state = self.load_state(book)
         if state["desired"] == "running" and self.live_pid(book) is None:
             book.paths.stop_file.unlink(missing_ok=True)
-            graph = self.watched_graph(state, next_graph(book.root))
+            graph = self.watched_graph(state, next_graph(self.open_book(book.root)))
             latest = self.latest_run(book.paths.runs_dir, graph)
             if state.get("fresh") or latest is None:
                 self.spawn(book, "run", graph)
@@ -277,7 +285,7 @@ class Supervisor:
         latest = self.latest_run(book.paths.runs_dir, WRITE_GRAPH)
         if latest is None or latest["status"] != "completed":
             return False
-        return bool(waiting_chapters_ready(book.paths))
+        return bool(waiting_chapters_ready(self.open_book(book.root)))
 
     def revisions_waiting(self, book: Book, state: dict[str, Any]) -> bool:
         """何もしていないときに、自動で直す項目があるか。
@@ -289,14 +297,15 @@ class Supervisor:
             return False
         if not (read_json(book.paths.meta_path) or {}).get("auto_revise", True):
             return False
-        if next_graph(book.root) != REVISE_GRAPH or not has_revision_work(book.root):
+        services = self.open_book(book.root)
+        if next_graph(services) != REVISE_GRAPH or not has_revision_work(services):
             return False  # 完成にする前（ライフサイクル）か、直す項目も振り分ける候補もない
         latest = self.latest_run(book.paths.runs_dir, REVISE_GRAPH)
         if latest is None or latest["status"] == "completed":
             return True
         if latest["status"] in RESUMABLE:
             return False  # 止めた・待っている実行は、人の Start か見回りの続きに任せる
-        store = RevisionStore(book.paths)
+        store = self.open_book(book.root).revisions
         waiting = [item for item in store.items() if item.status == "accepted"] + store.unjudged()
         newest = max((item.updated_at for item in waiting), default="")
         return newest > str(latest.get("started_at", ""))
