@@ -1,0 +1,95 @@
+"""役が返す判定と報告の形（構造化した出力）。実行・仕上げ・修正のフェーズで共通に使う。
+
+役はファイルに判定を書かない。この形で返し、受け取る関数が書く。
+合否もモデルに決めさせず、ここの規則で決める。
+台帳の候補と項目の形は domain/ledger.py。
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from textbook_creator.domain.ledger import LedgerCandidate
+
+
+class WriterReport(BaseModel):
+    summary: str = Field(description="この周にしたことの要約（2〜3 文）")
+    decisions: list[str] = Field(
+        default_factory=list,
+        description="判断したこと（設計書や要件書で決まっておらず、自分で決めたこと）と、その理由",
+    )
+    ledger_candidates: list[LedgerCandidate] = Field(
+        default_factory=list,
+        description="この章で決めた、ほかの章でもぶれてはいけないこと。台帳に既にあるものは書かない",
+    )
+    plan_problems: list[str] = Field(
+        default_factory=list,
+        description="設計書の誤りに気づいたら、その内容（直せないまま書いたこと）",
+    )
+
+
+class ReviewError(BaseModel):
+    """合格を止める指摘。"""
+
+    location: str = Field(description="場所。節の番号、図・表の番号、ファイルと行")
+    problem: str = Field(description="何が問題か")
+    reason: str = Field(description="なぜ誤りか。根拠（資料、ほかの章、コードの動き）")
+    fix: str = Field(description="書き手がそのまま直せる具体的な直し方")
+
+
+class Improvement(BaseModel):
+    """合格を止めない指摘。仕上げでまとめて扱う。"""
+
+    location: str
+    suggestion: str = Field(description="何をどう直すとよいか")
+    found_outside_scope: bool = Field(
+        default=False, description="再検査の範囲の外で気づいた点なら true"
+    )
+
+
+class PreviousErrorCheck(BaseModel):
+    """再検査のとき、前の周の誤りが直ったか。"""
+
+    previous_error: str = Field(description="前の周の誤りの要約（場所と内容）")
+    fixed: bool
+    note: str = Field(description="確かめた内容。直っていなければ何が残っているか")
+
+
+class CheckedSource(BaseModel):
+    """出典の検査で確かめた出典。"""
+
+    key: str = Field(description="references.tsv のキー")
+    claim: str = Field(description="確かめた本文の主張の要約")
+    result: Literal["支えている", "言い過ぎ", "支えていない", "確認できなかった"]
+
+
+class Review(BaseModel):
+    scope: str = Field(description="検査した範囲（初回は章全体、再検査は前の周の誤りと差分）")
+    previous_error_checks: list[PreviousErrorCheck] = Field(
+        default_factory=list, description="再検査のときだけ。初回は空"
+    )
+    errors: list[ReviewError] = Field(description="誤り。重要な順。なければ空")
+    improvements: list[Improvement] = Field(default_factory=list)
+    checked_sources: list[CheckedSource] = Field(
+        default_factory=list, description="出典の検査だけが使う。内容の検査は空"
+    )
+    limitations: str = Field(default="", description="確かめられなかったこと（開けない資料など）")
+
+    @property
+    def passed(self) -> bool:
+        """誤りが 0 件で、前の周の誤りがすべて直っていれば合格。
+
+        直っていない前の周の誤りを errors に入れ忘れても、不合格になるようにしておく。
+        """
+        return not self.errors and all(check.fixed for check in self.previous_error_checks)
+
+
+CONTENT_REVIEW = "ContentReview"
+
+
+CITATION_REVIEW = "CitationReview"
+
+
+def schema_titled(model: type[BaseModel], title: str) -> dict:
+    """同じ形でも、役ごとに別の名前を付ける（作り物の応答をこの名前で選ぶ）。"""
+    return {**model.model_json_schema(), "title": title}

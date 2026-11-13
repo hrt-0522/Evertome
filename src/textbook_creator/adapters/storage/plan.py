@@ -1,0 +1,83 @@
+"""計画フェーズのファイルの読み書き。"""
+
+import json
+from pathlib import Path
+from typing import Any
+
+from textbook_creator.common.files import now_iso, read_json, write_json_atomic
+from textbook_creator.domain.design import Outline, PartDetail
+from textbook_creator.domain.layout import BookPaths
+
+
+def issue_line(issue: dict[str, Any]) -> str:
+    where = f"[{issue.get('target')}] {issue.get('location')}"
+    return f"- {where}：{issue.get('problem')}（直し方：{issue.get('fix')}）"
+
+
+class PlanStore:
+    def __init__(self, paths: BookPaths) -> None:
+        self.paths = paths
+
+    def outline(self) -> Outline | None:
+        data = read_json(self.paths.outline_path)
+        return Outline.model_validate(data) if data else None
+
+    def save_outline(self, outline: Outline) -> None:
+        write_json_atomic(self.paths.outline_path, outline.model_dump())
+
+    def part(self, part_id: str) -> PartDetail | None:
+        data = read_json(self.paths.part_path(part_id))
+        return PartDetail.model_validate(data) if data else None
+
+    def save_part(self, detail: PartDetail) -> None:
+        write_json_atomic(self.paths.part_path(detail.part_id), detail.model_dump())
+
+    def details(self) -> list[PartDetail]:
+        outline = self.outline()
+        if outline is None:
+            return []
+        return [d for part in outline.parts if (d := self.part(part.id)) is not None]
+
+    def save_review(self, round_number: int, review: dict[str, Any]) -> None:
+        write_json_atomic(self.paths.review_path(round_number), {"round": round_number, **review})
+
+    def freeze(self, requirements_version: int, issues: list[dict[str, Any]]) -> Path:
+        """設計書の版を確定する。実行フェーズはこの版だけを読む。"""
+        outline = self.outline()
+        assert outline is not None
+        versions = self.paths.design_versions()
+        number = int(versions[-1].stem[1:]) + 1 if versions else 1
+        path = self.paths.design_dir / f"v{number:03d}.json"
+        write_json_atomic(
+            path,
+            {
+                "version": number,
+                "frozen_at": now_iso(),
+                "requirements_version": requirements_version,
+                "outline": outline.model_dump(),
+                "parts": [detail.model_dump() for detail in self.details()],
+                "unresolved": issues,
+            },
+        )
+        self.write_issues(number, outline, issues)
+        return path
+
+    def write_issues(self, version: int, outline: Outline, issues: list[dict[str, Any]]) -> None:
+        """止めずに進めたときの記録（決定の記録。仕上げで人が見る）。"""
+        lines = [f"# 設計書 v{version:03d} で決めきれなかったこと", ""]
+        if outline.assumptions:
+            lines += ["## 要件書から仮定したこと", ""]
+            lines += [f"- {assumption}" for assumption in outline.assumptions]
+            lines.append("")
+        if issues:
+            lines += ["## 計画レビューの指摘で、周の上限までに直らなかったもの", ""]
+            lines += [issue_line(issue) for issue in issues]
+            lines.append("")
+        if len(lines) == 2:
+            lines.append("なし")
+        self.paths.issues_path.parent.mkdir(parents=True, exist_ok=True)
+        self.paths.issues_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    def latest_design(self) -> dict[str, Any] | None:
+        versions = self.paths.design_versions()
+        return json.loads(versions[-1].read_text(encoding="utf-8")) if versions else None

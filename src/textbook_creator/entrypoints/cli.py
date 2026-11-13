@@ -15,9 +15,9 @@ import os
 import sys
 from pathlib import Path
 
+from textbook_creator.adapters.storage.library import Library
+from textbook_creator.application.app import PHASE_LABELS, make_app
 from textbook_creator.application.loops import print_report, run_daemon
-from textbook_creator.book.app import PHASE_LABELS, make_app
-from textbook_creator.book.library import Library
 from textbook_creator.entrypoints.bootstrap import make_runner
 from textbook_creator.entrypoints.launchd import current_path_env, render_launchd_plist
 from textbook_creator.workflow.runtime.reader import RunReader
@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def chapter(root: Path, chapter_id: str) -> int:
-    from textbook_creator.book.write.nodes import machine_check
+    from textbook_creator.application.checks import machine_check
 
     problems = machine_check(root.resolve(), chapter_id)
     if problems:

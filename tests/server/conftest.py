@@ -3,7 +3,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from textbook_creator.book.library import Library
+from textbook_creator.adapters.storage.library import Library
 from textbook_creator.server.security import RequestGuard
 from textbook_creator.server.server import create_app
 from textbook_creator.server.supervisor import Supervisor

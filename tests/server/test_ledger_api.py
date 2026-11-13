@@ -1,7 +1,7 @@
 """決めごと台帳の API：候補を読む・承認する・却下する・書き換える。"""
 
-from textbook_creator.book.write.ledger import Ledger
-from textbook_creator.book.write.schemas import LedgerCandidate, LedgerEntry
+from textbook_creator.adapters.storage.ledger import Ledger
+from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
 
 
 def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:

@@ -1,0 +1,170 @@
+import json
+
+from textbook_creator.adapters.storage.plan import PlanStore
+from textbook_creator.application.phases.plan import simulated
+from textbook_creator.application.phases.plan.nodes import MAX_ROUNDS
+from textbook_creator.domain.design import Outline, PartDetail, check_outline, check_part
+from textbook_creator.domain.layout import BookPaths
+
+
+def spans(root):
+    run_dir = sorted(BookPaths(root).runs_dir.glob("2*"))[-1]
+    return [json.loads(line) for line in (run_dir / "spans.jsonl").read_text().splitlines()]
+
+
+def agent_calls(root) -> list[str]:
+    return [
+        span["name"].removeprefix("invoke_agent ")
+        for span in spans(root)
+        if span["name"].startswith("invoke_agent ")
+    ]
+
+
+async def test_plan_redoes_only_the_part_the_review_pointed_at(book, run_plan):
+    report = await run_plan(book)
+
+    assert (report.status, report.outcome) == ("completed", "planned")
+    # 1 周目のレビューは p2 だけを指摘する → 2 周目は p2 だけ細分化し直す
+    assert agent_calls(book) == [
+        "planner_outline",
+        "planner_detail",
+        "planner_detail",
+        "plan_reviewer",
+        "planner_detail",
+        "plan_reviewer",
+    ]
+    design = PlanStore(BookPaths(book)).latest_design()
+    assert design["version"] == 1
+    assert design["requirements_version"] == 1
+    assert [part["part_id"] for part in design["parts"]] == ["p1", "p2"]
+    assert design["unresolved"] == []
+
+
+async def test_outline_errors_restart_from_the_outline(book, run_plan):
+    reviews = iter(
+        [
+            {
+                "errors": [
+                    {"target": "outline", "location": "p1", "problem": "重なり", "fix": "分ける"}
+                ],
+                "summary": "構成",
+            },
+            {"errors": [], "summary": "通った"},
+        ]
+    )
+
+    def responder(options, prompt):
+        if options.output_format["schema"]["title"] == "PlanReview":
+            return next(reviews)
+        return simulated.respond(options, prompt)
+
+    report = await run_plan(book, responder)
+
+    assert report.outcome == "planned"
+    calls = agent_calls(book)
+    assert calls.count("planner_outline") == 2
+    # 構成を直したら、部の細分化はすべてやり直す
+    assert calls.count("planner_detail") == 4
+
+
+async def test_review_that_never_passes_is_recorded_and_does_not_stop(book, run_plan):
+    def responder(options, prompt):
+        if options.output_format["schema"]["title"] == "PlanReview":
+            return {
+                "errors": [
+                    {
+                        "target": "p1",
+                        "location": "ch01",
+                        "problem": "まだあいまい",
+                        "fix": "具体にする",
+                    }
+                ],
+                "summary": "だめ",
+            }
+        return simulated.respond(options, prompt)
+
+    report = await run_plan(book, responder)
+
+    assert report.outcome == "planned"
+    assert agent_calls(book).count("plan_reviewer") == MAX_ROUNDS
+    design = PlanStore(BookPaths(book)).latest_design()
+    assert design["unresolved"][0]["problem"] == "まだあいまい"
+    assert "まだあいまい" in BookPaths(book).issues_path.read_text()
+
+
+async def test_broken_output_is_retried_then_gives_up(book, run_plan):
+    def responder(options, prompt):
+        return {"nonsense": True}
+
+    report = await run_plan(book, responder)
+
+    assert report.outcome == "failed"
+    assert agent_calls(book) == ["planner_outline"] * 4
+
+
+async def test_without_requirements_the_plan_does_not_start(tmp_path, run_plan):
+    root = tmp_path / "empty"
+    root.mkdir()
+    report = await run_plan(root)
+    assert report.outcome == "no_requirements"
+    assert agent_calls(root) == []
+
+
+async def test_a_second_plan_freezes_a_new_version(book, run_plan):
+    await run_plan(book)
+    await run_plan(book)
+    assert [p.stem for p in BookPaths(book).design_versions()] == ["v001", "v002"]
+
+
+def outline(**changes) -> Outline:
+    data = simulated.outline('"title": "本"')
+    data.update(changes)
+    return Outline.model_validate(data)
+
+
+def test_check_outline_finds_order_and_id_problems():
+    data = simulated.outline('"title": "本"')
+    data["parts"][0]["chapters"][0]["depends_on"] = ["ch02"]
+    data["parts"][1]["chapters"][0]["id"] = "ch1"
+    problems = check_outline(Outline.model_validate(data))
+    assert any("あとの章 ch02" in p for p in problems)
+    assert any("形が違う" in p for p in problems)
+    assert check_outline(outline()) == []
+
+
+def test_check_outline_finds_unusable_required_assets():
+    asset = {
+        "id": "AWS Icons",
+        "title": "公式アイコン",
+        "purpose": "構成図",
+        "source": "https://example.com/icons",
+        "steps": [],
+        "files": "../*.svg",
+        "chapters": ["ch99"],
+    }
+    problems = check_outline(outline(required_assets=[asset]))
+    assert any("素材の ID の形が違う" in p for p in problems)
+    assert any("確かめるファイルの形が使えない" in p for p in problems)
+    assert any("人がやる手順がない" in p for p in problems)
+    assert any("知らない章：ch99" in p for p in problems)
+    fixed = {**asset, "id": "aws-icons", "steps": ["取ってくる"], "files": "**/*.svg"}
+    assert check_outline(outline(required_assets=[{**fixed, "chapters": ["ch01"]}])) == []
+
+
+def test_check_part_finds_missing_chapters():
+    detail = PartDetail.model_validate(simulated.part_detail("対象の部：p1"))
+    assert check_part(outline(), detail) == []
+    detail.chapters.pop()
+    assert any("ch02" in p for p in check_part(outline(), detail))
+
+
+async def test_design_is_readable_as_documents(book, run_plan):
+    from textbook_creator.application.books import plan_documents
+
+    await run_plan(book)
+    documents = {d["id"]: d for d in plan_documents(book)}
+    assert set(documents) == {"design", "issues", "reviews"}
+    design = documents["design"]["markdown"]
+    assert "設計書 v001" in design
+    assert "### ch04" in design and "**合格の条件**" in design
+    assert "1 周目：誤り 1 件" in documents["reviews"]["markdown"]

@@ -1,0 +1,279 @@
+"""実行フェーズの役に渡す指示。
+
+教科書のループ（chapter-workflow・textbook-site・diagram-generator-html のスキル、
+chapter-reviewer・citation-checker の定義）を、どの技術書にも使える形に移したもの。
+役は設定ファイルを読まない（setting_sources なし）ので、要るものはすべてここで渡す。
+"""
+
+from typing import Any
+
+from textbook_creator.application.checks import ChapterPlan
+from textbook_creator.application.prompts import (
+    CITATION_ERRORS,
+    CITATION_IMPROVEMENTS,
+    CODE_RULES,
+    CONTENT_ERRORS,
+    CONTENT_IMPROVEMENTS,
+    FIGURE_RULES,
+    PAGE_RULES,
+    REVIEW_KINDS,
+    STYLE_RULES,
+    book_context,
+    json_block,
+)
+
+ROUNDS_NOTE = "1 回の試行は最大 {rounds} 周（書く → 検査 → 直す → 検査）。"
+
+
+WRITER_STEPS = """## 手順
+
+1. 前の周・前の試行の結果（上に書いた）があれば、それを最初に片づける。ないときは、設計書のこの章の節・図・コード・合格の条件を全部読む。この章の原稿が既にあれば（設計書の前の版で書いたもの）、そこから今の設計書に合わせて直す。
+2. 資料を集める：この章の根拠の資料から始め、公式のページを WebFetch で実際に開いて内容を確かめる。検索結果の抜粋だけで「確かめた」としない。開けない資料は使わないか、本文で二次情報だと明記する。
+3. 図を描き、本文を書き、references.tsv を作る。設計書にない話で膨らませない。設計書の誤りに気づいたら、直せる範囲で筋の通るように書き、報告の plan_problems に書く。
+4. 機械の検査を動かす：`{check_command}`。ページ・CSS・図の PNG を作り直し、問題を 1 行ずつ出す（2 つの検査役の判定は含まない）。問題がなくなるまで直す。
+5. 報告を返す（下の「返すもの」）。
+
+### 前の周の指摘を直すとき
+
+- 直すのは「誤り」だけ。改善の指摘は直さない（仕上げでまとめて扱う）。
+- 直しは最小限にする。指摘の箇所だけを変え、ついでの書き換えはしない（直しがほかの節に波及して、新しい誤りを生むのを防ぐ）。
+- 直したら、機械の検査を動かしてから終える。合否は、このあとに動く 2 つの検査役と関門が決める。"""
+
+
+WRITER_RULES_TAIL = """## やってはいけないこと
+
+- 検査役を呼ぶこと。判定や進み具合のファイル（`write/` の下）、設計書（`design/`）、要件書（`requirements/`）を書き換えること（書き換えると、この周は無効になる）
+- この章以外の原稿・図・コードを書き換えること
+- 人に質問すること（答える人はいない。迷ったら判断し、報告の decisions に理由と一緒に残す）
+- 利用枠や時間を理由に、資料の確認を省く・手順を飛ばすこと。足りなくなりそうなら、切りのよいところで止めて、どこまで終わったかを summary に書く
+
+## 返すもの（構造化した出力）
+
+- summary：この周にしたことの要約
+- decisions：設計書や要件書で決まっておらず、自分で決めたことと、その理由
+- ledger_candidates：この章で決めた、ほかの章でもぶれてはいけないこと（用語の書き方、定義、数値、製品のバージョン、API や関数の名前、命名の規則、表記）。台帳に既にあるものは書かない。avoid には、本文にそのまま出てはいけない揺れの文字列だけを書く（正しい書き方の一部になる文字列は書かない。機械の検査が本文から文字列で探すため）
+- plan_problems：設計書の誤りに気づいたら、その内容"""
+
+
+def chapter_context(plan: ChapterPlan) -> str:
+    return f"""## この章の設計（部「{plan.part["title"]}」）
+
+{json_block(plan.chapter)}
+
+### 細分化（節・図・コード・合格の条件）
+
+{json_block(plan.detail)}"""
+
+
+ASSET_RULES = """## 本の素材（assets/）
+
+この本には、図で使える素材がある（人が置いたもの）。
+
+- 図の HTML から `../assets/…` の相対パスで、`<img src="../assets/…" class="absolute left-[..px] top-[..px] h-[64px] w-[64px]" alt="…">` のように読む。本の外のファイルや URL は使わない。
+- 素材の形・色・縦横の比率は変えない（切り抜く、回す、色を塗り替える、描き起こして似せる、をしない）。
+- 使うファイルは Glob で探す（名前に何が入っているかは、下の README.md を見る）。
+- 要件書や設計書が素材の使用を求めているなら、必ず素材を使う。似た記号で描いて代えない。
+
+{summary}"""
+
+
+def previous_section(previous: dict[str, Any]) -> str:
+    """前の周・前の試行の結果。なければ空。"""
+    lines = []
+    if previous.get("reopen_reason"):
+        lines.append(
+            f"- この章をやり直しに戻した理由（いちばん先に対応する）：{previous['reopen_reason']}"
+        )
+    if previous.get("note"):
+        lines.append(f"- 前の試行の結果：{previous['note']}")
+    for label, review in (
+        ("内容の検査", previous.get("content")),
+        ("出典の検査", previous.get("citations")),
+    ):
+        if not review:
+            continue
+        errors = review.get("errors", [])
+        unfixed = [
+            check for check in review.get("previous_error_checks", []) if not check.get("fixed")
+        ]
+        if errors or unfixed:
+            lines.append(f"\n### {label}の誤り（直す）\n")
+            lines += [
+                f"- 〔{error['location']}〕{error['problem']}（根拠：{error['reason']}。直し方：{error['fix']}）"
+                for error in errors
+            ]
+            lines += [
+                f"- 〔直っていない〕{check['previous_error']}：{check['note']}" for check in unfixed
+            ]
+    if previous.get("gate_problems"):
+        lines.append("\n### 機械の検査で残った問題（直す）\n")
+        lines += [f"- {problem}" for problem in previous["gate_problems"]]
+    if not lines:
+        return ""
+    return "## 前の周・前の試行の結果\n\n" + "\n".join(lines)
+
+
+def writer_prompt(
+    requirements: dict[str, Any],
+    design: dict[str, Any],
+    plan: ChapterPlan,
+    ledger_text: str,
+    attempt: int,
+    round_number: int,
+    max_rounds: int,
+    previous: dict[str, Any],
+    check_command: str,
+    assets: str = "",
+) -> str:
+    chapter_id = plan.chapter["id"]
+    number = chapter_id.removeprefix("ch")
+    style = requirements.get("style", "です・ます")
+    return "\n\n".join(
+        part
+        for part in [
+            f"あなたは「{design['outline']['title']}」を書くループの 1 回分の執筆役です。人は見ていません。質問しても答えは返ってきません。"
+            f"\n\n今回の対象：{chapter_id}「{plan.chapter['title']}」。{attempt} 回目の試行の {round_number} 周目です。"
+            + ROUNDS_NOTE.format(rounds=max_rounds)
+            + "この回が終わると、ループが内容の検査役と出典の検査役を別のセッションとして動かし、関門が合否を決めます。",
+            previous_section(previous),
+            chapter_context(plan),
+            "## 決めごと台帳（ほかの章で決めたこと。必ず守る）\n\n"
+            "ここにある正しい値で書き、「使ってはいけない言い方」は本文にも図にも書かない（機械の検査が止める）。\n\n"
+            + ledger_text,
+            book_context(requirements, design),
+            WRITER_STEPS.format(check_command=check_command),
+            PAGE_RULES.format(
+                chapter_id=chapter_id, number=int(number) if number.isdigit() else number
+            ),
+            FIGURE_RULES.format(number2=number),
+            ASSET_RULES.format(summary=assets) if assets else "",
+            CODE_RULES.format(chapter_id=chapter_id),
+            STYLE_RULES.format(style=style),
+            WRITER_RULES_TAIL,
+        ]
+        if part
+    )
+
+
+CONTENT_STEPS = """## 読むもの
+
+1. 下の設計（この章の節・図・コード・合格の条件）と要件書、決めごと台帳
+2. 原稿：`manuscript/{chapter_id}/draft.html`、`manuscript/{chapter_id}/references.tsv`
+3. 組み上がったページ：`site/chapters/{chapter_id}.html`
+4. 図：`figures/fig-{number2}-*.html` と、`site/images/fig-{number2}-*.png`（PNG は Read で開いて、画像として見る）
+5. コード：`code/{chapter_id}/`（あれば）
+6. 比べるために、ほかの章の原稿（`manuscript/*/draft.html`）を必要なだけ
+
+## 見ること
+
+### 構成と内容
+- 設計書の節・図・コード・合格の条件が、本文に全部あるか。合格の条件の 1 つずつについて、満たしているかを確かめる
+- 設計書にない話で膨らんでいないか。この章の範囲の外（out_of_scope）に踏み込んでいないか
+- ほかの章や決めごと台帳と、言っていることや用語が食い違っていないか
+- 事実の主張に出典 [n] が付いているか。意見が事実のように書かれていないか
+
+### 文体
+- 要件書の文体（{style}）か。1 文が長すぎないか（80 字程度まで）
+- 見出しが内容を表す具体的な名詞句か（比喩・口語・抽象的な言い回しは不可）
+- 「AI っぽさ」：太字の見出しを付けた箇条書きの連続、何でも三つに並べる、節の最後での言い直し、決まり文句、単調なリズム。段落で書けるところを箇条書きにしていないか
+
+### 図
+- assets/ の素材（公式のアイコンなど）を使っているなら、形・色・比率を変えていないか。要件書や設計書が素材の使用を求めているのに、似た記号で描いていないか（していれば誤り）
+- PNG を開いて、文字が線・枠に重なっていないか、はみ出していないか。要素が上や片側に寄って、大きな空白が残っていないか（そのせいで文字が読めないほど小さく見えるなら誤り、そうでなければ改善）
+- 図とキャプションと本文が食い違っていないか。alt が図の言っていることを表しているか
+
+### コード（ある場合）
+- 名前が中身の分かるものか。本文とコードの動きが合っているか
+- 実行したことを前提にした書き方（「出力は次のとおりです」）をしていないか
+
+### 台帳の候補
+- 下の「執筆の報告」の台帳の候補が、本文と合っているか。合っていなければ誤りにする（location は「台帳の候補」）"""
+
+
+CITATION_STEPS = """## 手順
+
+1. `manuscript/{chapter_id}/draft.html` から、`{{{{キー}}}}` が付いた文を全部抜き出す。`manuscript/{chapter_id}/references.tsv` でキーと URL を対応させる。組み上がったページ `site/chapters/{chapter_id}.html` も参考にしてよい。
+2. URL ごとに、そのページを WebFetch で実際に開き、本文の主張がそこに書かれているかを確かめる。検索結果の抜粋だけで「確かめた」としない。
+   - 主張が資料より強く言い切られていないか（資料は「〜のことが多い」なのに本文は「〜する」など）
+   - 数字・日付・製品名・機能名・バージョンが資料と一致しているか
+3. 開けないページは、WebSearch で同じ公式のページを探して開く。それでも開けなければ「確認できなかった」とし、推測で支えているとしない（誤りにする）。開けなかった URL と、確かめるべき項目を limitations に書く。
+4. 出典が付いていないのに事実を言い切っている文も、見つけたら挙げる。
+5. 確かめた出典を、1 件ずつ checked_sources に入れる。1 件でも「支えていない」「確認できなかった」があれば、それを誤りにする。"""
+
+
+REVIEW_TAIL = """## 返すもの（構造化した出力）
+
+- scope：検査した範囲
+- previous_error_checks：再検査のときだけ。前の周の誤りの 1 件ごとに、直ったか
+- errors：誤り。重要な順。書き手がそのまま直せる具体さで（「文体が硬い」ではなく「2.3 節の 3 段落目の〜を〜に変える」）
+- improvements：改善
+- checked_sources：出典の検査だけが使う
+- limitations：確かめられなかったこと
+
+あなたは本文を直しません。ファイルは何も書き換えないでください（書き換えると、この周は無効になります）。"""
+
+
+def target_section(chapter_id: str, recheck: dict[str, Any] | None) -> str:
+    if recheck is None:
+        return f"## 今回の対象\n\n{chapter_id} の**初回の検査**です。章全体を検査してください（範囲を絞らない）。"
+    return (
+        f"## 今回の対象\n\n{chapter_id} の**再検査**です（上の「再検査のとき」に従う）。"
+        f"書く役が変えた箇所の差分は `{recheck['diff_path']}` にあります。\n\n"
+        f"### 前の周のあなたの判定\n\n{json_block(recheck['previous'])}"
+    )
+
+
+def content_review_prompt(
+    requirements: dict[str, Any],
+    design: dict[str, Any],
+    plan: ChapterPlan,
+    ledger_text: str,
+    writer_report: dict[str, Any] | None,
+    recheck: dict[str, Any] | None,
+) -> str:
+    chapter_id = plan.chapter["id"]
+    return "\n\n".join(
+        [
+            f"あなたは「{design['outline']['title']}」の厳しめの査読者です。章を書いたのはあなたではありません。"
+            "書き手は自分の仕事を甘く評価しがちです。あなたの役目は、読者や著者が読んだら指摘するであろう点を、先に見つけることです。",
+            REVIEW_KINDS.format(
+                error_examples=CONTENT_ERRORS, improvement_examples=CONTENT_IMPROVEMENTS
+            ),
+            CONTENT_STEPS.format(
+                chapter_id=chapter_id,
+                number2=chapter_id.removeprefix("ch"),
+                style=requirements.get("style", "です・ます"),
+            ),
+            target_section(chapter_id, recheck),
+            "## 執筆の報告（台帳の候補を含む）\n\n"
+            + (json_block(writer_report) if writer_report else "（報告はありません）"),
+            chapter_context(plan),
+            "## 決めごと台帳\n\n" + ledger_text,
+            book_context(requirements, design),
+            REVIEW_TAIL,
+        ]
+    )
+
+
+def citation_review_prompt(
+    requirements: dict[str, Any],
+    design: dict[str, Any],
+    plan: ChapterPlan,
+    recheck: dict[str, Any] | None,
+) -> str:
+    chapter_id = plan.chapter["id"]
+    policy = requirements.get("sources_policy", "")
+    return "\n\n".join(
+        [
+            f"あなたは「{design['outline']['title']}」の出典の検査役です。章を書いたのはあなたではありません。"
+            "本文の主張と、そこに付いた出典が本当に対応しているかを、資料を実際に開いて確かめます。",
+            f"## 要件書の資料の方針\n\n{policy or '（指定なし。公式の資料を優先する）'}",
+            REVIEW_KINDS.format(
+                error_examples=CITATION_ERRORS, improvement_examples=CITATION_IMPROVEMENTS
+            ),
+            CITATION_STEPS.format(chapter_id=chapter_id),
+            target_section(chapter_id, recheck),
+            chapter_context(plan),
+            REVIEW_TAIL,
+        ]
+    )

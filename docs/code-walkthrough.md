@@ -6,7 +6,7 @@
 
 main ブランチ（edf872b、PR #6 振り分け役まで）の Python 本体 100 ファイルと画面 47 ファイルを、**動く順**に 1 ファイルずつ解説します。各節は、まずその場面のシーケンス図、次にファイルを登場する順に並べた表です。フォント（Noto Sans JP の woff2 約 130 個）とビルド済みの画面（server/static）は中身が生成物なので、1 行でまとめます。
 
-> **この解説のあとで場所が変わったファイル**：ポートとアダプターの形への移行で、engine/ と cli.py は次の場所に移りました（中身はそのまま）。下の表のパスは edf872b 時点のものなので、この対応表で読み替えてください。移行が終わったら、この解説を書き直します。
+> **この解説のあとで場所が変わったファイル**：ポートとアダプターの形への移行で、engine/・cli.py・book/ は次の場所に移りました（中身はそのまま。book/ の大きなファイルは定義の単位で分けました）。下の表のパスは edf872b 時点のものなので、この対応表で読み替えてください。移行が終わったら、この解説を書き直します。
 >
 > | edf872b の場所 | 今の場所 |
 > | --- | --- |
@@ -20,6 +20,28 @@ main ブランチ（edf872b、PR #6 振り分け役まで）の Python 本体 10
 > | engine/io.py と、engine/agents/executor.py の file\_stamps | common/files.py |
 > | cli.py | entrypoints/cli.py |
 > | tests/engine/ | tests/workflow/・tests/adapters/・tests/application/ |
+> | book/workspace.py | domain/layout.py |
+> | book/models.py・book/app.py | application/models.py・application/app.py |
+> | book/library.py | adapters/storage/library.py（Book.intake()・documents() は application/books.py の intake()・documents()） |
+> | book/requirements/・plan/・write/・finish/・revise/ のグラフ・ノード・役・指示・作り物 | application/phases/ の同じ名前のフォルダ |
+> | book/chat/（store.py 以外） | application/chat/ |
+> | requirements/store.py・chat/store.py | adapters/storage/conversations.py |
+> | requirements/model.py の Question | application/dialog.py |
+> | plan/design.py・plan/check.py | domain/design.py（PlanError・PlanReview・schema\_of は application/phases/plan/schemas.py） |
+> | plan/store.py・plan/document.py | adapters/storage/plan.py・application/books.py |
+> | write/ledger.py・write/schemas.py の台帳の形 | domain/ledger.py（Ledger クラスは adapters/storage/ledger.py） |
+> | write/schemas.py のそれ以外 | application/reports.py |
+> | write/store.py | domain/book.py（Progress・ChapterProgress）、common/files.py（digest）、adapters/storage/progress.py（WriteStore。RevisionRounds・FinishSnapshot もここ） |
+> | write/roles.py の道具と上限・write/prompts.py の共通の部品 | application/agents.py・application/prompts.py |
+> | write/nodes.py の error\_streak・machine\_check、revise/nodes.py の page\_problems | application/retries.py・application/checks.py |
+> | write/check.py | application/checks.py |
+> | write/site.py・write/appendix.py・write/assets.py | application/site/pages.py・application/site/appendix.py・application/assets.py |
+> | write/render.py・write/screenshot.py・write/theme/ | adapters/rendering/（Renderer は domain/ports.py、SimulatedRenderer は adapters/fake/rendering.py、renderer\_for は application/checks.py） |
+> | finish/state.py | adapters/storage/finish.py |
+> | revise/items.py | domain/revisions.py（項目の形と状態の決まり）、adapters/storage/revisions.py（RevisionStore）、application/revisions.py（revision\_summary・revision\_pages） |
+> | revise/checks.py | application/revisions.py |
+> | revise/triage.py | domain/triage.py（規則）、application/ledger.py（triage\_candidates） |
+> | tests/book/ | tests/application/ |
 
 ### 全体の地図
 

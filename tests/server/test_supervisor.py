@@ -1,7 +1,7 @@
 import json
 import time
 
-from textbook_creator.book.library import Library
+from textbook_creator.adapters.storage.library import Library
 from textbook_creator.server.supervisor import Supervisor, loop_command
 
 
@@ -139,7 +139,8 @@ def finished_book(tmp_path):
     """設計書と原稿があり、全章を書き終えた本（修正の自動起動の判断を試す）。"""
     from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
-    from textbook_creator.book.write.store import ChapterProgress, Progress, WriteStore
+    from textbook_creator.adapters.storage.progress import WriteStore
+    from textbook_creator.domain.book import ChapterProgress, Progress
 
     library = Library(tmp_path / "books")
     book = library.create("本", simulate=True)
@@ -170,7 +171,7 @@ def fake_run(book, run_id: str, status: str, started_at: str) -> None:
 
 
 def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
-    from textbook_creator.book.revise.items import RevisionStore
+    from textbook_creator.adapters.storage.revisions import RevisionStore
 
     library, book = finished_book(tmp_path)
     supervisor = Supervisor(library, clock=lambda: 10_000.0)
@@ -207,7 +208,7 @@ def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
 
 def test_the_loop_command_accepts_every_graph_the_supervisor_starts(tmp_path):
     """見回りが起こすコマンドの --graph は、どのフェーズのグラフも受け付ける（修正を含む）。"""
-    from textbook_creator.book.app import PHASE_LABELS
+    from textbook_creator.application.app import PHASE_LABELS
     from textbook_creator.entrypoints.cli import main
 
     library, book = finished_book(tmp_path)
