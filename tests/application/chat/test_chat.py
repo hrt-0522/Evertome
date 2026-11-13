@@ -3,6 +3,7 @@
 import pytest
 from book_fixtures import write_two_chapter_book
 
+from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.claude.session import SessionOutcome
 from textbook_creator.application.chat.context import REPOSITORY_ROOT, book_state
 from textbook_creator.application.chat.turn import ChatError, ChatTurnRunner
@@ -63,7 +64,7 @@ async def test_real_turn_reads_only_and_drops_unknown_pages(tmp_path):
             {"pages": ["ch99"], "location": "", "problem": "ない章", "request": ""},
         ],
     }
-    runner = ChatTurnRunner(open_book(paths.root), session_runner=fake_session(output, calls))
+    runner = ChatTurnRunner(open_book(paths.root), dialog=ClaudeDialog(fake_session(output, calls)))
     state = await runner.send("1.1 が短い", {}, "revise")
 
     prompt, options, log_path = calls[0]
@@ -96,7 +97,7 @@ async def test_failed_turn_is_recorded_and_clears_busy(tmp_path):
             ended_at="2026-11-10T00:00:01.000+00:00",
         )
 
-    runner = ChatTurnRunner(open_book(paths.root), session_runner=broken)
+    runner = ChatTurnRunner(open_book(paths.root), dialog=ClaudeDialog(broken))
     with pytest.raises(RuntimeError, match="利用枠"):
         await runner.send("こんにちは", {}, "book")
     state = runner.state()

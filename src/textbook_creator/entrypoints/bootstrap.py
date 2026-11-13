@@ -2,7 +2,7 @@
 
 - エージェントを動かす口：本物は Claude Agent SDK、作り物で動かすときは adapters/fake のセッション
 - 通知：ファイルに残す通知に、macOS なら通知センターを足す
-- 本 1 冊ぶんの保存の置き場と書き出し（open_book）：ノードには Runner から
+- 本 1 冊ぶんの保存の置き場・書き出し・対話の口（open_book）：ノードには Runner から
   NodeContext.services として、画面のサーバーとコマンドには関数として渡す
 """
 
@@ -10,7 +10,10 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from claude_agent_sdk import ClaudeAgentOptions
+
 from textbook_creator.adapters.claude import AgentNodeExecutor
+from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.fake.session import SimulatedSession
 from textbook_creator.adapters.notify import default_notifier
@@ -22,7 +25,7 @@ from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
 from textbook_creator.adapters.storage.revisions import RevisionFile
 from textbook_creator.application.app import make_app
-from textbook_creator.application.loops import DomainApp
+from textbook_creator.application.loops import DomainApp, SimulatedRequest
 from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import read_json
@@ -68,6 +71,7 @@ def open_book(root: Path) -> BookServices:
         renderer=BookRenderer(paths),
         finish_snapshot=FinishSnapshot(paths),
         revision_rounds=lambda pages: RevisionRounds(paths, pages),
+        dialog=ClaudeDialog(),
     )
 
 
@@ -86,9 +90,11 @@ def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0
     if simulate:
         responder = app.simulation_responder
 
-        def respond(options: Any, prompt: str) -> Any:
+        def respond(options: ClaudeAgentOptions, prompt: str) -> Any:
+            # 作り物の役には、SDK の設定のうち出力の形と作業の場所だけを渡す
             assert responder is not None
-            return responder(options, prompt, services)
+            request = SimulatedRequest(output_format=options.output_format, cwd=options.cwd)
+            return responder(request, prompt, services)
 
         session = SimulatedSession(respond if responder else None, simulate_step)
         executor = AgentNodeExecutor(app.project_root, session_runner=session)

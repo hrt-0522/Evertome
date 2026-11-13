@@ -1,4 +1,4 @@
-"""本 1 冊ぶんの、外から差し込むもの（保存の置き場と書き出し）。
+"""本 1 冊ぶんの、外から差し込むもの（保存の置き場、書き出し、要件定義とチャット欄の対話）。
 
 entrypoints/bootstrap.py の open_book が adapters を組み立てて作る。
 ノードは NodeContext.services から（services_of）受け取る。
@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
+    AgentDialog,
     ChatRepository,
     IntakeRepository,
     PlanRepository,
@@ -35,6 +36,8 @@ class BookServices:
     finish_snapshot: RoundsRepository  # 仕上げエージェントが直す前の写しと差分（finish/before）
     # 修正項目ごとの周の記録（revise/rounds/<項目>/）。写しと差分は、直すページすべてにわたる
     revision_rounds: Callable[[list[str]], RoundsRepository]
+    # 要件定義とチャット欄の対話の 1 ターンを動かす口（グラフの役は workflow の実行器が動かす）
+    dialog: AgentDialog
 
 
 def services_of(node_context: NodeContext) -> BookServices:

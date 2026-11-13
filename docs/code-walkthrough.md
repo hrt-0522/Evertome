@@ -42,6 +42,8 @@ main ブランチ（edf872b、PR #6 振り分け役まで）の Python 本体 10
 > | revise/checks.py | application/revisions.py |
 > | revise/triage.py | domain/triage.py（規則）、application/ledger.py（triage\_candidates） |
 > | 各ファイルで XxxStore(BookPaths(...)) と作っていた置き場 | application/services.py の BookServices にまとめ、entrypoints/bootstrap.py の open_book で組み立てる。ノードは services\_of(node\_context)、画面のサーバーとコマンドは open_book を受け取る |
+> | requirements/turn.py・chat/turn.py の ClaudeAgentOptions の組み立てと run\_session | 渡すものは domain/ports.py の DialogRequest、組み替えと呼び出しは adapters/claude/dialog.py の ClaudeDialog（BookServices.dialog として差し込む） |
+> | 各フェーズの simulated.py が受け取る ClaudeAgentOptions | application/loops.py の SimulatedRequest（出力の形と作業の場所だけ） |
 > | tests/book/ | tests/application/ |
 
 ### 全体の地図

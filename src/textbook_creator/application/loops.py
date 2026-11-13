@@ -23,10 +23,22 @@ from textbook_creator.workflow.runtime import Runner, RunnerSettings, RunReport
 from textbook_creator.workflow.runtime.reader import RunReader
 from textbook_creator.workflow.runtime.runner import GraphVersionChanged
 
+
+@dataclass(frozen=True)
+class SimulatedRequest:
+    """作り物の役に渡すもの：役の出力の形（output_format）と、作業の場所（cwd）。
+
+    SDK の設定（ClaudeAgentOptions）のうち、作り物の役が使う 2 つだけを、
+    entrypoints/bootstrap.py が写して渡す。
+    """
+
+    output_format: dict[str, Any] | None
+    cwd: str | Path | None
+
+
 # 作り物のセッションで、構造化した出力を返す役の出力を作る関数。
-# options・prompt と、本 1 冊ぶんの差し込み（entrypoints/bootstrap.py の open_book）を受け取る。
-# bootstrap が差し込みを結びつけて、adapters/fake/session.py の StructuredResponder の形にして渡す
-SimulationResponder = Callable[[Any, str, Any], Any]
+# SimulatedRequest・prompt と、本 1 冊ぶんの差し込み（bootstrap の open_book）を受け取る
+SimulationResponder = Callable[[SimulatedRequest, str, Any], Any]
 
 
 RESUMABLE = ("running", "waiting", "paused", "stopped")

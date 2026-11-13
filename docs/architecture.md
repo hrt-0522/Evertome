@@ -54,7 +54,7 @@ flowchart TB
 
 ### 2.1 迷ったときの決め方
 
-- **外部のライブラリやサービスを呼ぶか**：呼ぶなら adapters。内側には、その呼び方を抽象化した約束（Protocol）だけを置く。
+- **外部のライブラリやサービスを呼ぶか**：呼ぶなら adapters。内側には、その呼び方を抽象化した約束（Protocol）だけを置く。内側（domain・application・workflow・common）が Claude Agent SDK・Playwright・pytailwindcss・FastAPI・uvicorn を import しないことも、import-linter の契約で検査する。
 - **本のことを知っているか**：知らないなら workflow か common。知っているなら domain か application。
 - **何かを決める規則か、手順か**：規則（状態の遷移、振り分けの条件、期限の判定）は domain。手順（何をどの順で呼ぶか）は application。
 - **ジャンルによって変わるか**：変わるなら、コードに書かずにジャンルの設定（TOML）に書く。新しい機能が要るときだけ、設定にスイッチを足してコードを書く。
@@ -75,8 +75,8 @@ application の直下のものはフェーズを import しません。例外は
 | 1（#8） | import-linter を入れ、今の層の向きを CI で検査する | 済み |
 | 2（#9） | engine を workflow・adapters・application・common・entrypoints に分ける | 済み |
 | 3a（#11） | book を移す：規則を domain に、ファイルの読み書きと書き出しを adapters/storage・adapters/rendering に、フェーズを application/phases に。中身は変えず、フェーズどうしの import をなくす | 済み |
-| 3b | 保存と書き出しの差し込み：約束を domain/ports.py に置き、entrypoints/bootstrap.py の open_book が組み立てた BookServices を外から渡す（ノードには workflow の NodeContext.services から。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す | この PR |
-| 3c | エージェントとの対話の差し込み：チャットと要件定義が run_session を直接呼ばないようにし、claude_agent_sdk の型を application から出す。外部のパッケージも見る契約を足す | まだ |
+| 3b（#12） | 保存と書き出しの差し込み：約束を domain/ports.py に置き、entrypoints/bootstrap.py の open_book が組み立てた BookServices を外から渡す（ノードには workflow の NodeContext.services から。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す | 済み |
+| 3c | エージェントとの対話の差し込み：チャットと要件定義は domain/ports.py の AgentDialog（自前の DialogRequest）を通して動かし、ClaudeAgentOptions への組み替えは adapters/claude/dialog.py に置く。作り物の役には SimulatedRequest を渡す。外部のパッケージも見る契約を足す | この PR |
 | 4 | server を entrypoints/api のルーターに分け、処理を application のユースケースに移す | まだ |
 | 5 | ジャンルの設定（GenreProfile と genres/tech_book.toml）。books/ の形に版を付ける | まだ |
 | 6 | 更新のバッチ（参考文献の写しと確かめ直し、フィードバックの回収、entrypoints/batch.py） | まだ |
@@ -86,7 +86,7 @@ application の直下のものはフェーズを import しません。例外は
 ```text
 src/textbook_creator/
 ├── domain/         layout.py（本のフォルダの置き場所）・design.py・book.py・ledger.py・revisions.py・
-│                   triage.py・ports.py（保存と書き出しの約束）
+│                   triage.py・ports.py（保存・書き出し・対話の約束）
 ├── workflow/       グラフを止まらずに動かし、記録を残す（旧 engine）
 ├── application/    phases/（requirements・plan・write・finish・revise）・chat/・site/・app.py・
 │                   loops.py・services.py（差し込むものの一式）・records.py（台帳・修正項目・仕上げの
@@ -96,14 +96,12 @@ src/textbook_creator/
 │                   テーマ）・fake/（作り物のセッションと書き出し）・notify/
 ├── common/         files.py
 ├── server/         画面のサーバー（PR 4 で entrypoints/api に移す）
-└── entrypoints/    cli.py・launchd.py・bootstrap.py（open_book：本 1 冊ぶんの置き場と書き出しを組み立てる）
+└── entrypoints/    cli.py・launchd.py・bootstrap.py（open_book：本 1 冊ぶんの置き場・書き出し・対話の口を組み立てる）
 ```
 
 ### 3.2 移行中だけ認めている例外
 
 - **server が残っている**：import-linter の層の契約では、entrypoints → server → application → domain・workflow → common の順に置いている。server は adapters/storage の本の一覧（Library・Book）と進み具合のまとめ（progress_summary）を直接使っている。保存の置き場は、entrypoints から渡された open_book で組み立てて使う。PR 4 で消える。
-- **application が adapters/claude を直接 import している**：チャットと要件定義の対話（application/chat/turn.py・application/phases/requirements/turn.py）が `run_session` を直接呼んでいる。PR 3c で直すまで、pyproject.toml の契約の `ignore_imports` にこの 2 つだけを書いて認める（ほかの import は今までどおり落ちる）。
-- **application が外部のライブラリを使っている**：app.py・chat/turn.py・phases/requirements/turn.py・各フェーズの simulated.py が claude_agent_sdk の型（ClaudeAgentOptions など）を使っている。import-linter は外部のパッケージを見ないので、契約では落ちない。PR 3c で、外部のパッケージも見る契約を足して消す。
 - **ports の約束は型では確かめていない**：型検査の道具を入れていないので、adapters の実装が約束を満たすかは、tests/adapters/test_ports.py でメソッドと属性の名前だけを確かめている。
 
 ## 4. 目指すフォルダ構成

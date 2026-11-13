@@ -3,9 +3,6 @@
 import json
 from typing import Any
 
-from claude_agent_sdk import ClaudeAgentOptions
-
-from textbook_creator.adapters.claude.session import SessionRunner, run_session
 from textbook_creator.application.chat.context import (
     PAGE_LABELS,
     REPOSITORY_ROOT,
@@ -20,6 +17,7 @@ from textbook_creator.application.chat.simulated import simulated_turn
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.revisions import revision_pages
 from textbook_creator.application.services import BookServices
+from textbook_creator.domain.ports import AgentDialog, DialogRequest
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
 
@@ -38,13 +36,14 @@ class ChatTurnRunner:
     def __init__(
         self,
         services: BookServices,
-        session_runner: SessionRunner = run_session,
+        dialog: AgentDialog | None = None,
         simulate: bool = False,
     ) -> None:
         self.services = services
         self.paths = services.paths
         self.store = services.chat
-        self.session_runner = session_runner
+        # 渡されなければ、本 1 冊ぶんの差し込み（BookServices.dialog）を使う
+        self.dialog = dialog or services.dialog
         self.simulate = simulate
 
     def state(self) -> dict[str, Any]:
@@ -115,8 +114,8 @@ class ChatTurnRunner:
     async def next_turn(self, page: str) -> ChatTurn:
         if self.simulate:
             return simulated_turn(self.store.conversation(), page)
-        outcome = await self.session_runner(
-            self.prompt(page), self.options(), self.store.session_log_path()
+        outcome = await self.dialog(
+            self.prompt(page), self.request(), self.store.session_log_path()
         )
         if outcome.status != "ok" or not isinstance(outcome.structured_output, dict):
             reason = outcome.error_message or outcome.subtype or outcome.status
@@ -125,18 +124,16 @@ class ChatTurnRunner:
             raise RuntimeError(reason)
         return ChatTurn.from_json(outcome.structured_output)
 
-    def options(self) -> ClaudeAgentOptions:
+    def request(self) -> DialogRequest:
         page_ids = [page["id"] for page in revision_pages(self.services)]
-        return ClaudeAgentOptions(
+        return DialogRequest(
             system_prompt=INSTRUCTIONS,
             allowed_tools=READ_TOOLS,
-            permission_mode="dontAsk",
-            setting_sources=[],
             model=MODELS["chat"],
             max_turns=MAX_TURNS,
-            cwd=str(self.paths.root),
-            add_dirs=[str(REPOSITORY_ROOT)],
-            output_format={"type": "json_schema", "schema": chat_schema(page_ids)},
+            cwd=self.paths.root,
+            add_dirs=[REPOSITORY_ROOT],
+            output_schema=chat_schema(page_ids),
         )
 
     def prompt(self, page: str) -> str:

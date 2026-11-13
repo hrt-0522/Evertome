@@ -8,9 +8,6 @@
 import json
 from typing import Any
 
-from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
-
-from textbook_creator.adapters.claude.session import SessionRunner, run_session
 from textbook_creator.application.phases.requirements.model import (
     IntakeSpec,
     IntakeState,
@@ -18,7 +15,7 @@ from textbook_creator.application.phases.requirements.model import (
     required_problems,
     turn_schema,
 )
-from textbook_creator.domain.ports import IntakeRepository
+from textbook_creator.domain.ports import AgentDialog, DialogRequest, IntakeRepository, SubAgent
 
 PROTOCOL = """\
 ## 対話のしかた（画面の決まり）
@@ -42,12 +39,14 @@ class IntakeTurnRunner:
         self,
         spec: IntakeSpec,
         store: IntakeRepository,
-        session_runner: SessionRunner = run_session,
+        dialog: AgentDialog | None = None,
         simulate: bool = False,
     ) -> None:
         self.spec = spec
         self.store = store
-        self.session_runner = session_runner
+        # エージェントとの対話の口（entrypoints/bootstrap.py の open_book が BookServices.dialog に置く）。
+        # 作り物で動かすときと、下書きを直す・版を確定するだけのときは要らない
+        self.dialog = dialog
         self.simulate = simulate
 
     def state(self) -> IntakeState:
@@ -119,9 +118,11 @@ class IntakeTurnRunner:
             if self.spec.simulated_turn is None:
                 raise ValueError("この領域は要件定義の作り物のセッションを持っていません")
             return self.spec.simulated_turn(conversation, draft)
-        options = self.options()
+        if self.dialog is None:
+            raise RuntimeError("エージェントとの対話の口が差し込まれていない")
+        request = self.request()
         prompt = self.prompt(conversation, draft)
-        outcome = await self.session_runner(prompt, options, self.store.session_log_path())
+        outcome = await self.dialog(prompt, request, self.store.session_log_path())
         if outcome.status != "ok" or not isinstance(outcome.structured_output, dict):
             reason = outcome.error_message or outcome.subtype or outcome.status
             if outcome.status == "unavailable":
@@ -129,12 +130,12 @@ class IntakeTurnRunner:
             raise RuntimeError(reason)
         return TurnResult.from_json(outcome.structured_output)
 
-    def options(self) -> ClaudeAgentOptions:
-        agents = None
+    def request(self) -> DialogRequest:
+        subagents = {}
         tools = ["WebSearch", "WebFetch"]
         if self.spec.research_instructions:
-            agents = {
-                "researcher": AgentDefinition(
+            subagents = {
+                "researcher": SubAgent(
                     description="テーマの今の状況（主な話題、公式の資料、バージョン）を調べて返す",
                     prompt=self.spec.research_instructions,
                     tools=["WebSearch", "WebFetch"],
@@ -142,19 +143,14 @@ class IntakeTurnRunner:
                 )
             }
             tools += ["Task", "Agent"]
-        return ClaudeAgentOptions(
+        return DialogRequest(
             system_prompt=self.spec.instructions + "\n\n" + PROTOCOL,
             allowed_tools=tools,
-            agents=agents,
-            permission_mode="dontAsk",
-            setting_sources=[],
             model=self.spec.model,
             max_turns=self.spec.max_turns,
-            cwd=str(self.store.dir),
-            output_format={
-                "type": "json_schema",
-                "schema": turn_schema(self.spec.schema),
-            },
+            cwd=self.store.dir,
+            output_schema=turn_schema(self.spec.schema),
+            subagents=subagents,
         )
 
     def prompt(self, conversation: list[dict[str, Any]], draft: dict[str, Any]) -> str:

@@ -12,7 +12,7 @@
 - 書き出し：ページの CSS と図の PNG
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
@@ -190,3 +190,48 @@ class ChatRepository(ConversationRepository, Protocol):
     def accepted_proposals(self) -> dict[str, str]: ...
 
     def find_proposal(self, proposal_id: str) -> dict[str, Any]: ...
+
+
+# ---- エージェントとの対話（要件定義とチャット欄の 1 ターン） ----
+
+
+@dataclass(frozen=True)
+class SubAgent:
+    """対話のエージェントが仕事を頼める下の役（要件定義の調査役など）。"""
+
+    description: str
+    prompt: str
+    tools: list[str]
+    model: str | None = None
+
+
+@dataclass(frozen=True)
+class DialogRequest:
+    """対話の 1 ターンで、エージェントに渡すもの。どう呼ぶか（SDK の設定）は adapters が決める。
+
+    画面の対話は人に聞き返さず、設定ファイルも読まない（adapters/claude/dialog.py で決めている）。
+    """
+
+    system_prompt: str
+    allowed_tools: list[str]
+    model: str | None
+    max_turns: int
+    cwd: Path  # 作業の場所
+    output_schema: dict[str, Any]  # 構造化した出力の形（JSON Schema）
+    add_dirs: list[Path] = field(default_factory=list)  # cwd のほかに読める場所
+    subagents: dict[str, SubAgent] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class DialogReply:
+    status: str  # ok・unavailable（利用枠の上限）・error
+    structured_output: Any = None
+    error_message: str | None = None
+    subtype: str | None = None
+
+
+@runtime_checkable
+class AgentDialog(Protocol):
+    async def __call__(
+        self, prompt: str, request: DialogRequest, log_path: Path
+    ) -> DialogReply: ...
