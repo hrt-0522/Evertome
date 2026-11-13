@@ -6,6 +6,7 @@ Protocol は runtime_checkable なので isinstance で確かめられる。た�
 
 import pytest
 
+from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
@@ -16,6 +17,7 @@ from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionR
 from textbook_creator.adapters.storage.revisions import RevisionFile
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
+    AgentDialog,
     ChatRepository,
     FinishRepository,
     IntakeRepository,
@@ -52,6 +54,10 @@ def test_storage_adapters_keep_the_ports(paths):
         )
 
 
+def test_claude_dialog_keeps_the_port():
+    assert isinstance(ClaudeDialog(), AgentDialog)
+
+
 def test_renderers_keep_the_port(paths):
     for renderer in (BrowserRenderer(), SimulatedRenderer(), BookRenderer(paths)):
         assert isinstance(renderer, Renderer)
@@ -69,6 +75,7 @@ def test_open_book_assembles_every_port(tmp_path):
     assert isinstance(services.renderer, Renderer)
     assert isinstance(services.finish_snapshot, RoundsRepository)
     assert isinstance(services.revision_rounds(["ch01"]), RoundsRepository)
+    assert isinstance(services.dialog, AgentDialog)
 
 
 def test_book_renderer_follows_the_simulate_flag_at_each_call(paths):

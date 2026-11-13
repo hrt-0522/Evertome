@@ -2,6 +2,7 @@ from pathlib import Path
 
 import pytest
 
+from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.claude.session import SessionOutcome
 from textbook_creator.adapters.storage.conversations import IntakeStore
 from textbook_creator.application.dialog import Question
@@ -71,7 +72,7 @@ async def test_answers_build_the_draft_and_commit_waits_for_the_checks(tmp_path)
             },
         ]
     )
-    runner = IntakeTurnRunner(spec(), IntakeStore(tmp_path), session_runner=session)
+    runner = IntakeTurnRunner(spec(), IntakeStore(tmp_path), dialog=ClaudeDialog(session))
     first = runner.start()
     assert first.conversation[0]["role"] == "agent"
     assert first.problems == ["「読者」が埋まっていません", "「題」が埋まっていません"]

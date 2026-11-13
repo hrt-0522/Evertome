@@ -10,9 +10,8 @@ import html
 import re
 from typing import Any
 
-from claude_agent_sdk import ClaudeAgentOptions
-
 from textbook_creator.application.checks import chapter_plan
+from textbook_creator.application.loops import SimulatedRequest
 from textbook_creator.application.reports import CITATION_REVIEW, CONTENT_REVIEW
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
@@ -81,7 +80,7 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
     )
 
 
-def writer(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> dict[str, Any]:
+def writer(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
     write_chapter(services, chapter_id)
     candidates = []
@@ -105,7 +104,7 @@ def writer(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> 
 
 
 def content_review(
-    options: ClaudeAgentOptions, prompt: str, services: BookServices
+    options: SimulatedRequest, prompt: str, services: BookServices
 ) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
     if "再検査" in prompt and "**再検査**" in prompt:
@@ -132,7 +131,7 @@ def content_review(
 
 
 def citation_review(
-    options: ClaudeAgentOptions, prompt: str, services: BookServices
+    options: SimulatedRequest, prompt: str, services: BookServices
 ) -> dict[str, Any]:
     return {
         "scope": "章全体",

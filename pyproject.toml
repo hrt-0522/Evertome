@@ -57,6 +57,8 @@ select = ["E", "F", "B", "UP", "I"]
 # 移行が進むたびに、新しい層の名前に書き換える。
 [tool.importlinter]
 root_package = "textbook_creator"
+# 外部のパッケージも依存の図に入れる（内側が SDK などを直接使わないことを検査するため）
+include_external_packages = true
 
 [[tool.importlinter.contracts]]
 name = "層の向き：entrypoints → server → application → domain・workflow → common"
@@ -80,11 +82,17 @@ source_modules = [
     "textbook_creator.common",
 ]
 forbidden_modules = ["textbook_creator.adapters"]
-# 移行中だけ認める例外（docs/architecture.md 3.2）。PR 3c で対話の口を差し込む形に直して消す
-ignore_imports = [
-    "textbook_creator.application.chat.turn -> textbook_creator.adapters.claude.session",
-    "textbook_creator.application.phases.requirements.turn -> textbook_creator.adapters.claude.session",
+
+[[tool.importlinter.contracts]]
+name = "内側は外部のライブラリ（SDK・ブラウザ・CSS・Web サーバー）を直接使わない"
+type = "forbidden"
+source_modules = [
+    "textbook_creator.application",
+    "textbook_creator.domain",
+    "textbook_creator.workflow",
+    "textbook_creator.common",
 ]
+forbidden_modules = ["claude_agent_sdk", "playwright", "pytailwindcss", "fastapi", "uvicorn"]
 
 [[tool.importlinter.contracts]]
 name = "adapters は内側の約束だけを使う"

@@ -12,9 +12,7 @@ Start が始めるのは next_graph が決めるグラフ：確定した設計�
 from functools import partial
 from typing import Any
 
-from claude_agent_sdk import ClaudeAgentOptions
-
-from textbook_creator.application.loops import DomainApp
+from textbook_creator.application.loops import DomainApp, SimulatedRequest
 from textbook_creator.application.phases.finish import nodes as finish_nodes
 from textbook_creator.application.phases.finish import simulated as finish_simulated
 from textbook_creator.application.phases.finish.graphs import GRAPHS as FINISH_GRAPHS
@@ -108,7 +106,7 @@ def build_registry(services: BookServices) -> Registry:
     return registry
 
 
-def respond(options: ClaudeAgentOptions, prompt: str, services: BookServices) -> Any:
+def respond(options: SimulatedRequest, prompt: str, services: BookServices) -> Any:
     """作り物のセッションで、構造化した出力を返す役の出力を作る（形の名前で選ぶ）。"""
     title = (options.output_format or {}).get("schema", {}).get("title", "")
     if title in write_simulated.RESPONDERS:
