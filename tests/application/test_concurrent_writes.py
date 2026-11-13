@@ -9,6 +9,13 @@ import multiprocessing
 from dataclasses import replace
 from pathlib import Path
 
+from process_workers import (
+    loop_edits_revision,
+    loop_merges_candidates,
+    screen_adds_revisions,
+    screen_edits_candidate,
+)
+
 from textbook_creator.application import revisions as revisions_module
 from textbook_creator.application.ledger import triage_candidates
 from textbook_creator.application.records import Ledger, Revisions
@@ -36,23 +43,11 @@ def run_together(*processes: multiprocessing.Process) -> None:
 # ---- 修正項目：画面が足すあいだに、ループが同じファイルを書き直す ----
 
 
-def screen_adds_revisions(root: str) -> None:
-    revisions = open_book(Path(root)).revisions
-    for number in range(ADDS):
-        revisions.add("human", ["ch01"], f"画面で足した {number}")
-
-
-def loop_edits_revision(root: str) -> None:
-    revisions = open_book(Path(root)).revisions
-    for round_number in range(LOOP_ROUNDS):
-        revisions.edit("r0001", request=f"ループ {round_number}")
-
-
 def test_revisions_added_on_screen_survive_the_loop_writing(tmp_path):
     open_book(tmp_path).revisions.add("human", ["ch01"], "はじめの項目")
     run_together(
-        multiprocessing.Process(target=screen_adds_revisions, args=(str(tmp_path),)),
-        multiprocessing.Process(target=loop_edits_revision, args=(str(tmp_path),)),
+        multiprocessing.Process(target=screen_adds_revisions, args=(str(tmp_path), ADDS)),
+        multiprocessing.Process(target=loop_edits_revision, args=(str(tmp_path), LOOP_ROUNDS)),
     )
     items = open_book(tmp_path).revisions.items()
     assert len(items) == 1 + ADDS  # 足したものが 1 つも消えていない
@@ -63,25 +58,13 @@ def test_revisions_added_on_screen_survive_the_loop_writing(tmp_path):
 # ---- 台帳：ループが候補を入れるあいだに、画面が候補を直す ----
 
 
-def loop_merges_candidates(root: str) -> None:
-    ledger = open_book(Path(root)).ledger
-    for number in range(ADDS):
-        ledger.merge("仕上げ", [candidate(f"用語{number}", f"値{number}")], status="candidate")
-
-
-def screen_edits_candidate(root: str) -> None:
-    ledger = open_book(Path(root)).ledger
-    for round_number in range(LOOP_ROUNDS):
-        ledger.edit("L001", value=f"直した {round_number}")
-
-
 def test_ledger_candidates_merged_by_the_loop_survive_screen_edits(tmp_path):
     open_book(tmp_path).ledger.merge(
         "仕上げ", [candidate("はじめの用語", "値")], status="candidate"
     )
     run_together(
-        multiprocessing.Process(target=loop_merges_candidates, args=(str(tmp_path),)),
-        multiprocessing.Process(target=screen_edits_candidate, args=(str(tmp_path),)),
+        multiprocessing.Process(target=loop_merges_candidates, args=(str(tmp_path), ADDS)),
+        multiprocessing.Process(target=screen_edits_candidate, args=(str(tmp_path), LOOP_ROUNDS)),
     )
     entries = open_book(tmp_path).ledger.all_entries()
     assert len(entries) == 1 + ADDS

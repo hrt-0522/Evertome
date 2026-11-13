@@ -5,6 +5,7 @@ import multiprocessing
 import os
 
 import pytest
+from process_workers import write_many
 
 from textbook_creator.common import files
 from textbook_creator.common.files import read_json, write_json_atomic
@@ -45,13 +46,6 @@ def test_failed_replace_keeps_the_old_file_and_removes_the_temporary(tmp_path, m
         write_json_atomic(path, {"version": 2})
     assert read_json(path) == {"version": 1}
     assert sorted(entry.name for entry in tmp_path.iterdir()) == ["items.json"]
-
-
-def write_many(path: str, writer: int, rounds: int) -> None:
-    for number in range(rounds):
-        write_json_atomic(
-            files.Path(path), {"writer": writer, "number": number, "padding": "あ" * 2000}
-        )
 
 
 def test_two_processes_writing_the_same_file_never_leave_it_broken(tmp_path):

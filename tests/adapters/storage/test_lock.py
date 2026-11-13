@@ -3,9 +3,9 @@
 import multiprocessing
 import threading
 import time
-from pathlib import Path
 
 import pytest
+from process_workers import hold_for_a_while, raise_inside
 
 from textbook_creator.adapters.storage.lock import FileStateLock
 from textbook_creator.domain.layout import BookPaths
@@ -72,14 +72,6 @@ def test_threads_wait_for_each_other(lock):
     assert counter["value"] == 100
 
 
-def hold_for_a_while(lock_path: str, held, release_log: str) -> None:
-    lock = FileStateLock.for_path(Path(lock_path))
-    with lock.hold():
-        held.set()
-        time.sleep(0.5)
-        Path(release_log).write_text(str(time.monotonic()))
-
-
 def test_another_process_waits_until_the_lock_is_released(tmp_path, lock):
     held = multiprocessing.Event()
     release_log = tmp_path / "released"
@@ -92,23 +84,15 @@ def test_another_process_waits_until_the_lock_is_released(tmp_path, lock):
         acquired_at = time.monotonic()
         assert release_log.exists()  # ほかのプロセスが放してから取れた
     holder.join(10)
+    assert holder.exitcode == 0
     assert acquired_at >= float(release_log.read_text())
 
 
-def raise_inside(lock_path: str) -> None:
-    lock = FileStateLock.for_path(Path(lock_path))
-    try:
-        with lock.hold():
-            raise RuntimeError("中で落ちた")
-    except RuntimeError:
-        pass
-    time.sleep(2)  # プロセスは生きたまま。ロックだけが放されているはず
-
-
 def test_lock_is_released_when_the_block_raises(tmp_path, lock):
-    process = multiprocessing.Process(target=raise_inside, args=(str(lock.path),))
+    raised = multiprocessing.Event()
+    process = multiprocessing.Process(target=raise_inside, args=(str(lock.path), raised))
     process.start()
-    time.sleep(0.5)
+    assert raised.wait(10)  # 子のプロセスがロックの中で例外を起こした（まだ生きている）
 
     def take():
         with lock.hold():
@@ -116,6 +100,7 @@ def test_lock_is_released_when_the_block_raises(tmp_path, lock):
 
     assert run_with_timeout(take, seconds=1)
     process.join(10)
+    assert process.exitcode == 0
 
 
 def test_different_books_do_not_wait_for_each_other(tmp_path):
