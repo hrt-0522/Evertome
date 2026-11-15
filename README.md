@@ -110,9 +110,8 @@ open http://127.0.0.1:8765
 | [docs/manual.md](docs/manual.md) | 画面の使い方（写真つき） |
 | [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
-| [docs/handoff.md](docs/handoff.md) | 引き継ぎ：決めたことと、次の作業 |
+| [docs/todo.md](docs/todo.md) | これからやること（終わったものは [x]） |
 | [docs/contributing.md](docs/contributing.md) | 開発の約束：コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
-| [docs/code-walkthrough.md](docs/code-walkthrough.md) | コードの解説（edf872b 時点の記録。今のコードは docs/site の詳細設計） |
 
 ## フォルダの構成
 
@@ -151,7 +150,7 @@ textbook_creator/
 │       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
 ├── web/               画面のソース（React + TypeScript + Tailwind）
 ├── tests/             src と同じ分け方のテスト
-├── docs/              使い方・設計・引き継ぎ・流れの図
+├── docs/              人と AI が読む md（使い方・設計・コードの構成・開発の約束・todo）と、site/（人が見る HTML の設計資料）
 ├── books/             このアプリで作った本（1 冊 1 フォルダ。git には入れない）
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
