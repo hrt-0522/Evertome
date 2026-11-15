@@ -1,10 +1,12 @@
 """本の一覧（books/ の下の、book.json があるフォルダ 1 つが 1 冊）。domain/ports.py の BookCatalog。
 
 登録の表は持たない。books/ にフォルダがあれば、それが本。
+消した本は books/.trash/ に移す（名前が「.」で始まり book.json もないので、本としては出ない）。
 """
 
 import os
 import re
+from datetime import datetime
 from pathlib import Path
 
 from textbook_creator.adapters.storage.conversations import IntakeStore
@@ -17,6 +19,8 @@ from textbook_creator.domain.layout import BookPaths
 DEFAULT_BOOKS_DIR = Path(
     os.environ.get("TEXTBOOK_BOOKS_DIR", Path(__file__).resolve().parents[4] / "books")
 )
+
+TRASH_FOLDER = ".trash"
 
 
 def folder_name(name: str) -> str:
@@ -76,3 +80,19 @@ class Library:
         book = self.load(root)
         assert book is not None
         return book
+
+    def move_to_trash(self, book: Book) -> Path:
+        """本のフォルダを books/.trash/<本>-<日時>/ に移す。同じ名前があれば番号を足す。"""
+        root = book.root.resolve()
+        if root.parent != self.books_dir.resolve():
+            raise ValueError(f"この本の置き場の本ではありません：{book.root}")
+        trash = self.books_dir / TRASH_FOLDER
+        trash.mkdir(parents=True, exist_ok=True)
+        stamp = datetime.now().strftime("%Y%m%dT%H%M%S")
+        target = trash / f"{root.name}-{stamp}"
+        number = 2
+        while target.exists():
+            target = trash / f"{root.name}-{stamp}-{number}"
+            number += 1
+        root.rename(target)
+        return target

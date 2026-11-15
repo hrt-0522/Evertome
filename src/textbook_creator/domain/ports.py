@@ -269,6 +269,13 @@ class BookCatalog(Protocol):
 
     def create(self, name: str, simulate: bool = False) -> Book: ...
 
+    def move_to_trash(self, book: Book) -> Path:
+        """本のフォルダを、消さずにごみ箱（books_dir/.trash/）に移し、移した先を返す。
+
+        戻すときは、そのフォルダを books_dir に戻す。
+        """
+        ...
+
 
 @runtime_checkable
 class LoopLauncher(Protocol):

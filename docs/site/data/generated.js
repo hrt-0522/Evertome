@@ -2096,6 +2096,15 @@ window.TC_DOCS.generated = {
    "description": ""
   },
   {
+   "method": "DELETE",
+   "path": "/api/books/{book_id}",
+   "router": "books",
+   "function": "delete_book",
+   "protected": true,
+   "summary": "Delete Book",
+   "description": "本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。"
+  },
+  {
    "method": "GET",
    "path": "/api/books/{book_id}",
    "router": "books",
@@ -2830,7 +2839,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/books.py",
-   "summary": "本：一覧と新しい本、Start・Restart・Stop、書き出した本（site/）、成果物、サーバーの状態。"
+   "summary": "本：一覧と新しい本、本を消す、Start・Restart・Stop、書き出した本（site/）、成果物、サーバーの状態。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/chat.py",
@@ -3315,7 +3324,8 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate)"
+    "create(name, simulate)",
+    "move_to_trash(book)"
    ],
    "summary": "本の一覧。並びは作った日の新しい順。books_dir は本を置くフォルダ（画面に出す）。"
   },
@@ -3434,19 +3444,28 @@ window.TC_DOCS.generated = {
     "catalog",
     "launcher",
     "open_book",
-    "clock"
+    "clock",
+    "lock"
    ],
    "methods": [
     "load_state(book)",
     "save_state(book, changes)",
     "start(book, fresh, graph)",
+    "start_locked(book, fresh, graph)",
     "restart(book)",
+    "restart_locked(book)",
     "stop(book)",
+    "move_to_trash(book)",
+    "busy_reason(book)",
+    "present(book)",
+    "ensure_present(book)",
     "status(book)",
     "started_before_code_change(book)",
     "watched_graph(state, upcoming)",
     "async run_forever(interval)",
+    "tick_books(books)",
     "tick_book(book)",
+    "tick_book_locked(book)",
     "assets_placed_after_finish(book, state)",
     "revisions_waiting(book, state)",
     "spawn(book, subcommand, graph)",
@@ -3548,7 +3567,8 @@ window.TC_DOCS.generated = {
     "books()",
     "get(book_id)",
     "load(root)",
-    "create(name, simulate)"
+    "create(name, simulate)",
+    "move_to_trash(book)"
    ],
    "summary": ""
   },

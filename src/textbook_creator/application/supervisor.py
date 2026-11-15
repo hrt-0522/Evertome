@@ -12,6 +12,10 @@
   素材が置かれたら、新しい実行を始めて後回しにした章を書く。仕上げて人が完成にした本で、採用した
   修正項目があれば、修正（revise）の新しい実行を始める
   （book.json の auto_revise が false の本は始めない）
+本を消すときは、フォルダを消さずにごみ箱に移す（BookCatalog.move_to_trash）。動いている本は消さない。
+見回り・Start・Stop・Restart・消すことは同じロック（lock）で囲み、ロックを取ったあとに本がまだ
+あるかを確かめる。見回りが一覧を取ったあとに本が消えても、control.json を書いて本のフォルダを
+作り直さないため。
 ループのプロセスを起こす・生きているかを見る・コードの更新時刻を見るのは
 LoopLauncher（domain/ports.py。本物は adapters/process）、本の一覧は BookCatalog に任せる。
 ここは「いつ何をするか」だけを決める。
@@ -19,6 +23,7 @@ LoopLauncher（domain/ports.py。本物は adapters/process）、本の一覧は
 
 import asyncio
 import logging
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -44,6 +49,20 @@ logger = logging.getLogger(__name__)
 
 Desired = Literal["running", "stopped", "idle"]
 RESPAWN_SECONDS = 60  # 落ちたあと、起こし直すまでに空ける時間
+
+# 本を消せないときの理由（画面にそのまま出す）
+LOOP_ALIVE = "ループが動いています。Stop で止めて、止まってから消してください"
+TOLD_TO_RUN = "Start で動かす指示になっています。Stop を押してから消してください"
+INTAKE_THINKING = "要件定義のエージェントが考えている途中です。答え終わってから消してください"
+CHAT_THINKING = "チャットのエージェントが考えている途中です。答え終わってから消してください"
+
+
+class BookBusyError(Exception):
+    """動いている本を消そうとした。"""
+
+
+class BookMissingError(Exception):
+    """もう消した本（フォルダがない）を操作しようとした。"""
 
 
 @dataclass
@@ -108,6 +127,9 @@ class Supervisor:
         # 本のフォルダから保存の置き場を組み立てる関数（entrypoints/bootstrap.py の open_book）
         self.open_book = open_book
         self.clock = clock
+        # 見回り（イベントループ）と、画面の操作（スレッド）が同じ本を同時に触らないためのロック。
+        # start が tick_book を呼ぶので、同じスレッドからは何度でも取れる RLock にする
+        self.lock = threading.RLock()
 
     # ---- 状態のファイル --------------------------------------------------------
 
@@ -127,6 +149,11 @@ class Supervisor:
 
         graph がなければ、本の状態で決める（設計書がなければ計画、あれば実行）。
         """
+        with self.lock:
+            self.ensure_present(book)
+            return self.start_locked(book, fresh, graph)
+
+    def start_locked(self, book: Book, fresh: bool, graph: str | None) -> BookStatus:
         graph = graph or next_graph(self.open_book(book.root))
         stop_file = book.paths.stop_file
         if fresh and self.live_pid(book) is not None:
@@ -146,8 +173,13 @@ class Supervisor:
 
     def restart(self, book: Book) -> BookStatus:
         """新しいコードで続きから動かす。動いていればノードの切れ目で止め、止まったら起こし直す。"""
+        with self.lock:
+            self.ensure_present(book)
+            return self.restart_locked(book)
+
+    def restart_locked(self, book: Book) -> BookStatus:
         if self.live_pid(book) is None:
-            return self.start(book)
+            return self.start_locked(book, fresh=False, graph=None)
         stop_file = book.paths.stop_file
         stop_file.parent.mkdir(parents=True, exist_ok=True)
         stop_file.touch()
@@ -161,11 +193,43 @@ class Supervisor:
         return self.status(book)
 
     def stop(self, book: Book) -> BookStatus:
-        stop_file = book.paths.stop_file
-        stop_file.parent.mkdir(parents=True, exist_ok=True)
-        stop_file.touch()
-        self.save_state(book, desired="stopped", fresh=False, restart=False)
-        return self.status(book)
+        with self.lock:
+            self.ensure_present(book)
+            stop_file = book.paths.stop_file
+            stop_file.parent.mkdir(parents=True, exist_ok=True)
+            stop_file.touch()
+            self.save_state(book, desired="stopped", fresh=False, restart=False)
+            return self.status(book)
+
+    def move_to_trash(self, book: Book) -> Path:
+        """本をごみ箱に移し、移した先を返す。動いている本は BookBusyError で断る。"""
+        with self.lock:
+            self.ensure_present(book)
+            reason = self.busy_reason(book)
+            if reason is not None:
+                raise BookBusyError(reason)
+            return self.catalog.move_to_trash(book)
+
+    def busy_reason(self, book: Book) -> str | None:
+        """本を消せない理由。消してよければ None。"""
+        if self.live_pid(book) is not None:
+            return LOOP_ALIVE
+        if self.load_state(book)["desired"] == "running":
+            return TOLD_TO_RUN
+        services = self.open_book(book.root)
+        if services.intake.busy_path.exists():
+            return INTAKE_THINKING
+        if services.chat.busy_path.exists():
+            return CHAT_THINKING
+        return None
+
+    @staticmethod
+    def present(book: Book) -> bool:
+        return book.paths.meta_path.exists()
+
+    def ensure_present(self, book: Book) -> None:
+        if not self.present(book):
+            raise BookMissingError(f"本がありません：{book.id}")
 
     def status(self, book: Book) -> BookStatus:
         state = self.load_state(book)
@@ -204,14 +268,25 @@ class Supervisor:
 
     async def run_forever(self, interval: float = 5.0) -> None:
         while True:
-            for book in self.catalog.books():
+            self.tick_books(self.catalog.books())
+            await asyncio.sleep(interval)
+
+    def tick_books(self, books: list[Book]) -> None:
+        """一覧の本を 1 冊ずつ見回る。一覧を取ったあとに消えた本は飛ばす。"""
+        for book in books:
+            with self.lock:
+                if not self.present(book):
+                    continue
                 try:
                     self.tick_book(book)
                 except Exception:  # ひとつの本の誤りで、ほかの本の見回りを止めない
                     logger.exception("見回りに失敗しました：%s", book.id)
-            await asyncio.sleep(interval)
 
     def tick_book(self, book: Book) -> BookStatus:
+        with self.lock:
+            return self.tick_book_locked(book)
+
+    def tick_book_locked(self, book: Book) -> BookStatus:
         state = self.load_state(book)
         if self.assets_placed_after_finish(book, state):
             self.start(book, fresh=True, graph=WRITE_GRAPH)

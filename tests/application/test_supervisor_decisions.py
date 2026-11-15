@@ -12,7 +12,12 @@ import pytest
 from book_fixtures import REQUIREMENTS
 
 from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.supervisor import RESPAWN_SECONDS, Supervisor
+from textbook_creator.application.supervisor import (
+    RESPAWN_SECONDS,
+    BookBusyError,
+    BookMissingError,
+    Supervisor,
+)
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import LoopLauncher
 from textbook_creator.entrypoints.bootstrap import open_book
@@ -240,3 +245,90 @@ def test_run_forever_survives_a_file_in_the_books_folder(book, launcher):
 
     asyncio.run(watch_briefly())
     assert set(visited) == {book.id}
+
+
+# ---- 本を消す（ごみ箱に移す） -----------------------------------------------------
+
+
+def test_move_to_trash_moves_an_idle_book(supervisor, book):
+    moved = supervisor.move_to_trash(book)
+    assert not book.root.exists()
+    assert (moved / "book.json").exists()
+
+
+def test_move_to_trash_works_after_stop_once_the_loop_has_ended(supervisor, launcher, book):
+    supervisor.start(book)
+    supervisor.stop(book)
+    launcher.finish(book)
+    supervisor.move_to_trash(book)
+    assert not book.root.exists()
+
+
+@pytest.mark.parametrize(
+    ("setup", "reason"),
+    [
+        ("alive", "ループが動いています"),
+        ("lock", "ループが動いています"),
+        ("running", "Start で動かす指示になっています"),
+        ("intake", "要件定義のエージェントが考えている途中です"),
+        ("chat", "チャットのエージェントが考えている途中です"),
+    ],
+)
+def test_move_to_trash_refuses_a_busy_book(supervisor, launcher, book, setup, reason):
+    services = open_book(book.root)
+    if setup == "alive":
+        launcher.running[book.id] = 4242
+    elif setup == "lock":
+        lock = book.paths.runs_dir / "LOCK"
+        lock.parent.mkdir(parents=True, exist_ok=True)
+        lock.write_text("4242")
+        launcher.alive_pids.add(4242)
+    elif setup == "running":
+        supervisor.save_state(book, desired="running")
+    elif setup == "intake":
+        services.intake.busy_path.parent.mkdir(parents=True, exist_ok=True)
+        services.intake.busy_path.write_text("1")
+    elif setup == "chat":
+        services.chat.busy_path.parent.mkdir(parents=True, exist_ok=True)
+        services.chat.busy_path.write_text("1")
+
+    with pytest.raises(BookBusyError, match=reason):
+        supervisor.move_to_trash(book)
+    assert (book.paths.meta_path).exists()
+
+
+def test_a_sweep_with_a_stale_list_does_not_recreate_a_trashed_book(supervisor, launcher, book):
+    """見回りが一覧を取ったあとに本が消えても、control.json を書いてフォルダを作り直さない。"""
+    stale = [book]  # 見回りが取った一覧（消す前）
+    supervisor.move_to_trash(book)
+    supervisor.tick_books(stale)
+    assert not book.root.exists()
+    assert launcher.spawned == []
+
+
+@pytest.mark.parametrize("operation", ["start", "stop", "restart"])
+def test_operations_on_a_trashed_book_do_not_recreate_it(supervisor, book, operation):
+    supervisor.move_to_trash(book)
+    with pytest.raises(BookMissingError):
+        getattr(supervisor, operation)(book)
+    assert not book.root.exists()
+
+
+def test_move_to_trash_waits_for_a_sweep_in_progress(supervisor, book):
+    """見回り・Start・Stop と同じロックを取ってから移す。"""
+    import threading
+
+    done = threading.Event()
+
+    def trash() -> None:
+        supervisor.move_to_trash(book)
+        done.set()
+
+    with supervisor.lock:
+        worker = threading.Thread(target=trash)
+        worker.start()
+        assert not done.wait(0.3)  # ロックを持っているあいだは移さない
+        assert book.root.exists()
+    worker.join(5)
+    assert done.is_set()
+    assert not book.root.exists()
