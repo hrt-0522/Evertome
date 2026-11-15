@@ -76,7 +76,7 @@ application の直下のものはフェーズを import しません。例外は
 | 2（#9） | engine を workflow・adapters・application・common・entrypoints に分ける | 済み |
 | 3a（#11） | book を移す：規則を domain に、ファイルの読み書きと書き出しを adapters/storage・adapters/rendering に、フェーズを application/phases に。中身は変えず、フェーズどうしの import をなくす | 済み |
 | 3b（#12） | 保存と書き出しの差し込み：約束を domain/ports.py に置き、entrypoints/bootstrap.py の open_book が組み立てた BookServices を外から渡す（ノードには workflow の NodeContext.services から。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す | 済み |
-| 3c | エージェントとの対話の差し込み：チャットと要件定義は domain/ports.py の AgentDialog（自前の DialogRequest）を通して動かし、ClaudeAgentOptions への組み替えは adapters/claude/dialog.py に置く。作り物の役には SimulatedRequest を渡す。外部のパッケージも見る契約を足す | この PR |
+| 3c（#13） | エージェントとの対話の差し込み：チャットと要件定義は domain/ports.py の AgentDialog（自前の DialogRequest）を通して動かし、ClaudeAgentOptions への組み替えは adapters/claude/dialog.py に置く。作り物の役には SimulatedRequest を渡す。外部のパッケージも見る契約を足す | 済み |
 | 4 | server を entrypoints/api のルーターに分け、処理を application のユースケースに移す | まだ |
 | 5 | ジャンルの設定（GenreProfile と genres/tech_book.toml）。books/ の形に版を付ける | まだ |
 | 6 | 更新のバッチ（参考文献の写しと確かめ直し、フィードバックの回収、entrypoints/batch.py） | まだ |
@@ -102,7 +102,7 @@ src/textbook_creator/
 ### 3.2 移行中だけ認めている例外
 
 - **server が残っている**：import-linter の層の契約では、entrypoints → server → application → domain・workflow → common の順に置いている。server は adapters/storage の本の一覧（Library・Book）と進み具合のまとめ（progress_summary）を直接使っている。保存の置き場は、entrypoints から渡された open_book で組み立てて使う。PR 4 で消える。
-- **ports の約束は型では確かめていない**：型検査の道具を入れていないので、adapters の実装が約束を満たすかは、tests/adapters/test_ports.py でメソッドと属性の名前だけを確かめている。
+- **tests は型を検査していない**：pyright（CI で動く。`[tool.pyright]` は pyproject.toml）は src だけを見る。adapters の実装が ports の約束を型まで満たすかは、entrypoints/bootstrap.py の open_book で組み立てるところで確かめる。tests は、テストの書き方による指摘（None を返しうる値をそのまま使う、偽物の型など）が多く、直しても得るものが少ないので外している（2026-11-15 決定）。
 
 ## 4. 目指すフォルダ構成
 

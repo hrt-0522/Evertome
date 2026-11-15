@@ -12,9 +12,9 @@ import random
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
-from claude_agent_sdk import ClaudeAgentOptions
+from claude_agent_sdk import ClaudeAgentOptions, HookInput
 
 from textbook_creator.adapters.claude.session import ModelTurn, SessionOutcome
 from textbook_creator.common.files import now_iso
@@ -147,10 +147,13 @@ class SimulatedSession:
             "tool_input": tool_input,
             "tool_use_id": call_id,
         }
+        # SDK のフックの型は TypedDict。本物の SDK と同じ中身の dict を渡し、返ってくる dict を読む
+        hook_input = cast(HookInput, payload)
         decision: dict[str, Any] = {}
         for matcher in (options.hooks or {}).get("PreToolUse", []):
             for hook in matcher.hooks:
-                decision = await hook(payload, call_id, {"signal": None}) or decision
+                output = await hook(hook_input, call_id, {"signal": None})
+                decision = cast(dict[str, Any], output) or decision
         denied = decision.get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
         write(
             {
@@ -165,4 +168,4 @@ class SimulatedSession:
         await asyncio.sleep(self.seconds_per_step * self.random.uniform(0.3, 1.6))
         for matcher in (options.hooks or {}).get("PostToolUse", []):
             for hook in matcher.hooks:
-                await hook(payload, call_id, {"signal": None})
+                await hook(hook_input, call_id, {"signal": None})

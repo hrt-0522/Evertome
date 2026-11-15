@@ -119,8 +119,8 @@ def glossary(outline: dict[str, Any], pages: list[PageEntry]) -> str:
     labels = {entry.id: entry.label for entry in pages}
     rows = []
     for term in sorted(outline.get("glossary", []), key=lambda term: term["term"].casefold()):
-        chapter_id = term.get("first_chapter", "")
-        label = labels.get(chapter_id, chapter_id)
+        chapter_id: str = term.get("first_chapter", "")
+        label = labels[chapter_id] if chapter_id in labels else chapter_id
         where = (
             f'<a class="text-main underline" href="{html.escape(chapter_id)}.html">'
             f"{html.escape(label)}</a>"

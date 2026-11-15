@@ -23,7 +23,6 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
     """実行を読む API。get_reader は RunReader を返す FastAPI の依存関係
     （ひとつの本なら固定、操作のサーバーなら本の ID から選ぶ）。"""
     router = APIRouter()
-    Reader = Annotated[RunReader, Depends(get_reader)]
 
     def guard(reader: RunReader, run_id: str) -> None:
         try:
@@ -32,22 +31,28 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
             raise HTTPException(404, f"実行がありません：{run_id}") from error
 
     @router.get("/runs")
-    def list_runs(reader: Reader) -> list[dict[str, Any]]:
+    def list_runs(reader: Annotated[RunReader, Depends(get_reader)]) -> list[dict[str, Any]]:
         return reader.list_runs()
 
     @router.get("/runs/{run_id}")
-    def run_detail(reader: Reader, run_id: str) -> dict[str, Any]:
+    def run_detail(
+        reader: Annotated[RunReader, Depends(get_reader)], run_id: str
+    ) -> dict[str, Any]:
         guard(reader, run_id)
         return reader.detail(run_id)
 
     @router.get("/runs/{run_id}/spans")
-    def run_spans(reader: Reader, run_id: str, offset: int = 0) -> dict[str, Any]:
+    def run_spans(
+        reader: Annotated[RunReader, Depends(get_reader)], run_id: str, offset: int = 0
+    ) -> dict[str, Any]:
         guard(reader, run_id)
         spans, next_offset = reader.spans(run_id, max(0, offset))
         return {"spans": spans, "offset": next_offset}
 
     @router.get("/runs/{run_id}/metrics")
-    def run_metrics(reader: Reader, run_id: str) -> dict[str, Any]:
+    def run_metrics(
+        reader: Annotated[RunReader, Depends(get_reader)], run_id: str
+    ) -> dict[str, Any]:
         guard(reader, run_id)
         detail = reader.detail(run_id)
         metrics = aggregate(reader.spans(run_id)[0])
@@ -55,7 +60,12 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
         return metrics
 
     @router.get("/runs/{run_id}/sessions/{log_name}")
-    def session_log(reader: Reader, run_id: str, log_name: str, tail: int = 300) -> list[Any]:
+    def session_log(
+        reader: Annotated[RunReader, Depends(get_reader)],
+        run_id: str,
+        log_name: str,
+        tail: int = 300,
+    ) -> list[Any]:
         guard(reader, run_id)
         try:
             return reader.session_log(run_id, log_name, min(max(tail, 1), 5000))
@@ -64,7 +74,10 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
 
     @router.get("/runs/{run_id}/stream")
     async def stream(
-        reader: Reader, run_id: str, request: Request, offset: int = 0
+        reader: Annotated[RunReader, Depends(get_reader)],
+        run_id: str,
+        request: Request,
+        offset: int = 0,
     ) -> StreamingResponse:
         guard(reader, run_id)
         events = watch(reader, run_id, request, offset, poll_seconds)

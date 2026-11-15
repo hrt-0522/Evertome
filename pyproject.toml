@@ -20,6 +20,7 @@ textbook = "textbook_creator.entrypoints.cli:main"
 dev = [
     "httpx>=0.27",
     "import-linter>=2.16",
+    "pyright>=1.1.414",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
     "ruff>=0.6",
@@ -38,6 +39,15 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["src", "tests"]
 addopts = "--import-mode=importlib"
+
+# 型の検査（CI で動かす）。ports の約束（Protocol）と adapters の実装が型まで合っているかも、
+# entrypoints/bootstrap.py の open_book で組み立てるところで確かめる。
+# tests は、テストの書き方（None を返しうる値をそのまま使う、偽物の型など）の指摘が多く、
+# 直しても得るものが少ないので、検査しない（2026-11-15 決定）。
+[tool.pyright]
+include = ["src"]
+pythonVersion = "3.14"
+typeCheckingMode = "standard"
 
 [tool.ruff]
 line-length = 100
