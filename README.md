@@ -106,13 +106,14 @@ open http://127.0.0.1:8765
 
 | ファイル | 中身 |
 |---|---|
+| [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：要件定義書・基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
 | [docs/manual.md](docs/manual.md) | 画面の使い方（写真つき） |
 | [docs/workflow.html](docs/workflow.html) | エージェントの流れの図 |
 | [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
 | [docs/handoff.md](docs/handoff.md) | 引き継ぎ：決めたことと、次の作業 |
 | [docs/contributing.md](docs/contributing.md) | 開発の約束：コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
-| [docs/code-walkthrough.md](docs/code-walkthrough.md) | コードの解説：ファイルを動く順に 1 つずつ、場面ごとのシーケンス図つきで |
+| [docs/code-walkthrough.md](docs/code-walkthrough.md) | コードの解説（edf872b 時点の記録。今のコードは docs/site の詳細設計） |
 
 ## フォルダの構成
 

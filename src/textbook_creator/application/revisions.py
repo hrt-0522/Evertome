@@ -87,7 +87,7 @@ def import_check_candidates(services: BookServices) -> list[RevisionItem]:
     もう出てこない誤りの項目（まだ直していないもの）は見送りにする（直ったか、決めごとが変わった）。
     """
     store = services.revisions
-    # 検査は時間がかかる（ページの書き出しを含む）ので、ロックの外で行う
+    # 検査は全章の原稿と参考文献を読むので、ロックの外で行う（ページ・図は書き出さない）
     found = check_candidates(services)
     # 今ある項目と比べて足すまでを 1 つのロックで囲む
     # （画面とループが同時に取り込んでも、同じ項目を二重に足さない）

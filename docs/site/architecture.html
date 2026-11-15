@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>全体図と流れ — Textbook Creator</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/explorer.css">
+</head>
+
+<body>
+  <nav class="site-nav">
+    <a class="brand" href="index.html">Textbook Creator</a>
+    <a href="requirements.html">要件定義書</a>
+    <a href="basic-design.html">基本設計書</a>
+    <a href="architecture.html" aria-current="page">全体図と流れ</a>
+    <a href="detailed-design.html">詳細設計</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>全体図と流れ</h1>
+    <p>Textbook Creator を動かす部品（画面・API・ユースケース・エンジン・アダプター・本のフォルダ・外部）を、依存の向きの順に左から並べました。
+      右の「流れ」を選ぶと、その操作が通る部品が光り、手順ごとに何を渡すかが番号付きで出ます。手順にマウスを載せると、その 1 本だけが光ります。</p>
+    <ul class="legend" id="legend"></ul>
+  </header>
+
+  <main class="explorer">
+    <div class="canvas-wrap">
+      <div id="canvas-scaler">
+        <div class="canvas" id="canvas"></div>
+      </div>
+    </div>
+    <aside class="side">
+      <section class="side-panel flows">
+        <h2>流れ</h2>
+        <div id="flow-list"></div>
+      </section>
+      <section class="side-panel">
+        <h2>手順</h2>
+        <div id="step-list"></div>
+      </section>
+      <section class="side-panel">
+        <h2>部品</h2>
+        <div class="component-detail" id="component-detail"></div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="data/architecture.js"></script>
+  <script src="assets/explorer.js"></script>
+</body>
+
+</html>
