@@ -1,8 +1,38 @@
-"""章の進み具合（実行フェーズの progress.json の中身）と、その状態の規則。"""
+"""本 1 冊（一覧に出す名前と置き場所）と、章の進み具合（実行フェーズの progress.json の中身）と、
+その状態の規則。"""
 
-from typing import Literal
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal
 
 from pydantic import BaseModel
+
+from textbook_creator.domain.layout import BookPaths
+
+
+@dataclass(frozen=True)
+class Book:
+    """本 1 冊。books/ の下の、book.json があるフォルダ 1 つ。"""
+
+    id: str  # フォルダの名前
+    name: str  # 画面に出す名前（要件書の題が決まれば、その題）
+    root: Path
+    simulate: bool  # 作り物のセッションで動かす（利用枠を使わずに画面と流れを試す）
+    created_at: str
+
+    @property
+    def paths(self) -> BookPaths:
+        return BookPaths(self.root)
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "root": str(self.root),
+            "simulate": self.simulate,
+            "created_at": self.created_at,
+        }
+
 
 ChapterStatus = Literal["todo", "passed", "needs_human"]
 

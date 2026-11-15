@@ -12,20 +12,19 @@
   素材が置かれたら、新しい実行を始めて後回しにした章を書く。仕上げて人が完成にした本で、採用した
   修正項目があれば、修正（revise）の新しい実行を始める
   （book.json の auto_revise が false の本は始めない）
-ループのプロセスは別のセッション（start_new_session）で起こすので、サーバーが落ちても動き続ける。
+ループのプロセスを起こす・生きているかを見る・コードの更新時刻を見るのは
+LoopLauncher（domain/ports.py。本物は adapters/process）、本の一覧は BookCatalog に任せる。
+ここは「いつ何をするか」だけを決める。
 """
 
 import asyncio
 import logging
-import subprocess
-import sys
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from textbook_creator.adapters.storage.library import Book, Library
 from textbook_creator.application.app import (
     PHASE_LABELS,
     REVISE_GRAPH,
@@ -37,42 +36,14 @@ from textbook_creator.application.assets import waiting_chapters_ready
 from textbook_creator.application.loops import RESUMABLE
 from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
-from textbook_creator.workflow.runtime.lock import process_alive
+from textbook_creator.domain.book import Book
+from textbook_creator.domain.ports import BookCatalog, LoopLauncher
 from textbook_creator.workflow.runtime.reader import RunReader
 
 logger = logging.getLogger(__name__)
 
 Desired = Literal["running", "stopped", "idle"]
 RESPAWN_SECONDS = 60  # 落ちたあと、起こし直すまでに空ける時間
-PACKAGE_DIR = Path(__file__).resolve().parents[1]  # textbook_creator のパッケージ
-
-
-def newest_code_time() -> float:
-    """ループが読み込むコードとテーマの、いちばん新しい更新時刻（画面の static は除く）。"""
-    newest = 0.0
-    for path in PACKAGE_DIR.rglob("*"):
-        if "__pycache__" in path.parts or "static" in path.parts or not path.is_file():
-            continue
-        newest = max(newest, path.stat().st_mtime)
-    return newest
-
-
-CAFFEINATE = Path("/usr/bin/caffeinate")  # macOS：動いているあいだ、スリープさせない
-
-
-def loop_command(book: Book, subcommand: str, graph: str) -> list[str]:
-    """ループのプロセスを起こすコマンド（同じ Python で textbook_creator を動かす）。
-
-    macOS では caffeinate を前に付け、ループが動いているあいだ Mac を眠らせない
-    （電源につながっていれば -s でシステムのスリープも防ぐ）。
-    """
-    command = [sys.executable, "-m", "textbook_creator", "loop", "--book", str(book.root)]
-    command += [subcommand, "--graph", graph]
-    if CAFFEINATE.exists():
-        command = [str(CAFFEINATE), "-is", *command]
-    if book.simulate:
-        command.append("--simulate")
-    return command
 
 
 @dataclass
@@ -127,15 +98,16 @@ class BookStatus:
 class Supervisor:
     def __init__(
         self,
-        library: Library,
+        catalog: BookCatalog,
+        launcher: LoopLauncher,
         open_book: Callable[[Path], BookServices],
-        clock=time.time,
+        clock: Callable[[], float] = time.time,
     ) -> None:
-        self.library = library
+        self.catalog = catalog
+        self.launcher = launcher
         # 本のフォルダから保存の置き場を組み立てる関数（entrypoints/bootstrap.py の open_book）
         self.open_book = open_book
         self.clock = clock
-        self.processes: dict[str, subprocess.Popen] = {}
 
     # ---- 状態のファイル --------------------------------------------------------
 
@@ -215,14 +187,13 @@ class Supervisor:
             message=state.get("message", ""),
         )
 
-    @staticmethod
-    def started_before_code_change(book: Book) -> bool:
+    def started_before_code_change(self, book: Book) -> bool:
         """ループのプロセスが動き始めた時刻（LOCK を書いた時刻）より、コードが新しいか。"""
         try:
             started = (book.paths.runs_dir / "LOCK").stat().st_mtime
         except FileNotFoundError:
             return False
-        return newest_code_time() > started
+        return self.launcher.newest_code_time() > started
 
     @staticmethod
     def watched_graph(state: dict[str, Any], upcoming: str) -> str:
@@ -233,7 +204,7 @@ class Supervisor:
 
     async def run_forever(self, interval: float = 5.0) -> None:
         while True:
-            for book in self.library.books():
+            for book in self.catalog.books():
                 try:
                     self.tick_book(book)
                 except Exception:  # ひとつの本の誤りで、ほかの本の見回りを止めない
@@ -241,7 +212,6 @@ class Supervisor:
             await asyncio.sleep(interval)
 
     def tick_book(self, book: Book) -> BookStatus:
-        self.reap(book)
         state = self.load_state(book)
         if self.assets_placed_after_finish(book, state):
             self.start(book, fresh=True, graph=WRITE_GRAPH)
@@ -311,37 +281,19 @@ class Supervisor:
         return newest > str(latest.get("started_at", ""))
 
     def spawn(self, book: Book, subcommand: str, graph: str) -> None:
-        runs_dir = book.paths.runs_dir
-        runs_dir.mkdir(parents=True, exist_ok=True)
-        log = (runs_dir / "loop.log").open("a", encoding="utf-8")
-        log.write(f"\n===== {now_iso()} {subcommand} {graph} =====\n")
-        log.flush()
-        process = subprocess.Popen(
-            loop_command(book, subcommand, graph),
-            cwd=book.root,
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-            start_new_session=True,
-        )
-        self.processes[book.id] = process
-        self.save_state(book, last_spawn=self.clock(), pid=process.pid)
-        logger.info("%s：%s を起こしました（プロセス %s）", book.id, subcommand, process.pid)
-
-    def reap(self, book: Book) -> None:
-        process = self.processes.get(book.id)
-        if process is not None and process.poll() is not None:
-            del self.processes[book.id]
+        pid = self.launcher.spawn(book, subcommand, graph)
+        self.save_state(book, last_spawn=self.clock(), pid=pid)
 
     def live_pid(self, book: Book) -> int | None:
-        process = self.processes.get(book.id)
-        if process is not None and process.poll() is None:
-            return process.pid
+        """動いているループのプロセスの番号。自分で起こしたものか、runs/LOCK に書かれたもの。"""
+        pid = self.launcher.child_pid(book)
+        if pid is not None:
+            return pid
         try:
             pid = int((book.paths.runs_dir / "LOCK").read_text().strip())
         except (FileNotFoundError, ValueError):
             return None
-        return pid if process_alive(pid) else None
+        return pid if self.launcher.alive(pid) else None
 
     @staticmethod
     def latest_run(runs_dir: Path, graph: str) -> dict[str, Any] | None:

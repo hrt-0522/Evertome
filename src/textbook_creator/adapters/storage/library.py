@@ -1,16 +1,15 @@
-"""本の一覧（books/ の下の、book.json があるフォルダ 1 つが 1 冊）。
+"""本の一覧（books/ の下の、book.json があるフォルダ 1 つが 1 冊）。domain/ports.py の BookCatalog。
 
 登録の表は持たない。books/ にフォルダがあれば、それが本。
 """
 
 import os
 import re
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from textbook_creator.adapters.storage.conversations import IntakeStore
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
+from textbook_creator.domain.book import Book
 from textbook_creator.domain.layout import BookPaths
 
 # textbook_creator のフォルダの books/（src/textbook_creator/adapters/storage/ から 4 つ上）。
@@ -18,31 +17,6 @@ from textbook_creator.domain.layout import BookPaths
 DEFAULT_BOOKS_DIR = Path(
     os.environ.get("TEXTBOOK_BOOKS_DIR", Path(__file__).resolve().parents[4] / "books")
 )
-
-
-@dataclass(frozen=True)
-class Book:
-    id: str  # フォルダの名前
-    name: str  # 画面に出す名前（要件書の題が決まれば、その題）
-    root: Path
-    simulate: bool  # 作り物のセッションで動かす（利用枠を使わずに画面と流れを試す）
-    created_at: str
-
-    @property
-    def paths(self) -> BookPaths:
-        return BookPaths(self.root)
-
-    def intake_store(self) -> IntakeStore:
-        return IntakeStore(self.paths.requirements_dir)
-
-    def to_json(self) -> dict[str, Any]:
-        return {
-            "id": self.id,
-            "name": self.name,
-            "root": str(self.root),
-            "simulate": self.simulate,
-            "created_at": self.created_at,
-        }
 
 
 def folder_name(name: str) -> str:

@@ -4,6 +4,7 @@
 - 通知：ファイルに残す通知に、macOS なら通知センターを足す
 - 本 1 冊ぶんの保存の置き場・書き出し・対話の口（open_book）：ノードには Runner から
   NodeContext.services として、画面のサーバーとコマンドには関数として渡す
+- 見回り（make_supervisor）：本の一覧と、ループのプロセスを起こす口（adapters/process）を差し込む
 """
 
 from dataclasses import replace
@@ -17,6 +18,7 @@ from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.fake.session import SimulatedSession
 from textbook_creator.adapters.notify import default_notifier
+from textbook_creator.adapters.process.launcher import ProcessLauncher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
@@ -29,9 +31,10 @@ from textbook_creator.application.app import make_app
 from textbook_creator.application.loops import DomainApp, SimulatedRequest
 from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.application.services import BookServices
+from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.files import read_json
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ports import Renderer
+from textbook_creator.domain.ports import BookCatalog, Renderer
 from textbook_creator.workflow.runtime import Runner
 
 
@@ -77,6 +80,11 @@ def open_book(root: Path) -> BookServices:
         lock=lock,
         dialog=ClaudeDialog(),
     )
+
+
+def make_supervisor(catalog: BookCatalog) -> Supervisor:
+    """本の一覧を見回り、ループのプロセスを起こす見回り役を組み立てる。"""
+    return Supervisor(catalog, ProcessLauncher(), open_book)
 
 
 def book_app(root: Path, graph: str | None = None) -> DomainApp:

@@ -138,11 +138,12 @@ textbook_creator/
 │   ├── adapters/      外部とのつながり（内側の約束を実装する）
 │   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口
 │   │   ├── storage/   本のフォルダの状態のファイルの読み書き、本の一覧（books/ の下のフォルダ）
+│   │   ├── process/   ループのプロセスを起こし、生きているかを見る
 │   │   ├── rendering/ ページの CSS（Tailwind）と図の PNG（Playwright）、テーマと書体
 │   │   ├── fake/      作り物のセッションと書き出し（テストと、利用枠を使わない試し）
 │   │   └── notify/    macOS の通知センター
 │   ├── common/        どの層からも使う道具（壊れない書き込みなど）
-│   ├── server/        画面のサーバー（API、画面の配信、ループのプロセスの見張り）
+│   ├── server/        画面のサーバー（API、画面の配信。見回りは application/supervisor.py）
 │   │   └── static/    ビルドした画面（web/ から npm run build で作る）
 │   └── entrypoints/   外からの入口
 │       ├── cli.py         textbook コマンド
