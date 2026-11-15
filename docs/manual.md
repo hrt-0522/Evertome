@@ -1,7 +1,7 @@
 # Textbook Creator の使い方
 
 本を 1 冊作るまでと、作ったあとに直し続けるあいだに、あなたが画面でやることを説明します。画面は http://127.0.0.1:8765 です。
-仕組み（どのエージェントがどう動くか）は [workflow.html](workflow.html)、決めたことと理由は [design.md](design.md)、まだ作っていないものは [handoff.md](handoff.md) にあります。
+仕組み（どのエージェントがどう動くか）は [site/architecture.html](site/architecture.html) と [site/detailed-design.html](site/detailed-design.html) のフェーズのグラフ、決めたことと理由は [design.md](design.md)、まだ作っていないものは [handoff.md](handoff.md) にあります。
 
 画面の右のチャット欄のエージェントも、この文書を読んで答えます。そのため、写真がなくても分かるように、画面に出る言葉（ボタン・ページ・見出し・状態の名前）をそのまま書いています。写真は 2026-11-10 時点の画面で、それより後に足した部品（振り分け役の欄など）は写っていません。
 
