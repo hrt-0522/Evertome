@@ -1233,17 +1233,23 @@ window.TC_DOCS.detailed = {
     {
      "type": "opt",
      "label": "idle で、実行が終わったあと",
-     "from": 1,
-     "to": 3
+     "from": 2,
+     "to": 4
     },
     {
      "type": "opt",
      "label": "running なのにループがいない",
-     "from": 4,
-     "to": 7
+     "from": 5,
+     "to": 8
     }
    ],
    "messages": [
+    {
+     "from": "supervisor",
+     "to": "files",
+     "text": "ロックを取り、book.json がまだあるかを見る",
+     "explain": "見回り・Start・Stop・Restart・本を消すことは同じロックで囲む。見回りが一覧を取ったあとに本がごみ箱（books/.trash/）に移されていたら、その本は飛ばす（control.json を書いて、本のフォルダを作り直さないため）。"
+    },
     {
      "from": "supervisor",
      "to": "files",

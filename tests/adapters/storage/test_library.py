@@ -61,3 +61,39 @@ def test_files_in_the_books_folder_are_not_books(tmp_path):
     (tmp_path / "メモ.txt").write_text("", encoding="utf-8")
     assert [book.id for book in library.books()] == ["本"]
     assert library.get("メモ.txt") is None
+
+
+def test_move_to_trash_moves_the_folder_under_dot_trash_and_keeps_its_contents(tmp_path):
+    library = Library(tmp_path)
+    book = library.create("消す本")
+    other = library.create("残す本")
+    (book.root / "write").mkdir()
+    (book.root / "write" / "ch01.html").write_text("本文", encoding="utf-8")
+
+    moved = library.move_to_trash(book)
+
+    assert not book.root.exists()
+    assert moved.parent == tmp_path / ".trash"
+    assert moved.name.startswith("消す本-")
+    assert (moved / "write" / "ch01.html").read_text(encoding="utf-8") == "本文"
+    assert (moved / "book.json").exists()  # フォルダを books/ に戻せば元どおり
+    assert [listed.id for listed in library.books()] == ["残す本"]
+    assert library.get("消す本") is None
+    assert library.get(".trash") is None
+    assert other.root.exists()
+
+
+def test_move_to_trash_twice_with_the_same_name_keeps_both(tmp_path):
+    library = Library(tmp_path)
+    first = library.move_to_trash(library.create("本"))
+    second = library.move_to_trash(library.create("本"))
+    assert first != second
+    assert first.exists() and second.exists()
+
+
+def test_move_to_trash_refuses_a_folder_outside_the_books_folder(tmp_path):
+    library = Library(tmp_path / "books")
+    outside = Library(tmp_path / "other").create("よその本")
+    with pytest.raises(ValueError):
+        library.move_to_trash(outside)
+    assert outside.root.exists()

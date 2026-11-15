@@ -1,4 +1,4 @@
-"""本：一覧と新しい本、Start・Restart・Stop、書き出した本（site/）、成果物、サーバーの状態。"""
+"""本：一覧と新しい本、本を消す、Start・Restart・Stop、書き出した本（site/）、成果物、サーバーの状態。"""
 
 from typing import Annotated, Any
 
@@ -6,6 +6,12 @@ from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse
 
 from textbook_creator.application import books
+from textbook_creator.application.supervisor import (
+    CHAT_THINKING,
+    INTAKE_THINKING,
+    BookBusyError,
+    BookMissingError,
+)
 from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import ApiContext, Context, protected
 
@@ -56,20 +62,47 @@ def book_detail(ctx: Context, book_id: str) -> dict[str, Any]:
     return summary(ctx, ctx.book_or_404(book_id))
 
 
+@router.delete("/api/books/{book_id}", dependencies=protected)
+def delete_book(ctx: Context, book_id: str) -> dict[str, str]:
+    """本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。"""
+    book = ctx.book_or_404(book_id)
+    # このサーバーの中で考えている途中のターン（考え中の印のファイルを書く前も含む）
+    if ctx.intake_jobs.busy(book.id):
+        raise HTTPException(409, INTAKE_THINKING)
+    if ctx.chat_jobs.busy(book.id):
+        raise HTTPException(409, CHAT_THINKING)
+    try:
+        moved = ctx.supervisor.move_to_trash(book)
+    except BookBusyError as error:
+        raise HTTPException(409, str(error)) from error
+    except BookMissingError as error:
+        raise HTTPException(404, str(error)) from error
+    return {"id": book.id, "moved_to": moved.relative_to(ctx.catalog.books_dir).as_posix()}
+
+
 @router.post("/api/books/{book_id}/start", dependencies=protected)
 def start(ctx: Context, book_id: str, fresh: Annotated[bool, Body(embed=True)] = False):
-    return ctx.supervisor.start(ctx.book_or_404(book_id), fresh=fresh).to_json()
+    try:
+        return ctx.supervisor.start(ctx.book_or_404(book_id), fresh=fresh).to_json()
+    except BookMissingError as error:  # 本を引いたあとに消された
+        raise HTTPException(404, str(error)) from error
 
 
 @router.post("/api/books/{book_id}/restart", dependencies=protected)
 def restart(ctx: Context, book_id: str):
     """道具を更新したあと、動いているループを新しいコードで続きから動かす。"""
-    return ctx.supervisor.restart(ctx.book_or_404(book_id)).to_json()
+    try:
+        return ctx.supervisor.restart(ctx.book_or_404(book_id)).to_json()
+    except BookMissingError as error:
+        raise HTTPException(404, str(error)) from error
 
 
 @router.post("/api/books/{book_id}/stop", dependencies=protected)
 def stop(ctx: Context, book_id: str):
-    return ctx.supervisor.stop(ctx.book_or_404(book_id)).to_json()
+    try:
+        return ctx.supervisor.stop(ctx.book_or_404(book_id)).to_json()
+    except BookMissingError as error:
+        raise HTTPException(404, str(error)) from error
 
 
 @router.get("/books/{book_id}/site/{file_path:path}", include_in_schema=False)
