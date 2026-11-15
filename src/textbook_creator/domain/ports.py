@@ -10,6 +10,7 @@
   要件定義とチャットの会話）。原稿・図・コード・サイト（エージェントと一緒に読み書きする作業の場所）は
   置き場の約束にせず、domain/layout.py の BookPaths で場所だけを決める
 - 書き出し：ページの CSS と図の PNG
+- 本の一覧（BookCatalog）と、ループのプロセスを起こす口（LoopLauncher）
 """
 
 from contextlib import AbstractContextManager
@@ -17,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
-from textbook_creator.domain.book import Progress
+from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import Conflict, LedgerEntry
@@ -251,3 +252,44 @@ class StateLock(Protocol):
     """
 
     def hold(self) -> AbstractContextManager[None]: ...
+
+
+# ---- 本の一覧とループのプロセス ----
+
+
+@runtime_checkable
+class BookCatalog(Protocol):
+    """本の一覧。並びは作った日の新しい順。"""
+
+    def books(self) -> list[Book]: ...
+
+    def get(self, book_id: str) -> Book | None: ...
+
+    def create(self, name: str, simulate: bool = False) -> Book: ...
+
+
+@runtime_checkable
+class LoopLauncher(Protocol):
+    """本ごとのループのプロセスを起こし、生きているかを見る。
+
+    起こしたプロセスは、起こした側（画面のサーバー）が落ちても動き続けること。
+    """
+
+    def spawn(self, book: Book, subcommand: str, graph: str) -> int:
+        """ループを起こし、プロセスの番号を返す。
+
+        subcommand は run（新しい実行）か daemon（続き）。
+        """
+        ...
+
+    def child_pid(self, book: Book) -> int | None:
+        """この口が起こしたその本のプロセスが動いていれば、その番号。終わっていれば忘れて None。"""
+        ...
+
+    def alive(self, pid: int) -> bool:
+        """番号のプロセスが動いているか（ほかの口が起こしたものも含む）。"""
+        ...
+
+    def newest_code_time(self) -> float:
+        """ループが読み込むコードの、いちばん新しい更新時刻（UNIX 時刻）。"""
+        ...

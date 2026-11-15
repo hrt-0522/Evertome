@@ -8,27 +8,31 @@ import pytest
 
 from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
+from textbook_creator.adapters.process.launcher import ProcessLauncher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
 from textbook_creator.adapters.storage.ledger import LedgerFile
+from textbook_creator.adapters.storage.library import Library
 from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
 from textbook_creator.adapters.storage.revisions import RevisionFile
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentDialog,
+    BookCatalog,
     ChatRepository,
     FinishRepository,
     IntakeRepository,
     LedgerRepository,
+    LoopLauncher,
     PlanRepository,
     ProgressRepository,
     Renderer,
     RevisionRepository,
     RoundsRepository,
 )
-from textbook_creator.entrypoints.bootstrap import BookRenderer, open_book
+from textbook_creator.entrypoints.bootstrap import BookRenderer, make_supervisor, open_book
 
 
 @pytest.fixture
@@ -83,3 +87,16 @@ def test_book_renderer_follows_the_simulate_flag_at_each_call(paths):
     assert isinstance(renderer.chosen(), BrowserRenderer)
     paths.meta_path.write_text('{"simulate": true}', encoding="utf-8")
     assert isinstance(renderer.chosen(), SimulatedRenderer)
+
+
+def test_library_and_process_launcher_keep_the_ports(tmp_path):
+    assert isinstance(Library(tmp_path), BookCatalog)
+    assert isinstance(ProcessLauncher(), LoopLauncher)
+
+
+def test_make_supervisor_assembles_the_catalog_and_the_launcher(tmp_path):
+    library = Library(tmp_path)
+    supervisor = make_supervisor(library)
+    assert supervisor.catalog is library
+    assert isinstance(supervisor.launcher, ProcessLauncher)
+    assert supervisor.open_book is open_book

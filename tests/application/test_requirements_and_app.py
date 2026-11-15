@@ -5,7 +5,7 @@ from book_fixtures import REQUIREMENTS
 from textbook_creator.adapters.notify import MacNotifier
 from textbook_creator.adapters.storage.library import Library, folder_name
 from textbook_creator.application.phases.requirements.spec import validate
-from textbook_creator.entrypoints.bootstrap import book_app, make_runner
+from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
 
 
 def test_requirements_validator():
@@ -42,7 +42,7 @@ def test_library_lists_folders_with_book_json(tmp_path):
 def test_library_names_the_book_after_the_committed_title(tmp_path):
     library = Library(tmp_path)
     book = library.create("仮の題")
-    book.intake_store().commit(REQUIREMENTS)
+    open_book(book.root).intake.commit(REQUIREMENTS)
     assert library.get(book.id).name == REQUIREMENTS["title"]
 
 

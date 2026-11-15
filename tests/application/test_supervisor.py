@@ -1,9 +1,15 @@
+"""見回り（Supervisor）を、本物のループのプロセス（adapters/process）と組み合わせて試す。
+
+判断だけを試すテストは test_supervisor_decisions.py（プロセスを起こさない作り物の口を使う）。
+"""
+
 import json
 import time
 
+from textbook_creator.adapters.process.launcher import ProcessLauncher, loop_command
 from textbook_creator.adapters.storage.library import Library
+from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.server.supervisor import Supervisor, loop_command
 
 
 def wait_while(predicate, timeout=90.0):
@@ -19,28 +25,13 @@ def committed_book(tmp_path):
 
     library = Library(tmp_path / "books")
     book = library.create("本", simulate=True)
-    book.intake_store().commit(REQUIREMENTS)
+    open_book(book.root).intake.commit(REQUIREMENTS)
     return library, book
-
-
-def test_loop_command_runs_the_same_package_for_one_book(tmp_path):
-    _, book = committed_book(tmp_path)
-    command = loop_command(book, "daemon", "write")
-    assert command[-7:] == [
-        "loop",
-        "--book",
-        str(book.root),
-        "daemon",
-        "--graph",
-        "write",
-        "--simulate",
-    ]
-    assert "textbook_creator" in command
 
 
 def test_stop_then_start_resumes_and_goes_idle_when_done(tmp_path):
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
 
     assert supervisor.start(book).alive  # 実行がないので run
     wait_while(lambda: not list(book.paths.runs_dir.glob("*/run.json")))
@@ -70,7 +61,7 @@ def test_outdated_code_is_detected_from_when_the_loop_started(tmp_path):
     import os
 
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library, open_book)
+    supervisor = Supervisor(library, ProcessLauncher(), open_book)
     lock = book.paths.runs_dir / "LOCK"
     lock.parent.mkdir(parents=True, exist_ok=True)
     lock.write_text(str(os.getpid()))  # 動いているループのふり（このテストのプロセス）
@@ -85,7 +76,7 @@ def test_outdated_code_is_detected_from_when_the_loop_started(tmp_path):
 
 def test_restart_stops_at_a_node_boundary_and_resumes(tmp_path):
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
     supervisor.start(book)
     wait_while(lambda: not list(book.paths.runs_dir.glob("*/run.json")))
     first_pid = supervisor.status(book).pid
@@ -106,7 +97,7 @@ def test_start_after_a_finished_run_and_placed_assets_start_a_new_write_run(tmp_
     from book_fixtures import require_icons
 
     library, book = committed_book(tmp_path)
-    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
     supervisor.start(book)  # 計画
     wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
     require_icons(book.paths, ["ch02"])
@@ -145,7 +136,7 @@ def finished_book(tmp_path):
 
     library = Library(tmp_path / "books")
     book = library.create("本", simulate=True)
-    book.intake_store().commit(REQUIREMENTS)
+    open_book(book.root).intake.commit(REQUIREMENTS)
     write_two_chapter_book(book.root)
     WriteStore(book.paths).save_progress(
         Progress(
@@ -174,7 +165,7 @@ def fake_run(book, run_id: str, status: str, started_at: str) -> None:
 def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
 
     library, book = finished_book(tmp_path)
-    supervisor = Supervisor(library, open_book, clock=lambda: 10_000.0)
+    supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
     idle = {"desired": "idle"}
     assert not supervisor.revisions_waiting(book, idle)  # 採用した項目がない
     book.paths.finish_state_path.unlink()

@@ -16,7 +16,7 @@ from fastapi import Body, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from textbook_creator.adapters.storage.library import Book, Library
+from textbook_creator.adapters.storage.library import Library
 from textbook_creator.adapters.storage.progress import progress_summary
 from textbook_creator.application import books
 from textbook_creator.application.app import PLAN_GRAPH
@@ -30,12 +30,13 @@ from textbook_creator.application.revisions import (
     revision_summary,
 )
 from textbook_creator.application.services import BookServices
+from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.files import read_json, write_json_atomic
+from textbook_creator.domain.book import Book
 from textbook_creator.domain.ledger import LedgerError, all_conflicts
 from textbook_creator.domain.revisions import RevisionError
 from textbook_creator.server.runs_api import STATIC_DIR, run_router
 from textbook_creator.server.security import RequestGuard
-from textbook_creator.server.supervisor import Supervisor
 from textbook_creator.workflow.runtime.reader import RunReader
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,7 @@ TOKEN_PLACEHOLDER = "__TEXTBOOK_TOKEN__"
 
 def create_app(
     library: Library,
-    supervisor: Supervisor | None = None,
+    supervisor: Supervisor,
     guard: RequestGuard | None = None,
     poll_seconds: float = 1.0,
     supervise: bool = True,
@@ -55,10 +56,9 @@ def create_app(
     """画面のサーバー。
 
     open_book は、本のフォルダから保存の置き場と書き出しを組み立てる関数
-    （entrypoints/bootstrap.py の open_book）。
-    server は entrypoints を import しないので、外から渡す。
+    （entrypoints/bootstrap.py の open_book）。見回り（supervisor）は entrypoints/bootstrap.py の
+    make_supervisor で組み立てる。server は entrypoints を import しないので、どちらも外から渡す。
     """
-    supervisor = supervisor or Supervisor(library, open_book)
     guard = guard or RequestGuard(port=8765)
     intake_jobs: dict[str, asyncio.Task] = {}
     intake_errors: dict[str, str] = {}
@@ -73,7 +73,7 @@ def create_app(
         # 前にサーバーが落ちたとき、考えている途中の印が残っていれば消す
         # （要件定義とチャット欄の対話は、このサーバーの中でしか動かない）
         for book in library.books():
-            book.intake_store().busy_path.unlink(missing_ok=True)
+            services(book).intake.busy_path.unlink(missing_ok=True)
             services(book).chat.busy_path.unlink(missing_ok=True)
         task = asyncio.create_task(supervisor.run_forever()) if supervise else None
         yield

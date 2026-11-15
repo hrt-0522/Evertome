@@ -1,0 +1,226 @@
+"""見回り（Supervisor）の判断を、プロセスを起こさない作り物の口（LoopLauncher）で試す。
+
+いつ run（新しい実行）・daemon（続き）を起こすか、いつ何もしないか、画面に出す状態を確かめる。
+本物のプロセスと組み合わせたテストは test_supervisor.py。
+"""
+
+import asyncio
+import json
+import os
+
+import pytest
+from book_fixtures import REQUIREMENTS
+
+from textbook_creator.adapters.storage.library import Library
+from textbook_creator.application.supervisor import RESPAWN_SECONDS, Supervisor
+from textbook_creator.domain.book import Book
+from textbook_creator.domain.ports import LoopLauncher
+from textbook_creator.entrypoints.bootstrap import open_book
+
+
+class FakeLauncher:
+    """起こしたことだけを覚える口。プロセスの終わりはテストが finish で決める。"""
+
+    def __init__(self) -> None:
+        self.spawned: list[tuple[str, str, str]] = []
+        self.running: dict[str, int] = {}
+        self.alive_pids: set[int] = set()
+        self.code_time = 0.0
+        self.last_pid = 1000
+
+    def spawn(self, book: Book, subcommand: str, graph: str) -> int:
+        self.last_pid += 1
+        self.spawned.append((book.id, subcommand, graph))
+        self.running[book.id] = self.last_pid
+        return self.last_pid
+
+    def child_pid(self, book: Book) -> int | None:
+        return self.running.get(book.id)
+
+    def alive(self, pid: int) -> bool:
+        return pid in self.alive_pids
+
+    def newest_code_time(self) -> float:
+        return self.code_time
+
+    def finish(self, book: Book) -> None:
+        self.running.pop(book.id, None)
+
+
+class MovableClock:
+    def __init__(self, now: float = 10_000.0) -> None:
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@pytest.fixture
+def book(tmp_path) -> Book:
+    library = Library(tmp_path / "books")
+    created = library.create("本", simulate=True)
+    open_book(created.root).intake.commit(REQUIREMENTS)  # 次に始まるのは計画
+    return created
+
+
+@pytest.fixture
+def launcher() -> FakeLauncher:
+    return FakeLauncher()
+
+
+@pytest.fixture
+def clock() -> MovableClock:
+    return MovableClock()
+
+
+@pytest.fixture
+def supervisor(book, launcher, clock) -> Supervisor:
+    return Supervisor(Library(book.root.parent), launcher, open_book, clock=clock)
+
+
+def write_run(book: Book, run_id: str, graph: str, status: str) -> None:
+    run_dir = book.paths.runs_dir / run_id
+    run_dir.mkdir(parents=True)
+    record = {
+        "run_id": run_id,
+        "graph": graph,
+        "status": status,
+        "started_at": "2000-01-01T00:00:00+00:00",
+    }
+    (run_dir / "run.json").write_text(json.dumps(record), encoding="utf-8")
+
+
+def test_the_fake_launcher_keeps_the_port(launcher):
+    assert isinstance(launcher, LoopLauncher)
+
+
+def test_start_without_a_run_spawns_a_new_run_of_the_next_graph(supervisor, launcher, book):
+    status = supervisor.start(book)
+    assert launcher.spawned == [(book.id, "run", "plan")]
+    assert status.alive and status.pid == launcher.last_pid
+    assert (status.desired, status.graph, status.message) == (
+        "running",
+        "plan",
+        "新しい実行を始めました",
+    )
+    state = supervisor.load_state(book)
+    assert (state["pid"], state["last_spawn"], state["fresh"]) == (
+        launcher.last_pid,
+        10_000.0,
+        False,
+    )
+
+
+def test_a_stopped_run_is_resumed_only_after_the_respawn_interval(
+    supervisor, launcher, book, clock
+):
+    supervisor.start(book)
+    launcher.finish(book)
+    write_run(book, "r1", "plan", "stopped")
+
+    supervisor.tick_book(book)  # 起こした直後に落ちた：すぐには起こし直さない
+    assert len(launcher.spawned) == 1
+    clock.now += RESPAWN_SECONDS
+    status = supervisor.tick_book(book)
+    assert launcher.spawned[-1] == (book.id, "daemon", "plan")
+    assert status.message == "続きから動かしました"
+
+
+def test_start_on_a_stopped_run_resumes_it_at_once(supervisor, launcher, book):
+    write_run(book, "r1", "plan", "stopped")
+    supervisor.start(book)  # Start は last_spawn を 0 に戻すので、待たずに続きから
+    assert launcher.spawned == [(book.id, "daemon", "plan")]
+
+
+def test_start_after_a_completed_run_begins_a_new_run(supervisor, launcher, book):
+    write_run(book, "r1", "plan", "completed")
+    supervisor.start(book, graph="plan")
+    assert launcher.spawned == [(book.id, "run", "plan")]
+
+
+def test_a_finished_or_failed_run_makes_the_book_idle(supervisor, launcher, book):
+    supervisor.start(book)
+    launcher.finish(book)
+    write_run(book, "r1", "plan", "failed")
+    status = supervisor.tick_book(book)
+    assert (status.desired, status.message) == ("idle", "計画が失敗しました")
+    assert len(launcher.spawned) == 1
+    supervisor.tick_book(book)  # idle のあいだは起こさない
+    assert len(launcher.spawned) == 1
+
+
+def test_restart_stops_the_loop_and_resumes_with_the_new_code(supervisor, launcher, book):
+    supervisor.start(book)
+    status = supervisor.restart(book)
+    assert status.restarting and book.paths.stop_file.exists()
+    assert len(launcher.spawned) == 1  # 止まるまでは起こさない
+
+    launcher.finish(book)
+    write_run(book, "r1", "plan", "stopped")
+    status = supervisor.tick_book(book)
+    assert launcher.spawned[-1] == (book.id, "daemon", "plan")
+    assert not book.paths.stop_file.exists()
+    assert status.message == "新しいコードで続きから動かしました"
+    assert not status.restarting
+
+
+def test_restart_without_a_live_loop_is_a_start(supervisor, launcher, book):
+    supervisor.restart(book)
+    assert launcher.spawned == [(book.id, "run", "plan")]
+
+
+def test_stop_places_the_stop_file_and_does_not_respawn(supervisor, launcher, book):
+    supervisor.start(book)
+    status = supervisor.stop(book)
+    assert status.desired == "stopped" and book.paths.stop_file.exists()
+    launcher.finish(book)
+    write_run(book, "r1", "plan", "stopped")
+    supervisor.tick_book(book)
+    assert len(launcher.spawned) == 1
+
+
+def test_live_pid_falls_back_to_the_lock_written_by_the_loop(supervisor, launcher, book):
+    assert supervisor.live_pid(book) is None
+    lock = book.paths.runs_dir / "LOCK"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text("4242")
+    assert supervisor.live_pid(book) is None  # 書かれていても、動いていなければいない
+    launcher.alive_pids.add(4242)
+    assert supervisor.live_pid(book) == 4242
+    lock.write_text("not a number")
+    assert supervisor.live_pid(book) is None
+
+
+def test_outdated_code_compares_the_launcher_code_time_with_the_lock(supervisor, launcher, book):
+    lock = book.paths.runs_dir / "LOCK"
+    lock.parent.mkdir(parents=True, exist_ok=True)
+    lock.write_text("4242")
+    launcher.alive_pids.add(4242)
+    os.utime(lock, (5_000.0, 5_000.0))
+    launcher.code_time = 4_000.0
+    assert not supervisor.status(book).code_outdated
+    launcher.code_time = 6_000.0
+    assert supervisor.status(book).code_outdated
+    launcher.alive_pids.clear()
+    assert not supervisor.status(book).code_outdated  # 動いていなければ出さない
+
+
+def test_run_forever_keeps_watching_other_books_after_an_error(book, launcher):
+    other = Library(book.root.parent).create("別の本", simulate=True)
+    supervisor = Supervisor(Library(book.root.parent), launcher, open_book)
+    visited: list[str] = []
+
+    def tick_book(watched: Book):
+        visited.append(watched.id)
+        if watched.id == book.id:
+            raise RuntimeError("この本だけ失敗する")
+
+    supervisor.tick_book = tick_book  # type: ignore[method-assign]
+
+    async def watch_briefly() -> None:
+        task = asyncio.create_task(supervisor.run_forever(interval=0.01))
+        await asyncio.sleep(0.05)
+        task.cancel()
+
+    asyncio.run(watch_briefly())
+    assert visited.count(book.id) >= 2 and visited.count(other.id) >= 2
