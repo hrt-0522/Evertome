@@ -6,9 +6,9 @@ PreToolUse で、守るファイルへの書き込みを「書く前に」止め
 
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
-from claude_agent_sdk import HookContext, HookMatcher
+from claude_agent_sdk import HookCallback, HookContext, HookMatcher
 
 from textbook_creator.common.files import now_iso
 from textbook_creator.workflow.tracing import Span, Tracer, semconv
@@ -151,8 +151,15 @@ class ToolHooks:
         self.open_tool_spans.clear()
 
     def as_options_hooks(self) -> dict[str, list[HookMatcher]]:
+        # SDK のフックの型は、受け取る値も返す値も TypedDict。ここのフックは同じ中身を dict として
+        # 読み書きしているので、SDK に渡すところで型だけを合わせる
+        def callback(hook: Any) -> HookCallback:
+            return cast(HookCallback, hook)
+
         return {
-            "PreToolUse": [HookMatcher(matcher=None, hooks=[self.pre_tool_use])],
-            "PostToolUse": [HookMatcher(matcher=None, hooks=[self.post_tool_use])],
-            "PostToolUseFailure": [HookMatcher(matcher=None, hooks=[self.post_tool_use_failure])],
+            "PreToolUse": [HookMatcher(matcher=None, hooks=[callback(self.pre_tool_use)])],
+            "PostToolUse": [HookMatcher(matcher=None, hooks=[callback(self.post_tool_use)])],
+            "PostToolUseFailure": [
+                HookMatcher(matcher=None, hooks=[callback(self.post_tool_use_failure)])
+            ],
         }

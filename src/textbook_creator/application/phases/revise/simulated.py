@@ -55,6 +55,7 @@ def align_key(paths: BookPaths, key: str, pages: list[str]) -> None:
 def fixer(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
     paths, item = item_in(options, prompt, services)
     key = KEY_IN_PROBLEM.search(item.problem)
+    candidates: list[dict[str, Any]] = []  # 出典のキーをそろえただけのときは、台帳の候補を出さない
     if key:
         align_key(paths, key.group(1), item.pages)
         summary = f"{item.id}：出典のキー {key.group(1)} の URL をそろえた（作り物）"
@@ -78,7 +79,7 @@ def fixer(options: SimulatedRequest, prompt: str, services: BookServices) -> dic
     return {
         "summary": summary,
         "decisions": [],
-        "ledger_candidates": candidates if not key else [],
+        "ledger_candidates": candidates,
         "plan_problems": [],
     }
 

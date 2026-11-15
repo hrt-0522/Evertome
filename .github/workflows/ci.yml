@@ -42,6 +42,9 @@ jobs:
       
       - name: 層の向き（import-linter）
         run: uv run lint-imports
+      
+      - name: 型の検査（pyright）
+        run: uv run pyright
 
       - name: ruff format
         run: uv run ruff format --check src tests

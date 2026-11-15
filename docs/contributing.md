@@ -90,6 +90,7 @@ uv run pytest -q
 uv run ruff check src tests
 uv run ruff format --check src tests
 uv run lint-imports
+uv run pyright
 ```
 
 画面（web/）：
