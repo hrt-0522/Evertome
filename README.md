@@ -151,7 +151,7 @@ textbook_creator/
 ├── web/               画面のソース（React + TypeScript + Tailwind）
 ├── tests/             src と同じ分け方のテスト
 ├── docs/              人と AI が読む md（使い方・設計・コードの構成・開発の約束・todo）と、site/（人が見る HTML の設計資料）
-├── books/             このアプリで作った本（1 冊 1 フォルダ。git には入れない）
+├── books/             このアプリで作った本（1 冊 1 フォルダ。消した本は books/.trash/。git には入れない）
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
