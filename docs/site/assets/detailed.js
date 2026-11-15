@@ -155,6 +155,7 @@
   renderers.states = function () {
     const panel = document.getElementById("panel-states");
     const parts = layout(panel);
+    parts.stage.parentElement.classList.add("wide");
     const actorLabels = { human: "人の操作", loop: "ループ・見回り", both: "人とループの両方" };
     Object.entries(diagrams.ACTOR_COLORS).forEach(([actor, color]) => {
       keyItem(parts.key, `<line x1="2" y1="6" x2="30" y2="6" stroke="${color}" stroke-width="2"/>`, actorLabels[actor]);

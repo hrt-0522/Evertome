@@ -74,27 +74,96 @@
     return { x: centerX + dx * scale, y: centerY + dy * scale };
   }
 
-  function labelOnLine(group, x, y, text, color) {
-    if (!text) return;
-    const label = svgElement("text", { x, y, class: "edge-label", fill: color || "#c6ccd6" }, text);
-    group.appendChild(label);
-    // 文字の後ろに背景を敷く（描いたあとに大きさを測る）
-    requestAnimationFrame(() => {
-      try {
-        const bounds = label.getBBox();
-        const background = svgElement("rect", {
-          x: bounds.x - 4,
-          y: bounds.y - 1,
-          width: bounds.width + 8,
-          height: bounds.height + 2,
-          rx: 3,
-          class: "edge-label-bg",
+  // 文字の幅（描く前に測る。隠れたタブでも測れるよう、canvas を使う）
+  const measureContext = document.createElement("canvas").getContext("2d");
+  function textWidth(text, font) {
+    measureContext.font = font;
+    return measureContext.measureText(text).width;
+  }
+
+  // 文字を、箱とほかの文字に重ならない最初の候補の位置に置く
+  function labelPlacer(boxes) {
+    const taken = boxes.map((box) => ({ x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 }));
+    function overlaps(rect) {
+      return taken.some(
+        (other) =>
+          rect.x < other.x + other.width && rect.x + rect.width > other.x && rect.y < other.y + other.height && rect.y + rect.height > other.y
+      );
+    }
+    return {
+      place(layer, text, color, candidates, anchor = "middle") {
+        if (!text) return;
+        const width = textWidth(text, "10.5px sans-serif") + 10;
+        const height = 16;
+        const rectAt = (point) => ({
+          x: anchor === "start" ? point.x - 4 : point.x - width / 2,
+          y: point.y - 12,
+          width,
+          height,
         });
-        group.insertBefore(background, label);
-      } catch (error) {
-        // 隠れているタブでは測れない。開いたときに描き直す
-      }
+        const chosen = candidates.find((point) => !overlaps(rectAt(point))) || candidates[0];
+        const rect = rectAt(chosen);
+        taken.push(rect);
+        layer.appendChild(svgElement("rect", { ...rect, rx: 3, class: "edge-label-bg" }));
+        layer.appendChild(
+          svgElement("text", { x: rect.x + width / 2, y: rect.y + 12, class: "edge-label", fill: color || "#c6ccd6" }, text)
+        );
+      },
+    };
+  }
+
+  // 箱をドラッグで動かす。位置は覚えない（再読み込みで元に戻る）
+  function makeDraggable(svg, group, box, onMove) {
+    let start = null;
+    function toSvg(event) {
+      const matrix = svg.getScreenCTM();
+      if (!matrix) return { x: event.clientX, y: event.clientY };
+      const point = svg.createSVGPoint();
+      point.x = event.clientX;
+      point.y = event.clientY;
+      return point.matrixTransform(matrix.inverse());
+    }
+    const base = { x: box.x, y: box.y };
+    group.classList.add("draggable");
+    group.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      const point = toSvg(event);
+      start = { pointerX: point.x, pointerY: point.y, x: box.x, y: box.y, moved: false };
+      group.setPointerCapture(event.pointerId);
+      group.classList.add("dragging");
     });
+    group.addEventListener("pointermove", (event) => {
+      if (!start) return;
+      const point = toSvg(event);
+      const dx = point.x - start.pointerX;
+      const dy = point.y - start.pointerY;
+      if (!start.moved && Math.hypot(dx, dy) < 3) return;
+      start.moved = true;
+      box.x = start.x + dx;
+      box.y = start.y + dy;
+      group.setAttribute("transform", `translate(${box.x - base.x},${box.y - base.y})`);
+      onMove();
+    });
+    function finish(event) {
+      if (!start) return;
+      if (start.moved) group.dataset.dragged = "1";
+      start = null;
+      group.classList.remove("dragging");
+      if (group.hasPointerCapture(event.pointerId)) group.releasePointerCapture(event.pointerId);
+    }
+    group.addEventListener("pointerup", finish);
+    group.addEventListener("pointercancel", finish);
+    // ドラッグのあとのクリックは、選んだことにしない
+    group.addEventListener(
+      "click",
+      (event) => {
+        if (group.dataset.dragged) {
+          delete group.dataset.dragged;
+          event.stopImmediatePropagation();
+        }
+      },
+      true
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -156,6 +225,10 @@
     svg.appendChild(boxLayer);
     svg.appendChild(labelLayer);
 
+    function drawRelations() {
+    relationLayer.innerHTML = "";
+    labelLayer.innerHTML = "";
+    const placer = labelPlacer([...boxes.values()]);
     diagram.relations.forEach((relation) => {
       const from = boxes.get(relation.from);
       const to = boxes.get(relation.to);
@@ -182,8 +255,14 @@
         attributes["marker-end"] = "url(#m-open)";
       }
       relationLayer.appendChild(svgElement("line", attributes));
-      labelOnLine(labelLayer, (start.x + end.x) / 2, (start.y + end.y) / 2 + 4, relation.label);
+      const candidates = [0.5, 0.4, 0.6, 0.3, 0.7].flatMap((ratio) => {
+        const x = start.x + (end.x - start.x) * ratio;
+        const y = start.y + (end.y - start.y) * ratio + 4;
+        return [{ x, y }, { x: x + 40, y }, { x: x - 40, y }];
+      });
+      placer.place(labelLayer, relation.label, "#c6ccd6", candidates);
     });
+    }
 
     boxes.forEach((box, name) => {
       const color = LAYER_COLORS[layerOf(box.info.module)] || "#94a3b8";
@@ -218,12 +297,14 @@
         if (event.key === "Enter") onSelect(name, box.info);
       });
       boxLayer.appendChild(group);
+      makeDraggable(svg, group, box, drawRelations);
       // 長い行は箱の幅で切る
       requestAnimationFrame(() => {
         group.querySelectorAll(".class-member").forEach((text) => truncateText(text, box.width - 16));
       });
     });
 
+    drawRelations();
     container.appendChild(svg);
     return svg;
   }
@@ -381,13 +462,58 @@
   // 状態遷移図
   // ---------------------------------------------------------------------------
 
-  const STATE = { width: 170, height: 56 };
+  const STATE = { minWidth: 160, height: 58, margin: 40, labelFont: "11px sans-serif" };
+
+  function quadraticPoint(start, control, end, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * start.x + 2 * u * t * control.x + t * t * end.x,
+      y: u * u * start.y + 2 * u * t * control.y + t * t * end.y,
+    };
+  }
 
   function renderStateDiagram(container, diagram) {
-    const svg = newSvg(diagram.width, diagram.height);
     const boxes = new Map(
-      diagram.states.map((state) => [state.id, { ...state, width: STATE.width, height: STATE.height }])
+      diagram.states.map((state) => {
+        const width = Math.max(
+          STATE.minWidth,
+          textWidth(state.label, "700 13px monospace") + 40,
+          textWidth(state.sub || "", "11px sans-serif") + 30
+        );
+        return [state.id, { ...state, width, height: STATE.height }];
+      })
     );
+    const pairs = new Set(diagram.transitions.map((transition) => `${transition.from}>${transition.to}`));
+    // 左上をそろえる（上と左には、弧・自分に戻る線・入口の印の余白を取る）
+    const minX = Math.min(...[...boxes.values()].map((box) => box.x));
+    const minY = Math.min(...[...boxes.values()].map((box) => box.y));
+    boxes.forEach((box) => {
+      box.x -= minX;
+      box.y -= minY;
+    });
+    const extent = () => {
+      let right = 0;
+      let bottom = 0;
+      boxes.forEach((box) => {
+        right = Math.max(right, box.x + box.width);
+        bottom = Math.max(bottom, box.y + box.height);
+      });
+      return { right, bottom };
+    };
+    const { right, bottom } = extent();
+    const width = right + STATE.margin * 2 + 140 + 200;
+    const height = bottom + STATE.margin * 2 + 70 + 90;
+    const svg = newSvg(width, height);
+    // 枠の幅いっぱいに描く（縦横の比は保つ）
+    svg.setAttribute("width", "100%");
+    svg.removeAttribute("height");
+    svg.style.maxHeight = "calc(100vh - 260px)";
+    svg.style.minHeight = "420px";
+    const offset = { x: STATE.margin + 140, y: STATE.margin + 70 };
+    boxes.forEach((box) => {
+      box.x += offset.x;
+      box.y += offset.y;
+    });
     const edgeLayer = svgElement("g");
     const boxLayer = svgElement("g");
     const labelLayer = svgElement("g");
@@ -395,67 +521,105 @@
     svg.appendChild(boxLayer);
     svg.appendChild(labelLayer);
 
-    const entries = diagram.starts || [{ to: diagram.start, label: "" }];
-    entries.forEach((entry, index) => {
-      const box = boxes.get(entry.to);
-      const dotX = box.x - 34;
-      const dotY = box.y + box.height / 2 + (entries.length > 1 ? (index === 0 ? -14 : 14) : 0);
-      const target = box.id === diagram.start && entries.length > 1 && index === 0 ? box : box;
-      edgeLayer.appendChild(svgElement("circle", { cx: dotX, cy: dotY, r: 6, class: "state-start" }));
-      edgeLayer.appendChild(
-        svgElement("line", { x1: dotX + 6, y1: dotY, x2: target.x - 2, y2: dotY, class: "state-edge", stroke: "#8a93a3", "marker-end": "url(#m-filled)" })
-      );
-      if (entry.label) labelOnLine(labelLayer, dotX - 4, dotY - 10, entry.label, "#8a93a3");
-    });
+    function drawEdges() {
+      edgeLayer.innerHTML = "";
+      labelLayer.innerHTML = "";
+      const placer = labelPlacer([...boxes.values()]);
+      const entries = diagram.starts || [{ to: diagram.start, label: "" }];
+      entries.forEach((entry) => {
+        const box = boxes.get(entry.to);
+        const dotX = box.x - 36;
+        const dotY = box.y + box.height / 2;
+        edgeLayer.appendChild(svgElement("circle", { cx: dotX, cy: dotY, r: 6, class: "state-start" }));
+        edgeLayer.appendChild(
+          svgElement("line", { x1: dotX + 6, y1: dotY, x2: box.x - 2, y2: dotY, class: "state-edge", stroke: "#8a93a3", "marker-end": "url(#m-filled)" })
+        );
+        const labelWidth = textWidth(entry.label || "", "10.5px sans-serif");
+        if (entry.label) {
+          placer.place(labelLayer, entry.label, "#8a93a3", [
+            { x: dotX - labelWidth / 2 - 14, y: dotY + 4 },
+            { x: dotX - labelWidth / 2 + 20, y: dotY - 18 },
+            { x: dotX - labelWidth / 2 + 20, y: dotY + 26 },
+          ]);
+        }
+      });
 
-    diagram.transitions.forEach((transition) => {
-      const from = boxes.get(transition.from);
-      const to = boxes.get(transition.to);
-      if (!from || !to) throw new Error(`状態がありません：${transition.from} → ${transition.to}`);
-      const color = ACTOR_COLORS[transition.actor] || "#c6ccd6";
-      if (from === to) {
-        const left = from.x + from.width * 0.3;
-        const right = from.x + from.width * 0.7;
-        const topY = from.y;
+      diagram.transitions.forEach((transition) => {
+        const from = boxes.get(transition.from);
+        const to = boxes.get(transition.to);
+        const color = ACTOR_COLORS[transition.actor] || "#c6ccd6";
+        if (from === to) {
+          const side = transition.loop || "top";
+          let d;
+          let anchor;
+          if (side === "right") {
+            const x = from.x + from.width;
+            const top = from.y + from.height * 0.25;
+            const lower = from.y + from.height * 0.75;
+            d = `M${x},${top} C${x + 70},${top - 24} ${x + 70},${lower + 24} ${x + 2},${lower}`;
+            anchor = { x: x + 62, y: from.y + from.height / 2 };
+          } else {
+            const sign = side === "bottom" ? 1 : -1;
+            const edgeY = side === "bottom" ? from.y + from.height : from.y;
+            const left = from.x + from.width * 0.3;
+            const rightX = from.x + from.width * 0.7;
+            d = `M${left},${edgeY} C${left - 10},${edgeY + sign * 60} ${rightX + 10},${edgeY + sign * 60} ${rightX},${edgeY + sign * 2}`;
+            anchor = { x: from.x + from.width / 2, y: edgeY + sign * 54 };
+          }
+          edgeLayer.appendChild(svgElement("path", { d, class: "state-edge", stroke: color, "marker-end": "url(#m-filled)" }));
+          const shift = side === "right" ? { x: 8, y: 0 } : { x: 0, y: side === "bottom" ? 12 : -12 };
+          placer.place(labelLayer, transition.label, color, [
+            { x: anchor.x + shift.x + (side === "right" ? 0 : 0), y: anchor.y + shift.y },
+            { x: anchor.x + shift.x * 2, y: anchor.y + shift.y * 2 },
+          ], side === "right" ? "start" : "middle");
+          return;
+        }
+        const fromCenter = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+        const toCenter = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
+        const middle = { x: (fromCenter.x + toCenter.x) / 2, y: (fromCenter.y + toCenter.y) / 2 };
+        const length = Math.hypot(toCenter.x - fromCenter.x, toCenter.y - fromCenter.y) || 1;
+        const normal = { x: -(toCenter.y - fromCenter.y) / length, y: (toCenter.x - fromCenter.x) / length };
+        // 反対向きの線があれば、何も書いていなくても左右に分ける
+        const reverse = pairs.has(`${transition.to}>${transition.from}`);
+        const curve = transition.curve !== undefined ? transition.curve : reverse ? 22 : 0;
+        const control = { x: middle.x + normal.x * curve * 2, y: middle.y + normal.y * curve * 2 };
+        const start = clipToBox(from, control.x, control.y);
+        const end = clipToBox(to, control.x, control.y);
         edgeLayer.appendChild(
           svgElement("path", {
-            d: `M${left},${topY} C${left - 10},${topY - 54} ${right + 10},${topY - 54} ${right},${topY - 2}`,
+            d: `M${start.x},${start.y} Q${control.x},${control.y} ${end.x},${end.y}`,
             class: "state-edge",
             stroke: color,
             "marker-end": "url(#m-filled)",
           })
         );
-        labelOnLine(labelLayer, from.x + from.width / 2, topY - 46, transition.label, color);
-        return;
-      }
-      const fromCenter = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
-      const toCenter = { x: to.x + to.width / 2, y: to.y + to.height / 2 };
-      const middle = { x: (fromCenter.x + toCenter.x) / 2, y: (fromCenter.y + toCenter.y) / 2 };
-      const length = Math.hypot(toCenter.x - fromCenter.x, toCenter.y - fromCenter.y) || 1;
-      const normal = { x: -(toCenter.y - fromCenter.y) / length, y: (toCenter.x - fromCenter.x) / length };
-      const curve = transition.curve || 0;
-      const control = { x: middle.x + normal.x * curve * 2, y: middle.y + normal.y * curve * 2 };
-      const start = clipToBox(from, control.x, control.y);
-      const end = clipToBox(to, control.x, control.y);
-      edgeLayer.appendChild(
-        svgElement("path", {
-          d: `M${start.x},${start.y} Q${control.x},${control.y} ${end.x},${end.y}`,
-          class: "state-edge",
-          stroke: color,
-          "marker-end": "url(#m-filled)",
-        })
-      );
-      const labelX = 0.25 * start.x + 0.5 * control.x + 0.25 * end.x;
-      const labelY = 0.25 * start.y + 0.5 * control.y + 0.25 * end.y;
-      labelOnLine(labelLayer, labelX, labelY + (transition.curve ? 4 : -8), transition.label, color);
-    });
+        // 線に沿って、ほかの文字と箱に重ならない場所を探す（反対向きの線とは外側に分ける）
+        const side = curve >= 0 ? 1 : -1;
+        const candidates = [];
+        [0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75].forEach((t) => {
+          const point = quadraticPoint(start, control, end, t);
+          [0, 14, 28, 42].forEach((push) => {
+            candidates.push({ x: point.x + normal.x * push * side, y: point.y + normal.y * push * side + 4 });
+          });
+        });
+        placer.place(labelLayer, transition.label, color, candidates);
+      });
+    }
 
-    boxes.forEach((box) => {
-      boxLayer.appendChild(svgElement("rect", { x: box.x, y: box.y, width: box.width, height: box.height, rx: 28, class: "state-box" }));
-      boxLayer.appendChild(svgElement("text", { x: box.x + box.width / 2, y: box.y + 24, class: "state-name" }, box.label));
-      boxLayer.appendChild(svgElement("text", { x: box.x + box.width / 2, y: box.y + 42, class: "state-sub" }, box.sub || ""));
-    });
+    function drawBoxes() {
+      boxLayer.innerHTML = "";
+      boxes.forEach((box) => {
+        const group = svgElement("g", { class: "state-node draggable" });
+        group.appendChild(svgElement("rect", { x: box.x, y: box.y, width: box.width, height: box.height, rx: 29, class: "state-box" }));
+        group.appendChild(svgElement("text", { x: box.x + box.width / 2, y: box.y + 24, class: "state-name" }, box.label));
+        group.appendChild(svgElement("text", { x: box.x + box.width / 2, y: box.y + 43, class: "state-sub" }, box.sub || ""));
+        boxLayer.appendChild(group);
+        makeDraggable(svg, group, box, drawEdges);
+      });
+    }
 
+    drawBoxes();
+    drawEdges();
     container.appendChild(svg);
   }
 
@@ -561,7 +725,6 @@
     svg.appendChild(edgeLayer);
     svg.appendChild(nodeLayer);
     svg.appendChild(labelLayer);
-    const rightLane = GRAPH.margin + widest * GRAPH.columnStep;
     const leftLane = 14;
     // 同じ 2 つのノードを結ぶエッジは 1 本にまとめ、札を並べる
     const merged = new Map();
@@ -580,6 +743,15 @@
       }
       return d;
     }
+    function drawEdges() {
+    edgeLayer.innerHTML = "";
+    labelLayer.innerHTML = "";
+    const placer = labelPlacer([...positions.values()]);
+    let rightLane = 0;
+    positions.forEach((position) => {
+      rightLane = Math.max(rightLane, position.x + position.width);
+    });
+    rightLane += 10;
     let laneIndex = 0;
     merged.forEach(({ edge, texts }) => {
       const from = positions.get(edge.source);
@@ -602,7 +774,7 @@
             "marker-end": "url(#m-filled)",
           })
         );
-        labelOnLine(labelLayer, laneX + 4, (belowY + aboveY) / 2, text, "#c9a646");
+        placer.place(labelLayer, text, "#c9a646", [0.5, 0.35, 0.65, 0.2, 0.8].map((ratio) => ({ x: laneX + 4, y: belowY + (aboveY - belowY) * ratio })), "start");
         return;
       }
       if (rowsApart > 1) {
@@ -621,7 +793,7 @@
             "marker-end": "url(#m-filled)",
           })
         );
-        labelOnLine(labelLayer, endX + 44, aboveY - 4, text);
+        placer.place(labelLayer, text, "#c6ccd6", [{ x: endX + 44, y: aboveY - 4 }, { x: endX + 44, y: aboveY + 12 }, { x: endX + 120, y: aboveY - 4 }]);
         return;
       }
       const startX = from.x + from.width / 2;
@@ -636,8 +808,9 @@
           "marker-end": "url(#m-filled)",
         })
       );
-      labelOnLine(labelLayer, startX * 0.35 + endX * 0.65, middleY + 4, text);
+      placer.place(labelLayer, text, "#c6ccd6", [0.65, 0.5, 0.8, 0.35].flatMap((ratio) => [{ x: startX + (endX - startX) * ratio, y: middleY + 4 }, { x: startX + (endX - startX) * ratio, y: middleY + 18 }, { x: startX + (endX - startX) * ratio, y: middleY - 10 }]));
     });
+    }
     const roleByName = new Map(roles.map((role) => [role.name, role]));
     graph.nodes.forEach((node) => {
       const position = positions.get(node.id);
@@ -656,10 +829,12 @@
       group.appendChild(svgElement("text", { x: position.x + position.width / 2, y: position.y + 35, class: "graph-node-sub" }, sub));
       group.addEventListener("click", () => onSelect(node, roleByName.get(node.role)));
       nodeLayer.appendChild(group);
+      makeDraggable(svg, group, position, drawEdges);
       requestAnimationFrame(() => {
         group.querySelectorAll("text").forEach((text) => truncateText(text, position.width - 12));
       });
     });
+    drawEdges();
     container.appendChild(svg);
     return graph;
   }

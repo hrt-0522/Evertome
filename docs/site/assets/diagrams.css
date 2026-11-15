@@ -468,3 +468,27 @@ svg.stepping .seq-message.active {
   margin: 0 0 10px;
   cursor: pointer;
 }
+
+/* ドラッグで動かせる箱 */
+.draggable {
+  cursor: grab;
+  touch-action: none;
+}
+
+.draggable.dragging {
+  cursor: grabbing;
+}
+
+.draggable.dragging rect {
+  filter: drop-shadow(0 0 6px rgba(245, 200, 75, 0.45));
+}
+
+/* 状態遷移図は枠の幅いっぱいに描き、移り方の一覧は下に置く */
+.diagram-layout.wide {
+  grid-template-columns: 1fr;
+}
+
+.diagram-layout.wide .diagram-aside {
+  position: static;
+  max-height: none;
+}

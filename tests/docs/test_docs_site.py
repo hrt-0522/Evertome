@@ -240,6 +240,26 @@ def test_every_page_and_diagram_renders_without_errors():
             for index in range(buttons.count()):
                 buttons.nth(index).click()
                 assert page.locator(f"#panel-{tab} .diagram-stage svg").count() == 1
+        # 箱をドラッグすると線がついてきて、再読み込みで元に戻る
+        page.locator('.tab[data-tab="states"]').click()
+        page.locator("#panel-states .sub-tab").nth(1).click()
+        edge = page.locator("#panel-states .state-edge").nth(1)
+        before = edge.get_attribute("d")
+        node = page.locator("#panel-states .state-node").first
+        box = node.bounding_box()
+        assert box is not None
+        center_x = box["x"] + box["width"] / 2
+        center_y = box["y"] + box["height"] / 2
+        page.mouse.move(center_x, center_y)
+        page.mouse.down()
+        page.mouse.move(center_x + 80, center_y + 60, steps=5)
+        page.mouse.up()
+        assert node.get_attribute("transform")
+        assert page.locator("#panel-states .state-edge").nth(1).get_attribute("d") != before
+        page.reload()
+        page.locator('.tab[data-tab="states"]').click()
+        page.locator("#panel-states .sub-tab").nth(1).click()
+        assert page.locator("#panel-states .state-node").first.get_attribute("transform") is None
         page.locator('.tab[data-tab="modules"]').click()
         assert page.locator("#panel-modules tbody tr").count() > 100
         browser.close()
