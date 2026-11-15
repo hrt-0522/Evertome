@@ -1,0 +1,130 @@
+"""使い方（docs/manual.md）が、今の画面とずれていないか。
+
+チャット欄のエージェントは、この文書を読んで画面のことを答える。画面の言葉が変わったのに
+文書が古いままだと、ないボタンを案内してしまう。そこで次を確かめる。
+
+- 「」で囲んだ言葉が、画面のソース（web/src）かサーバーのソースに、そのままあるか
+- 内部の値と画面の言葉の対応（22 節）が、コードの対応と同じか
+- 写真を使っていないか（AI が読むための文書なので、文字だけで書く）
+"""
+
+import re
+import typing
+from pathlib import Path
+
+import pytest
+
+from textbook_creator.domain.revisions import SOURCE_LABELS, STATUS_LABELS
+from textbook_creator.workflow.runtime.run_store import RunStatus
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+MANUAL = REPOSITORY / "docs" / "manual.md"
+SOURCE_FOLDERS = [REPOSITORY / "web" / "src", REPOSITORY / "src" / "textbook_creator"]
+SOURCE_SUFFIXES = {".ts", ".tsx", ".py"}
+
+# 画面の札（web/src/components/ui/Badge.tsx）。実行の状態の値と画面の言葉
+RUN_STATUS_LABELS = {
+    "running": "実行中",
+    "waiting": "上限待ち",
+    "paused": "一時停止",
+    "completed": "完了",
+    "stopped": "停止",
+    "failed": "失敗",
+}
+
+
+def outer_quotes(text: str) -> list[str]:
+    """いちばん外側の「」の中身を、出てくる順に返す（入れ子の「」は外側に含めたまま）。"""
+    phrases: list[str] = []
+    depth = 0
+    start = 0
+    for index, character in enumerate(text):
+        if character == "「":
+            if depth == 0:
+                start = index + 1
+            depth += 1
+        elif character == "」" and depth:
+            depth -= 1
+            if depth == 0:
+                phrases.append(text[start:index])
+    return phrases
+
+
+def collapse_spaces(text: str) -> str:
+    return re.sub(r"\s+", " ", text)
+
+
+def source_text() -> str:
+    """画面とサーバーのソースを 1 つの文字列にする。
+
+    JSX の折り返しと Python の文字列の継ぎ目（"…" "…"）は、画面では 1 つの文になるので、
+    空白の続きを 1 つにまとめ、継ぎ目の引用符を取ってからつなぐ。
+    """
+    contents = [
+        path.read_text(encoding="utf-8")
+        for folder in SOURCE_FOLDERS
+        for path in sorted(folder.rglob("*"))
+        if path.suffix in SOURCE_SUFFIXES and path.is_file()
+    ]
+    joined = "\n".join(contents)
+    joined = re.sub(r"\"\s+\"", "", joined)
+    joined = joined.replace('{" "}', " ")
+    return collapse_spaces(joined)
+
+
+@pytest.fixture(scope="module")
+def manual() -> str:
+    return MANUAL.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def sources() -> str:
+    return source_text()
+
+
+def section(manual: str, number: int) -> str:
+    match = re.search(rf"^## {number}\. .*?(?=^## \d+\. |\Z)", manual, re.MULTILINE | re.DOTALL)
+    assert match, f"{number} 節がない"
+    return match.group(0)
+
+
+def test_outer_quotes_keeps_nested_quotes() -> None:
+    assert outer_quotes("「a「b」c」と「d」") == ["a「b」c", "d"]
+
+
+def test_quoted_phrases_exist_in_sources(manual: str, sources: str) -> None:
+    # 中身のない「」は、書き方の説明（「」で囲んだ言葉は…）に出てくるだけなので除く
+    phrases = [phrase for phrase in dict.fromkeys(outer_quotes(manual)) if phrase.strip()]
+    assert len(phrases) > 200, "「」の言葉が少なすぎる（取り出し方が壊れている）"
+    missing = [phrase for phrase in phrases if collapse_spaces(phrase) not in sources]
+    problem = "画面のソースにない言葉（画面が変わったか、書き間違い）："
+    assert not missing, problem + "\n" + "\n".join(missing)
+
+
+def test_quotes_are_balanced(manual: str) -> None:
+    assert manual.count("「") == manual.count("」")
+
+
+def test_manual_has_no_images(manual: str) -> None:
+    assert not re.search(r"!\[[^\]]*\]\(", manual), "AI が読む文書なので写真を貼らない"
+
+
+def test_run_status_labels_match_badge(sources: str) -> None:
+    assert set(RUN_STATUS_LABELS) == set(typing.get_args(RunStatus))
+    for value, label in RUN_STATUS_LABELS.items():
+        assert f'{value}: {{ label: "{label}"' in sources
+
+
+@pytest.mark.parametrize(
+    ("row_name", "labels"),
+    [
+        ("実行の状態", RUN_STATUS_LABELS),
+        ("修正項目の状態", STATUS_LABELS),
+        ("修正項目の出どころ", SOURCE_LABELS),
+    ],
+)
+def test_value_mapping_matches_code(manual: str, row_name: str, labels: dict[str, str]) -> None:
+    rows = [line for line in section(manual, 22).splitlines() if line.startswith(f"| {row_name}")]
+    assert len(rows) == 1, f"22 節に「{row_name}」の行がない"
+    written = dict(re.findall(r"([a-z_]+) →「([^」]+)」", rows[0]))
+    assert written == labels
