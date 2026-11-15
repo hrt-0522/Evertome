@@ -66,14 +66,16 @@ def load_design(node_context: NodeContext) -> NodeResult:
         return NodeResult("missing", note="確定した設計書がない（先に計画を動かす）")
     version_name = f"v{design['version']:03d}"
     store = store_of(node_context)
-    old = store.progress()
-    progress = build_progress(design, version_name, old)
-    if old is not None:
-        kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
-        for chapter in old.chapters:
-            if chapter.id not in kept and chapter.attempts:
-                store.set_aside_rounds(chapter.id, old.design_version)
-    store.save_progress(progress)
+    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    with services.lock.hold():
+        old = store.progress()
+        progress = build_progress(design, version_name, old)
+        if old is not None:
+            kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
+            for chapter in old.chapters:
+                if chapter.id not in kept and chapter.attempts:
+                    store.set_aside_rounds(chapter.id, old.design_version)
+        store.save_progress(progress)
     ledger = services.ledger
     if not paths.ledger_path.exists():
         ledger.save(initial_entries(design["outline"]))
@@ -108,11 +110,14 @@ def refresh_waiting(services: BookServices, progress: Progress) -> list[str]:
 def pick_chapter(node_context: NodeContext) -> NodeResult:
     """次に書く章を選ぶ。要る素材がまだ置かれていない章は書かずに後回しにする。"""
     store = store_of(node_context)
-    progress = store.progress()
-    if progress is None:
-        return NodeResult("none_left", note="これからの章はない")
-    waiting = refresh_waiting(services_of(node_context), progress)
-    store.save_progress(progress)
+    services = services_of(node_context)
+    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    with services.lock.hold():
+        progress = store.progress()
+        if progress is None:
+            return NodeResult("none_left", note="これからの章はない")
+        waiting = refresh_waiting(services, progress)
+        store.save_progress(progress)
     chapter = progress.next_todo()
     waiting_text = f"（素材待ちで後回し：{'、'.join(waiting)}）" if waiting else ""
     if chapter is None:
@@ -149,19 +154,22 @@ def record_passed(node_context: NodeContext) -> NodeResult:
     """合格を記録し、最後の周の台帳の候補を台帳に入れる（矛盾したものは入れずに残す）。"""
     chapter_id = node_context.context["chapter_id"]
     store = store_of(node_context)
-    progress = store.progress()
-    assert progress is not None
-    chapter = progress.find(chapter_id)
-    chapter.status = "passed"
-    chapter.attempts += 1
-    chapter.note = "機械の検査と 2 つの検査役に合格（人はまだ読んでいない）"
-    report = last_writer_report(node_context)
-    added, conflicts = services_of(node_context).ledger.merge(
-        chapter_id, report.ledger_candidates if report else []
-    )
-    if conflicts:
-        chapter.note += f"。台帳と矛盾した候補 {len(conflicts)} 件（write/conflicts.md）"
-    store.save_progress(progress)
+    services = services_of(node_context)
+    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    with services.lock.hold():
+        progress = store.progress()
+        assert progress is not None
+        chapter = progress.find(chapter_id)
+        chapter.status = "passed"
+        chapter.attempts += 1
+        chapter.note = "機械の検査と 2 つの検査役に合格（人はまだ読んでいない）"
+        report = last_writer_report(node_context)
+        added, conflicts = services.ledger.merge(
+            chapter_id, report.ledger_candidates if report else []
+        )
+        if conflicts:
+            chapter.note += f"。台帳と矛盾した候補 {len(conflicts)} 件（write/conflicts.md）"
+        store.save_progress(progress)
     refresh_index(node_context)
     return NodeResult(
         "recorded",
@@ -175,15 +183,18 @@ def record_failed(node_context: NodeContext) -> NodeResult:
     context = node_context.context
     chapter_id = context["chapter_id"]
     store = store_of(node_context)
-    progress = store.progress()
-    assert progress is not None
-    chapter = progress.find(chapter_id)
-    chapter.attempts += 1
-    problems = context.get("gate_problems") or []
-    chapter.note = context.get("failure_reason") or "；".join(problems[:5]) or "不合格"
-    if chapter.attempts >= MAX_ATTEMPTS:
-        chapter.status = "needs_human"
-    store.save_progress(progress)
+    services = services_of(node_context)
+    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    with services.lock.hold():
+        progress = store.progress()
+        assert progress is not None
+        chapter = progress.find(chapter_id)
+        chapter.attempts += 1
+        problems = context.get("gate_problems") or []
+        chapter.note = context.get("failure_reason") or "；".join(problems[:5]) or "不合格"
+        if chapter.attempts >= MAX_ATTEMPTS:
+            chapter.status = "needs_human"
+        store.save_progress(progress)
     refresh_index(node_context)
     return NodeResult(
         "recorded", note=f"{chapter_id} → {STATUS_LABELS[chapter.status]}（{chapter.note[:200]}）"

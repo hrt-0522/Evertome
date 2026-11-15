@@ -7,6 +7,7 @@
 import hashlib
 import json
 import os
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -18,13 +19,24 @@ def now_iso() -> str:
 
 
 def write_json_atomic(path: Path, data: Any) -> None:
+    """一時ファイルに書いてから置き換える。
+
+    一時ファイルの名前は書くたびに変える（プロセス番号と乱数）。同じ名前だと、2 つのプロセスが
+    同時に書いたときに中身が混ざり、壊れたファイルで置き換えてしまう。
+    ただし「読む → 変える → 書く」のあいだに割り込まれて更新が消えるのは、これでは防げない。
+    それは書く側が本ごとのロック（domain/ports.py の StateLock）で囲んで防ぐ。
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_path = path.with_name(f".{path.name}.tmp")
-    temporary_path.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2, default=str) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(temporary_path, path)
+    temporary_path = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary_path.write_text(
+            json.dumps(data, ensure_ascii=False, indent=2, default=str) + "\n",
+            encoding="utf-8",
+        )
+        os.replace(temporary_path, path)
+    except BaseException:
+        temporary_path.unlink(missing_ok=True)
+        raise
 
 
 def read_json(path: Path, default: Any = None) -> Any:

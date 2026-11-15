@@ -18,6 +18,7 @@ from textbook_creator.domain.ports import (
     ProgressRepository,
     Renderer,
     RoundsRepository,
+    StateLock,
 )
 from textbook_creator.workflow.model.results import NodeContext
 
@@ -36,6 +37,9 @@ class BookServices:
     finish_snapshot: RoundsRepository  # 仕上げエージェントが直す前の写しと差分（finish/before）
     # 修正項目ごとの周の記録（revise/rounds/<項目>/）。写しと差分は、直すページすべてにわたる
     revision_rounds: Callable[[list[str]], RoundsRepository]
+    # 状態のファイルを「読む → 変える → 書く」ときのロック
+    # （ledger・revisions・finish も同じものを持つ）
+    lock: StateLock
     # 要件定義とチャット欄の対話の 1 ターンを動かす口（グラフの役は workflow の実行器が動かす）
     dialog: AgentDialog
 
