@@ -64,7 +64,7 @@ Mac で launchd の常駐サーバーとして動かし、Claude はサブスク
 
 ## 資料
 
-このフォルダの docs/ にある：design.md（フェーズ・受け渡すもの・決めごと台帳・測り方・モデル・画面。旧仕様書の 12 節を今の名前に直したもの）、workflow.html（エージェントの流れの図。2026-11-10 に修正フェーズまで入れて作り直した）、manual.md（画面の使い方。写真は images/manual/）。
+このフォルダの docs/ にある：design.md（フェーズ・受け渡すもの・決めごと台帳・測り方・モデル・画面。旧仕様書の 12 節を今の名前に直したもの）、site/（設計資料のサイト：要件定義書・基本設計書・全体図と流れ・詳細設計。2026-11-16 に workflow.html の代わりに作った）、manual.md（画面の使い方。写真は images/manual/）。
 元の claude.ai のアーティファクト（旧プロジェクトで作ったもの）：
 
 - エージェントの流れの図（計画・実行・仕上げ）：https://claude.ai/artifact/YMiMqiRrHgJxSjoty1MCph
