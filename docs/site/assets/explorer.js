@@ -56,7 +56,7 @@
   const scaler = document.getElementById("canvas-scaler");
   function fitToWidth() {
     const available = scaler.parentElement.clientWidth;
-    const scale = Math.max(0.78, Math.min(1, available / canvasWidth));
+    const scale = Math.max(0.72, Math.min(1, available / canvasWidth));
     canvas.style.transform = `scale(${scale})`;
     canvas.style.transformOrigin = "0 0";
     scaler.style.width = `${canvasWidth * scale}px`;

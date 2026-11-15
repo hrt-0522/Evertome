@@ -65,31 +65,45 @@ code {
   padding: 0 4px;
 }
 
-/* ---- 上の帯（どのページにも） ---- */
+/* ---- 左のペイン（どのページにも）：ページの一覧と、文書のページでは節の目次 ---- */
+
+:root {
+  --nav-width: 232px;
+}
+
+body {
+  padding-left: var(--nav-width);
+}
 
 .site-nav {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  bottom: 0;
   z-index: 20;
+  width: var(--nav-width);
   display: flex;
-  gap: 4px;
-  align-items: center;
-  padding: 10px 28px;
-  background: rgba(11, 14, 19, 0.92);
-  backdrop-filter: blur(6px);
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px 12px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  font-size: 14px;
+  overflow-y: auto;
 }
 
 .site-nav .brand {
   font-weight: 700;
-  margin-right: 16px;
   color: var(--text);
+  padding: 4px 10px 14px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line);
 }
 
-.site-nav a {
+.site-nav > a:not(.brand) {
+  display: block;
   color: var(--muted);
-  padding: 4px 10px;
+  padding: 6px 10px;
   border-radius: 6px;
 }
 
@@ -99,10 +113,30 @@ code {
   text-decoration: none;
 }
 
-.site-nav a[aria-current="page"] {
+.site-nav > a[aria-current="page"]:not(.brand) {
   color: var(--text);
   background: var(--panel-raised);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.nav-toc ol {
+  list-style: none;
+  margin: 4px 0 10px;
+  padding: 0 0 0 10px;
+  font-size: 12.5px;
+}
+
+.nav-toc a {
+  display: block;
+  color: var(--muted);
+  padding: 3px 0 3px 10px;
+  border-left: 1px solid var(--line-strong);
+  line-height: 1.5;
+}
+
+.nav-toc a:hover {
+  border-left-color: var(--accent);
+  background: transparent;
 }
 
 /* ---- ページの頭 ---- */
@@ -152,40 +186,12 @@ code {
 /* ---- 文書（要件定義書・基本設計書） ---- */
 
 .doc {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 40px;
-  max-width: 1280px;
+  max-width: 1080px;
   padding: 8px 28px 80px;
 }
 
-.doc-toc {
-  position: sticky;
-  top: 64px;
-  align-self: start;
-  font-size: 13px;
-  max-height: calc(100vh - 80px);
-  overflow: auto;
-  padding-top: 16px;
-}
-
-.doc-toc ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.doc-toc a {
-  display: block;
-  color: var(--muted);
-  padding: 3px 0 3px 10px;
-  border-left: 2px solid var(--line);
-}
-
-.doc-toc a:hover {
-  color: var(--text);
-  border-left-color: var(--accent);
-  text-decoration: none;
+.doc-body section {
+  scroll-margin-top: 16px;
 }
 
 .doc-body {
@@ -245,7 +251,7 @@ th {
   letter-spacing: 0.04em;
   background: var(--panel);
   position: sticky;
-  top: 45px;
+  top: 0;
 }
 
 tbody tr:hover td {
@@ -407,12 +413,14 @@ tbody tr:hover td {
 }
 
 @media (max-width: 900px) {
-  .doc {
-    grid-template-columns: 1fr;
+  body {
+    padding-left: 0;
   }
 
-  .doc-toc {
+  .site-nav {
     position: static;
-    max-height: none;
+    width: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--line);
   }
 }
