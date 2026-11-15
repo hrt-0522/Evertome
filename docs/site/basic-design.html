@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>基本設計書 — Textbook Creator</title>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+
+<body>
+  <nav class="site-nav">
+    <a class="brand" href="index.html">Textbook Creator</a>
+    <a href="requirements.html">要件定義書</a>
+    <a href="basic-design.html" aria-current="page">基本設計書</a>
+    <a href="architecture.html">全体図と流れ</a>
+    <a href="detailed-design.html">詳細設計</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>基本設計書</h1>
+    <p><a href="requirements.html">要件定義書</a>の要件を、どの部品・データ・画面・API・プロセスで満たすか。部品どうしのつながりと流れは<a href="architecture.html">全体図と流れ</a>、クラスと呼び出しの順番は<a href="detailed-design.html">詳細設計</a>にあります。
+      役・API の一覧は、今のコードから取り出したもの（<code>scripts/build_docs_data.py</code>）を表にしています。</p>
+  </header>
+
+  <div class="doc">
+    <nav class="doc-toc" aria-label="目次">
+      <ol>
+        <li><a href="#system">1. システムの構成</a></li>
+        <li><a href="#process">2. プロセスの構成</a></li>
+        <li><a href="#phases">3. フェーズとエージェント</a></li>
+        <li><a href="#data">4. データ（本のフォルダ）</a></li>
+        <li><a href="#screens">5. 画面</a></li>
+        <li><a href="#api">6. API</a></li>
+        <li><a href="#layers">7. 層と依存の約束</a></li>
+        <li><a href="#failures">8. 待ち・失敗・止める</a></li>
+        <li><a href="#security">9. 守り</a></li>
+      </ol>
+    </nav>
+
+    <article class="doc-body">
+      <section id="system">
+        <h2>1. システムの構成</h2>
+        <p>ポートとアダプターの形。内側（domain・workflow・application）は外とのつながりを Protocol（約束）だけで知り、実装（adapters）は組み立ての場所（entrypoints/bootstrap.py）で差し込む。</p>
+        <div class="cards">
+          <div class="card"><div class="kind-line" style="background: var(--kind-files)"></div><h4>domain</h4><p>本・章・台帳・修正項目・振り分けの規則、本のフォルダの置き場所（BookPaths）、外との約束（ports.py）。読み書きはしない。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-workflow)"></div><h4>workflow（エンジン）</h4><p>グラフを止まらずに動かし、チェックポイント・待ち・トレースを残す。本のことも Claude のことも知らない。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-application)"></div><h4>application</h4><p>本の作り方：フェーズのグラフと役、見回り、要件定義とチャット欄のターン、台帳・修正項目の手順、機械の検査、ページを組む。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-adapter)"></div><h4>adapters</h4><p>Claude Agent SDK、books/ の状態のファイル、Tailwind・Playwright、プロセスの起動、通知、テスト用の作り物。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-entry)"></div><h4>entrypoints</h4><p>textbook コマンド、画面の API（FastAPI のルーター）、launchd の設定、部品の組み立て（open_book・make_supervisor）。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-screen)"></div><h4>web</h4><p>画面（React + TypeScript + Vite）。ビルドしたものを entrypoints/api/static に置き、サーバーが配る。</p></div>
+        </div>
+      </section>
+
+      <section id="process">
+        <h2>2. プロセスの構成</h2>
+        <table>
+          <thead><tr><th>プロセス</th><th>起こすもの</th><th>すること</th><th>落ちたとき</th></tr></thead>
+          <tbody>
+            <tr><td><code>textbook serve</code></td><td>launchd（ログイン時、落ちたら起こし直す）</td><td>画面と API を 127.0.0.1:8765 で配る。中で見回り（Supervisor）が 5 秒ごとに本を見て回る。要件定義とチャット欄のターンもここで動く</td><td>launchd が起こし直す。起動時に考え中の印を消す。動いているループは止まらない</td></tr>
+            <tr><td><code>textbook loop … run|daemon</code></td><td>見回り（本ごとに 1 つ。別のセッション）</td><td>1 つのグラフの実行を動かす。run は新しい実行、daemon は続きがあれば再開</td><td>見回りが、動かしたいのにいなければ 60 秒空けて daemon で起こし直す</td></tr>
+          </tbody>
+        </table>
+        <p>サーバーとループは、本のフォルダのファイルだけでやり取りする。サーバーは「動かしたいか」を <code>runs/control.json</code> に書き、止めたいときは <code>runs/STOP</code> を置く。ループは実行の記録を <code>runs/&lt;実行&gt;/</code> に書き、サーバーはそれを読んで画面に流す。状態のファイル（台帳・修正項目・仕上げ・進み具合）は両方が書き換えるので、本ごとのロック（<code>.state.lock</code>）で順番を守る。</p>
+      </section>
+
+      <section id="phases">
+        <h2>3. フェーズとエージェント</h2>
+        <p>役ごとのモデルと道具（今のコードから）。どの役も、合否や次の行き先は決めない（関門と次のノードはプログラムとグラフが決める）。グラフの形は<a href="detailed-design.html#graphs">フェーズのグラフ</a>。</p>
+        <div class="table-wrap">
+          <table id="roles-table">
+            <thead><tr><th>役</th><th>グラフ</th><th>モデル</th><th>道具</th><th>返すもの</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p>グラフの外の役：要件定義エージェント（Opus。調査のサブエージェントは Sonnet）、チャット欄の説明役と聞き取り役（Opus。道具は Read・Glob・Grep だけ）。</p>
+      </section>
+
+      <section id="data">
+        <h2>4. データ（本のフォルダ）</h2>
+        <p>1 冊 1 フォルダ（<code>books/&lt;本&gt;/</code>。git には入れない）。フェーズどうしはファイルだけで受け渡す。置き場所は domain/layout.py の BookPaths が決める。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>場所</th><th>中身</th><th>書くもの</th><th>読むもの</th></tr></thead>
+            <tbody>
+              <tr><td><code>book.json</code></td><td>名前・作った日・作り物か（simulate）・自動で直すか（auto_revise）</td><td>本を作る・画面の切り替え</td><td>すべて</td></tr>
+              <tr><td><code>requirements/</code></td><td>要件定義の会話・下書き・確定した版（versions/）・生ログ</td><td>要件定義のターン</td><td>計画・チャット欄</td></tr>
+              <tr><td><code>design/</code></td><td>構成（outline.json）・部の細分化（parts/）・計画レビュー（reviews/）・確定した設計書（v001.json …）・決めきれなかったこと（issues.md）</td><td>計画だけ</td><td>実行・仕上げ・修正・画面</td></tr>
+              <tr><td><code>manuscript/&lt;章&gt;/</code></td><td>本文の断片（draft.html）と参考文献（references.tsv）</td><td>執筆・仕上げ・直す役</td><td>検査役・機械の検査・ページを組む</td></tr>
+              <tr><td><code>figures/</code>・<code>code/</code>・<code>assets/</code></td><td>図の元の HTML（1280×720）、章のコード、人が置く素材</td><td>執筆（素材は人だけ）</td><td>書き出し・検査</td></tr>
+              <tr><td><code>write/</code></td><td>進み具合（progress.json）・決めごと台帳（ledger.json）・台帳と矛盾した候補（conflicts.md）・周の記録（rounds/）</td><td>実行のループ（台帳は全フェーズ・画面）</td><td>全フェーズ・画面</td></tr>
+              <tr><td><code>finish/</code></td><td>人の確認の状態（state.json）・報告（report.json）・直す前の写しと差分</td><td>仕上げのループ・画面（完成）</td><td>画面・Start の判断</td></tr>
+              <tr><td><code>revise/</code></td><td>修正項目（items.json）・項目ごとの周の記録・振り分けの記録</td><td>画面と修正のループのコードだけ（エージェントには書かせない）</td><td>画面・見回り</td></tr>
+              <tr><td><code>chat/</code></td><td>チャット欄の会話と生ログ</td><td>チャット欄のターン</td><td>チャット欄</td></tr>
+              <tr><td><code>runs/</code></td><td>実行ごとの記録（run.json・checkpoint.json・graph.json・spans.jsonl・live.json・domain.json・sessions/）、control.json、STOP、LOCK、loop.log、notifications.jsonl</td><td>ループ（control.json と STOP は見回り）</td><td>画面・見回り</td></tr>
+              <tr><td><code>site/</code></td><td>書き出した本（ページ・CSS・図の PNG・書体）</td><td>書き出し（手では直さない）</td><td>読者・画面の成果物</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="screens">
+        <h2>5. 画面</h2>
+        <p>1 つの Web サイト（127.0.0.1:8765、ポート固定）。トップは本の一覧。</p>
+        <table>
+          <thead><tr><th>画面</th><th>中身</th><th>ソース</th></tr></thead>
+          <tbody>
+            <tr><td>本の一覧</td><td>本ごとのフェーズ・状態・進み具合。新しい本</td><td><code>pages/BooksPage.tsx</code></td></tr>
+            <tr><td>本のトップ</td><td>状態と進み具合、Start・Stop、あなたがやること（素材）</td><td><code>pages/BookPage.tsx</code>・<code>components/book/ControlBar.tsx</code></td></tr>
+            <tr><td>要件定義</td><td>左に対話、右に要件書の下書き。「作る」</td><td><code>pages/IntakePage.tsx</code></td></tr>
+            <tr><td>設計書</td><td>確定した設計書と計画レビューを読む</td><td><code>pages/DocumentsPage.tsx</code></td></tr>
+            <tr><td>実行</td><td>実行の一覧、概要（グラフの上の今の位置）、トレース、メトリクス、役とスキル、本の状態</td><td><code>pages/RunsPage.tsx</code>・<code>OverviewPage.tsx</code>・<code>TracePage.tsx</code>・<code>MetricsPage.tsx</code>・<code>RolesPage.tsx</code>・<code>DomainPage.tsx</code></td></tr>
+            <tr><td>成果物</td><td>書き出した本を開く</td><td><code>pages/OutputsPage.tsx</code></td></tr>
+            <tr><td>仕上げ</td><td>報告、差分、「完成にする」「章を実行に戻す」</td><td><code>pages/FinishPage.tsx</code></td></tr>
+            <tr><td>修正</td><td>修正項目（判断待ち・採用・要確認 …）と決めごと台帳</td><td><code>pages/RevisePage.tsx</code></td></tr>
+            <tr><td>チャット欄</td><td>どのページでも右に開く</td><td><code>components/layout/ChatPanel.tsx</code></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="api">
+        <h2>6. API</h2>
+        <p>画面だけが使う（外に公開しない）。GET 以外はすべて、送り元とトークンを確かめる（9 節）。処理は application のユースケースに置き、ルーターは受け取りと返しだけをする。</p>
+        <div class="table-wrap">
+          <table id="api-table">
+            <thead><tr><th>メソッド</th><th>パス</th><th>ルーター</th><th>守り</th><th>説明</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="layers">
+        <h2>7. 層と依存の約束</h2>
+        <p>pyproject.toml の import-linter の契約で、CI が毎回確かめる（<code>uv run lint-imports</code>）。adapters の実装が約束を型まで満たすかは pyright が見る。</p>
+        <table>
+          <thead><tr><th>契約</th><th>中身</th></tr></thead>
+          <tbody>
+            <tr><td>層の向き</td><td>entrypoints → application → domain・workflow → common。domain と workflow は互いを知らない</td></tr>
+            <tr><td>内側は adapters を知らない</td><td>application・domain・workflow・common は adapters を import しない</td></tr>
+            <tr><td>内側は外部のライブラリを直接使わない</td><td>同じ 4 つは claude_agent_sdk・playwright・pytailwindcss・fastapi・uvicorn を import しない</td></tr>
+            <tr><td>画面の API は adapters を直接使わない</td><td>entrypoints/api は adapters を（bootstrap を通しても）import しない。部品は cli の serve で組み立てて渡す</td></tr>
+            <tr><td>adapters は内側の約束だけを使う</td><td>adapters は application と entrypoints を import しない</td></tr>
+            <tr><td>フェーズどうしは互いを知らない</td><td>application/phases の requirements・plan・write・finish・revise は互いを import しない</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="failures">
+        <h2>8. 待ち・失敗・止める</h2>
+        <table>
+          <thead><tr><th>場面</th><th>扱い</th></tr></thead>
+          <tbody>
+            <tr><td>利用枠の上限</td><td>実行は waiting。戻る時刻 + 60 秒まで（分からなければ 30 分から倍々で最大 4 時間）待ち、同じノードを同じスパンでもう一度動かす。既定では一時停止しない</td></tr>
+            <tr><td>セッションのエラー</td><td>試し直しのノードで同じ役をもう一度（続けば give_up）。実行と修正の試行では、その試行を不合格にして先へ進む</td></tr>
+            <tr><td>役の取り決めの違反</td><td>守るファイルへの書き込みはフックで断る。すり抜けて変わっていたら札は violated で、その周は無効</td></tr>
+            <tr><td>章・修正項目が上限まで不合格</td><td>要確認にして脇に置き、ほかを進める（修正項目は直す前の原稿に戻す）</td></tr>
+            <tr><td>関数のノードの例外・定義の誤り</td><td>実行は failed。見回りは自動で起こし直さず、通知して人に任せる</td></tr>
+            <tr><td>Stop</td><td>STOP を置き、ノードの切れ目（待ちのあいだも）で止まる。実行は stopped。次の Start で続きから</td></tr>
+            <tr><td>道具（コード）の更新</td><td>動いているループが古いコードなら画面に出す。「新しいコードで続きから」でノードの切れ目で止め、起こし直す。グラフの版が変わっていれば新しい実行にする</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="security">
+        <h2>9. 守り</h2>
+        <ul>
+          <li>127.0.0.1 だけで待ち受ける。Host が 127.0.0.1・localhost（8765 と、画面の開発用の 5173）でなければ 421（DNS リバインディングを止める）</li>
+          <li>GET 以外の操作は、Origin が自分の画面であることと、画面に埋めたトークン（起動のたびに作り直す）を確かめる。違えば 403。画面はトークンの問題（付いていない・古い）を見分けて案内する</li>
+          <li>書き出した本（site/）の配信は、本のフォルダの site/ の外を見せない</li>
+          <li>エージェントの道具は役ごとに許したものだけ。許可は聞かずに、許していない道具を断る（permission_mode=dontAsk）。グラフの役が読む設定は作業の場所（本のフォルダ）のものだけ（setting_sources=project）、要件定義とチャット欄の対話は設定を読まない（空）</li>
+          <li>読者の文はそのまま直さず、振り分け役と人が判断する。直す役には指示ではなく意見として渡す</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+
+  <script src="data/generated.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const generated = window.TC_DOCS.generated;
+      function cell(row, text, className) {
+        const td = document.createElement("td");
+        if (className) td.className = className;
+        td.textContent = text;
+        row.appendChild(td);
+        return td;
+      }
+      // 役：どのグラフで使うか
+      const graphsOfRole = new Map();
+      generated.graphs.forEach((graph) => {
+        graph.nodes.forEach((node) => {
+          if (!node.role) return;
+          if (!graphsOfRole.has(node.role)) graphsOfRole.set(node.role, new Set());
+          graphsOfRole.get(node.role).add(graph.name);
+        });
+      });
+      const roleBody = document.querySelector("#roles-table tbody");
+      generated.roles.forEach((role) => {
+        const row = document.createElement("tr");
+        cell(row, role.name, "id-cell");
+        cell(row, [...(graphsOfRole.get(role.name) || [])].join("・"));
+        cell(row, role.model || "既定");
+        cell(row, role.tools.join("・"));
+        cell(row, role.structured ? "構造化した出力" : "文章");
+        roleBody.appendChild(row);
+      });
+      const apiBody = document.querySelector("#api-table tbody");
+      generated.api.forEach((operation) => {
+        const row = document.createElement("tr");
+        const method = cell(row, "");
+        const badge = document.createElement("span");
+        badge.className = `method ${operation.method}`;
+        badge.textContent = operation.method;
+        method.appendChild(badge);
+        cell(row, operation.path, "id-cell");
+        cell(row, operation.router);
+        const guard = cell(row, "");
+        const flag = document.createElement("span");
+        flag.className = `badge ${operation.protected ? "protected" : "open"}`;
+        flag.textContent = operation.protected ? "トークン" : "読むだけ";
+        guard.appendChild(flag);
+        cell(row, operation.description || operation.function);
+        apiBody.appendChild(row);
+      });
+    })();
+  </script>
+</body>
+
+</html>

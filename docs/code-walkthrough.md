@@ -2,6 +2,8 @@
 
 2026-11-11 時点の main（edf872b）を読んで書いたもの。
 
+> この解説は edf872b 時点の記録で、その後のアーキテクチャの移行（engine・book・server の分割）より前のパスのままです。今のコードの構成は [docs/site/detailed-design.html](site/detailed-design.html)（クラス図・シーケンス図・モジュール一覧）と [docs/site/architecture.html](site/architecture.html) を見てください。
+
 ## はじめに
 
 main ブランチ（edf872b、PR #6 振り分け役まで）の Python 本体 100 ファイルと画面 47 ファイルを、**動く順**に 1 ファイルずつ解説します。各節は、まずその場面のシーケンス図、次にファイルを登場する順に並べた表です。フォント（Noto Sans JP の woff2 約 130 個）とビルド済みの画面（server/static）は中身が生成物なので、1 行でまとめます。

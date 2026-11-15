@@ -1,0 +1,4198 @@
+window.TC_DOCS = window.TC_DOCS || {};
+window.TC_DOCS.generated = {
+ "graphs": [
+  {
+   "name": "plan",
+   "version": "1",
+   "label": "計画",
+   "entry": "load_requirements",
+   "nodes": [
+    {
+     "id": "load_requirements",
+     "kind": "function",
+     "label": "要件書を読む",
+     "role": null,
+     "function": "load_requirements",
+     "subgraph": null,
+     "outcomes": [
+      "ready",
+      "missing"
+     ]
+    },
+    {
+     "id": "outline",
+     "kind": "agent",
+     "label": "構成を決める",
+     "role": "planner_outline",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "pick_part",
+     "kind": "function",
+     "label": "部を選ぶ",
+     "role": null,
+     "function": "pick_part",
+     "subgraph": null,
+     "outcomes": [
+      "found",
+      "none_left"
+     ]
+    },
+    {
+     "id": "detail",
+     "kind": "agent",
+     "label": "部を細分化する",
+     "role": "planner_detail",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "validate_design",
+     "kind": "function",
+     "label": "機械の検査",
+     "role": null,
+     "function": "validate_design",
+     "subgraph": null,
+     "outcomes": [
+      "valid",
+      "invalid"
+     ]
+    },
+    {
+     "id": "review",
+     "kind": "agent",
+     "label": "計画レビュー",
+     "role": "plan_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "passed",
+      "failed",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "route",
+     "kind": "function",
+     "label": "直す場所を決める",
+     "role": null,
+     "function": "route",
+     "subgraph": null,
+     "outcomes": [
+      "passed",
+      "revise_outline",
+      "revise_parts",
+      "exhausted"
+     ]
+    },
+    {
+     "id": "freeze_design",
+     "kind": "function",
+     "label": "設計書を確定する",
+     "role": null,
+     "function": "freeze_design",
+     "subgraph": null,
+     "outcomes": [
+      "frozen"
+     ]
+    },
+    {
+     "id": "outline_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "outline_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "detail_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "detail_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "review_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "review_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "planned",
+     "kind": "end",
+     "label": "設計書ができた",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "no_requirements",
+     "kind": "end",
+     "label": "要件書がない",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "failed",
+     "kind": "end",
+     "label": "エラーが続いた",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    }
+   ],
+   "edges": [
+    {
+     "source": "load_requirements",
+     "on": "ready",
+     "when": null,
+     "target": "outline",
+     "label": ""
+    },
+    {
+     "source": "load_requirements",
+     "on": "missing",
+     "when": null,
+     "target": "no_requirements",
+     "label": ""
+    },
+    {
+     "source": "outline",
+     "on": "done",
+     "when": null,
+     "target": "pick_part",
+     "label": ""
+    },
+    {
+     "source": "outline",
+     "on": "*",
+     "when": null,
+     "target": "outline_error",
+     "label": ""
+    },
+    {
+     "source": "outline_error",
+     "on": "retry",
+     "when": null,
+     "target": "outline",
+     "label": ""
+    },
+    {
+     "source": "outline_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "pick_part",
+     "on": "found",
+     "when": null,
+     "target": "detail",
+     "label": ""
+    },
+    {
+     "source": "pick_part",
+     "on": "none_left",
+     "when": null,
+     "target": "validate_design",
+     "label": ""
+    },
+    {
+     "source": "detail",
+     "on": "done",
+     "when": null,
+     "target": "pick_part",
+     "label": ""
+    },
+    {
+     "source": "detail",
+     "on": "*",
+     "when": null,
+     "target": "detail_error",
+     "label": ""
+    },
+    {
+     "source": "detail_error",
+     "on": "retry",
+     "when": null,
+     "target": "detail",
+     "label": ""
+    },
+    {
+     "source": "detail_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "validate_design",
+     "on": "valid",
+     "when": null,
+     "target": "review",
+     "label": ""
+    },
+    {
+     "source": "validate_design",
+     "on": "invalid",
+     "when": null,
+     "target": "route",
+     "label": "機械の指摘"
+    },
+    {
+     "source": "review",
+     "on": "passed",
+     "when": null,
+     "target": "route",
+     "label": ""
+    },
+    {
+     "source": "review",
+     "on": "failed",
+     "when": null,
+     "target": "route",
+     "label": "レビューの指摘"
+    },
+    {
+     "source": "review",
+     "on": "*",
+     "when": null,
+     "target": "review_error",
+     "label": ""
+    },
+    {
+     "source": "review_error",
+     "on": "retry",
+     "when": null,
+     "target": "review",
+     "label": ""
+    },
+    {
+     "source": "review_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "route",
+     "on": "passed",
+     "when": null,
+     "target": "freeze_design",
+     "label": ""
+    },
+    {
+     "source": "route",
+     "on": "exhausted",
+     "when": null,
+     "target": "freeze_design",
+     "label": "指摘を記録して確定"
+    },
+    {
+     "source": "route",
+     "on": "revise_outline",
+     "when": null,
+     "target": "outline",
+     "label": "構成から直す"
+    },
+    {
+     "source": "route",
+     "on": "revise_parts",
+     "when": null,
+     "target": "pick_part",
+     "label": "部だけ直す"
+    },
+    {
+     "source": "freeze_design",
+     "on": "frozen",
+     "when": null,
+     "target": "planned",
+     "label": ""
+    }
+   ]
+  },
+  {
+   "name": "chapter",
+   "version": "1",
+   "label": "章の試行",
+   "entry": "prepare_round",
+   "nodes": [
+    {
+     "id": "prepare_round",
+     "kind": "function",
+     "label": "周を始める",
+     "role": null,
+     "function": "prepare_round",
+     "subgraph": null,
+     "outcomes": [
+      "ready"
+     ]
+    },
+    {
+     "id": "writer",
+     "kind": "agent",
+     "label": "執筆",
+     "role": "writer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "prepare_review",
+     "kind": "function",
+     "label": "差分と書き出し",
+     "role": null,
+     "function": "prepare_review",
+     "subgraph": null,
+     "outcomes": [
+      "ready"
+     ]
+    },
+    {
+     "id": "content_reviewer",
+     "kind": "agent",
+     "label": "内容の検査",
+     "role": "content_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "citation_reviewer",
+     "kind": "agent",
+     "label": "出典の検査",
+     "role": "citation_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "gate",
+     "kind": "function",
+     "label": "関門",
+     "role": null,
+     "function": "gate",
+     "subgraph": null,
+     "outcomes": [
+      "passed",
+      "failed"
+     ]
+    },
+    {
+     "id": "mark_invalid",
+     "kind": "function",
+     "label": "無効にする",
+     "role": null,
+     "function": "mark_invalid",
+     "subgraph": null,
+     "outcomes": [
+      "set"
+     ]
+    },
+    {
+     "id": "writer_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "writer_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "content_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "content_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "citation_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "citation_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "passed",
+     "kind": "end",
+     "label": "合格",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "failed",
+     "kind": "end",
+     "label": "不合格",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    }
+   ],
+   "edges": [
+    {
+     "source": "prepare_round",
+     "on": "ready",
+     "when": null,
+     "target": "writer",
+     "label": ""
+    },
+    {
+     "source": "writer",
+     "on": "done",
+     "when": null,
+     "target": "prepare_review",
+     "label": ""
+    },
+    {
+     "source": "writer",
+     "on": "violated",
+     "when": null,
+     "target": "mark_invalid",
+     "label": ""
+    },
+    {
+     "source": "writer",
+     "on": "error",
+     "when": null,
+     "target": "writer_error",
+     "label": ""
+    },
+    {
+     "source": "writer_error",
+     "on": "retry",
+     "when": null,
+     "target": "writer",
+     "label": ""
+    },
+    {
+     "source": "writer_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "prepare_review",
+     "on": "ready",
+     "when": null,
+     "target": "content_reviewer",
+     "label": ""
+    },
+    {
+     "source": "content_reviewer",
+     "on": "done",
+     "when": null,
+     "target": "citation_reviewer",
+     "label": ""
+    },
+    {
+     "source": "content_reviewer",
+     "on": "violated",
+     "when": null,
+     "target": "mark_invalid",
+     "label": ""
+    },
+    {
+     "source": "content_reviewer",
+     "on": "error",
+     "when": null,
+     "target": "content_error",
+     "label": ""
+    },
+    {
+     "source": "content_error",
+     "on": "retry",
+     "when": null,
+     "target": "content_reviewer",
+     "label": ""
+    },
+    {
+     "source": "content_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "citation_reviewer",
+     "on": "done",
+     "when": null,
+     "target": "gate",
+     "label": ""
+    },
+    {
+     "source": "citation_reviewer",
+     "on": "violated",
+     "when": null,
+     "target": "mark_invalid",
+     "label": ""
+    },
+    {
+     "source": "citation_reviewer",
+     "on": "error",
+     "when": null,
+     "target": "citation_error",
+     "label": ""
+    },
+    {
+     "source": "citation_error",
+     "on": "retry",
+     "when": null,
+     "target": "citation_reviewer",
+     "label": ""
+    },
+    {
+     "source": "citation_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "gate",
+     "on": "passed",
+     "when": null,
+     "target": "passed",
+     "label": ""
+    },
+    {
+     "source": "gate",
+     "on": "failed",
+     "when": "rounds_left",
+     "target": "prepare_round",
+     "label": "次の周"
+    },
+    {
+     "source": "gate",
+     "on": "failed",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "mark_invalid",
+     "on": "set",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    }
+   ]
+  },
+  {
+   "name": "write",
+   "version": "1",
+   "label": "実行",
+   "entry": "load_design",
+   "nodes": [
+    {
+     "id": "load_design",
+     "kind": "function",
+     "label": "設計書を読む",
+     "role": null,
+     "function": "load_design",
+     "subgraph": null,
+     "outcomes": [
+      "ready",
+      "missing"
+     ]
+    },
+    {
+     "id": "pick_chapter",
+     "kind": "function",
+     "label": "次の章",
+     "role": null,
+     "function": "pick_chapter",
+     "subgraph": null,
+     "outcomes": [
+      "found",
+      "none_left"
+     ]
+    },
+    {
+     "id": "chapter_attempt",
+     "kind": "subgraph",
+     "label": "章の試行",
+     "role": null,
+     "function": null,
+     "subgraph": "chapter",
+     "outcomes": [
+      "passed",
+      "failed"
+     ]
+    },
+    {
+     "id": "record_passed",
+     "kind": "function",
+     "label": "合格を記録",
+     "role": null,
+     "function": "record_passed",
+     "subgraph": null,
+     "outcomes": [
+      "recorded"
+     ]
+    },
+    {
+     "id": "record_failed",
+     "kind": "function",
+     "label": "不合格を記録",
+     "role": null,
+     "function": "record_failed",
+     "subgraph": null,
+     "outcomes": [
+      "recorded"
+     ]
+    },
+    {
+     "id": "summarize",
+     "kind": "function",
+     "label": "まとめる",
+     "role": null,
+     "function": "summarize",
+     "subgraph": null,
+     "outcomes": [
+      "all_passed",
+      "some_set_aside"
+     ]
+    },
+    {
+     "id": "written",
+     "kind": "end",
+     "label": "全章が合格した",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "set_aside",
+     "kind": "end",
+     "label": "要確認か素材待ちの章がある",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "no_design",
+     "kind": "end",
+     "label": "設計書がない",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    }
+   ],
+   "edges": [
+    {
+     "source": "load_design",
+     "on": "ready",
+     "when": null,
+     "target": "pick_chapter",
+     "label": ""
+    },
+    {
+     "source": "load_design",
+     "on": "missing",
+     "when": null,
+     "target": "no_design",
+     "label": ""
+    },
+    {
+     "source": "pick_chapter",
+     "on": "found",
+     "when": null,
+     "target": "chapter_attempt",
+     "label": ""
+    },
+    {
+     "source": "pick_chapter",
+     "on": "none_left",
+     "when": null,
+     "target": "summarize",
+     "label": ""
+    },
+    {
+     "source": "chapter_attempt",
+     "on": "passed",
+     "when": null,
+     "target": "record_passed",
+     "label": ""
+    },
+    {
+     "source": "chapter_attempt",
+     "on": "failed",
+     "when": null,
+     "target": "record_failed",
+     "label": ""
+    },
+    {
+     "source": "record_passed",
+     "on": "recorded",
+     "when": null,
+     "target": "pick_chapter",
+     "label": ""
+    },
+    {
+     "source": "record_failed",
+     "on": "recorded",
+     "when": null,
+     "target": "pick_chapter",
+     "label": ""
+    },
+    {
+     "source": "summarize",
+     "on": "all_passed",
+     "when": null,
+     "target": "written",
+     "label": ""
+    },
+    {
+     "source": "summarize",
+     "on": "some_set_aside",
+     "when": null,
+     "target": "set_aside",
+     "label": ""
+    }
+   ]
+  },
+  {
+   "name": "finish",
+   "version": "2",
+   "label": "仕上げ",
+   "entry": "load_finish",
+   "nodes": [
+    {
+     "id": "load_finish",
+     "kind": "function",
+     "label": "仕上げを始める",
+     "role": null,
+     "function": "load_finish",
+     "subgraph": null,
+     "outcomes": [
+      "ready",
+      "missing"
+     ]
+    },
+    {
+     "id": "pick_group",
+     "kind": "function",
+     "label": "次の部",
+     "role": null,
+     "function": "pick_group",
+     "subgraph": null,
+     "outcomes": [
+      "found",
+      "none_left"
+     ]
+    },
+    {
+     "id": "part_reviewer",
+     "kind": "agent",
+     "label": "一貫性レビュー（部）",
+     "role": "part_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "part_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "part_review_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "part_give_up",
+     "kind": "function",
+     "label": "できなかった",
+     "role": null,
+     "function": "give_up_part_review",
+     "subgraph": null,
+     "outcomes": [
+      "set"
+     ]
+    },
+    {
+     "id": "has_figures",
+     "kind": "function",
+     "label": "図があるか",
+     "role": null,
+     "function": "has_figures",
+     "subgraph": null,
+     "outcomes": [
+      "yes",
+      "no"
+     ]
+    },
+    {
+     "id": "figure_reviewer",
+     "kind": "agent",
+     "label": "図のレビュー（部）",
+     "role": "figure_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "figure_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "figure_review_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "figure_give_up",
+     "kind": "function",
+     "label": "できなかった",
+     "role": null,
+     "function": "give_up_figure_review",
+     "subgraph": null,
+     "outcomes": [
+      "set"
+     ]
+    },
+    {
+     "id": "next_group",
+     "kind": "function",
+     "label": "次へ",
+     "role": null,
+     "function": "next_group",
+     "subgraph": null,
+     "outcomes": [
+      "ready"
+     ]
+    },
+    {
+     "id": "cross_reviewer",
+     "kind": "agent",
+     "label": "全体を照らすレビュー",
+     "role": "cross_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "cross_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "cross_review_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "cross_give_up",
+     "kind": "function",
+     "label": "できなかった",
+     "role": null,
+     "function": "give_up_cross_review",
+     "subgraph": null,
+     "outcomes": [
+      "set"
+     ]
+    },
+    {
+     "id": "merge_findings",
+     "kind": "function",
+     "label": "指摘をまとめる",
+     "role": null,
+     "function": "merge_findings",
+     "subgraph": null,
+     "outcomes": [
+      "has_fixes",
+      "no_fixes"
+     ]
+    },
+    {
+     "id": "pick_batch",
+     "kind": "function",
+     "label": "次の束",
+     "role": null,
+     "function": "pick_batch",
+     "subgraph": null,
+     "outcomes": [
+      "found",
+      "none_left"
+     ]
+    },
+    {
+     "id": "finisher",
+     "kind": "agent",
+     "label": "仕上げエージェント",
+     "role": "finisher",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "finisher_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "finisher_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "skip_batch",
+     "kind": "function",
+     "label": "束を飛ばす",
+     "role": null,
+     "function": "skip_batch",
+     "subgraph": null,
+     "outcomes": [
+      "set"
+     ]
+    },
+    {
+     "id": "finish_checks",
+     "kind": "function",
+     "label": "機械の検査",
+     "role": null,
+     "function": "finish_checks",
+     "subgraph": null,
+     "outcomes": [
+      "ready"
+     ]
+    },
+    {
+     "id": "write_report",
+     "kind": "function",
+     "label": "報告を作る",
+     "role": null,
+     "function": "write_report",
+     "subgraph": null,
+     "outcomes": [
+      "ready"
+     ]
+    },
+    {
+     "id": "awaiting_human",
+     "kind": "end",
+     "label": "あなたの確認待ち",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "not_ready",
+     "kind": "end",
+     "label": "まだ仕上げられない",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    }
+   ],
+   "edges": [
+    {
+     "source": "load_finish",
+     "on": "ready",
+     "when": null,
+     "target": "pick_group",
+     "label": ""
+    },
+    {
+     "source": "load_finish",
+     "on": "missing",
+     "when": null,
+     "target": "not_ready",
+     "label": ""
+    },
+    {
+     "source": "pick_group",
+     "on": "found",
+     "when": null,
+     "target": "part_reviewer",
+     "label": ""
+    },
+    {
+     "source": "pick_group",
+     "on": "none_left",
+     "when": null,
+     "target": "cross_reviewer",
+     "label": ""
+    },
+    {
+     "source": "part_reviewer",
+     "on": "done",
+     "when": null,
+     "target": "has_figures",
+     "label": ""
+    },
+    {
+     "source": "part_reviewer",
+     "on": "violated",
+     "when": null,
+     "target": "part_give_up",
+     "label": ""
+    },
+    {
+     "source": "part_reviewer",
+     "on": "error",
+     "when": null,
+     "target": "part_error",
+     "label": ""
+    },
+    {
+     "source": "part_error",
+     "on": "retry",
+     "when": null,
+     "target": "part_reviewer",
+     "label": ""
+    },
+    {
+     "source": "part_error",
+     "on": "give_up",
+     "when": null,
+     "target": "part_give_up",
+     "label": ""
+    },
+    {
+     "source": "part_give_up",
+     "on": "set",
+     "when": null,
+     "target": "has_figures",
+     "label": ""
+    },
+    {
+     "source": "has_figures",
+     "on": "yes",
+     "when": null,
+     "target": "figure_reviewer",
+     "label": ""
+    },
+    {
+     "source": "has_figures",
+     "on": "no",
+     "when": null,
+     "target": "next_group",
+     "label": ""
+    },
+    {
+     "source": "figure_reviewer",
+     "on": "done",
+     "when": null,
+     "target": "next_group",
+     "label": ""
+    },
+    {
+     "source": "figure_reviewer",
+     "on": "violated",
+     "when": null,
+     "target": "figure_give_up",
+     "label": ""
+    },
+    {
+     "source": "figure_reviewer",
+     "on": "error",
+     "when": null,
+     "target": "figure_error",
+     "label": ""
+    },
+    {
+     "source": "figure_error",
+     "on": "retry",
+     "when": null,
+     "target": "figure_reviewer",
+     "label": ""
+    },
+    {
+     "source": "figure_error",
+     "on": "give_up",
+     "when": null,
+     "target": "figure_give_up",
+     "label": ""
+    },
+    {
+     "source": "figure_give_up",
+     "on": "set",
+     "when": null,
+     "target": "next_group",
+     "label": ""
+    },
+    {
+     "source": "next_group",
+     "on": "ready",
+     "when": null,
+     "target": "pick_group",
+     "label": ""
+    },
+    {
+     "source": "cross_reviewer",
+     "on": "done",
+     "when": null,
+     "target": "merge_findings",
+     "label": ""
+    },
+    {
+     "source": "cross_reviewer",
+     "on": "violated",
+     "when": null,
+     "target": "cross_give_up",
+     "label": ""
+    },
+    {
+     "source": "cross_reviewer",
+     "on": "error",
+     "when": null,
+     "target": "cross_error",
+     "label": ""
+    },
+    {
+     "source": "cross_error",
+     "on": "retry",
+     "when": null,
+     "target": "cross_reviewer",
+     "label": ""
+    },
+    {
+     "source": "cross_error",
+     "on": "give_up",
+     "when": null,
+     "target": "cross_give_up",
+     "label": ""
+    },
+    {
+     "source": "cross_give_up",
+     "on": "set",
+     "when": null,
+     "target": "merge_findings",
+     "label": ""
+    },
+    {
+     "source": "merge_findings",
+     "on": "has_fixes",
+     "when": null,
+     "target": "pick_batch",
+     "label": ""
+    },
+    {
+     "source": "merge_findings",
+     "on": "no_fixes",
+     "when": null,
+     "target": "finish_checks",
+     "label": ""
+    },
+    {
+     "source": "pick_batch",
+     "on": "found",
+     "when": null,
+     "target": "finisher",
+     "label": ""
+    },
+    {
+     "source": "pick_batch",
+     "on": "none_left",
+     "when": null,
+     "target": "finish_checks",
+     "label": ""
+    },
+    {
+     "source": "finisher",
+     "on": "done",
+     "when": null,
+     "target": "pick_batch",
+     "label": ""
+    },
+    {
+     "source": "finisher",
+     "on": "violated",
+     "when": null,
+     "target": "skip_batch",
+     "label": ""
+    },
+    {
+     "source": "finisher",
+     "on": "error",
+     "when": null,
+     "target": "finisher_error",
+     "label": ""
+    },
+    {
+     "source": "finisher_error",
+     "on": "retry",
+     "when": null,
+     "target": "finisher",
+     "label": ""
+    },
+    {
+     "source": "finisher_error",
+     "on": "give_up",
+     "when": null,
+     "target": "skip_batch",
+     "label": ""
+    },
+    {
+     "source": "skip_batch",
+     "on": "set",
+     "when": null,
+     "target": "pick_batch",
+     "label": ""
+    },
+    {
+     "source": "finish_checks",
+     "on": "ready",
+     "when": null,
+     "target": "write_report",
+     "label": ""
+    },
+    {
+     "source": "write_report",
+     "on": "ready",
+     "when": null,
+     "target": "awaiting_human",
+     "label": ""
+    }
+   ]
+  },
+  {
+   "name": "revision",
+   "version": "2",
+   "label": "項目の試行",
+   "entry": "prepare_round",
+   "nodes": [
+    {
+     "id": "prepare_round",
+     "kind": "function",
+     "label": "周を始める",
+     "role": null,
+     "function": "prepare_revision_round",
+     "subgraph": null,
+     "outcomes": [
+      "ready"
+     ]
+    },
+    {
+     "id": "fixer",
+     "kind": "agent",
+     "label": "直す",
+     "role": "fixer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "prepare_review",
+     "kind": "function",
+     "label": "差分と書き出し",
+     "role": null,
+     "function": "prepare_revision_review",
+     "subgraph": null,
+     "outcomes": [
+      "ready"
+     ]
+    },
+    {
+     "id": "content_reviewer",
+     "kind": "agent",
+     "label": "内容の検査",
+     "role": "revision_content_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "citation_reviewer",
+     "kind": "agent",
+     "label": "出典の検査",
+     "role": "revision_citation_reviewer",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "gate",
+     "kind": "function",
+     "label": "関門",
+     "role": null,
+     "function": "revision_gate",
+     "subgraph": null,
+     "outcomes": [
+      "passed",
+      "failed"
+     ]
+    },
+    {
+     "id": "mark_invalid",
+     "kind": "function",
+     "label": "無効にする",
+     "role": null,
+     "function": "revision_mark_invalid",
+     "subgraph": null,
+     "outcomes": [
+      "set"
+     ]
+    },
+    {
+     "id": "fixer_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "fixer_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "content_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "revision_content_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "citation_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "revision_citation_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "passed",
+     "kind": "end",
+     "label": "直った",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "failed",
+     "kind": "end",
+     "label": "直らなかった",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    }
+   ],
+   "edges": [
+    {
+     "source": "prepare_round",
+     "on": "ready",
+     "when": null,
+     "target": "fixer",
+     "label": ""
+    },
+    {
+     "source": "fixer",
+     "on": "done",
+     "when": null,
+     "target": "prepare_review",
+     "label": ""
+    },
+    {
+     "source": "fixer",
+     "on": "violated",
+     "when": null,
+     "target": "mark_invalid",
+     "label": ""
+    },
+    {
+     "source": "fixer",
+     "on": "error",
+     "when": null,
+     "target": "fixer_error",
+     "label": ""
+    },
+    {
+     "source": "fixer_error",
+     "on": "retry",
+     "when": null,
+     "target": "fixer",
+     "label": ""
+    },
+    {
+     "source": "fixer_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "prepare_review",
+     "on": "ready",
+     "when": null,
+     "target": "content_reviewer",
+     "label": ""
+    },
+    {
+     "source": "content_reviewer",
+     "on": "done",
+     "when": null,
+     "target": "citation_reviewer",
+     "label": ""
+    },
+    {
+     "source": "content_reviewer",
+     "on": "violated",
+     "when": null,
+     "target": "mark_invalid",
+     "label": ""
+    },
+    {
+     "source": "content_reviewer",
+     "on": "error",
+     "when": null,
+     "target": "content_error",
+     "label": ""
+    },
+    {
+     "source": "content_error",
+     "on": "retry",
+     "when": null,
+     "target": "content_reviewer",
+     "label": ""
+    },
+    {
+     "source": "content_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "citation_reviewer",
+     "on": "done",
+     "when": null,
+     "target": "gate",
+     "label": ""
+    },
+    {
+     "source": "citation_reviewer",
+     "on": "violated",
+     "when": null,
+     "target": "mark_invalid",
+     "label": ""
+    },
+    {
+     "source": "citation_reviewer",
+     "on": "error",
+     "when": null,
+     "target": "citation_error",
+     "label": ""
+    },
+    {
+     "source": "citation_error",
+     "on": "retry",
+     "when": null,
+     "target": "citation_reviewer",
+     "label": ""
+    },
+    {
+     "source": "citation_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "gate",
+     "on": "passed",
+     "when": null,
+     "target": "passed",
+     "label": ""
+    },
+    {
+     "source": "gate",
+     "on": "failed",
+     "when": "rounds_left",
+     "target": "prepare_round",
+     "label": "次の周"
+    },
+    {
+     "source": "gate",
+     "on": "failed",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
+    {
+     "source": "mark_invalid",
+     "on": "set",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    }
+   ]
+  },
+  {
+   "name": "revise",
+   "version": "2",
+   "label": "修正",
+   "entry": "load_revisions",
+   "nodes": [
+    {
+     "id": "load_revisions",
+     "kind": "function",
+     "label": "修正項目を読む",
+     "role": null,
+     "function": "load_revisions",
+     "subgraph": null,
+     "outcomes": [
+      "ready",
+      "missing"
+     ]
+    },
+    {
+     "id": "pick_judge_batch",
+     "kind": "function",
+     "label": "振り分ける束",
+     "role": null,
+     "function": "pick_judge_batch",
+     "subgraph": null,
+     "outcomes": [
+      "found",
+      "none_left"
+     ]
+    },
+    {
+     "id": "judge",
+     "kind": "agent",
+     "label": "振り分け",
+     "role": "revision_judge",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "judge_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "judge_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
+     ]
+    },
+    {
+     "id": "skip_judging",
+     "kind": "function",
+     "label": "振り分けを止める",
+     "role": null,
+     "function": "skip_judging",
+     "subgraph": null,
+     "outcomes": [
+      "skipped"
+     ]
+    },
+    {
+     "id": "pick_revision",
+     "kind": "function",
+     "label": "次の項目",
+     "role": null,
+     "function": "pick_revision",
+     "subgraph": null,
+     "outcomes": [
+      "found",
+      "none_left"
+     ]
+    },
+    {
+     "id": "revision_attempt",
+     "kind": "subgraph",
+     "label": "項目の試行",
+     "role": null,
+     "function": null,
+     "subgraph": "revision",
+     "outcomes": [
+      "passed",
+      "failed"
+     ]
+    },
+    {
+     "id": "record_fixed",
+     "kind": "function",
+     "label": "直したを記録",
+     "role": null,
+     "function": "record_fixed",
+     "subgraph": null,
+     "outcomes": [
+      "recorded"
+     ]
+    },
+    {
+     "id": "record_unfixed",
+     "kind": "function",
+     "label": "直らなかったを記録",
+     "role": null,
+     "function": "record_unfixed",
+     "subgraph": null,
+     "outcomes": [
+      "recorded"
+     ]
+    },
+    {
+     "id": "summarize",
+     "kind": "function",
+     "label": "まとめる",
+     "role": null,
+     "function": "summarize_revisions",
+     "subgraph": null,
+     "outcomes": [
+      "all_fixed",
+      "some_set_aside"
+     ]
+    },
+    {
+     "id": "fixed",
+     "kind": "end",
+     "label": "採用した項目をすべて直した",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "set_aside",
+     "kind": "end",
+     "label": "要確認の項目がある",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
+     "id": "no_design",
+     "kind": "end",
+     "label": "設計書がない",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    }
+   ],
+   "edges": [
+    {
+     "source": "load_revisions",
+     "on": "ready",
+     "when": null,
+     "target": "pick_judge_batch",
+     "label": ""
+    },
+    {
+     "source": "pick_judge_batch",
+     "on": "found",
+     "when": null,
+     "target": "judge",
+     "label": ""
+    },
+    {
+     "source": "pick_judge_batch",
+     "on": "none_left",
+     "when": null,
+     "target": "pick_revision",
+     "label": ""
+    },
+    {
+     "source": "judge",
+     "on": "done",
+     "when": null,
+     "target": "pick_judge_batch",
+     "label": ""
+    },
+    {
+     "source": "judge",
+     "on": "violated",
+     "when": null,
+     "target": "skip_judging",
+     "label": ""
+    },
+    {
+     "source": "judge",
+     "on": "error",
+     "when": null,
+     "target": "judge_error",
+     "label": ""
+    },
+    {
+     "source": "judge_error",
+     "on": "retry",
+     "when": null,
+     "target": "judge",
+     "label": ""
+    },
+    {
+     "source": "judge_error",
+     "on": "give_up",
+     "when": null,
+     "target": "skip_judging",
+     "label": ""
+    },
+    {
+     "source": "skip_judging",
+     "on": "skipped",
+     "when": null,
+     "target": "pick_revision",
+     "label": ""
+    },
+    {
+     "source": "load_revisions",
+     "on": "missing",
+     "when": null,
+     "target": "no_design",
+     "label": ""
+    },
+    {
+     "source": "pick_revision",
+     "on": "found",
+     "when": null,
+     "target": "revision_attempt",
+     "label": ""
+    },
+    {
+     "source": "pick_revision",
+     "on": "none_left",
+     "when": null,
+     "target": "summarize",
+     "label": ""
+    },
+    {
+     "source": "revision_attempt",
+     "on": "passed",
+     "when": null,
+     "target": "record_fixed",
+     "label": ""
+    },
+    {
+     "source": "revision_attempt",
+     "on": "failed",
+     "when": null,
+     "target": "record_unfixed",
+     "label": ""
+    },
+    {
+     "source": "record_fixed",
+     "on": "recorded",
+     "when": null,
+     "target": "pick_revision",
+     "label": ""
+    },
+    {
+     "source": "record_unfixed",
+     "on": "recorded",
+     "when": null,
+     "target": "pick_revision",
+     "label": ""
+    },
+    {
+     "source": "summarize",
+     "on": "all_fixed",
+     "when": null,
+     "target": "fixed",
+     "label": ""
+    },
+    {
+     "source": "summarize",
+     "on": "some_set_aside",
+     "when": null,
+     "target": "set_aside",
+     "label": ""
+    }
+   ]
+  }
+ ],
+ "roles": [
+  {
+   "name": "planner_outline",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "WebSearch",
+    "WebFetch"
+   ],
+   "structured": true
+  },
+  {
+   "name": "planner_detail",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "WebSearch",
+    "WebFetch"
+   ],
+   "structured": true
+  },
+  {
+   "name": "plan_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "WebSearch",
+    "WebFetch"
+   ],
+   "structured": true
+  },
+  {
+   "name": "writer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit",
+    "WebFetch",
+    "WebSearch",
+    "Bash(textbook chapter)"
+   ],
+   "structured": true
+  },
+  {
+   "name": "content_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "structured": true
+  },
+  {
+   "name": "citation_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "WebFetch",
+    "WebSearch"
+   ],
+   "structured": true
+  },
+  {
+   "name": "part_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "structured": true
+  },
+  {
+   "name": "figure_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "structured": true
+  },
+  {
+   "name": "cross_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "structured": true
+  },
+  {
+   "name": "finisher",
+   "model": "claude-sonnet-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit",
+    "WebFetch",
+    "WebSearch",
+    "Bash(textbook chapter)"
+   ],
+   "structured": true
+  },
+  {
+   "name": "revision_judge",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "WebFetch",
+    "WebSearch"
+   ],
+   "structured": true
+  },
+  {
+   "name": "fixer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit",
+    "WebFetch",
+    "WebSearch",
+    "Bash(textbook chapter)"
+   ],
+   "structured": true
+  },
+  {
+   "name": "revision_content_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep"
+   ],
+   "structured": true
+  },
+  {
+   "name": "revision_citation_reviewer",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "WebFetch",
+    "WebSearch"
+   ],
+   "structured": true
+  }
+ ],
+ "api": [
+  {
+   "method": "GET",
+   "path": "/api/books",
+   "router": "books",
+   "function": "list_books",
+   "protected": false,
+   "summary": "List Books",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books",
+   "router": "books",
+   "function": "create_book",
+   "protected": true,
+   "summary": "Create Book",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}",
+   "router": "books",
+   "function": "book_detail",
+   "protected": false,
+   "summary": "Book Detail",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/chat",
+   "router": "chat",
+   "function": "get_chat",
+   "protected": false,
+   "summary": "Get Chat",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/chat/message",
+   "router": "chat",
+   "function": "chat_message",
+   "protected": true,
+   "summary": "Chat Message",
+   "description": "発言（または聞き返しへの答え）を送る。page は今開いている画面のページ。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/chat/proposals/{proposal_id}/accept",
+   "router": "chat",
+   "function": "accept_chat_proposal",
+   "protected": true,
+   "summary": "Accept Chat Proposal",
+   "description": "修正項目の案を、採用の修正項目にする。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/documents",
+   "router": "books",
+   "function": "documents",
+   "protected": false,
+   "summary": "Documents",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/finish",
+   "router": "finish",
+   "function": "get_finish",
+   "protected": false,
+   "summary": "Get Finish",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/finish/complete",
+   "router": "finish",
+   "function": "complete_finish",
+   "protected": true,
+   "summary": "Complete Finish",
+   "description": "人が完成にする（ここから修正フェーズ）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/finish/reopen",
+   "router": "finish",
+   "function": "reopen_finish",
+   "protected": true,
+   "summary": "Reopen Finish",
+   "description": "章を実行に戻す。戻した章を書き終えたら、もう一度仕上げる。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/intake",
+   "router": "intake",
+   "function": "get_intake",
+   "protected": false,
+   "summary": "Get Intake",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/intake/answer",
+   "router": "intake",
+   "function": "answer",
+   "protected": true,
+   "summary": "Answer",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/intake/commit",
+   "router": "intake",
+   "function": "commit",
+   "protected": true,
+   "summary": "Commit",
+   "description": "要件書の版を確定して、計画の新しい実行を始める（ここで制御がグラフに移る）。"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/books/{book_id}/intake/draft",
+   "router": "intake",
+   "function": "edit_draft",
+   "protected": true,
+   "summary": "Edit Draft",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/ledger",
+   "router": "ledger",
+   "function": "get_ledger",
+   "protected": false,
+   "summary": "Get Ledger",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/ledger/approve-all",
+   "router": "ledger",
+   "function": "approve_all_ledger_entries",
+   "protected": true,
+   "summary": "Approve All Ledger Entries",
+   "description": "残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/ledger/triage",
+   "router": "ledger",
+   "function": "triage_ledger",
+   "protected": true,
+   "summary": "Triage Ledger",
+   "description": "候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/books/{book_id}/ledger/{entry_id}",
+   "router": "ledger",
+   "function": "edit_ledger_entry",
+   "protected": true,
+   "summary": "Edit Ledger Entry",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/ledger/{entry_id}/approve",
+   "router": "ledger",
+   "function": "approve_ledger_entry",
+   "protected": true,
+   "summary": "Approve Ledger Entry",
+   "description": "承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/ledger/{entry_id}/reject",
+   "router": "ledger",
+   "function": "reject_ledger_entry",
+   "protected": true,
+   "summary": "Reject Ledger Entry",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/restart",
+   "router": "books",
+   "function": "restart",
+   "protected": true,
+   "summary": "Restart",
+   "description": "道具を更新したあと、動いているループを新しいコードで続きから動かす。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/revisions",
+   "router": "revisions",
+   "function": "get_revisions",
+   "protected": false,
+   "summary": "Get Revisions",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/revisions",
+   "router": "revisions",
+   "function": "add_revision",
+   "protected": true,
+   "summary": "Add Revision",
+   "description": "画面で人が足す修正項目（はじめから採用）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/revisions/auto",
+   "router": "revisions",
+   "function": "set_auto_revise",
+   "protected": true,
+   "summary": "Set Auto Revise",
+   "description": "採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/revisions/import-checks",
+   "router": "revisions",
+   "function": "import_checks",
+   "protected": true,
+   "summary": "Import Checks",
+   "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/books/{book_id}/revisions/{item_id}",
+   "router": "revisions",
+   "function": "edit_revision",
+   "protected": true,
+   "summary": "Edit Revision",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/revisions/{item_id}/status",
+   "router": "revisions",
+   "function": "set_revision_status",
+   "protected": true,
+   "summary": "Set Revision Status",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/runs",
+   "router": "runs",
+   "function": "list_runs",
+   "protected": false,
+   "summary": "List Runs",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/runs/{run_id}",
+   "router": "runs",
+   "function": "run_detail",
+   "protected": false,
+   "summary": "Run Detail",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/runs/{run_id}/metrics",
+   "router": "runs",
+   "function": "run_metrics",
+   "protected": false,
+   "summary": "Run Metrics",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/runs/{run_id}/sessions/{log_name}",
+   "router": "runs",
+   "function": "session_log",
+   "protected": false,
+   "summary": "Session Log",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/runs/{run_id}/spans",
+   "router": "runs",
+   "function": "run_spans",
+   "protected": false,
+   "summary": "Run Spans",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/books/{book_id}/runs/{run_id}/stream",
+   "router": "runs",
+   "function": "stream",
+   "protected": false,
+   "summary": "Stream",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/start",
+   "router": "books",
+   "function": "start",
+   "protected": true,
+   "summary": "Start",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/stop",
+   "router": "books",
+   "function": "stop",
+   "protected": true,
+   "summary": "Stop",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/health",
+   "router": "books",
+   "function": "health",
+   "protected": false,
+   "summary": "Health",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/token",
+   "router": "books",
+   "function": "token",
+   "protected": false,
+   "summary": "Token",
+   "description": "画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、"
+  }
+ ],
+ "modules": [
+  {
+   "path": "textbook_creator/__init__.py",
+   "summary": "Textbook Creator：要件定義から、計画・執筆・仕上げまでを自動で回して教科書を作る。"
+  },
+  {
+   "path": "textbook_creator/__main__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/adapters/__init__.py",
+   "summary": "外部とのつながり（Claude Agent SDK・通知・作り物のセッション）。内側の約束を実装する。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/__init__.py",
+   "summary": "エージェントの実行：Agent SDK のセッション、フック、スキルの検査。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/dialog.py",
+   "summary": "対話の 1 ターン（要件定義とチャット欄）を Claude Agent SDK で動かす。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/executor.py",
+   "summary": "エージェントのノードを 1 回動かす（実行器から呼ばれる）。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/hooks.py",
+   "summary": "道具を使う前後のフック：役の取り決めを守らせ、道具のスパンを作る。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/options.py",
+   "summary": "役の定義から、Agent SDK の ClaudeAgentOptions を作る。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/session.py",
+   "summary": "Claude Agent SDK でエージェントを 1 回動かし、結果を型付きで返す。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/skills.py",
+   "summary": "スキルの取りこぼしの検査（起動の前・開始時・終了後の 3 回）。"
+  },
+  {
+   "path": "textbook_creator/adapters/fake/__init__.py",
+   "summary": "テストと作り物で動かすときの、偽物の実装。"
+  },
+  {
+   "path": "textbook_creator/adapters/fake/rendering.py",
+   "summary": "作り物の書き出し：CSS と図の PNG を作ったことにする（利用枠も Chromium も使わない）。"
+  },
+  {
+   "path": "textbook_creator/adapters/fake/session.py",
+   "summary": "利用枠を使わずにグラフを通しで動かすための、作り物のセッション。"
+  },
+  {
+   "path": "textbook_creator/adapters/notify/__init__.py",
+   "summary": "通知の実装（macOS の通知センター）と、ふだん使う通知の組み立て。"
+  },
+  {
+   "path": "textbook_creator/adapters/process/__init__.py",
+   "summary": "ループのプロセスを起こす口（domain/ports.py の LoopLauncher）。"
+  },
+  {
+   "path": "textbook_creator/adapters/process/launcher.py",
+   "summary": "ループのプロセスを起こし、生きているかを見る（domain/ports.py の LoopLauncher）。"
+  },
+  {
+   "path": "textbook_creator/adapters/rendering/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/adapters/rendering/browser.py",
+   "summary": "ページの CSS と図の PNG を作る（決まった手順なので、プログラムで行う）。"
+  },
+  {
+   "path": "textbook_creator/adapters/rendering/screenshot.py",
+   "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/adapters/storage/conversations.py",
+   "summary": "対話の置き場。要件定義（<本>/requirements/）と、右のチャット欄（<本>/chat/）で使う。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/finish.py",
+   "summary": "仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）の読み書き。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/ledger.py",
+   "summary": "決めごと台帳の読み書き（write/ledger.json と、矛盾を残す write/conflicts.md）。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/library.py",
+   "summary": "本の一覧（books/ の下の、book.json があるフォルダ 1 つが 1 冊）。domain/ports.py の BookCatalog。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/lock.py",
+   "summary": "本 1 冊の状態のファイルのロック（domain/ports.py の StateLock の実装）。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/plan.py",
+   "summary": "計画フェーズのファイルの読み書き。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/progress.py",
+   "summary": "実行フェーズのファイルの読み書き（進み具合・周ごとの記録・書く前の写しと差分）。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/revisions.py",
+   "summary": "修正項目の読み書き（revise/items.json）。"
+  },
+  {
+   "path": "textbook_creator/application/__init__.py",
+   "summary": "ユースケース（何をどの順でやるか）。"
+  },
+  {
+   "path": "textbook_creator/application/agents.py",
+   "summary": "役に共通の設定：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド。"
+  },
+  {
+   "path": "textbook_creator/application/app.py",
+   "summary": "本 1 冊ぶんの、ループの組み立て（エンジンに渡す DomainApp）。"
+  },
+  {
+   "path": "textbook_creator/application/assets.py",
+   "summary": "本の素材（books/<本>/assets/）。図で使うもの（AWS の公式アイコンなど）を人が置く。"
+  },
+  {
+   "path": "textbook_creator/application/books.py",
+   "summary": "本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む"
+  },
+  {
+   "path": "textbook_creator/application/chat/__init__.py",
+   "summary": "画面の右のチャット欄（design.md 15.3）。"
+  },
+  {
+   "path": "textbook_creator/application/chat/context.py",
+   "summary": "チャットのエージェントに、答えるたびに渡すもの：本の今の状態と、読むドキュメントの場所。"
+  },
+  {
+   "path": "textbook_creator/application/chat/model.py",
+   "summary": "チャット欄の 1 ターンの形（構造化した出力）。"
+  },
+  {
+   "path": "textbook_creator/application/chat/prompts.py",
+   "summary": "チャットのエージェントへの指示。"
+  },
+  {
+   "path": "textbook_creator/application/chat/simulated.py",
+   "summary": "作り物で動かす本のチャット（エージェントを呼ばずに、画面と流れだけを試す）。"
+  },
+  {
+   "path": "textbook_creator/application/chat/turn.py",
+   "summary": "チャット欄の 1 ターンを動かし、修正項目の案を修正項目にする。"
+  },
+  {
+   "path": "textbook_creator/application/checks.py",
+   "summary": "章の機械の検査（関門の一部）。check_chapter.py（教科書のループ）を移したもの。"
+  },
+  {
+   "path": "textbook_creator/application/dialog.py",
+   "summary": "対話の質問の形（要件定義とチャット欄で共通）。"
+  },
+  {
+   "path": "textbook_creator/application/ledger.py",
+   "summary": "台帳の候補の自動の振り分け（design.md 5 節）。人に聞くのは、本の多数派に逆らう候補だけにする。"
+  },
+  {
+   "path": "textbook_creator/application/loops.py",
+   "summary": "ループ 1 つぶんの組み立て（DomainApp）と、動かすための関数。"
+  },
+  {
+   "path": "textbook_creator/application/models.py",
+   "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、版を固定した名前で書く。"
+  },
+  {
+   "path": "textbook_creator/application/phases/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/application/phases/finish/__init__.py",
+   "summary": "仕上げフェーズ：書き上げた本を 1 冊として通して見て、章をまたぐ揃いを整え、人が完成にする。"
+  },
+  {
+   "path": "textbook_creator/application/phases/finish/graphs.py",
+   "summary": "仕上げのグラフ（ループは置かない。design.md 3 節）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/finish/nodes.py",
+   "summary": "仕上げのグラフの関数のノード（決まった手順なので、プログラムで行う）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/finish/prompts.py",
+   "summary": "仕上げフェーズの役に渡す指示。"
+  },
+  {
+   "path": "textbook_creator/application/phases/finish/roles.py",
+   "summary": "仕上げの役：一貫性レビュー（部ごと・全体）、図のレビュー、仕上げエージェント。"
+  },
+  {
+   "path": "textbook_creator/application/phases/finish/schemas.py",
+   "summary": "仕上げフェーズの役が返す形（構造化した出力）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/finish/simulated.py",
+   "summary": "--simulate のときの仕上げの役の出力（利用枠を使わずにグラフを通す）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/plan/__init__.py",
+   "summary": "計画フェーズ：要件書から、本の構成と章ごとのタスク（設計書）を作る。"
+  },
+  {
+   "path": "textbook_creator/application/phases/plan/graphs.py",
+   "summary": "計画のグラフ。"
+  },
+  {
+   "path": "textbook_creator/application/phases/plan/nodes.py",
+   "summary": "計画フェーズの関数ノード（決まった手順。エージェントは使わない）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/plan/prompts.py",
+   "summary": "計画エージェントと計画レビューへの指示。"
+  },
+  {
+   "path": "textbook_creator/application/phases/plan/roles.py",
+   "summary": "計画フェーズの役：計画エージェント（構成・細分化）と計画レビュー。"
+  },
+  {
+   "path": "textbook_creator/application/phases/plan/schemas.py",
+   "summary": "計画フェーズの役が返す形のうち、設計書そのものではないもの（計画レビューの判定）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/plan/simulated.py",
+   "summary": "--simulate のときの計画の役の出力（利用枠を使わずにグラフを通す）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/requirements/__init__.py",
+   "summary": "要件定義（フェーズ 1）：グラフの外で、人と対話して要件書を作る。"
+  },
+  {
+   "path": "textbook_creator/application/phases/requirements/model.py",
+   "summary": "要件定義の対話の形。"
+  },
+  {
+   "path": "textbook_creator/application/phases/requirements/prompts.py",
+   "summary": "要件定義エージェントと調査エージェントへの指示。"
+  },
+  {
+   "path": "textbook_creator/application/phases/requirements/simulated.py",
+   "summary": "要件定義の作り物のセッション（画面を試すときだけ。利用枠を使わない）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/requirements/spec.py",
+   "summary": "要件書の形（JSON Schema）と、決まった手順の検査。"
+  },
+  {
+   "path": "textbook_creator/application/phases/requirements/turn.py",
+   "summary": "要件定義の 1 ターンを動かす。"
+  },
+  {
+   "path": "textbook_creator/application/phases/revise/__init__.py",
+   "summary": "修正フェーズ：できあがった本を、人の指摘・読者のフィードバック・機械の検査で直し続ける。"
+  },
+  {
+   "path": "textbook_creator/application/phases/revise/graphs.py",
+   "summary": "修正フェーズのグラフ。"
+  },
+  {
+   "path": "textbook_creator/application/phases/revise/nodes.py",
+   "summary": "直すループの関数のノード（決まった手順なので、プログラムで行う）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/revise/prompts.py",
+   "summary": "直すループの役に渡す指示。"
+  },
+  {
+   "path": "textbook_creator/application/phases/revise/roles.py",
+   "summary": "直すループの役：振り分け役、直す役、内容の検査役、出典の検査役。"
+  },
+  {
+   "path": "textbook_creator/application/phases/revise/schemas.py",
+   "summary": "直すループの役が返す形（構造化した出力）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/revise/simulated.py",
+   "summary": "--simulate のときの直すループの役の出力（利用枠を使わずにグラフを通す）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/write/__init__.py",
+   "summary": "実行フェーズ：設計書の章を、執筆 → 内容精査 → 出典確認 → 関門のループで書き上げる。"
+  },
+  {
+   "path": "textbook_creator/application/phases/write/graphs.py",
+   "summary": "実行フェーズのグラフ。"
+  },
+  {
+   "path": "textbook_creator/application/phases/write/nodes.py",
+   "summary": "実行フェーズの関数ノード（決まった手順。エージェントは使わない）。"
+  },
+  {
+   "path": "textbook_creator/application/phases/write/prompts.py",
+   "summary": "実行フェーズの役に渡す指示。"
+  },
+  {
+   "path": "textbook_creator/application/phases/write/roles.py",
+   "summary": "実行フェーズの役：執筆、内容の検査、出典の検査。"
+  },
+  {
+   "path": "textbook_creator/application/phases/write/simulated.py",
+   "summary": "--simulate のときの実行フェーズの役の出力（利用枠を使わずにグラフを通す）。"
+  },
+  {
+   "path": "textbook_creator/application/prompts.py",
+   "summary": "役への指示の、フェーズをまたいで使う部品（書き方の決まり、指摘の区分、本の前提）。"
+  },
+  {
+   "path": "textbook_creator/application/records.py",
+   "summary": "台帳・修正項目・仕上げの状態の操作。domain の規則と、保存の約束（domain/ports.py）をつなぐ。"
+  },
+  {
+   "path": "textbook_creator/application/reports.py",
+   "summary": "役が返す判定と報告の形（構造化した出力）。実行・仕上げ・修正のフェーズで共通に使う。"
+  },
+  {
+   "path": "textbook_creator/application/retries.py",
+   "summary": "エージェントのセッションのエラーが続いたときの試し直し（実行・仕上げ・修正で共通）。"
+  },
+  {
+   "path": "textbook_creator/application/revisions.py",
+   "summary": "機械の検査の誤りを、修正項目の候補にする（決まった手順なので、プログラムで行う）。"
+  },
+  {
+   "path": "textbook_creator/application/services.py",
+   "summary": "本 1 冊ぶんの、外から差し込むもの（保存の置き場、書き出し、要件定義とチャット欄の対話）。"
+  },
+  {
+   "path": "textbook_creator/application/site/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/application/site/appendix.py",
+   "summary": "付録に差し込む一覧（決まった手順なので、プログラムで作る）。"
+  },
+  {
+   "path": "textbook_creator/application/site/pages.py",
+   "summary": "原稿から本のページを組み立てる（決まった手順なので、プログラムで行う）。"
+  },
+  {
+   "path": "textbook_creator/application/supervisor.py",
+   "summary": "本ごとに「動かしたいか、止めたいか」を持ち、ループのプロセスを起こし・止め・起こし直す。"
+  },
+  {
+   "path": "textbook_creator/common/__init__.py",
+   "summary": "どの層からも使う道具（標準ライブラリだけで書く）。"
+  },
+  {
+   "path": "textbook_creator/common/files.py",
+   "summary": "ファイルの読み書きの共通処理。"
+  },
+  {
+   "path": "textbook_creator/domain/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/domain/book.py",
+   "summary": "本 1 冊（一覧に出す名前と置き場所）と、章の進み具合（実行フェーズの progress.json の中身）と、"
+  },
+  {
+   "path": "textbook_creator/domain/design.py",
+   "summary": "設計書の形。計画エージェントは構造化した出力でこの形を返す。"
+  },
+  {
+   "path": "textbook_creator/domain/layout.py",
+   "summary": "本のフォルダの中の置き場所（1 冊 1 フォルダ。books/<本>/）。"
+  },
+  {
+   "path": "textbook_creator/domain/ledger.py",
+   "summary": "決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（design.md 5 節）。"
+  },
+  {
+   "path": "textbook_creator/domain/ports.py",
+   "summary": "外部とつながるものの約束（Protocol）。"
+  },
+  {
+   "path": "textbook_creator/domain/revisions.py",
+   "summary": "修正項目（本のフォルダの revise/items.json）。"
+  },
+  {
+   "path": "textbook_creator/domain/triage.py",
+   "summary": "台帳の候補の振り分けで使う規則（多数派とみなす倍率、正反対の候補の見分け方）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/__init__.py",
+   "summary": "外からの入口（コマンド・常駐の設定）と、部品の組み立て。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/__init__.py",
+   "summary": "画面のサーバー：HTTP の API と画面の配信。処理は application のユースケースを呼ぶ。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/app.py",
+   "summary": "画面のサーバー：画面の配信と、ルーターの組み立て。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/deps.py",
+   "summary": "ルーターが共通に使うもの：サーバー 1 つぶんの部品（ApiContext）と、FastAPI の依存関係。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/jobs.py",
+   "summary": "要件定義とチャット欄のターンを、要求を待たせずに裏で動かす表。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/__init__.py",
+   "summary": "画面の API のルーター。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/books.py",
+   "summary": "本：一覧と新しい本、Start・Restart・Stop、書き出した本（site/）、成果物、サーバーの状態。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/chat.py",
+   "summary": "右のチャット欄。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/finish.py",
+   "summary": "仕上げの確認：仕上げの状態と報告・差分、完成にする、章を実行に戻す。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/intake.py",
+   "summary": "要件定義：エージェントとの対話（裏で動かす）、要件書の下書きの書き換え、版の確定。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/ledger.py",
+   "summary": "決めごと台帳。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/revisions.py",
+   "summary": "修正項目：一覧、人が足す・状態を変える・書き換える、自動で直すかの切り替え、機械の検査の取り込み。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/runs.py",
+   "summary": "実行を読む API（読むだけ）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/security.py",
+   "summary": "ほかのサイトからの偽の要求（CSRF）を止める。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/bootstrap.py",
+   "summary": "部品の組み立て。外部とつながる実装（adapters）を、内側の約束に差し込むのはここだけにする。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/cli.py",
+   "summary": "textbook コマンド。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/launchd.py",
+   "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
+  },
+  {
+   "path": "textbook_creator/workflow/__init__.py",
+   "summary": "ワークフロー（旧 engine・graphloop）：グラフで定義したエージェントの作業を、"
+  },
+  {
+   "path": "textbook_creator/workflow/model/__init__.py",
+   "summary": "グラフの模型：ノード、エッジ、役、登録簿、結果。実行の仕組みには依存しない。"
+  },
+  {
+   "path": "textbook_creator/workflow/model/graph.py",
+   "summary": "グラフの型（ノード、エッジ、グラフ）と、エッジの選び方。"
+  },
+  {
+   "path": "textbook_creator/workflow/model/registry.py",
+   "summary": "名前で参照されるものの実体。使う側がここに登録する。"
+  },
+  {
+   "path": "textbook_creator/workflow/model/results.py",
+   "summary": "ノードの実行に渡すものと、ノードが返すもの。"
+  },
+  {
+   "path": "textbook_creator/workflow/model/roles.py",
+   "summary": "役（エージェントの設定一式）。ノードは役を名前で参照する。"
+  },
+  {
+   "path": "textbook_creator/workflow/model/validation.py",
+   "summary": "グラフの定義の検査。問題は全部集めてから 1 回だけ報告する。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/__init__.py",
+   "summary": "実行の仕組み：実行器、チェックポイント、待ち、停止。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/control.py",
+   "summary": "止める指示：停止ファイル（ノードの切れ目で止める）とシグナル（すぐ止める）。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/limits.py",
+   "summary": "利用枠の上限に当たったときの待ち方。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/lock.py",
+   "summary": "同時に動く実行を 1 つに限るためのロック。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/notify.py",
+   "summary": "人への通知。止めずに知らせたいこと（長い待ち、続けて動けない、終わった）に使う。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/reader.py",
+   "summary": "runs/ のファイルを読むだけの層。ダッシュボードはここ以外から実行器に触れない。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/run_store.py",
+   "summary": "実行ごとのファイル（run.json、graph.json、checkpoint.json、domain.json）。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/runner.py",
+   "summary": "実行器：ノードを動かし、エッジを選び、チェックポイントを書く。"
+  },
+  {
+   "path": "textbook_creator/workflow/runtime/settings.py",
+   "summary": "実行器の設定。"
+  },
+  {
+   "path": "textbook_creator/workflow/tracing/__init__.py",
+   "summary": "トレース：スパンの記録と、属性の名前。"
+  },
+  {
+   "path": "textbook_creator/workflow/tracing/metrics.py",
+   "summary": "spans.jsonl から集計する（メトリクスは別に記録しない）。"
+  },
+  {
+   "path": "textbook_creator/workflow/tracing/semconv.py",
+   "summary": "スパンの属性の名前。"
+  },
+  {
+   "path": "textbook_creator/workflow/tracing/tracer.py",
+   "summary": "スパンを作り、終わったものを spans.jsonl に追記する。"
+  }
+ ],
+ "classes": {
+  "Book": {
+   "module": "textbook_creator.domain.book",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "id: str",
+    "name: str",
+    "root: Path",
+    "simulate: bool",
+    "created_at: str"
+   ],
+   "methods": [
+    "paths",
+    "to_json()"
+   ],
+   "summary": "本 1 冊。books/ の下の、book.json があるフォルダ 1 つ。"
+  },
+  "Progress": {
+   "module": "textbook_creator.domain.book",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "design_version: str",
+    "chapters: list[ChapterProgress]"
+   ],
+   "methods": [
+    "find(chapter_id)",
+    "next_todo()",
+    "counts()",
+    "waiting_count()"
+   ],
+   "summary": ""
+  },
+  "ChapterProgress": {
+   "module": "textbook_creator.domain.book",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "id: str",
+    "title: str",
+    "part_id: str",
+    "plan_digest: str",
+    "status: ChapterStatus",
+    "attempts: int",
+    "note: str",
+    "waiting_for: list[str]"
+   ],
+   "methods": [
+    "status_label"
+   ],
+   "summary": ""
+  },
+  "BookPaths": {
+   "module": "textbook_creator.domain.layout",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "root: Path"
+   ],
+   "methods": [
+    "meta_path",
+    "requirements_dir",
+    "runs_dir",
+    "state_lock_path",
+    "stop_file",
+    "control_path",
+    "design_dir",
+    "outline_path",
+    "part_path(part_id)",
+    "review_path(round_number)",
+    "issues_path",
+    "design_versions()",
+    "manuscript_dir",
+    "chapter_dir(chapter_id)",
+    "draft_path(chapter_id)",
+    "references_path(chapter_id)",
+    "figures_dir",
+    "figure_sources(chapter_id)",
+    "assets_dir",
+    "code_dir",
+    "site_dir",
+    "site_frozen",
+    "build_dir",
+    "images_dir",
+    "page_path(chapter_id)",
+    "published_page_path(chapter_id)",
+    "stylesheet_path",
+    "write_dir",
+    "progress_path",
+    "ledger_path",
+    "conflicts_path",
+    "finish_dir",
+    "finish_state_path",
+    "finish_report_path",
+    "all_pages()",
+    "chat_dir",
+    "revise_dir",
+    "revision_items_path",
+    "revision_rounds_dir(item_id)",
+    "page_materials(page_ids)",
+    "rounds_dir(chapter_id)",
+    "chapter_materials(chapter_id)"
+   ],
+   "summary": ""
+  },
+  "LedgerCandidate": {
+   "module": "textbook_creator.domain.ledger",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "kind: LedgerKind",
+    "subject: str",
+    "value: str",
+    "avoid: list[str]",
+    "basis: str"
+   ],
+   "methods": [],
+   "summary": "執筆がその章で決めたこと（台帳に入れる候補）。"
+  },
+  "LedgerEntry": {
+   "module": "textbook_creator.domain.ledger",
+   "kind": "class",
+   "bases": [
+    "LedgerCandidate"
+   ],
+   "fields": [
+    "decided_in: str",
+    "id: str",
+    "status: LedgerStatus",
+    "note: str"
+   ],
+   "methods": [],
+   "summary": ""
+  },
+  "RevisionItem": {
+   "module": "textbook_creator.domain.revisions",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "id: str",
+    "source: Source",
+    "status: Status",
+    "pages: list[str]",
+    "location: str",
+    "problem: str",
+    "request: str",
+    "quoted: bool",
+    "created_at: str",
+    "updated_at: str",
+    "attempts: int",
+    "judged: bool",
+    "ask: str",
+    "history: list[HistoryEntry]"
+   ],
+   "methods": [
+    "status_label",
+    "to_json()"
+   ],
+   "summary": ""
+  },
+  "Renderer": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "build_stylesheet(paths)",
+    "render_figures(paths, sources)"
+   ],
+   "summary": ""
+  },
+  "PlanRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "outline()",
+    "save_outline(outline)",
+    "part(part_id)",
+    "save_part(detail)",
+    "details()",
+    "save_review(round_number, review)",
+    "freeze(requirements_version, issues)",
+    "write_issues(version, outline, issues)",
+    "latest_design()"
+   ],
+   "summary": ""
+  },
+  "RoundsRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "round_dir(chapter_id, attempt, round_number)",
+    "save_round_file(chapter_id, attempt, round_number, name, data)",
+    "round_file(chapter_id, attempt, round_number, name)",
+    "latest_round_file(chapter_id, name)",
+    "materials(chapter_id)",
+    "snapshot(chapter_id, attempt, round_number)",
+    "write_diff(chapter_id, attempt, round_number)"
+   ],
+   "summary": "周ごとの記録と、書く前の写しと差分。実行・修正・仕上げで置き場所だけが違う。"
+  },
+  "ProgressRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [
+    "RoundsRepository"
+   ],
+   "fields": [],
+   "methods": [
+    "progress()",
+    "save_progress(progress)",
+    "set_aside_rounds(chapter_id, design_version)"
+   ],
+   "summary": "実行フェーズの置き場：章の進み具合と、章ごとの周の記録。"
+  },
+  "LedgerRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "load()",
+    "save(entries)",
+    "record_conflicts(decided_in, conflicts)"
+   ],
+   "summary": ""
+  },
+  "RevisionRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "load()",
+    "save(items)"
+   ],
+   "summary": ""
+  },
+  "FinishRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "state()",
+    "save_state(state)",
+    "clear_state()",
+    "report()"
+   ],
+   "summary": ""
+  },
+  "ConversationRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [
+    "dir: Path",
+    "busy_path: Path"
+   ],
+   "methods": [
+    "conversation()",
+    "append(role, content)",
+    "pending_questions()",
+    "session_log_path()",
+    "activity(limit)"
+   ],
+   "summary": "会話・セッションの生ログ・考えている最中の印（BUSY）。"
+  },
+  "IntakeRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [
+    "ConversationRepository"
+   ],
+   "fields": [],
+   "methods": [
+    "draft()",
+    "save_draft(draft)",
+    "versions()",
+    "latest()",
+    "commit(draft)"
+   ],
+   "summary": "要件定義：会話に加えて、下書きと確定した版。"
+  },
+  "ChatRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [
+    "ConversationRepository"
+   ],
+   "fields": [],
+   "methods": [
+    "accepted_proposals()",
+    "find_proposal(proposal_id)"
+   ],
+   "summary": "チャット欄：会話に加えて、修正項目にした案。"
+  },
+  "AgentDialog": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "async __call__(prompt, request, log_path)"
+   ],
+   "summary": ""
+  },
+  "DialogRequest": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "system_prompt: str",
+    "allowed_tools: list[str]",
+    "model: str | None",
+    "max_turns: int",
+    "cwd: Path",
+    "output_schema: dict[str, Any]",
+    "add_dirs: list[Path]",
+    "subagents: dict[str, SubAgent]"
+   ],
+   "methods": [],
+   "summary": "対話の 1 ターンで、エージェントに渡すもの。どう呼ぶか（SDK の設定）は adapters が決める。"
+  },
+  "DialogReply": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "status: str",
+    "structured_output: Any",
+    "error_message: str | None",
+    "subtype: str | None"
+   ],
+   "methods": [],
+   "summary": ""
+  },
+  "StateLock": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "hold()"
+   ],
+   "summary": "本 1 冊の状態のファイルを「読む → 変える → 書く」あいだ、ほかの書き手を待たせる。"
+  },
+  "BookCatalog": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [
+    "books_dir: Path"
+   ],
+   "methods": [
+    "books()",
+    "get(book_id)",
+    "create(name, simulate)"
+   ],
+   "summary": "本の一覧。並びは作った日の新しい順。books_dir は本を置くフォルダ（画面に出す）。"
+  },
+  "LoopLauncher": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "spawn(book, subcommand, graph)",
+    "child_pid(book)",
+    "alive(pid)",
+    "newest_code_time()"
+   ],
+   "summary": "本ごとのループのプロセスを起こし、生きているかを見る。"
+  },
+  "BookServices": {
+   "module": "textbook_creator.application.services",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths: BookPaths",
+    "plan: PlanRepository",
+    "progress: ProgressRepository",
+    "intake: IntakeRepository",
+    "chat: ChatRepository",
+    "ledger: Ledger",
+    "revisions: Revisions",
+    "finish: Finishing",
+    "renderer: Renderer",
+    "finish_snapshot: RoundsRepository",
+    "revision_rounds: Callable[[list[str]], RoundsRepository]",
+    "lock: StateLock",
+    "dialog: AgentDialog"
+   ],
+   "methods": [],
+   "summary": ""
+  },
+  "Ledger": {
+   "module": "textbook_creator.application.records",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "repository",
+    "lock"
+   ],
+   "methods": [
+    "locked()",
+    "all_entries()",
+    "entries()",
+    "candidates()",
+    "save(entries)",
+    "merge(decided_in, candidates, status)",
+    "find(entry_id)",
+    "conflicts(entry_id)",
+    "approve(entry_id, replace)",
+    "reject(entry_id, note)",
+    "update(changed)",
+    "edit(entry_id, subject, value, avoid)",
+    "counts()",
+    "record_conflicts(decided_in, conflicts)"
+   ],
+   "summary": "決めごと台帳（write/ledger.json）。"
+  },
+  "Revisions": {
+   "module": "textbook_creator.application.records",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "repository",
+    "lock"
+   ],
+   "methods": [
+    "locked()",
+    "items()",
+    "save(items)",
+    "find(item_id)",
+    "add(source, pages, problem, request, location, quoted)",
+    "set_status(item_id, status, note)",
+    "edit(item_id, pages, location, request)",
+    "unjudged()",
+    "apply_judgment(item_id, decision, request, ask, reason)",
+    "decline_stale_checks(current)",
+    "next_accepted()",
+    "release_stale_fixing()",
+    "start_fixing(item_id)",
+    "finish(item_id, fixed, note, max_attempts)",
+    "counts()"
+   ],
+   "summary": "修正項目（revise/items.json）。"
+  },
+  "Finishing": {
+   "module": "textbook_creator.application.records",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "repository",
+    "progress",
+    "lock"
+   ],
+   "methods": [
+    "state()",
+    "completed()",
+    "mark_awaiting()",
+    "complete(note)",
+    "reopen_chapters(chapter_ids, reason)",
+    "summary()"
+   ],
+   "summary": "仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）。"
+  },
+  "Supervisor": {
+   "module": "textbook_creator.application.supervisor",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "catalog",
+    "launcher",
+    "open_book",
+    "clock"
+   ],
+   "methods": [
+    "load_state(book)",
+    "save_state(book, changes)",
+    "start(book, fresh, graph)",
+    "restart(book)",
+    "stop(book)",
+    "status(book)",
+    "started_before_code_change(book)",
+    "watched_graph(state, upcoming)",
+    "async run_forever(interval)",
+    "tick_book(book)",
+    "assets_placed_after_finish(book, state)",
+    "revisions_waiting(book, state)",
+    "spawn(book, subcommand, graph)",
+    "live_pid(book)",
+    "latest_run(runs_dir, graph)"
+   ],
+   "summary": ""
+  },
+  "BookStatus": {
+   "module": "textbook_creator.application.supervisor",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "desired: Desired",
+    "alive: bool",
+    "pid: int | None",
+    "latest_run: dict[str, Any] | None",
+    "graph: str",
+    "next_graph: str",
+    "design_version: str | None",
+    "code_outdated: bool",
+    "restarting: bool",
+    "message: str"
+   ],
+   "methods": [
+    "to_json()"
+   ],
+   "summary": ""
+  },
+  "IntakeTurnRunner": {
+   "module": "textbook_creator.application.phases.requirements.turn",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "spec",
+    "store",
+    "dialog",
+    "simulate"
+   ],
+   "methods": [
+    "state()",
+    "problems(draft)",
+    "start()",
+    "async answer(answers, text)",
+    "edit_draft(draft)",
+    "commit()",
+    "async next_turn()",
+    "request()",
+    "prompt(conversation, draft)"
+   ],
+   "summary": ""
+  },
+  "ChatTurnRunner": {
+   "module": "textbook_creator.application.chat.turn",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "services",
+    "paths",
+    "store",
+    "dialog",
+    "simulate"
+   ],
+   "methods": [
+    "state()",
+    "async send(text, answers, page)",
+    "accept(proposal_id)",
+    "async next_turn(page)",
+    "request()",
+    "prompt(page)"
+   ],
+   "summary": ""
+  },
+  "DomainApp": {
+   "module": "textbook_creator.application.loops",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "name: str",
+    "project_root: Path",
+    "build_registry: Callable[[], Registry]",
+    "settings: RunnerSettings",
+    "entry_graph: str",
+    "initial_context: Callable[[], dict[str, Any]]",
+    "simulation_responder: SimulationResponder | None",
+    "fresh_on_version_change: frozenset[str]"
+   ],
+   "methods": [],
+   "summary": ""
+  },
+  "Library": {
+   "module": "textbook_creator.adapters.storage.library",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "books_dir"
+   ],
+   "methods": [
+    "books()",
+    "get(book_id)",
+    "load(root)",
+    "create(name, simulate)"
+   ],
+   "summary": ""
+  },
+  "ProcessLauncher": {
+   "module": "textbook_creator.adapters.process.launcher",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "processes"
+   ],
+   "methods": [
+    "spawn(book, subcommand, graph)",
+    "child_pid(book)",
+    "alive(pid)",
+    "newest_code_time()"
+   ],
+   "summary": "subprocess でループを起こす。起こしたプロセスは本ごとに覚えておく。"
+  },
+  "FileStateLock": {
+   "module": "textbook_creator.adapters.storage.lock",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "path"
+   ],
+   "methods": [
+    "for_path(path)",
+    "held",
+    "hold()"
+   ],
+   "summary": ""
+  },
+  "LedgerFile": {
+   "module": "textbook_creator.adapters.storage.ledger",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
+    "load()",
+    "save(entries)",
+    "record_conflicts(decided_in, conflicts)"
+   ],
+   "summary": "domain/ports.py の LedgerRepository の実装。"
+  },
+  "RevisionFile": {
+   "module": "textbook_creator.adapters.storage.revisions",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
+    "load()",
+    "save(items)"
+   ],
+   "summary": "domain/ports.py の RevisionRepository の実装。"
+  },
+  "FinishFile": {
+   "module": "textbook_creator.adapters.storage.finish",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
+    "state()",
+    "save_state(state)",
+    "clear_state()",
+    "report()"
+   ],
+   "summary": "domain/ports.py の FinishRepository の実装。"
+  },
+  "PlanStore": {
+   "module": "textbook_creator.adapters.storage.plan",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
+    "outline()",
+    "save_outline(outline)",
+    "part(part_id)",
+    "save_part(detail)",
+    "details()",
+    "save_review(round_number, review)",
+    "freeze(requirements_version, issues)",
+    "write_issues(version, outline, issues)",
+    "latest_design()"
+   ],
+   "summary": ""
+  },
+  "WriteStore": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
+    "progress()",
+    "save_progress(progress)",
+    "round_dir(chapter_id, attempt, round_number)",
+    "save_round_file(chapter_id, attempt, round_number, name, data)",
+    "round_file(chapter_id, attempt, round_number, name)",
+    "latest_round_file(chapter_id, name)",
+    "set_aside_rounds(chapter_id, design_version)",
+    "materials(chapter_id)",
+    "snapshot(chapter_id, attempt, round_number)",
+    "write_diff(chapter_id, attempt, round_number)"
+   ],
+   "summary": ""
+  },
+  "FinishSnapshot": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [
+    "WriteStore"
+   ],
+   "fields": [],
+   "methods": [
+    "round_dir(chapter_id, attempt, round_number)",
+    "materials(chapter_id)"
+   ],
+   "summary": "仕上げエージェントが直す前の写しと差分（finish/before、finish/changes.diff）。全ページにわたる。"
+  },
+  "RevisionRounds": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [
+    "WriteStore"
+   ],
+   "fields": [
+    "pages"
+   ],
+   "methods": [
+    "round_dir(chapter_id, attempt, round_number)",
+    "materials(chapter_id)"
+   ],
+   "summary": "修正項目ごとの周の記録（revise/rounds/<項目>/）。写しと差分は、直すページすべてにわたる。"
+  },
+  "ConversationStore": {
+   "module": "textbook_creator.adapters.storage.conversations",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "dir",
+    "conversation_path",
+    "sessions_dir",
+    "busy_path"
+   ],
+   "methods": [
+    "conversation()",
+    "append(role, content)",
+    "pending_questions()",
+    "session_log_path()",
+    "activity(limit)"
+   ],
+   "summary": "会話・セッションの生ログ・考えている最中の印。"
+  },
+  "IntakeStore": {
+   "module": "textbook_creator.adapters.storage.conversations",
+   "kind": "class",
+   "bases": [
+    "ConversationStore"
+   ],
+   "fields": [
+    "draft_path",
+    "versions_dir"
+   ],
+   "methods": [
+    "draft()",
+    "save_draft(draft)",
+    "versions()",
+    "latest()",
+    "commit(draft)"
+   ],
+   "summary": "要件定義の置き場（会話に加えて、下書きと確定した版）。"
+  },
+  "ChatStore": {
+   "module": "textbook_creator.adapters.storage.conversations",
+   "kind": "class",
+   "bases": [
+    "ConversationStore"
+   ],
+   "fields": [],
+   "methods": [
+    "accepted_proposals()",
+    "find_proposal(proposal_id)"
+   ],
+   "summary": ""
+  },
+  "ClaudeDialog": {
+   "module": "textbook_creator.adapters.claude.dialog",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "session_runner"
+   ],
+   "methods": [
+    "async __call__(prompt, request, log_path)"
+   ],
+   "summary": ""
+  },
+  "AgentNodeExecutor": {
+   "module": "textbook_creator.adapters.claude.executor",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "project_root",
+    "session_runner"
+   ],
+   "methods": [
+    "preflight(registry, graph_names)",
+    "async __call__(node_context, role)"
+   ],
+   "summary": ""
+  },
+  "ToolHooks": {
+   "module": "textbook_creator.adapters.claude.hooks",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "project_root: Path",
+    "protected_paths: list[Path]",
+    "role_name: str",
+    "tracer: Tracer",
+    "agent_span: Span",
+    "open_tool_spans: dict[str, Span]",
+    "denied: list[dict[str, Any]]",
+    "skills_used: list[str]",
+    "tool_end_times: list[str]"
+   ],
+   "methods": [
+    "violation(tool_name, tool_input)",
+    "display_path(path)",
+    "async pre_tool_use(input_data, tool_use_id, context)",
+    "async post_tool_use(input_data, tool_use_id, context)",
+    "async post_tool_use_failure(input_data, tool_use_id, context)",
+    "close_tool_span(input_data, tool_use_id, status, error)",
+    "close_leftovers()",
+    "as_options_hooks()"
+   ],
+   "summary": ""
+  },
+  "BrowserRenderer": {
+   "module": "textbook_creator.adapters.rendering.browser",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "figure_timeout_seconds: int"
+   ],
+   "methods": [
+    "build_stylesheet(paths)",
+    "render_figures(paths, sources)"
+   ],
+   "summary": ""
+  },
+  "SimulatedRenderer": {
+   "module": "textbook_creator.adapters.fake.rendering",
+   "kind": "class",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "build_stylesheet(paths)",
+    "render_figures(paths, sources)"
+   ],
+   "summary": "作り物の本：CSS と PNG を作ったことにする。"
+  },
+  "SimulatedSession": {
+   "module": "textbook_creator.adapters.fake.session",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "responder",
+    "seconds_per_step",
+    "random"
+   ],
+   "methods": [
+    "async __call__(prompt, options, log_path)",
+    "async model_turn(index, write)",
+    "async tool_call(options, tool_name, tool_input, write)"
+   ],
+   "summary": ""
+  },
+  "BookRenderer": {
+   "module": "textbook_creator.entrypoints.bootstrap",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
+    "chosen()",
+    "build_stylesheet(paths)",
+    "render_figures(paths, sources)"
+   ],
+   "summary": "本ごとに、本物か作り物の書き出しを選ぶ。作り物の本（book.json の simulate）は道具を使わない。"
+  },
+  "ApiContext": {
+   "module": "textbook_creator.entrypoints.api.deps",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "catalog: BookCatalog",
+    "supervisor: Supervisor",
+    "guard: RequestGuard",
+    "open_book: Callable[[Path], BookServices]",
+    "intake_jobs: TurnJobs",
+    "chat_jobs: TurnJobs"
+   ],
+   "methods": [
+    "services(book)",
+    "book_or_404(book_id)"
+   ],
+   "summary": ""
+  },
+  "TurnJobs": {
+   "module": "textbook_creator.entrypoints.api.jobs",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "failure_message",
+    "tasks",
+    "errors"
+   ],
+   "methods": [
+    "busy(book_id)",
+    "error(book_id)",
+    "async start(book_id, turn)"
+   ],
+   "summary": ""
+  },
+  "RequestGuard": {
+   "module": "textbook_creator.entrypoints.api.security",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "token",
+    "allowed_hosts",
+    "allowed_origins"
+   ],
+   "methods": [
+    "check_host(request)",
+    "check(request)"
+   ],
+   "summary": ""
+  },
+  "Graph": {
+   "module": "textbook_creator.workflow.model.graph",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "name: str",
+    "version: str",
+    "entry: str",
+    "nodes: tuple[Node, ...]",
+    "edges: tuple[Edge, ...]",
+    "label: str"
+   ],
+   "methods": [
+    "node(node_id)",
+    "edges_from(node_id)",
+    "to_json()"
+   ],
+   "summary": ""
+  },
+  "Node": {
+   "module": "textbook_creator.workflow.model.graph",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "id: str",
+    "kind: NodeKind",
+    "outcomes: tuple[str, ...]",
+    "label: str",
+    "role: str | None",
+    "function: str | None",
+    "subgraph: str | None",
+    "exports: tuple[str, ...]"
+   ],
+   "methods": [],
+   "summary": ""
+  },
+  "Edge": {
+   "module": "textbook_creator.workflow.model.graph",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "source: str",
+    "on: str",
+    "target: str",
+    "when: str | None",
+    "label: str"
+   ],
+   "methods": [
+    "name"
+   ],
+   "summary": ""
+  },
+  "Registry": {
+   "module": "textbook_creator.workflow.model.registry",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "functions: dict[str, FunctionNode]",
+    "conditions: dict[str, Condition]",
+    "roles: dict[str, Role]",
+    "graphs: dict[str, Graph]",
+    "domain_view: DomainView | None"
+   ],
+   "methods": [
+    "add_graph(graph)",
+    "add_role(role)",
+    "function(name)",
+    "condition(name)",
+    "describe()"
+   ],
+   "summary": ""
+  },
+  "Role": {
+   "module": "textbook_creator.workflow.model.roles",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "name: str",
+    "allowed_tools: tuple[str, ...]",
+    "prompt: PromptBuilder",
+    "skills: tuple[str, ...]",
+    "required_skills: tuple[str, ...]",
+    "protected_paths: PathsResolver | None",
+    "output_schema: dict[str, Any] | None",
+    "output_handler: OutputHandler | None",
+    "model: str | None",
+    "max_turns: int | None",
+    "max_budget_usd: float | None",
+    "setting_sources: tuple[str, ...]",
+    "permission_mode: str",
+    "description: str"
+   ],
+   "methods": [
+    "describe()"
+   ],
+   "summary": ""
+  },
+  "NodeContext": {
+   "module": "textbook_creator.workflow.model.results",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "run_id: str",
+    "graph_name: str",
+    "node_id: str",
+    "context: Context",
+    "project_root: Path",
+    "run_dir: Path",
+    "span: Span",
+    "services: Any"
+   ],
+   "methods": [
+    "session_log_path(label)"
+   ],
+   "summary": "ノードに渡す情報。文脈は写しなので、ノードが書き換えても実行器には響かない。"
+  },
+  "NodeResult": {
+   "module": "textbook_creator.workflow.model.results",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "outcome: str",
+    "updates: Context",
+    "attributes: dict[str, Any]",
+    "note: str"
+   ],
+   "methods": [],
+   "summary": ""
+  },
+  "Runner": {
+   "module": "textbook_creator.workflow.runtime.runner",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "registry",
+    "project_root",
+    "settings",
+    "agent_executor",
+    "store",
+    "control",
+    "sleep",
+    "clock",
+    "notifier",
+    "services"
+   ],
+   "methods": [
+    "async start(graph_name, context)",
+    "async resume(run_id)",
+    "preflight(graph_name)",
+    "async execute(record, checkpoint)",
+    "finish(state, status, span_status)",
+    "async loop(state)",
+    "open_frame_spans(state)",
+    "start_graph_span(state, graph_name, parent)",
+    "start_node_span(state, graph, node, frame, save)",
+    "enter_subgraph(state, graph, node)",
+    "leave_graph(state, end_node)",
+    "async run_with_waits(state, graph, node, node_span)",
+    "async run_node(state, graph, node, node_span)",
+    "async wait_for_limit(state, limited, consecutive, node_span)",
+    "complete_node(state, graph, node, result, node_span)",
+    "write_domain(run_id)"
+   ],
+   "summary": ""
+  },
+  "RunStore": {
+   "module": "textbook_creator.workflow.runtime.run_store",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "runs_dir"
+   ],
+   "methods": [
+    "new_run_id(graph_name)",
+    "run_dir(run_id)",
+    "save_run(record)",
+    "load_run(run_id)",
+    "save_checkpoint(run_id, checkpoint)",
+    "load_checkpoint(run_id)",
+    "save_graph(run_id, description)",
+    "save_domain(run_id, table)"
+   ],
+   "summary": ""
+  },
+  "RunRecord": {
+   "module": "textbook_creator.workflow.runtime.run_store",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "run_id: str",
+    "graph: str",
+    "graph_version: str",
+    "status: RunStatus",
+    "started_at: str",
+    "updated_at: str",
+    "ended_at: str | None",
+    "outcome: str | None",
+    "error: str | None",
+    "wait_until: str | None",
+    "wait_reason: str | None",
+    "resumed_at: list[str]"
+   ],
+   "methods": [],
+   "summary": ""
+  },
+  "Checkpoint": {
+   "module": "textbook_creator.workflow.runtime.run_store",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "frames: list[Frame]",
+    "step: int",
+    "edge_counts: dict[str, int]",
+    "current: dict[str, Any] | None"
+   ],
+   "methods": [
+    "to_json()",
+    "from_json(data)"
+   ],
+   "summary": ""
+  },
+  "Frame": {
+   "module": "textbook_creator.workflow.runtime.run_store",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "graph: str",
+    "node: str",
+    "context: Context"
+   ],
+   "methods": [],
+   "summary": "グラフの入れ子 1 段。子グラフに入るたびに 1 段積む。"
+  },
+  "RunReader": {
+   "module": "textbook_creator.workflow.runtime.reader",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "runs_dir",
+    "totals_cache"
+   ],
+   "methods": [
+    "run_dir(run_id)",
+    "list_runs()",
+    "totals(run_dir)",
+    "detail(run_id)",
+    "spans(run_id, offset)",
+    "session_log(run_id, log_name, tail)",
+    "signature(run_id)"
+   ],
+   "summary": ""
+  },
+  "Tracer": {
+   "module": "textbook_creator.workflow.tracing.tracer",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "run_dir",
+    "trace_id",
+    "open_spans",
+    "lock"
+   ],
+   "methods": [
+    "start_span(name, kind, parent, attributes, start_time)",
+    "finish(span)",
+    "refresh_live()",
+    "end_all_open(status)"
+   ],
+   "summary": ""
+  },
+  "Span": {
+   "module": "textbook_creator.workflow.tracing.tracer",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "tracer: Tracer",
+    "trace_id: str",
+    "span_id: str",
+    "parent_span_id: str | None",
+    "name: str",
+    "start_time: str",
+    "attributes: dict[str, Any]",
+    "events: list[dict[str, Any]]",
+    "end_time: str | None",
+    "status: SpanStatus | None"
+   ],
+   "methods": [
+    "is_open",
+    "set_attributes(attributes)",
+    "add_event(name, attributes)",
+    "end(status, error_type, end_time)",
+    "to_record()"
+   ],
+   "summary": ""
+  }
+ }
+};

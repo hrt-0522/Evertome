@@ -1,0 +1,470 @@
+/* 詳細設計（detailed-design.html）の図の見た目。 */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 28px;
+  margin: 12px 0 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tab {
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  padding: 8px 14px;
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line);
+}
+
+.tab-panel {
+  padding: 20px 28px 60px;
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.sub-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.sub-tab {
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.sub-tab[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.diagram-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+}
+
+.diagram-stage {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: auto;
+  max-height: calc(100vh - 230px);
+}
+
+.diagram-stage svg {
+  display: block;
+}
+
+.diagram-aside {
+  position: sticky;
+  top: 64px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 14px;
+  max-height: calc(100vh - 90px);
+  overflow: auto;
+}
+
+.diagram-aside h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.diagram-aside .hint {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.diagram-aside ul {
+  padding-left: 18px;
+  margin: 6px 0;
+}
+
+.diagram-aside li {
+  font-family: var(--mono);
+  font-size: 12px;
+  word-break: break-word;
+}
+
+.diagram-description {
+  color: var(--muted);
+  margin: 0 0 12px;
+  max-width: 980px;
+}
+
+.diagram-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.diagram-key svg {
+  vertical-align: middle;
+}
+
+/* クラス図 */
+.class-rect {
+  fill: #0d1118;
+  stroke-width: 1.2;
+}
+
+.class-rect.protocol {
+  stroke-dasharray: 5 3;
+}
+
+.class-box {
+  cursor: pointer;
+}
+
+.class-box:hover .class-rect,
+.class-box:focus .class-rect {
+  fill: #141a24;
+}
+
+.class-box:focus {
+  outline: none;
+}
+
+.class-stereotype {
+  fill: #8a93a3;
+  font-size: 10px;
+  text-anchor: middle;
+  font-family: var(--mono);
+}
+
+.class-name {
+  fill: #e6e9ef;
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  font-family: var(--mono);
+}
+
+.class-divider {
+  stroke: #2f3846;
+}
+
+.class-member {
+  fill: #c6ccd6;
+  font-size: 11px;
+  font-family: var(--mono);
+}
+
+.relation {
+  stroke: #8a93a3;
+  stroke-width: 1.2;
+  fill: none;
+}
+
+.relation-implements,
+.relation-uses {
+  stroke-dasharray: 5 4;
+}
+
+.relation-has {
+  stroke: #a78bfa;
+}
+
+.relation-implements,
+.relation-extends {
+  stroke: #e6e9ef;
+}
+
+.edge-label {
+  font-size: 10.5px;
+  text-anchor: middle;
+  font-family: var(--font);
+}
+
+.edge-label-bg {
+  fill: #10141b;
+  opacity: 0.92;
+}
+
+/* シーケンス図 */
+.lifeline {
+  stroke: #2f3846;
+  stroke-dasharray: 4 4;
+}
+
+.participant {
+  fill: #0d1118;
+  stroke-width: 1.2;
+}
+
+.participant-label {
+  fill: #e6e9ef;
+  font-size: 12px;
+  font-family: var(--mono);
+  text-anchor: middle;
+}
+
+.seq-arrow {
+  stroke: #c6ccd6;
+  stroke-width: 1.3;
+  fill: none;
+}
+
+.seq-return {
+  stroke-dasharray: 5 4;
+  stroke: #8a93a3;
+}
+
+.seq-async {
+  stroke: #7cb7ff;
+}
+
+.seq-text {
+  fill: #e6e9ef;
+  font-size: 11.5px;
+  font-family: var(--mono);
+  text-anchor: middle;
+}
+
+.seq-number-bg {
+  fill: #2f3846;
+}
+
+.seq-number {
+  fill: #e6e9ef;
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.seq-message {
+  cursor: pointer;
+}
+
+svg.stepping .seq-message {
+  opacity: 0.3;
+}
+
+svg.stepping .seq-message.active {
+  opacity: 1;
+}
+
+.seq-message.active .seq-arrow {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+
+.seq-message.active .seq-number-bg {
+  fill: var(--accent);
+}
+
+.seq-message.active .seq-number {
+  fill: #1a1405;
+}
+
+.seq-frame {
+  fill: rgba(255, 255, 255, 0.015);
+  stroke: #3a4454;
+  stroke-dasharray: 3 3;
+}
+
+.seq-frame-critical {
+  stroke: #a78bfa;
+}
+
+.seq-frame-alt {
+  stroke: #f87171;
+}
+
+.seq-frame-label {
+  fill: #8a93a3;
+  font-size: 11px;
+  font-family: var(--mono);
+}
+
+.step-controls {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+
+.step-controls button {
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: #0d1118;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+.step-controls button:hover {
+  border-color: var(--accent);
+}
+
+.explain-route {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.explain-title {
+  font-family: var(--mono);
+  font-weight: 700;
+  margin: 4px 0 6px;
+  color: var(--accent);
+  word-break: break-word;
+}
+
+/* 状態遷移図 */
+.state-box {
+  fill: #0d1118;
+  stroke: #e6e9ef;
+  stroke-width: 1.2;
+}
+
+.state-name {
+  fill: #e6e9ef;
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  font-family: var(--mono);
+}
+
+.state-sub {
+  fill: #8a93a3;
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.state-edge {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.state-start {
+  fill: #e6e9ef;
+}
+
+/* フェーズのグラフ */
+.graph-node rect {
+  fill: #0d1118;
+  stroke-width: 1.3;
+}
+
+.graph-node {
+  cursor: pointer;
+}
+
+.graph-node.kind-agent rect {
+  stroke: #a78bfa;
+}
+
+.graph-node.kind-function rect {
+  stroke: #4ade80;
+}
+
+.graph-node.kind-subgraph rect {
+  stroke: #2dd4bf;
+  stroke-width: 2.2;
+}
+
+.graph-node.kind-end rect {
+  stroke: #94a3b8;
+}
+
+.graph-node:hover rect {
+  fill: #141a24;
+}
+
+.graph-node-label {
+  fill: #e6e9ef;
+  font-size: 12px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.graph-node-sub {
+  fill: #8a93a3;
+  font-size: 10px;
+  text-anchor: middle;
+  font-family: var(--mono);
+}
+
+.graph-edge {
+  fill: none;
+  stroke: #6b7585;
+  stroke-width: 1.2;
+}
+
+.graph-edge.skip {
+  stroke: #6b7585;
+  stroke-dasharray: 2 3;
+}
+
+.graph-edge.back {
+  stroke: #f5c84b;
+  stroke-dasharray: 4 3;
+  opacity: 0.7;
+}
+
+/* モジュール一覧 */
+.module-group h3 {
+  margin: 24px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.module-group td:first-child {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .diagram-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .diagram-aside {
+    position: static;
+  }
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0 0 10px;
+  cursor: pointer;
+}

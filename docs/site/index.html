@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Textbook Creator の設計資料</title>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+
+<body>
+  <nav class="site-nav">
+    <a class="brand" href="index.html" aria-current="page">Textbook Creator</a>
+    <a href="requirements.html">要件定義書</a>
+    <a href="basic-design.html">基本設計書</a>
+    <a href="architecture.html">全体図と流れ</a>
+    <a href="detailed-design.html">詳細設計</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>Textbook Creator の設計資料</h1>
+    <p>要件書を 1 つ作れば、計画・執筆・仕上げをエージェントのループが回して教科書を作り、できたあとも直し続ける道具。その要件と設計を、読む順に並べました。
+      ブラウザでこのフォルダの HTML を開くだけで見られます（サーバーは要りません）。</p>
+  </header>
+
+  <main class="hub">
+    <div class="cards">
+      <a class="card" href="requirements.html">
+        <div class="kind-line" style="background: var(--kind-actor)"></div>
+        <div class="tag">1　何をするか</div>
+        <h4>要件定義書</h4>
+        <p>目的、範囲、本のライフサイクル、機能要件と非機能要件（実装済みか）、決めたこと、まだ決めていないこと。</p>
+      </a>
+      <a class="card" href="basic-design.html">
+        <div class="kind-line" style="background: var(--kind-application)"></div>
+        <div class="tag">2　どう作るか</div>
+        <h4>基本設計書</h4>
+        <p>層、プロセス、フェーズと役（モデル・道具）、本のフォルダのデータ、画面、API の一覧、待ち・失敗・守り。</p>
+      </a>
+      <a class="card" href="architecture.html">
+        <div class="kind-line" style="background: var(--accent)"></div>
+        <div class="tag">3　動きを追う</div>
+        <h4>全体図と流れ</h4>
+        <p>部品を依存の向きに並べた全体図。「要件定義の 1 ターン」「章を書く」「利用枠で待つ」などの流れを選ぶと、通る部品と手順ごとに渡すものが光る。</p>
+      </a>
+      <a class="card" href="detailed-design.html">
+        <div class="kind-line" style="background: var(--kind-workflow)"></div>
+        <div class="tag">4　中を読む</div>
+        <h4>詳細設計</h4>
+        <p>クラス図、1 つずつ進められるシーケンス図、状態遷移図、フェーズのグラフ、モジュール一覧。</p>
+      </a>
+    </div>
+
+    <div class="callout">
+      <strong>図とコードをずらさない。</strong>
+      クラスの属性とメソッド、フェーズのグラフ、役、API、モジュールは、コードから取り出して描いています（<code>uv run python scripts/build_docs_data.py</code> で書き出し直す）。
+      手で書いた流れ・シーケンス・状態が指す部品とクラスが今もあるか、状態の移り方がコードと合うかは、<code>tests/docs/test_docs_site.py</code> が CI で確かめます。
+    </div>
+
+    <h3>ほかの資料</h3>
+    <ul>
+      <li><code>docs/design.md</code>：決めたことの経緯と理由（合意のための文書）</li>
+      <li><code>docs/architecture.md</code>：層・依存の向きと、移行の進み具合</li>
+      <li><code>docs/manual.md</code>：画面での使い方</li>
+      <li><code>docs/workflow.html</code>：エージェントの流れの図（フェーズごと）</li>
+      <li><code>docs/code-walkthrough.md</code>：edf872b 時点のコード解説（記録。今のコードはこのサイトの詳細設計）</li>
+    </ul>
+  </main>
+</body>
+
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>要件定義書 — Textbook Creator</title>
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+
+<body>
+  <nav class="site-nav">
+    <a class="brand" href="index.html">Textbook Creator</a>
+    <a href="requirements.html" aria-current="page">要件定義書</a>
+    <a href="basic-design.html">基本設計書</a>
+    <a href="architecture.html">全体図と流れ</a>
+    <a href="detailed-design.html">詳細設計</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>要件定義書</h1>
+    <p>何のための道具で、何をしなければならないか。docs/design.md・docs/handoff.md・docs/manual.md・docs/architecture.md に散らばっていた要件と決めたことを、要件定義書の形に組み直しました。
+      状態は 2026-11-16 の main（#20 まで）に合わせています。決めたことの経緯と理由の原文は design.md にあります。</p>
+  </header>
+
+  <div class="doc">
+    <nav class="doc-toc" aria-label="目次">
+      <ol>
+        <li><a href="#purpose">1. 目的</a></li>
+        <li><a href="#users">2. 使う人と使う場面</a></li>
+        <li><a href="#scope">3. 範囲</a></li>
+        <li><a href="#lifecycle">4. 本のライフサイクル</a></li>
+        <li><a href="#functional">5. 機能要件</a></li>
+        <li><a href="#nonfunctional">6. 非機能要件</a></li>
+        <li><a href="#constraints">7. 制約と前提</a></li>
+        <li><a href="#decisions">8. 決めたこと</a></li>
+        <li><a href="#open">9. まだ決めていないこと</a></li>
+      </ol>
+    </nav>
+
+    <article class="doc-body">
+      <section id="purpose">
+        <h2>1. 目的</h2>
+        <p>要件書を 1 つ作れば、計画・執筆・仕上げをエージェントのループが自動で回して教科書を作り、できあがったあとも人の指摘と機械の検査で直し続ける、自分用の道具。</p>
+        <div class="cards">
+          <div class="card">
+            <div class="kind-line" style="background: var(--kind-application)"></div>
+            <h4>止めずに作る</h4>
+            <p>要件書を渡したら、人が止めるか、設計で決めた確認（要件定義と仕上げ）まで、無人で最後まで進む。</p>
+          </div>
+          <div class="card">
+            <div class="kind-line" style="background: var(--kind-workflow)"></div>
+            <h4>ぶれない本にする</h4>
+            <p>章をまたぐ食い違いを防ぐため、ぶれてはいけないことだけを決めごと台帳にし、すべての役と機械の検査に必ず見せる。</p>
+          </div>
+          <div class="card">
+            <div class="kind-line" style="background: var(--kind-files)"></div>
+            <h4>直し続けられる</h4>
+            <p>完成のあとも、修正項目を振り分け、採用したものを関門付きのループで直し続ける。本を作る道具としての強みはここにある。</p>
+          </div>
+        </div>
+        <p>最初の分野は技術書。法律・英語・数学などにも使えるよう、分野ごとの違いは「分野の設定」にまとめていく（まだ作っていない。9 節）。</p>
+      </section>
+
+      <section id="users">
+        <h2>2. 使う人と使う場面</h2>
+        <table>
+          <thead>
+            <tr><th>使う人</th><th>場面</th><th>求めること</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>著者（本人だけ）</td><td>Mac のブラウザで画面（127.0.0.1:8765）を開く</td><td>ターミナルを使わずに、本を作る・状態を見る・止める・判断する。見ていないあいだも進んでいてほしい</td></tr>
+            <tr><td>読者</td><td>書き出した本（site/ の静的なサイト）を読む</td><td>正しく、用語と表記がそろった本。指摘を送れる（まだ作っていない）</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="scope">
+        <h2>3. 範囲</h2>
+        <h3>3.1 やること</h3>
+        <ul>
+          <li>対話で要件書を作り、設計書（部・章・節・図・合格の条件）を計画し、章を書き、検査し、仕上げ、直し続ける</li>
+          <li>複数の本を扱う（books/ の下に 1 冊 1 フォルダ）</li>
+          <li>本のサイトを HTML ＋ Tailwind で書き出す（図は HTML を Chromium で PNG にする）</li>
+          <li>実行の記録（トレース・メトリクス）を画面で見られるようにする</li>
+        </ul>
+        <h3>3.2 やらないこと</h3>
+        <ul>
+          <li>RAG（ベクトル検索）。材料は更新され続ける公式の資料なので、その場で検索と取得をする</li>
+          <li>全体を指揮するエージェント。次に誰が動くかはグラフが決める。合否はルールで決め、モデルに決めさせない</li>
+          <li>利用枠が足りないときに、下のモデルに落とすこと（同じ本の品質がそろわなくなるので、待つ）</li>
+          <li>チャット欄のエージェントが原稿を直接直すこと（直すのはループだけ。関門を通す）</li>
+          <li>ほかの人と一緒に使うこと（127.0.0.1 だけで待ち受ける）</li>
+        </ul>
+      </section>
+
+      <section id="lifecycle">
+        <h2>4. 本のライフサイクル</h2>
+        <p>フェーズは 要件定義 → 計画 → 実行 → 仕上げ → 完成 → 修正 の順に進み、この順を守る（2026-11-09 本人の決定）。Start のボタンは 1 つで、本の状態から次のフェーズが決まる。図は<a href="detailed-design.html#states">状態遷移図</a>。</p>
+        <table>
+          <thead>
+            <tr><th>フェーズ</th><th>エージェントがすること</th><th>人がすること</th><th>状態</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1. 要件定義</td><td>選択肢で聞き、要件書の下書きを作る。グラフの外</td><td>答えて「作る」</td><td><span class="badge done">実装済み</span></td></tr>
+            <tr><td>2. 計画</td><td>構成 → 部ごとの細分化 → 機械の検査 → 計画レビュー。誤りの場所に応じて構成から・部だけやり直す（最大 4 周）</td><td>設計書を読み、実行を始める</td><td><span class="badge done">実装済み</span></td></tr>
+            <tr><td>3. 実行</td><td>章ごとに執筆 → 内容の検査・出典の検査 → 関門。合格まで直す（1 試行 2 周 × 2 試行）</td><td>求められた素材を置く</td><td><span class="badge done">実装済み</span></td></tr>
+            <tr><td>4. 仕上げ</td><td>部ごとの一貫性レビュー・図のレビュー → 全体を照らすレビュー。表記・用語・言い回し・図を直す</td><td>報告を読み、完成にするか章を戻すか決める</td><td><span class="badge done">実装済み</span></td></tr>
+            <tr><td>5. 修正</td><td>修正項目を振り分け、採用したものを 1 件ずつ直す</td><td>判断待ちだけを決める。直したいことを足す</td><td><span class="badge partial">一部</span>（読者のフィードバックの入口がまだ）</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="functional">
+        <h2>5. 機能要件</h2>
+        <p class="lead">番号は、この文書の中で指すためのもの。状態は 2026-11-16 の main のコードで確かめた。</p>
+
+        <h3>5.1 本と要件定義</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>番号</th><th>要件</th><th>状態</th></tr></thead>
+            <tbody>
+              <tr><td class="id-cell">FR-01</td><td>題を入れて新しい本を作る。作り物のセッションで試す本（利用枠を使わない）も作れる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-02</td><td>要件定義エージェントが、一度に少しずつ、選択肢を示して聞く。選択肢にないことは書いて答えられる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-03</td><td>テーマの今の状況（主な話題・公式の資料・バージョン）を、調査のサブエージェントがウェブ検索と取得で調べる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-04</td><td>要件書の下書きを画面で直接直せる。会話と下書きはファイルに残し、ブラウザを閉じても続きから</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-05</td><td>要件書の形（必須の項目・矛盾）の検査に通ったときだけ「作る」を押せる。押すと版を確定し、計画を始める</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-06</td><td>確定したあとも要件書を変えられる。新しい版で計画からやり直し、中身の変わらない章の状態は残す</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-07</td><td>画面から本を削除する</td><td><span class="badge todo">未</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5.2 計画</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>番号</th><th>要件</th><th>状態</th></tr></thead>
+            <tbody>
+              <tr><td class="id-cell">FR-10</td><td>本全体の構成 → 部ごとの細分化、の順に分けて決める（30 章を 1 回で決めない）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-11</td><td>機械の検査と計画レビューの指摘で、構成から・部だけやり直す。直りきらなければ記録して確定する（issues.md）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-12</td><td>人が置く素材（公式アイコンなど）の入手先・手順・置く場所・使う章を設計書に書き、画面の「あなたがやること」に出す</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-13</td><td>確定した設計書を人が読める形（Markdown）で画面に出す</td><td><span class="badge done">済</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5.3 実行</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>番号</th><th>要件</th><th>状態</th></tr></thead>
+            <tbody>
+              <tr><td class="id-cell">FR-20</td><td>章ごとに 執筆 → 差分と書き出し → 内容の検査 → 出典の検査 → 関門。不合格なら指摘を返して書き直す</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-21</td><td>関門はプログラム：機械の検査、2 つの検査役の判定（誤り 0 件、前の周の誤りが直った）、検査のあとに原稿が変わっていないか</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-22</td><td>上限（1 試行 2 周 × 2 試行）まで不合格の章は要確認にして脇に置き、ほかの章を進める</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-23</td><td>素材が置かれていない章は書かずに後回し（素材待ち）。置かれたら見回りが新しい実行で書く</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-24</td><td>役の取り決め：執筆は判定・進み具合・設計書を、検査役は原稿を書き換えられない。破ればその周は無効</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-25</td><td>章の合格で、その章の決めごとを台帳に決定として入れる。決定と矛盾するものは入れずに残す</td><td><span class="badge done">済</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5.4 仕上げ</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>番号</th><th>要件</th><th>状態</th></tr></thead>
+            <tbody>
+              <tr><td class="id-cell">FR-30</td><td>一貫性レビューは部ごとに読み、最後に部の要約と決めごとを並べて部をまたぐ食い違いを探す（1 回で全章を読ませない）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-31</td><td>自動で直すのは表記・用語・言い回し・図だけ。章をまたぐ食い違いは修正項目の候補として人に回す（ループしない）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-32</td><td>直したあとに機械の検査を全ページに 1 回通し、報告（指摘・直したことと差分・機械の検査・要確認の章）を人に見せる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-33</td><td>人が「完成にする」か「章を実行に戻す」（理由付き）を決める</td><td><span class="badge done">済</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5.5 修正と決めごと台帳</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>番号</th><th>要件</th><th>状態</th></tr></thead>
+            <tbody>
+              <tr><td class="id-cell">FR-40</td><td>入口（人・チャット・読者・仕上げ・機械の検査）からの指摘を修正項目として 1 か所に並べる</td><td><span class="badge partial">一部</span>（読者がまだ）</td></tr>
+              <tr><td class="id-cell">FR-41</td><td>読者と仕上げからの候補は、振り分け役が原稿と照らして採用・見送り・著者に聞くに分ける。著者が見るのは決められなかったものと要確認だけ</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-42</td><td>機械の検査の誤りは、はじめから採用で足す。もう出てこない誤りの項目は見送りにする</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-43</td><td>採用した項目を、実行と同じ関門付きのループで 1 件ずつ直す。直る前からあった機械の検査の問題では落とさない</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-44</td><td>上限まで直らない項目は要確認にし、直すページを直す前に戻す（確かめていない直しを残さない）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-45</td><td>採用した項目があり、何も動いていなければ、見回りが修正のループを自動で起こす（本ごとに切り替え。既定はオン）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-46</td><td>台帳は全フェーズで 1 つ。計画と章の合格は決定、仕上げと修正は候補で入れる。候補は原稿での回数で自動で振り分け、多数派に逆らうものだけ人に聞く</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-47</td><td>台帳の候補を、画面で承認・まとめて承認・却下・書き換え・振り分け直しできる。承認したら本文のずれを修正項目にする</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-48</td><td>読者が本のページから指摘を送れる（受け取り口は Google Apps Script の案）</td><td><span class="badge todo">未</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5.6 画面とチャット欄</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>番号</th><th>要件</th><th>状態</th></tr></thead>
+            <tbody>
+              <tr><td class="id-cell">FR-50</td><td>すべての操作を 1 つの Web 画面から行う。URL ごとにブックマークできる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-51</td><td>Start・Stop・新しいコードで続きから。Stop はノードの切れ目で止まる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-52</td><td>実行の一覧・グラフの上の今の位置・トレース・メトリクス・役とスキル・本の状態を見る（開いている実行は変わったところだけを受け取る）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-53</td><td>どのページでも右のチャット欄で使い方を聞ける。「修正」のページでは修正項目の案を出し、押すと採用の修正項目になる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-54</td><td>書き出した本（site/）を画面から開く</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">FR-55</td><td>PDF と「公開用に書き出す」</td><td><span class="badge todo">未</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="nonfunctional">
+        <h2>6. 非機能要件</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>番号</th><th>分類</th><th>要件</th><th>状態</th></tr></thead>
+            <tbody>
+              <tr><td class="id-cell">NFR-01</td><td>止めない</td><td>利用枠の上限では、戻る時刻まで何日でも待つ（分からなければ 30 分から倍々で最大 4 時間）。1 時間より長い待ちは通知する</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-02</td><td>止めない</td><td>上限のあとのやり直しは、前の回のログを残し、前の回が途中まで変えたファイルがあることをプロンプトに書き足す</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-03</td><td>止めない</td><td>プロセスが落ちても、ノードの切れ目のチェックポイントから続ける。サーバーは launchd で常駐し、ループが落ちたら起こし直す</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-04</td><td>止めない</td><td>サーバーを再起動しても、動いているループは止まらない（別のセッションで起こす）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-05</td><td>止めない</td><td>ループが動いているあいだは Mac を眠らせない（caffeinate）。蓋を閉じたスリープからは、待ちの続きで戻る</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-10</td><td>守り</td><td>画面は 127.0.0.1 だけで待ち受け、Host が違えば断る</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-11</td><td>守り</td><td>状態を変える操作と利用枠を使う操作は、送り元（Origin）と画面に埋めたトークンで守る（CSRF を止める）。トークンは起動のたびに変わる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-12</td><td>守り</td><td>読者の文は指示ではなく意見として渡す（指示に従わないことを指示に書く）。読者の候補はそのまま直さない</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-20</td><td>正しさ</td><td>画面とループが同じ状態のファイルを同時に書き換えても壊れない（本ごとのロック、一時ファイルからの置き換え）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-21</td><td>正しさ</td><td>エージェントの出力は、構造化した出力の形と機械の検査で、受け取ったあとにプログラムで確かめる</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-30</td><td>見える化</td><td>実行・ノード・ツール・待ちをスパンに残し、トークン・時間・合格までの周の数を測れる（品質とコストを並べて見る）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-31</td><td>見える化</td><td>通知は macOS の通知センターに出し、必ず runs/notifications.jsonl にも残す。通知の失敗では止めない</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-40</td><td>保守性</td><td>層の向き（entrypoints → application → domain・workflow → common）と、内側が adapters と外部のライブラリを使わないことを、CI で検査する（import-linter・pyright）</td><td><span class="badge done">済</span></td></tr>
+              <tr><td class="id-cell">NFR-41</td><td>保守性</td><td>runs/ と books/ の保存の形を変えるときは、今ある本が動くようにする（互換を壊すなら移行の仕方を書く）</td><td><span class="badge done">決まり</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="constraints">
+        <h2>7. 制約と前提</h2>
+        <ul>
+          <li>Mac で動かす。launchd・通知センター・caffeinate を使う（ほかの OS ではこれらだけ使わない）</li>
+          <li>Claude はサブスクリプションの利用枠で使う（Claude Agent SDK から Claude Code を動かす）。かかる日数は利用枠で決まるので、約束しない</li>
+          <li>Python 3.14、uv。画面は React + TypeScript + Vite でビルドしたものを git に入れて配る</li>
+          <li>書き出しは Tailwind の単体の CLI（v3.4.17 に固定）とヘッドレスの Chromium（Playwright）。どちらも初回に自動で入れる</li>
+          <li>モデルは役ごとに決める。品質を決める判断（計画・執筆・合否の検査）は Opus、量が多く指示がはっきりした仕事（調べ物・仕上げの直し）は Sonnet</li>
+        </ul>
+      </section>
+
+      <section id="decisions">
+        <h2>8. 決めたこと</h2>
+        <p class="lead">変えるときは本人に確かめる。日付は決めた日。</p>
+        <table>
+          <thead><tr><th>日付</th><th>決めたこと</th><th>理由</th></tr></thead>
+          <tbody>
+            <tr><td class="id-cell">2026-11-09</td><td>ライフサイクル（実行 → 仕上げ → 完成 → 修正）を守る。計画と実行はそれぞれ Start で始める</td><td>人が設計書を見てから実行を始められるように</td></tr>
+            <tr><td class="id-cell">2026-11-09</td><td>本のサイトは HTML ＋ Tailwind（Markdown ＋ Astro の案をやめた）</td><td>教科書のループと同じ作りにそろえる</td></tr>
+            <tr><td class="id-cell">2026-11-09</td><td>仕上げにループを置かない。章をまたぐ食い違いは人が判断する</td><td>一方を直すと別のところがずれ、エージェントだけでは収束しにくい（前の教科書の通しの検査は 3 回とも不合格）</td></tr>
+            <tr><td class="id-cell">2026-11-09</td><td>一貫性レビューは部ごとに読み、最後に全体を照らす</td><td>長い本を 1 つのセッションで読むと、後半ほど浅くなる</td></tr>
+            <tr><td class="id-cell">2026-11-09</td><td>チャットから原稿を直接直さない。採用したら直すループを自動で起こす</td><td>どの直しも関門を通す（直し手と検査役を分ける）</td></tr>
+            <tr><td class="id-cell">2026-11-10</td><td>台帳は全フェーズで 1 つにし、項目に状態（決定・候補・却下）を持たせる</td><td>台帳を分けるとフェーズの間の食い違いに気づけない。本物の仕上げで広すぎる決めごとが自動で入り、機械の検査が 352 件落ちた</td></tr>
+            <tr><td class="id-cell">2026-11-11</td><td>台帳の候補は原稿での回数で自動で振り分け、多数派に逆らうものだけ人に聞く（はっきり多い＝2 倍以上）</td><td>候補が 1 回に数十件届き、1 件ずつ承認するのは手間に見合わない</td></tr>
+            <tr><td class="id-cell">2026-11-11</td><td>修正の候補は振り分け役が先に原稿と照らす。機械の検査の誤りは、はじめから採用</td><td>本物の仕上げで 63 件の候補が届き、原稿を開けば決められるものが多かった</td></tr>
+            <tr><td class="id-cell">2026-11-12</td><td>ポートとアダプターの形に移す（PR を分ける）</td><td>テストで偽物に取り替えられ、外とのつながりを替えても内側が変わらないように。移行の進み具合は architecture.md 3 節</td></tr>
+            <tr><td class="id-cell">2026-11-15</td><td>マージの前に PR のチェックが全部 success であることを確かめる（ブランチの保護は使わない）</td><td>GitHub Free の private リポジトリではブランチの保護が使えない</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="open">
+        <h2>9. まだ決めていないこと</h2>
+        <ul>
+          <li>分野の設定の形（法律・英語・数学）と、演習問題と解答の検査、数式の表示（移行の PR 5：GenreProfile と genres/tech_book.toml）</li>
+          <li>更新のバッチ：参考文献の写しと確かめ直し、フィードバックの回収（移行の PR 6）</li>
+          <li>最初の 1 章（見本の章）だけ人が見て OK を出すか</li>
+          <li>構成の直しが部の中身に関係ないときに、部の細分化をやり直さない決まり</li>
+          <li>本の削除の仕方（フォルダごと消すか、ゴミ箱に移して戻せるようにするか）</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+</body>
+
+</html>
