@@ -2,7 +2,7 @@
 
 .explorer {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 20px;
   padding: 12px 28px 60px;
   align-items: start;
@@ -13,7 +13,7 @@
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: auto;
-  max-height: calc(100vh - 140px);
+  max-height: calc(100vh - 40px);
 }
 
 .canvas {
@@ -159,7 +159,7 @@ svg.wires .wire.focus {
 
 .side {
   position: sticky;
-  top: 64px;
+  top: 16px;
   display: grid;
   gap: 16px;
   max-height: calc(100vh - 80px);
