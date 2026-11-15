@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from support import FakeAgent
 
-from textbook_creator.server.runs_api import create_app, watch
+from textbook_creator.entrypoints.api.routers.runs import create_app, watch
 from textbook_creator.workflow.model import NodeResult
 from textbook_creator.workflow.runtime import Runner, RunnerSettings
 from textbook_creator.workflow.runtime.reader import RunReader

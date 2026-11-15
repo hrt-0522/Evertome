@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from textbook_creator.adapters.storage.library import Library
+from textbook_creator.entrypoints.api.app import create_app
+from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import make_supervisor, open_book
-from textbook_creator.server.security import RequestGuard
-from textbook_creator.server.server import create_app
 
 TOKEN = "test-token"
 

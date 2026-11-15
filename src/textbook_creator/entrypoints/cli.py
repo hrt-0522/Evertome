@@ -97,8 +97,8 @@ def loop(arguments: argparse.Namespace) -> int:
 def serve(host: str, port: int) -> int:
     import uvicorn
 
-    from textbook_creator.server.security import RequestGuard
-    from textbook_creator.server.server import create_app
+    from textbook_creator.entrypoints.api.app import create_app
+    from textbook_creator.entrypoints.api.security import RequestGuard
 
     library = Library()
     app = create_app(

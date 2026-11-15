@@ -9,7 +9,8 @@
 - 機械で確かめられる誤りなので、はじめから採用にして直すループに直させる（2026-11-11 本人の決定）
 - 前に同じ項目を作っていれば（見送りにしたものも）作り直さない
 
-画面とチャット欄が使う、修正項目のまとめ（revision_summary）と直せるページの一覧（revision_pages）もここに置く。
+画面とチャット欄が使う、修正項目のまとめ（revision_summary）と直せるページの一覧（revision_pages）、
+画面の修正項目の手順（人が足す・書き換える、自動で直すかの切り替え）もここに置く。
 """
 
 from collections import defaultdict
@@ -18,9 +19,10 @@ from typing import Any
 from textbook_creator.application.checks import manuscript_problems, visible_text
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import read_references
+from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
-from textbook_creator.domain.revisions import RevisionItem
+from textbook_creator.domain.revisions import RevisionError, RevisionItem
 
 KEY_CONFLICT_PREFIX = "出典のキー "
 
@@ -162,3 +164,46 @@ def revision_pages(services: BookServices) -> list[dict[str, str]]:
         letter = appendix["id"].removeprefix("app")
         pages.append({"id": appendix["id"], "label": f"付録 {letter}　{appendix['title']}"})
     return pages
+
+
+def revisions_view(services: BookServices) -> dict[str, Any]:
+    """修正項目の画面：項目、数、選べるページ、自動で直すか（book.json の auto_revise）。"""
+    store = services.revisions
+    meta = read_json(services.paths.meta_path) or {}
+    return {
+        "items": [item.to_json() for item in store.items()],
+        "counts": store.counts(),
+        "pages": revision_pages(services),
+        "auto_revise": bool(meta.get("auto_revise", True)),
+    }
+
+
+def add_human_revision(
+    services: BookServices, pages: list[str], problem: str, request: str, location: str
+) -> RevisionItem:
+    """画面で人が足す修正項目（はじめから採用）。知らないページは RevisionError。"""
+    known = {page["id"] for page in revision_pages(services)}
+    unknown = [page for page in pages if page not in known]
+    if unknown:
+        raise RevisionError("知らないページ：" + "、".join(unknown))
+    return services.revisions.add("human", pages, problem, request=request, location=location)
+
+
+def edit_revision(
+    services: BookServices,
+    item_id: str,
+    pages: list[str] | None,
+    location: str | None,
+    request: str | None,
+) -> RevisionItem:
+    """画面で修正項目を書き換える。None のものは変えない。知らないページは RevisionError。"""
+    known = {page["id"] for page in revision_pages(services)}
+    if pages is not None and any(page not in known for page in pages):
+        raise RevisionError("知らないページがあります")
+    return services.revisions.edit(item_id, pages=pages, location=location, request=request)
+
+
+def set_auto_revise(services: BookServices, enabled: bool) -> None:
+    """採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。"""
+    meta = read_json(services.paths.meta_path) or {}
+    write_json_atomic(services.paths.meta_path, {**meta, "auto_revise": enabled})

@@ -1,0 +1,90 @@
+"""画面のサーバー：画面の配信と、ルーターの組み立て。
+
+127.0.0.1 だけで待ち受ける。利用枠を使う操作（Start、要件定義の対話、作る）と、
+状態を変える操作は、すべて RequestGuard（送り元とトークン）で守る。
+
+部品（本の一覧・見回り・本ごとの置き場の組み立て）は外から受け取る。組み立ては
+entrypoints/bootstrap.py と entrypoints/cli.py の serve。ここからは adapters を import しない。
+"""
+
+import asyncio
+from collections.abc import Callable
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from textbook_creator.application.services import BookServices
+from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.domain.ports import BookCatalog
+from textbook_creator.entrypoints.api.deps import ApiContext, reader_for
+from textbook_creator.entrypoints.api.routers import books, chat, finish, intake, ledger, revisions
+from textbook_creator.entrypoints.api.routers.runs import run_router
+from textbook_creator.entrypoints.api.security import RequestGuard
+
+STATIC_DIR = Path(__file__).parent / "static"  # 画面（web/ をビルドしたもの）
+TOKEN_PLACEHOLDER = "__TEXTBOOK_TOKEN__"
+
+
+def create_app(
+    library: BookCatalog,
+    supervisor: Supervisor,
+    guard: RequestGuard | None = None,
+    poll_seconds: float = 1.0,
+    supervise: bool = True,
+    static_dir: Path = STATIC_DIR,
+    *,
+    open_book: Callable[[Path], BookServices],
+) -> FastAPI:
+    """画面のサーバー。
+
+    open_book は、本のフォルダから保存の置き場と書き出しを組み立てる関数
+    （entrypoints/bootstrap.py の open_book）。見回り（supervisor）は entrypoints/bootstrap.py の
+    make_supervisor で組み立てる。
+    """
+    guard = guard or RequestGuard(port=8765)
+    context = ApiContext(library, supervisor, guard, open_book)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        # 前にサーバーが落ちたとき、考えている途中の印が残っていれば消す
+        # （要件定義とチャット欄の対話は、このサーバーの中でしか動かない）
+        for book in library.books():
+            context.services(book).intake.busy_path.unlink(missing_ok=True)
+            context.services(book).chat.busy_path.unlink(missing_ok=True)
+        task = asyncio.create_task(supervisor.run_forever()) if supervise else None
+        yield
+        if task is not None:
+            task.cancel()
+
+    app = FastAPI(title="Textbook Creator", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
+    app.state.api = context
+
+    @app.middleware("http")
+    async def only_local_hosts(request: Request, call_next):
+        if not guard.check_host(request):
+            return JSONResponse({"detail": "この名前では受け付けません"}, status_code=421)
+        return await call_next(request)
+
+    for router in (books, intake, finish, revisions, chat, ledger):
+        app.include_router(router.router)
+    app.include_router(run_router(reader_for, poll_seconds), prefix="/api/books/{book_id}")
+
+    # ---- 画面 -------------------------------------------------------------------
+
+    index_path = static_dir / "index.html"
+
+    def index() -> HTMLResponse:
+        if not index_path.exists():
+            return HTMLResponse("画面がビルドされていません（web で npm run build）")
+        html = index_path.read_text(encoding="utf-8").replace(TOKEN_PLACEHOLDER, guard.token)
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+    app.add_api_route("/", index, methods=["GET"], include_in_schema=False)
+    app.add_api_route("/index.html", index, methods=["GET"], include_in_schema=False)
+    if (static_dir / "assets").exists():
+        app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+
+    return app

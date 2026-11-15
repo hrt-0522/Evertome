@@ -63,19 +63,16 @@ select = ["E", "F", "B", "UP", "I"]
 "src/textbook_creator/application/phases/requirements/turn.py" = ["E501"]
 
 # 層の向き。CI の lint-imports で検査する（docs/architecture.md 2 節）。
-# アーキテクチャの移行（ポートとアダプター）の途中なので、まだ server/ が残っている（PR 4 で entrypoints/api へ）。
-# 移行が進むたびに、新しい層の名前に書き換える。
 [tool.importlinter]
 root_package = "textbook_creator"
 # 外部のパッケージも依存の図に入れる（内側が SDK などを直接使わないことを検査するため）
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "層の向き：entrypoints → server → application → domain・workflow → common"
+name = "層の向き：entrypoints → application → domain・workflow → common"
 type = "layers"
 layers = [
     "textbook_creator.entrypoints",
-    "textbook_creator.server",
     "textbook_creator.application",
     # domain と workflow は互いを知らない
     "textbook_creator.domain | textbook_creator.workflow",
@@ -105,14 +102,16 @@ source_modules = [
 forbidden_modules = ["claude_agent_sdk", "playwright", "pytailwindcss", "fastapi", "uvicorn"]
 
 [[tool.importlinter.contracts]]
+name = "画面の API は adapters を直接使わない（部品は bootstrap と cli で組み立てて渡す）"
+type = "forbidden"
+source_modules = ["textbook_creator.entrypoints.api"]
+forbidden_modules = ["textbook_creator.adapters"]
+
+[[tool.importlinter.contracts]]
 name = "adapters は内側の約束だけを使う"
 type = "forbidden"
 source_modules = ["textbook_creator.adapters"]
-forbidden_modules = [
-    "textbook_creator.entrypoints",
-    "textbook_creator.server",
-    "textbook_creator.application",
-]
+forbidden_modules = ["textbook_creator.entrypoints", "textbook_creator.application"]
 
 [[tool.importlinter.contracts]]
 name = "フェーズどうしは互いを知らない"

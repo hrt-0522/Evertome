@@ -49,6 +49,7 @@ flowchart TB
 | application | ユースケース、フェーズ（計画・実行・仕上げ・修正）、更新のバッチ、見回り、チャット | domain、workflow、common | adapters、entrypoints |
 | adapters | Claude Agent SDK、books/ のファイルの読み書き、Web の取得、Tailwind・Playwright、macOS の通知、テスト用の偽物 | domain・workflow の約束、common、外部ライブラリ | application、entrypoints |
 | entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py） | すべて | ― |
+| entrypoints/api | 画面の API（FastAPI のルーター）と画面の配信。部品（本の一覧・見回り・open_book）は外から受け取る | application、domain、workflow、common、FastAPI | adapters（bootstrap を通したものも含む） |
 
 この向きは `pyproject.toml` の import-linter の契約に書いてあり、`uv run lint-imports` で確かめます。CI でも動くので、向きを破った PR は落ちます。
 
@@ -77,8 +78,8 @@ application の直下のものはフェーズを import しません。例外は
 | 3a（#11） | book を移す：規則を domain に、ファイルの読み書きと書き出しを adapters/storage・adapters/rendering に、フェーズを application/phases に。中身は変えず、フェーズどうしの import をなくす | 済み |
 | 3b（#12） | 保存と書き出しの差し込み：約束を domain/ports.py に置き、entrypoints/bootstrap.py の open_book が組み立てた BookServices を外から渡す（ノードには workflow の NodeContext.services から。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す | 済み |
 | 3c（#13） | エージェントとの対話の差し込み：チャットと要件定義は domain/ports.py の AgentDialog（自前の DialogRequest）を通して動かし、ClaudeAgentOptions への組み替えは adapters/claude/dialog.py に置く。作り物の役には SimulatedRequest を渡す。外部のパッケージも見る契約を足す | 済み |
-| 4a | 見回り（Supervisor）を application/supervisor.py に移す。プロセスの起動・生存の確認・コードの更新時刻は adapters/process（約束は LoopLauncher）に、本（Book）は domain/book.py に、本の一覧の約束は BookCatalog にする。entrypoints/bootstrap.py の make_supervisor で組み立てる | この PR |
-| 4b | server を entrypoints/api のルーターに分け、処理を application のユースケースに移す | まだ |
+| 4a | 見回り（Supervisor）を application/supervisor.py に移す。プロセスの起動・生存の確認・コードの更新時刻は adapters/process（約束は LoopLauncher）に、本（Book）は domain/book.py に、本の一覧の約束は BookCatalog にする。entrypoints/bootstrap.py の make_supervisor で組み立てる | 済み（#18） |
+| 4b | server を entrypoints/api のルーター（books・intake・finish・revisions・chat・ledger・runs）に分け、画面に返す形と手順（台帳の承認と取り込み、修正項目の追加と書き換えなど）を application の関数に移す。server/ をなくし、画面の API が adapters を直接使わないことも契約にする | この PR |
 | 5 | ジャンルの設定（GenreProfile と genres/tech_book.toml）。books/ の形に版を付ける | まだ |
 | 6 | 更新のバッチ（参考文献の写しと確かめ直し、フィードバックの回収、entrypoints/batch.py） | まだ |
 
@@ -98,13 +99,13 @@ src/textbook_creator/
 │                   テーマ）・process/（ループのプロセスを起こす）・fake/（作り物のセッションと
 │                   書き出し）・notify/
 ├── common/         files.py
-├── server/         画面のサーバー（PR 4b で entrypoints/api に移す）
-└── entrypoints/    cli.py・launchd.py・bootstrap.py（open_book：本 1 冊ぶんの置き場・書き出し・対話の口を組み立てる）
+└── entrypoints/    api/（画面のサーバー：app.py・deps.py・jobs.py・security.py・routers/・static/）・
+                    cli.py・launchd.py・bootstrap.py（open_book：本 1 冊ぶんの置き場・書き出し・対話の口、
+                    make_supervisor：見回りを組み立てる）
 ```
 
 ### 3.2 移行中だけ認めている例外
 
-- **server が残っている**：import-linter の層の契約では、entrypoints → server → application → domain・workflow → common の順に置いている。server は adapters/storage の本の一覧（Library）と進み具合のまとめ（progress_summary）を直接使っている。保存の置き場と見回りは、entrypoints から渡された open_book と Supervisor（make_supervisor で組み立てる）を使う。PR 4b で消える。
 - **tests は型を検査していない**：pyright（CI で動く。`[tool.pyright]` は pyproject.toml）は src だけを見る。adapters の実装が ports の約束を型まで満たすかは、entrypoints/bootstrap.py の open_book で組み立てるところで確かめる。tests は、テストの書き方による指摘（None を返しうる値をそのまま使う、偽物の型など）が多く、直しても得るものが少ないので外している（2026-11-15 決定）。
 
 ## 4. 目指すフォルダ構成
