@@ -39,10 +39,10 @@ jobs:
 
       - name: ruff check
         run: uv run ruff check src tests
-      
+
       - name: 層の向き（import-linter）
         run: uv run lint-imports
-      
+
       - name: 型の検査（pyright）
         run: uv run pyright
 
@@ -78,9 +78,9 @@ jobs:
       - name: ビルドした画面がソースと合っているか
         run: |
           npm run build
-          changes="$(git status --porcelain -- ../src/textbook_creator/server/static)"
+          changes="$(git status --porcelain -- ../src/textbook_creator/entrypoints/api/static)"
           if [ -n "$changes" ]; then
-            echo "::error::src/textbook_creator/server/static がソースと合っていません。web/ で npm run build してからコミットしてください。"
+            echo "::error::src/textbook_creator/entrypoints/api/static がソースと合っていません。web/ で npm run build してからコミットしてください。"
             echo "$changes"
             exit 1
           fi
