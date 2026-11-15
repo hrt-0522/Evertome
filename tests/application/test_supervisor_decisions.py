@@ -224,3 +224,19 @@ def test_run_forever_keeps_watching_other_books_after_an_error(book, launcher):
 
     asyncio.run(watch_briefly())
     assert visited.count(book.id) >= 2 and visited.count(other.id) >= 2
+
+
+def test_run_forever_survives_a_file_in_the_books_folder(book, launcher):
+    (book.root.parent / ".DS_Store").write_bytes(b"\x00")
+    supervisor = Supervisor(Library(book.root.parent), launcher, open_book)
+    visited: list[str] = []
+    supervisor.tick_book = lambda watched: visited.append(watched.id)  # type: ignore[method-assign]
+
+    async def watch_briefly() -> None:
+        task = asyncio.create_task(supervisor.run_forever(interval=0.01))
+        await asyncio.sleep(0.05)
+        assert not task.done()  # 見回りが落ちていない
+        task.cancel()
+
+    asyncio.run(watch_briefly())
+    assert set(visited) == {book.id}

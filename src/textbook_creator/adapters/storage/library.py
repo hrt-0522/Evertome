@@ -46,8 +46,11 @@ class Library:
 
     @staticmethod
     def load(root: Path) -> Book | None:
+        # フォルダでなければ本ではない（Finder の .DS_Store など）。book.json を読む前に見る
+        if not root.is_dir():
+            return None
         meta = read_json(BookPaths(root).meta_path)
-        if not root.is_dir() or not meta:
+        if not meta:
             return None
         title = (IntakeStore(BookPaths(root).requirements_dir).latest() or {}).get("title")
         return Book(

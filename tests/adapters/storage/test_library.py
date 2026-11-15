@@ -51,3 +51,13 @@ def test_get_refuses_paths_outside_the_books_folder(tmp_path):
     for book_id in ("../books/本", ".hidden", "missing"):
         assert library.get(book_id) is None
     assert not os.path.exists(tmp_path / "books" / ".hidden")
+
+
+def test_files_in_the_books_folder_are_not_books(tmp_path):
+    """Finder が置く .DS_Store などのファイルがあっても、一覧も取得も落ちない。"""
+    library = Library(tmp_path)
+    library.create("本")
+    (tmp_path / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
+    (tmp_path / "メモ.txt").write_text("", encoding="utf-8")
+    assert [book.id for book in library.books()] == ["本"]
+    assert library.get("メモ.txt") is None
