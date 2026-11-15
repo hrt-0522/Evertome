@@ -1,6 +1,6 @@
 # 残タスク
 
-これからやること。終わったら消さずに `[x]` にする。
+これからやること（大きな粒）。手をつけるときに GitHub の Issue を作り、項目に番号を添える。細かい手順と経過は Issue に書く（docs/contributing.md 0.1 節）。終わったら消さずに `[x]` にする。
 教科書の残タスクは `~/Private/Tech/Book/AI_Agent_System_Textbook/todo.md` にある。
 
 ## 機能
