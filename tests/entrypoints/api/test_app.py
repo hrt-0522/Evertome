@@ -211,3 +211,14 @@ def test_startup_clears_thinking_markers_left_by_a_crashed_server(client, librar
     with TestClient(client.app):  # 起動（lifespan）
         assert not services.intake.busy_path.exists()
         assert not services.chat.busy_path.exists()
+
+
+def test_a_file_in_the_books_folder_does_not_break_the_list_or_startup(client, library):
+    from fastapi.testclient import TestClient
+
+    client.post("/api/books", json={"name": "本"}, headers=HEADERS)
+    (library.books_dir / ".DS_Store").write_bytes(b"\x00")
+    with TestClient(client.app) as started:  # 起動（lifespan で本を一覧する）
+        response = started.get("/api/books")
+    assert response.status_code == 200
+    assert [summary["book"]["id"] for summary in response.json()] == ["本"]

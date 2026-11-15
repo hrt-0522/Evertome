@@ -14,9 +14,9 @@
 
 ## 不具合
 
-- [ ] books/ の直下にファイル（Finder が作る `.DS_Store` など）があると、本の一覧（`Library.books()`）が NotADirectoryError で落ちる（2026-11-15 に再現。`read_json` が FileNotFoundError しか受けないため）
-  - [ ] 影響：サーバーの起動（lifespan で本を一覧する）が失敗する。起動したあとに置かれた場合は、`GET /api/books` が 500 になり、見回り（`Supervisor.run_forever`）は本ごとの try の外で落ちて止まる
-  - [ ] 直し方：`Library.books()` でフォルダだけを読む。テスト（`tests/adapters/storage/test_library.py`）にファイルがある場合を足す
+- [x] books/ の直下にファイル（Finder が作る `.DS_Store` など）があると、本の一覧（`Library.books()`）が NotADirectoryError で落ちる（2026-11-15 に再現。`read_json` が FileNotFoundError しか受けないため）
+  - [x] 影響：サーバーの起動（lifespan で本を一覧する）が失敗する。起動したあとに置かれた場合は、`GET /api/books` が 500 になり、見回り（`Supervisor.run_forever`）は本ごとの try の外で落ちて止まる
+  - [x] 直し方：`Library.books()` でフォルダだけを読む。テスト（`tests/adapters/storage/test_library.py`）にファイルがある場合を足す
 
 ## アーキテクチャ
 
