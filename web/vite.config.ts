@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: "./",
   build: {
-    outDir: "../src/textbook_creator/server/static",
+    outDir: "../src/textbook_creator/entrypoints/api/static",
     emptyOutDir: true,
     chunkSizeWarningLimit: 1500,
   },

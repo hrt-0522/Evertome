@@ -1,4 +1,4 @@
-// 画面のサーバー（textbook_creator.server）が返す形
+// 画面のサーバー（textbook_creator.entrypoints.api）が返す形
 
 export type RunStatus = "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
 

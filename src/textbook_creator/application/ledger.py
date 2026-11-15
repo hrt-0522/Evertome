@@ -18,14 +18,25 @@
 
 承認したら、機械の検査を取り込む。台帳に反する言い方は、本文を直す修正項目（採用）になり、
 直すループが直す。
+
+画面の台帳の手順（承認して取り込む、まとめて承認する、振り分け直す）と、画面に返す台帳の形も
+ここに置く。
 """
 
 from collections import defaultdict
+from typing import Any
 
 from textbook_creator.application.checks import visible_text
+from textbook_creator.application.revisions import import_check_candidates
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ledger import REPLACEABLE_ORIGINS, LedgerEntry, LedgerError, normalized
+from textbook_creator.domain.ledger import (
+    REPLACEABLE_ORIGINS,
+    LedgerEntry,
+    LedgerError,
+    all_conflicts,
+    normalized,
+)
 from textbook_creator.domain.triage import CLEAR_MAJORITY, TriageReport, opposite, value_terms
 
 
@@ -170,3 +181,70 @@ def triage_candidates(services: BookServices) -> TriageReport:
                 ledger.update([entry])
                 report.asked.append(entry_id)
         return report
+
+
+# ---- 画面の台帳 ----
+
+
+def ledger_view(services: BookServices) -> dict[str, Any]:
+    """台帳の画面：項目と数。候補には、矛盾する決定を付ける（画面で「取り消して承認する」を出す）。"""
+    ledger = services.ledger
+    decided = [entry for entry in ledger.all_entries() if entry.status == "decided"]
+
+    def view(entry: LedgerEntry) -> dict[str, Any]:
+        data = entry.model_dump()
+        if entry.status == "candidate":
+            data["conflicts"] = [
+                {
+                    "id": conflict.existing.id,
+                    "subject": conflict.existing.subject,
+                    "value": conflict.existing.value,
+                    "reason": conflict.reason,
+                }
+                for conflict in all_conflicts(entry, decided)
+            ]
+        return data
+
+    return {
+        "entries": [view(entry) for entry in ledger.all_entries()],
+        "counts": ledger.counts(),
+    }
+
+
+def approve_and_import(services: BookServices, entry_id: str, replace: bool = False) -> None:
+    """承認して、本文がその決めごとに反していれば、直す修正項目（採用）を足す。
+
+    replace なら、矛盾する決定を取り消して（却下にして）承認する。
+    """
+    services.ledger.approve(entry_id, replace=replace)
+    import_check_candidates(services)
+
+
+def approve_all_candidates(services: BookServices) -> tuple[int, int, int]:
+    """残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。
+
+    返すのは（承認した数、残した数、足した修正項目の数）。
+    """
+    ledger = services.ledger
+    approved, held = 0, 0
+    # 候補を読んでから書き戻すまでを 1 つのロックで囲む（メモを書くあいだに、画面のほかの操作が
+    # 同じ項目を変えても上書きしないため）
+    with ledger.locked():
+        for entry in ledger.candidates():
+            try:
+                ledger.approve(entry.id)
+                approved += 1
+            except LedgerError as error:
+                _, kept = ledger.find(entry.id)
+                kept.note = str(error)
+                ledger.update([kept])
+                held += 1
+    added = import_check_candidates(services)
+    return approved, held, len(added)
+
+
+def triage_and_import(services: BookServices) -> tuple[TriageReport, int]:
+    """候補を振り分け直し、機械の検査を取り込む。返すのは（振り分けの報告、足した修正項目の数）。"""
+    report = triage_candidates(services)
+    added = import_check_candidates(services)
+    return report, len(added)

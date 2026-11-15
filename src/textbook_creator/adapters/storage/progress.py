@@ -126,34 +126,6 @@ def read_lines(path: Path | None) -> list[str]:
         return [hashlib.sha256(path.read_bytes()).hexdigest() + "\n"]
 
 
-def progress_summary(paths: BookPaths) -> dict[str, Any] | None:
-    """画面に出す、実行フェーズの進み具合（なければ None）。"""
-    progress = WriteStore(paths).progress()
-    if progress is None:
-        return None
-    return {
-        "design_version": progress.design_version,
-        "counts": progress.counts(),
-        "waiting": progress.waiting_count(),
-        "chapters": [
-            {
-                "id": chapter.id,
-                "title": chapter.title,
-                "part_id": chapter.part_id,
-                "status": chapter.status,
-                "status_label": chapter.status_label,
-                "attempts": chapter.attempts,
-                "note": chapter.note,
-                "waiting_for": chapter.waiting_for,
-                "page": paths.published_page_path(chapter.id).exists(),
-            }
-            for chapter in progress.chapters
-        ],
-        "site": (paths.site_dir / "index.html").exists(),
-        "conflicts": paths.conflicts_path.exists(),
-    }
-
-
 class FinishSnapshot(WriteStore):
     """仕上げエージェントが直す前の写しと差分（finish/before、finish/changes.diff）。全ページにわたる。"""
 

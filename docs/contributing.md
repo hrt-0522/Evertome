@@ -41,7 +41,6 @@
 | scope | 場所 |
 | --- | --- |
 | workflow・application・adapters・entrypoints・common・domain | src/textbook_creator/ の同じ名前のフォルダ |
-| server | 移行中に残っている src/textbook_creator/server/（移行の PR 4 まで） |
 | web | 画面（web/） |
 | genres | ジャンルの設定（移行の PR 5 から） |
 
@@ -101,4 +100,4 @@ npm run check
 npm run build
 ```
 
-画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/server/static` も同じコミットに入れる（CI が食い違いを検査する）。
+画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。

@@ -133,3 +133,81 @@ def test_unknown_or_escaping_book_ids_are_404(client):
 def test_index_carries_the_token(client):
     html = client.get("/").text
     assert TOKEN in html or "ビルドされていません" in html
+
+
+# 画面（web/src/api）が使う API。ルーターを分けたり足したりしても、ここから落ちていないこと
+SCREEN_OPERATIONS = {
+    ("GET", "/api/health"),
+    ("GET", "/api/token"),
+    ("GET", "/api/books"),
+    ("POST", "/api/books"),
+    ("GET", "/api/books/{book_id}"),
+    ("POST", "/api/books/{book_id}/start"),
+    ("POST", "/api/books/{book_id}/restart"),
+    ("POST", "/api/books/{book_id}/stop"),
+    ("GET", "/api/books/{book_id}/documents"),
+    ("GET", "/api/books/{book_id}/intake"),
+    ("POST", "/api/books/{book_id}/intake/answer"),
+    ("PUT", "/api/books/{book_id}/intake/draft"),
+    ("POST", "/api/books/{book_id}/intake/commit"),
+    ("GET", "/api/books/{book_id}/finish"),
+    ("POST", "/api/books/{book_id}/finish/complete"),
+    ("POST", "/api/books/{book_id}/finish/reopen"),
+    ("GET", "/api/books/{book_id}/revisions"),
+    ("POST", "/api/books/{book_id}/revisions"),
+    ("POST", "/api/books/{book_id}/revisions/{item_id}/status"),
+    ("PUT", "/api/books/{book_id}/revisions/{item_id}"),
+    ("POST", "/api/books/{book_id}/revisions/auto"),
+    ("POST", "/api/books/{book_id}/revisions/import-checks"),
+    ("GET", "/api/books/{book_id}/chat"),
+    ("POST", "/api/books/{book_id}/chat/message"),
+    ("POST", "/api/books/{book_id}/chat/proposals/{proposal_id}/accept"),
+    ("GET", "/api/books/{book_id}/ledger"),
+    ("POST", "/api/books/{book_id}/ledger/{entry_id}/approve"),
+    ("POST", "/api/books/{book_id}/ledger/approve-all"),
+    ("POST", "/api/books/{book_id}/ledger/triage"),
+    ("POST", "/api/books/{book_id}/ledger/{entry_id}/reject"),
+    ("PUT", "/api/books/{book_id}/ledger/{entry_id}"),
+    ("GET", "/api/books/{book_id}/runs"),
+    ("GET", "/api/books/{book_id}/runs/{run_id}"),
+    ("GET", "/api/books/{book_id}/runs/{run_id}/spans"),
+    ("GET", "/api/books/{book_id}/runs/{run_id}/metrics"),
+    ("GET", "/api/books/{book_id}/runs/{run_id}/sessions/{log_name}"),
+    ("GET", "/api/books/{book_id}/runs/{run_id}/stream"),
+}
+
+
+def operations(client) -> set[tuple[str, str]]:
+    paths = client.app.openapi()["paths"]
+    return {(method.upper(), path) for path, item in paths.items() for method in item}
+
+
+def test_every_screen_operation_is_served(client):
+    assert operations(client) == SCREEN_OPERATIONS
+
+
+def test_every_state_changing_operation_needs_the_token(client):
+    """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
+    changing = sorted(op for op in operations(client) if op[0] != "GET")
+    assert len(changing) == 21
+    for method, path in changing:
+        concrete = path.replace("{book_id}", "ない本")
+        for name in ("item_id", "entry_id", "proposal_id"):
+            concrete = concrete.replace("{" + name + "}", "x")
+        response = client.request(method, concrete, json={})
+        assert response.status_code == 403, (method, path, response.status_code)
+
+
+def test_startup_clears_thinking_markers_left_by_a_crashed_server(client, library):
+    from fastapi.testclient import TestClient
+
+    from textbook_creator.entrypoints.bootstrap import open_book
+
+    book = library.create("本")
+    services = open_book(book.root)
+    for marker in (services.intake.busy_path, services.chat.busy_path):
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("1")
+    with TestClient(client.app):  # 起動（lifespan）
+        assert not services.intake.busy_path.exists()
+        assert not services.chat.busy_path.exists()

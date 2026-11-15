@@ -46,7 +46,7 @@
 - **macOS**：画面のサーバーを launchd で常駐させ、ループが動いている間は caffeinate で眠らせない
 - **Python 3.12 以上**と [uv](https://docs.astral.sh/uv/)
 - **Claude Code へのログイン**：エージェントは Claude Agent SDK で動き、その認証と Claude のプランの利用枠を使う。環境変数 `ANTHROPIC_API_KEY` があれば、API の従量課金になる
-- **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/textbook_creator/server/static` に入っている
+- **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/textbook_creator/entrypoints/api/static` に入っている
 
 ## インストール
 
@@ -143,9 +143,9 @@ textbook_creator/
 │   │   ├── fake/      作り物のセッションと書き出し（テストと、利用枠を使わない試し）
 │   │   └── notify/    macOS の通知センター
 │   ├── common/        どの層からも使う道具（壊れない書き込みなど）
-│   ├── server/        画面のサーバー（API、画面の配信。見回りは application/supervisor.py）
-│   │   └── static/    ビルドした画面（web/ から npm run build で作る）
 │   └── entrypoints/   外からの入口
+│       ├── api/           画面のサーバー（app.py：組み立てと画面の配信、routers/：画面の区切りごとの API、
+│       │                  static/：ビルドした画面。web/ から npm run build で作る）
 │       ├── cli.py         textbook コマンド
 │       ├── launchd.py     常駐させる launchd の設定
 │       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
@@ -156,7 +156,7 @@ textbook_creator/
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
-ポートとアダプターの形に移している途中です。依存の向きは entrypoints → server → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）は adapters を知りません（移行中の例外は docs/architecture.md 3.2 節）。adapters は内側の約束だけを使います。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture.md](docs/architecture.md) にあります。
+ポートとアダプターの形に移している途中です。依存の向きは entrypoints → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）と画面の API（entrypoints/api）は adapters を知りません（移行中の例外は docs/architecture.md 3.2 節）。adapters は内側の約束だけを使います。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture.md](docs/architecture.md) にあります。
 
 <details>
 <summary>本のフォルダ（books/&lt;本&gt;/）の中身</summary>
@@ -207,5 +207,5 @@ npm run check
 |---|---|
 | `npm run check` | 型（tsc）・書き方（oxlint）・整形（Prettier）をまとめて確かめる |
 | `npm run format` | 整形する（Tailwind のクラスの並びもそろえる） |
-| `npm run build` | 画面を作り直して `src/textbook_creator/server/static` に置く |
+| `npm run build` | 画面を作り直して `src/textbook_creator/entrypoints/api/static` に置く |
 | `npm run dev` | 画面の開発用サーバー（http://127.0.0.1:5173。API は 8765 に送る） |

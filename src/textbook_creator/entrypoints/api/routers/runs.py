@@ -1,7 +1,8 @@
 """実行を読む API（読むだけ）。
 
-画面の配信と、本の登録・Start・Stop・要件定義は操作のサーバー（textbook_creator.server.server）が持つ。
-ここは runs/ のファイルを読む口だけを作る。
+画面の配信は entrypoints/api/app.py、本の登録・Start・Stop・要件定義はほかのルーターが持つ。
+ここは runs/ のファイルを読む口だけを作る
+（create_app は、実行のフォルダ 1 つだけを見る小さなサーバー）。
 """
 
 import asyncio
@@ -15,8 +16,6 @@ from fastapi.responses import StreamingResponse
 
 from textbook_creator.workflow.runtime.reader import RunReader, UnknownRunError
 from textbook_creator.workflow.tracing.metrics import aggregate
-
-STATIC_DIR = Path(__file__).parent / "static"  # 画面（frontend をビルドしたもの）
 
 
 def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> APIRouter:

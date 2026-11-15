@@ -1,6 +1,8 @@
-"""本 1 冊について画面が使うもの：要件定義の対話と、成果物（設計書を人が読む Markdown にしたもの）。
+"""本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む
+Markdown にしたもの）、仕上げの確認。
 
-本の一覧と book.json の読み書きは adapters/storage/library.py。
+本の一覧と book.json の読み書きは adapters/storage/library.py
+（約束は domain/ports.py の BookCatalog）。
 """
 
 import json
@@ -8,9 +10,12 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from textbook_creator.application.assets import asset_tasks
 from textbook_creator.application.phases.requirements.spec import SPEC
 from textbook_creator.application.phases.requirements.turn import IntakeTurnRunner
+from textbook_creator.application.revisions import revision_summary
 from textbook_creator.application.services import BookServices
+from textbook_creator.domain.book import Book
 from textbook_creator.domain.layout import BookPaths
 
 
@@ -180,3 +185,53 @@ def plan_documents(services: BookServices) -> list[dict[str, Any]]:
 def intake(services: BookServices, simulate: bool) -> IntakeTurnRunner:
     """要件定義の対話。simulate は book.json の simulate（作り物の本）。"""
     return IntakeTurnRunner(SPEC, services.intake, services.dialog, simulate=simulate)
+
+
+def progress_summary(services: BookServices) -> dict[str, Any] | None:
+    """画面に出す、実行フェーズの進み具合（なければ None）。"""
+    paths = services.paths
+    progress = services.progress.progress()
+    if progress is None:
+        return None
+    return {
+        "design_version": progress.design_version,
+        "counts": progress.counts(),
+        "waiting": progress.waiting_count(),
+        "chapters": [
+            {
+                "id": chapter.id,
+                "title": chapter.title,
+                "part_id": chapter.part_id,
+                "status": chapter.status,
+                "status_label": chapter.status_label,
+                "attempts": chapter.attempts,
+                "note": chapter.note,
+                "waiting_for": chapter.waiting_for,
+                "page": paths.published_page_path(chapter.id).exists(),
+            }
+            for chapter in progress.chapters
+        ],
+        "site": (paths.site_dir / "index.html").exists(),
+        "conflicts": paths.conflicts_path.exists(),
+    }
+
+
+def book_summary(services: BookServices, book: Book) -> dict[str, Any]:
+    """本の一覧と本の画面に出す、本 1 冊のまとめ（ループの状態は見回りが足す）。"""
+    return {
+        "book": book.to_json(),
+        "intake": SPEC.to_json(),
+        "writing": progress_summary(services),
+        "assets": asset_tasks(services),
+        "revisions": revision_summary(services),
+        "finish": services.finish.summary(),
+    }
+
+
+def finish_view(services: BookServices) -> dict[str, Any]:
+    """仕上げの確認の画面：仕上げの状態と報告、仕上げエージェントが直した差分。"""
+    diff_path = services.paths.finish_dir / "changes.diff"
+    return {
+        **(services.finish.summary() or {"state": {}, "report": None}),
+        "diff": diff_path.read_text(encoding="utf-8") if diff_path.exists() else "",
+    }

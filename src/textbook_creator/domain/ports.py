@@ -259,7 +259,9 @@ class StateLock(Protocol):
 
 @runtime_checkable
 class BookCatalog(Protocol):
-    """本の一覧。並びは作った日の新しい順。"""
+    """本の一覧。並びは作った日の新しい順。books_dir は本を置くフォルダ（画面に出す）。"""
+
+    books_dir: Path
 
     def books(self) -> list[Book]: ...
 
