@@ -50,7 +50,7 @@ async function getJson<T>(path: string): Promise<T> {
 
 /** 操作を送る。サーバーを起動し直してトークンが変わっていたら（mismatch）、
  *  今のトークンを取り直して 1 回だけ送り直す（断られた操作は何もしていないので、送り直してよい）。 */
-async function send<T>(method: "POST" | "PUT", path: string, body?: unknown): Promise<T> {
+async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
   const post = async () =>
     fetch(path, {
       method,
@@ -73,6 +73,8 @@ export const api = {
   books: () => getJson<BookSummary[]>("/api/books"),
   book: (bookId: string) => getJson<BookSummary>(bookBase(bookId)),
   createBook: (body: { name: string; simulate?: boolean }) => send<BookSummary>("POST", "/api/books", body),
+  /** 本のフォルダを books/.trash/ に移す（消さない）。動いている本は断られる。 */
+  deleteBook: (bookId: string) => send<{ id: string; moved_to: string }>("DELETE", bookBase(bookId)),
   start: (bookId: string, fresh = false) => send<BookStatus>("POST", `${bookBase(bookId)}/start`, { fresh }),
   stop: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/stop`),
   restart: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/restart`),
