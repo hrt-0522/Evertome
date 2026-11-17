@@ -2,7 +2,7 @@
 
 仕上げを始める → 次の部 → 一貫性レビュー →（図があれば）図のレビュー → 次の部 …
 → 全体を照らすレビュー → 指摘をまとめる →（直す指摘があれば）仕上げエージェント
-→ 機械の検査 → 報告を作る（人の確認待ちで終わる）
+→ 機械の検査 → 報告を作る（人には返さず終わる。ここから修正のフェーズ）
 レビューのセッションのエラーが続いたら、見られなかったことを残して先へ進む。
 """
 
@@ -11,7 +11,7 @@ from textbook_creator.workflow import Edge, Graph, Node
 AGENT_OUTCOMES = ("done", "error", "violated")
 
 
-VERSION = "2"  # 2：仕上げエージェントを束ごとに動かす
+VERSION = "3"  # 2：仕上げエージェントを束ごとに動かす。3：人に返さず終わる
 
 
 RETRY = ("retry", "give_up")
@@ -99,7 +99,7 @@ FINISH = Graph(
         Node("skip_batch", "function", ("set",), function="skip_batch", label="束を飛ばす"),
         Node("finish_checks", "function", ("ready",), function="finish_checks", label="機械の検査"),
         Node("write_report", "function", ("ready",), function="write_report", label="報告を作る"),
-        Node("awaiting_human", "end", label="あなたの確認待ち"),
+        Node("finished", "end", label="仕上げた（修正のフェーズへ）"),
         Node("not_ready", "end", label="まだ仕上げられない"),
     ),
     edges=(
@@ -139,7 +139,7 @@ FINISH = Graph(
         Edge("finisher_error", "give_up", "skip_batch"),
         Edge("skip_batch", "set", "pick_batch"),
         Edge("finish_checks", "ready", "write_report"),
-        Edge("write_report", "ready", "awaiting_human"),
+        Edge("write_report", "ready", "finished"),
     ),
 )
 

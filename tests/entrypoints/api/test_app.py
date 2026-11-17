@@ -152,8 +152,6 @@ SCREEN_OPERATIONS = {
     ("PUT", "/api/books/{book_id}/intake/draft"),
     ("POST", "/api/books/{book_id}/intake/commit"),
     ("GET", "/api/books/{book_id}/finish"),
-    ("POST", "/api/books/{book_id}/finish/complete"),
-    ("POST", "/api/books/{book_id}/finish/reopen"),
     ("GET", "/api/books/{book_id}/revisions"),
     ("POST", "/api/books/{book_id}/revisions"),
     ("POST", "/api/books/{book_id}/revisions/{item_id}/status"),
@@ -190,7 +188,7 @@ def test_every_screen_operation_is_served(client):
 def test_every_state_changing_operation_needs_the_token(client):
     """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
     changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 22
+    assert len(changing) == 20
     for method, path in changing:
         concrete = path.replace("{book_id}", "ない本")
         for name in ("item_id", "entry_id", "proposal_id"):

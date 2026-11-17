@@ -10,7 +10,7 @@ export const TABS: Tab[] = ["overview", "trace", "metrics", "roles", "domain"];
  *   #/books/<本>/intake             要件定義
  *   #/books/<本>/docs/<文書>        設計書
  *   #/books/<本>/outputs            成果物（本の HTML・PDF・書き出し）
- *   #/books/<本>/finish             仕上げ（報告と、完成にするか章を戻すかの確認）
+ *   #/books/<本>/finish             仕上げ（報告と、仕上げエージェントが直した差分）
  *   #/books/<本>/revise             修正（修正項目の一覧）
  *   #/books/<本>/runs               実行の一覧
  *   #/books/<本>/runs/<実行>/<タブ>  実行の中身

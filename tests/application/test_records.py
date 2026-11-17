@@ -204,29 +204,17 @@ class LockedOnlyProgress:
         self.saved = progress
 
 
-FINISHING_WRITES = {"mark_awaiting", "complete", "reopen_chapters"}
+FINISHING_WRITES = {"mark_completed"}
 
 
 def test_every_finishing_write_happens_inside_the_lock(lock):
     repository = LockedOnlyFinishRepository(lock)
-    progress = LockedOnlyProgress(lock)
-    finishing = Finishing(repository, progress, lock)
-    finishing.mark_awaiting()
-    finishing.complete("よい")
-    assert finishing.completed()
-    finishing.mark_awaiting()
-    finishing.reopen_chapters(["ch01"], "図が古い")
-    assert repository.writes == 4 and repository.saved_state == {}
-    assert progress.saved.chapters[0].status == "todo"
-    assert lock.depth == 0
-
-
-def test_complete_without_a_report_writes_nothing(lock):
-    repository = LockedOnlyFinishRepository(lock)
     finishing = Finishing(repository, LockedOnlyProgress(lock), lock)
-    with pytest.raises(ValueError):
-        finishing.complete()
-    assert repository.writes == 0 and lock.depth == 0
+    assert not finishing.completed()
+    finishing.mark_completed()
+    assert finishing.completed()
+    assert repository.writes == 1 and repository.saved_state["status"] == "completed"
+    assert lock.depth == 0
 
 
 # ---- 試し忘れの見張り ----
@@ -287,5 +275,5 @@ def test_every_progress_write_in_application_is_inside_the_lock():
                 found.append((path.name, node.lineno, inside_lock(ancestors)))
             for child in ast.iter_child_nodes(node):
                 stack.append((child, [*ancestors, node]))
-    assert len(found) >= 5  # 実行のノードの 4 か所と、章を実行に戻す 1 か所
+    assert len(found) >= 4  # 実行のノードの 4 か所
     assert [place for place in found if not place[2]] == [], "ロックの外で進み具合を書いている"

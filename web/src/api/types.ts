@@ -213,7 +213,8 @@ export interface BookSummary {
   error?: string;
 }
 
-/** 仕上げの状態。awaiting_human：報告ができて、あなたの確認待ち。completed：完成にした。 */
+/** 仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
+ *  awaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。 */
 export interface FinishState {
   status?: "awaiting_human" | "completed";
   completed_at?: string;

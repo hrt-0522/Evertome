@@ -37,7 +37,9 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
   const writeRun = status?.graph === "write" ? latest : null;
   const planned = status?.next_graph !== "plan" && !!status?.design_version;
   const writtenAll = !!writing && writing.chapters.length > 0 && writing.counts.todo === 0;
+  // 仕上げのグラフが終わったら修正のフェーズ（awaiting_human は前の作りの名残。仕上げ済みとして扱う）
   const finishStatus = summary.finish?.state.status;
+  const finished = finishStatus === "completed" || finishStatus === "awaiting_human";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -72,7 +74,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
             ? latestText(planRun)
             : planned
               ? `設計書 ${status?.design_version ?? ""} が確定しています。` +
-                (writing ? "" : "読んでから「実行を始める」を押します。")
+                (writing ? "" : "続けて実行が始まります。")
               : !committed
                 ? "要件書を作ると始まります。"
                 : "まだ始まっていません。Start で始めます。"}
@@ -95,7 +97,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
               : writtenAll
                 ? "実行の一覧を見る"
                 : planned
-                  ? "「実行を始める」で始まります"
+                  ? "計画のあとに続けて始まります"
                   : "計画のあとに始めます"
           }
         >
@@ -105,24 +107,14 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         <PhaseCard
           step="4"
           title="仕上げ"
-          done={finishStatus === "completed"}
+          done={finished}
           icon={Sparkles}
           href={writtenAll ? bookHref(book.id, "finish") : undefined}
-          action={
-            finishStatus === "awaiting_human"
-              ? "報告を読んで、完成にするか決める"
-              : finishStatus === "completed"
-                ? "報告を見る"
-                : writtenAll
-                  ? "「仕上げを始める」で始まります"
-                  : "実行のあとに始めます"
-          }
+          action={finished ? "報告を見る" : writtenAll ? "実行のあとに続けて始まります" : "実行のあとに始めます"}
         >
-          {finishStatus === "completed"
-            ? "完成にしました。ここからは修正のフェーズです。"
-            : finishStatus === "awaiting_human"
-              ? "仕上げの報告ができました。あなたの確認待ちです。"
-              : "本を部ごとに通して読み、表記・用語・言い回し・図をそろえます。章をまたぐ食い違いは、あなたが判断します。"}
+          {finished
+            ? "仕上げました。ここからは修正のフェーズです。"
+            : "本を部ごとに通して読み、表記・用語・言い回し・図をそろえます。章をまたぐ食い違いは直さず、修正項目にします。"}
         </PhaseCard>
         <PhaseCard
           step="5"

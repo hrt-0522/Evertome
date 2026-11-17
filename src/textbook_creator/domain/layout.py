@@ -22,7 +22,7 @@
     conflicts.md     台帳と矛盾したので入れなかった候補（仕上げで人が見る）
     rounds/<章>/     周ごとの執筆の報告と 2 つの検査の判定、書く前の写し、差分
   finish/            仕上げフェーズ
-    state.json       人の確認の状態（確認待ち・完成）
+    state.json       仕上げたか（completed。ここから修正のフェーズ）
     report.json      仕上げの報告（2 つのレビューの指摘、直したこと、機械の検査）
     before/          仕上げエージェントが直す前の写し。changes.diff は直した差分
   revise/            修正フェーズ

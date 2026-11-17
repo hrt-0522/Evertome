@@ -13,7 +13,6 @@ from contextlib import AbstractContextManager
 from typing import Any
 
 from textbook_creator.common.files import now_iso
-from textbook_creator.domain.book import reopen_chapters
 from textbook_creator.domain.ledger import (
     Conflict,
     LedgerCandidate,
@@ -263,16 +262,18 @@ class Revisions:
 
 
 class Finishing:
-    """仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）。
+    """仕上げの状態（finish/state.json）と報告（finish/report.json）。
 
     state の status：
     - （ファイルなし）：まだ仕上げていない
-    - awaiting_human：仕上げのグラフが終わり、人の確認を待っている
-    - completed：人が完成にした（ここから修正フェーズ。直すループの自動起動もここから）
+    - completed：仕上げのグラフが終わった。ここから修正のフェーズ（直すループの自動起動もここから）
+    - awaiting_human：前の作り（人が「完成にする」を押していたころ）の名残。仕上げ済みとして扱う
 
-    章を実行に戻すと、state を消し、その章を実行フェーズの「これから」に戻す。
-    実行が全章を書き終えたら、もう一度仕上げる。
+    仕上げは人に返さない。判断の要る指摘は、修正の項目の候補として並べるだけ（#41）。
+    仕上げのあとは、実行と仕上げに戻らない。
     """
+
+    FINISHED = ("completed", "awaiting_human")
 
     def __init__(
         self, repository: FinishRepository, progress: ProgressRepository, lock: StateLock
@@ -285,30 +286,11 @@ class Finishing:
         return self.repository.state()
 
     def completed(self) -> bool:
-        return self.state().get("status") == "completed"
+        return self.state().get("status") in self.FINISHED
 
-    def mark_awaiting(self) -> None:
+    def mark_completed(self) -> None:
         with self.lock.hold():
-            self.repository.save_state({"status": "awaiting_human", "updated_at": now_iso()})
-
-    def complete(self, note: str = "") -> dict[str, Any]:
-        with self.lock.hold():
-            if self.state().get("status") != "awaiting_human":
-                raise ValueError("仕上げの報告がまだない（先に仕上げを動かす）")
-            state = {"status": "completed", "completed_at": now_iso(), "note": note.strip()}
-            self.repository.save_state(state)
-        return state
-
-    def reopen_chapters(self, chapter_ids: list[str], reason: str) -> list[str]:
-        """章を実行に戻す。戻した章は次の実行で書き直され、全章がそろったらもう一度仕上げる。"""
-        with self.lock.hold():
-            progress = self.progress.progress()
-            if progress is None:
-                raise ValueError("実行フェーズの進み具合がない")
-            reopen_chapters(progress, chapter_ids, reason)
-            self.progress.save_progress(progress)
-            self.repository.clear_state()
-        return chapter_ids
+            self.repository.save_state({"status": "completed", "completed_at": now_iso()})
 
     def summary(self) -> dict[str, Any] | None:
         """画面に出す、仕上げの状態と報告（まだ仕上げていなければ None）。"""

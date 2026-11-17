@@ -817,7 +817,7 @@ window.TC_DOCS.generated = {
   },
   {
    "name": "finish",
-   "version": "2",
+   "version": "3",
    "label": "仕上げ",
    "entry": "load_finish",
    "nodes": [
@@ -1059,9 +1059,9 @@ window.TC_DOCS.generated = {
      ]
     },
     {
-     "id": "awaiting_human",
+     "id": "finished",
      "kind": "end",
-     "label": "あなたの確認待ち",
+     "label": "仕上げた（修正のフェーズへ）",
      "role": null,
      "function": null,
      "subgraph": null,
@@ -1334,7 +1334,7 @@ window.TC_DOCS.generated = {
      "source": "write_report",
      "on": "ready",
      "when": null,
-     "target": "awaiting_human",
+     "target": "finished",
      "label": ""
     }
    ]
@@ -2159,24 +2159,6 @@ window.TC_DOCS.generated = {
    "description": ""
   },
   {
-   "method": "POST",
-   "path": "/api/books/{book_id}/finish/complete",
-   "router": "finish",
-   "function": "complete_finish",
-   "protected": true,
-   "summary": "Complete Finish",
-   "description": "人が完成にする（ここから修正フェーズ）。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/books/{book_id}/finish/reopen",
-   "router": "finish",
-   "function": "reopen_finish",
-   "protected": true,
-   "summary": "Reopen Finish",
-   "description": "章を実行に戻す。戻した章を書き終えたら、もう一度仕上げる。"
-  },
-  {
    "method": "GET",
    "path": "/api/books/{book_id}/intake",
    "router": "intake",
@@ -2603,7 +2585,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/phases/finish/__init__.py",
-   "summary": "仕上げフェーズ：書き上げた本を 1 冊として通して見て、章をまたぐ揃いを整え、人が完成にする。"
+   "summary": "仕上げフェーズ：書き上げた本を 1 冊として通して見て、章をまたぐ揃いを整える。"
   },
   {
    "path": "textbook_creator/application/phases/finish/graphs.py",
@@ -2847,7 +2829,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/finish.py",
-   "summary": "仕上げの確認：仕上げの状態と報告・差分、完成にする、章を実行に戻す。"
+   "summary": "仕上げ：報告と、仕上げエージェントが直した差分を読む。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/intake.py",
@@ -3429,12 +3411,10 @@ window.TC_DOCS.generated = {
    "methods": [
     "state()",
     "completed()",
-    "mark_awaiting()",
-    "complete(note)",
-    "reopen_chapters(chapter_ids, reason)",
+    "mark_completed()",
     "summary()"
    ],
-   "summary": "仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）。"
+   "summary": "仕上げの状態（finish/state.json）と報告（finish/report.json）。"
   },
   "Supervisor": {
    "module": "textbook_creator.application.supervisor",
@@ -3467,6 +3447,7 @@ window.TC_DOCS.generated = {
     "tick_books(books)",
     "tick_book(book)",
     "tick_book_locked(book)",
+    "continues_to(latest, graph, upcoming)",
     "assets_placed_after_finish(book, state)",
     "revisions_waiting(book, state)",
     "spawn(book, subcommand, graph)",

@@ -66,7 +66,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
         return NodeResult("missing", note="確定した設計書がない（先に計画を動かす）")
     version_name = f"v{design['version']:03d}"
     store = store_of(node_context)
-    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
     with services.lock.hold():
         old = store.progress()
         progress = build_progress(design, version_name, old)
@@ -111,7 +111,7 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
     """次に書く章を選ぶ。要る素材がまだ置かれていない章は書かずに後回しにする。"""
     store = store_of(node_context)
     services = services_of(node_context)
-    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
     with services.lock.hold():
         progress = store.progress()
         if progress is None:
@@ -155,7 +155,7 @@ def record_passed(node_context: NodeContext) -> NodeResult:
     chapter_id = node_context.context["chapter_id"]
     store = store_of(node_context)
     services = services_of(node_context)
-    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
     with services.lock.hold():
         progress = store.progress()
         assert progress is not None
@@ -184,7 +184,7 @@ def record_failed(node_context: NodeContext) -> NodeResult:
     chapter_id = context["chapter_id"]
     store = store_of(node_context)
     services = services_of(node_context)
-    # 進み具合を読んでから書くまで、画面（章を実行に戻す）と同じロックで囲む
+    # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
     with services.lock.hold():
         progress = store.progress()
         assert progress is not None

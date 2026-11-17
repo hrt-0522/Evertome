@@ -70,7 +70,7 @@ def book_state(services: BookServices) -> dict[str, Any]:
         }
     finish = services.finish.state()
     if finish:
-        state["仕上げ"] = {"awaiting_human": "確認待ち", "completed": "完成"}.get(
+        state["仕上げ"] = {"awaiting_human": "仕上げた", "completed": "仕上げた"}.get(
             finish.get("status", ""), finish.get("status", "")
         )
     summary = revision_summary(services)

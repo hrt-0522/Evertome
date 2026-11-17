@@ -84,7 +84,7 @@ export function App() {
   if (route.page === "finish") {
     return (
       <AppShell {...shell}>
-        <FinishPage summary={summary} reload={reload} />
+        <FinishPage summary={summary} />
       </AppShell>
     );
   }

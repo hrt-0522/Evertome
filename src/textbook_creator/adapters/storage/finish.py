@@ -1,6 +1,6 @@
 """仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）の読み書き。
 
-状態の移り方は application/records.py の Finishing、章を実行に戻す規則は domain/book.py。
+状態の移り方は application/records.py の Finishing。
 """
 
 from typing import Any
