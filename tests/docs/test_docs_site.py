@@ -264,3 +264,51 @@ def test_every_page_and_diagram_renders_without_errors():
         assert page.locator("#panel-modules tbody tr").count() > 100
         browser.close()
     assert errors == []
+
+
+def overlaps(first: dict, second: dict) -> bool:
+    return (
+        first["x"] < second["x"] + second["width"]
+        and second["x"] < first["x"] + first["width"]
+        and first["y"] < second["y"] + second["height"]
+        and second["y"] < first["y"] + first["height"]
+    )
+
+
+@pytest.mark.skipif(not chromium_ready(), reason="Chromium がまだ入っていない")
+def test_sequence_frame_labels_do_not_overlap_message_texts():
+    """シーケンス図の枠（opt・loop など）の名前が、メッセージの文字や番号に重ならない（#31）。"""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1600, "height": 1000})
+        page.goto((SITE / "detailed-design.html").as_uri())
+        page.locator('.tab[data-tab="sequences"]').click()
+        buttons = page.locator("#panel-sequences .sub-tab")
+        checked = 0
+        for index in range(buttons.count()):
+            buttons.nth(index).click()
+            boxes = page.evaluate(
+                """() => {
+                  const svg = document.querySelector('#panel-sequences .diagram-stage svg');
+                  const box = (element) => {
+                    const rect = element.getBoundingClientRect();
+                    return {x: rect.x, y: rect.y, width: rect.width, height: rect.height,
+                            text: element.textContent};
+                  };
+                  return {
+                    labels: [...svg.querySelectorAll('.seq-frame-label')].map(box),
+                    texts: [...svg.querySelectorAll(
+                      '.seq-text, .seq-number, .seq-number-bg')].map(box),
+                  };
+                }"""
+            )
+            for label in boxes["labels"]:
+                checked += 1
+                for text in boxes["texts"]:
+                    assert not overlaps(label, text), (
+                        f"{buttons.nth(index).inner_text()}：「{label['text']}」と「{text['text']}」が重なる"
+                    )
+        browser.close()
+    assert checked >= 4  # 枠のある図が、少なくとも 4 つの枠を描いている
