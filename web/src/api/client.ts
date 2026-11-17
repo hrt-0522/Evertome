@@ -69,7 +69,16 @@ async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: u
 const enc = encodeURIComponent;
 const bookBase = (bookId: string) => `/api/books/${enc(bookId)}`;
 
+export interface ServerHealth {
+  ok: boolean;
+  books_dir: string;
+  started_at: number;
+  code_outdated: boolean; // 道具を更新したあと、サーバーが古いコードのまま動いているか
+  restart_command: string;
+}
+
 export const api = {
+  health: () => getJson<ServerHealth>("/api/health"),
   books: () => getJson<BookSummary[]>("/api/books"),
   book: (bookId: string) => getJson<BookSummary>(bookBase(bookId)),
   createBook: (body: { name: string; simulate?: boolean }) => send<BookSummary>("POST", "/api/books", body),

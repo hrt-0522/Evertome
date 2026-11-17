@@ -3,6 +3,7 @@
 部品は create_app が app.state に置き、ルーターは Depends(api_context) で受け取る。
 """
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -18,6 +19,12 @@ from textbook_creator.entrypoints.api.jobs import TurnJobs
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.workflow.runtime.reader import RunReader
 
+# 画面のサーバーを起こし直すコマンド（launchd で常駐させているとき）
+RESTART_SERVER = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server"
+SERVER_OUTDATED = (
+    "画面のサーバーが、道具を更新する前の古いコードで動いています。サーバーを起こし直してください："
+)
+
 
 @dataclass
 class ApiContext:
@@ -32,6 +39,12 @@ class ApiContext:
     chat_jobs: TurnJobs = field(
         default_factory=lambda: TurnJobs("チャットのターンに失敗しました：%s")
     )
+    # サーバーが起動した時刻。これよりコードが新しければ、古いコードで動いている
+    started_at: float = field(default_factory=time.time)
+
+    def code_outdated(self) -> bool:
+        """道具を更新したあと、このサーバーが更新前の古いコードのまま動いているか。"""
+        return self.supervisor.code_changed_since(self.started_at)
 
     def services(self, book: Book) -> BookServices:
         return self.open_book(book.root)

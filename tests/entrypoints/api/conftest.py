@@ -1,6 +1,19 @@
-"""画面のサーバーのテストで共通に使う、本の置き場と、サーバーにつないだクライアント。"""
+"""画面のサーバーのテストで共通に使う、本の置き場と、サーバーにつないだクライアント。
+
+server と page は、ビルドした画面を本物のサーバーと Chromium で動かすテストに使う
+（needs_chromium を付ける）。
+"""
+
+import socket
+import threading
+import time
+from collections.abc import Iterator
+from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
+import uvicorn
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from textbook_creator.adapters.storage.library import Library
@@ -33,3 +46,68 @@ def client(library) -> TestClient:
 def headers() -> dict[str, str]:
     """状態を変える操作に付ける、送り元とトークン。"""
     return {"X-Textbook-Token": TOKEN, "Origin": "http://127.0.0.1:8765"}
+
+
+# ---- ビルドした画面を、本物のサーバーと Chromium で動かす ----------------------------
+
+
+def chromium_ready() -> bool:
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        return False
+    with sync_playwright() as playwright:
+        return Path(playwright.chromium.executable_path).exists()
+
+
+needs_chromium = pytest.mark.skipif(not chromium_ready(), reason="Chromium がまだ入っていない")
+
+
+def free_port() -> int:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+@dataclass
+class ScreenServer:
+    url: str
+    app: FastAPI
+
+
+@pytest.fixture
+def server(library) -> Iterator[ScreenServer]:
+    """画面のサーバーを、空いているポートで裏に起こす。見回りはしない。"""
+    port = free_port()
+    app = create_app(
+        library,
+        make_supervisor(library),
+        RequestGuard(port),
+        supervise=False,
+        open_book=open_book,
+    )
+    config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
+    running = uvicorn.Server(config)
+    thread = threading.Thread(target=running.run, daemon=True)
+    thread.start()
+    deadline = time.monotonic() + 10
+    while not running.started:
+        assert time.monotonic() < deadline, "サーバーが起きませんでした"
+        time.sleep(0.05)
+    yield ScreenServer(f"http://127.0.0.1:{port}", app)
+    running.should_exit = True
+    thread.join(10)
+
+
+@pytest.fixture
+def page(server):
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        opened = browser.new_page()
+        errors: list[str] = []
+        opened.on("pageerror", lambda error: errors.append(str(error)))
+        yield opened
+        browser.close()
+        assert not errors, errors

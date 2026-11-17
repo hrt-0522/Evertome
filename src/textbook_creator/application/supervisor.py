@@ -257,7 +257,11 @@ class Supervisor:
             started = (book.paths.runs_dir / "LOCK").stat().st_mtime
         except FileNotFoundError:
             return False
-        return self.launcher.newest_code_time() > started
+        return self.code_changed_since(started)
+
+    def code_changed_since(self, moment: float) -> bool:
+        """moment（時刻）より、パッケージのコードが新しいか。画面のサーバーも、自分が古いかをこれで見る。"""
+        return self.launcher.newest_code_time() > moment
 
     @staticmethod
     def watched_graph(state: dict[str, Any], upcoming: str) -> str:

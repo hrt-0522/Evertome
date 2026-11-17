@@ -13,7 +13,12 @@ from textbook_creator.application.supervisor import (
     BookMissingError,
 )
 from textbook_creator.domain.book import Book
-from textbook_creator.entrypoints.api.deps import ApiContext, Context, protected
+from textbook_creator.entrypoints.api.deps import (
+    RESTART_SERVER,
+    ApiContext,
+    Context,
+    protected,
+)
 
 router = APIRouter()
 
@@ -29,7 +34,14 @@ def summary(ctx: ApiContext, book: Book) -> dict[str, Any]:
 
 @router.get("/api/health")
 def health(ctx: Context) -> dict[str, Any]:
-    return {"ok": True, "books_dir": str(ctx.catalog.books_dir)}
+    """サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"""
+    return {
+        "ok": True,
+        "books_dir": str(ctx.catalog.books_dir),
+        "started_at": ctx.started_at,
+        "code_outdated": ctx.code_outdated(),
+        "restart_command": RESTART_SERVER,
+    }
 
 
 @router.get("/api/token")

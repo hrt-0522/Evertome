@@ -19,7 +19,12 @@ from fastapi.staticfiles import StaticFiles
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.domain.ports import BookCatalog
-from textbook_creator.entrypoints.api.deps import ApiContext, reader_for
+from textbook_creator.entrypoints.api.deps import (
+    RESTART_SERVER,
+    SERVER_OUTDATED,
+    ApiContext,
+    reader_for,
+)
 from textbook_creator.entrypoints.api.routers import books, chat, finish, intake, ledger, revisions
 from textbook_creator.entrypoints.api.routers.runs import run_router
 from textbook_creator.entrypoints.api.security import RequestGuard
@@ -78,6 +83,9 @@ def create_app(
 
     def index() -> HTMLResponse:
         if not index_path.exists():
+            # 古いサーバーは、更新で場所が変わった画面を探していることがある
+            if context.code_outdated():
+                return HTMLResponse(f"{SERVER_OUTDATED}{RESTART_SERVER}")
             return HTMLResponse("画面がビルドされていません（web で npm run build）")
         html = index_path.read_text(encoding="utf-8").replace(TOKEN_PLACEHOLDER, guard.token)
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
