@@ -22,6 +22,7 @@ import type { ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
 import { ChatPanel, useChatOpen, useChatWidth } from "./ChatPanel";
+import { ServerNotice } from "./ServerNotice";
 
 const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   overview: { label: "概要", icon: Waypoints },
@@ -188,6 +189,7 @@ export function AppShell(props: AppShellProps) {
         </div>
       </aside>
       <main className="min-w-0 flex-1 px-6 py-5">
+        <ServerNotice />
         {header}
         {children}
       </main>

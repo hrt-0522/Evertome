@@ -2408,7 +2408,7 @@ window.TC_DOCS.generated = {
    "function": "health",
    "protected": false,
    "summary": "Health",
-   "description": ""
+   "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"
   },
   {
    "method": "GET",
@@ -3461,6 +3461,7 @@ window.TC_DOCS.generated = {
     "ensure_present(book)",
     "status(book)",
     "started_before_code_change(book)",
+    "code_changed_since(moment)",
     "watched_graph(state, upcoming)",
     "async run_forever(interval)",
     "tick_books(books)",
@@ -3880,9 +3881,11 @@ window.TC_DOCS.generated = {
     "guard: RequestGuard",
     "open_book: Callable[[Path], BookServices]",
     "intake_jobs: TurnJobs",
-    "chat_jobs: TurnJobs"
+    "chat_jobs: TurnJobs",
+    "started_at: float"
    ],
    "methods": [
+    "code_outdated()",
     "services(book)",
     "book_or_404(book_id)"
    ],

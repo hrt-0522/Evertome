@@ -332,3 +332,13 @@ def test_move_to_trash_waits_for_a_sweep_in_progress(supervisor, book):
     worker.join(5)
     assert done.is_set()
     assert not book.root.exists()
+
+
+# ---- 画面のサーバーが古いコードで動いているか -------------------------------------
+
+
+def test_code_changed_since_compares_with_the_newest_code_time(supervisor, launcher):
+    launcher.code_time = 5_000.0
+    assert supervisor.code_changed_since(4_999.0)
+    assert not supervisor.code_changed_since(5_000.0)
+    assert not supervisor.code_changed_since(6_000.0)
