@@ -3986,6 +3986,7 @@ window.TC_DOCS.generated = {
     "skills: tuple[str, ...]",
     "required_skills: tuple[str, ...]",
     "protected_paths: PathsResolver | None",
+    "shared_paths: PathsResolver | None",
     "output_schema: dict[str, Any] | None",
     "output_handler: OutputHandler | None",
     "model: str | None",

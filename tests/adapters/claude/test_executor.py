@@ -145,6 +145,36 @@ async def test_write_outside_hooks_is_a_violation(tmp_path):
         make_context(tmp_path), writer_role(tmp_path)
     )
     assert result.outcome == "violated"
+    assert "review.md" in result.note  # どのファイルが変わったかを書く（#43）
+
+
+async def test_files_the_human_edits_on_the_screen_are_not_a_violation(tmp_path):
+    """人が画面で書き換えるファイル（例：book.json）は、セッションの途中に変わっても違反にしない。
+
+    書き込みをフックで止めるのは今までどおり（守るファイルには入れたまま）。
+    """
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    (shared / "items.json").write_text("[]")
+    (tmp_path / "book.json").write_text("{}")
+
+    async def fake_session(prompt, options, log_path):
+        (shared / "items.json").write_text('[{"id": "r0001"}]')  # 人が画面で採用した
+        (tmp_path / "book.json").write_text('{"auto_revise": true}')
+        return outcome(log_path)
+
+    role = writer_role(
+        tmp_path,
+        protected_paths=lambda node_context: [
+            tmp_path / "review.md",
+            shared,
+            tmp_path / "book.json",
+        ],
+        shared_paths=lambda node_context: [shared, tmp_path / "book.json"],
+    )
+    result = await AgentNodeExecutor(tmp_path, fake_session)(make_context(tmp_path), role)
+    assert result.outcome == "done"
+    assert role.describe()["shared_paths"].endswith("<lambda>")
 
 
 async def test_unavailable_raises_rate_limited(tmp_path):

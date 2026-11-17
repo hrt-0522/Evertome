@@ -63,3 +63,27 @@ def test_two_processes_writing_the_same_file_never_leave_it_broken(tmp_path):
     data = json.loads(path.read_text(encoding="utf-8"))  # 壊れていれば読めない
     assert data["writer"] in (1, 2) and data["number"] == 299
     assert sorted(entry.name for entry in tmp_path.iterdir()) == ["items.json"]
+
+
+def test_file_stamps_skip_excluded_files_and_folders(tmp_path):
+    from pathlib import Path
+
+    from textbook_creator.common.files import changed_stamps, file_stamps
+
+    write = tmp_path / "write"
+    (write / "rounds").mkdir(parents=True)
+    (write / "progress.json").write_text("{}")
+    (write / "ledger.json").write_text("{}")
+    (write / "rounds" / "a.json").write_text("{}")
+    (tmp_path / "book.json").write_text("{}")
+    excluded = [write / "ledger.json", tmp_path / "book.json"]
+
+    before = file_stamps([write, tmp_path / "book.json"], excluding=excluded)
+    assert sorted(Path(name).name for name in before) == ["a.json", "progress.json"]
+
+    os.utime(write / "ledger.json", (1, 1))  # 人が画面で書き換えた
+    os.utime(write / "progress.json", (1, 1))  # 守るファイルが変わった
+    (write / "rounds" / "b.json").write_text("{}")  # 足された
+    after = file_stamps([write, tmp_path / "book.json"], excluding=excluded)
+    changed = sorted(Path(name).name for name in changed_stamps(before, after))
+    assert changed == ["b.json", "progress.json"]

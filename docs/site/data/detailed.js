@@ -1160,9 +1160,9 @@ window.TC_DOCS.detailed = {
     {
      "from": "executor",
      "to": "executor",
-     "text": "守るファイルが変わったか（前後の時刻と大きさ）",
+     "text": "守るファイルが変わったか（前後の更新時刻）",
      "kind": "self",
-     "explain": "フックで止められない経路の書き換えも、ここで見つけて violated にする。"
+     "explain": "フックで止められない経路の書き換えも、ここで見つけて violated にし、変わったファイルの名前を知らせに書く。人が画面でいつでも書き換えるファイル（役の shared_paths：book.json・revise/・write/ledger.json・requirements/・assets/）は見比べない（#43）。"
     },
     {
      "from": "executor",

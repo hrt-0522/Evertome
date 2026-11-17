@@ -54,18 +54,37 @@ def append_json_line(path: Path, record: Any) -> None:
         file.flush()
 
 
-def file_stamps(paths: list[Path]) -> dict[str, float | str]:
-    """守るファイルとフォルダの更新時刻（フォルダは中のファイルすべて）。"""
+def file_stamps(paths: list[Path], excluding: list[Path] | None = None) -> dict[str, float | str]:
+    """守るファイルとフォルダの更新時刻（フォルダは中のファイルすべて）。
+
+    excluding に入るファイル（そのフォルダの中のものも）は見ない。
+    """
+    skipped = [path.resolve() for path in excluding or []]
+
+    def skip(path: Path) -> bool:
+        resolved = path.resolve()
+        return any(resolved == other or resolved.is_relative_to(other) for other in skipped)
+
     stamps: dict[str, float | str] = {}
     for path in paths:
+        if skip(path):
+            continue
         if path.is_dir():
             for file in sorted(item for item in path.rglob("*") if item.is_file()):
-                stamps[str(file)] = file.stat().st_mtime
+                if not skip(file):
+                    stamps[str(file)] = file.stat().st_mtime
         elif path.exists():
             stamps[str(path)] = path.stat().st_mtime
         else:
             stamps[str(path)] = "missing"
     return stamps
+
+
+def changed_stamps(before: dict[str, float | str], after: dict[str, float | str]) -> list[str]:
+    """2 つの file_stamps の間で、足された・消えた・変わったファイル。"""
+    return sorted(
+        name for name in before.keys() | after.keys() if before.get(name) != after.get(name)
+    )
 
 
 def digest(data: Any) -> str:

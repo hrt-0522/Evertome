@@ -24,6 +24,9 @@ class Role:
     required_skills: tuple[str, ...] = ()
     # 書き込みをフックで止めるファイルとフォルダ（文脈によって変わるので関数で渡す）
     protected_paths: PathsResolver | None = None
+    # 守るファイルのうち、人が画面でいつでも書き換えるもの。フックでは止めるが、セッションの前後で
+    # 変わっていても取り決め違反にしない（人の操作をエージェントのせいにしないため）
+    shared_paths: PathsResolver | None = None
     # 構造化した出力の形（JSON Schema）と、それを受け取る関数
     output_schema: dict[str, Any] | None = None
     output_handler: OutputHandler | None = None
@@ -45,6 +48,7 @@ class Role:
             "skills": list(self.skills),
             "required_skills": list(self.required_skills),
             "protected_paths": function_name(self.protected_paths),
+            "shared_paths": function_name(self.shared_paths),
             "output_schema": (self.output_schema or {}).get("title")
             if self.output_schema
             else None,

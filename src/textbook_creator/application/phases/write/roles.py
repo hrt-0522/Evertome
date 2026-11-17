@@ -15,6 +15,7 @@ from textbook_creator.application.agents import (
     ROUNDS_PER_ATTEMPT,
     WEB_TOOLS,
     check_command,
+    screen_edits,
     writer_tools,
 )
 from textbook_creator.application.assets import assets_summary
@@ -222,6 +223,7 @@ def make_roles() -> list[Role]:
             writer_tools(),
             prompt=writer_prompt,
             protected_paths=writer_protected,
+            shared_paths=screen_edits,
             output_schema=schema_titled(WriterReport, "WriterReport"),
             output_handler=handle_writer,
             model=MODELS["writer"],
@@ -233,6 +235,7 @@ def make_roles() -> list[Role]:
             READ_TOOLS,
             prompt=content_prompt,
             protected_paths=reviewer_protected,
+            shared_paths=screen_edits,
             output_schema=schema_titled(Review, CONTENT_REVIEW),
             output_handler=make_review_handler("content", "内容の検査"),
             model=MODELS["content_reviewer"],
@@ -244,6 +247,7 @@ def make_roles() -> list[Role]:
             (*READ_TOOLS, *WEB_TOOLS),
             prompt=citation_prompt,
             protected_paths=reviewer_protected,
+            shared_paths=screen_edits,
             output_schema=schema_titled(Review, CITATION_REVIEW),
             output_handler=make_review_handler("citations", "出典の検査"),
             model=MODELS["citation_reviewer"],
