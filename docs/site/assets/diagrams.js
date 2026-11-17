@@ -421,7 +421,7 @@
             "marker-end": "url(#m-filled)",
           })
         );
-        group.appendChild(svgElement("text", { x: fromX + loopWidth + 6, y: y + 12, class: "seq-text", "text-anchor": "start" }, message.text));
+        group.appendChild(svgElement("text", { x: fromX + loopWidth + 6, y: y + 12, class: "seq-text seq-text-self" }, message.text));
       } else {
         group.appendChild(
           svgElement("line", {

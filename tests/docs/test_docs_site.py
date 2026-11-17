@@ -312,3 +312,39 @@ def test_sequence_frame_labels_do_not_overlap_message_texts():
                     )
         browser.close()
     assert checked >= 4  # 枠のある図が、少なくとも 4 つの枠を描いている
+
+
+@pytest.mark.skipif(not chromium_ready(), reason="Chromium がまだ入っていない")
+def test_sequence_self_arrow_texts_sit_right_of_the_arrow():
+    """自分への矢印（self）の文字は、矢印の線の右に置き、線に重ねない（#35）。"""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 1600, "height": 1000})
+        page.goto((SITE / "detailed-design.html").as_uri())
+        page.locator('.tab[data-tab="sequences"]').click()
+        buttons = page.locator("#panel-sequences .sub-tab")
+        checked = 0
+        for index in range(buttons.count()):
+            buttons.nth(index).click()
+            pairs = page.evaluate(
+                """() => {
+                  const svg = document.querySelector('#panel-sequences .diagram-stage svg');
+                  return [...svg.querySelectorAll('.seq-message')]
+                    .filter((group) => group.querySelector('path.seq-arrow'))
+                    .map((group) => {
+                      const arrow = group.querySelector('path.seq-arrow').getBoundingClientRect();
+                      const text = group.querySelector('.seq-text');
+                      return {arrowRight: arrow.right, textLeft: text.getBoundingClientRect().left,
+                              text: text.textContent};
+                    });
+                }"""
+            )
+            for pair in pairs:
+                checked += 1
+                assert pair["textLeft"] >= pair["arrowRight"], (
+                    f"{buttons.nth(index).inner_text()}：「{pair['text']}」が矢印に重なる"
+                )
+        browser.close()
+    assert checked >= 5

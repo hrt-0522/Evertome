@@ -252,6 +252,11 @@
   text-anchor: middle;
 }
 
+/* 自分への矢印の文字は、矢印の右から書き始める（属性の text-anchor は CSS に負けるので、クラスで指定する） */
+.seq-text-self {
+  text-anchor: start;
+}
+
 .seq-number-bg {
   fill: #2f3846;
 }
