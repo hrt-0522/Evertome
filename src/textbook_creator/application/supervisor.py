@@ -5,11 +5,12 @@
   （続きから）、新しく始めるよう頼まれていれば run（新しい実行）
 - restart：道具を更新したあと、動いているループをノードの切れ目で止め、新しいコードで続きから
   動かす（停止ファイルを置き、プロセスがいなくなったら daemon で起こし直す）
-- graph：Start で選んだグラフ（計画か実行）。Start のときに本の状態で決めて覚えておき、
-  そのグラフの実行だけを見る（計画が終わっても、実行は次の Start まで始めない）
+- graph：いま見ているグラフ。Start のときに本の状態で決めて覚えておき、そのグラフの実行だけを見る。
+  実行が終わったら、計画 → 実行 → 仕上げ と Start を待たずに次のグラフを始め、覚え直す
+  （修正のフェーズに入ったら止まる。#41）
 - stopped：停止ファイルを置く（ループはノードの切れ目で止まる）
 - idle：何もしない（実行が終わった・失敗したあと）。ただし実行が終わったあとに、素材待ちの章の
-  素材が置かれたら、新しい実行を始めて後回しにした章を書く。仕上げて人が完成にした本で、採用した
+  素材が置かれたら、新しい実行を始めて後回しにした章を書く。仕上げた本で、採用した
   修正項目があれば、修正（revise）の新しい実行を始める
   （book.json の auto_revise が false の本は始めない）
 本を消すときは、フォルダを消さずにごみ箱に移す（BookCatalog.move_to_trash）。動いている本は消さない。
@@ -31,7 +32,9 @@ from pathlib import Path
 from typing import Any, Literal
 
 from textbook_creator.application.app import (
+    FINISH_GRAPH,
     PHASE_LABELS,
+    PLAN_GRAPH,
     REVISE_GRAPH,
     WRITE_GRAPH,
     has_revision_work,
@@ -49,6 +52,8 @@ logger = logging.getLogger(__name__)
 
 Desired = Literal["running", "stopped", "idle"]
 RESPAWN_SECONDS = 60  # 落ちたあと、起こし直すまでに空ける時間
+# 止めずに続けて動かすフェーズ（ここを抜けたら修正のフェーズ。#41）
+CHAINED = (PLAN_GRAPH, WRITE_GRAPH, FINISH_GRAPH)
 
 # 本を消せないときの理由（画面にそのまま出す）
 LOOP_ALIVE = "ループが動いています。Stop で止めて、止まってから消してください"
@@ -320,10 +325,36 @@ class Supervisor:
                     )
                     self.save_state(book, restart=False, message=message)
             else:
-                label = "終わりました" if latest["status"] == "completed" else "失敗しました"
-                phase = PHASE_LABELS.get(graph, graph)
-                self.save_state(book, desired="idle", message=f"{phase}が{label}")
+                upcoming = next_graph(self.open_book(book.root))
+                if self.continues_to(latest, graph, upcoming):
+                    self.spawn(book, "run", upcoming)
+                    phase, following = PHASE_LABELS[graph], PHASE_LABELS[upcoming]
+                    self.save_state(
+                        book,
+                        graph=upcoming,
+                        fresh=False,
+                        message=f"{phase}が終わったので、{following}を始めました",
+                    )
+                else:
+                    label = "終わりました" if latest["status"] == "completed" else "失敗しました"
+                    phase = PHASE_LABELS.get(graph, graph)
+                    self.save_state(book, desired="idle", message=f"{phase}が{label}")
         return self.status(book)
+
+    @staticmethod
+    def continues_to(latest: dict[str, Any], graph: str, upcoming: str) -> bool:
+        """終わった実行のあと、Start を待たずに次のフェーズを始めるか（#41）。
+
+        要件定義のあとは、計画 → 実行 → 仕上げ と止めずに続け、修正のフェーズに入ったら止まる
+        （修正は、直す項目があるときに revisions_waiting が起こす）。失敗したときと、同じフェーズが
+        続くとき（素材待ちの章が残った実行など）は止まる。
+        """
+        return (
+            latest["status"] == "completed"
+            and upcoming != graph
+            and graph in CHAINED
+            and upcoming in CHAINED
+        )
 
     def assets_placed_after_finish(self, book: Book, state: dict[str, Any]) -> bool:
         """実行が終わって何もしていないときに、素材待ちの章の素材が置かれたか。"""
@@ -348,7 +379,7 @@ class Supervisor:
             return False
         services = self.open_book(book.root)
         if next_graph(services) != REVISE_GRAPH or not has_revision_work(services):
-            return False  # 完成にする前（ライフサイクル）か、直す項目も振り分ける候補もない
+            return False  # 仕上げる前（ライフサイクル）か、直す項目も振り分ける候補もない
         latest = self.latest_run(book.paths.runs_dir, REVISE_GRAPH)
         if latest is None or latest["status"] == "completed":
             return True

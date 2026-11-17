@@ -1266,7 +1266,7 @@ window.TC_DOCS.detailed = {
      "from": "supervisor",
      "to": "services",
      "text": "next_graph・has_revision_work",
-     "explain": "完成した本で、採用した修正項目か振り分け前の候補があり、book.json の auto_revise がオンなら、修正（revise）を新しく始める。"
+     "explain": "仕上げた本で、採用した修正項目か振り分け前の候補があり、book.json の auto_revise がオンなら、修正（revise）を新しく始める。"
     },
     {
      "from": "supervisor",
@@ -1584,7 +1584,7 @@ window.TC_DOCS.detailed = {
   {
    "id": "lifecycle",
    "title": "本のライフサイクル（Start が始めるグラフ）",
-   "description": "application/app.py の next_graph。人の操作（確定・Start・完成・章を戻す）と、本の状態で決まる。",
+   "description": "application/app.py の next_graph と見回り。要件書を確定したら、計画・実行・仕上げと見回りが続けて動かし、修正のフェーズに入ったら止まる（#41）。仕上げのあとは、実行と仕上げに戻らない。",
    "states": [
     {
      "id": "requirements",
@@ -1616,7 +1616,7 @@ window.TC_DOCS.detailed = {
     },
     {
      "id": "revise",
-     "label": "完成・修正",
+     "label": "修正",
      "sub": "graph revise",
      "x": 1080,
      "y": 180
@@ -1633,27 +1633,20 @@ window.TC_DOCS.detailed = {
     {
      "from": "plan",
      "to": "write",
-     "label": "設計書の確定後に Start",
-     "actor": "human"
+     "label": "計画が終わったら続けて",
+     "actor": "loop"
     },
     {
      "from": "write",
      "to": "finish",
-     "label": "全章の後に Start",
-     "actor": "human"
+     "label": "全章を書いたら続けて",
+     "actor": "loop"
     },
     {
      "from": "finish",
      "to": "revise",
-     "label": "報告を見て完成にする",
-     "actor": "human"
-    },
-    {
-     "from": "finish",
-     "to": "write",
-     "label": "章を実行に戻す",
-     "actor": "human",
-     "curve": -60
+     "label": "報告を作ったら（人に返さない）",
+     "actor": "loop"
     },
     {
      "from": "revise",
@@ -1722,13 +1715,13 @@ window.TC_DOCS.detailed = {
     {
      "from": "passed",
      "to": "todo",
-     "label": "章を実行に戻す・設計書の章が変わった",
+     "label": "設計書の章が変わった",
      "actor": "human"
     },
     {
      "from": "needs_human",
      "to": "todo",
-     "label": "章を実行に戻す・設計書の章が変わった",
+     "label": "設計書の章が変わった",
      "actor": "human"
     }
    ]

@@ -41,20 +41,37 @@ def test_stop_then_start_resumes_and_goes_idle_when_done(tmp_path):
 
     supervisor.start(book)  # 続きから（daemon）
     wait_while(lambda: supervisor.status(book).alive)
-    status = supervisor.tick_book(book)
-    assert status.latest_run["status"] == "completed"
-    assert status.latest_run["outcome_label"] == "設計書ができた"
-    assert status.desired == "idle"
-    assert status.message == "計画が終わりました"
+    plan = supervisor.status(book).latest_run
+    assert plan["status"] == "completed"
+    assert plan["outcome_label"] == "設計書ができた"
 
-    # 計画が終わっても、実行は次の Start まで始めない
-    assert (status.graph, status.next_graph) == ("plan", "write")
-    supervisor.tick_book(book)
-    assert not supervisor.status(book).alive
-    graphs = {
-        json.loads(path.read_text())["graph"] for path in book.paths.runs_dir.glob("*/run.json")
-    }
-    assert graphs == {"plan"}
+    # 計画が終わったら、Start を待たずに実行を始める（修正のフェーズまで止めない。#41）
+    status = supervisor.tick_book(book)
+    assert status.desired == "running"
+    assert status.graph == "write"
+    assert status.message == "計画が終わったので、実行を始めました"
+    supervisor.stop(book)
+    wait_while(lambda: supervisor.status(book).alive)
+
+
+def test_one_start_runs_plan_write_and_finish_then_enters_the_revise_phase(tmp_path):
+    """要件書を作ったあと、1 回の Start で計画・実行・仕上げまで続けて動き、人に返さない。"""
+    library, book = committed_book(tmp_path)
+    supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
+    supervisor.start(book)
+    wait_while(lambda: supervisor.tick_book(book).desired != "idle", timeout=240)
+
+    status = supervisor.status(book)
+    graphs = [
+        json.loads(path.read_text())["graph"]
+        for path in sorted(book.paths.runs_dir.glob("*/run.json"))
+    ]
+    assert sorted(graphs) == ["finish", "plan", "write"]
+    assert status.latest_run["status"] == "completed"
+    assert status.message == "仕上げが終わりました"
+    services = open_book(book.root)
+    assert services.finish.completed()  # 「完成にする」を押さなくても、修正のフェーズに入る
+    assert status.next_graph == "revise"
 
 
 def test_outdated_code_is_detected_from_when_the_loop_started(tmp_path):
@@ -88,8 +105,7 @@ def test_restart_stops_at_a_node_boundary_and_resumes(tmp_path):
     assert status.alive and status.pid != first_pid and not status.restarting
     assert supervisor.load_state(book)["message"] == "新しいコードで続きから動かしました"
     wait_while(lambda: supervisor.status(book).alive)
-    status = supervisor.tick_book(book)
-    assert status.latest_run["status"] == "completed"
+    assert supervisor.status(book).latest_run["status"] == "completed"  # 見回らずに見る
     assert "daemon plan" in (book.paths.runs_dir / "loop.log").read_text(encoding="utf-8")
 
 
@@ -99,10 +115,11 @@ def test_start_after_a_finished_run_and_placed_assets_start_a_new_write_run(tmp_
     library, book = committed_book(tmp_path)
     supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
     supervisor.start(book)  # 計画
-    wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
+    wait_while(lambda: not list(book.paths.runs_dir.glob("*/run.json")))
+    wait_while(lambda: supervisor.status(book).alive)  # 見回らずに待つ（実行はまだ始まらない）
     require_icons(book.paths, ["ch02"])
 
-    supervisor.start(book)  # 実行：ch02 は素材待ちで後回し
+    # 次の見回りで、実行を続けて始める：ch02 は素材待ちで後回し
     wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
     first = supervisor.status(book).latest_run
     assert (first["status"], first["outcome"]) == ("completed", "set_aside")
@@ -119,12 +136,10 @@ def test_start_after_a_finished_run_and_placed_assets_start_a_new_write_run(tmp_
     wait_while(lambda: not supervisor.tick_book(book).desired == "idle")
     assert supervisor.status(book).latest_run["run_id"] != first["run_id"]
 
-    # 全章を書き終えたら、次の Start は仕上げ（ライフサイクル）
-    assert supervisor.status(book).next_graph == "finish"
-    # 終わった実行のあとに実行を Start すると、続きではなく新しい実行を始める
-    second = supervisor.status(book).latest_run
-    supervisor.start(book, graph="write")
-    wait_while(lambda: supervisor.status(book).latest_run["run_id"] == second["run_id"])
+    # 後回しにした章を書き終えたら、続けて仕上げる（修正のフェーズまで止めない）
+    assert supervisor.load_state(book)["graph"] == "finish"
+    assert supervisor.status(book).latest_run["graph"] == "finish"
+    assert open_book(book.root).finish.completed()
 
 
 def finished_book(tmp_path):
@@ -169,8 +184,8 @@ def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
     idle = {"desired": "idle"}
     assert not supervisor.revisions_waiting(book, idle)  # 採用した項目がない
     book.paths.finish_state_path.unlink()
-    open_book(book.paths.root).revisions.add("human", ["ch01"], "完成の前に足した項目")
-    assert not supervisor.revisions_waiting(book, idle)  # 完成にする前は直さない（ライフサイクル）
+    open_book(book.paths.root).revisions.add("human", ["ch01"], "仕上げの前に足した項目")
+    assert not supervisor.revisions_waiting(book, idle)  # 仕上げる前は直さない（ライフサイクル）
     book.paths.finish_state_path.write_text('{"status": "completed"}', encoding="utf-8")
     store = open_book(book.paths.root).revisions
     store.set_status("r0001", "declined")

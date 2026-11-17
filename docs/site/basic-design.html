@@ -88,7 +88,7 @@
               <tr><td><code>manuscript/&lt;章&gt;/</code></td><td>本文の断片（draft.html）と参考文献（references.tsv）</td><td>執筆・仕上げ・直す役</td><td>検査役・機械の検査・ページを組む</td></tr>
               <tr><td><code>figures/</code>・<code>code/</code>・<code>assets/</code></td><td>図の元の HTML（1280×720）、章のコード、人が置く素材</td><td>執筆（素材は人だけ）</td><td>書き出し・検査</td></tr>
               <tr><td><code>write/</code></td><td>進み具合（progress.json）・決めごと台帳（ledger.json）・台帳と矛盾した候補（conflicts.md）・周の記録（rounds/）</td><td>実行のループ（台帳は全フェーズ・画面）</td><td>全フェーズ・画面</td></tr>
-              <tr><td><code>finish/</code></td><td>人の確認の状態（state.json）・報告（report.json）・直す前の写しと差分</td><td>仕上げのループ・画面（完成）</td><td>画面・Start の判断</td></tr>
+              <tr><td><code>finish/</code></td><td>仕上げたか（state.json）・報告（report.json）・直す前の写しと差分</td><td>仕上げのループ</td><td>画面・Start の判断</td></tr>
               <tr><td><code>revise/</code></td><td>修正項目（items.json）・項目ごとの周の記録・振り分けの記録</td><td>画面と修正のループのコードだけ（エージェントには書かせない）</td><td>画面・見回り</td></tr>
               <tr><td><code>chat/</code></td><td>チャット欄の会話と生ログ</td><td>チャット欄のターン</td><td>チャット欄</td></tr>
               <tr><td><code>runs/</code></td><td>実行ごとの記録（run.json・checkpoint.json・graph.json・spans.jsonl・live.json・domain.json・sessions/）、control.json、STOP、LOCK、loop.log、notifications.jsonl</td><td>ループ（control.json と STOP は見回り）</td><td>画面・見回り</td></tr>
@@ -110,7 +110,7 @@
             <tr><td>設計書</td><td>確定した設計書と計画レビューを読む</td><td><code>pages/DocumentsPage.tsx</code></td></tr>
             <tr><td>実行</td><td>実行の一覧、概要（グラフの上の今の位置）、トレース、メトリクス、役とスキル、本の状態</td><td><code>pages/RunsPage.tsx</code>・<code>OverviewPage.tsx</code>・<code>TracePage.tsx</code>・<code>MetricsPage.tsx</code>・<code>RolesPage.tsx</code>・<code>DomainPage.tsx</code></td></tr>
             <tr><td>成果物</td><td>書き出した本を開く</td><td><code>pages/OutputsPage.tsx</code></td></tr>
-            <tr><td>仕上げ</td><td>報告、差分、「完成にする」「章を実行に戻す」</td><td><code>pages/FinishPage.tsx</code></td></tr>
+            <tr><td>仕上げ</td><td>報告と差分（読むだけ）</td><td><code>pages/FinishPage.tsx</code></td></tr>
             <tr><td>修正</td><td>修正項目（判断待ち・採用・要確認 …）と決めごと台帳</td><td><code>pages/RevisePage.tsx</code></td></tr>
             <tr><td>チャット欄</td><td>どのページでも右に開く</td><td><code>components/layout/ChatPanel.tsx</code></td></tr>
           </tbody>

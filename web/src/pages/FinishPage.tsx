@@ -1,4 +1,4 @@
-import { CheckCircle2, RotateCcw } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { BookSummary, FinishFinding, FinishInfo } from "../api/types";
@@ -9,21 +9,14 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { bookHref } from "../lib/router";
 
-const FIELD =
-  "w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
-const BUTTON =
-  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40";
-const PRIMARY =
-  "rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
-
-/** 仕上げ：報告を読み、完成にするか、章を実行に戻すかを決める。
+/** 仕上げ：報告を読む。人には返さないので、ここで決めることはない（#41）。
  *  仕上げのグラフは、部ごとの一貫性レビューと図のレビュー → 全体を照らすレビュー → 仕上げエージェント
- *  （表記・用語・言い回し・図だけを直す）→ 機械の検査、の順に動き、報告を作って止まる。 */
-export function FinishPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
+ *  （表記・用語・言い回し・図だけを直す）→ 機械の検査、の順に動き、報告を作って修正のフェーズに入る。
+ *  判断の要る指摘は、修正項目の候補になる。 */
+export function FinishPage({ summary }: { summary: BookSummary }) {
   const bookId = summary.book.id;
   const [info, setInfo] = useState<FinishInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     api
@@ -41,22 +34,7 @@ export function FinishPage({ summary, reload }: { summary: BookSummary; reload: 
     return () => window.clearInterval(timer);
   }, [load]);
 
-  const run = async (operation: () => Promise<FinishInfo>) => {
-    setBusy(true);
-    try {
-      setInfo(await operation());
-      setError(null);
-      reload();
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const status = info?.state.status;
   const report = info?.report;
-  const chapters = summary.writing?.chapters ?? [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -76,14 +54,7 @@ export function FinishPage({ summary, reload }: { summary: BookSummary; reload: 
 
       {report && (
         <>
-          <Decision
-            status={status}
-            completedAt={info?.state.completed_at}
-            chapters={chapters.map((chapter) => ({ id: chapter.id, title: chapter.title }))}
-            busy={busy}
-            onComplete={(note) => run(() => api.completeFinish(bookId, note))}
-            onReopen={(ids, reason) => run(() => api.reopenChapters(bookId, ids, reason))}
-          />
+          <Finished completedAt={info?.state.completed_at} bookId={bookId} />
 
           <Card title={`あなたが判断する指摘（${report.human.length} 件）`}>
             {report.human.length === 0 ? (
@@ -91,10 +62,7 @@ export function FinishPage({ summary, reload }: { summary: BookSummary; reload: 
             ) : (
               <>
                 <p className="mb-3 text-[12.5px] text-slate-400">
-                  どれも「修正」の一覧に候補として足しました。直すなら採用し、章ごと書き直すなら下の「章を実行に戻す」を使います。
-                  <a className="ml-1 text-cyan-300 hover:underline" href={bookHref(bookId, "revise")}>
-                    修正の一覧を開く
-                  </a>
+                  どれも「修正」の一覧に候補として足しました。直すなら、修正のページで採用します。
                 </p>
                 <FindingList findings={report.human} />
               </>
@@ -223,90 +191,16 @@ function FindingList({ findings }: { findings: FinishFinding[] }) {
   );
 }
 
-function Decision(props: {
-  status?: string;
-  completedAt?: string;
-  chapters: { id: string; title: string }[];
-  busy: boolean;
-  onComplete: (note: string) => void;
-  onReopen: (chapters: string[], reason: string) => void;
-}) {
-  const { status, completedAt, chapters, busy, onComplete, onReopen } = props;
-  const [note, setNote] = useState("");
-  const [selected, setSelected] = useState<string[]>([]);
-  const [reason, setReason] = useState("");
-
-  if (status === "completed") {
-    return (
-      <Card title="完成">
-        <div className="flex items-center gap-2 text-[13px] text-lime-300">
-          <CheckCircle2 size={16} /> {formatDateTime(completedAt)} に完成にしました。ここからは修正のフェーズです。
-        </div>
-      </Card>
-    );
-  }
+function Finished({ completedAt, bookId }: { completedAt?: string; bookId: string }) {
   return (
-    <Card title="あなたが決めること">
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <div className="text-[13px] font-medium text-slate-200">完成にする</div>
-          <p className="text-[12.5px] text-slate-400">
-            ここから修正のフェーズになり、採用した修正項目を直すループが自動で動きます。
-          </p>
-          <input
-            className={FIELD}
-            value={note}
-            onChange={(event) => setNote(event.target.value)}
-            placeholder="ひとこと（なくてもかまいません）"
-          />
-          <button type="button" className={PRIMARY} disabled={busy} onClick={() => onComplete(note)}>
-            完成にする
-          </button>
-        </div>
-        <div className="space-y-2">
-          <div className="text-[13px] font-medium text-slate-200">章を実行に戻す</div>
-          <p className="text-[12.5px] text-slate-400">
-            戻した章は、理由を添えて実行フェーズで書き直します。全章がそろったら、もう一度仕上げます。
-          </p>
-          <div className="flex max-h-32 flex-wrap gap-1.5 overflow-y-auto">
-            {chapters.map((chapter) => {
-              const on = selected.includes(chapter.id);
-              return (
-                <button
-                  key={chapter.id}
-                  type="button"
-                  title={chapter.title}
-                  onClick={() =>
-                    setSelected((previous) =>
-                      on ? previous.filter((id) => id !== chapter.id) : [...previous, chapter.id],
-                    )
-                  }
-                  className={`rounded-md px-2 py-0.5 font-mono text-[12px] ring-1 ${
-                    on ? "bg-amber-400/15 text-amber-200 ring-amber-400/40" : "text-slate-400 ring-white/10"
-                  }`}
-                >
-                  {chapter.id}
-                </button>
-              );
-            })}
-          </div>
-          <textarea
-            className={`${FIELD} min-h-[48px]`}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            placeholder="戻す理由（執筆役に渡します）"
-          />
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={busy || selected.length === 0 || !reason.trim()}
-            onClick={() => onReopen(selected, reason)}
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <RotateCcw size={14} /> 選んだ章を実行に戻す
-            </span>
-          </button>
-        </div>
+    <Card title="仕上げました">
+      <div className="flex flex-wrap items-center gap-2 text-[13px] text-lime-300">
+        <CheckCircle2 size={16} />
+        {completedAt ? `${formatDateTime(completedAt)} に仕上げました。` : "仕上げました。"}
+        ここからは修正のフェーズです。判断の要る指摘は修正項目にしたので、「修正」のページで直します。
+        <a className="text-cyan-300 hover:underline" href={bookHref(bookId, "revise")}>
+          修正の一覧を開く
+        </a>
       </div>
     </Card>
   );

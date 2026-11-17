@@ -3,9 +3,6 @@
 import dataclasses
 from pathlib import Path
 
-import pytest
-
-from textbook_creator.adapters.storage.progress import WriteStore
 from textbook_creator.application.app import (
     FINISH_GRAPH,
     REVISE_GRAPH,
@@ -33,14 +30,16 @@ async def written_book(root: Path, run_plan) -> BookPaths:
     return paths
 
 
-async def test_finish_reviews_fixes_and_waits_for_the_human(book, run_plan):
+async def test_finish_reviews_fixes_and_hands_over_to_the_revise_phase(book, run_plan):
     paths = await written_book(book, run_plan)
     assert next_graph(open_book(book)) == FINISH_GRAPH  # 全章を書き終えたら、次は仕上げ
 
     report = await run_graph(book, FINISH_GRAPH)
-    assert (report.status, report.outcome) == ("completed", "awaiting_human")
-    assert open_book(paths.root).finish.state()["status"] == "awaiting_human"
-    assert next_graph(open_book(book)) == FINISH_GRAPH  # 人が完成にするまでは仕上げのまま
+    # 仕上げはエージェントの動きが終わったら終わり。人に返さず、修正のフェーズに入る（#41）
+    assert (report.status, report.outcome) == ("completed", "finished")
+    assert open_book(paths.root).finish.state()["status"] == "completed"
+    assert open_book(paths.root).finish.completed()
+    assert next_graph(open_book(book)) == REVISE_GRAPH
 
     result = read_json(paths.finish_report_path)
     names = [review["name"] for review in result["reviews"]]
@@ -67,30 +66,17 @@ async def test_finish_reviews_fixes_and_waits_for_the_human(book, run_plan):
     assert all(entry.status == "decided" for entry in from_finish)
     assert result["ledger_candidates"] == 0
 
-    open_book(paths.root).finish.complete("通して読んだ")
-    assert open_book(paths.root).finish.completed()
-    assert next_graph(open_book(book)) == REVISE_GRAPH  # 完成のあとは修正
 
-
-async def test_reopened_chapters_go_back_to_the_execution_phase(book, run_plan):
+async def test_a_book_left_awaiting_the_human_counts_as_finished(book, run_plan):
+    """前の作りで「あなたの確認待ち」のまま止まっている本も、仕上げ済みとして修正に入る。"""
     paths = await written_book(book, run_plan)
-    await run_graph(book, FINISH_GRAPH)
-    with pytest.raises(ValueError):
-        open_book(paths.root).finish.reopen_chapters(["ch99"], "知らない章")
-    with pytest.raises(ValueError):
-        open_book(paths.root).finish.reopen_chapters(["ch02"], " ")
-
-    open_book(paths.root).finish.reopen_chapters(["ch02"], "2.1 の定義を 1.1 にそろえる")
-    chapter = WriteStore(paths).progress().find("ch02")
-    assert (chapter.status, chapter.attempts) == ("todo", 0)
-    assert "2.1 の定義を 1.1 にそろえる" in chapter.note
-    assert open_book(paths.root).finish.state() == {}
-    assert next_graph(open_book(book)) == WRITE_GRAPH  # 戻した章を書いてから、もう一度仕上げる
+    write_json_atomic(paths.finish_state_path, {"status": "awaiting_human"})
+    assert open_book(paths.root).finish.completed()
+    assert next_graph(open_book(book)) == REVISE_GRAPH
 
 
-def test_complete_needs_a_finish_report(tmp_path):
-    with pytest.raises(ValueError):
-        open_book(tmp_path).finish.complete()
+def test_a_book_never_finished_is_not_completed(tmp_path):
+    assert not open_book(tmp_path).finish.completed()
 
 
 def test_findings_are_split_into_batches_per_review_and_unreported_ones_stay_undone(

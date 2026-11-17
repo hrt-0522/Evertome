@@ -302,7 +302,7 @@ def human_items(services: BookServices, human: list[dict[str, Any]]) -> list[str
 
 
 def write_report(node_context: NodeContext) -> NodeResult:
-    """報告を作り、人の確認待ちにする。"""
+    """報告を作り、仕上げを終える（人には返さず、ここから修正のフェーズ）。"""
     services = services_of(node_context)
     paths = paths_of(node_context)
     design = services.plan.latest_design() or {"outline": {}}
@@ -316,7 +316,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
     ]
     item_ids = human_items(services, findings.get("human", []))
     # 機械で確かめられる誤り（台帳に反する言い方、出典の URL の食い違いなど）は、
-    # 採用の修正項目にする。完成にしたあと、直すループが直す
+    # 採用の修正項目にする。修正のフェーズで、直すループが直す
     check_items = [item.id for item in import_check_candidates(services)]
     report = {
         "created_at": now_iso(),
@@ -348,11 +348,14 @@ def write_report(node_context: NodeContext) -> NodeResult:
         ],
     }
     write_json_atomic(paths.finish_report_path, report)
-    services.finish.mark_awaiting()
+    services.finish.mark_completed()
     fixed = sum(1 for result in finisher.get("results", []) if result.get("done"))
     return NodeResult(
         "ready",
-        note=f"報告を作った。直した指摘 {fixed} 件、修正項目の候補 {len(item_ids)} 件。確認待ち",
+        note=(
+            f"報告を作った。直した指摘 {fixed} 件、修正項目の候補 {len(item_ids)} 件。"
+            "修正のフェーズへ"
+        ),
     )
 
 

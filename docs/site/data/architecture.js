@@ -27,7 +27,7 @@ window.TC_DOCS.architecture = {
   {"id": "screen_books", "column": "screen", "row": 0, "name": "本の一覧・本のトップ", "sub": "BooksPage・BookPage・ControlBar", "code": ["web/src/pages/BooksPage.tsx", "web/src/pages/BookPage.tsx", "web/src/components/book/ControlBar.tsx"], "description": "本の一覧と新しい本。本のトップでは状態と進み具合、Start・Stop・新しいコードで続きから、を出す。3 秒ごとに本の状態を読み直す（useBook）。"},
   {"id": "screen_intake", "column": "screen", "row": 1, "name": "要件定義", "sub": "IntakePage", "code": ["web/src/pages/IntakePage.tsx"], "description": "左に対話、右に要件書の下書き。答えを送ったあとは 1.2 秒ごとに状態を読み直し、考え中の表示とエージェントの答えを出す。"},
   {"id": "screen_runs", "column": "screen", "row": 3, "name": "実行・トレース", "sub": "RunsPage・OverviewPage・TracePage", "code": ["web/src/pages/RunsPage.tsx", "web/src/pages/OverviewPage.tsx", "web/src/pages/TracePage.tsx", "web/src/api/useRunData.ts"], "description": "実行の一覧、グラフの上の今の位置、スパンの木（トレース）。開いている実行は Server-Sent Events（EventSource）で変わったファイルだけを受け取る。"},
-  {"id": "screen_finish", "column": "screen", "row": 4, "name": "仕上げ", "sub": "FinishPage", "code": ["web/src/pages/FinishPage.tsx"], "description": "仕上げの報告（レビューの指摘、直したことと差分、機械の検査）。「完成にする」「章を実行に戻す」。"},
+  {"id": "screen_finish", "column": "screen", "row": 4, "name": "仕上げ", "sub": "FinishPage", "code": ["web/src/pages/FinishPage.tsx"], "description": "仕上げの報告（レビューの指摘、直したことと差分、機械の検査）を読む。ここで決めることはない（#41）。"},
   {"id": "screen_revise", "column": "screen", "row": 5, "name": "修正・決めごと台帳", "sub": "RevisePage", "code": ["web/src/pages/RevisePage.tsx"], "description": "修正項目の一覧（候補・採用・直し中・要確認・直した・見送り）と、台帳の候補の承認・却下・書き換え。"},
   {"id": "screen_chat", "column": "screen", "row": 6, "name": "チャット欄", "sub": "ChatPanel（どのページでも）", "code": ["web/src/components/layout/ChatPanel.tsx"], "description": "使い方の説明役。「修正」のページでは修正項目の案も出す。送ったあとは 1 秒ごとに読み直す。"},
 
@@ -35,14 +35,14 @@ window.TC_DOCS.architecture = {
   {"id": "api_books", "column": "entry", "row": 1, "name": "routers/books", "sub": "一覧・作る・Start・Stop・site/", "code": ["src/textbook_creator/entrypoints/api/routers/books.py"], "description": "本の一覧と詳細（見回りの状態を足す）、新しい本、Start・Restart・Stop、書き出した本（site/）の配信、成果物の一覧。"},
   {"id": "api_intake", "column": "entry", "row": 2, "name": "routers/intake", "sub": "対話・下書き・確定", "code": ["src/textbook_creator/entrypoints/api/routers/intake.py"], "description": "要件定義の状態、答えを送る（裏で 1 ターン動かす）、下書きの書き換え、要件書の版の確定（計画の実行を始める）。"},
   {"id": "api_jobs", "column": "entry", "row": 3, "name": "TurnJobs", "sub": "裏で動くターンの表", "code": ["src/textbook_creator/entrypoints/api/jobs.py"], "description": "要件定義とチャット欄のターンを asyncio のタスクで裏で動かし、要求はすぐ返す。本ごとに考え中か、最後の失敗を覚える（サーバーのプロセスの中だけ）。"},
-  {"id": "api_finish", "column": "entry", "row": 4, "name": "routers/finish", "sub": "報告・完成・章を戻す", "code": ["src/textbook_creator/entrypoints/api/routers/finish.py"], "description": "仕上げの状態と報告と差分を返し、完成にする・章を実行に戻すを受ける。"},
+  {"id": "api_finish", "column": "entry", "row": 4, "name": "routers/finish", "sub": "報告と差分", "code": ["src/textbook_creator/entrypoints/api/routers/finish.py"], "description": "仕上げの状態と報告と差分を返す（読むだけ）。"},
   {"id": "api_revise", "column": "entry", "row": 5, "name": "routers/revisions・ledger", "sub": "修正項目・台帳", "code": ["src/textbook_creator/entrypoints/api/routers/revisions.py", "src/textbook_creator/entrypoints/api/routers/ledger.py"], "description": "修正項目の追加・状態・書き換え・自動で直すか・機械の検査の取り込み。台帳の承認・まとめて承認・振り分け直し・却下・書き換え。"},
   {"id": "api_chat", "column": "entry", "row": 6, "name": "routers/chat", "sub": "発言・案を採用", "code": ["src/textbook_creator/entrypoints/api/routers/chat.py"], "description": "チャット欄の状態、発言を送る（裏で 1 ターン）、修正項目の案を採用の修正項目にする。"},
   {"id": "api_runs", "column": "entry", "row": 7, "name": "routers/runs", "sub": "実行を読む・SSE", "code": ["src/textbook_creator/entrypoints/api/routers/runs.py"], "description": "runs/ を読むだけの API。実行の一覧・詳細・スパン・メトリクス・セッションのログ・変わったファイルを流す stream。"},
   {"id": "bootstrap", "column": "entry", "row": 9, "name": "bootstrap・cli", "sub": "open_book・make_supervisor", "code": ["src/textbook_creator/entrypoints/bootstrap.py", "src/textbook_creator/entrypoints/cli.py"], "description": "adapters を内側の約束に差し込む唯一の場所。open_book が本 1 冊ぶんの BookServices を、make_supervisor が見回りを組み立てる。cli は textbook コマンド（serve・loop・chapter・launchd）。"},
 
   {"id": "app_supervisor", "column": "application", "row": 0, "name": "Supervisor", "sub": "見回り：起こす・止める", "code": ["src/textbook_creator/application/supervisor.py"], "description": "本ごとに「動かしたいか」（control.json）を持ち、5 秒ごとに見回る。動かしたいのにループがいなければ起こし（新しい実行か続きか）、素材が置かれた・採用した修正項目がある本は自動で起こす。"},
-  {"id": "app_next", "column": "application", "row": 1, "name": "app.py", "sub": "next_graph・make_app", "code": ["src/textbook_creator/application/app.py"], "description": "Start が始めるグラフを本の状態で決める（設計書がない・要件書が新しい → 計画、書き終えていない → 実行、完成でない → 仕上げ、それ以外 → 修正）。全フェーズのグラフ・役・関数を Registry に登録する。"},
+  {"id": "app_next", "column": "application", "row": 1, "name": "app.py", "sub": "next_graph・make_app", "code": ["src/textbook_creator/application/app.py"], "description": "Start が始めるグラフを本の状態で決める（設計書がない・要件書が新しい → 計画、書き終えていない → 実行、仕上げていない → 仕上げ、それ以外 → 修正）。全フェーズのグラフ・役・関数を Registry に登録する。"},
   {"id": "app_intake", "column": "application", "row": 2, "name": "IntakeTurnRunner", "sub": "要件定義の 1 ターン", "code": ["src/textbook_creator/application/phases/requirements/turn.py", "src/textbook_creator/application/phases/requirements/spec.py"], "description": "答えを会話に足し、考え中の印を置いてエージェントに 1 ターン頼む。構造化した出力（メッセージ・質問・下書きの差分）を下書きと会話に書く。確定は要件書の形の検査を通ったときだけ。"},
   {"id": "app_records", "column": "application", "row": 4, "name": "Ledger・Revisions・Finishing", "sub": "状態のファイルの操作（ロック付き）", "code": ["src/textbook_creator/application/records.py"], "description": "台帳・修正項目・仕上げの状態を「読む → domain の規則で変える → 書く」。書く操作はすべて本ごとのロック（StateLock）の中で行う。"},
   {"id": "app_usecases", "column": "application", "row": 5, "name": "ledger.py・revisions.py", "sub": "承認・振り分け・取り込み", "code": ["src/textbook_creator/application/ledger.py", "src/textbook_creator/application/revisions.py"], "description": "台帳の候補の自動の振り分け（原稿での回数で決める）、承認して機械の検査を取り込む、機械の検査の誤りを採用の修正項目にする、画面に返す形。"},
@@ -187,18 +187,17 @@ window.TC_DOCS.architecture = {
   },
   {
    "id": "finish",
-   "title": "仕上げて完成にする",
-   "description": "全章を書き終えて、仕上げを Start する",
+   "title": "仕上げて修正のフェーズへ",
+   "description": "全章を書き終えたら、見回りが続けて仕上げを始める（#41）",
    "steps": [
     {"from": "wf_runner", "to": "app_phases", "title": "load_finish・pick_group", "detail": "前の仕上げの記録をよけ、直す前の写しを取り、読む単位を部ごとに決める（付録と表紙は最後に 1 つ）。"},
     {"from": "wf_runner", "to": "ad_executor", "title": "部ごとの一貫性レビュー・図のレビュー", "detail": "読むだけの道具。指摘・部の要約・台帳の決めごとを返す。決めごとは台帳の候補になる。"},
     {"from": "wf_runner", "to": "ad_executor", "title": "全体を照らすレビュー", "detail": "部ごとの要約と決めごとを並べて、部をまたぐ食い違いを探し、怪しいところだけ原文で確かめる。"},
     {"from": "app_phases", "to": "fs_finish", "title": "merge_findings", "detail": "直すもの（表記・用語・言い回し・図）と人が判断するもの（食い違い）に分ける。人が判断するものは修正項目の候補にする。"},
     {"from": "wf_runner", "to": "ad_executor", "title": "仕上げエージェント（束ごと）", "detail": "Sonnet。指摘どおりに表記・言い回し・図を直す。範囲の外は変えない。"},
-    {"from": "app_phases", "to": "fs_finish", "title": "finish_checks・write_report", "detail": "直した差分（changes.diff）を作り、機械の検査を全ページに 1 回通し、報告を書いて確認待ち（awaiting_human）で終わる。"},
-    {"from": "author", "to": "screen_finish", "title": "報告を読む", "detail": "指摘、直したことと差分、機械の検査、要確認の章。"},
-    {"from": "screen_finish", "to": "api_finish", "title": "POST finish/complete", "detail": "章を戻すなら finish/reopen（章と理由）。戻した章は次の実行で書き直され、もう一度仕上げる。"},
-    {"from": "api_finish", "to": "app_records", "title": "Finishing.complete(note)", "detail": "ロックの中で、確認待ちのときだけ completed にする。ここから修正フェーズ（next_graph が revise を返す）。"}
+    {"from": "app_phases", "to": "fs_finish", "title": "finish_checks・write_report", "detail": "直した差分（changes.diff）を作り、機械の検査を全ページに 1 回通し、報告を書き、finish/state.json を completed にして終わる（人に返さない）。"},
+    {"from": "app_phases", "to": "app_records", "title": "Finishing.mark_completed()", "detail": "ロックの中で completed にする。ここから修正フェーズ（next_graph が revise を返す）。実行と仕上げには戻らない。"},
+    {"from": "author", "to": "screen_finish", "title": "報告を読む（任意）", "detail": "指摘、直したことと差分、機械の検査、要確認の章。ここで決めることはない。判断の要る指摘は修正項目の候補になっている。"}
    ]
   },
   {
@@ -212,7 +211,7 @@ window.TC_DOCS.architecture = {
     {"from": "app_records", "to": "ad_storage", "title": "LedgerFile.save", "detail": "write/ledger.json を一時ファイルから置き換える。"},
     {"from": "app_usecases", "to": "app_checks", "title": "import_check_candidates", "detail": "全章に、原稿と参考文献だけで確かめられる検査を動かす（ページ・図は書き出さない）。"},
     {"from": "app_usecases", "to": "fs_finish", "title": "ずれを採用の修正項目にする", "detail": "決めごとの「使ってはいけない言い方」が本文にあれば、正しい値と部ごとに 1 件の修正項目（source=check、採用）を足す。"},
-    {"from": "app_supervisor", "to": "ad_launcher", "title": "見回りが修正の実行を起こす", "detail": "完成した本で、何も動いておらず、auto_revise がオンなら、次の見回りで revise の新しい実行を始める。"}
+    {"from": "app_supervisor", "to": "ad_launcher", "title": "見回りが修正の実行を起こす", "detail": "仕上げた本で、何も動いておらず、auto_revise がオンなら、次の見回りで revise の新しい実行を始める。"}
    ]
   },
   {
