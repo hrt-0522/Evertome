@@ -332,16 +332,31 @@
   // シーケンス図
   // ---------------------------------------------------------------------------
 
-  const SEQUENCE = { columnWidth: 150, top: 64, row: 44, selfRow: 58, margin: 40, numberX: 18 };
+  // frameHeader：枠（opt・loop など）の名前を書く帯の高さ。枠が始まる行の上に、この分だけ間を空けて、
+  // 名前が最初のメッセージの文字に重ならないようにする
+  const SEQUENCE = { columnWidth: 150, top: 64, row: 44, selfRow: 58, margin: 40, numberX: 18, frameHeader: 22 };
 
   function renderSequence(container, sequence, explainTarget) {
     const columnX = new Map();
     sequence.participants.forEach((participant, index) => {
       columnX.set(participant.id, SEQUENCE.margin + 30 + index * SEQUENCE.columnWidth + SEQUENCE.columnWidth / 2);
     });
+    // 同じ行から始まる枠は、外側（長い枠）ほど上に置く。depth は内側から数えた段
+    const frames = (sequence.frames || []).map((frame) => ({ ...frame }));
+    const startingAt = new Map();
+    frames.forEach((frame) => {
+      const list = startingAt.get(frame.from) || [];
+      list.push(frame);
+      startingAt.set(frame.from, list);
+    });
+    startingAt.forEach((list) => {
+      list.sort((first, second) => first.to - second.to);
+      list.forEach((frame, depth) => (frame.depth = depth));
+    });
     const rowY = [];
     let y = SEQUENCE.top + 30;
-    sequence.messages.forEach((message) => {
+    sequence.messages.forEach((message, index) => {
+      y += (startingAt.get(index) || []).length * SEQUENCE.frameHeader;
       rowY.push(y);
       y += message.from === message.to ? SEQUENCE.selfRow : SEQUENCE.row;
     });
@@ -351,8 +366,8 @@
 
     const frameLayer = svgElement("g");
     svg.appendChild(frameLayer);
-    (sequence.frames || []).forEach((frame) => {
-      const startY = rowY[frame.from] - 26;
+    frames.forEach((frame) => {
+      const startY = rowY[frame.from] - 26 - (frame.depth + 1) * SEQUENCE.frameHeader;
       const last = sequence.messages[frame.to];
       const endY = rowY[frame.to] + (last.from === last.to ? SEQUENCE.selfRow - 18 : 14);
       frameLayer.appendChild(
