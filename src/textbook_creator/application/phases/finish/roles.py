@@ -9,7 +9,12 @@ from typing import Any
 
 from pydantic import BaseModel, ValidationError
 
-from textbook_creator.application.agents import READ_TOOLS, check_command, writer_tools
+from textbook_creator.application.agents import (
+    READ_TOOLS,
+    check_command,
+    screen_edits,
+    writer_tools,
+)
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.finish import prompts
 from textbook_creator.application.phases.finish.nodes import (
@@ -168,6 +173,7 @@ def make_roles() -> list[Role]:
             READ_TOOLS,
             prompt=part_prompt,
             protected_paths=reviewer_protected,
+            shared_paths=screen_edits,
             output_schema=schema_titled(PartReview, PART_REVIEW),
             output_handler=make_review_handler(PartReview, "text"),
             model=MODELS["consistency_reviewer"],
@@ -179,6 +185,7 @@ def make_roles() -> list[Role]:
             READ_TOOLS,
             prompt=figure_prompt,
             protected_paths=reviewer_protected,
+            shared_paths=screen_edits,
             output_schema=schema_titled(Review, FIGURE_REVIEW),
             output_handler=make_review_handler(Review, "figures"),
             model=MODELS["figure_reviewer"],
@@ -190,6 +197,7 @@ def make_roles() -> list[Role]:
             READ_TOOLS,
             prompt=cross_prompt,
             protected_paths=reviewer_protected,
+            shared_paths=screen_edits,
             output_schema=schema_titled(Review, CROSS_REVIEW),
             output_handler=make_review_handler(Review, "cross"),
             model=MODELS["consistency_reviewer"],
@@ -201,6 +209,7 @@ def make_roles() -> list[Role]:
             writer_tools(),
             prompt=finisher_prompt,
             protected_paths=finisher_protected,
+            shared_paths=screen_edits,
             output_schema=schema_titled(FinisherReport, FINISHER_REPORT),
             output_handler=handle_finisher,
             model=MODELS["finisher"],

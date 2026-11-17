@@ -20,7 +20,7 @@ from textbook_creator.adapters.claude.hooks import ToolHooks
 from textbook_creator.adapters.claude.options import build_options
 from textbook_creator.adapters.claude.session import SessionOutcome, SessionRunner, run_session
 from textbook_creator.adapters.claude.skills import missing_at_start, missing_on_disk, unused_after
-from textbook_creator.common.files import file_stamps
+from textbook_creator.common.files import changed_stamps, file_stamps
 from textbook_creator.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
 from textbook_creator.workflow.runtime.limits import RateLimited
 from textbook_creator.workflow.tracing import Span, semconv
@@ -93,7 +93,9 @@ class AgentNodeExecutor:
                 },
             )
             prompt += retry_note(previous_logs)
-        stamps_before = file_stamps(protected)
+        # 人が画面で書き換えるファイルは、変わっていても違反にしない（#43）
+        shared = role.shared_paths(node_context) if role.shared_paths else []
+        stamps_before = file_stamps(protected, excluding=shared)
         try:
             outcome = await self.session_runner(prompt, options, log_path)
         finally:
@@ -106,8 +108,13 @@ class AgentNodeExecutor:
                 outcome.limit_resets_at,
                 outcome.limit_type,
             )
-        if file_stamps(protected) != stamps_before:
-            note = "守るファイルが書き換えられた（フックで止められない経路）"
+        changed = changed_stamps(stamps_before, file_stamps(protected, excluding=shared))
+        if changed:
+            names = "、".join(
+                relative_name(name, node_context.project_root) for name in changed[:5]
+            )
+            more = f" ほか {len(changed) - 5} 個" if len(changed) > 5 else ""
+            note = f"守るファイルが書き換えられた（フックで止められない経路）：{names}{more}"
             span.add_event(semconv.EVENT_VIOLATION, {"reason": note})
             return NodeResult("violated", note=note)
         if outcome.status == "error":
@@ -173,3 +180,8 @@ def record_session(span: Span, role: Role, outcome: SessionOutcome, hooks: ToolH
         )
         chat.end("ok", end_time=turn.last_seen)
         boundary = turn.last_seen
+
+
+def relative_name(name: str, root: Path) -> str:
+    path = Path(name)
+    return path.relative_to(root).as_posix() if path.is_relative_to(root) else name
