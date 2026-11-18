@@ -17,6 +17,7 @@ from textbook_creator.application.checks import chapter_plan
 from textbook_creator.application.loops import SimulatedRequest
 from textbook_creator.application.reports import CITATION_REVIEW, CONTENT_REVIEW
 from textbook_creator.application.services import BookServices
+from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 
 REFERENCE_KEY = "SIM-REF"
@@ -45,7 +46,8 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
     design = services.plan.latest_design()
     assert design is not None
     plan = chapter_plan(design, chapter_id)
-    number = chapter_id.removeprefix("ch")
+    number = chapter_id.removeprefix("ch")  # 図のファイル名は ID の番号
+    shown = chapter_numbers(design["outline"])[chapter_id]  # 見出し・キャプションは並び順（#60）
     figures = plan.detail.get("figures", []) or [{"title": "全体像"}]
     paths.figures_dir.mkdir(parents=True, exist_ok=True)
     figure_blocks = []
@@ -59,10 +61,10 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
             '<figure class="my-8 border-2 border-ink bg-white p-4">'
             f'<img src="../images/{name}.png" width="1280" height="720" alt="{title}"'
             ' class="w-full">'
-            f'<figcaption class="mt-3 text-[14px]">図 {int(number)}-{index}：{title}</figcaption>'
+            f'<figcaption class="mt-3 text-[14px]">図 {shown}-{index}：{title}</figcaption>'
             "</figure>"
         )
-    sections = plan.detail.get("sections", []) or [{"id": f"{int(number)}.1", "title": "本文"}]
+    sections = plan.detail.get("sections", []) or [{"id": f"{shown}.1", "title": "本文"}]
     blocks = []
     for index, section in enumerate(sections):
         blocks.append(

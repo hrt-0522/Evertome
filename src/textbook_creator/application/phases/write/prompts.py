@@ -21,6 +21,7 @@ from textbook_creator.application.prompts import (
     book_context,
     json_block,
 )
+from textbook_creator.domain.design import chapter_numbers
 
 ROUNDS_NOTE = "1 回の試行は最大 {rounds} 周（書く → 検査 → 直す → 検査）。"
 
@@ -124,13 +125,16 @@ def writer_prompt(
     assets: str = "",
 ) -> str:
     chapter_id = plan.chapter["id"]
-    number = chapter_id.removeprefix("ch")
+    # 見出し・図のキャプションの番号は設計書の並び順、図のファイル名は ID の番号（#60）
+    number = chapter_numbers(design["outline"])[chapter_id]
+    file_number = chapter_id.removeprefix("ch")
     style = requirements.get("style", "です・ます")
     return "\n\n".join(
         part
         for part in [
             f"あなたは「{design['outline']['title']}」を書くループの 1 回分の執筆役です。人は見ていません。質問しても答えは返ってきません。"
             f"\n\n今回の対象：{chapter_id}「{plan.chapter['title']}」。{attempt} 回目の試行の {round_number} 周目です。"
+            f"この章は第 {number} 章です（見出し・図のキャプションの番号は {number}。{chapter_id} はファイル名にだけ使う）。"
             + ROUNDS_NOTE.format(rounds=max_rounds)
             + "この回が終わると、ループが内容の検査役と出典の検査役を別のセッションとして動かし、関門が合否を決めます。",
             previous_section(previous),
@@ -140,10 +144,8 @@ def writer_prompt(
             + ledger_text,
             book_context(requirements, design),
             WRITER_STEPS.format(check_command=check_command),
-            PAGE_RULES.format(
-                chapter_id=chapter_id, number=int(number) if number.isdigit() else number
-            ),
-            FIGURE_RULES.format(number2=number),
+            PAGE_RULES.format(chapter_id=chapter_id, number=number),
+            FIGURE_RULES.format(number2=file_number),
             ASSET_RULES.format(summary=assets) if assets else "",
             CODE_RULES.format(chapter_id=chapter_id),
             STYLE_RULES.format(style=style),

@@ -219,3 +219,33 @@ async def test_frozen_site_is_left_as_it_is(book, run_plan):
     assert paths.page_path("ch01").exists()
     assert (preview_dir / "index.html").exists()
     assert (preview_dir / "images" / "fig-01-01_figure-1.png").exists()
+
+
+def test_writer_uses_the_number_of_the_chapter_in_the_design(book, run_plan):
+    """差し込んだ章（ID は ch03、2 番目）なら、見出しは 2、図のファイルは ID の 03（#60）。"""
+    from textbook_creator.application.checks import chapter_plan
+    from textbook_creator.application.phases.write.prompts import writer_prompt
+
+    design = {
+        "outline": {
+            "title": "本",
+            "summary": "",
+            "parts": [
+                {
+                    "id": "p1",
+                    "title": "部",
+                    "chapters": [
+                        {"id": "ch01", "title": "一", "scope": ""},
+                        {"id": "ch03", "title": "差し込んだ章", "scope": ""},
+                    ],
+                }
+            ],
+        },
+        "parts": [],
+    }
+    prompt = writer_prompt(
+        {"title": "本"}, design, chapter_plan(design, "ch03"), "", 1, 1, 3, {}, "check"
+    )
+    assert "この章は第 2 章" in prompt
+    assert '<h2 id="s2-…">' in prompt
+    assert "figures/fig-03-01_overview.html" in prompt

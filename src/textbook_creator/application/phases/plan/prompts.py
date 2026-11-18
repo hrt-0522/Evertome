@@ -3,6 +3,8 @@
 import json
 from typing import Any
 
+from textbook_creator.domain.design import chapter_numbers
+
 
 def dump(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, indent=1)
@@ -49,7 +51,18 @@ def detail_prompt(
         "- 節（sections）は、1 つのセッションで書ける大きさにし、書くことを points に箇条で書く",
         "- 図（figures）とコード（code）は、何を分からせるためのものかを purpose に書く",
         "- 章の終わりの参考文献の一覧は、実行フェーズのプログラムが本文の出典から作る。参考文献・参考資料の節や、それを書く points は入れない",
-        "- 節の番号は「章.節」（例：1.1）。まとめ・演習なども節として番号を付ける",
+        "- 節の番号は「章.節」（例：1.1）。章の番号は、章の ID ではなく本全体での並び順（下の一覧）。まとめ・演習なども節として番号を付ける",
+        "- この部の章の番号："
+        + "、".join(
+            f"{chapter_id} は第 {number} 章"
+            for chapter_id, number in chapter_numbers(outline).items()
+            if any(
+                chapter["id"] == chapter_id
+                for part in outline.get("parts", [])
+                if part.get("id") == part_id
+                for chapter in part.get("chapters", [])
+            )
+        ),
         "- 合格の条件（acceptance）は、機械か検査役が確かめられる書き方にする（例：「節 2 で X の 3 つの違いを表にする」）",
         "- 構成の glossary と conventions に従う。ほかの部の章と範囲を重ねない",
         "## 要件書",
