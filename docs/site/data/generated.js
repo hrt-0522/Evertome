@@ -3460,7 +3460,7 @@ window.TC_DOCS.generated = {
     "set_status(item_id, status, note)",
     "edit(item_id, pages, location, request)",
     "unjudged()",
-    "apply_judgment(item_id, decision, request, ask, reason)",
+    "apply_judgment(item_id, decision, request, reason)",
     "decline_stale_checks(current)",
     "next_accepted()",
     "release_stale_fixing()",

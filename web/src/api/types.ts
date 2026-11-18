@@ -275,7 +275,7 @@ export interface RevisionItem {
   editable: boolean;
   next_statuses: RevisionStatus[]; // 人が移せる状態
   judged: boolean; // 振り分け役が見たか（読者と仕上げから届いた候補だけが使う）
-  ask: string; // 振り分け役が、あなたに決めてほしいこと
+  ask: string; // 2026-11-18 より前の振り分け役が、あなたに決めてほしいとしたこと（今は書かない。次の振り分けで消える）
 }
 
 export interface RevisionsState {

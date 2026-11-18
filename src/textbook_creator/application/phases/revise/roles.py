@@ -34,6 +34,8 @@ from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.ledger import render_ledger
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
+UNJUDGED_NOTE = "判断が返ってこなかったので、届いた頼み方のまま採用した（直らなければ要確認になる）"
+
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:
     design = services_of(node_context).plan.latest_design()
@@ -91,28 +93,15 @@ def handle_judge(node_context: NodeContext, output: Any) -> NodeResult:
         reason = judgment.reason
         if judgment.decision == "duplicate" and judgment.duplicate_of:
             reason = f"{judgment.duplicate_of} と同じ問題。{reason}"
-        store.apply_judgment(
-            judgment.item_id, judgment.decision, judgment.request, judgment.ask, reason
-        )
+        store.apply_judgment(judgment.item_id, judgment.decision, judgment.request, reason)
         counts[judgment.decision] = counts.get(judgment.decision, 0) + 1
     for item_id in ids:
-        if (
-            item_id not in returned
-        ):  # 判断が返ってこなかったものは、人に回す（同じ束を繰り返さない）
-            store.apply_judgment(
-                item_id,
-                "ask",
-                "",
-                "振り分け役が判断を返さなかった。直すか見送るかを決めてください",
-                "",
-            )
-            counts["ask"] = counts.get("ask", 0) + 1
-    labels = {
-        "fix": "採用",
-        "duplicate": "重複",
-        "not_a_problem": "問題なし",
-        "ask": "あなたに確認",
-    }
+        if item_id not in returned:
+            # 判断が返ってこなかったものは、人に聞かず、届いた頼み方のまま採用する
+            # （同じ束を繰り返さない。直らなければ検査役が要確認にする）
+            store.apply_judgment(item_id, "fix", "", UNJUDGED_NOTE)
+            counts["fix"] = counts.get("fix", 0) + 1
+    labels = {"fix": "採用", "duplicate": "重複", "not_a_problem": "問題なし"}
     note = "、".join(f"{labels[name]} {count} 件" for name, count in counts.items())
     return NodeResult("done", updates={"error_streak": 0}, note=note)
 

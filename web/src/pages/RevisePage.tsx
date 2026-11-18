@@ -45,9 +45,10 @@ const FILTERS: { id: Filter; label: string }[] = [
 // 振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）。直すループが先に振り分ける
 const JUDGED_SOURCES = ["feedback", "finish"];
 function waitingForJudge(item: RevisionItem): boolean {
-  return item.status === "candidate" && JUDGED_SOURCES.includes(item.source) && !item.judged;
+  // 2026-11-18 より前に「あなたに決めてほしい」で残った候補も、次の振り分けで決め直す（#52）
+  return item.status === "candidate" && JUDGED_SOURCES.includes(item.source) && (!item.judged || item.ask !== "");
 }
-/** あなたが決めること：振り分け役が残した候補と、直すループで直らなかった項目。
+/** あなたが決めること：あなたが候補に戻した項目と、直すループで直らなかった項目。
  *  採用・直し中はループの仕事なので入れない。 */
 function isYours(item: RevisionItem): boolean {
   return item.status === "needs_human" || (item.status === "candidate" && !waitingForJudge(item));
@@ -130,7 +131,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
           <p className="mt-1 text-[13px] text-slate-400">
             あなたの指摘・読者のフィードバック・仕上げ・機械の検査を修正項目として並べ、採用したものを直すループが 1
             件ずつ直します。機械の検査で見つかったもの（表記のゆれ、出典の URL
-            の食い違いなど）は採用で入ります。読者と仕上げから届いたものは、直すループの振り分け役が先に原稿と照らし、直し方を決められるものは採用、重複や問題でないものは見送りにします。「あなたの判断待ち」には、振り分け役があなたに決めてほしいと残したものと、直らなかったもの（要確認）だけが出ます。
+            の食い違いなど）は採用で入ります。読者と仕上げから届いたものは、直すループの振り分け役が先に原稿と照らし、直すものは直し方を決めて採用、重複や問題でないものは見送りにします（あなたには聞きません。本の方針は要件書に従います）。「あなたの判断待ち」には、あなたが候補に戻したものと、直らなかったもの（要確認）だけが出ます。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

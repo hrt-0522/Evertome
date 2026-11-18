@@ -63,6 +63,8 @@ ALLOWED_BY_HUMAN: dict[str, set[str]] = {
 
 # 振り分け役が見る候補の出どころ（人の判断が要るかもしれないもの）
 JUDGED_SOURCES = ("feedback", "finish")
+# 振り分け役の判断。著者に聞く判断（ask）は 2026-11-18 になくした（#52）
+JUDGE_DECISIONS = ("fix", "duplicate", "not_a_problem")
 
 
 # 人が中身（ページ・場所・頼み方）を書き直せる状態（直し中は直すループが読んでいる）
@@ -96,7 +98,10 @@ class RevisionItem(BaseModel):
     )
     ask: str = Field(
         default="",
-        description="人に決めてほしいこと（振り分け役が書く。何を決めるか・案・おすすめ）",
+        description=(
+            "人に決めてほしいこと（2026-11-18 より前の振り分け役が書いた。"
+            "今は書かない。次の振り分けで決め直すと消える）"
+        ),
     )
     history: list[HistoryEntry] = Field(default_factory=list)
 
@@ -219,33 +224,36 @@ def edit_item(
 
 
 def unjudged(items: list[RevisionItem]) -> list[RevisionItem]:
-    """振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）。古い順。"""
+    """振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）。古い順。
+
+    2026-11-18 より前に「著者に聞く」で残った候補（ask が付いたもの）も、決め直すために含める。
+    """
     return [
         item
         for item in items
-        if item.status == "candidate" and item.source in JUDGED_SOURCES and not item.judged
+        if item.status == "candidate"
+        and item.source in JUDGED_SOURCES
+        and (not item.judged or item.ask)
     ]
 
 
-def apply_judgment(
-    item: RevisionItem, decision: str, request: str, ask: str, reason: str
-) -> RevisionItem:
+def apply_judgment(item: RevisionItem, decision: str, request: str, reason: str) -> RevisionItem:
     """振り分け役の判断を付ける（候補の項目だけに使う）。
 
-    fix は採用、duplicate・not_a_problem は見送り、ask は候補のまま（人に聞くことを残す）。
+    fix は採用、duplicate・not_a_problem は見送り。人に聞く判断はない（#52）。
     """
+    if decision not in JUDGE_DECISIONS:
+        raise RevisionError(f"振り分けの判断は {'・'.join(JUDGE_DECISIONS)} のどれかです")
     item.judged = True
+    item.ask = ""
     if decision == "fix":
         item.status = "accepted"
         if request.strip():
             item.request = request.strip()
         touch(item, "採用", f"振り分け役が決めた：{reason}")
-    elif decision in ("duplicate", "not_a_problem"):
+    else:
         item.status = "declined"
         touch(item, "見送り", f"振り分け役：{reason}")
-    else:
-        item.ask = ask.strip()
-        touch(item, "あなたに確認", f"振り分け役：{reason}")
     return item
 
 

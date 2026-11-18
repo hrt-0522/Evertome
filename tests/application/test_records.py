@@ -133,7 +133,7 @@ def test_every_revision_write_happens_inside_the_lock(lock):
     first = revisions.add("feedback", ["ch01"], "読みにくい")
     second = revisions.add("check", ["ch01"], "出典の番号がない")
     third = revisions.add("human", ["ch02"], "図を足す")
-    revisions.apply_judgment(first.id, "fix", "言い換える", "", "直せる")
+    revisions.apply_judgment(first.id, "fix", "言い換える", "直せる")
     revisions.edit(third.id, request="図を 1 枚足す")
     revisions.set_status(third.id, "declined", "今回は見送る")
     revisions.decline_stale_checks(set())  # second はもう出てこない

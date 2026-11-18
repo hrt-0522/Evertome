@@ -37,11 +37,10 @@ class Judgment(BaseModel):
     """振り分け役の、修正項目 1 件の判断。"""
 
     item_id: str = Field(description="修正項目の ID（r0001 の形）")
-    decision: Literal["fix", "duplicate", "not_a_problem", "ask"] = Field(
+    decision: Literal["fix", "duplicate", "not_a_problem"] = Field(
         description=(
             "fix：あなたが直し方を決めた（採用して直すループに回す）。"
-            "duplicate：ほかの項目と同じ問題。not_a_problem：確かめたら本のほうが正しい。"
-            "ask：著者が決めること（候補に残す）"
+            "duplicate：ほかの項目と同じ問題。not_a_problem：確かめたら本のほうが正しい"
         )
     )
     reason: str = Field(description="そう判断した根拠（確かめたファイルと箇所、資料）。1〜3 文")
@@ -52,13 +51,6 @@ class Judgment(BaseModel):
         ),
     )
     duplicate_of: str = Field(default="", description="duplicate のとき：同じ問題の項目の ID")
-    ask: str = Field(
-        default="",
-        description=(
-            "ask のとき：著者に決めてほしいこと。1 文の問い、案（2〜3 個。それぞれ何が変わるか）、"
-            "あなたのおすすめとその理由"
-        ),
-    )
 
 
 class JudgeReport(BaseModel):
