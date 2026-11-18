@@ -374,8 +374,13 @@ export interface LedgerBulkResult extends LedgerState {
 }
 
 // 右のチャット欄。「修正」のページでは、修正項目の案（proposals）を返す。
+/** チャットの案の種類（#56）。fix・rewrite は新しい修正項目、retry・decline は今ある修正項目への案 */
+export type ChatProposalKind = "fix" | "rewrite" | "retry" | "decline";
+
 export interface ChatProposal {
   id: string;
+  kind?: ChatProposalKind; // 2026-11-18 より前の案にはない（fix）
+  item_id?: string; // retry・decline のとき：対象の修正項目
   pages: string[];
   location: string;
   problem: string;

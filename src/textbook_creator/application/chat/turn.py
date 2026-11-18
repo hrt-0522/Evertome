@@ -11,13 +11,14 @@ from textbook_creator.application.chat.context import (
     documents_section,
     pages_section,
 )
-from textbook_creator.application.chat.model import ChatTurn, chat_schema
+from textbook_creator.application.chat.model import ITEM_ACTIONS, ChatTurn, Proposal, chat_schema
 from textbook_creator.application.chat.prompts import INSTRUCTIONS
 from textbook_creator.application.chat.simulated import simulated_turn
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.revisions import revision_pages
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.ports import AgentDialog, DialogRequest
+from textbook_creator.domain.revisions import RevisionError, is_chapter
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
 
@@ -26,6 +27,10 @@ MAX_TURNS = 30
 
 
 RECENT_ENTRIES = 30
+
+
+# チャットの案でやり直せる状態（要確認と、人が候補に戻した項目）
+RETRYABLE = ("needs_human", "candidate")
 
 
 class ChatError(ValueError):
@@ -70,12 +75,11 @@ class ChatTurnRunner:
         finally:
             self.store.busy_path.unlink(missing_ok=True)
         number = sum(1 for entry in self.store.conversation() if entry["role"] == "agent") + 1
-        known = {item["id"] for item in revision_pages(self.services)}
         proposals = []
         if page == REVISE_PAGE:  # 修正のページ以外の案は捨てる（指示でも出さないように言っている）
             for index, proposal in enumerate(turn.proposals, start=1):
-                pages = [page_id for page_id in proposal.pages if page_id in known]
-                if pages and proposal.problem.strip():
+                pages = self.usable_pages(proposal)
+                if pages is not None:
                     proposals.append(
                         {"id": f"c{number:03d}-{index}", **proposal.to_json(), "pages": pages}
                     )
@@ -88,28 +92,66 @@ class ChatTurnRunner:
         )
         return self.state()
 
+    def usable_pages(self, proposal: Proposal) -> list[str] | None:
+        """案を画面に出すときの直すページ。使えない案は None（捨てる）。
+
+        retry・decline は、指した修正項目がこの本にあるときだけ（ページはその項目のもの）。
+        rewrite は章 1 つだけ。fix は、この本にあるページが 1 つ以上。
+        """
+        if proposal.kind in ITEM_ACTIONS:
+            try:
+                return list(self.services.revisions.find(proposal.item_id).pages)
+            except (KeyError, RevisionError):
+                return None
+        if not proposal.problem.strip():
+            return None
+        known = {item["id"] for item in revision_pages(self.services)}
+        pages = [page_id for page_id in proposal.pages if page_id in known]
+        if proposal.kind == "rewrite":
+            return pages if len(proposal.pages) == 1 and pages and is_chapter(pages[0]) else None
+        return pages or None
+
     def accept(self, proposal_id: str) -> dict[str, Any]:
-        """案を修正項目にする（あなたが確かめたので、はじめから採用）。"""
+        """案のとおりにする（あなたが押したので、新しい修正項目ははじめから採用）。"""
         if proposal_id in self.store.accepted_proposals():
-            raise ChatError(f"{proposal_id} はもう修正項目にしてあります")
+            raise ChatError(f"{proposal_id} はもう押してあります")
         try:
-            proposal = self.store.find_proposal(proposal_id)
+            proposal = Proposal.from_json(self.store.find_proposal(proposal_id))
         except KeyError as error:
             raise ChatError(f"案 {proposal_id} がありません") from error
-        item = self.services.revisions.add(
-            "chat",
-            list(proposal["pages"]),
-            proposal["problem"],
-            request=proposal.get("request", ""),
-            location=proposal.get("location", ""),
-        )
-        self.store.append(
-            "system",
-            text=f"案を修正項目 {item.id} にしました（採用）",
-            proposal=proposal_id,
-            item=item.id,
-        )
+        try:
+            item_id, text = self.carry_out(proposal)
+        except (KeyError, RevisionError) as error:
+            raise ChatError(f"案のとおりにできませんでした：{error}") from error
+        self.store.append("system", text=text, proposal=proposal_id, item=item_id)
         return self.state()
+
+    def carry_out(self, proposal: Proposal) -> tuple[str, str]:
+        """案を修正項目に反映する。返すのは、修正項目の ID と会話に残す文。"""
+        store = self.services.revisions
+        if proposal.kind == "retry":
+            item = store.find(proposal.item_id)
+            if item.status not in RETRYABLE:
+                raise RevisionError(f"{item.id} は{item.status_label}なので、やり直せません")
+            if proposal.request.strip():
+                store.edit(item.id, request=proposal.request)
+            store.set_status(item.id, "accepted", f"チャットの案でやり直す：{proposal.problem}")
+            return item.id, f"{item.id} を、直し方を書き直してやり直しにしました（採用）"
+        if proposal.kind == "decline":
+            item = store.set_status(
+                proposal.item_id, "declined", f"チャットの案で見送る：{proposal.problem}"
+            )
+            return item.id, f"{item.id} を見送りにしました"
+        item = store.add(
+            "chat",
+            list(proposal.pages),
+            proposal.problem,
+            request=proposal.request,
+            location=proposal.location,
+            kind="rewrite" if proposal.kind == "rewrite" else "fix",
+        )
+        label = "章を書き直す修正項目" if proposal.kind == "rewrite" else "修正項目"
+        return item.id, f"案を{label} {item.id} にしました（採用）"
 
     async def next_turn(self, page: str) -> ChatTurn:
         if self.simulate:
@@ -160,7 +202,9 @@ class ChatTurnRunner:
 def render_entry(entry: dict[str, Any]) -> str:
     if entry["role"] == "agent":
         proposals = "; ".join(
-            f"[{proposal['id']}] {','.join(proposal['pages'])}：{proposal['problem']}"
+            f"[{proposal['id']}] {proposal.get('kind', 'fix')}"
+            f"{' ' + proposal['item_id'] if proposal.get('item_id') else ''}"
+            f" {','.join(proposal['pages'])}：{proposal['problem']}"
             for proposal in entry.get("proposals") or []
         )
         return f"エージェント：{entry.get('text', '')}" + (f" 案：{proposals}" if proposals else "")

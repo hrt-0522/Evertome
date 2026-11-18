@@ -113,3 +113,127 @@ def test_book_state_tells_the_phase_and_counts(tmp_path):
     assert state["修正項目"] == {"あなたの判断待ち": 0, "振り分け待ち": 0, "採用": 1}
     # 画面の上の帯と同じ、ループの指示と最後の知らせ（まだ動かしていない）
     assert state["ループ"]["指示"] == ""
+
+
+# ---- 案の種類：章を書き直す・やり直す・見送る（#56、#47 の C2） -------------------
+
+
+def proposal_runner(paths, proposals):
+    output = {"message": "案です", "questions": [], "proposals": proposals}
+    return ChatTurnRunner(open_book(paths.root), dialog=ClaudeDialog(fake_session(output, [])))
+
+
+def stuck_item(paths):
+    store = open_book(paths.root).revisions
+    item = store.add("human", ["ch01"], "図 1-2 の矢印が逆", request="本文に合わせる")
+    store.start_fixing(item.id)
+    store.finish(item.id, fixed=False, note="内容の検査で直っていない", max_attempts=1)
+    return item
+
+
+def proposal(kind, pages=(), item_id="", problem="問題", request=""):
+    return {
+        "kind": kind,
+        "item_id": item_id,
+        "pages": list(pages),
+        "location": "",
+        "problem": problem,
+        "request": request,
+    }
+
+
+async def test_rewrite_proposal_becomes_a_rewrite_item_for_one_chapter(tmp_path):
+    paths = write_two_chapter_book(tmp_path)
+    runner = proposal_runner(
+        paths,
+        [
+            proposal("rewrite", ["ch02"], problem="構成から書き直したい"),
+            proposal("rewrite", ["ch01", "ch02"], problem="2 章は書き直せない"),
+            proposal("rewrite", ["index"], problem="表紙は章ではない"),
+        ],
+    )
+    state = await runner.send("2 章を書き直したい", {}, "revise")
+    proposals = state["conversation"][-1]["proposals"]
+    assert [(entry["kind"], entry["pages"]) for entry in proposals] == [("rewrite", ["ch02"])]
+
+    runner.accept(proposals[0]["id"])
+    item = open_book(paths.root).revisions.items()[0]
+    assert (item.kind, item.pages, item.status, item.source) == (
+        "rewrite",
+        ["ch02"],
+        "accepted",
+        "chat",
+    )
+
+
+async def test_retry_and_decline_proposals_act_on_existing_items(tmp_path):
+    paths = write_two_chapter_book(tmp_path)
+    retried, declined = stuck_item(paths), stuck_item(paths)
+    runner = proposal_runner(
+        paths,
+        [
+            proposal(
+                "retry",
+                item_id=retried.id,
+                problem="検査は図の凡例を見ていた",
+                request="凡例も直す",
+            ),
+            proposal("decline", item_id=declined.id, problem="もう本文で説明している"),
+            proposal("retry", item_id="r0999", problem="ない項目"),
+        ],
+    )
+    state = await runner.send(f"{retried.id} はどうする？", {}, "revise")
+    proposals = state["conversation"][-1]["proposals"]
+    assert [(entry["kind"], entry["item_id"]) for entry in proposals] == [
+        ("retry", retried.id),
+        ("decline", declined.id),
+    ]  # ない項目を指す案は捨てる
+    assert proposals[0]["pages"] == ["ch01"]  # 指した項目のページを付ける
+
+    state = runner.accept(proposals[0]["id"])
+    store = open_book(paths.root).revisions
+    assert (store.find(retried.id).status, store.find(retried.id).request) == (
+        "accepted",
+        "凡例も直す",
+    )
+    assert state["accepted"][proposals[0]["id"]] == retried.id
+
+    runner.accept(proposals[1]["id"])
+    gone = store.find(declined.id)
+    assert gone.status == "declined"
+    assert "もう本文で説明している" in gone.history[-1].note
+    assert len(store.items()) == 2  # 新しい項目は作らない
+
+
+async def test_acting_on_an_item_that_changed_since_is_an_error(tmp_path):
+    paths = write_two_chapter_book(tmp_path)
+    item = stuck_item(paths)
+    runner = proposal_runner(paths, [proposal("retry", item_id=item.id, request="やり直す")])
+    state = await runner.send("やり直して", {}, "revise")
+    open_book(paths.root).revisions.set_status(item.id, "declined", "人が先に見送った")
+    with pytest.raises(ChatError):
+        runner.accept(state["conversation"][-1]["proposals"][0]["id"])
+
+
+def test_schema_has_kind_and_item_id():
+    from textbook_creator.application.chat.model import chat_schema
+
+    item = chat_schema(["ch01"])["properties"]["proposals"]["items"]
+    assert item["properties"]["kind"]["enum"] == ["fix", "rewrite", "retry", "decline"]
+    assert {"kind", "item_id"} <= set(item["required"])
+
+
+async def test_simulated_chat_proposes_each_kind(tmp_path):
+    paths = write_two_chapter_book(tmp_path)
+    item = stuck_item(paths)
+    runner = ChatTurnRunner(open_book(paths.root), simulate=True)
+    said = {
+        f"{item.id} は見送って": ("decline", item.id, ["ch01"]),
+        f"{item.id} をやり直す": ("retry", item.id, ["ch01"]),
+        "ch02 を書き直して": ("rewrite", "", ["ch02"]),
+        "ch01 の図が古い": ("fix", "", ["ch01"]),
+    }
+    for text, expected in said.items():
+        state = await runner.send(text, {}, "revise")
+        proposal = state["conversation"][-1]["proposals"][0]
+        assert (proposal["kind"], proposal["item_id"], proposal["pages"]) == expected
