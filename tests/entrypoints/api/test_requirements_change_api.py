@@ -1,5 +1,6 @@
 """要件書を変えたら、影響を見積もってから人が選ぶ（#62、#47 の D1）。"""
 
+import json
 import time
 
 from book_fixtures import REQUIREMENTS, write_two_chapter_book
@@ -43,8 +44,6 @@ def test_commit_assesses_then_replans_only_when_chosen(client, library, headers)
 
     decide = f"{base}/intake/change/decide"
     assert client.post(decide, json={"decision": "whole"}).status_code == 403
-    partial = client.post(decide, json={"decision": "partial"}, headers=headers)
-    assert partial.status_code == 400  # D2 で作る
     chosen = client.post(decide, json={"decision": "whole"}, headers=headers)
     assert chosen.status_code == 200, chosen.text
     assert chosen.json()["status"]["graph"] == "plan"
@@ -70,3 +69,64 @@ def test_assess_again_after_a_failure(client, library, headers):
             (client.get(f"{base}/intake").json().get("change") or {}).get("status") == "assessed"
         )
     )
+
+
+def test_partial_update_skips_the_plan_and_writes_only_the_new_chapter(client, library, headers):
+    """一部を直すを選ぶと、裏で設計書を直し、計画を通らずに実行（足した章だけ）が始まる（#64）。"""
+    from textbook_creator.application import requirements_change
+    from textbook_creator.common.files import write_json_atomic
+
+    book = library.create("一部を直す本", simulate=True)
+    paths = write_two_chapter_book(book.root)
+    design = json.loads((paths.design_dir / "v001.json").read_text(encoding="utf-8"))
+    design["parts"] = [
+        {
+            "part_id": "p1",
+            "chapters": [
+                {
+                    "chapter_id": chapter_id,
+                    "sections": [{"id": f"{number}.1", "title": "節", "points": ["a"]}],
+                    "acceptance": ["読める"],
+                }
+                for number, chapter_id in ((1, "ch01"), (2, "ch02"))
+            ],
+        }
+    ]
+    write_json_atomic(paths.design_dir / "v001.json", design)
+    services = open_book(book.root)
+    services.intake.commit(REQUIREMENTS)
+    services.intake.commit({**REQUIREMENTS, "in_scope": ["ループ", "MCP"]})
+    write_json_atomic(
+        requirements_change.record_path(services, 2),
+        {
+            "version": 2,
+            "previous": 1,
+            "status": "assessed",
+            "decision": "",
+            "scope": "partial",
+            "reason": "MCP が増えた",
+            "rewrite": [],
+            "new_chapters": [
+                {"title": "MCP", "part_id": "p1", "after": "ch01", "scope": "", "reason": "増えた"}
+            ],
+            "other": [],
+        },
+    )
+    base = f"/api/books/{book.id}"
+    chosen = client.post(
+        f"{base}/intake/change/decide", json={"decision": "partial"}, headers=headers
+    )
+    assert chosen.status_code == 200, chosen.text
+    wait_until(lambda: not client.get(f"{base}/intake").json()["busy"])
+    record = (book.root / "requirements" / "changes" / "v002.json").read_text(encoding="utf-8")
+    assert '"applied"' in record, record
+    status = wait_until(lambda: (s := client.get(base).json()["status"]) and s["alive"] and s)
+    assert status["graph"] == "write"
+    design = open_book(book.root).plan.latest_design()
+    assert design["version"] == 2 and [
+        c["id"] for c in design["outline"]["parts"][0]["chapters"]
+    ] == [
+        "ch01",
+        "ch03",
+        "ch02",
+    ]

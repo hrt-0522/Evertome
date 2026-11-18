@@ -94,7 +94,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
   const latestVersion = state.versions.at(-1);
   const unchanged = committed && JSON.stringify(state.committed) === JSON.stringify(state.draft);
   const change = state.change ?? null;
-  const assessing = change?.status === "assessing";
+  const assessing = change?.status === "assessing" || change?.status === "applying";
   const changePanel = change && (
     <ChangePanel
       bookId={bookId}

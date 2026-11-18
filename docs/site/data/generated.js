@@ -2677,6 +2677,10 @@ window.TC_DOCS.generated = {
    "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、版を固定した名前で書く。"
   },
   {
+   "path": "textbook_creator/application/partial_update.py",
+   "summary": "要件の変更で「一部を直す」：設計書の該当部分と章だけを直す（#64、#47 の D2）。"
+  },
+  {
    "path": "textbook_creator/application/phases/__init__.py",
    "summary": ""
   },
@@ -3232,7 +3236,8 @@ window.TC_DOCS.generated = {
     "save_review(round_number, review)",
     "freeze(requirements_version, issues)",
     "write_issues(version, outline, issues)",
-    "latest_design()"
+    "latest_design()",
+    "save_design(requirements_version, outline, parts)"
    ],
    "summary": ""
   },
@@ -3744,6 +3749,7 @@ window.TC_DOCS.generated = {
     "save_part(detail)",
     "details()",
     "save_review(round_number, review)",
+    "save_design(requirements_version, outline, parts)",
     "freeze(requirements_version, issues)",
     "write_issues(version, outline, issues)",
     "latest_design()"

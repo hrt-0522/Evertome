@@ -4,7 +4,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, HTTPException
 
-from textbook_creator.application import books, requirements_change
+from textbook_creator.application import books, partial_update, requirements_change
 from textbook_creator.application.app import PLAN_GRAPH
 from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import ApiContext, Context, protected
@@ -93,7 +93,7 @@ async def assess_again(ctx: Context, book_id: str) -> dict[str, Any]:
 
 
 @router.post("/api/books/{book_id}/intake/change/decide", dependencies=protected)
-def decide(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
+async def decide(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
     """人の選択。計画からやり直すなら、計画の新しい実行を始める。"""
     book = ctx.book_or_404(book_id)
     if ctx.intake_jobs.busy(book.id):
@@ -103,5 +103,15 @@ def decide(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()
         change = requirements_change.decide(services, str(payload.get("decision", "")))
     except requirements_change.ChangeError as error:
         raise HTTPException(400, str(error)) from error
-    status = ctx.supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
-    return {"change": change, "status": status.to_json()}
+    if change["decision"] == "whole":
+        status = ctx.supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
+        return {"change": change, "status": status.to_json()}
+
+    # 一部を直す：裏で設計書の該当部分を直し、終わったら本の状態から決まるフェーズを始める
+    # （足した章があれば実行、なければ修正。計画は通らない。#64）
+    async def update() -> None:
+        await partial_update.update(ctx.services(book), book.simulate)
+        ctx.supervisor.start(book, fresh=True)
+
+    await ctx.intake_jobs.start(book.id, update)
+    return {"change": change, "status": ctx.supervisor.status(book).to_json()}
