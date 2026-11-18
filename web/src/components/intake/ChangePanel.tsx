@@ -33,8 +33,10 @@ export function ChangePanel({
       setBusy(false);
     }
   };
-  const decided = change.decision !== "";
+  const working = change.status === "assessing" || change.status === "applying";
+  const canPartial = change.status === "assessed" || change.status === "apply_failed";
   const recommended = change.scope === "partial" ? "partial" : "whole";
+  const report = change.status !== "failed" && change.status !== "assessing";
 
   return (
     <section
@@ -49,8 +51,17 @@ export function ChangePanel({
           <Loader2 size={14} className="animate-spin" /> 影響を見積もっています…
         </p>
       )}
+      {change.status === "applying" && (
+        <p className="mt-2 inline-flex items-center gap-2 text-slate-300">
+          <Loader2 size={14} className="animate-spin" />{" "}
+          設計書の該当部分を直しています…（終わると、足す章の執筆か修正が始まります）
+        </p>
+      )}
       {change.status === "failed" && <p className="mt-2 text-rose-200">見積もれませんでした：{change.error}</p>}
-      {change.status === "assessed" && (
+      {change.status === "apply_failed" && (
+        <p className="mt-2 text-rose-200">一部を直せませんでした（設計書は変えていません）：{change.error}</p>
+      )}
+      {report && (
         <div className="mt-2 space-y-2 text-slate-200">
           <p>
             おすすめ：<b>{change.scope === "partial" ? "一部を直す" : "計画からやり直す"}</b>。{change.reason}
@@ -81,7 +92,7 @@ export function ChangePanel({
           )}
           {(change.other?.length ?? 0) > 0 && (
             <div>
-              <div className="text-[12px] text-slate-400">自動ではやらないこと</div>
+              <div className="text-[12px] text-slate-400">自動ではやらないこと（あなたが見る候補にします）</div>
               <ul className="ml-4 list-disc">
                 {change.other?.map((text) => (
                   <li key={text}>{text}</li>
@@ -91,42 +102,40 @@ export function ChangePanel({
           )}
         </div>
       )}
-      {decided ? (
-        <p className="mt-3 text-slate-300">
-          {change.decision === "whole" ? "計画からやり直すを選びました。" : "一部を直すを選びました。"}
-        </p>
-      ) : (
-        change.status !== "assessing" && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+      {change.decision === "whole" && <p className="mt-3 text-slate-300">計画からやり直すを選びました。</p>}
+      {!working && change.decision !== "whole" && (change.decision === "" || change.status === "apply_failed") && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {canPartial && (
             <button
               type="button"
               className={recommended === "partial" ? PRIMARY : BUTTON}
-              disabled
-              title="準備中（#47 の D2）"
+              disabled={busy}
+              onClick={() => run(() => api.decideChange(bookId, "partial"))}
+              title="設計書の該当部分だけを直し、書き直す章と足す章を修正項目と実行で直す"
             >
-              <Scissors size={13} /> 一部を直す（準備中）
+              <Scissors size={13} /> 一部を直す
             </button>
+          )}
+          <button
+            type="button"
+            className={!canPartial || recommended === "whole" ? PRIMARY : BUTTON}
+            disabled={busy}
+            onClick={() => run(() => api.decideChange(bookId, "whole"))}
+          >
+            <RotateCcw size={13} /> 計画からやり直す
+          </button>
+          {change.status === "failed" && (
             <button
               type="button"
-              className={recommended === "whole" || change.status === "failed" ? PRIMARY : BUTTON}
+              className={BUTTON}
               disabled={busy}
-              onClick={() => run(() => api.decideChange(bookId, "whole"))}
+              onClick={() => run(() => api.assessChange(bookId))}
             >
-              <RotateCcw size={13} /> 計画からやり直す
+              見積もり直す
             </button>
-            {change.status === "failed" && (
-              <button
-                type="button"
-                className={BUTTON}
-                disabled={busy}
-                onClick={() => run(() => api.assessChange(bookId))}
-              >
-                見積もり直す
-              </button>
-            )}
-            <span className="text-[12px] text-slate-500">選ぶまで、ループは今のフェーズを続けます。</span>
-          </div>
-        )
+          )}
+          <span className="text-[12px] text-slate-500">選ぶまで、ループは今のフェーズを続けます。</span>
+        </div>
       )}
       {error && <p className="mt-2 text-rose-200">{error}</p>}
     </section>

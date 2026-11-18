@@ -25,8 +25,7 @@ from textbook_creator.domain.ports import DialogRequest
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
 MAX_TURNS = 40
-# 人が選べること。partial は D2（設計書の一部を直し、章の書き直しを修正項目にする）で
-# 使えるようにする
+# 人が選べること。partial は設計書の一部を直し、章の書き直しを修正項目にする（partial_update.py）
 DECISIONS = ("partial", "whole")
 
 
@@ -243,13 +242,13 @@ def decide(services: BookServices, decision: str) -> dict[str, Any]:
     change = latest_change(services)
     if change is None:
         raise ChangeError("見積もった要件の変更がありません")
-    if change.get("decision"):
-        raise ChangeError("もう選んであります")
-    if change["status"] == "assessing":
-        raise ChangeError("見積もっている途中です")
-    if decision == "partial":
+    if change.get("decision") and change.get("status") != "apply_failed":
+        raise ChangeError("もう選んであります")  # 一部を直すのに失敗したときだけ、選び直せる
+    if change["status"] in ("assessing", "applying"):
+        raise ChangeError("見積もっている途中か、直している途中です")
+    if decision == "partial" and change["status"] not in ("assessed", "apply_failed"):
         raise ChangeError(
-            "一部を直すのは、まだ作っていません（#47 の D2）。計画からやり直すを選べます"
+            "見積もれていないので、一部を直すは選べません。計画からやり直すを選べます"
         )
     change = {**change, "decision": decision, "decided_at": now_iso()}
     write_json_atomic(record_path(services, change["version"]), change)

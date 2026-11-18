@@ -52,8 +52,6 @@ async def test_assessed_change_waits_for_the_human_then_replans(tmp_path):
     assert [entry["chapter_id"] for entry in change["rewrite"]] == ["ch01"]
     assert next_graph(open_book(paths.root)) != PLAN_GRAPH  # 選ぶまでは計画に戻らない
 
-    with pytest.raises(ChangeError):
-        requirements_change.decide(services, "partial")  # 一部を直すは D2 で作る
     requirements_change.decide(services, "whole")
     assert requirements_change.latest_change(services)["decision"] == "whole"
     assert next_graph(open_book(paths.root)) == PLAN_GRAPH
@@ -90,6 +88,8 @@ async def test_failed_assessment_can_still_replan(tmp_path):
     change = requirements_change.latest_change(services)
     assert change["status"] == "failed" and change["error"]
     assert next_graph(open_book(paths.root)) != PLAN_GRAPH
+    with pytest.raises(ChangeError):
+        requirements_change.decide(services, "partial")  # 見積もれていないと一部は直せない
     requirements_change.decide(services, "whole")
     assert next_graph(open_book(paths.root)) == PLAN_GRAPH
 

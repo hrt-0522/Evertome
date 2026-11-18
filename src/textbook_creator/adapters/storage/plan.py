@@ -41,6 +41,31 @@ class PlanStore:
     def save_review(self, round_number: int, review: dict[str, Any]) -> None:
         write_json_atomic(self.paths.review_path(round_number), {"round": round_number, **review})
 
+    def save_design(
+        self, requirements_version: int, outline: dict[str, Any], parts: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """設計書の新しい版を、計画の作業場（outline.json・parts/）を通さずに確定する。
+
+        要件の変更で「一部を直す」とき（#64）。前の版の「決めきれなかったこと」を引き継ぐ。
+        計画からやり直すときに前の版を土台にできるよう、作業場も新しい版に合わせる。
+        """
+        versions = self.paths.design_versions()
+        previous = read_json(versions[-1]) if versions else {}
+        number = int(versions[-1].stem[1:]) + 1 if versions else 1
+        design = {
+            "version": number,
+            "frozen_at": now_iso(),
+            "requirements_version": requirements_version,
+            "outline": outline,
+            "parts": parts,
+            "unresolved": (previous or {}).get("unresolved", []),
+        }
+        write_json_atomic(self.paths.design_dir / f"v{number:03d}.json", design)
+        self.save_outline(Outline.model_validate(outline))
+        for part in parts:
+            self.save_part(PartDetail.model_validate(part))
+        return design
+
     def freeze(self, requirements_version: int, issues: list[dict[str, Any]]) -> Path:
         """設計書の版を確定する。実行フェーズはこの版だけを読む。"""
         outline = self.outline()

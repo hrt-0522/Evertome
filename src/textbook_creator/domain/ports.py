@@ -59,6 +59,10 @@ class PlanRepository(Protocol):
 
     def latest_design(self) -> dict[str, Any] | None: ...
 
+    def save_design(
+        self, requirements_version: int, outline: dict[str, Any], parts: list[dict[str, Any]]
+    ) -> dict[str, Any]: ...
+
 
 # ---- 実行の進み具合と周の記録（write/）、書く前の写しと差分 ----
 

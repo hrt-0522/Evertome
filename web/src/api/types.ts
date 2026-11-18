@@ -347,7 +347,7 @@ export interface IntakeState {
 export interface RequirementsChange {
   version: number;
   previous: number;
-  status: "assessing" | "assessed" | "failed";
+  status: "assessing" | "assessed" | "failed" | "applying" | "apply_failed" | "applied";
   decision: "" | "partial" | "whole";
   error?: string;
   scope?: "partial" | "whole";
