@@ -9,6 +9,7 @@ import type {
   ChatState,
   LedgerBulkResult,
   LedgerState,
+  RevisionKind,
   RevisionsState,
   RevisionStatus,
   RunRecord,
@@ -77,6 +78,15 @@ export interface ServerHealth {
   restart_command: string;
 }
 
+/** 修正項目を足すときの中身。kind が rewrite なら、pages は章 1 つ。 */
+export interface NewRevision {
+  kind: RevisionKind;
+  pages: string[];
+  location: string;
+  problem: string;
+  request: string;
+}
+
 export const api = {
   health: () => getJson<ServerHealth>("/api/health"),
   books: () => getJson<BookSummary[]>("/api/books"),
@@ -100,7 +110,7 @@ export const api = {
   finish: (bookId: string) => getJson<FinishInfo>(`${bookBase(bookId)}/finish`),
 
   revisions: (bookId: string) => getJson<RevisionsState>(`${bookBase(bookId)}/revisions`),
-  addRevision: (bookId: string, body: { pages: string[]; location: string; problem: string; request: string }) =>
+  addRevision: (bookId: string, body: NewRevision) =>
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions`, body),
   setRevisionStatus: (bookId: string, itemId: string, status: RevisionStatus) =>
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/${enc(itemId)}/status`, { status }),

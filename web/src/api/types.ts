@@ -255,12 +255,15 @@ export interface FinishInfo {
 export type RevisionStatus = "candidate" | "accepted" | "fixing" | "fixed" | "needs_human" | "declined";
 export type RevisionSource = "human" | "chat" | "feedback" | "check" | "finish";
 
+export type RevisionKind = "fix" | "rewrite";
+
 export interface RevisionItem {
   id: string;
   source: RevisionSource;
   source_label: string;
   status: RevisionStatus;
   status_label: string;
+  kind: RevisionKind; // fix：直す。rewrite：章を 1 つ、執筆役が書き直す
   pages: string[];
   location: string;
   problem: string;

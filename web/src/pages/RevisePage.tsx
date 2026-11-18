@@ -1,7 +1,7 @@
 import { ListPlus, RefreshCw, ScanSearch } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "../api/client";
-import type { BookSummary, RevisionItem, RevisionsState, RevisionStatus } from "../api/types";
+import { api, type NewRevision } from "../api/client";
+import type { BookSummary, RevisionItem, RevisionKind, RevisionsState, RevisionStatus } from "../api/types";
 import { LedgerCandidates } from "../components/LedgerCandidates";
 import { REVISIONS_CHANGED } from "../components/layout/ChatPanel";
 import { Pill } from "../components/ui/Badge";
@@ -237,14 +237,19 @@ function AddForm({
 }: {
   pages: RevisionsState["pages"];
   busy: boolean;
-  onSubmit: (body: { pages: string[]; location: string; problem: string; request: string }, clear: () => void) => void;
+  onSubmit: (body: NewRevision, clear: () => void) => void;
 }) {
   const [open, setOpen] = useState(false);
+  // 直す：指摘のところを直す役が直す。章を書き直す：章を 1 つ、執筆役が書き直す（#41）
+  const [kind, setKind] = useState<RevisionKind>("fix");
   const [selected, setSelected] = useState<string[]>([]);
   const [location, setLocation] = useState("");
   const [problem, setProblem] = useState("");
   const [request, setRequest] = useState("");
+  const rewrite = kind === "rewrite";
+  const choices = rewrite ? pages.filter((page) => /^ch\d+$/.test(page.id)) : pages;
   const clear = () => {
+    setKind("fix");
     setSelected([]);
     setLocation("");
     setProblem("");
@@ -268,20 +273,55 @@ function AddForm({
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (ready && !busy) onSubmit({ pages: selected, location, problem, request }, clear);
+          if (ready && !busy)
+            onSubmit({ kind, pages: selected, location: rewrite ? "" : location, problem, request }, clear);
         }}
       >
+        <div className="flex gap-1.5">
+          {(
+            [
+              ["fix", "直す"],
+              ["rewrite", "章を書き直す"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={kind === value}
+              onClick={() => {
+                setKind(value);
+                setSelected([]);
+              }}
+              className={`rounded-md px-2.5 py-1 text-[12px] ring-1 ${
+                kind === value ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {rewrite && (
+          <p className="text-[12px] leading-relaxed text-slate-400">
+            選んだ章だけを、執筆役が書き直します。内容の検査と出典の検査に合格したら差し替え、合格しなければ書き直す前に戻します。本全体の仕上げはやり直しません。
+          </p>
+        )}
         <div>
-          <div className="mb-1 text-[12px] text-slate-400">直すページ（いくつ選んでもかまいません）</div>
+          <div className="mb-1 text-[12px] text-slate-400">
+            {rewrite ? "書き直す章（1 つ選びます）" : "直すページ（いくつ選んでもかまいません）"}
+          </div>
           <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
-            {pages.map((page) => {
+            {choices.map((page) => {
               const on = selected.includes(page.id);
               return (
                 <button
                   key={page.id}
                   type="button"
+                  data-page={page.id}
+                  aria-pressed={on}
                   onClick={() =>
-                    setSelected((previous) => (on ? previous.filter((id) => id !== page.id) : [...previous, page.id]))
+                    setSelected((previous) =>
+                      rewrite ? [page.id] : on ? previous.filter((id) => id !== page.id) : [...previous, page.id],
+                    )
                   }
                   className={`rounded-md px-2 py-1 text-[12px] ring-1 ${
                     on ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
@@ -293,23 +333,27 @@ function AddForm({
             })}
           </div>
         </div>
-        <input
-          className={FIELD}
-          value={location}
-          onChange={(event) => setLocation(event.target.value)}
-          placeholder="場所（節の番号や、気になった文。なくてもかまいません）"
-        />
+        {!rewrite && (
+          <input
+            className={FIELD}
+            value={location}
+            onChange={(event) => setLocation(event.target.value)}
+            placeholder="場所（節の番号や、気になった文。なくてもかまいません）"
+          />
+        )}
         <textarea
           className={`${FIELD} min-h-[64px]`}
           value={problem}
           onChange={(event) => setProblem(event.target.value)}
-          placeholder="何が問題か"
+          placeholder={rewrite ? "なぜ書き直すか（執筆役に渡します）" : "何が問題か"}
         />
         <textarea
           className={`${FIELD} min-h-[48px]`}
           value={request}
           onChange={(event) => setRequest(event.target.value)}
-          placeholder="どう直してほしいか（なくてもかまいません）"
+          placeholder={
+            rewrite ? "どう書き直してほしいか（なくてもかまいません）" : "どう直してほしいか（なくてもかまいません）"
+          }
         />
         <div className="flex justify-end gap-2">
           <button type="button" className={BUTTON} onClick={clear}>
@@ -343,12 +387,13 @@ function ItemCard({
   const last = item.history.at(-1);
 
   return (
-    <div className="glass rounded-2xl p-4">
+    <div data-revision={item.id} className="glass rounded-2xl p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-[12px] text-slate-500">{item.id}</span>
         <Pill tone={STATUS_TONE[item.status]}>{item.status_label}</Pill>
         <span className="text-[12px] text-slate-400">{item.source_label}</span>
         <span className="text-[12px] text-slate-500">{formatDateTime(item.updated_at)}</span>
+        {item.kind === "rewrite" && <Pill tone="slate">章を書き直す</Pill>}
         {waitingForJudge(item) && <Pill tone="slate">振り分け待ち</Pill>}
         <div className="ml-auto flex flex-wrap gap-1.5">
           {item.next_statuses.map((status) => (
