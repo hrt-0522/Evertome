@@ -18,10 +18,10 @@ import {
   Waypoints,
   Wrench,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
-import { ChatPanel, useChatOpen, useChatWidth } from "./ChatPanel";
+import { CHAT_INSERT, ChatPanel, useChatOpen, useChatWidth } from "./ChatPanel";
 import { ServerNotice } from "./ServerNotice";
 
 const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
@@ -50,6 +50,12 @@ export function AppShell(props: AppShellProps) {
   const [chatOpen, setChatOpen] = useChatOpen();
   const [chatWidth, setChatWidth] = useChatWidth();
   const [navCollapsed, setNavCollapsed] = useStoredBoolean("textbook-creator.nav.collapsed", false);
+  // ページがチャットに文を入れたら、欄を開く（入れるのは欄の中の入力欄）
+  useEffect(() => {
+    const open = () => setChatOpen(true);
+    window.addEventListener(CHAT_INSERT, open);
+    return () => window.removeEventListener(CHAT_INSERT, open);
+  }, [setChatOpen]);
   return (
     <div className="flex min-h-screen">
       <aside

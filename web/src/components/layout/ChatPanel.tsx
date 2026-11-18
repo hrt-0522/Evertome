@@ -14,6 +14,22 @@ const MIN_WIDTH = 300;
 const MAX_WIDTH = 900;
 /** 案を修正項目にしたときに投げる。開いている「修正」のページが一覧を読み直す。 */
 export const REVISIONS_CHANGED = "textbook-creator:revisions-changed";
+/** ページからチャットの入力欄に文を入れるときに投げる。閉じていれば欄を開く。 */
+export const CHAT_INSERT = "textbook-creator:chat-insert";
+// 欄が閉じていると受け手がいないので、開いて入力欄ができるまで預かっておく
+let pendingInsert: string | null = null;
+
+/** チャットの入力欄に文を入れる（送るのはあなた）。修正のページの「チャットで相談する」が使う。 */
+export function insertIntoChat(text: string) {
+  pendingInsert = text;
+  window.dispatchEvent(new Event(CHAT_INSERT));
+}
+
+function takePendingInsert(): string | null {
+  const text = pendingInsert;
+  pendingInsert = null;
+  return text;
+}
 const PRIMARY =
   "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
 
@@ -141,6 +157,17 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
   }, [count, busy]);
 
   const form = useQuestionAnswers(state?.pending_questions ?? []);
+  const { setText } = form;
+  // 「チャットで相談する」で預けた文を入力欄に足す（書きかけの文は消さない）
+  useEffect(() => {
+    const take = () => {
+      const text = takePendingInsert();
+      if (text) setText((previous) => (previous.trim() ? `${previous.trimEnd()}\n\n${text}` : text));
+    };
+    take();
+    window.addEventListener(CHAT_INSERT, take);
+    return () => window.removeEventListener(CHAT_INSERT, take);
+  }, [setText]);
 
   const run = async (operation: () => Promise<ChatState>, done?: () => void) => {
     setSending(true);

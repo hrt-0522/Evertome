@@ -37,7 +37,8 @@ def test_add_a_rewrite_item_for_one_chapter(page, server, library):
 
     item = open_book(book.root).revisions.items()[0]
     assert (item.kind, item.pages, item.status) == ("rewrite", ["ch02"], "accepted")
-    page.get_by_role("button", name="すべて").click()  # 採用した項目は「すべて」に出る
+    page.get_by_role("button", name="すべての修正項目を見る").click()  # 採用はループの仕事
+    page.get_by_role("button", name="すべて 1").click()
     card = page.locator("[data-revision]", has_text="構成から書き直したい")
     card.wait_for()
     assert card.get_by_text("章を書き直す").count() == 1
