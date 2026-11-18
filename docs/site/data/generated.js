@@ -2639,7 +2639,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/ledger.py",
-   "summary": "台帳の候補の自動の振り分け（design.md 5 節）。人に聞くのは、本の多数派に逆らう候補だけにする。"
+   "summary": "台帳の候補の自動の振り分け（design.md 5 節）。人には聞かず、振り分けで決め切る（#47 の A1）。"
   },
   {
    "path": "textbook_creator/application/loops.py",

@@ -11,9 +11,8 @@ from textbook_creator.domain.ledger import LedgerEntry
 COUNTABLE_VALUE_LENGTH = 20  # 正しい値がこれより短い語なら、原稿での回数を数えて比べる
 
 
-# はっきり多いと言える差。これより差が小さければ、書き分けている
-# （意味が違う）かもしれないので人に聞く
-# （例：「利用者」323 回と「お客様」253 回は、題材の場面で使い分けている）
+# はっきり多いと言える差。候補の「使ってはいけない言い方」が正しい値のこれ倍以上なら、
+# 本の多数派に逆らう候補として却下する。差が小さければ、決め打ちで統一する（人には聞かない）
 CLEAR_MAJORITY = 2
 
 
@@ -21,13 +20,12 @@ CLEAR_MAJORITY = 2
 class TriageReport:
     approved: list[str] = field(default_factory=list)
     rejected: list[str] = field(default_factory=list)
-    asked: list[str] = field(default_factory=list)  # 人に聞くもの（候補のまま）
     replaced: list[str] = field(default_factory=list)  # 承認した候補に置き換えた決定
 
     def summary(self) -> str:
         text = (
             f"台帳の候補：自動で承認 {len(self.approved)} 件、"
-            f"重複・正反対で却下 {len(self.rejected)} 件、人に聞く {len(self.asked)} 件"
+            f"重複・正反対・多数派に逆らう・決定と矛盾するもので却下 {len(self.rejected)} 件"
         )
         if self.replaced:
             text += f"（原稿の多数派に合わない決定 {len(self.replaced)} 件を置き換えた）"
