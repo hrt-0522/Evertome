@@ -22,7 +22,7 @@ from textbook_creator.application.site.pages import read_references
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
-from textbook_creator.domain.revisions import RevisionError, RevisionItem
+from textbook_creator.domain.revisions import Kind, RevisionError, RevisionItem
 
 KEY_CONFLICT_PREFIX = "出典のキー "
 
@@ -179,14 +179,24 @@ def revisions_view(services: BookServices) -> dict[str, Any]:
 
 
 def add_human_revision(
-    services: BookServices, pages: list[str], problem: str, request: str, location: str
+    services: BookServices,
+    pages: list[str],
+    problem: str,
+    request: str,
+    location: str,
+    kind: Kind = "fix",
 ) -> RevisionItem:
-    """画面で人が足す修正項目（はじめから採用）。知らないページは RevisionError。"""
+    """画面で人が足す修正項目（はじめから採用）。知らないページは RevisionError。
+
+    kind が rewrite なら、設計書の章を 1 つだけ選ぶ（その章を執筆役が書き直す。#41）。
+    """
     known = {page["id"] for page in revision_pages(services)}
     unknown = [page for page in pages if page not in known]
     if unknown:
         raise RevisionError("知らないページ：" + "、".join(unknown))
-    return services.revisions.add("human", pages, problem, request=request, location=location)
+    return services.revisions.add(
+        "human", pages, problem, request=request, location=location, kind=kind
+    )
 
 
 def edit_revision(

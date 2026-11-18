@@ -3,6 +3,8 @@
 import dataclasses
 from pathlib import Path
 
+from book_fixtures import write_two_chapter_book
+
 from textbook_creator.application.app import (
     REVISE_GRAPH,
     WRITE_GRAPH,
@@ -137,3 +139,66 @@ async def test_each_run_rechecks_and_declines_check_items_that_are_gone(book, ru
     report = await run_graph(book, REVISE_GRAPH)
     assert report.status == "completed"
     assert store.find(gone.id).status == "declined"
+
+
+# ---- 章を書き直す項目（#41 の ②） ------------------------------------------------
+
+
+async def test_rewrite_item_rewrites_only_that_chapter_with_the_chapter_attempt(book, run_plan):
+    """修正のフェーズの中で、実行フェーズと同じ章の試行を、その章だけ動かす。
+
+    執筆と 2 つの検査と関門。本全体の仕上げはやり直さない。
+    """
+    paths = await written_book(book, run_plan)
+    services = open_book(book)
+    before = services.progress.progress().find("ch02")
+    untouched = paths.draft_path("ch01").stat().st_mtime_ns
+    item = services.revisions.add(
+        "human", ["ch02"], "2 章の構成を変えたい", request="節 2.1 を厚くする", kind="rewrite"
+    )
+
+    report = await run_graph(book, REVISE_GRAPH)
+    assert (report.status, report.outcome) == ("completed", "fixed")
+    fixed = services.revisions.find(item.id)
+    assert (fixed.status, fixed.attempts) == ("fixed", 1)
+    chapter = open_book(book).progress.progress().find("ch02")
+    assert (chapter.status, chapter.attempts) == ("passed", before.attempts + 1)
+    assert item.id in chapter.note
+    # 章の試行の記録は、実行フェーズと同じ置き場（write/rounds/<章>/<試行>-<周>/）
+    attempt_dir = paths.rounds_dir("ch02") / f"{before.attempts + 1}-1"
+    assert (attempt_dir / "writer.json").exists()
+    assert not paths.revision_rounds_dir(item.id).exists()  # 直す役は動かない
+    assert paths.draft_path("ch01").stat().st_mtime_ns == untouched  # ほかの章は書かない
+    assert next_graph(open_book(book)) == REVISE_GRAPH  # 実行や仕上げには戻らない
+
+
+async def test_rewrite_that_never_passes_becomes_needs_human_and_restores_the_chapter(
+    book, run_plan
+):
+    paths = await written_book(book, run_plan)
+    services = open_book(book)
+    original = paths.draft_path("ch02").read_text(encoding="utf-8")
+    item = services.revisions.add(
+        "human", ["ch02"], "書き直せない（作り物の執筆役が壊す）", kind="rewrite"
+    )
+
+    report = await run_graph(book, REVISE_GRAPH)
+    assert report.outcome == "set_aside"
+    result = services.revisions.find(item.id)
+    assert result.status == "needs_human"
+    assert paths.draft_path("ch02").read_text(encoding="utf-8") == original  # 書き直す前に戻す
+    assert open_book(book).progress.progress().find("ch02").status == "passed"  # 章は前のまま
+
+
+def test_the_writer_gets_the_rewrite_reason_first(tmp_path):
+    from types import SimpleNamespace
+
+    from textbook_creator.application.phases.write.roles import previous_results
+
+    write_two_chapter_book(tmp_path)
+    context = SimpleNamespace(
+        project_root=tmp_path,
+        services=open_book(tmp_path),
+        context={"chapter_id": "ch02", "attempt": 3, "round": 1, "rewrite_reason": "構成を変える"},
+    )
+    assert previous_results(context) == {"reopen_reason": "構成を変える"}

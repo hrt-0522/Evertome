@@ -58,6 +58,10 @@ def previous_results(node_context: NodeContext) -> dict[str, Any]:
     """前の周（同じ試行）か、前の試行の最後の周の指摘。"""
     store = services_of(node_context).progress
     chapter_id, attempt, round_number = position(node_context)
+    rewrite_reason = node_context.context.get("rewrite_reason")
+    if rewrite_reason and round_number <= 1:
+        # 修正のフェーズで章を書き直すときは、その理由だけを 1 周目に渡す（前の試行の指摘は古い）
+        return {"reopen_reason": rewrite_reason}
     if round_number > 1:
         return {
             "content": store.round_file(chapter_id, attempt, round_number - 1, "content"),
@@ -72,7 +76,7 @@ def previous_results(node_context: NodeContext) -> dict[str, Any]:
             "content": store.latest_round_file(chapter_id, "content"),
             "citations": store.latest_round_file(chapter_id, "citations"),
         }
-    # 合格した章を人がやり直しに戻したときは、その理由を 1 回目の試行から渡す
+    # 進み具合の注記（人が書いた理由など）があれば、1 回目の試行から渡す
     return {"reopen_reason": note} if note else {}
 
 

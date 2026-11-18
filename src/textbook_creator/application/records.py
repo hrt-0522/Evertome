@@ -36,6 +36,7 @@ from textbook_creator.domain.ports import (
     StateLock,
 )
 from textbook_creator.domain.revisions import (
+    Kind,
     RevisionItem,
     Source,
     apply_judgment,
@@ -173,10 +174,11 @@ class Revisions:
         request: str = "",
         location: str = "",
         quoted: bool = False,
+        kind: Kind = "fix",
     ) -> RevisionItem:
         with self.lock.hold():
             items = self.items()
-            item = new_item(items, source, pages, problem, request, location, quoted)
+            item = new_item(items, source, pages, problem, request, location, quoted, kind)
             self.save([*items, item])
             return item
 

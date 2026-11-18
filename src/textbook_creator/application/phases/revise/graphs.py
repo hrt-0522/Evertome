@@ -3,6 +3,8 @@
 revise（修正）：修正項目を読む → 振り分け（読者と仕上げの候補を、振り分け役が束ごとに見る）
   → 次の項目 → 項目の試行（子グラフ）
   → 直した・直らなかったを記録 → 次の項目 …
+  章を書き直す項目（kind が rewrite）は、項目の試行の代わりに、実行フェーズの章の試行（chapter）を
+  その章だけ動かす（執筆 → 2 つの検査 → 関門）。本全体の仕上げはやり直さない（#41）
   採用した項目がなくなったら終わる。試行の上限まで直らない項目は要確認にして、ほかを進める
 revision（項目の試行）：周を始める → 直す → 差分と書き出し → 内容の検査 → 出典の検査 → 関門
   → 不合格で周が残っていれば、周を始めるに戻る（実行フェーズの章の試行と同じ形）
@@ -13,7 +15,7 @@ from textbook_creator.workflow import Edge, Graph, Node
 AGENT_OUTCOMES = ("done", "error", "violated")
 
 
-VERSION = "2"  # 2：振り分け役を入れた（2026-11-11）
+VERSION = "3"  # 2：振り分け役を入れた（2026-11-11）。3：章を書き直す項目（2026-11-18）
 
 
 REVISION = Graph(
@@ -147,9 +149,31 @@ REVISE = Graph(
         Node(
             "pick_revision",
             "function",
-            ("found", "none_left"),
+            ("found", "rewrite", "none_left"),
             function="pick_revision",
             label="次の項目",
+        ),
+        Node(
+            "chapter_rewrite",
+            "subgraph",
+            ("passed", "failed"),
+            subgraph="chapter",
+            exports=("round", "failure_reason", "gate_problems"),
+            label="章を書き直す（章の試行）",
+        ),
+        Node(
+            "record_rewritten",
+            "function",
+            ("recorded",),
+            function="record_rewritten",
+            label="書き直したを記録",
+        ),
+        Node(
+            "record_unrewritten",
+            "function",
+            ("recorded",),
+            function="record_unrewritten",
+            label="書き直せなかったを記録",
         ),
         Node(
             "revision_attempt",
@@ -192,6 +216,11 @@ REVISE = Graph(
         Edge("skip_judging", "skipped", "pick_revision"),
         Edge("load_revisions", "missing", "no_design"),
         Edge("pick_revision", "found", "revision_attempt"),
+        Edge("pick_revision", "rewrite", "chapter_rewrite"),
+        Edge("chapter_rewrite", "passed", "record_rewritten"),
+        Edge("chapter_rewrite", "failed", "record_unrewritten"),
+        Edge("record_rewritten", "recorded", "pick_revision"),
+        Edge("record_unrewritten", "recorded", "pick_revision"),
         Edge("pick_revision", "none_left", "summarize"),
         Edge("revision_attempt", "passed", "record_fixed"),
         Edge("revision_attempt", "failed", "record_unfixed"),

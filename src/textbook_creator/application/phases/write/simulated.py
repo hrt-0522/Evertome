@@ -4,6 +4,9 @@
 - 内容の検査：ch02 の初回だけ誤りを 1 件返し、再検査で通す（「次の周」の経路を通すため）
 - 出典の検査：いつも通す
 - 台帳の候補：ch01 で 1 件決め、ch03 で同じ決めごとに別の値を返す（矛盾の記録を通すため）
+- 書き直している章の項目に「書き直せない」とあれば、どの周でも台帳にない出典のキーを書いて
+  機械の検査で落ちる
+  （修正のフェーズで章を書き直せなかった経路を通すため）
 """
 
 import html
@@ -83,6 +86,14 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
 def writer(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
     write_chapter(services, chapter_id)
+    rewriting = [
+        item
+        for item in services.revisions.items()
+        if item.kind == "rewrite" and item.status == "fixing" and chapter_id in item.pages
+    ]
+    if any("書き直せない" in item.problem for item in rewriting):
+        draft = services.paths.draft_path(chapter_id)
+        draft.write_text(draft.read_text(encoding="utf-8") + "<p>{{NO-SUCH-KEY}}</p>\n", "utf-8")
     candidates = []
     if chapter_id in ("ch01", "ch03"):
         value = "パイプライン" if chapter_id == "ch01" else "パイプ・ライン"

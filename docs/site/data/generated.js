@@ -1341,7 +1341,7 @@ window.TC_DOCS.generated = {
   },
   {
    "name": "revision",
-   "version": "2",
+   "version": "3",
    "label": "項目の試行",
    "entry": "prepare_round",
    "nodes": [
@@ -1636,7 +1636,7 @@ window.TC_DOCS.generated = {
   },
   {
    "name": "revise",
-   "version": "2",
+   "version": "3",
    "label": "修正",
    "entry": "load_revisions",
    "nodes": [
@@ -1709,7 +1709,42 @@ window.TC_DOCS.generated = {
      "subgraph": null,
      "outcomes": [
       "found",
+      "rewrite",
       "none_left"
+     ]
+    },
+    {
+     "id": "chapter_rewrite",
+     "kind": "subgraph",
+     "label": "章を書き直す（章の試行）",
+     "role": null,
+     "function": null,
+     "subgraph": "chapter",
+     "outcomes": [
+      "passed",
+      "failed"
+     ]
+    },
+    {
+     "id": "record_rewritten",
+     "kind": "function",
+     "label": "書き直したを記録",
+     "role": null,
+     "function": "record_rewritten",
+     "subgraph": null,
+     "outcomes": [
+      "recorded"
+     ]
+    },
+    {
+     "id": "record_unrewritten",
+     "kind": "function",
+     "label": "書き直せなかったを記録",
+     "role": null,
+     "function": "record_unrewritten",
+     "subgraph": null,
+     "outcomes": [
+      "recorded"
      ]
     },
     {
@@ -1862,6 +1897,41 @@ window.TC_DOCS.generated = {
      "on": "found",
      "when": null,
      "target": "revision_attempt",
+     "label": ""
+    },
+    {
+     "source": "pick_revision",
+     "on": "rewrite",
+     "when": null,
+     "target": "chapter_rewrite",
+     "label": ""
+    },
+    {
+     "source": "chapter_rewrite",
+     "on": "passed",
+     "when": null,
+     "target": "record_rewritten",
+     "label": ""
+    },
+    {
+     "source": "chapter_rewrite",
+     "on": "failed",
+     "when": null,
+     "target": "record_unrewritten",
+     "label": ""
+    },
+    {
+     "source": "record_rewritten",
+     "on": "recorded",
+     "when": null,
+     "target": "pick_revision",
+     "label": ""
+    },
+    {
+     "source": "record_unrewritten",
+     "on": "recorded",
+     "when": null,
+     "target": "pick_revision",
      "label": ""
     },
     {
@@ -3087,6 +3157,7 @@ window.TC_DOCS.generated = {
     "id: str",
     "source: Source",
     "status: Status",
+    "kind: Kind",
     "pages: list[str]",
     "location: str",
     "problem: str",
@@ -3385,7 +3456,7 @@ window.TC_DOCS.generated = {
     "items()",
     "save(items)",
     "find(item_id)",
-    "add(source, pages, problem, request, location, quoted)",
+    "add(source, pages, problem, request, location, quoted, kind)",
     "set_status(item_id, status, note)",
     "edit(item_id, pages, location, request)",
     "unjudged()",
