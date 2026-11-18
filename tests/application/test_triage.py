@@ -1,4 +1,4 @@
-"""台帳の候補の自動の振り分け：人に聞くのは、本の多数派に逆らう候補だけ。"""
+"""台帳の候補の自動の振り分け：人には聞かず、振り分けで決め切る（#47 の A1）。"""
 
 from pathlib import Path
 
@@ -40,28 +40,46 @@ def test_candidates_that_follow_the_book_are_approved_without_asking(tmp_path):
         status="candidate",
     )
     report = triage_candidates(open_book(paths.root))
-    assert (len(report.approved), len(report.rejected), len(report.asked)) == (2, 0, 0)
+    assert (len(report.approved), len(report.rejected)) == (2, 0)
     assert all(status == "decided" for status, _ in statuses(paths).values())
 
 
-def test_candidates_against_the_majority_are_asked_with_a_note(tmp_path):
-    paths = book_with_text(tmp_path, "お客様が問い合わせる。お客様の声。利用者の画面。")
+def test_candidates_against_a_clear_majority_are_rejected_to_keep_the_book(tmp_path):
+    # 原稿では「お客様」がはっきり多い（4 対 1）。少数派に寄せる候補は台帳に入れない
+    paths = book_with_text(tmp_path, "お客様。" * 4 + "利用者の画面。")
     open_book(paths.root).ledger.merge(
         "仕上げ", [candidate("顧客", "利用者", ["お客様"])], status="candidate"
     )
     report = triage_candidates(open_book(paths.root))
-    assert len(report.asked) == 1
+    assert (len(report.approved), len(report.rejected)) == (0, 1)
     status, note = statuses(paths)["顧客"]
-    assert status == "candidate" and "「お客様」が 2 回" in note and "「利用者」は 1 回" in note
+    assert status == "rejected" and "「お客様」が 4 回" in note and "「利用者」は 1 回" in note
 
 
-def test_a_close_count_is_asked_because_the_book_may_use_both(tmp_path):
-    # 3 対 2 は「はっきり多い」とは言えない（書き分けているかもしれない）
+def test_a_close_count_is_approved_to_unify_the_book(tmp_path):
+    # 3 対 2 は両方使われている。決め打ちで統一する（本文をそろえる修正項目ができる）
     paths = book_with_text(tmp_path, "利用者。利用者。利用者。お客様。お客様。")
     open_book(paths.root).ledger.merge(
         "仕上げ", [candidate("顧客", "利用者", ["お客様"])], status="candidate"
     )
-    assert len(triage_candidates(open_book(paths.root)).asked) == 1
+    report = triage_candidates(open_book(paths.root))
+    assert len(report.approved) == 1
+    assert statuses(paths)["顧客"][0] == "decided"
+
+
+def test_opposite_candidates_used_equally_are_still_decided(tmp_path):
+    paths = book_with_text(tmp_path, "やりとり。やりとり。やり取り。やり取り。")
+    open_book(paths.root).ledger.merge(
+        "仕上げ",
+        [
+            candidate("やりとり", "やりとり", ["やり取り"]),
+            candidate("やり取り", "やり取り", ["やりとり"]),
+        ],
+        status="candidate",
+    )
+    triage_candidates(open_book(paths.root))
+    result = sorted(status for status, _ in statuses(paths).values())
+    assert result == ["decided", "rejected"]  # どちらかに決める。候補のまま残さない
 
 
 def test_duplicates_and_opposites_are_rejected(tmp_path):
@@ -87,7 +105,7 @@ def test_duplicates_and_opposites_are_rejected(tmp_path):
     result = statuses(paths)
     assert result["やりとり"][0] == "decided"
     assert result["やり取り"][0] == "rejected" and result["やり取り"][1]
-    assert len(report.approved) == 1 and len(report.rejected) >= 1 and not report.asked
+    assert len(report.approved) == 1 and len(report.rejected) >= 1
     assert [
         entry.status
         for entry in open_book(paths.root).ledger.all_entries()
@@ -129,7 +147,7 @@ def test_a_machine_decision_against_the_book_is_replaced(tmp_path):
     )
 
 
-def test_a_planned_decision_is_not_replaced_without_asking(tmp_path):
+def test_a_planned_decision_wins_over_a_conflicting_candidate(tmp_path):
     paths = book_with_text(tmp_path, "認証情報。" * 5 + "資格情報。")
     ledger = open_book(paths.root).ledger
     ledger.save([decided("credentials の訳", "資格情報", "計画")])
@@ -137,12 +155,29 @@ def test_a_planned_decision_is_not_replaced_without_asking(tmp_path):
         "仕上げ", [candidate("credentials の訳語", "認証情報", ["資格情報"])], status="candidate"
     )
     report = triage_candidates(open_book(paths.root))
-    assert len(report.asked) == 1 and not report.replaced
-    assert statuses(paths)["credentials の訳"][0] == "decided"
-    # 人が置き換えると決めたら、決定を取り消して承認できる
-    entry_id = next(entry.id for entry in open_book(paths.root).ledger.candidates())
-    open_book(paths.root).ledger.approve(entry_id, replace=True)
-    assert statuses(paths)["credentials の訳"][0] == "rejected"
+    assert not report.replaced and len(report.rejected) == 1
+    result = statuses(paths)
+    assert result["credentials の訳"][0] == "decided"  # 台帳の決定が正
+    assert (
+        result["credentials の訳語"][0] == "rejected" and "矛盾" in result["credentials の訳語"][1]
+    )
+
+
+def test_nothing_is_left_as_a_candidate(tmp_path):
+    paths = book_with_text(tmp_path, "お客様。" * 4 + "利用者。認証情報。資格情報。")
+    ledger = open_book(paths.root).ledger
+    ledger.save([decided("credentials の訳", "資格情報", "計画")])
+    ledger.merge(
+        "仕上げ",
+        [
+            candidate("顧客", "利用者", ["お客様"]),
+            candidate("credentials の訳語", "認証情報", ["資格情報"]),
+            candidate("新しい語", "評価スイート", ["評価の組"]),
+        ],
+        status="candidate",
+    )
+    triage_candidates(open_book(paths.root))
+    assert open_book(paths.root).ledger.candidates() == []
 
 
 def test_a_decision_whose_value_contains_the_avoided_phrase_conflicts(tmp_path):
