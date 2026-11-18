@@ -2319,6 +2319,15 @@ window.TC_DOCS.generated = {
    "description": ""
   },
   {
+   "method": "PUT",
+   "path": "/api/books/{book_id}/ledger/{entry_id}/replace",
+   "router": "ledger",
+   "function": "replace_ledger_value",
+   "protected": true,
+   "summary": "Replace Ledger Value",
+   "description": "決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。"
+  },
+  {
    "method": "POST",
    "path": "/api/books/{book_id}/restart",
    "router": "books",
@@ -3438,6 +3447,7 @@ window.TC_DOCS.generated = {
     "reject(entry_id, note)",
     "update(changed)",
     "edit(entry_id, subject, value, avoid)",
+    "replace(entry_id, value, avoid)",
     "counts()",
     "record_conflicts(decided_in, conflicts)"
    ],

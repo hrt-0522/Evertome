@@ -27,6 +27,7 @@ from textbook_creator.domain.ledger import (
     number_new_entries,
     reject_entry,
     replace_changed,
+    replace_decided,
 )
 from textbook_creator.domain.ports import (
     FinishRepository,
@@ -136,6 +137,17 @@ class Ledger:
             entry = edit_entry(entries, entry_id, subject, value, avoid)
             self.save(entries)
         return entry
+
+    def replace(
+        self, entry_id: str, value: str, avoid: list[str] | None = None
+    ) -> tuple[LedgerEntry, str, bool]:
+        """人が決定の値を差し替える。返すのは（差し替えた項目、前の値、前の値を避ける言い方にしたか）。"""
+        with self.lock.hold():
+            entries = self.all_entries()
+            old = find_entry(entries, entry_id).value
+            entry, old_avoided = replace_decided(entries, entry_id, value, avoid)
+            self.save(entries)
+        return entry, old, old_avoided
 
     def counts(self) -> dict[str, int]:
         return count_entries(self.all_entries())

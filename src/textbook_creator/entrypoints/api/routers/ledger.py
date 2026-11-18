@@ -70,6 +70,27 @@ def triage_ledger(ctx: Context, book_id: str) -> dict[str, Any]:
     }
 
 
+@router.put("/api/books/{book_id}/ledger/{entry_id}/replace", dependencies=protected)
+def replace_ledger_value(
+    ctx: Context, book_id: str, entry_id: str, payload: Annotated[dict[str, Any], Body()]
+) -> dict[str, Any]:
+    """決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。"""
+    services = ctx.services(ctx.book_or_404(book_id))
+    avoid = payload.get("avoid")
+    try:
+        added = ledger.replace_and_align(
+            services,
+            entry_id,
+            str(payload.get("value", "")),
+            [str(phrase) for phrase in avoid] if avoid is not None else None,
+        )
+    except KeyError as error:
+        raise HTTPException(404, f"台帳の項目がありません：{error}") from error
+    except LedgerError as error:
+        raise HTTPException(400, str(error)) from error
+    return {**ledger.ledger_view(services), "revisions_added": added}
+
+
 @router.post("/api/books/{book_id}/ledger/{entry_id}/reject", dependencies=protected)
 def reject_ledger_entry(ctx: Context, book_id: str, entry_id: str) -> dict[str, Any]:
     services = ctx.services(ctx.book_or_404(book_id))

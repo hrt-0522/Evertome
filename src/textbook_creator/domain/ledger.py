@@ -282,6 +282,50 @@ def edit_entry(
     return entry
 
 
+def replace_decided(
+    entries: list[LedgerEntry], entry_id: str, value: str, avoid: list[str] | None
+) -> tuple[LedgerEntry, bool]:
+    """人が決定の値を差し替える（#58）。返すのは（差し替えた項目、前の値を避ける言い方にしたか）。
+
+    前の値は「使ってはいけない言い方」に足し、機械の検査が本文から探せるようにする。前の値が
+    新しい値の中に入っているとき（「エージェント」→「AI エージェント」）は、新しい値まで
+    引っかかるので足さない（呼ぶ側が、そろえる修正項目を別に足す）。
+    """
+    entry = find_entry(entries, entry_id)
+    if entry.status != "decided":
+        raise LedgerError(f"{entry_id} は決定ではない（候補は承認・書き換えで決める）")
+    value = value.strip()
+    if not value:
+        raise LedgerError("新しい値が空")
+    old = entry.value
+    if normalized(value) == normalized(old):
+        raise LedgerError("今の値と同じ")
+    phrases = [phrase.strip() for phrase in (entry.avoid if avoid is None else avoid)]
+    phrases = [phrase for phrase in phrases if phrase and phrase != value]
+    inside = [phrase for phrase in phrases if phrase in value]
+    if inside:
+        raise LedgerError(
+            f"使ってはいけない言い方「{'」「'.join(inside)}」が、新しい値の中に入っている"
+        )
+    old_avoided = old not in value
+    if old_avoided and old not in phrases:
+        phrases.append(old)
+    replaced = entry.model_copy(update={"value": value, "avoid": phrases})
+    others = [other for other in entries if other.status == "decided" and other.id != entry_id]
+    for other in others:
+        if normalized(other.value) == normalized(value):
+            raise LedgerError(f"{other.id}（{other.subject}）と同じ値になる")
+    conflicts = all_conflicts(replaced, others)
+    if conflicts:
+        conflict = conflicts[0]
+        raise LedgerError(
+            f"{conflict.existing.id}（{conflict.existing.subject}）と矛盾する：{conflict.reason}"
+        )
+    entry.value, entry.avoid = value, phrases
+    entry.note = f"人が差し替えた（前の値：{old}）"
+    return entry, old_avoided
+
+
 def replace_changed(entries: list[LedgerEntry], changed: list[LedgerEntry]) -> list[LedgerEntry]:
     """自動の振り分けが変えた項目（状態とメモ）で置き換えた一覧。"""
     by_id = {entry.id: entry for entry in changed}
