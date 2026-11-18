@@ -81,9 +81,7 @@ def previous_section(previous: dict[str, Any]) -> str:
     """前の周・前の試行の結果。なければ空。"""
     lines = []
     if previous.get("reopen_reason"):
-        lines.append(
-            f"- この章をやり直しに戻した理由（いちばん先に対応する）：{previous['reopen_reason']}"
-        )
+        lines.append(f"- この章を書き直す理由（いちばん先に対応する）：{previous['reopen_reason']}")
     if previous.get("note"):
         lines.append(f"- 前の試行の結果：{previous['note']}")
     for label, review in (

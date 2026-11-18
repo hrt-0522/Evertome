@@ -162,7 +162,7 @@ async def test_reopened_chapter_tells_the_writer_why_and_lists_assets(book, run_
     prompt = roles.writer_prompt(
         SimpleNamespace(project_root=book, context=context, services=open_book(book))
     )
-    assert "この章をやり直しに戻した理由（いちばん先に対応する）：公式アイコンで描き直す" in prompt
+    assert "この章を書き直す理由（いちばん先に対応する）：公式アイコンで描き直す" in prompt
     assert "## 本の素材（assets/）" in prompt and "assets/aws-icons/（ファイル 1 個）" in prompt
 
 

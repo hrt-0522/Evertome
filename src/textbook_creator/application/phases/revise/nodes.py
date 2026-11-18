@@ -115,6 +115,8 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
     if item is None:
         return NodeResult("none_left", note="採用した修正項目はもうない")
     item = store.start_fixing(item.id)
+    if item.kind == "rewrite":
+        return start_rewrite(node_context, item)
     return NodeResult(
         "found",
         updates={
@@ -129,6 +131,104 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
         },
         note=f"{item.id}（{'、'.join(item.pages)}）{item.problem[:80]}",
     )
+
+
+def start_rewrite(node_context: NodeContext, item: RevisionItem) -> NodeResult:
+    """章を書き直す項目：実行フェーズの章の試行を、その章の次の試行として始める。"""
+    chapter_id = item.pages[0]
+    progress = services_of(node_context).progress.progress()
+    attempts = progress.find(chapter_id).attempts if progress else 0
+    reason = item.problem + (f"（どう直してほしいか：{item.request}）" if item.request else "")
+    return NodeResult(
+        "rewrite",
+        updates={
+            "revision_id": item.id,
+            "pages": item.pages,
+            "chapter_id": chapter_id,  # 周の記録は実行フェーズと同じ write/rounds/<章>/
+            "attempt": attempts + 1,
+            "round": 0,
+            "gate_problems": [],
+            "failure_reason": None,
+            "error_streak": 0,
+            "rewrite_reason": f"修正項目 {item.id}：{reason}",
+        },
+        note=f"{item.id}（{chapter_id} を書き直す）{item.problem[:80]}",
+    )
+
+
+def record_rewritten(node_context: NodeContext) -> NodeResult:
+    """章を書き直して合格した：章を合格にし、台帳の候補を入れ、項目を直したにする。"""
+    services = services_of(node_context)
+    context = node_context.context
+    chapter_id, attempt = context["chapter_id"], int(context["attempt"])
+    item_id = context["revision_id"]
+    data = services.progress.round_file(chapter_id, attempt, int(context["round"]), "writer")
+    candidates = WriterReport.model_validate(data).ledger_candidates if data else []
+    with services.lock.hold():
+        progress = services.progress.progress()
+        assert progress is not None
+        chapter = progress.find(chapter_id)
+        chapter.status = "passed"
+        chapter.attempts = attempt
+        chapter.note = f"修正項目 {item_id} で書き直し、機械の検査と 2 つの検査役に合格"
+        services.progress.save_progress(progress)
+    added, conflicts = services.ledger.merge(f"修正 {item_id}", candidates, status="candidate")
+    services.revisions.finish(item_id, True, "書き直して、機械の検査と 2 つの検査役に合格", 1)
+    note = f"{item_id} → {chapter_id} を書き直した"
+    if added or conflicts:
+        triage = triage_candidates(services)
+        new_items = import_check_candidates(services)
+        note += (
+            f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件。{triage.summary()}。"
+            f"足した修正項目 {len(new_items)} 件）"
+        )
+    rebuild_pages(services)
+    return NodeResult("recorded", note=note)
+
+
+def record_unrewritten(node_context: NodeContext) -> NodeResult:
+    """章を書き直せなかった：章を書き直す前に戻す（章の状態は変えない）。"""
+    services = services_of(node_context)
+    context = node_context.context
+    chapter_id, attempt = context["chapter_id"], int(context["attempt"])
+    reason = context.get("failure_reason") or "；".join(context.get("gate_problems", [])[:3])
+    restore_chapter(services.paths, chapter_id, attempt)
+    with services.lock.hold():
+        progress = services.progress.progress()
+        assert progress is not None
+        progress.find(chapter_id).attempts = attempt  # 次の試行の記録を別の置き場にする
+        services.progress.save_progress(progress)
+    item = services.revisions.finish(
+        context["revision_id"], False, reason or "書き直せなかった", MAX_ATTEMPTS
+    )
+    rebuild_pages(services)
+    return NodeResult(
+        "recorded", note=f"{item.id} → {item.status_label}。{chapter_id} は書き直す前に戻した"
+    )
+
+
+def restore_chapter(paths: BookPaths, chapter_id: str, attempt: int) -> None:
+    """章の材料（原稿・図・コード）を、試行の 1 周目の前の写しに戻す。"""
+    before_dir = paths.rounds_dir(chapter_id) / f"{attempt}-1" / "before"
+    if not before_dir.exists():
+        return
+    originals = {
+        path.relative_to(before_dir): path for path in before_dir.rglob("*") if path.is_file()
+    }
+    for current in paths.chapter_materials(chapter_id):
+        for file in [current] if current.is_file() else current.rglob("*"):
+            if file.is_file() and file.relative_to(paths.root) not in originals:
+                file.unlink()  # 書き直しで増えたファイル
+    for relative, original in originals.items():
+        target = paths.root / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(original, target)
+
+
+def rebuild_pages(services: BookServices) -> None:
+    design = services.plan.latest_design()
+    if design is not None:
+        build_all_pages(services.paths, design["outline"])
 
 
 def restore_original(paths: BookPaths, item_id: str, pages: list[str]) -> None:
@@ -326,6 +426,8 @@ def register(registry: Registry) -> None:
         pick_judge_batch,
         skip_judging,
         pick_revision,
+        record_rewritten,
+        record_unrewritten,
         record_fixed,
         record_unfixed,
         summarize_revisions,

@@ -102,3 +102,28 @@ def test_judgments_accept_decline_or_leave_a_question(tmp_path):
 
     summary = revision_summary(open_book(tmp_path))
     assert (summary["yours"], summary["unjudged"]) == (2, 0)  # 残した問いと、人が戻した候補
+
+
+# ---- 章を書き直す項目（#41 の ②） ------------------------------------------------
+
+
+def test_rewrite_items_name_exactly_one_chapter(tmp_path):
+    store = open_book(tmp_path).revisions
+    item = store.add("human", ["ch18"], "取り決め違反で検査していない", kind="rewrite")
+    assert (item.kind, item.status, item.pages) == ("rewrite", "accepted", ["ch18"])
+    assert store.add("human", ["ch01"], "1.1 が短い").kind == "fix"  # ふだんは直す項目
+    with pytest.raises(RevisionError, match="章を 1 つだけ"):
+        store.add("human", ["ch01", "ch02"], "2 章ぶん", kind="rewrite")
+    with pytest.raises(RevisionError, match="章を 1 つだけ"):
+        store.edit(item.id, pages=["ch18", "ch19"])
+
+
+def test_rewrite_items_from_the_screen_must_name_a_chapter_of_the_design(tmp_path):
+    from textbook_creator.application.revisions import add_human_revision
+
+    write_two_chapter_book(tmp_path)
+    services = open_book(tmp_path)
+    item = add_human_revision(services, ["ch02"], "書き直したい", "", "", kind="rewrite")
+    assert item.kind == "rewrite"
+    with pytest.raises(RevisionError, match="章を 1 つだけ"):
+        add_human_revision(services, ["index"], "表紙を書き直す", "", "", kind="rewrite")

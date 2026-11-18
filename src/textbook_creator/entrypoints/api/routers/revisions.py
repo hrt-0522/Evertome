@@ -40,6 +40,7 @@ def add_revision(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], 
             str(payload.get("problem", "")),
             request=str(payload.get("request", "")),
             location=str(payload.get("location", "")),
+            kind="rewrite" if payload.get("kind") == "rewrite" else "fix",
         ),
     )
 
