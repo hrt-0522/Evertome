@@ -20,6 +20,7 @@ from textbook_creator.application.checks import manuscript_problems, visible_tex
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import read_references
 from textbook_creator.common.files import read_json, write_json_atomic
+from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
 from textbook_creator.domain.revisions import Kind, RevisionError, RevisionItem
@@ -156,9 +157,10 @@ def revision_pages(services: BookServices) -> list[dict[str, str]]:
         return []
     outline = design["outline"]
     pages = [{"id": "index", "label": "表紙"}]
+    numbers = chapter_numbers(outline)  # 番号は設計書の並び順（#60）
     for part in outline.get("parts", []):
         for chapter in part.get("chapters", []):
-            number = int(chapter["id"].removeprefix("ch"))
+            number = numbers[chapter["id"]]
             pages.append({"id": chapter["id"], "label": f"第 {number} 章　{chapter['title']}"})
     for appendix in outline.get("appendices", []):
         letter = appendix["id"].removeprefix("app")

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from textbook_creator.application.site import appendix
+from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 
 CITATION = re.compile(r"\{\{([A-Za-z0-9][A-Za-z0-9_.-]*)\}\}")
@@ -159,20 +160,30 @@ class ChapterLink:
     title: str
     part_title: str
     available: bool  # 原稿があり、ページを作ったか
+    number: str = ""  # 表示する番号（章は設計書の並び順、付録は A・B）。#60
 
 
 def chapter_links(paths: BookPaths, outline: dict[str, Any]) -> list[ChapterLink]:
     """章と付録のページ（読む順）。付録は章の後ろに置く。"""
+    numbers = chapter_numbers(outline)
     chapters = [
         ChapterLink(
-            chapter["id"], chapter["title"], part["title"], paths.draft_path(chapter["id"]).exists()
+            chapter["id"],
+            chapter["title"],
+            part["title"],
+            paths.draft_path(chapter["id"]).exists(),
+            str(numbers[chapter["id"]]),
         )
         for part in outline.get("parts", [])
         for chapter in part.get("chapters", [])
     ]
     appendices = [
         ChapterLink(
-            item["id"], item["title"], APPENDIX_PART_TITLE, paths.draft_path(item["id"]).exists()
+            item["id"],
+            item["title"],
+            APPENDIX_PART_TITLE,
+            paths.draft_path(item["id"]).exists(),
+            item["id"].removeprefix("app"),
         )
         for item in outline.get("appendices", [])
     ]
@@ -187,7 +198,7 @@ def page_label(link: ChapterLink) -> str:
     """「第 5 章　題」「付録 A　題」。"""
     kind = "付録" if is_appendix(link.id) else "第"
     suffix = "" if is_appendix(link.id) else " 章"
-    return f"{kind} {chapter_number(link.id)}{suffix}　{link.title}"
+    return f"{kind} {link.number}{suffix}　{link.title}"
 
 
 SUBTITLE_SEPARATOR = re.compile(r"\s*[―—]\s*")
@@ -286,7 +297,7 @@ def navigation(
             href = f"{prefix}chapters/{link.id}.html" if link.available else None
             row = nav_row(
                 href,
-                chapter_number(link.id),
+                link.number,
                 html.escape(short_title(link.title)),
                 link.id == current,
             )
@@ -303,13 +314,6 @@ def navigation(
         "border-ink-line bg-white px-4 py-8 text-[14px] leading-snug "
         'lg:sticky lg:top-0 lg:block lg:h-screen">' + "".join(parts) + "</nav>"
     )
-
-
-def chapter_number(chapter_id: str) -> str:
-    if is_appendix(chapter_id):
-        return chapter_id.removeprefix("app")
-    digits = chapter_id.removeprefix("ch")
-    return str(int(digits)) if digits.isdigit() else chapter_id
 
 
 def page(title: str, book_title: str, stylesheet: str, nav: str, body: str, index_href: str) -> str:
@@ -341,15 +345,14 @@ def chapter_header(link: ChapterLink) -> str:
         f"{anchor('../index.html', '目次', 'text-main no-underline hover:underline')}"
         f"　／　{html.escape(link.part_title)}</p>"
         '<p class="mt-6 text-[17px] font-bold text-ink-muted">'
-        f"{html.escape(kind_label(link.id))}</p>"
+        f"{html.escape(kind_label(link))}</p>"
         f'<h1 class="mt-1 mb-8 text-[32px] font-bold leading-snug">{html.escape(link.title)}</h1>'
     )
 
 
-def kind_label(page_id: str) -> str:
+def kind_label(link: ChapterLink) -> str:
     """章の頭の小さな見出し（「第 5 章」「付録 A」）。"""
-    number = chapter_number(page_id)
-    return f"付録 {number}" if is_appendix(page_id) else f"第 {number} 章"
+    return f"付録 {link.number}" if is_appendix(link.id) else f"第 {link.number} 章"
 
 
 def page_references(paths: BookPaths, page_id: str) -> tuple[list[Reference], list[str]]:

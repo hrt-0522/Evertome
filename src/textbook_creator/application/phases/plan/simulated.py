@@ -72,12 +72,12 @@ def part_detail(prompt: str) -> dict[str, Any]:
                 "chapter_id": chapter_id,
                 "sections": [
                     {
-                        "id": f"{index}.1",
+                        "id": f"{int(chapter_id[2:])}.1",
                         "title": "なぜ要るか",
                         "points": ["困りごと", "解き方の方針"],
                     },
                     {
-                        "id": f"{index}.2",
+                        "id": f"{int(chapter_id[2:])}.2",
                         "title": "手を動かす",
                         "points": ["最小の例", "結果の読み方"],
                     },
@@ -92,7 +92,7 @@ def part_detail(prompt: str) -> dict[str, Any]:
                 "code": [],
                 "acceptance": ["節 2 の例が、書いたとおりに動く"],
             }
-            for index, chapter_id in enumerate(chapters, start=1)
+            for chapter_id in chapters
         ],
     }
 

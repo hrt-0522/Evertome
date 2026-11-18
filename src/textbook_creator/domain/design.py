@@ -6,6 +6,7 @@
 """
 
 import re
+from typing import Any
 
 from pydantic import BaseModel, Field
 
@@ -114,6 +115,18 @@ ASSET_ID = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 APPENDIX_ID = re.compile(r"^app[A-Z]$")
 
 
+def chapter_numbers(outline: dict[str, Any]) -> dict[str, int]:
+    """章 ID → 表示する番号（部をまたいだ通し番号、1 から）。
+
+    番号は ID（ch05）ではなく設計書の並び順で決める（#60）。新しい章を差し込むとき、
+    ID とファイルはそのままにして、空いている ID（ch23 など）を付けられるようにするため。
+    """
+    ids = [
+        chapter["id"] for part in outline.get("parts", []) for chapter in part.get("chapters", [])
+    ]
+    return {chapter_id: index for index, chapter_id in enumerate(ids, start=1)}
+
+
 def check_outline(outline: Outline) -> list[str]:
     problems = []
     chapters = [chapter for part in outline.parts for chapter in part.chapters]
@@ -175,9 +188,21 @@ def check_part(outline: Outline, detail: PartDetail) -> list[str]:
         problems.append(f"{part.id} で細分化していない章：" + "、".join(missing))
     if extra:
         problems.append(f"{part.id} の構成にない章：" + "、".join(extra))
+    numbers = chapter_numbers(outline.model_dump())
     for chapter in detail.chapters:
         if not chapter.sections:
             problems.append(f"{chapter.chapter_id} に節がない")
+        number = numbers.get(chapter.chapter_id)
+        wrong = [
+            section.id
+            for section in chapter.sections
+            if number is not None and not section.id.startswith(f"{number}.")
+        ]
+        if wrong:
+            problems.append(
+                f"{chapter.chapter_id} は第 {number} 章なので、節の ID は「{number}.」で始める："
+                + "、".join(wrong)
+            )
         if not chapter.acceptance:
             problems.append(f"{chapter.chapter_id} に合格の条件がない")
     return problems
