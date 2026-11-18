@@ -54,3 +54,23 @@ def test_ask_the_chat_about_an_item(page, server, library):
     assert stuck.id in text
     assert "図 1-2 の矢印の向きが本文と逆" in text
     assert "内容の検査で直っていないと言われた" in text  # 最後の経過
+
+
+def test_retry_a_stuck_item_from_the_chat(page, server, library):
+    """チャットの案（作り物）で、要確認の項目をやり直す（#56、#47 の C2）。"""
+    book, stuck = book_with_items(library)
+    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    page.locator(f"[data-revision={stuck.id}]").get_by_role(
+        "button", name="チャットで相談する"
+    ).click()
+    page.locator("aside").get_by_role("button", name="送る").click()
+
+    card = page.locator("aside [data-proposal]")
+    card.wait_for()
+    assert "やり直す案" in card.inner_text() and stuck.id in card.inner_text()
+    card.get_by_role("button", name="やり直す").click()
+    page.locator(
+        "aside", has_text=f"{stuck.id} を、直し方を書き直してやり直しにしました"
+    ).wait_for()
+    item = open_book(book.root).revisions.find(stuck.id)
+    assert (item.status, item.request) == ("accepted", "（作り物）直し方を書き直した")

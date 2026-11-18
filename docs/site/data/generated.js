@@ -3585,7 +3585,9 @@ window.TC_DOCS.generated = {
    "methods": [
     "state()",
     "async send(text, answers, page)",
+    "usable_pages(proposal)",
     "accept(proposal_id)",
+    "carry_out(proposal)",
     "async next_turn(page)",
     "request()",
     "prompt(page)"

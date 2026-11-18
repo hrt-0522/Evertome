@@ -1,7 +1,7 @@
 import { Bot, Check, ListPlus, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
-import type { ChatEntry, ChatProposal, ChatState } from "../../api/types";
+import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../../api/types";
 import { bookHref } from "../../lib/router";
 import { useStoredBoolean, useStoredNumber } from "../../lib/storage";
 import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionForm";
@@ -32,6 +32,14 @@ function takePendingInsert(): string | null {
 }
 const PRIMARY =
   "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
+
+// 案の種類ごとの札とボタン
+const PROPOSAL_LABEL: Record<ChatProposalKind, { title: string; button: string }> = {
+  fix: { title: "修正項目の案", button: "修正項目にする" },
+  rewrite: { title: "章を書き直す案", button: "章の書き直しにする" },
+  retry: { title: "やり直す案", button: "やり直す" },
+  decline: { title: "見送る案", button: "見送る" },
+};
 
 export function useChatOpen() {
   return useStoredBoolean(OPEN_KEY, false);
@@ -190,7 +198,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
           <div className="rounded-xl bg-white/[0.03] p-3 text-[12.5px] leading-relaxed text-slate-400 ring-1 ring-white/5">
             Textbook Creator の使い方や、この本の状態を聞けます。
             {section === "revise"
-              ? " 直したいところを書くと、修正項目の案にします。案は「修正項目にする」を押すまで修正項目になりません。"
+              ? " 直したいところを書くと、修正項目の案にします。要確認の項目は、やり直す・章を書き直す・見送るの案にします。案はボタンを押すまで何も変えません。"
               : " 本を直したいときは、「修正」のページで話しかけてください。"}
           </div>
         )}
@@ -283,16 +291,24 @@ function Entry({
       </div>
       {entry.proposals?.map((proposal) => {
         const itemId = accepted[proposal.id];
+        const kind = proposal.kind ?? "fix";
+        const label = PROPOSAL_LABEL[kind];
+        const onItem = kind === "retry" || kind === "decline";
         return (
           <div
             key={proposal.id}
+            data-proposal={proposal.id}
             className="mr-4 rounded-xl bg-violet-400/[0.07] p-3 text-[12.5px] ring-1 ring-violet-400/25"
           >
             <div className="mb-1 text-[11px] font-medium text-violet-300">
-              修正項目の案（{proposal.pages.join("、")}）
+              {label.title}（{onItem ? `${proposal.item_id}、` : ""}
+              {proposal.pages.join("、")}）
             </div>
             {proposal.location && <div className="text-slate-400">場所：{proposal.location}</div>}
-            <div className="text-slate-100">{proposal.problem}</div>
+            <div className="text-slate-100">
+              {onItem && <span className="text-slate-400">理由：</span>}
+              {proposal.problem}
+            </div>
             {proposal.request && <div className="mt-1 text-slate-400">直し方：{proposal.request}</div>}
             <div className="mt-2">
               {itemId ? (
@@ -300,11 +316,11 @@ function Entry({
                   href={bookHref(bookId, "revise")}
                   className="inline-flex items-center gap-1 text-[12px] text-lime-300"
                 >
-                  <Check size={13} /> 修正項目 {itemId} にしました
+                  <Check size={13} /> {onItem ? `${itemId} に反映しました` : `修正項目 ${itemId} にしました`}
                 </a>
               ) : (
                 <button type="button" className={PRIMARY} disabled={disabled} onClick={() => onAccept(proposal)}>
-                  <ListPlus size={13} /> 修正項目にする
+                  <ListPlus size={13} /> {label.button}
                 </button>
               )}
             </div>
