@@ -2248,12 +2248,30 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/books/{book_id}/intake/change/assess",
+   "router": "intake",
+   "function": "assess_again",
+   "protected": true,
+   "summary": "Assess Again",
+   "description": "見積もりに失敗したとき、もう一度見積もる。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/intake/change/decide",
+   "router": "intake",
+   "function": "decide",
+   "protected": true,
+   "summary": "Decide",
+   "description": "人の選択。計画からやり直すなら、計画の新しい実行を始める。"
+  },
+  {
+   "method": "POST",
    "path": "/api/books/{book_id}/intake/commit",
    "router": "intake",
    "function": "commit",
    "protected": true,
    "summary": "Commit",
-   "description": "要件書の版を確定して、計画の新しい実行を始める（ここで制御がグラフに移る）。"
+   "description": "要件書の版を確定する。"
   },
   {
    "method": "PUT",
@@ -2805,6 +2823,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/application/reports.py",
    "summary": "役が返す判定と報告の形（構造化した出力）。実行・仕上げ・修正のフェーズで共通に使う。"
+  },
+  {
+   "path": "textbook_creator/application/requirements_change.py",
+   "summary": "要件書の変更の影響を見積もり、人が「一部を直す」か「計画からやり直す」かを選ぶ。"
   },
   {
    "path": "textbook_creator/application/retries.py",

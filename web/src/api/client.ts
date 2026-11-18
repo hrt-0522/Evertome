@@ -107,6 +107,9 @@ export const api = {
     send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft),
   commit: (bookId: string) =>
     send<{ version: { number: number }; status: BookStatus }>("POST", `${bookBase(bookId)}/intake/commit`),
+  assessChange: (bookId: string) => send<IntakeState>("POST", `${bookBase(bookId)}/intake/change/assess`),
+  decideChange: (bookId: string, decision: "partial" | "whole") =>
+    send<{ status: BookStatus }>("POST", `${bookBase(bookId)}/intake/change/decide`, { decision }),
 
   finish: (bookId: string) => getJson<FinishInfo>(`${bookBase(bookId)}/finish`),
 

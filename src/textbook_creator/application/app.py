@@ -13,6 +13,7 @@ Start が始めるのは next_graph が決めるグラフ：確定した設計�
 from functools import partial
 from typing import Any
 
+from textbook_creator.application import requirements_change
 from textbook_creator.application.loops import DomainApp, SimulatedRequest
 from textbook_creator.application.phases.finish import nodes as finish_nodes
 from textbook_creator.application.phases.finish import simulated as finish_simulated
@@ -74,9 +75,10 @@ def next_graph(services: BookServices) -> str:
     design = services.plan.latest_design()
     if design is None:
         return PLAN_GRAPH
-    versions = services.intake.versions()
-    if versions and versions[-1].number > int(design.get("requirements_version", 0)):
-        return PLAN_GRAPH  # 要件書が変わったので、計画からやり直す
+    if requirements_change.replans(services):
+        # 要件書が変わり、人が計画からやり直すを選んだ（記録のない古い変更も）。
+        # 見積もり中・選ぶ前は、要件の変更がないときと同じフェーズを続ける（#62）
+        return PLAN_GRAPH
     if not writing_finished(services):
         return WRITE_GRAPH
     if not services.finish.completed():
