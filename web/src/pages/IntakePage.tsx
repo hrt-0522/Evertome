@@ -2,6 +2,7 @@ import { ArrowLeft, Bot, Hammer, Loader2, Sparkles, User } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { IntakeActivity, IntakeEntry, IntakeQuestion, IntakeState, BookSummary } from "../api/types";
+import { ChangePanel } from "../components/intake/ChangePanel";
 import { DraftPanel } from "../components/intake/DraftPanel";
 import { RequirementsDocument } from "../components/intake/RequirementsDocument";
 import { Composer, QuestionCards, useQuestionAnswers } from "../components/intake/QuestionForm";
@@ -65,7 +66,9 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
   const commit = async () => {
     if (
       committed &&
-      !window.confirm("新しい版を作ります。動いているループはノードの切れ目で止め、計画からやり直します。よいですか。")
+      !window.confirm(
+        "新しい版を作ります。設計書がある本では、影響を見積もってから、一部を直すか計画からやり直すかを選びます。よいですか。",
+      )
     ) {
       return;
     }
@@ -73,7 +76,11 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
     setError(null);
     try {
       const result = await api.commit(bookId);
-      setNotice(`要件書の版 ${result.version.number} を作りました。ループが始まります。`);
+      setNotice(
+        result.status.graph === "plan"
+          ? `要件書の版 ${result.version.number} を作りました。ループが始まります。`
+          : `要件書の版 ${result.version.number} を作りました。影響を見積もっています。`,
+      );
       setEditing(false);
       load();
       reload();
@@ -86,10 +93,23 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
 
   const latestVersion = state.versions.at(-1);
   const unchanged = committed && JSON.stringify(state.committed) === JSON.stringify(state.draft);
-  if (committed && state.committed && latestVersion && !editing && !busy) {
+  const change = state.change ?? null;
+  const assessing = change?.status === "assessing";
+  const changePanel = change && (
+    <ChangePanel
+      bookId={bookId}
+      change={change}
+      onChanged={() => {
+        load();
+        reload();
+      }}
+    />
+  );
+  if (committed && state.committed && latestVersion && !editing && (!busy || assessing)) {
     return (
       <div className="mx-auto max-w-7xl space-y-4">
         {notice && <Notice text={notice} bookId={bookId} />}
+        {changePanel}
         <RequirementsDocument
           title={spec.title}
           schema={spec.schema}

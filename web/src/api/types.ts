@@ -340,6 +340,21 @@ export interface IntakeState {
   error: string | null;
   activity: IntakeActivity | null;
   committed: Record<string, unknown> | null;
+  change?: RequirementsChange | null; // 設計書より新しい要件書の版の、影響の見積もり（#62）
+}
+
+/** 要件書の変更の影響の見積もり（requirements/changes/vNNN.json）。人が「一部を直す」か「計画からやり直す」かを選ぶ */
+export interface RequirementsChange {
+  version: number;
+  previous: number;
+  status: "assessing" | "assessed" | "failed";
+  decision: "" | "partial" | "whole";
+  error?: string;
+  scope?: "partial" | "whole";
+  reason?: string;
+  rewrite?: { chapter_id: string; reason: string }[];
+  new_chapters?: { title: string; part_id: string; after: string; scope: string; reason: string }[];
+  other?: string[];
 }
 
 export interface IntakeActivity {
