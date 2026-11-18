@@ -1,0 +1,56 @@
+"""修正のページは、あなたが見るもの（要確認）だけを出し、相談はチャットに渡す（#54、#47 の C1）。"""
+
+from book_fixtures import write_two_chapter_book
+
+from textbook_creator.common.files import write_json_atomic
+from textbook_creator.entrypoints.bootstrap import open_book
+
+from .conftest import needs_chromium
+
+pytestmark = needs_chromium
+
+
+def book_with_items(library):
+    """要確認 1 件、採用 1 件、直した 1 件がある、仕上げた本。"""
+    book = library.create("修正する本", simulate=True)
+    write_two_chapter_book(book.root)
+    write_json_atomic(book.paths.finish_state_path, {"status": "completed"})
+    store = open_book(book.root).revisions
+    stuck = store.add("human", ["ch01"], "図 1-2 の矢印の向きが本文と逆", request="本文に合わせる")
+    store.start_fixing(stuck.id)
+    store.finish(stuck.id, fixed=False, note="内容の検査で直っていないと言われた", max_attempts=1)
+    store.add("human", ["ch02"], "採用したまま待っている項目")
+    done = store.add("human", ["ch02"], "直し終えた項目")
+    store.start_fixing(done.id)
+    store.finish(done.id, fixed=True, note="直した", max_attempts=1)
+    assert store.find(stuck.id).status == "needs_human"
+    return book, stuck
+
+
+def test_only_items_for_you_are_shown_with_a_count_of_the_rest(page, server, library):
+    book, stuck = book_with_items(library)
+    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    page.locator(f"[data-revision={stuck.id}]").wait_for()
+    assert page.locator("[data-revision]").count() == 1  # 採用・直したは出さない
+    progress = page.locator("[data-revise-progress]")
+    assert "直す待ち 1" in progress.inner_text()
+    assert "直した 1" in progress.inner_text()
+
+    page.get_by_role("button", name="すべての修正項目を見る").click()
+    page.get_by_role("button", name="すべて 3").click()
+    page.locator("[data-revision]", has_text="直し終えた項目").wait_for()
+    assert page.locator("[data-revision]").count() == 3
+
+
+def test_ask_the_chat_about_an_item(page, server, library):
+    book, stuck = book_with_items(library)
+    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    card = page.locator(f"[data-revision={stuck.id}]")
+    card.get_by_role("button", name="チャットで相談する").click()
+
+    composer = page.locator("aside textarea")
+    composer.wait_for()
+    text = composer.input_value()
+    assert stuck.id in text
+    assert "図 1-2 の矢印の向きが本文と逆" in text
+    assert "内容の検査で直っていないと言われた" in text  # 最後の経過

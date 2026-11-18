@@ -1,9 +1,9 @@
-import { ListPlus, RefreshCw, ScanSearch } from "lucide-react";
+import { ListPlus, MessageSquare, RefreshCw, ScanSearch } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type NewRevision } from "../api/client";
 import type { BookSummary, RevisionItem, RevisionKind, RevisionsState, RevisionStatus } from "../api/types";
 import { LedgerCandidates } from "../components/LedgerCandidates";
-import { REVISIONS_CHANGED } from "../components/layout/ChatPanel";
+import { insertIntoChat, REVISIONS_CHANGED } from "../components/layout/ChatPanel";
 import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -54,6 +54,36 @@ function isYours(item: RevisionItem): boolean {
   return item.status === "needs_human" || (item.status === "candidate" && !waitingForJudge(item));
 }
 
+/** ループの仕事の件数（1 行で見せる）。並びは、ループが進める順。 */
+function progressOf(items: RevisionItem[]): { label: string; count: number }[] {
+  const count = (test: (item: RevisionItem) => boolean) => items.filter(test).length;
+  return [
+    { label: "振り分け待ち", count: count(waitingForJudge) },
+    { label: "直す待ち", count: count((item) => item.status === "accepted") },
+    { label: "直し中", count: count((item) => item.status === "fixing") },
+    { label: "直した", count: count((item) => item.status === "fixed") },
+    { label: "見送り", count: count((item) => item.status === "declined") },
+  ];
+}
+
+/** 「チャットで相談する」で入力欄に入れる文。チャットの役が本のフォルダで項目を読み直せるよう、ID を入れる。 */
+function chatPromptFor(item: RevisionItem, labels: Record<string, string>): string {
+  const last = item.history.at(-1);
+  const lines = [
+    `修正項目 ${item.id}（${item.status_label}${item.kind === "rewrite" ? "、章を書き直す" : ""}）について相談したい。`,
+    `- ページ：${item.pages.map((page) => labels[page] ?? page).join("、")}${item.location ? `（${item.location}）` : ""}`,
+    `- 何が問題か：${item.problem}`,
+    `- 直し方：${item.request || "（まだ書いていない）"}`,
+  ];
+  if (last) lines.push(`- 最後の経過：${last.event}${last.note ? `（${last.note}）` : ""}`);
+  lines.push(
+    item.status === "needs_human"
+      ? "直らなかった理由を確かめて、どうすればよいか（直し方を変えてやり直す・章を書き直す・見送る）の案を出してほしい。"
+      : "どうすればよいかの案を出してほしい。",
+  );
+  return lines.join("\n");
+}
+
 const FIELD =
   "w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
 const BUTTON =
@@ -69,7 +99,9 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
   const [state, setState] = useState<RevisionsState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [filter, setFilter] = useState<Filter>("yours");
+  const [filter, setFilter] = useState<Filter>("all");
+  // 最初はあなたが見るものだけ。今までの一覧は、振り分けを確かめる・候補に戻すときに開く
+  const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
@@ -118,10 +150,11 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
   );
   const shown = useMemo(() => {
     const items = [...(state?.items ?? [])].reverse(); // 新しい順
+    if (!showAll) return items.filter(isYours);
     if (filter === "all") return items;
     if (filter === "yours") return items.filter(isYours);
     return items.filter((item) => item.status === filter);
-  }, [state?.items, filter]);
+  }, [state?.items, filter, showAll]);
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -129,9 +162,9 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         <div>
           <h1 className="text-[22px] font-semibold text-slate-50">修正</h1>
           <p className="mt-1 text-[13px] text-slate-400">
-            あなたの指摘・読者のフィードバック・仕上げ・機械の検査を修正項目として並べ、採用したものを直すループが 1
-            件ずつ直します。機械の検査で見つかったもの（表記のゆれ、出典の URL
-            の食い違いなど）は採用で入ります。読者と仕上げから届いたものは、直すループの振り分け役が先に原稿と照らし、直すものは直し方を決めて採用、重複や問題でないものは見送りにします（あなたには聞きません。本の方針は要件書に従います）。「あなたの判断待ち」には、あなたが候補に戻したものと、直らなかったもの（要確認）だけが出ます。
+            直すのは直すループの仕事です。読者・仕上げ・機械の検査から届いたものは、振り分け役が直し方を決めて採用し（あなたには聞きません。本の方針は要件書に従います）、直すループが
+            1
+            件ずつ直します。ここに出るのは、あなたが見るもの（直らなかった要確認と、あなたが候補に戻した項目）だけです。どうすればよいか迷ったら「チャットで相談する」を押してください。直したいところは、チャットに書くか「修正項目を足す」で足します。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -186,33 +219,61 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         />
       )}
 
-      <div className="flex flex-wrap gap-1.5">
-        {FILTERS.map((option) => {
-          const count =
-            option.id === "all"
-              ? state?.items.length
-              : option.id === "yours"
-                ? state?.items.filter(isYours).length
-                : state?.counts[option.id];
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => setFilter(option.id)}
-              className={`rounded-full px-3 py-1 text-[12px] ring-1 ${
-                filter === option.id ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
-              }`}
-            >
-              {option.label} {count ?? 0}
-            </button>
-          );
-        })}
-      </div>
+      {state && (
+        <div
+          data-revise-progress
+          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white/[0.03] px-4 py-2 text-[12.5px] text-slate-400 ring-1 ring-white/5"
+        >
+          <span className="text-slate-500">直すループの仕事</span>
+          {progressOf(state.items).map((part) => (
+            <span key={part.label}>
+              {part.label} {part.count}
+            </span>
+          ))}
+          <button
+            type="button"
+            aria-pressed={showAll}
+            onClick={() => setShowAll((value) => !value)}
+            className="ml-auto text-[12px] text-cyan-300 hover:underline"
+          >
+            {showAll ? "あなたが見るものだけにする" : "すべての修正項目を見る"}
+          </button>
+        </div>
+      )}
+
+      {showAll && (
+        <div className="flex flex-wrap gap-1.5">
+          {FILTERS.map((option) => {
+            const count =
+              option.id === "all"
+                ? state?.items.length
+                : option.id === "yours"
+                  ? state?.items.filter(isYours).length
+                  : state?.counts[option.id];
+            return (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setFilter(option.id)}
+                className={`rounded-full px-3 py-1 text-[12px] ring-1 ${
+                  filter === option.id
+                    ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40"
+                    : "text-slate-400 ring-white/10"
+                }`}
+              >
+                {option.label} {count ?? 0}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {!state && !error && <div className="text-[13px] text-slate-500">読み込み中…</div>}
       {state && shown.length === 0 && (
-        <EmptyState title="ここに出す修正項目はありません">
-          上の欄から足すか、「機械の検査から取り込む」で修正項目を作れます。
+        <EmptyState title={showAll ? "ここに出す修正項目はありません" : "あなたが見るものはありません"}>
+          {showAll
+            ? "上の欄から足すか、「機械の検査から取り込む」で修正項目を作れます。"
+            : "直すループに任せて大丈夫です。直したいところがあれば、チャットに書くか「修正項目を足す」で足します。"}
         </EmptyState>
       )}
       <div className="space-y-3">
@@ -224,6 +285,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
             busy={busy}
             onStatus={(status) => run(() => api.setRevisionStatus(bookId, item.id, status))}
             onEditRequest={(request) => run(() => api.editRevision(bookId, item.id, { request }))}
+            onAsk={() => insertIntoChat(chatPromptFor(item, labels))}
           />
         ))}
       </div>
@@ -375,12 +437,14 @@ function ItemCard({
   busy,
   onStatus,
   onEditRequest,
+  onAsk,
 }: {
   item: RevisionItem;
   labels: Record<string, string>;
   busy: boolean;
   onStatus: (status: RevisionStatus) => void;
   onEditRequest: (request: string) => void;
+  onAsk: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [request, setRequest] = useState(item.request);
@@ -397,6 +461,13 @@ function ItemCard({
         {item.kind === "rewrite" && <Pill tone="slate">章を書き直す</Pill>}
         {waitingForJudge(item) && <Pill tone="slate">振り分け待ち</Pill>}
         <div className="ml-auto flex flex-wrap gap-1.5">
+          {isYours(item) && (
+            <button type="button" className={BUTTON} onClick={onAsk} title="この項目の内容をチャットの入力欄に入れる">
+              <span className="inline-flex items-center gap-1.5">
+                <MessageSquare size={14} /> チャットで相談する
+              </span>
+            </button>
+          )}
           {item.next_statuses.map((status) => (
             <button
               key={status}
