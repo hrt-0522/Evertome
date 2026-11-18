@@ -17,6 +17,7 @@ import {
   Table2,
   Waypoints,
   Wrench,
+  BookMarked,
 } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
@@ -32,7 +33,8 @@ const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   domain: { label: "本の状態", icon: Table2 },
 };
 
-export type Section = "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise";
+export type Section =
+  "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger";
 
 interface AppShellProps {
   section: Section;
@@ -133,6 +135,13 @@ export function AppShell(props: AppShellProps) {
                 active={section === "revise"}
                 icon={Wrench}
                 label="修正"
+              />
+              <NavItem
+                collapsed={navCollapsed}
+                href={bookHref(bookId, "ledger")}
+                active={section === "ledger"}
+                icon={BookMarked}
+                label="決めごと台帳"
               />
             </>
           )}

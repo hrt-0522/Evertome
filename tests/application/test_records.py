@@ -65,7 +65,16 @@ def lock() -> RecordingLock:
 # ---- 台帳 ----
 
 
-LEDGER_WRITES = {"save", "merge", "approve", "reject", "update", "edit", "record_conflicts"}
+LEDGER_WRITES = {
+    "save",
+    "merge",
+    "approve",
+    "reject",
+    "update",
+    "edit",
+    "replace",
+    "record_conflicts",
+}
 
 
 def test_every_ledger_write_happens_inside_the_lock(lock):
@@ -86,11 +95,12 @@ def test_every_ledger_write_happens_inside_the_lock(lock):
     entries[0].note = "振り分けのメモ"
     ledger.update([entries[0]])
     ledger.record_conflicts("ch02", [])
-    assert repository.saves == 6
+    ledger.replace("L001", "外部記憶")  # 決定の値を人が差し替える（#58）
+    assert repository.saves == 7
     assert lock.depth == 0
     assert [entry.status for entry in repository.records] == ["decided", "decided", "rejected"]
     assert repository.records[2].value == "AI エージェント"
-    assert repository.records[0].note == "振り分けのメモ"
+    assert (repository.records[0].value, repository.records[0].avoid) == ("外部記憶", ["メモリ"])
 
 
 def test_merge_with_conflicts_records_them_inside_the_lock(lock):

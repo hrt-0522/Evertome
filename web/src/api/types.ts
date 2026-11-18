@@ -366,6 +366,10 @@ export interface LedgerState {
   entries: LedgerEntry[];
   counts: Record<LedgerStatus, number>;
 }
+/** 決定の値を差し替えた結果（#58）。本文をそろえる修正項目（採用）を足した数を付ける */
+export interface LedgerReplaceResult extends LedgerState {
+  revisions_added: number;
+}
 export interface LedgerBulkResult extends LedgerState {
   revisions_added: number; // 承認した決めごとに合わせて本文を直す修正項目（採用済み）
   approved?: number; // まとめて承認

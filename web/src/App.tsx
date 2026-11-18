@@ -12,6 +12,7 @@ import { MetricsPage } from "./pages/MetricsPage";
 import { OutputsPage } from "./pages/OutputsPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { FinishPage } from "./pages/FinishPage";
+import { LedgerPage } from "./pages/LedgerPage";
 import { RevisePage } from "./pages/RevisePage";
 import { BookPage } from "./pages/BookPage";
 import { BooksPage } from "./pages/BooksPage";
@@ -92,6 +93,13 @@ export function App() {
     return (
       <AppShell {...shell}>
         <RevisePage summary={summary} reload={reload} />
+      </AppShell>
+    );
+  }
+  if (route.page === "ledger") {
+    return (
+      <AppShell {...shell}>
+        <LedgerPage bookId={route.bookId} />
       </AppShell>
     );
   }

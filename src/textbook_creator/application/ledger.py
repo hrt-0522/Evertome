@@ -26,7 +26,7 @@ from collections import defaultdict
 from typing import Any
 
 from textbook_creator.application.checks import visible_text
-from textbook_creator.application.revisions import import_check_candidates
+from textbook_creator.application.revisions import chapter_ids, import_check_candidates
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import (
@@ -233,3 +233,40 @@ def triage_and_import(services: BookServices) -> tuple[TriageReport, int]:
     report = triage_candidates(services)
     added = import_check_candidates(services)
     return report, len(added)
+
+
+def replace_and_align(
+    services: BookServices, entry_id: str, value: str, avoid: list[str] | None
+) -> int:
+    """人が決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。足した数を返す。
+
+    前の値を「使ってはいけない言い方」にできたときは、機械の検査が本文から探して足す。
+    前の値が新しい値の中に入っているときは探せないので、前の値のままの章に 1 件足す。
+    """
+    entry, old, old_avoided = services.ledger.replace(entry_id, value, avoid)
+    added = len(import_check_candidates(services))
+    if old_avoided:
+        return added
+    design = services.plan.latest_design()
+    pages = []
+    for chapter_id in chapter_ids(design) if design else []:
+        draft = services.paths.draft_path(chapter_id)
+        if not draft.exists():
+            continue
+        text = visible_text(draft.read_text(encoding="utf-8"))
+        # 新しい値の中の前の値は数えない（もうそろっている）
+        if text.count(old) > text.count(entry.value) * entry.value.count(old):
+            pages.append(chapter_id)
+    if pages:
+        services.revisions.add(
+            "human",
+            pages,
+            f"台帳 {entry.id}（{entry.subject}）の値を「{old}」から「{entry.value}」に差し替えた。"
+            f"本文に「{old}」のままのところがある",
+            request=(
+                f"本文の「{old}」を「{entry.value}」にそろえる（もう「{entry.value}」と"
+                f"書いてあるところはそのまま。{entry.subject}とは別の意味の「{old}」は変えない）"
+            ),
+        )
+        added += 1
+    return added

@@ -92,3 +92,38 @@ def test_a_conflicting_candidate_can_replace_the_decision(client, library, heade
     replaced = client.post(f"{base}/{entry['id']}/approve?replace=true", headers=headers).json()
     statuses = {item["id"]: item["status"] for item in replaced["entries"]}
     assert (statuses["L001"], statuses[entry["id"]]) == ("rejected", "decided")
+
+
+def test_replace_a_decided_value(client, library, headers):
+    """決定の値を差し替えると、台帳と足した修正項目の数を返す（#58）。"""
+    from book_fixtures import write_text, write_two_chapter_book
+
+    from textbook_creator.domain.ledger import LedgerEntry
+    from textbook_creator.entrypoints.bootstrap import open_book
+
+    book = library.create("台帳の本", simulate=True)
+    paths = write_two_chapter_book(book.root)
+    write_text(paths.draft_path("ch01"), "<p>外部記憶を使う。</p>")
+    open_book(book.root).ledger.save(
+        [
+            LedgerEntry(
+                id="L001",
+                kind="用語",
+                subject="用語「記憶」",
+                value="外部記憶",
+                basis="計画",
+                decided_in="計画",
+            )
+        ]
+    )
+    url = f"/api/books/{book.id}/ledger/L001/replace"
+    assert client.put(url, json={"value": "長期メモリ"}).status_code == 403
+    response = client.put(url, json={"value": "長期メモリ"}, headers=headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["revisions_added"] >= 1
+    items = client.get(f"/api/books/{book.id}/revisions").json()["items"]
+    assert any("外部記憶" in item["problem"] for item in items)
+    assert body["entries"][0]["value"] == "長期メモリ"
+    again = client.put(url, json={"value": "長期メモリ"}, headers=headers)
+    assert again.status_code == 400  # 同じ値

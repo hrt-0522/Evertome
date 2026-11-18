@@ -8,6 +8,7 @@ import type {
   FinishInfo,
   ChatState,
   LedgerBulkResult,
+  LedgerReplaceResult,
   LedgerState,
   RevisionKind,
   RevisionsState,
@@ -130,6 +131,8 @@ export const api = {
   triageLedger: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/triage`),
   rejectLedgerEntry: (bookId: string, entryId: string) =>
     send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/reject`),
+  replaceLedgerValue: (bookId: string, entryId: string, body: { value: string; avoid?: string[] }) =>
+    send<LedgerReplaceResult>("PUT", `${bookBase(bookId)}/ledger/${enc(entryId)}/replace`, body),
   editLedgerEntry: (bookId: string, entryId: string, body: { subject?: string; value?: string; avoid?: string[] }) =>
     send<LedgerState>("PUT", `${bookBase(bookId)}/ledger/${enc(entryId)}`, body),
   importCheckRevisions: (bookId: string) =>
