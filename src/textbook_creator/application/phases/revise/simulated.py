@@ -1,6 +1,7 @@
 """--simulate のときの直すループの役の出力（利用枠を使わずにグラフを通す）。
 
-- 振り分け役：問題に「著者が決める」とある項目は ask、ほかは fix（頼み方を書き直す）
+- 振り分け役：問題に「判断を返さない」とある項目は返さない（届いた頼み方のまま採用される）。
+  ほかは fix（頼み方を書き直す）
 
 - 直す役：出典のキーの食い違いの項目なら、直すページの URL を最初のページにそろえる。
   それ以外は、最初のページの本文の最後に 1 段落足したことにする
@@ -89,24 +90,16 @@ def judge(options: SimulatedRequest, prompt: str, services: BookServices) -> dic
     judgments = []
     for item_id in re.findall(r"^### (r\d{4})（", prompt, flags=re.MULTILINE):
         item = store.find(item_id)
-        if "著者が決める" in item.problem:
-            judgments.append(
-                {
-                    "item_id": item_id,
-                    "decision": "ask",
-                    "reason": "本の方針に関わる（作り物）",
-                    "ask": "どちらにそろえますか（作り物）",
-                }
-            )
-        else:
-            judgments.append(
-                {
-                    "item_id": item_id,
-                    "decision": "fix",
-                    "reason": "原稿で正しいほうが分かった（作り物）",
-                    "request": f"{item.pages[0]} を本文に合わせて直す（作り物）",
-                }
-            )
+        if "判断を返さない" in item.problem:
+            continue
+        judgments.append(
+            {
+                "item_id": item_id,
+                "decision": "fix",
+                "reason": "原稿で正しいほうが分かった（作り物）",
+                "request": f"{item.pages[0]} を本文に合わせて直す（作り物）",
+            }
+        )
     return {"judgments": judgments}
 
 

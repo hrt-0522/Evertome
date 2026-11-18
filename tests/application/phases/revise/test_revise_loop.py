@@ -115,7 +115,7 @@ async def test_judge_decides_finish_candidates_before_fixing(book, run_plan):
     paths = await written_book(book, run_plan)
     store = open_book(paths.root).revisions
     decided = store.add("finish", ["ch01"], "図と本文の数字が食い違う", request="人が判断する")
-    asked = store.add("finish", ["ch02"], "用語の定義が章で違う（著者が決める）")
+    silent = store.add("finish", ["ch02"], "用語の定義が章で違う（判断を返さない）")
     assert not has_accepted_revisions(open_book(book)) and has_revision_work(open_book(book))
 
     report = await run_graph(book, REVISE_GRAPH)
@@ -124,9 +124,10 @@ async def test_judge_decides_finish_candidates_before_fixing(book, run_plan):
     fixed = store.find(decided.id)
     assert fixed.status == "fixed" and fixed.judged
     assert fixed.request == "ch01 を本文に合わせて直す（作り物）"
-    # 著者が決めるものは、問いを付けて候補に残す
-    left = store.find(asked.id)
-    assert (left.status, left.judged) == ("candidate", True) and left.ask
+    # 判断が返ってこなかったものは、人に聞かず、届いた頼み方のまま採用して直す（#52）
+    adopted = store.find(silent.id)
+    assert adopted.status == "fixed" and adopted.judged and not adopted.ask
+    assert any("届いた頼み方のまま" in entry.note for entry in adopted.history)
     assert not has_revision_work(open_book(book))
     judged = list((paths.revise_dir / "judgments").glob("*.json"))
     assert len(judged) == 1

@@ -211,14 +211,14 @@ class Revisions:
         return unjudged(self.items())
 
     def apply_judgment(
-        self, item_id: str, decision: str, request: str, ask: str, reason: str
+        self, item_id: str, decision: str, request: str, reason: str
     ) -> RevisionItem:
         with self.lock.hold():
             items = self.items()
             item = pick_item(items, item_id)
             if item.status != "candidate":
                 return item  # 振り分けている間に、人が先に決めた
-            apply_judgment(item, decision, request, ask, reason)
+            apply_judgment(item, decision, request, reason)
             self.save(items)
             return item
 

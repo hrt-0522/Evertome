@@ -192,9 +192,7 @@ def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
 
     candidate = store.add("feedback", ["ch01"], "読者の指摘", quoted=True)
     assert supervisor.revisions_waiting(book, idle)  # 振り分け役がまだ見ていない候補がある
-    store.apply_judgment(candidate.id, "ask", "", "どうしますか", "著者が決める")
-    assert not supervisor.revisions_waiting(book, idle)  # 人に聞くことにした候補だけでは始めない
-    store.set_status(candidate.id, "accepted")
+    store.apply_judgment(candidate.id, "fix", "", "直せる")
     assert supervisor.revisions_waiting(book, idle)
     assert not supervisor.revisions_waiting(book, {"desired": "stopped"})
 

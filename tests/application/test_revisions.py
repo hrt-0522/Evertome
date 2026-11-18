@@ -81,27 +81,43 @@ def test_check_items_that_no_longer_appear_are_declined(tmp_path):
     assert store.find(fixing.id).status == "fixing"  # 直すループが持っているものは触らない
 
 
-def test_judgments_accept_decline_or_leave_a_question(tmp_path):
+def test_judgments_accept_or_decline_and_never_leave_a_question(tmp_path):
     store = open_book(tmp_path).revisions
     fix = store.add("finish", ["ch01"], "表と本文の数字が違う", request="人が判断する")
     duplicate = store.add("finish", ["ch01"], "同じ食い違い")
-    ask = store.add("finish", ["ch02"], "用語の定義が章で違う")
+    unclear = store.add("finish", ["ch02"], "どちらでもよい言い回し")
     human = store.add("human", ["ch01"], "あなたが足した")
     store.set_status(human.id, "candidate")
-    assert [item.id for item in store.unjudged()] == [fix.id, duplicate.id, ask.id]
+    assert [item.id for item in store.unjudged()] == [fix.id, duplicate.id, unclear.id]
 
-    store.apply_judgment(fix.id, "fix", "表 1-1 を本文の 20 回に合わせる", "", "本文が正しい")
-    store.apply_judgment(duplicate.id, "duplicate", "", "", f"{fix.id} と同じ問題")
-    store.apply_judgment(ask.id, "ask", "", "どちらの定義にしますか。案 A…", "本の定義に関わる")
+    store.apply_judgment(fix.id, "fix", "表 1-1 を本文の 20 回に合わせる", "本文が正しい")
+    store.apply_judgment(duplicate.id, "duplicate", "", f"{fix.id} と同じ問題")
+    store.apply_judgment(unclear.id, "not_a_problem", "", "本のほうが正しい")
     assert store.find(fix.id).status == "accepted"
     assert store.find(fix.id).request == "表 1-1 を本文の 20 回に合わせる"
     assert store.find(duplicate.id).status == "declined"
-    asked = store.find(ask.id)
-    assert (asked.status, asked.judged) == ("candidate", True) and asked.ask.startswith("どちら")
+    assert store.find(unclear.id).status == "declined"
+    with pytest.raises(RevisionError):
+        store.apply_judgment(human.id, "ask", "", "人に聞く判断はもうない")
     assert store.unjudged() == []
 
     summary = revision_summary(open_book(tmp_path))
-    assert (summary["yours"], summary["unjudged"]) == (2, 0)  # 残した問いと、人が戻した候補
+    assert (summary["yours"], summary["unjudged"]) == (1, 0)  # 人が戻した候補だけ
+
+
+def test_candidates_left_with_a_question_before_are_judged_again(tmp_path):
+    """2026-11-18 より前に「著者に聞く」で残った候補は、新しい決まりで決め直す（#52）。"""
+    store = open_book(tmp_path).revisions
+    legacy = store.add("finish", ["ch02"], "用語の定義が章で違う")
+    items = store.items()
+    items[0].judged, items[0].ask = True, "どちらの定義にしますか。案 A…"
+    store.save(items)
+    assert [item.id for item in store.unjudged()] == [legacy.id]
+
+    store.apply_judgment(legacy.id, "fix", "ch01 の定義にそろえる", "先に出る章が正")
+    decided = store.find(legacy.id)
+    assert (decided.status, decided.ask) == ("accepted", "")
+    assert store.unjudged() == []
 
 
 # ---- 章を書き直す項目（#41 の ②） ------------------------------------------------
