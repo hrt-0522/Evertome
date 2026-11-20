@@ -270,3 +270,38 @@ def test_preflight_reports_missing_skill_files(tmp_path):
     skill_dir.mkdir(parents=True)
     (skill_dir / "SKILL.md").write_text("---\nname: chapter-workflow\n---\n")
     assert AgentNodeExecutor(tmp_path).preflight(registry, ["g"]) == []
+
+
+async def test_sandbox_and_env_of_the_role_reach_the_session(tmp_path):
+    """コードを動かす役は、OS のサンドボックスの中で Bash を使う（#68）。"""
+    sandbox = {
+        "enabled": True,
+        "failIfUnavailable": True,
+        "allowUnsandboxedCommands": False,
+        "network": {"allowedDomains": ["pypi.org"]},
+    }
+    role = writer_role(
+        tmp_path, skills=(), required_skills=(), sandbox=sandbox, env={"PIP_NO_INPUT": "1"}
+    )
+    seen = {}
+
+    async def fake_session(prompt, options, log_path):
+        seen["sandbox"], seen["env"] = options.sandbox, options.env
+        return outcome(log_path, init={"skills": []})
+
+    await AgentNodeExecutor(tmp_path, fake_session)(make_context(tmp_path), role)
+    assert seen == {"sandbox": sandbox, "env": {"PIP_NO_INPUT": "1"}}
+    assert role.describe()["sandbox"] == {"enabled": True, "allowed_domains": ["pypi.org"]}
+
+
+async def test_roles_without_a_sandbox_do_not_set_one(tmp_path):
+    seen = {}
+
+    async def fake_session(prompt, options, log_path):
+        seen["sandbox"], seen["env"] = options.sandbox, options.env
+        return outcome(log_path, init={"skills": []})
+
+    role = writer_role(tmp_path, skills=(), required_skills=())
+    await AgentNodeExecutor(tmp_path, fake_session)(make_context(tmp_path), role)
+    assert seen == {"sandbox": None, "env": {}}
+    assert role.describe()["sandbox"] is None

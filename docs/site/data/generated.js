@@ -4105,7 +4105,9 @@ window.TC_DOCS.generated = {
     "max_budget_usd: float | None",
     "setting_sources: tuple[str, ...]",
     "permission_mode: str",
-    "description: str"
+    "description: str",
+    "sandbox: dict[str, Any] | None",
+    "env: dict[str, str]"
    ],
    "methods": [
     "describe()"

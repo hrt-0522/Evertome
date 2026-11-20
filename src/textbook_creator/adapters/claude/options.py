@@ -23,6 +23,10 @@ def build_options(
     )
     if role.model is not None:
         options.model = role.model
+    if role.sandbox is not None:
+        options.sandbox = role.sandbox  # type: ignore[assignment]
+    if role.env:
+        options.env = dict(role.env)
     if role.output_schema is not None:
         options.output_format = {"type": "json_schema", "schema": role.output_schema}
     return options
