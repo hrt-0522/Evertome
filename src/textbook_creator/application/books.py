@@ -15,6 +15,7 @@ from textbook_creator.application.phases.requirements.spec import SPEC
 from textbook_creator.application.phases.requirements.turn import IntakeTurnRunner
 from textbook_creator.application.revisions import revision_summary
 from textbook_creator.application.services import BookServices
+from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.layout import BookPaths
 
@@ -225,7 +226,20 @@ def book_summary(services: BookServices, book: Book) -> dict[str, Any]:
         "assets": asset_tasks(services),
         "revisions": revision_summary(services),
         "finish": services.finish.summary(),
+        "settings": book_settings(services),
     }
+
+
+def book_settings(services: BookServices) -> dict[str, Any]:
+    """本ごとの切り替え（book.json）。verify_code：章のコードを検証役が動かして確かめるか（#68）。"""
+    meta = read_json(services.paths.meta_path) or {}
+    return {"verify_code": bool(meta.get("verify_code", False))}
+
+
+def set_verify_code(services: BookServices, enabled: bool) -> None:
+    """コードの検証を入れるか切るか。次の章の周から効く（合格した章は検証し直さない）。"""
+    meta = read_json(services.paths.meta_path) or {}
+    write_json_atomic(services.paths.meta_path, {**meta, "verify_code": enabled})
 
 
 def finish_view(services: BookServices) -> dict[str, Any]:

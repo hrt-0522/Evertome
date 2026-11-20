@@ -12,7 +12,7 @@ from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.application.site.pages import build_all_pages
-from textbook_creator.common.files import digest, file_stamps
+from textbook_creator.common.files import digest, file_stamps, read_json
 from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progress
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import initial_entries
@@ -249,6 +249,66 @@ def prepare_review(node_context: NodeContext) -> NodeResult:
     )
 
 
+# ---- コードの検証（#68） ----
+
+# 章のコードのフォルダの中で、確かめる対象にしないもの（執筆役の「未実行」のメモ）
+NOT_CODE = ("RUN_LOG.md",)
+
+
+def code_files(paths: BookPaths, chapter_id: str) -> list[str]:
+    """章のコード（本のフォルダからの相対パス、名前順）。検証役が全部を確かめる。"""
+    folder = paths.code_dir / chapter_id
+    if not folder.exists():
+        return []
+    return sorted(
+        path.relative_to(paths.root).as_posix()
+        for path in folder.rglob("*")
+        if path.is_file()
+        and path.name not in NOT_CODE
+        and not any(part.startswith(".") or part == "__pycache__" for part in path.parts)
+    )
+
+
+def verify_enabled(paths: BookPaths) -> bool:
+    """この本でコードを検証するか（book.json の verify_code。既定は切）。"""
+    return bool((read_json(paths.meta_path) or {}).get("verify_code", False))
+
+
+def plan_verify(node_context: NodeContext) -> NodeResult:
+    """検証が入っていて、章にコードがあるときだけ、検証役を動かす。"""
+    paths = paths_of(node_context)
+    chapter_id = node_context.context["chapter_id"]
+    files = code_files(paths, chapter_id) if verify_enabled(paths) else []
+    if not files:
+        return NodeResult("skip", updates={"verify_planned": False}, note="コードの検証はしない")
+    return NodeResult(
+        "verify",
+        updates={"verify_planned": True},
+        note=f"コード {len(files)} 個を動かして確かめる",
+    )
+
+
+def verify_problems(report: dict[str, Any] | None, files: list[str]) -> list[str]:
+    """関門で見ること：記録があり、すべての章のコードを確かめ、どのコマンドも終了コード 0。"""
+    if report is None:
+        return ["コードの検証の記録がない"]
+    problems = [
+        f"コードの検証：{run['command']} が終了コード {run['exit_code']}（{run['summary']}）"
+        for run in report.get("runs", [])
+        if int(run.get("exit_code", 1)) != 0
+    ]
+    covered = {file for run in report.get("runs", []) for file in run.get("files", [])}
+    covered |= {entry["file"] for entry in report.get("not_executable", [])}
+    missing = [file for file in files if file not in covered]
+    if missing:
+        problems.append(f"コードの検証：動かしていないコード：{'、'.join(missing)}")
+    problems += [
+        f"コードの検証：{problem['file']}（{problem['location']}）：{problem['problem']}"
+        for problem in report.get("problems", [])
+    ]
+    return problems
+
+
 def gate(node_context: NodeContext) -> NodeResult:
     """合否を決める：機械の検査、2 つの検査役の判定、検査のあとに原稿が変わっていないか。"""
     context = node_context.context
@@ -265,6 +325,11 @@ def gate(node_context: NodeContext) -> NodeResult:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
             problems.append(f"{label}が合格にしていない（誤り {len(review.get('errors', []))} 件）")
+    if context.get("verify_planned"):
+        problems += verify_problems(
+            store.round_file(chapter_id, attempt, round_number, "verify"),
+            code_files(paths_of(node_context), chapter_id),
+        )
     if materials_digest(paths_of(node_context), chapter_id) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
     if not problems:
@@ -329,8 +394,9 @@ def register(registry: Registry) -> None:
         prepare_review,
         gate,
         mark_invalid,
+        plan_verify,
     ):
         registry.function()(function)
-    for name in ("writer", "content", "citation"):
+    for name in ("writer", "content", "citation", "verify"):
         registry.function(f"{name}_error")(error_streak)
     registry.condition()(rounds_left)

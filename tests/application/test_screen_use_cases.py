@@ -30,10 +30,19 @@ def services(tmp_path):
 def test_book_summary_lists_every_part_of_the_book(services):
     book = Book(id="本", name="本", root=services.paths.root, simulate=True, created_at="")
     summary = books.book_summary(services, book)
-    assert list(summary) == ["book", "intake", "writing", "assets", "revisions", "finish"]
+    assert list(summary) == [
+        "book",
+        "intake",
+        "writing",
+        "assets",
+        "revisions",
+        "finish",
+        "settings",
+    ]
     assert summary["book"] == book.to_json()
     assert summary["writing"] is None  # 実行がまだない
     assert summary["revisions"] is None and summary["finish"] is None
+    assert summary["settings"] == {"verify_code": False}  # コードの検証は既定で切（#68）
 
 
 def test_progress_summary_reports_chapters_and_published_pages(services):

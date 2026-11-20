@@ -1,8 +1,10 @@
-"""実行フェーズの役：執筆、内容の検査、出典の検査。
+"""実行フェーズの役：執筆、内容の検査、出典の検査、コードの検証。
 
 - 執筆は原稿・図・コードを書き、報告（台帳の候補を含む）を構造化した出力で返す
 - 2 つの検査役は書く道具を持たない。判定を構造化した出力で返し、受け取る関数が write/ に書く
 - 執筆が判定・進み具合・設計書を、検査役が原稿を書き換えたら、その周は無効（violated）
+- コードの検証役は Bash を OS のサンドボックスの中だけで使い、章のコードを動かす。書けるのは
+  verify/ だけ（#68）
 """
 
 from pathlib import Path
@@ -13,19 +15,26 @@ from pydantic import ValidationError
 from textbook_creator.application.agents import (
     READ_TOOLS,
     ROUNDS_PER_ATTEMPT,
+    VERIFY_DOMAINS,
+    VERIFY_ENV,
+    VERIFY_SANDBOX,
     WEB_TOOLS,
     check_command,
     screen_edits,
+    verifier_tools,
     writer_tools,
 )
 from textbook_creator.application.assets import assets_summary
 from textbook_creator.application.checks import chapter_plan
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.write import prompts
+from textbook_creator.application.phases.write.nodes import code_files
 from textbook_creator.application.reports import (
     CITATION_REVIEW,
+    CODE_VERIFY,
     CONTENT_REVIEW,
     Review,
+    VerifyReport,
     WriterReport,
     schema_titled,
 )
@@ -214,6 +223,53 @@ def reviewer_protected(node_context: NodeContext) -> list[Path]:
     ]
 
 
+def verify_prompt(node_context: NodeContext) -> str:
+    chapter_id, _, _ = position(node_context)
+    design = design_of(node_context)
+    return prompts.verify_prompt(
+        node_context.context["requirements"],
+        design,
+        chapter_plan(design, chapter_id),
+        code_files(paths_of(node_context), chapter_id),
+        VERIFY_DOMAINS,
+    )
+
+
+def handle_verify(node_context: NodeContext, output: Any) -> NodeResult:
+    try:
+        report = VerifyReport.model_validate(output)
+    except ValidationError as error:
+        return invalid_output(error)
+    chapter_id, attempt, round_number = position(node_context)
+    failed = [run for run in report.runs if run.exit_code != 0]
+    passed = not failed and not report.problems
+    services_of(node_context).progress.save_round_file(
+        chapter_id,
+        attempt,
+        round_number,
+        "verify",
+        {**report.model_dump(), "passed": passed},
+    )
+    return NodeResult(
+        "done",
+        updates={"error_streak": 0},
+        attributes={
+            "book.verify.runs": len(report.runs),
+            "book.verify.failed": len(failed),
+            "book.verify.problems": len(report.problems),
+        },
+        note=(
+            f"コードの検証：{'成功' if passed else '失敗'}（動かした {len(report.runs)} 件・"
+            f"失敗 {len(failed)} 件・直してほしいこと {len(report.problems)} 件）"
+        ),
+    )
+
+
+def verifier_protected(node_context: NodeContext) -> list[Path]:
+    """検証役が書けるのは verify/ だけ（Bash の書き込みは前後の比較で取り決め違反にする）。"""
+    return reviewer_protected(node_context) + [paths_of(node_context).meta_path]
+
+
 def make_roles() -> list[Role]:
     common: dict[str, Any] = {
         # 個人の設定も本のフォルダの設定も読まない（要るものはすべてプロンプトで渡す）
@@ -256,6 +312,22 @@ def make_roles() -> list[Role]:
             output_handler=make_review_handler("citations", "出典の検査"),
             model=MODELS["citation_reviewer"],
             description="出典が本文の主張を支えているかを、資料を開いて 1 件ずつ確かめる",
+            **common,
+        ),
+        Role(
+            "code_verifier",
+            verifier_tools(),
+            prompt=verify_prompt,
+            protected_paths=verifier_protected,
+            shared_paths=screen_edits,
+            output_schema=schema_titled(VerifyReport, CODE_VERIFY),
+            output_handler=handle_verify,
+            model=MODELS["code_verifier"],
+            description=(
+                "章のコードをサンドボックスで動かして確かめる（外のサービスは作り物に差し替える）"
+            ),
+            sandbox=VERIFY_SANDBOX,
+            env=VERIFY_ENV,
             **common,
         ),
     ]

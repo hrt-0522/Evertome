@@ -2,7 +2,8 @@
 
 write（実行）：設計書を読む → 次の章 → 章の試行（子グラフ）→ 合格・不合格を記録 → 次の章 …
   全章が終わったら終わる。試行の上限まで不合格の章は要確認にして脇に置き、ほかの章を進める
-chapter（章の試行）：周を始める → 執筆 → 差分と書き出し → 内容の検査 → 出典の検査 → 関門
+chapter（章の試行）：周を始める → 執筆 → 差分と書き出し → 内容の検査 → 出典の検査
+  → （コードの検証が入っていて、章にコードがあれば）コードの検証 → 関門
   → 不合格で周が残っていれば、周を始めるに戻る
 """
 
@@ -11,7 +12,7 @@ from textbook_creator.workflow import Edge, Graph, Node
 AGENT_OUTCOMES = ("done", "error", "violated")
 
 
-VERSION = "1"
+VERSION = "2"  # 2：コードの検証を足した（#68）
 
 
 CHAPTER = Graph(
@@ -42,6 +43,21 @@ CHAPTER = Graph(
             AGENT_OUTCOMES,
             role="citation_reviewer",
             label="出典の検査",
+        ),
+        Node(
+            "plan_verify",
+            "function",
+            ("verify", "skip"),
+            function="plan_verify",
+            label="検証するか",
+        ),
+        Node("code_verifier", "agent", AGENT_OUTCOMES, role="code_verifier", label="コードの検証"),
+        Node(
+            "verify_error",
+            "function",
+            ("retry", "give_up"),
+            function="verify_error",
+            label="試し直す",
         ),
         Node("gate", "function", ("passed", "failed"), function="gate", label="関門"),
         Node("mark_invalid", "function", ("set",), function="mark_invalid", label="無効にする"),
@@ -82,7 +98,14 @@ CHAPTER = Graph(
         Edge("content_reviewer", "error", "content_error"),
         Edge("content_error", "retry", "content_reviewer"),
         Edge("content_error", "give_up", "failed"),
-        Edge("citation_reviewer", "done", "gate"),
+        Edge("citation_reviewer", "done", "plan_verify"),
+        Edge("plan_verify", "verify", "code_verifier"),
+        Edge("plan_verify", "skip", "gate"),
+        Edge("code_verifier", "done", "gate"),
+        Edge("code_verifier", "violated", "mark_invalid"),
+        Edge("code_verifier", "error", "verify_error"),
+        Edge("verify_error", "retry", "code_verifier"),
+        Edge("verify_error", "give_up", "failed"),
         Edge("citation_reviewer", "violated", "mark_invalid"),
         Edge("citation_reviewer", "error", "citation_error"),
         Edge("citation_error", "retry", "citation_reviewer"),

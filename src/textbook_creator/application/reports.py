@@ -93,3 +93,46 @@ CITATION_REVIEW = "CitationReview"
 def schema_titled(model: type[BaseModel], title: str) -> dict:
     """同じ形でも、役ごとに別の名前を付ける（作り物の応答をこの名前で選ぶ）。"""
     return {**model.model_json_schema(), "title": title}
+
+
+# ---- コードの検証役（#68） ----
+
+
+class VerifyRun(BaseModel):
+    command: str = Field(description="実際に動かしたコマンド（本のフォルダからの相対パスで）")
+    files: list[str] = Field(
+        description="このコマンドで確かめた章のコード（code/<章>/… のパス。1 つ以上）"
+    )
+    exit_code: int = Field(description="コマンドの終了コード（実際の値をそのまま）")
+    mocked: str = Field(
+        default="", description="作り物に差し替えたもの（外の API・クラウド・CLI のログインなど）"
+    )
+    summary: str = Field(description="出力の要点。失敗なら、どこで何のエラーが出たか")
+
+
+class NotExecutable(BaseModel):
+    file: str = Field(description="動かすものではない章のファイル（code/<章>/…）")
+    reason: str = Field(description="なぜ動かさないか（データ・設定の例 など）")
+
+
+class VerifyProblem(BaseModel):
+    file: str = Field(
+        description="問題のあるコード（code/<章>/…）か、本文（manuscript/<章>/draft.html）"
+    )
+    location: str = Field(description="行や関数・コマンドの場所")
+    problem: str = Field(description="何が間違っているか（使い方の誤り・動かない理由）")
+    fix: str = Field(description="執筆役への直し方の提案")
+
+
+class VerifyReport(BaseModel):
+    runs: list[VerifyRun] = Field(description="動かしたコマンドと結果")
+    not_executable: list[NotExecutable] = Field(
+        default_factory=list, description="動かすものではないファイル"
+    )
+    problems: list[VerifyProblem] = Field(
+        default_factory=list, description="執筆役に直してほしいこと"
+    )
+    environment: str = Field(description="動かした環境（言語と版、入れたパッケージと版）")
+
+
+CODE_VERIFY = "CodeVerify"

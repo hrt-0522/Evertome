@@ -345,7 +345,7 @@ window.TC_DOCS.generated = {
   },
   {
    "name": "chapter",
-   "version": "1",
+   "version": "2",
    "label": "章の試行",
    "entry": "prepare_round",
    "nodes": [
@@ -408,6 +408,43 @@ window.TC_DOCS.generated = {
       "done",
       "error",
       "violated"
+     ]
+    },
+    {
+     "id": "plan_verify",
+     "kind": "function",
+     "label": "検証するか",
+     "role": null,
+     "function": "plan_verify",
+     "subgraph": null,
+     "outcomes": [
+      "verify",
+      "skip"
+     ]
+    },
+    {
+     "id": "code_verifier",
+     "kind": "agent",
+     "label": "コードの検証",
+     "role": "code_verifier",
+     "function": null,
+     "subgraph": null,
+     "outcomes": [
+      "done",
+      "error",
+      "violated"
+     ]
+    },
+    {
+     "id": "verify_error",
+     "kind": "function",
+     "label": "試し直す",
+     "role": null,
+     "function": "verify_error",
+     "subgraph": null,
+     "outcomes": [
+      "retry",
+      "give_up"
      ]
     },
     {
@@ -577,7 +614,56 @@ window.TC_DOCS.generated = {
      "source": "citation_reviewer",
      "on": "done",
      "when": null,
+     "target": "plan_verify",
+     "label": ""
+    },
+    {
+     "source": "plan_verify",
+     "on": "verify",
+     "when": null,
+     "target": "code_verifier",
+     "label": ""
+    },
+    {
+     "source": "plan_verify",
+     "on": "skip",
+     "when": null,
      "target": "gate",
+     "label": ""
+    },
+    {
+     "source": "code_verifier",
+     "on": "done",
+     "when": null,
+     "target": "gate",
+     "label": ""
+    },
+    {
+     "source": "code_verifier",
+     "on": "violated",
+     "when": null,
+     "target": "mark_invalid",
+     "label": ""
+    },
+    {
+     "source": "code_verifier",
+     "on": "error",
+     "when": null,
+     "target": "verify_error",
+     "label": ""
+    },
+    {
+     "source": "verify_error",
+     "on": "retry",
+     "when": null,
+     "target": "code_verifier",
+     "label": ""
+    },
+    {
+     "source": "verify_error",
+     "on": "give_up",
+     "when": null,
+     "target": "failed",
      "label": ""
     },
     {
@@ -640,7 +726,7 @@ window.TC_DOCS.generated = {
   },
   {
    "name": "write",
-   "version": "1",
+   "version": "2",
    "label": "実行",
    "entry": "load_design",
    "nodes": [
@@ -2052,6 +2138,19 @@ window.TC_DOCS.generated = {
    "structured": true
   },
   {
+   "name": "code_verifier",
+   "model": "claude-opus-5-5",
+   "tools": [
+    "Read",
+    "Glob",
+    "Grep",
+    "Write",
+    "Edit",
+    "Bash"
+   ],
+   "structured": true
+  },
+  {
    "name": "part_reviewer",
    "model": "claude-opus-5-5",
    "tools": [
@@ -2464,6 +2563,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/books/{book_id}/settings/verify-code",
+   "router": "books",
+   "function": "set_verify_code",
+   "protected": true,
+   "summary": "Set Verify Code",
+   "description": "章のコードを検証役が動かして確かめるか（book.json の verify_code。#68）。"
+  },
+  {
+   "method": "POST",
    "path": "/api/books/{book_id}/start",
    "router": "books",
    "function": "start",
@@ -2810,7 +2918,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/phases/write/roles.py",
-   "summary": "実行フェーズの役：執筆、内容の検査、出典の検査。"
+   "summary": "実行フェーズの役：執筆、内容の検査、出典の検査、コードの検証。"
   },
   {
    "path": "textbook_creator/application/phases/write/simulated.py",
@@ -3146,6 +3254,7 @@ window.TC_DOCS.generated = {
     "finish_report_path",
     "all_pages()",
     "chat_dir",
+    "verify_dir",
     "revise_dir",
     "revision_items_path",
     "revision_rounds_dir(item_id)",

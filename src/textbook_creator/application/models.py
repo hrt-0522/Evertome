@@ -18,5 +18,6 @@ MODELS = {
     "consistency_reviewer": OPUS,  # 仕上げの一貫性レビュー（全章を通して読む、長い推論）
     "figure_reviewer": OPUS,  # 仕上げの図のレビュー
     "finisher": SONNET,  # 仕上げエージェント（指摘どおりに表記・言い回し・図を直す）
+    "code_verifier": OPUS,  # コードの検証役（サンドボックスで動かす。#68）
     "revision_judge": OPUS,  # 修正項目の振り分け役（直す・重複・問題なしに分け、直し方を決める）
 }

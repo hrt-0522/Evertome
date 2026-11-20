@@ -74,6 +74,16 @@ def book_detail(ctx: Context, book_id: str) -> dict[str, Any]:
     return summary(ctx, ctx.book_or_404(book_id))
 
 
+@router.post("/api/books/{book_id}/settings/verify-code", dependencies=protected)
+def set_verify_code(
+    ctx: Context, book_id: str, enabled: Annotated[bool, Body(embed=True)]
+) -> dict[str, Any]:
+    """章のコードを検証役が動かして確かめるか（book.json の verify_code。#68）。"""
+    book = ctx.book_or_404(book_id)
+    books.set_verify_code(ctx.services(book), enabled)
+    return summary(ctx, book)
+
+
 @router.delete("/api/books/{book_id}", dependencies=protected)
 def delete_book(ctx: Context, book_id: str) -> dict[str, str]:
     """本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。"""

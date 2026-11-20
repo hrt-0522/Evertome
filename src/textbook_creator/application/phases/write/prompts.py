@@ -277,3 +277,58 @@ def citation_review_prompt(
             REVIEW_TAIL,
         ]
     )
+
+
+# ---- コードの検証役（#68） ----
+
+VERIFY_RULES = """## 決まり
+
+- **外のサービスにはつながない**。有料の API・クラウド・データベースのサーバー・ログインの要る CLI の操作は、本物に送らない。API キーを使わない・作らない・探さない。通信はパッケージの置き場（{domains}）にしか出られない
+- **SDK は、通信の部分を作り物に差し替えて動かす**（モック）。たとえば Python なら httpx の `MockTransport`、`respx`、botocore の `Stubber`、`moto`。JavaScript・TypeScript なら `fetch` の差し替え。手元（localhost）に作り物のサーバーを立ててもよい。作り物が返す形は、SDK の型と公式の資料に合わせる
+- 見るのは「コードが動くか、API・SDK・CLI の使い方（名前・引数・必須の項目・返り値の扱い）が正しいか」。モデルや外のサービスが何を答えるかは見ない
+- **CLI** は、パッケージの置き場から入れて、`--help`・`--version`・サブコマンドの `--help` など手元で閉じる操作だけを動かし、本に書いたコマンドとオプションが今の版にあるかを確かめる
+- 動かすための環境（仮想環境・node_modules）、作り物、動かすためのスクリプトは `verify/` の下だけに置く（共有の環境は `verify/env/`、この章のものは `verify/{chapter_id}/`）
+- **章のコード・本文・図は書き換えない**（直すのは執筆役）。コード例のせいで動かないときは、直さずに失敗として報告し、problems に場所と直し方を書く
+- 版の指定：要件書の「扱う製品・バージョン」に版があれば、その版を入れる。なければ今の版を入れ、environment に版を書く
+- 終了コードは、実際の値をそのまま書く（推測で 0 にしない）。動かせなかったコマンドも、そのときの終了コードで runs に入れる"""
+
+VERIFY_TAIL = """## 返すもの（構造化した出力）
+
+- runs：動かしたコマンドごとに command・files（確かめた章のコード）・exit_code・mocked・summary
+- not_executable：動かすものではないファイル（データ・設定の例 など）と理由
+- problems：執筆役に直してほしいこと（場所と直し方）
+- environment：言語と版、入れたパッケージと版
+
+関門は、下の「確かめるコード」がすべて runs か not_executable に入っていて、どの run も終了コードが 0 のときだけ通します。"""
+
+
+def verify_prompt(
+    requirements: dict[str, Any],
+    design: dict[str, Any],
+    plan: ChapterPlan,
+    files: list[str],
+    domains: tuple[str, ...],
+) -> str:
+    chapter_id = plan.chapter["id"]
+    platforms = requirements.get("platforms") or []
+    return "\n\n".join(
+        [
+            f"あなたは「{design['outline']['title']}」のコードの検証役です。章を書いたのはあなたでは"
+            "ありません。章のコード例を、サンドボックスの中で実際に動かし、動くこと・使い方が正しい"
+            "ことを確かめます。Bash はサンドボックスの中だけで動きます。人は見ていません。",
+            VERIFY_RULES.format(domains="・".join(domains), chapter_id=chapter_id),
+            "## 確かめるコード\n\n" + "\n".join(f"- `{file}`" for file in files),
+            "## 手順\n\n"
+            f"1. 本文（`manuscript/{chapter_id}/draft.html`）で、それぞれのコードが何をするものとして"
+            "説明されているかを読む（本文の説明どおりに動くかも見る）\n"
+            "2. 要る環境を `verify/env/` に用意する（もうあれば使い回す）\n"
+            "3. コードごとに動かす。外のサービスを呼ぶものは、作り物に差し替えるスクリプトを"
+            f"`verify/{chapter_id}/` に書いて、そこから動かす\n"
+            "4. CLI のコマンドは、`--help` などで、本に書いたコマンドとオプションがあるかを確かめる\n"
+            "5. 結果を返す",
+            "## 扱う製品・バージョン（要件書）\n\n"
+            + ("\n".join(f"- {item}" for item in platforms) if platforms else "（指定なし）"),
+            chapter_context(plan),
+            VERIFY_TAIL,
+        ]
+    )

@@ -210,6 +210,8 @@ export interface BookSummary {
   // 修正項目（まだなければ null）。yours はあなたの判断待ち、unjudged は振り分け役がまだ見ていない候補
   revisions: { counts: Record<RevisionStatus, number>; yours: number; unjudged: number } | null;
   finish: { state: FinishState; report: FinishReport | null } | null; // 仕上げ（まだなければ null）
+  // 本ごとの切り替え。verify_code：章のコードを検証役がサンドボックスで動かして確かめる（#68）
+  settings?: { verify_code: boolean };
   error?: string;
 }
 
