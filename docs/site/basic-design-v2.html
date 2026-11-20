@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>基本設計書 v2（構想） — Textbook Creator</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <style>
+    pre.sample { background: var(--panel-raised); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; font-size: 13px; line-height: 1.6; }
+    pre.sample code { background: none; border: 0; padding: 0; }
+  </style>
+</head>
+
+<body>
+  <nav class="site-nav">
+    <a class="brand" href="index.html">Textbook Creator</a>
+    <a href="requirements-v2.html">要件定義書 v2</a>
+    <a href="basic-design-v2.html" aria-current="page">基本設計書 v2</a>
+    <div class="nav-toc">
+      <ol>
+      <li><a href="#approach">1. v2 の考え方</a></li>
+      <li><a href="#genre">2. 分野の設定</a></li>
+      <li><a href="#exam-data">3. 資格対策本のデータ</a></li>
+      <li><a href="#phases">4. フェーズと役の変化</a></li>
+      <li><a href="#site">5. 本のサイトの書き出し</a></li>
+      <li><a href="#workspace">6. ワークスペース</a></li>
+      <li><a href="#revise">7. 仕上げと修正</a></li>
+      <li><a href="#security">8. 守り</a></li>
+      <li><a href="#plan">9. 作る順番（PR の分け方）</a></li>
+      <li><a href="#risks">10. 危ないところ</a></li>
+      </ol>
+    </div>
+    <a href="basic-design.html">基本設計書 v1</a>
+    <a href="architecture.html">全体図と流れ</a>
+    <a href="detailed-design.html">詳細設計</a>
+  </nav>
+
+  <header class="page-head">
+    <h1>基本設計書 v2（構想）</h1>
+    <p><a href="requirements-v2.html">要件定義書 v2</a>で足した要件（FR-60〜FR-92、NFR-50〜NFR-55）を、どの部品・データ・画面で満たすかの案です。
+      変わらないところ（プロセス、API の守り、層の約束、待ち・失敗）は<a href="basic-design.html">基本設計書 v1</a>のとおりで、ここには書きません。
+      まだ作っていないので、名前と形は作るときに変わることがあります。</p>
+  </header>
+
+  <div class="doc">
+    <article class="doc-body">
+      <section id="approach">
+        <h2>1. v2 の考え方</h2>
+        <div class="cards">
+          <div class="card"><div class="kind-line" style="background: var(--kind-files)"></div><h4>分野は設定で切り替える</h4><p>資格対策本のためにフェーズやグラフを増やさない。分野の設定（GenreProfile）が、聞く項目・方針の文・機能のスイッチを持つ。コードはスイッチを見て、ノードを足すか飛ばす。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-workflow)"></div><h4>問題も関門を通す</h4><p>問題・ハンズオン・課題は、原稿と同じく、書く役と検査する役を分け、合否はプログラムが決める。問題は「正解を見ない解答役」が解いて確かめる。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-screen)"></div><h4>読者の側はブラウザだけ</h4><p>正誤判定・模擬試験・ワークスペースは、書き出した静的なサイトの JavaScript で動く。記録は読者のブラウザに置く。サーバーも CDN も使わない。</p></div>
+        </div>
+      </section>
+
+      <section id="genre">
+        <h2>2. 分野の設定（FR-60〜FR-62）</h2>
+        <p><code>genres/&lt;分野&gt;.toml</code> を読み、型 <code>GenreProfile</code>（domain/genre.py）にする。読み込みは adapters、使うのは application（プロンプトに方針を渡す、スイッチでノードを選ぶ）。本の分野は <code>book.json</code> の <code>genre</code> に残す。ないときは <code>tech_book</code>（今ある本はそのまま）。</p>
+        <pre class="sample"><code># genres/certification.toml（案）
+id = "certification"
+name = "資格対策本"
+
+[requirements]      # 要件定義で聞く項目（技術書の項目に足す）
+extra_fields = ["exam_name", "exam_code", "exam_guide_url", "exam_domains",
+                "question_formats", "passing_score", "candidate_background"]
+
+[policy]            # 各役のプロンプトに渡す方針の文
+planner = "出題範囲の各項目を、どの章のどの節で扱うかを決める。割合の大きい分野ほど厚く扱う"
+writer  = "解説・ハンズオン・章末の練習問題を書く。問題は場面から入り、実際の出題を写さない"
+
+[features]          # 機能のスイッチ
+exam_scope = true   # 出題範囲の対応表と、扱っていない項目の検査
+questions  = true   # 章末の問題と、正解を見ない解答役
+mock_exam  = true   # 模擬試験のページ
+hands_on   = true   # ハンズオン（前提・手順・確かめ方・後片付け・費用）
+workspace  = false  # ワークスペース（Web の資格なら true）</code></pre>
+        <p><code>genres/tech_book.toml</code> は今の動きをそのまま書き写したもの（スイッチはすべて false、方針の文は今のプロンプトの「技術書」の部分）。最初の PR はこれだけにし、動きが変わらないことをテストで確かめる。</p>
+      </section>
+
+      <section id="exam-data">
+        <h2>3. 資格対策本のデータ（FR-70〜FR-78、FR-90）</h2>
+        <h3>3.1 置き場所</h3>
+        <table>
+          <thead><tr><th>場所</th><th>中身</th><th>書くもの</th><th>読むもの</th></tr></thead>
+          <tbody>
+            <tr><td>requirements/versions/</td><td>要件書に試験の項目を足す（資格の名前・試験コード・試験ガイドの URL・出題範囲・問題の形・合格の目安）</td><td>要件定義</td><td>すべての役</td></tr>
+            <tr><td>design/vNNN.json</td><td><code>outline.exam_scope</code>（分野・割合・項目）と、章の細分化の <code>covers</code>（その節で扱う項目の ID）</td><td>計画（「一部を直す」も）</td><td>実行・機械の検査・書き出し</td></tr>
+            <tr><td>manuscript/&lt;章&gt;/questions.json</td><td>章末の問題</td><td>執筆・直す役</td><td>解答役・検査役・書き出し</td></tr>
+            <tr><td>manuscript/&lt;章&gt;/workspaces.json</td><td>ワークスペースの課題（最初のコード・答え・条件）</td><td>執筆・直す役</td><td>課題の検査・書き出し</td></tr>
+            <tr><td>write/rounds/&lt;章&gt;/…/solver.json</td><td>解答役の答えと理由（周の記録）</td><td>解答役</td><td>関門・画面</td></tr>
+          </tbody>
+        </table>
+        <p>ハンズオンは本文（draft.html）の中の決まった形の部品にする（前提・手順・確かめ方・後片付け・想定の費用）。問題や課題は、本文と違って答えと条件を持つので、別のファイル（JSON）にし、書き出しで本のページに組み込む。</p>
+        <h3>3.2 問題の形（案）</h3>
+        <pre class="sample"><code>{
+  "id": "q03-02",
+  "covers": ["d2.t3"],                 // 出題範囲の項目
+  "difficulty": "standard",            // basic | standard | hard
+  "format": "single",                  // single（1 つ選ぶ）| multiple（複数選ぶ）
+  "pick": 1,                           // 選ぶ数（multiple のとき 2 など）
+  "stem": "ある会社が…。最もコストを抑えられる構成はどれか。",
+  "choices": [
+    {"id": "a", "text": "…", "correct": false, "why": "…だから当てはまらない"},
+    {"id": "b", "text": "…", "correct": true,  "why": "…だから条件を満たす{{DOC1}}"}
+  ],
+  "explanation": "考え方の要点（2〜4 文）",
+  "section": "3.2"                     // 解説を読み直す節
+}</code></pre>
+        <h3>3.3 出題範囲の検査（機械）</h3>
+        <ul>
+          <li>出題範囲のすべての項目が、どこかの節の <code>covers</code> に入っている（計画の機械の検査）</li>
+          <li>分野の割合と、その分野の節の数・問題の数が大きくずれていない（仕上げで見る。ずれは修正項目）</li>
+          <li>問題の <code>covers</code> は出題範囲にある項目だけ、<code>section</code> は設計書にある節だけ</li>
+        </ul>
+      </section>
+
+      <section id="phases">
+        <h2>4. フェーズと役の変化</h2>
+        <p>フェーズとグラフの形は変えず、スイッチがオンのときだけ、実行の章の周にノードを足す。</p>
+        <table>
+          <thead><tr><th>フェーズ</th><th>足すこと</th><th>スイッチ</th></tr></thead>
+          <tbody>
+            <tr><td>要件定義</td><td>分野の設定の項目を聞く。調査のサブエージェントが試験ガイドを取りに行き、出題範囲の下書きを作る（人が確かめて「作る」）</td><td>exam_scope</td></tr>
+            <tr><td>計画</td><td>構成に <code>exam_scope</code>、細分化に <code>covers</code>。機械の検査に「扱っていない項目」を足す</td><td>exam_scope</td></tr>
+            <tr><td>実行</td><td>執筆が questions.json・workspaces.json も書く。周に「機械の検査（問題・課題）→ 解答役 → 課題の検査」を足し、関門の条件に入れる</td><td>questions・workspace</td></tr>
+            <tr><td>仕上げ</td><td>本全体の問題の重なり・割合の釣り合い・難しさの偏りを見て、修正項目にする</td><td>questions</td></tr>
+            <tr><td>修正</td><td>修正項目の場所に「問題 q03-02」「課題 w05-01」を書ける。直す役は JSON も直す。関門は同じ</td><td>questions・workspace</td></tr>
+          </tbody>
+        </table>
+        <h3>4.1 新しい役</h3>
+        <table>
+          <thead><tr><th>役</th><th>モデル</th><th>道具</th><th>すること</th></tr></thead>
+          <tbody>
+            <tr><td>問題の解答役（question_solver）</td><td>Opus</td><td>Read・Glob・Grep・WebFetch（公式の資料だけ）</td><td>正解と解説を消した問題（問いと選択肢だけ）を受け取って解き、答えと理由を返す。原稿の正解は読めない（問題のファイルを渡さず、問いだけをプロンプトに入れる）</td></tr>
+          </tbody>
+        </table>
+        <p>出典の検査役は今の役のまま、問題の正解と選択肢ごとの解説も、出典が支えているかを見る（指示に足す）。</p>
+        <h3>4.2 関門に足す条件</h3>
+        <ul>
+          <li>問題の機械の検査：形、正解の数（single は 1 つ、multiple は pick と同じ）、選択肢の文の重なり、出典のキーが references.tsv にある</li>
+          <li>解答役の答え ＝ 問題の正解（違えば、その問題の誤りとして執筆に返す。2 試行で直らなければ、その問題を外して要確認に記録する）</li>
+          <li>課題の検査（6.4）：答えは全部の条件に合い、最初のコードは合わず、コンソールにエラーが出ない</li>
+        </ul>
+      </section>
+
+      <section id="site">
+        <h2>5. 本のサイトの書き出し（FR-74〜FR-76、NFR-53〜NFR-55）</h2>
+        <table>
+          <thead><tr><th>ページ・部品</th><th>中身</th></tr></thead>
+          <tbody>
+            <tr><td>章のページの問題</td><td>章末に問題を並べる。選んで「答え合わせ」で、正誤（色と文字と記号）と選択肢ごとの解説、読み直す節へのリンク</td></tr>
+            <tr><td>問題集のページ（questions.html）</td><td>章ごと・分野ごと・間違えた問題だけで絞って解き直す。分野ごとの正答率</td></tr>
+            <tr><td>模擬試験のページ（mock-exam.html）</td><td>出題範囲の割合で問題を選び、時間を計り、最後にまとめて採点。分野ごとの結果と見直す章</td></tr>
+            <tr><td>ワークスペース</td><td>節の中に置く部品（6 節）</td></tr>
+          </tbody>
+        </table>
+        <ul>
+          <li>問題のデータは書き出しで <code>site/data/questions.js</code> にまとめる（問題集と模擬試験が読む）。正解も入る（静的なサイトなので隠せない。学習用なので問題にしない）</li>
+          <li>読者の記録は <code>localStorage</code> に、本ごとのキー（<code>tc:&lt;本&gt;:answers</code>）で置く。読み書きは try で囲み、使えなければ記録なしで動く。書き出し・読み込み（JSON）で移せる</li>
+          <li>部品の JavaScript（quiz.js・workspace.js）は、画面と同じく Vite でビルドしたものを git に入れて配り、書き出しで本のサイトにコピーする（CDN を使わない）</li>
+        </ul>
+      </section>
+
+      <section id="workspace">
+        <h2>6. ワークスペース（FR-80〜FR-85、NFR-52）</h2>
+        <h3>6.1 画面の作り</h3>
+        <table>
+          <thead><tr><th>部品</th><th>作り（候補）</th></tr></thead>
+          <tbody>
+            <tr><td>エディタ</td><td>CodeMirror 6（HTML・CSS・JavaScript の言語、行番号、括弧の補完）。タブで HTML・CSS・JS。書いた内容は localStorage（課題ごと）。「最初に戻す」「答えを見る」</td></tr>
+            <tr><td>プレビュー</td><td><code>&lt;iframe sandbox="allow-scripts"&gt;</code> の srcdoc に、書いた HTML・CSS・JS と、見張りのスクリプトを入れて作り直す（打ち終えて少し待ってから）</td></tr>
+            <tr><td>コンソール</td><td>見張りのスクリプトが <code>window.onerror</code>・<code>unhandledrejection</code>・<code>console.*</code> を拾い、<code>postMessage</code> で親に送る。HTML と CSS の書き方の誤りは、親の側の検査（HTML は閉じ忘れと入れ子の検査、CSS は css-tree などでプロパティと値の検査）で出す。どれも行番号付きで、押すとエディタのその行へ</td></tr>
+            <tr><td>課題の判定</td><td>「確かめる」で、条件の一覧を iframe に送り、見張りのスクリプトがプレビューの DOM と計算したスタイルで確かめて、条件ごとの合否を返す</td></tr>
+          </tbody>
+        </table>
+        <h3>6.2 課題の形（案）</h3>
+        <pre class="sample"><code>{
+  "id": "w05-01",
+  "section": "5.3",
+  "task": "見出しを中央にそろえ、文字の色を濃い青にしましょう。",
+  "starter": {"html": "&lt;h1&gt;こんにちは&lt;/h1&gt;", "css": "h1 {\n  \n}"},
+  "solution": {"html": "&lt;h1&gt;こんにちは&lt;/h1&gt;", "css": "h1 {\n  text-align: center;\n  color: #1e3a8a;\n}"},
+  "checks": [
+    {"selector": "h1", "kind": "style", "property": "text-align", "equals": "center",
+     "hint": "text-align で横の位置を決めます"},
+    {"selector": "h1", "kind": "style", "property": "color", "equals": "rgb(30, 58, 138)",
+     "hint": "color に #1e3a8a を書きます"}
+  ],
+  "hints": ["CSS は「セレクタ { プロパティ: 値; }」の形です"]
+}</code></pre>
+        <p>条件の種類は少数に絞る（exists・count・text・attribute・style・console_clean）。任意の JavaScript を条件にしない（書く役が判定を甘くできないように、また検査を書き出しで確かめられるように）。</p>
+        <h3>6.3 エラーの言葉</h3>
+        <p>ブラウザの英語のエラーをそのまま出さず、よくあるもの（閉じ忘れ、セミコロン忘れ、知らないプロパティ、値の単位忘れ、未定義の変数）は日本語の説明と直し方を添える。説明の表は分野の設定と一緒に置き、執筆役ではなくプログラムが当てる（毎回の生成にしない）。</p>
+        <h3>6.4 課題の検査（書き出しのとき）</h3>
+        <p>今ある Playwright の Chromium で、課題ごとに (1) 答えのコードで全部の条件が合う、(2) 最初のコードでは 1 つ以上合わない、(3) 答えのコードでコンソールにエラーが出ない、を確かめる。落ちた課題は機械の検査の誤りとして関門で止める。</p>
+      </section>
+
+      <section id="revise">
+        <h2>7. 仕上げと修正（FR-91、FR-92）</h2>
+        <ul>
+          <li>仕上げの一貫性レビューに、問題の重なり・割合の釣り合い・難しさの偏りを見る指示を足す（スイッチがオンのとき）</li>
+          <li>修正項目の「場所」に問題と課題の ID を書けるようにし、直す役は該当の JSON も直す。関門は 4.2 の条件を含める</li>
+          <li>試験ガイドの版が変わったら、要件書の新しい版にする。影響の見積もり（#62）が、足す項目・書き直す章・直す問題を挙げ、「一部を直す」（#64）で直す</li>
+          <li>読者の「この問題がおかしい」は、読者の指摘の入口（FR-48、まだ作っていない）に、問題の ID を付けて送る</li>
+        </ul>
+      </section>
+
+      <section id="security">
+        <h2>8. 守り（NFR-51、NFR-52）</h2>
+        <ul>
+          <li>試験の守秘：要件定義・執筆・解答役の指示に「実際の出題を再現しない。出回っている問題を材料にしない。公式の試験ガイドと公式の資料から作る」を書く</li>
+          <li>ワークスペースの iframe は <code>sandbox="allow-scripts"</code> だけ（allow-same-origin を付けない）。親とは <code>postMessage</code> だけでやり取りし、受け取る側で送り元の窓と形を確かめる</li>
+          <li>プレビューの中の通信を止める（srcdoc に <code>Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:</code> を入れる）</li>
+          <li>読者の記録は本のサイトの origin の localStorage だけに置き、外に送らない</li>
+        </ul>
+      </section>
+
+      <section id="plan">
+        <h2>9. 作る順番（PR の分け方）</h2>
+        <p>どれも「Issue → テストを先に書く → PR → CI → マージ」。前の PR だけで本が作れる状態を保つ。</p>
+        <table>
+          <thead><tr><th>順</th><th>中身</th><th>確かめ方</th></tr></thead>
+          <tbody>
+            <tr><td>V2-1</td><td>分野の設定（GenreProfile・genres/tech_book.toml・book.json の genre）。動きは変えない</td><td>今のテストが全部通る。技術書のプロンプトが前と同じ</td></tr>
+            <tr><td>V2-2</td><td>資格対策本の要件定義と計画（試験の項目、exam_scope、covers、扱っていない項目の検査）</td><td>作り物の本で、出題範囲の対応表ができ、抜けがあれば計画の機械の検査で落ちる</td></tr>
+            <tr><td>V2-3</td><td>問題（questions.json・機械の検査・解答役・関門・章のページの答え合わせ）</td><td>作り物の解答役が違う答えを返すと関門で落ちる。画面のテストで答え合わせができる</td></tr>
+            <tr><td>V2-4</td><td>問題集と模擬試験のページ、読者の記録</td><td>Playwright で解いて、正答率と模擬試験の採点が合う</td></tr>
+            <tr><td>V2-5</td><td>ワークスペース（HTML・CSS、エディタ・プレビュー・コンソール・課題の判定・課題の検査）</td><td>答えで合格・最初のコードで不合格・エラーがコンソールに出る、を Playwright で確かめる</td></tr>
+            <tr><td>V2-6</td><td>ワークスペースの JavaScript、エラーの日本語の説明を増やす</td><td>同上</td></tr>
+          </tbody>
+        </table>
+        <p>V2-1 は資格対策本と関係なく、今の todo.md にある「PR 5：分野の設定」と同じもの。ここから始める。</p>
+      </section>
+
+      <section id="risks">
+        <h2>10. 危ないところ</h2>
+        <table>
+          <thead><tr><th>危ないところ</th><th>対策</th></tr></thead>
+          <tbody>
+            <tr><td>正解が間違っている問題（解説の誤りより害が大きい）</td><td>正解を見ない解答役と出典の検査の両方で確かめる。合わなければ書き出さない。読者が「おかしい」を送れるようにする</td></tr>
+            <tr><td>利用枠を多く使う（問題ごとに解答役が動く）</td><td>解答役は章の問題をまとめて 1 回で解く。何回解くかは未決（要件定義書 v2 の 9 節）</td></tr>
+            <tr><td>試験の版が変わり、内容が古くなる</td><td>要件書に試験コードを持ち、版が変わったら要件の変更として一部を直す</td></tr>
+            <tr><td>ハンズオンの手順が動かない・費用がかかる</td><td>後片付けと想定の費用を必ず書かせる。動かして確かめるかは未決（作り物の環境の案）</td></tr>
+            <tr><td>ワークスペースからの抜け出し</td><td>sandbox と CSP（8 節）。親は postMessage の形を確かめる</td></tr>
+            <tr><td>本のサイトが重くなる（エディタのライブラリ）</td><td>ワークスペースのある章だけで読み込む。ライブラリは版を固定して同梱する</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </article>
+  </div>
+</body>
+
+</html>
