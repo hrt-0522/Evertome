@@ -51,6 +51,23 @@
       </a>
     </div>
 
+    <h3>v2（構想）：資格対策本とワークスペース</h3>
+    <p>本人の構想（2026-11-20）を足した新しい版です。上の v1 は書き換えずに残しています。まだ作っていない要件と設計の案です。</p>
+    <div class="cards">
+      <a class="card" href="requirements-v2.html">
+        <div class="kind-line" style="background: var(--kind-actor)"></div>
+        <div class="tag">v2　何をするか</div>
+        <h4>要件定義書 v2</h4>
+        <p>v1 を今のコードに合わせ、分野の設定・資格対策本（問題集と正誤判定・模擬試験・ハンズオン）・ワークスペース（エディタ・プレビュー・コンソール・課題の判定）の要件を足したもの。決めていないこと。</p>
+      </a>
+      <a class="card" href="basic-design-v2.html">
+        <div class="kind-line" style="background: var(--kind-application)"></div>
+        <div class="tag">v2　どう作るか</div>
+        <h4>基本設計書 v2</h4>
+        <p>分野の設定の形、問題と課題のデータ、正解を見ない解答役、本のサイトの部品、ワークスペースの作りと守り、作る順番（PR の分け方）、危ないところ。</p>
+      </a>
+    </div>
+
     <div class="callout">
       <strong>図とコードをずらさない。</strong>
       クラスの属性とメソッド、フェーズのグラフ、役、API、モジュールは、コードから取り出して描いています（<code>uv run python scripts/build_docs_data.py</code> で書き出し直す）。
