@@ -1,7 +1,7 @@
 """役（エージェントの設定一式）。ノードは役を名前で参照する。"""
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -38,6 +38,12 @@ class Role:
     # allowed_tools にない道具は聞かずに断る（人が見ていないので）
     permission_mode: str = "dontAsk"
     description: str = ""
+    # Bash を OS のサンドボックス（macOS は Seatbelt）の中だけで動かす設定。
+    # コードを動かす役だけが持つ。
+    # 中身は Claude Code の settings の sandbox と同じ形（enabled・network.allowedDomains など）
+    sandbox: dict[str, Any] | None = None
+    # セッションに足す環境変数（Bash の子プロセスにも渡る）
+    env: dict[str, str] = field(default_factory=dict)
 
     def describe(self) -> dict[str, Any]:
         """graph.json とダッシュボードに出す形。関数は名前だけにする。"""
@@ -59,6 +65,14 @@ class Role:
             "max_budget_usd": self.max_budget_usd,
             "setting_sources": list(self.setting_sources),
             "permission_mode": self.permission_mode,
+            "sandbox": None
+            if self.sandbox is None
+            else {
+                "enabled": bool(self.sandbox.get("enabled")),
+                "allowed_domains": list(
+                    (self.sandbox.get("network") or {}).get("allowedDomains", [])
+                ),
+            },
         }
 
 
