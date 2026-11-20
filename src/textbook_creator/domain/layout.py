@@ -194,6 +194,13 @@ class BookPaths:
     def chat_dir(self) -> Path:
         return self.root / "chat"
 
+    # ---- コードの検証（#68） ----
+
+    @property
+    def verify_dir(self) -> Path:
+        """コードの検証役の作業場所（動かすための環境・作り物・記録）。原稿ではない。"""
+        return self.root / "verify"
+
     # ---- 修正フェーズ ----
 
     @property

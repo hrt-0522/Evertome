@@ -5,6 +5,7 @@
 
 import sys
 from pathlib import Path
+from typing import Any
 
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.workflow import NodeContext
@@ -28,6 +29,32 @@ def check_command() -> str:
 
 def writer_tools() -> tuple[str, ...]:
     return (*READ_TOOLS, "Write", "Edit", *WEB_TOOLS, f"Bash({check_command()}:*)")
+
+
+# コードの検証役（#68）：Bash は OS のサンドボックスの中だけで動かす。書けるのは作業の場所（本の
+# フォルダ）だけで、守るファイルはフックと前後の比較で止める。通信はパッケージの置き場だけにし、
+# 外のサービス（有料の API・クラウド）にはつながない（API キーを使わせない）
+VERIFY_DOMAINS = (
+    "pypi.org",
+    "files.pythonhosted.org",
+    "registry.npmjs.org",
+)
+VERIFY_SANDBOX: dict[str, Any] = {
+    "enabled": True,
+    "autoAllowBashIfSandboxed": True,
+    "allowUnsandboxedCommands": False,  # サンドボックスの外で動かし直す逃げ道を閉じる
+    "failIfUnavailable": True,  # サンドボックスが使えなければ、外で動かさずに失敗する
+    "network": {"allowedDomains": list(VERIFY_DOMAINS), "allowLocalBinding": True},
+}
+VERIFY_ENV = {
+    "PYTHONDONTWRITEBYTECODE": "1",  # code/ に __pycache__ を作らない（原稿の変更になる）
+    "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+    "npm_config_update_notifier": "false",
+}
+
+
+def verifier_tools() -> tuple[str, ...]:
+    return (*READ_TOOLS, "Write", "Edit", "Bash")
 
 
 def screen_edits(node_context: NodeContext) -> list[Path]:

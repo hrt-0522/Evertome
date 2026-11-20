@@ -4,6 +4,8 @@
 - 内容の検査：ch02 の初回だけ誤りを 1 件返し、再検査で通す（「次の周」の経路を通すため）
 - 出典の検査：いつも通す
 - 台帳の候補：ch01 で 1 件決め、ch03 で同じ決めごとに別の値を返す（矛盾の記録を通すため）
+- コードの検証（book.json の verify_code）が入っていれば、執筆は code/<章>/example.py も書く。
+  検証役は ch01 の最初の 1 回だけ失敗を返す（関門で落ちて次の周に行く経路を通すため）
 - 書き直している章の項目に「書き直せない」とあれば、どの周でも台帳にない出典のキーを書いて
   機械の検査で落ちる
   （修正のフェーズで章を書き直せなかった経路を通すため）
@@ -15,8 +17,9 @@ from typing import Any
 
 from textbook_creator.application.checks import chapter_plan
 from textbook_creator.application.loops import SimulatedRequest
-from textbook_creator.application.reports import CITATION_REVIEW, CONTENT_REVIEW
+from textbook_creator.application.reports import CITATION_REVIEW, CODE_VERIFY, CONTENT_REVIEW
 from textbook_creator.application.services import BookServices
+from textbook_creator.common.files import read_json
 from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 
@@ -88,6 +91,11 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
 def writer(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
     write_chapter(services, chapter_id)
+    if (read_json(services.paths.meta_path) or {}).get("verify_code"):
+        code = services.paths.code_dir / chapter_id
+        code.mkdir(parents=True, exist_ok=True)
+        (code / "example.py").write_text('print("作り物のコード")\n', encoding="utf-8")
+        (code / "RUN_LOG.md").write_text("未実行（作り物）\n", encoding="utf-8")
     rewriting = [
         item
         for item in services.revisions.items()
@@ -156,8 +164,30 @@ def citation_review(
     }
 
 
+def code_verify(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
+    chapter_id = chapter_in(prompt)
+    file = f"code/{chapter_id}/example.py"
+    first = not any(services.paths.rounds_dir(chapter_id).glob("*/verify.json"))
+    failing = chapter_id == "ch01" and first
+    return {
+        "runs": [
+            {
+                "command": f"python {file}",
+                "files": [file],
+                "exit_code": 1 if failing else 0,
+                "mocked": "",
+                "summary": "作り物の失敗" if failing else "作り物のコードが動いた",
+            }
+        ],
+        "not_executable": [],
+        "problems": [],
+        "environment": "作り物の Python",
+    }
+
+
 RESPONDERS = {
     "WriterReport": writer,
     CONTENT_REVIEW: content_review,
     CITATION_REVIEW: citation_review,
+    CODE_VERIFY: code_verify,
 }

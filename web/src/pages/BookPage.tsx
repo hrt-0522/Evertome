@@ -48,6 +48,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         <p className="font-mono text-[11px] text-slate-500">{book.root}</p>
       </div>
       <ControlBar summary={summary} onChange={reload} />
+      <VerifyCodeToggle bookId={book.id} enabled={!!summary.settings?.verify_code} onChange={reload} />
       <AssetTasks assets={summary.assets ?? []} />
       <div className="grid gap-4 md:grid-cols-2">
         <PhaseCard
@@ -216,5 +217,46 @@ function PhaseCard(props: {
         {action} <ArrowRight size={13} className="transition group-hover:translate-x-0.5" />
       </div>
     </a>
+  );
+}
+
+/** 章のコードを、検証役がサンドボックスで動かして確かめるか（book.json の verify_code。#68）。 */
+function VerifyCodeToggle({ bookId, enabled, onChange }: { bookId: string; enabled: boolean; onChange: () => void }) {
+  const [busy, setBusy] = useState(false);
+  // 押した値（読み直しが届くまで前の値に戻ってちらつかないよう、押したあとはこちらを出す）
+  const [pending, setPending] = useState<boolean | null>(null);
+  const checked = pending ?? enabled;
+  return (
+    <Card bodyClassName="px-4 py-3">
+      <label className="flex cursor-pointer items-start gap-3 text-[13px] text-slate-200">
+        <input
+          type="checkbox"
+          data-verify-code
+          className="mt-0.5 accent-cyan-400"
+          checked={checked}
+          disabled={busy}
+          onChange={async (event) => {
+            const next = event.target.checked;
+            setBusy(true);
+            setPending(next);
+            try {
+              await api.setVerifyCode(bookId, next);
+              onChange(); // 読み直しが届くまで、押した値（pending）を出し続ける
+            } catch {
+              setPending(null);
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+        <span>
+          章のコードをサンドボックスで動かして確かめる
+          <span className="mt-0.5 block text-[12px] text-slate-500">
+            コードの検証役が、章のコード例を実際に動かし、終了コードが 0 でなければ関門で落とします。外の API
+            やクラウドにはつながず、作り物に差し替えます（API キーは使いません）。次の章の周から効きます。
+          </span>
+        </span>
+      </label>
+    </Card>
   );
 }
