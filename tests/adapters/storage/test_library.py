@@ -5,6 +5,7 @@ import os
 
 import pytest
 
+from textbook_creator.adapters.storage.conversations import IntakeStore
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.domain.book import Book
 
@@ -97,3 +98,33 @@ def test_move_to_trash_refuses_a_folder_outside_the_books_folder(tmp_path):
     with pytest.raises(ValueError):
         library.move_to_trash(outside)
     assert outside.root.exists()
+
+
+def test_rename_changes_only_the_display_name(tmp_path):
+    library = Library(tmp_path)
+    book = library.create("仮の題")
+    renamed = library.rename(book, "  新しい題  ")
+    assert renamed.name == "新しい題"
+    assert renamed.id == book.id == "仮の題"
+    assert renamed.root == book.root
+    meta = json.loads(book.paths.meta_path.read_text(encoding="utf-8"))
+    assert meta["display_name"] == "新しい題"
+    assert meta["name"] == "仮の題"
+    assert library.get(book.id).name == "新しい題"
+
+
+def test_rename_wins_over_the_requirements_title(tmp_path):
+    library = Library(tmp_path)
+    book = library.create("仮の題")
+    IntakeStore(book.paths.requirements_dir).commit({"title": "要件書の題"})
+    assert library.get(book.id).name == "要件書の題"
+    library.rename(book, "人が付けた名前")
+    assert library.get(book.id).name == "人が付けた名前"
+
+
+def test_rename_refuses_an_empty_name(tmp_path):
+    library = Library(tmp_path)
+    book = library.create("本")
+    with pytest.raises(ValueError):
+        library.rename(book, "   ")
+    assert "display_name" not in json.loads(book.paths.meta_path.read_text(encoding="utf-8"))

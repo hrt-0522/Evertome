@@ -74,6 +74,19 @@ def book_detail(ctx: Context, book_id: str) -> dict[str, Any]:
     return summary(ctx, ctx.book_or_404(book_id))
 
 
+@router.post("/api/books/{book_id}/name", dependencies=protected)
+def rename_book(
+    ctx: Context, book_id: str, name: Annotated[str, Body(embed=True)]
+) -> dict[str, Any]:
+    """画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。"""
+    book = ctx.book_or_404(book_id)
+    try:
+        renamed = ctx.catalog.rename(book, name)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return summary(ctx, renamed)
+
+
 @router.post("/api/books/{book_id}/settings/verify-code", dependencies=protected)
 def set_verify_code(
     ctx: Context, book_id: str, enabled: Annotated[bool, Body(embed=True)]
