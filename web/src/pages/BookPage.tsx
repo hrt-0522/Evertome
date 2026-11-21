@@ -43,10 +43,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-100">{book.name}</h1>
-        <p className="font-mono text-[11px] text-slate-500">{book.root}</p>
-      </div>
+      <BookTitle bookId={book.id} name={book.name} root={book.root} onChange={reload} />
       <ControlBar summary={summary} onChange={reload} />
       <VerifyCodeToggle bookId={book.id} enabled={!!summary.settings?.verify_code} onChange={reload} />
       <AssetTasks assets={summary.assets ?? []} />
@@ -217,6 +214,83 @@ function PhaseCard(props: {
         {action} <ArrowRight size={13} className="transition group-hover:translate-x-0.5" />
       </div>
     </a>
+  );
+}
+
+/** 本の名前と、名前を変える欄（#72）。変わるのは画面に出す名前だけで、ID（フォルダ名）と URL は変えない。 */
+function BookTitle(props: { bookId: string; name: string; root: string; onChange: () => void }) {
+  const { bookId, name, root, onChange } = props;
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    if (draft === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.renameBook(bookId, draft);
+      setDraft(null);
+      onChange();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div>
+      {draft === null ? (
+        <div className="flex items-center gap-3">
+          <h1 className="text-xl font-semibold text-slate-100">{name}</h1>
+          <button
+            type="button"
+            className="rounded border border-slate-700 px-2 py-0.5 text-[12px] text-slate-300 hover:bg-slate-800"
+            onClick={() => setDraft(name)}
+          >
+            名前を変える
+          </button>
+        </div>
+      ) : (
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <input
+            aria-label="本の名前"
+            className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-[15px] text-slate-100"
+            value={draft}
+            disabled={busy}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <button
+            type="submit"
+            disabled={busy || !draft.trim()}
+            className="rounded bg-cyan-600 px-3 py-1 text-[13px] text-white disabled:opacity-50"
+          >
+            保存
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className="rounded border border-slate-700 px-3 py-1 text-[13px] text-slate-300"
+            onClick={() => {
+              setDraft(null);
+              setError(null);
+            }}
+          >
+            やめる
+          </button>
+        </form>
+      )}
+      {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
+      <p className="font-mono text-[11px] text-slate-500">{root}</p>
+    </div>
   );
 }
 

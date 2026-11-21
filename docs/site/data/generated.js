@@ -2446,6 +2446,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/books/{book_id}/name",
+   "router": "books",
+   "function": "rename_book",
+   "protected": true,
+   "summary": "Rename Book",
+   "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。"
+  },
+  {
+   "method": "POST",
    "path": "/api/books/{book_id}/restart",
    "router": "books",
    "function": "restart",
@@ -3523,6 +3532,7 @@ window.TC_DOCS.generated = {
     "books()",
     "get(book_id)",
     "create(name, simulate)",
+    "rename(book, name)",
     "move_to_trash(book)"
    ],
    "summary": "本の一覧。並びは作った日の新しい順。books_dir は本を置くフォルダ（画面に出す）。"
@@ -3769,6 +3779,7 @@ window.TC_DOCS.generated = {
     "get(book_id)",
     "load(root)",
     "create(name, simulate)",
+    "rename(book, name)",
     "move_to_trash(book)"
    ],
    "summary": ""

@@ -15,7 +15,7 @@ class Book:
     """本 1 冊。books/ の下の、book.json があるフォルダ 1 つ。"""
 
     id: str  # フォルダの名前
-    name: str  # 画面に出す名前（要件書の題が決まれば、その題）
+    name: str  # 画面に出す名前（人が付けた名前 → 要件書の題 → 作ったときの名前の順）
     root: Path
     simulate: bool  # 作り物のセッションで動かす（利用枠を使わずに画面と流れを試す）
     created_at: str

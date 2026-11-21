@@ -57,9 +57,10 @@ class Library:
         if not meta:
             return None
         title = (IntakeStore(BookPaths(root).requirements_dir).latest() or {}).get("title")
+        # 人が画面で付けた名前（display_name）が最優先。なければ要件書の題、作ったときの名前の順
         return Book(
             id=root.name,
-            name=title or meta.get("name") or root.name,
+            name=meta.get("display_name") or title or meta.get("name") or root.name,
             root=root.resolve(),
             simulate=bool(meta.get("simulate", False)),
             created_at=meta.get("created_at", ""),
@@ -80,6 +81,17 @@ class Library:
         book = self.load(root)
         assert book is not None
         return book
+
+    def rename(self, book: Book, name: str) -> Book:
+        """画面に出す名前だけを変える（book.json の display_name）。フォルダ名（ID）は変えない。"""
+        name = name.strip()
+        if not name:
+            raise ValueError("名前を入れてください")
+        meta = read_json(book.paths.meta_path) or {}
+        write_json_atomic(book.paths.meta_path, {**meta, "display_name": name})
+        renamed = self.load(book.root)
+        assert renamed is not None
+        return renamed
 
     def move_to_trash(self, book: Book) -> Path:
         """本のフォルダを books/.trash/<本>-<日時>/ に移す。同じ名前があれば番号を足す。"""

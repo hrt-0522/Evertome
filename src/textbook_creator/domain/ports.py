@@ -273,6 +273,10 @@ class BookCatalog(Protocol):
 
     def create(self, name: str, simulate: bool = False) -> Book: ...
 
+    def rename(self, book: Book, name: str) -> Book:
+        """画面に出す名前だけを変える。ID（フォルダ名）は変えない。空の名前は ValueError。"""
+        ...
+
     def move_to_trash(self, book: Book) -> Path:
         """本のフォルダを、消さずにごみ箱（books_dir/.trash/）に移し、移した先を返す。
 

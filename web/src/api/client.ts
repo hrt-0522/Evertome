@@ -120,6 +120,7 @@ export const api = {
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/${enc(itemId)}/status`, { status }),
   editRevision: (bookId: string, itemId: string, body: { pages?: string[]; location?: string; request?: string }) =>
     send<RevisionsState>("PUT", `${bookBase(bookId)}/revisions/${enc(itemId)}`, body),
+  renameBook: (bookId: string, name: string) => send<BookSummary>("POST", `${bookBase(bookId)}/name`, { name }),
   setVerifyCode: (bookId: string, enabled: boolean) =>
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-code`, { enabled }),
   setAutoRevise: (bookId: string, enabled: boolean) =>
