@@ -6,8 +6,9 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md"]
+  # PR は文書だけの変更でも動かす（manual.md は tests/docs が画面のソースと突き合わせる。
+  # 動かないと、自動マージ（automerge.yml）もされない。#76）
   pull_request:
-    paths-ignore: ["**.md"]
   workflow_dispatch:
 
 permissions:
