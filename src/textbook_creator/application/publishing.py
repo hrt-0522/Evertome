@@ -1,0 +1,72 @@
+"""本のサイトの公開（#74）の手順。規則は domain/publishing.py、git での置き方は adapters/publish。
+
+公開ボタン（テスト公開・公開）を押したときだけ動く。ループの変更を自動では出さない。
+1. 設定（公開用リポジトリの URL）・公開用の名前・site/index.html があるかを確かめる
+2. ループが動いていないことを確かめ、そのあいだに site/ を一時の場所へ写す
+3. 写しを公開用リポジトリの、公開の先のブランチに置いてもらう（SitePublisher）
+"""
+
+import tempfile
+from pathlib import Path
+
+from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.domain.book import Book
+from textbook_creator.domain.ports import BookCatalog, SitePublisher
+from textbook_creator.domain.publishing import (
+    BRANCHES,
+    PublishError,
+    PublishResult,
+    PublishTarget,
+    book_url,
+    check_slug,
+)
+
+NO_REPOSITORY = (
+    "公開用リポジトリの URL が設定されていません。成果物のページの「公開の設定」で入れてください"
+)
+NO_SLUG = "公開用の名前（URL に使う英小文字の名前）が決まっていません。先に入れてください"
+NO_SITE = "書き出した本（site/index.html）がありません。章を書いて書き出してから公開してください"
+
+
+class SlugTakenError(Exception):
+    """公開用の名前を、ほかの本がもう使っている。"""
+
+
+def set_publish_slug(catalog: BookCatalog, book: Book, slug: str) -> Book:
+    """公開用の名前を決める。規則に合わなければ ValueError、ほかの本と重なれば SlugTakenError。"""
+    slug = check_slug(slug)
+    for other in catalog.books():
+        if other.id != book.id and other.publish_slug == slug:
+            raise SlugTakenError(
+                f"公開用の名前「{slug}」は、ほかの本（{other.name}）が使っています"
+            )
+    return catalog.set_publish_slug(book, slug)
+
+
+def publish_book(
+    supervisor: Supervisor, publisher: SitePublisher, book: Book, target: PublishTarget
+) -> PublishResult:
+    """本のサイトを、公開の先のブランチに置く。
+
+    前に分かる問題は PublishError、ループが動いていれば BookBusyError（どちらも何も変えていない）。
+    git が失敗したら PublishFailedError。
+    """
+    settings = publisher.settings()
+    if not settings.repo_url:
+        raise PublishError(NO_REPOSITORY)
+    if not book.publish_slug:
+        raise PublishError(NO_SLUG)
+    if not (book.paths.site_dir / "index.html").is_file():
+        raise PublishError(NO_SITE)
+    branch = BRANCHES[target]
+    with tempfile.TemporaryDirectory(prefix="textbook-publish-") as temporary:
+        snapshot = Path(temporary) / "site"
+        supervisor.copy_site_while_idle(book, snapshot)
+        commit = publisher.publish(snapshot, book.publish_slug, book.name, branch)
+    return PublishResult(
+        target=target,
+        branch=branch,
+        changed=commit.changed,
+        commit=commit.commit,
+        url=book_url(settings.site_url, target, book.publish_slug),
+    )

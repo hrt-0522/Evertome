@@ -78,7 +78,7 @@ export function App() {
   if (route.page === "outputs") {
     return (
       <AppShell {...shell}>
-        <OutputsPage summary={summary} />
+        <OutputsPage summary={summary} reload={reload} />
       </AppShell>
     );
   }

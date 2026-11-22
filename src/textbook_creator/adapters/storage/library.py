@@ -64,6 +64,7 @@ class Library:
             root=root.resolve(),
             simulate=bool(meta.get("simulate", False)),
             created_at=meta.get("created_at", ""),
+            publish_slug=meta.get("publish_slug", ""),
         )
 
     def create(self, name: str, simulate: bool = False) -> Book:
@@ -92,6 +93,17 @@ class Library:
         renamed = self.load(book.root)
         assert renamed is not None
         return renamed
+
+    def set_publish_slug(self, book: Book, slug: str) -> Book:
+        """公開用の名前（book.json の publish_slug。#74）。
+
+        規則とほかの本との重なりは application で確かめる。
+        """
+        meta = read_json(book.paths.meta_path) or {}
+        write_json_atomic(book.paths.meta_path, {**meta, "publish_slug": slug})
+        updated = self.load(book.root)
+        assert updated is not None
+        return updated
 
     def move_to_trash(self, book: Book) -> Path:
         """本のフォルダを books/.trash/<本>-<日時>/ に移す。同じ名前があれば番号を足す。"""

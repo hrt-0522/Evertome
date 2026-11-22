@@ -148,6 +148,24 @@ export interface Book {
   root: string;
   simulate: boolean;
   created_at: string;
+  publish_slug: string; // 公開用の名前（公開したサイトの URL のフォルダ名。#74）
+}
+
+/** 公開の設定（3 冊で共通。#74）。repo_url は公開用リポジトリ、site_url は Cloudflare Pages の本番の URL。 */
+export interface PublishSettings {
+  repo_url: string;
+  site_url: string;
+}
+
+export type PublishTarget = "preview" | "production";
+
+export interface PublishResult {
+  target: PublishTarget;
+  target_label: string;
+  branch: string;
+  changed: boolean; // false なら、前と同じ中身で何もしていない
+  commit: string | null;
+  url: string | null; // サイトの URL の設定がなければ null
 }
 
 export interface DomainDocument {

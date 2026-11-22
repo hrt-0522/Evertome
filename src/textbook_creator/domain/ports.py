@@ -11,6 +11,7 @@
   置き場の約束にせず、domain/layout.py の BookPaths で場所だけを決める
 - 書き出し：ページの CSS と図の PNG
 - 本の一覧（BookCatalog）と、ループのプロセスを起こす口（LoopLauncher）
+- 本のサイトを公開用リポジトリに置く口（SitePublisher）
 """
 
 from contextlib import AbstractContextManager
@@ -22,6 +23,7 @@ from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import Conflict, LedgerEntry
+from textbook_creator.domain.publishing import PublishCommit, PublishSettings
 from textbook_creator.domain.revisions import RevisionItem
 
 # ---- 書き出し ----
@@ -277,6 +279,13 @@ class BookCatalog(Protocol):
         """画面に出す名前だけを変える。ID（フォルダ名）は変えない。空の名前は ValueError。"""
         ...
 
+    def set_publish_slug(self, book: Book, slug: str) -> Book:
+        """公開用の名前（URL のフォルダ名）を book.json に書く。
+
+        規則やほかの本との重なりは見ない（application で確かめる）。
+        """
+        ...
+
     def move_to_trash(self, book: Book) -> Path:
         """本のフォルダを、消さずにごみ箱（books_dir/.trash/）に移し、移した先を返す。
 
@@ -309,4 +318,24 @@ class LoopLauncher(Protocol):
 
     def newest_code_time(self) -> float:
         """ループが読み込むコードの、いちばん新しい更新時刻（UNIX 時刻）。"""
+        ...
+
+
+# ---- 公開 ----
+
+
+@runtime_checkable
+class SitePublisher(Protocol):
+    """本のサイトを公開用リポジトリに置く（#74）。設定は 3 冊で共通。"""
+
+    def settings(self) -> PublishSettings: ...
+
+    def save_settings(self, settings: PublishSettings) -> None: ...
+
+    def publish(self, site: Path, slug: str, title: str, branch: str) -> PublishCommit:
+        """site の中身を、branch の <slug>/ に置き換えて push する。トップの目次も作り直す。
+
+        前と同じ中身なら commit しない。
+        失敗したら PublishFailedError（何が失敗したかと、git の出力）。
+        """
         ...

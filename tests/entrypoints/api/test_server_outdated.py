@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.deps import RESTART_SERVER
 from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import make_supervisor, open_book
+from textbook_creator.entrypoints.bootstrap import make_publisher, make_supervisor, open_book
 
 from .conftest import TOKEN
 
@@ -24,6 +24,7 @@ def make_client(library, static_dir=None) -> TestClient:
         RequestGuard(8765, TOKEN, extra_hosts=("testserver",)),
         supervise=False,
         open_book=open_book,
+        publisher=make_publisher(library.books_dir),
         **options,
     )
     return TestClient(app)

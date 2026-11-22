@@ -1,14 +1,10 @@
-import { BookOpen, FileDown, Package, type LucideIcon } from "lucide-react";
+import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
 import type { BookSummary, ChapterStatus } from "../api/types";
+import { PublishPanel } from "../components/book/PublishPanel";
 import { siteHref } from "../lib/router";
 
 const LATER: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: FileDown, title: "PDF", body: "同じ HTML を印刷して、1 冊の PDF にします（仕上げで作ります）。" },
-  {
-    icon: Package,
-    title: "公開用に書き出す",
-    body: "公開に要る HTML・CSS・画像だけをまとめます（仕上げで作ります）。",
-  },
 ];
 
 const STATUS_STYLE: Record<ChapterStatus, string> = {
@@ -17,8 +13,8 @@ const STATUS_STYLE: Record<ChapterStatus, string> = {
   todo: "bg-white/5 text-slate-400",
 };
 
-/** 成果物：書き出した本（site/）。章は検査に合格すると「合格」になる。人はまだ読んでいない。 */
-export function OutputsPage({ summary }: { summary: BookSummary }) {
+/** 成果物：書き出した本（site/）と公開（#74）。章は検査に合格すると「合格」になる。人はまだ読んでいない。 */
+export function OutputsPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
   const { book, writing } = summary;
   return (
     <div className="mx-auto max-w-4xl space-y-5">
@@ -86,6 +82,7 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
           </p>
         )}
       </div>
+      <PublishPanel book={book} onChange={reload} />
       <div className="grid gap-4 md:grid-cols-2">
         {LATER.map(({ icon: Icon, title, body }) => (
           <div key={title} className="glass flex flex-col rounded-2xl p-5 opacity-60">

@@ -13,6 +13,9 @@ import type {
   RevisionKind,
   RevisionsState,
   RevisionStatus,
+  PublishResult,
+  PublishSettings,
+  PublishTarget,
   RunRecord,
   Span,
 } from "./types";
@@ -123,6 +126,12 @@ export const api = {
   renameBook: (bookId: string, name: string) => send<BookSummary>("POST", `${bookBase(bookId)}/name`, { name }),
   setVerifyCode: (bookId: string, enabled: boolean) =>
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-code`, { enabled }),
+  publishSettings: () => getJson<PublishSettings>("/api/publish/settings"),
+  savePublishSettings: (settings: PublishSettings) => send<PublishSettings>("POST", "/api/publish/settings", settings),
+  setPublishSlug: (bookId: string, slug: string) =>
+    send<BookSummary>("POST", `${bookBase(bookId)}/settings/publish-slug`, { slug }),
+  publish: (bookId: string, target: PublishTarget) =>
+    send<PublishResult>("POST", `${bookBase(bookId)}/publish`, { target }),
   setAutoRevise: (bookId: string, enabled: boolean) =>
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/auto`, { enabled }),
   chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),

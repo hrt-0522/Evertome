@@ -19,6 +19,7 @@ def test_create_returns_a_domain_book_with_its_meta(tmp_path):
         "root": str((tmp_path / "題").resolve()),
         "simulate": True,
         "created_at": book.created_at,
+        "publish_slug": "",
     }
     assert book.paths.root == book.root
     meta = json.loads(book.paths.meta_path.read_text(encoding="utf-8"))
@@ -128,3 +129,25 @@ def test_rename_refuses_an_empty_name(tmp_path):
     with pytest.raises(ValueError):
         library.rename(book, "   ")
     assert "display_name" not in json.loads(book.paths.meta_path.read_text(encoding="utf-8"))
+
+
+def test_set_publish_slug_writes_book_json_and_the_book_carries_it(tmp_path):
+    """公開用の名前（#74）。book.json のほかの値は残す。"""
+    library = Library(tmp_path)
+    book = library.create("AI/ML 入門")
+    assert book.publish_slug == ""
+    updated = library.set_publish_slug(book, "ai-ml-intro")
+    assert updated.publish_slug == "ai-ml-intro"
+    assert updated.to_json()["publish_slug"] == "ai-ml-intro"
+    meta = json.loads(book.paths.meta_path.read_text(encoding="utf-8"))
+    assert meta["publish_slug"] == "ai-ml-intro"
+    assert meta["name"] == "AI/ML 入門"
+    assert library.get(book.id).publish_slug == "ai-ml-intro"
+
+
+def test_the_publish_folder_is_not_a_book(tmp_path):
+    library = Library(tmp_path)
+    library.create("本")
+    (tmp_path / ".publish" / "repo").mkdir(parents=True)
+    assert [book.id for book in library.books()] == ["本"]
+    assert library.get(".publish") is None
