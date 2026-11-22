@@ -2455,6 +2455,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/books/{book_id}/publish",
+   "router": "publish",
+   "function": "publish_book",
+   "protected": true,
+   "summary": "Publish Book",
+   "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
+  },
+  {
+   "method": "POST",
    "path": "/api/books/{book_id}/restart",
    "router": "books",
    "function": "restart",
@@ -2572,6 +2581,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/books/{book_id}/settings/publish-slug",
+   "router": "publish",
+   "function": "set_publish_slug",
+   "protected": true,
+   "summary": "Set Publish Slug",
+   "description": "公開用の名前（公開したサイトの URL のフォルダ名）。規則に合わなければ 400、重なれば 409。"
+  },
+  {
+   "method": "POST",
    "path": "/api/books/{book_id}/settings/verify-code",
    "router": "books",
    "function": "set_verify_code",
@@ -2605,6 +2623,24 @@ window.TC_DOCS.generated = {
    "protected": false,
    "summary": "Health",
    "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/publish/settings",
+   "router": "publish",
+   "function": "publish_settings",
+   "protected": false,
+   "summary": "Publish Settings",
+   "description": "公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/publish/settings",
+   "router": "publish",
+   "function": "save_publish_settings",
+   "protected": true,
+   "summary": "Save Publish Settings",
+   "description": ""
   },
   {
    "method": "GET",
@@ -2680,6 +2716,18 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/adapters/process/launcher.py",
    "summary": "ループのプロセスを起こし、生きているかを見る（domain/ports.py の LoopLauncher）。"
+  },
+  {
+   "path": "textbook_creator/adapters/publish/__init__.py",
+   "summary": "本のサイトを公開用リポジトリに置く（#74）。"
+  },
+  {
+   "path": "textbook_creator/adapters/publish/git_publisher.py",
+   "summary": "本のサイトを、公開用の GitHub リポジトリに git で置く（domain/ports.py の SitePublisher。#74）。"
+  },
+  {
+   "path": "textbook_creator/adapters/publish/top_page.py",
+   "summary": "公開用リポジトリのトップに置くファイル（#74）：本の目次、robots.txt、_headers。"
   },
   {
    "path": "textbook_creator/adapters/rendering/__init__.py",
@@ -2938,6 +2986,10 @@ window.TC_DOCS.generated = {
    "summary": "役への指示の、フェーズをまたいで使う部品（書き方の決まり、指摘の区分、本の前提）。"
   },
   {
+   "path": "textbook_creator/application/publishing.py",
+   "summary": "本のサイトの公開（#74）の手順。規則は domain/publishing.py、git での置き方は adapters/publish。"
+  },
+  {
    "path": "textbook_creator/application/records.py",
    "summary": "台帳・修正項目・仕上げの状態の操作。domain の規則と、保存の約束（domain/ports.py）をつなぐ。"
   },
@@ -3010,6 +3062,10 @@ window.TC_DOCS.generated = {
    "summary": "外部とつながるものの約束（Protocol）。"
   },
   {
+   "path": "textbook_creator/domain/publishing.py",
+   "summary": "本のサイトの公開（#74）の規則：公開用の名前、公開の先（テスト公開と公開）、URL。"
+  },
+  {
    "path": "textbook_creator/domain/revisions.py",
    "summary": "修正項目（本のフォルダの revise/items.json）。"
   },
@@ -3060,6 +3116,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/routers/ledger.py",
    "summary": "決めごと台帳。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/publish.py",
+   "summary": "公開（#74）：公開の設定、本の公開用の名前、テスト公開と公開。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/revisions.py",
@@ -3176,7 +3236,8 @@ window.TC_DOCS.generated = {
     "name: str",
     "root: Path",
     "simulate: bool",
-    "created_at: str"
+    "created_at: str",
+    "publish_slug: str"
    ],
    "methods": [
     "paths",
@@ -3533,6 +3594,7 @@ window.TC_DOCS.generated = {
     "get(book_id)",
     "create(name, simulate)",
     "rename(book, name)",
+    "set_publish_slug(book, slug)",
     "move_to_trash(book)"
    ],
    "summary": "本の一覧。並びは作った日の新しい順。books_dir は本を置くフォルダ（画面に出す）。"
@@ -3663,6 +3725,7 @@ window.TC_DOCS.generated = {
     "restart_locked(book)",
     "stop(book)",
     "move_to_trash(book)",
+    "copy_site_while_idle(book, destination)",
     "busy_reason(book)",
     "present(book)",
     "ensure_present(book)",
@@ -3780,6 +3843,7 @@ window.TC_DOCS.generated = {
     "load(root)",
     "create(name, simulate)",
     "rename(book, name)",
+    "set_publish_slug(book, slug)",
     "move_to_trash(book)"
    ],
    "summary": ""
@@ -4092,6 +4156,7 @@ window.TC_DOCS.generated = {
     "supervisor: Supervisor",
     "guard: RequestGuard",
     "open_book: Callable[[Path], BookServices]",
+    "publisher: SitePublisher",
     "intake_jobs: TurnJobs",
     "chat_jobs: TurnJobs",
     "started_at: float"

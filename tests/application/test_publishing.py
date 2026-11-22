@@ -1,0 +1,209 @@
+"""本のサイトの公開の手順（application/publishing.py。#74）と、その規則（domain/publishing.py）。
+
+公開用リポジトリの口は作り物にして、手順（名前の検査・動いている本を断る・写しを渡す）を確かめる。
+本物の git と組み合わせたテストは tests/adapters/publish/test_git_publisher.py。
+"""
+
+from pathlib import Path
+
+import pytest
+
+from textbook_creator.adapters.storage.library import Library
+from textbook_creator.application.publishing import (
+    SlugTakenError,
+    publish_book,
+    set_publish_slug,
+)
+from textbook_creator.application.supervisor import BookBusyError, Supervisor
+from textbook_creator.domain.book import Book
+from textbook_creator.domain.publishing import (
+    PublishCommit,
+    PublishError,
+    PublishSettings,
+    PublishTarget,
+    book_url,
+    check_slug,
+)
+from textbook_creator.entrypoints.bootstrap import open_book
+
+
+class IdleLauncher:
+    """ループのプロセスを起こさない口。alive_pids に入れた本は動いていることにする。"""
+
+    def __init__(self) -> None:
+        self.running: dict[str, int] = {}
+
+    def spawn(self, book: Book, subcommand: str, graph: str) -> int:
+        raise AssertionError("公開でループを起こしてはいけない")
+
+    def child_pid(self, book: Book) -> int | None:
+        return self.running.get(book.id)
+
+    def alive(self, pid: int) -> bool:
+        return True
+
+    def newest_code_time(self) -> float:
+        return 0.0
+
+
+class RecordingPublisher:
+    """受け取った写しの中身を覚える口。"""
+
+    def __init__(self, settings: PublishSettings) -> None:
+        self.current = settings
+        self.calls: list[dict] = []
+
+    def settings(self) -> PublishSettings:
+        return self.current
+
+    def save_settings(self, settings: PublishSettings) -> None:
+        self.current = settings
+
+    def publish(self, site: Path, slug: str, title: str, branch: str) -> PublishCommit:
+        files = {
+            path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
+            for path in site.rglob("*")
+            if path.is_file()
+        }
+        self.calls.append({"files": files, "slug": slug, "title": title, "branch": branch})
+        return PublishCommit(changed=True, commit="abc123")
+
+
+SETTINGS = PublishSettings(
+    repo_url="https://github.com/me/site.git", site_url="https://x.pages.dev"
+)
+
+
+@pytest.fixture
+def library(tmp_path) -> Library:
+    return Library(tmp_path / "books")
+
+
+@pytest.fixture
+def launcher() -> IdleLauncher:
+    return IdleLauncher()
+
+
+@pytest.fixture
+def supervisor(library, launcher) -> Supervisor:
+    return Supervisor(library, launcher, open_book)
+
+
+def book_with_site(library: Library, name: str = "DevOps", slug: str = "devops") -> Book:
+    book = library.create(name)
+    site = book.paths.site_dir
+    (site / "chapters").mkdir(parents=True)
+    (site / "index.html").write_text("目次", encoding="utf-8")
+    (site / "chapters" / "ch01.html").write_text("第1章", encoding="utf-8")
+    return library.set_publish_slug(book, slug) if slug else book
+
+
+# ---- 規則 ----
+
+
+@pytest.mark.parametrize("slug", ["devops", "ai-ml-intro", "a", "x1"])
+def test_check_slug_accepts_lowercase_letters_digits_and_hyphens(slug):
+    assert check_slug(f" {slug} ") == slug
+
+
+@pytest.mark.parametrize("slug", ["", "DevOps", "ai_ml", "-a", "a-", "入門", "a/b", "a" * 64])
+def test_check_slug_refuses_anything_else(slug):
+    with pytest.raises(ValueError, match="英小文字"):
+        check_slug(slug)
+
+
+def test_book_url_for_each_target():
+    site = "https://my-books-x7k2.pages.dev"
+    assert book_url(site, PublishTarget.PRODUCTION, "devops") == f"{site}/devops/"
+    assert (
+        book_url(site + "/", PublishTarget.PREVIEW, "devops")
+        == "https://preview.my-books-x7k2.pages.dev/devops/"
+    )
+    assert book_url("", PublishTarget.PRODUCTION, "devops") is None
+    # 自分のドメインでは、テスト公開の URL を決められない
+    assert book_url("https://books.example.com", PublishTarget.PREVIEW, "devops") is None
+
+
+# ---- 公開用の名前 ----
+
+
+def test_set_publish_slug_refuses_a_slug_another_book_uses(library):
+    first = library.create("一冊目")
+    second = library.create("二冊目")
+    set_publish_slug(library, first, "devops")
+    with pytest.raises(SlugTakenError, match="一冊目"):
+        set_publish_slug(library, second, "devops")
+    # 同じ本に同じ名前を入れ直すのはよい
+    assert set_publish_slug(library, library.get(first.id), "devops").publish_slug == "devops"
+
+
+def test_set_publish_slug_refuses_a_slug_that_breaks_the_rule(library):
+    book = library.create("本")
+    with pytest.raises(ValueError, match="英小文字"):
+        set_publish_slug(library, book, "DevOps")
+
+
+# ---- 公開 ----
+
+
+def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, supervisor):
+    book = book_with_site(library)
+    publisher = RecordingPublisher(SETTINGS)
+    result = publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+    assert publisher.calls == [
+        {
+            "files": {"index.html": "目次", "chapters/ch01.html": "第1章"},
+            "slug": "devops",
+            "title": "DevOps",
+            "branch": "preview",
+        }
+    ]
+    assert result.to_json() == {
+        "target": "preview",
+        "target_label": "テスト公開",
+        "branch": "preview",
+        "changed": True,
+        "commit": "abc123",
+        "url": "https://preview.x.pages.dev/devops/",
+    }
+    production = publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+    assert publisher.calls[-1]["branch"] == "main"
+    assert production.url == "https://x.pages.dev/devops/"
+
+
+@pytest.mark.parametrize(
+    ("settings", "slug", "has_site", "message"),
+    [
+        (PublishSettings(), "devops", True, "リポジトリの URL"),
+        (SETTINGS, "", True, "公開用の名前"),
+        (SETTINGS, "devops", False, "site/index.html"),
+    ],
+)
+def test_publish_refuses_before_touching_the_repository(
+    library, supervisor, settings, slug, has_site, message
+):
+    book = book_with_site(library, slug=slug) if has_site else library.create("本")
+    if not has_site and slug:
+        book = library.set_publish_slug(book, slug)
+    publisher = RecordingPublisher(settings)
+    with pytest.raises(PublishError, match=message):
+        publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+    assert publisher.calls == []
+
+
+def test_publish_refuses_while_the_loop_is_alive(library, supervisor, launcher):
+    book = book_with_site(library)
+    launcher.running[book.id] = 4321
+    publisher = RecordingPublisher(SETTINGS)
+    with pytest.raises(BookBusyError, match="止まってから公開"):
+        publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+    assert publisher.calls == []
+
+
+def test_publish_refuses_while_the_book_is_told_to_run(library, supervisor):
+    book = book_with_site(library)
+    supervisor.save_state(book, desired="running")
+    publisher = RecordingPublisher(SETTINGS)
+    with pytest.raises(BookBusyError, match="Start"):
+        publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+    assert publisher.calls == []

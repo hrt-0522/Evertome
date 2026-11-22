@@ -24,6 +24,7 @@ LoopLauncher（domain/ports.py。本物は adapters/process）、本の一覧は
 
 import asyncio
 import logging
+import shutil
 import threading
 import time
 from collections.abc import Callable
@@ -60,10 +61,17 @@ LOOP_ALIVE = "ループが動いています。Stop で止めて、止まって�
 TOLD_TO_RUN = "Start で動かす指示になっています。Stop を押してから消してください"
 INTAKE_THINKING = "要件定義のエージェントが考えている途中です。答え終わってから消してください"
 CHAT_THINKING = "チャットのエージェントが考えている途中です。答え終わってから消してください"
+# 公開（#74）を断る理由。書き換えの途中の site/ を出さないため
+PUBLISH_LOOP_ALIVE = (
+    "ループが動いています。止まってから公開してください（書き換えの途中で出さないため）"
+)
+PUBLISH_TOLD_TO_RUN = (
+    "Start で動かす指示になっています。終わるか Stop で止めて、止まってから公開してください"
+)
 
 
 class BookBusyError(Exception):
-    """動いている本を消そうとした。"""
+    """動いている本を、消そうとした・公開しようとした。"""
 
 
 class BookMissingError(Exception):
@@ -214,6 +222,19 @@ class Supervisor:
             if reason is not None:
                 raise BookBusyError(reason)
             return self.catalog.move_to_trash(book)
+
+    def copy_site_while_idle(self, book: Book, destination: Path) -> None:
+        """本の成果物（site/）を destination に写す。ループが動いている本は BookBusyError で断る。
+
+        写すあいだは見回りのロックを持つので、写している途中でループが起きることはない（#74）。
+        """
+        with self.lock:
+            self.ensure_present(book)
+            if self.live_pid(book) is not None:
+                raise BookBusyError(PUBLISH_LOOP_ALIVE)
+            if self.load_state(book)["desired"] == "running":
+                raise BookBusyError(PUBLISH_TOLD_TO_RUN)
+            shutil.copytree(book.paths.site_dir, destination)
 
     def busy_reason(self, book: Book) -> str | None:
         """本を消せない理由。消してよければ None。"""

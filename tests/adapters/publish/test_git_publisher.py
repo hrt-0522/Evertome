@@ -1,0 +1,172 @@
+"""公開用リポジトリに本のサイトを置く（adapters/publish/git_publisher.py。#74）。
+
+本物の git と、手元に作った bare リポジトリ（GitHub の代わり）で確かめる。
+"""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
+from textbook_creator.domain.publishing import PublishFailedError, PublishSettings
+
+
+@pytest.fixture(autouse=True)
+def git_identity(monkeypatch, tmp_path):
+    """手元の git の設定に左右されないよう、名前とメールを決め、全体の設定を読ませない。"""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "テスト")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
+
+
+def git(*args: str, cwd: Path) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout
+
+
+@pytest.fixture
+def remote(tmp_path) -> Path:
+    bare = tmp_path / "remote.git"
+    git("init", "--bare", "--initial-branch=main", str(bare), cwd=tmp_path)
+    return bare
+
+
+@pytest.fixture
+def publisher(tmp_path, remote) -> GitSitePublisher:
+    publisher = GitSitePublisher(tmp_path / "books" / ".publish")
+    publisher.save_settings(PublishSettings(repo_url=str(remote), site_url=""))
+    return publisher
+
+
+def make_site(root: Path, files: dict[str, str]) -> Path:
+    for name, text in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return root
+
+
+def files_on(remote: Path, branch: str) -> set[str]:
+    return set(git("ls-tree", "-r", "--name-only", branch, cwd=remote).split())
+
+
+def show(remote: Path, branch: str, path: str) -> str:
+    return git("show", f"{branch}:{path}", cwd=remote)
+
+
+def commit_count(remote: Path, branch: str) -> int:
+    return int(git("rev-list", "--count", branch, cwd=remote))
+
+
+def test_settings_are_empty_until_saved_and_then_kept(tmp_path):
+    publisher = GitSitePublisher(tmp_path / ".publish")
+    assert publisher.settings() == PublishSettings()
+    publisher.save_settings(PublishSettings(repo_url="https://example.com/r.git", site_url="x"))
+    again = GitSitePublisher(tmp_path / ".publish")
+    assert again.settings() == PublishSettings(repo_url="https://example.com/r.git", site_url="x")
+
+
+def test_first_publish_to_an_empty_repository_makes_the_branch(publisher, remote, tmp_path):
+    site = make_site(tmp_path / "site", {"index.html": "目次", "chapters/ch01.html": "第1章"})
+    result = publisher.publish(site, "devops", "DevOps", "main")
+    assert result.changed is True
+    assert result.commit == git("rev-parse", "main", cwd=remote).strip()
+    assert files_on(remote, "main") == {
+        "devops/index.html",
+        "devops/chapters/ch01.html",
+        "index.html",
+        "catalog.json",
+        "robots.txt",
+        "_headers",
+    }
+    assert show(remote, "main", "devops/chapters/ch01.html") == "第1章"
+    # 検索に載せない・ほかのサイトの枠に入れさせない
+    assert "Disallow: /" in show(remote, "main", "robots.txt")
+    headers = show(remote, "main", "_headers")
+    for header in ("X-Robots-Tag: noindex", "X-Frame-Options: DENY", "nosniff"):
+        assert header in headers
+
+
+def test_publishing_the_same_site_again_does_not_commit(publisher, remote, tmp_path):
+    site = make_site(tmp_path / "site", {"index.html": "目次"})
+    first = publisher.publish(site, "devops", "DevOps", "main")
+    second = publisher.publish(site, "devops", "DevOps", "main")
+    assert second.changed is False
+    assert second.commit == first.commit
+    assert commit_count(remote, "main") == 1
+
+
+def test_files_removed_from_the_site_are_removed_from_the_repository(publisher, remote, tmp_path):
+    site = make_site(tmp_path / "site", {"index.html": "目次", "old.html": "古い"})
+    publisher.publish(site, "devops", "DevOps", "main")
+    (site / "old.html").unlink()
+    publisher.publish(site, "devops", "DevOps", "main")
+    assert "devops/old.html" not in files_on(remote, "main")
+    assert "devops/index.html" in files_on(remote, "main")
+
+
+def test_preview_is_a_separate_branch_and_main_is_left_alone(publisher, remote, tmp_path):
+    site = make_site(tmp_path / "site", {"index.html": "第1版"})
+    publisher.publish(site, "devops", "DevOps", "main")
+    site.joinpath("index.html").write_text("第2版", encoding="utf-8")
+    publisher.publish(site, "devops", "DevOps", "preview")
+    assert show(remote, "preview", "devops/index.html") == "第2版"
+    assert show(remote, "main", "devops/index.html") == "第1版"
+    assert commit_count(remote, "main") == 1
+    # preview は main から始まる（main にある本も preview で読める）
+    assert commit_count(remote, "preview") == 2
+
+
+def test_the_top_page_lists_every_published_book(publisher, remote, tmp_path):
+    publisher.publish(make_site(tmp_path / "a", {"index.html": "A"}), "devops", "DevOps", "main")
+    publisher.publish(
+        make_site(tmp_path / "b", {"index.html": "B"}), "ai-ml-intro", "AI/ML 入門", "main"
+    )
+    top = show(remote, "main", "index.html")
+    assert 'href="devops/"' in top and "DevOps" in top
+    assert 'href="ai-ml-intro/"' in top and "AI/ML 入門" in top
+    assert 'name="robots" content="noindex' in top
+    # ほかの本のフォルダは残る
+    assert {"devops/index.html", "ai-ml-intro/index.html"} <= files_on(remote, "main")
+
+
+def test_titles_are_escaped_on_the_top_page(publisher, remote, tmp_path):
+    site = make_site(tmp_path / "site", {"index.html": "A"})
+    publisher.publish(site, "book", "<script>alert(1)</script>", "main")
+    top = show(remote, "main", "index.html")
+    assert "<script>alert(1)</script>" not in top
+    assert "&lt;script&gt;" in top
+
+
+def test_publish_picks_up_changes_pushed_by_someone_else(publisher, remote, tmp_path):
+    """手元の写しが古くても、リモートの最新に合わせてから置く（ほかの本の公開を消さない）。"""
+    publisher.publish(make_site(tmp_path / "a", {"index.html": "A"}), "devops", "DevOps", "main")
+    other = GitSitePublisher(tmp_path / "other" / ".publish")
+    other.save_settings(publisher.settings())
+    other.publish(make_site(tmp_path / "b", {"index.html": "B"}), "ai-ml", "AI/ML", "main")
+    publisher.publish(make_site(tmp_path / "c", {"index.html": "C"}), "devops", "DevOps", "main")
+    assert show(remote, "main", "ai-ml/index.html") == "B"
+    assert show(remote, "main", "devops/index.html") == "C"
+
+
+def test_a_repository_that_cannot_be_reached_fails_with_the_git_output(tmp_path):
+    publisher = GitSitePublisher(tmp_path / ".publish")
+    publisher.save_settings(PublishSettings(repo_url=str(tmp_path / "ない.git")))
+    site = make_site(tmp_path / "site", {"index.html": "A"})
+    with pytest.raises(PublishFailedError) as caught:
+        publisher.publish(site, "devops", "DevOps", "main")
+    message = str(caught.value)
+    assert "git clone" in message
+    assert "ない.git" in message
+
+
+def test_publish_without_a_repository_url_fails_before_touching_git(tmp_path):
+    publisher = GitSitePublisher(tmp_path / ".publish")
+    site = make_site(tmp_path / "site", {"index.html": "A"})
+    with pytest.raises(PublishFailedError, match="リポジトリの URL"):
+        publisher.publish(site, "devops", "DevOps", "main")
+    assert not (tmp_path / ".publish" / "repo").exists()

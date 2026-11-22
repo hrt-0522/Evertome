@@ -9,6 +9,7 @@ import pytest
 from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.process.launcher import ProcessLauncher
+from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
@@ -31,6 +32,7 @@ from textbook_creator.domain.ports import (
     Renderer,
     RevisionRepository,
     RoundsRepository,
+    SitePublisher,
 )
 from textbook_creator.entrypoints.bootstrap import BookRenderer, make_supervisor, open_book
 
@@ -100,3 +102,7 @@ def test_make_supervisor_assembles_the_catalog_and_the_launcher(tmp_path):
     assert supervisor.catalog is library
     assert isinstance(supervisor.launcher, ProcessLauncher)
     assert supervisor.open_book is open_book
+
+
+def test_git_site_publisher_satisfies_the_site_publisher_port(tmp_path):
+    assert isinstance(GitSitePublisher(tmp_path / ".publish"), SitePublisher)

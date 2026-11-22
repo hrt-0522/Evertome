@@ -5,6 +5,7 @@
 - 本 1 冊ぶんの保存の置き場・書き出し・対話の口（open_book）：ノードには Runner から
   NodeContext.services として、画面のサーバーとコマンドには関数として渡す
 - 見回り（make_supervisor）：本の一覧と、ループのプロセスを起こす口（adapters/process）を差し込む
+- 公開（make_publisher）：本のサイトを公開用リポジトリに git で置く口（adapters/publish。#74）
 """
 
 from dataclasses import replace
@@ -19,6 +20,7 @@ from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.fake.session import SimulatedSession
 from textbook_creator.adapters.notify import default_notifier
 from textbook_creator.adapters.process.launcher import ProcessLauncher
+from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
@@ -34,7 +36,7 @@ from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.files import read_json
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ports import BookCatalog, Renderer
+from textbook_creator.domain.ports import BookCatalog, Renderer, SitePublisher
 from textbook_creator.workflow.runtime import Runner
 
 
@@ -85,6 +87,11 @@ def open_book(root: Path) -> BookServices:
 def make_supervisor(catalog: BookCatalog) -> Supervisor:
     """本の一覧を見回り、ループのプロセスを起こす見回り役を組み立てる。"""
     return Supervisor(catalog, ProcessLauncher(), open_book)
+
+
+def make_publisher(books_dir: Path) -> SitePublisher:
+    """本のサイトを公開用リポジトリに置く口。置き場所は books/.publish/（本としては出ない）。"""
+    return GitSitePublisher(books_dir / ".publish")
 
 
 def book_app(root: Path, graph: str | None = None) -> DomainApp:

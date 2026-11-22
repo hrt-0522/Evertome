@@ -19,6 +19,7 @@ class Book:
     root: Path
     simulate: bool  # 作り物のセッションで動かす（利用枠を使わずに画面と流れを試す）
     created_at: str
+    publish_slug: str = ""  # 公開用の名前（公開したサイトの URL のフォルダ名。#74）
 
     @property
     def paths(self) -> BookPaths:
@@ -31,6 +32,7 @@ class Book:
             "root": str(self.root),
             "simulate": self.simulate,
             "created_at": self.created_at,
+            "publish_slug": self.publish_slug,
         }
 
 

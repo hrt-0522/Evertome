@@ -1,0 +1,52 @@
+"""成果物のページから公開する（#74）。公開用リポジトリは、手元に作った bare リポジトリにする。"""
+
+import subprocess
+
+import pytest
+
+from textbook_creator.common.files import read_json
+
+from .conftest import needs_chromium
+
+pytestmark = needs_chromium
+
+
+@pytest.fixture(autouse=True)
+def git_identity(monkeypatch, tmp_path):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    for role in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{role}_NAME", "テスト")
+        monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
+
+
+def test_set_up_then_preview_and_publish_from_the_outputs_page(page, server, library, tmp_path):
+    remote = tmp_path / "remote.git"
+    subprocess.run(
+        ["git", "init", "--bare", "--initial-branch=main", str(remote)],
+        check=True,
+        capture_output=True,
+    )
+    book = library.create("DevOps", simulate=True)
+    book.paths.site_dir.mkdir(parents=True)
+    (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
+
+    page.goto(f"{server.url}/#/books/{book.id}/outputs")
+    page.get_by_label("公開用リポジトリの URL").fill(str(remote))
+    page.get_by_label("サイトの URL", exact=True).fill("https://x.pages.dev")
+    page.get_by_role("button", name="設定を保存").click()
+    page.get_by_role("button", name="公開の設定を変える").wait_for()
+
+    page.get_by_label("公開用の名前").fill("devops")
+    page.get_by_role("button", name="名前を保存").click()
+    page.get_by_text("先に公開用の名前を決めてください").wait_for(state="detached")
+    assert read_json(book.paths.meta_path)["publish_slug"] == "devops"
+
+    page.get_by_role("button", name="テスト公開", exact=True).click()
+    page.get_by_role("link", name="https://preview.x.pages.dev/devops/").wait_for(timeout=30_000)
+    page.get_by_role("button", name="公開", exact=True).click()
+    page.get_by_role("link", name="https://x.pages.dev/devops/").wait_for(timeout=30_000)
+    branches = subprocess.run(
+        ["git", "branch", "--list"], cwd=remote, check=True, capture_output=True, text=True
+    ).stdout
+    assert "main" in branches and "preview" in branches
