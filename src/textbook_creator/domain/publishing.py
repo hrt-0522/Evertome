@@ -63,6 +63,28 @@ class PublishSettings:
 
 
 @dataclass(frozen=True)
+class PublishMetadata:
+    """公開する本の紹介に使う、確定済みの要件書の項目。"""
+
+    description: str = ""
+    audience: str = ""
+    goals: tuple[str, ...] = ()
+
+    @classmethod
+    def from_fields(cls, fields: dict[str, Any]) -> "PublishMetadata":
+        description = fields.get("description", fields.get("theme"))
+        audience = fields.get("audience")
+        goals = fields.get("goals")
+        return cls(
+            description=description.strip() if isinstance(description, str) else "",
+            audience=audience.strip() if isinstance(audience, str) else "",
+            goals=tuple(goal.strip() for goal in goals if isinstance(goal, str) and goal.strip())
+            if isinstance(goals, (list, tuple))
+            else (),
+        )
+
+
+@dataclass(frozen=True)
 class PublishCommit:
     """公開用リポジトリに置いた結果。changed が False なら、前と同じ中身で commit していない。"""
 

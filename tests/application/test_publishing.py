@@ -19,6 +19,7 @@ from textbook_creator.domain.book import Book
 from textbook_creator.domain.publishing import (
     PublishCommit,
     PublishError,
+    PublishMetadata,
     PublishSettings,
     PublishTarget,
     book_url,
@@ -52,6 +53,7 @@ class RecordingPublisher:
     def __init__(self, settings: PublishSettings) -> None:
         self.current = settings
         self.calls: list[dict] = []
+        self.metadata: list[PublishMetadata | None] = []
 
     def settings(self) -> PublishSettings:
         return self.current
@@ -59,13 +61,22 @@ class RecordingPublisher:
     def save_settings(self, settings: PublishSettings) -> None:
         self.current = settings
 
-    def publish(self, site: Path, slug: str, title: str, branch: str) -> PublishCommit:
+    def publish(
+        self,
+        site: Path,
+        slug: str,
+        title: str,
+        branch: str,
+        *,
+        metadata: PublishMetadata | None = None,
+    ) -> PublishCommit:
         files = {
             path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
             for path in site.rglob("*")
             if path.is_file()
         }
         self.calls.append({"files": files, "slug": slug, "title": title, "branch": branch})
+        self.metadata.append(metadata)
         return PublishCommit(changed=True, commit="abc123")
 
 
@@ -207,3 +218,23 @@ def test_publish_refuses_while_the_book_is_told_to_run(library, supervisor):
     with pytest.raises(BookBusyError, match="Start"):
         publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
     assert publisher.calls == []
+
+
+def test_publish_passes_the_introduction_from_the_committed_requirements(library, supervisor):
+    """確定した要件書の説明・対象者・目標を、Reading Room の紹介として渡す（#78）。"""
+    book = book_with_site(library)
+    open_book(book.root).intake.commit(
+        {"theme": "DevOps の入門", "audience": "開発者", "goals": ["CI を組める", " "]}
+    )
+    publisher = RecordingPublisher(SETTINGS)
+    publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+    assert publisher.metadata == [
+        PublishMetadata(description="DevOps の入門", audience="開発者", goals=("CI を組める",))
+    ]
+
+
+def test_publish_without_committed_requirements_passes_an_empty_introduction(library, supervisor):
+    book = book_with_site(library)
+    publisher = RecordingPublisher(SETTINGS)
+    publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+    assert publisher.metadata == [PublishMetadata()]

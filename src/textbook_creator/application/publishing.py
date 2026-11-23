@@ -15,6 +15,7 @@ from textbook_creator.domain.ports import BookCatalog, SitePublisher
 from textbook_creator.domain.publishing import (
     BRANCHES,
     PublishError,
+    PublishMetadata,
     PublishResult,
     PublishTarget,
     book_url,
@@ -62,7 +63,14 @@ def publish_book(
     with tempfile.TemporaryDirectory(prefix="textbook-publish-") as temporary:
         snapshot = Path(temporary) / "site"
         supervisor.copy_site_while_idle(book, snapshot)
-        commit = publisher.publish(snapshot, book.publish_slug, book.name, branch)
+        requirements = supervisor.open_book(book.root).intake.latest() or {}
+        commit = publisher.publish(
+            snapshot,
+            book.publish_slug,
+            book.name,
+            branch,
+            metadata=PublishMetadata.from_fields(requirements),
+        )
     return PublishResult(
         target=target,
         branch=branch,

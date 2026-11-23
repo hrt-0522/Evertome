@@ -23,7 +23,7 @@ from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import Conflict, LedgerEntry
-from textbook_creator.domain.publishing import PublishCommit, PublishSettings
+from textbook_creator.domain.publishing import PublishCommit, PublishMetadata, PublishSettings
 from textbook_creator.domain.revisions import RevisionItem
 
 # ---- 書き出し ----
@@ -332,7 +332,15 @@ class SitePublisher(Protocol):
 
     def save_settings(self, settings: PublishSettings) -> None: ...
 
-    def publish(self, site: Path, slug: str, title: str, branch: str) -> PublishCommit:
+    def publish(
+        self,
+        site: Path,
+        slug: str,
+        title: str,
+        branch: str,
+        *,
+        metadata: PublishMetadata | None = None,
+    ) -> PublishCommit:
         """site の中身を、branch の <slug>/ に置き換えて push する。トップの目次も作り直す。
 
         前と同じ中身なら commit しない。

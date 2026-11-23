@@ -26,6 +26,7 @@ from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.publishing import (
     PublishCommit,
     PublishFailedError,
+    PublishMetadata,
     PublishSettings,
 )
 
@@ -53,14 +54,22 @@ class GitSitePublisher:
 
     # ---- 公開 ----------------------------------------------------------------
 
-    def publish(self, site: Path, slug: str, title: str, branch: str) -> PublishCommit:
+    def publish(
+        self,
+        site: Path,
+        slug: str,
+        title: str,
+        branch: str,
+        *,
+        metadata: PublishMetadata | None = None,
+    ) -> PublishCommit:
         repo_url = self.settings().repo_url
         if not repo_url:
             raise PublishFailedError("公開用リポジトリの URL が設定されていません")
         with self.lock.hold():
             self.prepare(repo_url, branch)
             book_changed = self.replace_book(site, slug)
-            self.write_top_files(slug, title, book_changed)
+            self.write_top_files(slug, title, book_changed, metadata or PublishMetadata())
             self.git("add", "--all")
             if not self.git("status", "--porcelain").strip():
                 return PublishCommit(changed=False, commit=self.head())
@@ -101,21 +110,28 @@ class GitSitePublisher:
         self.git("add", "--all", "--", slug)
         return bool(self.git("status", "--porcelain", "--", slug).strip())
 
-    def write_top_files(self, slug: str, title: str, book_changed: bool) -> None:
+    def write_top_files(
+        self, slug: str, title: str, book_changed: bool, metadata: PublishMetadata
+    ) -> None:
         """本の一覧（catalog.json）を直し、トップの目次・robots.txt・_headers を書き出す。
 
         公開した日時は、本の中身が変わったときだけ書き換える（同じ中身なら commit しないため）。
         """
         catalog_path = self.repo_dir / CATALOG_FILE
         entries = {
-            entry["slug"]: PublishedBook(entry["slug"], entry["title"], entry["published_at"])
+            entry["slug"]: PublishedBook(
+                entry["slug"],
+                entry["title"],
+                entry["published_at"],
+                PublishMetadata.from_fields(entry),
+            )
             for entry in (read_json(catalog_path) or {}).get("books", [])
         }
         previous = entries.get(slug)
         published_at = (
             previous.published_at if previous is not None and not book_changed else now_iso()
         )
-        entries[slug] = PublishedBook(slug, title, published_at)
+        entries[slug] = PublishedBook(slug, title, published_at, metadata)
         books = sorted(entries.values(), key=lambda book: book.slug)
         catalog_path.write_text(
             json.dumps({"books": [book.to_json() for book in books]}, ensure_ascii=False, indent=2)
