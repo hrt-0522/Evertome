@@ -307,7 +307,8 @@ function AddForm({
   const [problem, setProblem] = useState("");
   const [request, setRequest] = useState("");
   const rewrite = kind === "rewrite";
-  const choices = rewrite ? pages.filter((page) => /^ch\d+$/.test(page.id)) : pages;
+  // 書き直せるのは章と表紙の本文（#80）。付録は選べない
+  const choices = rewrite ? pages.filter((page) => /^ch\d+$/.test(page.id) || page.id === "index") : pages;
   const clear = () => {
     setKind("fix");
     setSelected([]);
@@ -367,7 +368,7 @@ function AddForm({
         )}
         <div>
           <div className="mb-1 text-[12px] text-slate-400">
-            {rewrite ? "書き直す章（1 つ選びます）" : "直すページ（いくつ選んでもかまいません）"}
+            {rewrite ? "書き直す章か表紙（1 つ選びます）" : "直すページ（いくつ選んでもかまいません）"}
           </div>
           <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
             {choices.map((page) => {

@@ -18,7 +18,7 @@ from textbook_creator.application.models import MODELS
 from textbook_creator.application.revisions import revision_pages
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.ports import AgentDialog, DialogRequest
-from textbook_creator.domain.revisions import RevisionError, is_chapter
+from textbook_creator.domain.revisions import RevisionError, can_rewrite
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
 
@@ -108,7 +108,7 @@ class ChatTurnRunner:
         known = {item["id"] for item in revision_pages(self.services)}
         pages = [page_id for page_id in proposal.pages if page_id in known]
         if proposal.kind == "rewrite":
-            return pages if len(proposal.pages) == 1 and pages and is_chapter(pages[0]) else None
+            return pages if len(proposal.pages) == 1 and pages and can_rewrite(pages[0]) else None
         return pages or None
 
     def accept(self, proposal_id: str) -> dict[str, Any]:

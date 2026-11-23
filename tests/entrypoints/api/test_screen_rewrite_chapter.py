@@ -24,12 +24,12 @@ def test_add_a_rewrite_item_for_one_chapter(page, server, library):
     page.get_by_role("button", name="章を書き直す", exact=True).click()
 
     form = page.locator("form", has_text="書き直す章")
-    # 章だけを出し、1 つだけ選べる（表紙と付録は出さない）
-    assert form.get_by_role("button", name="表紙").count() == 0
-    chapters = form.locator("[data-page]")
-    assert chapters.count() == 2
-    chapters.nth(0).click()
-    chapters.nth(1).click()  # 選び直すと、前の章は外れる
+    # 章と表紙の本文（#80）だけを出し、1 つだけ選べる（付録は出さない）
+    assert form.get_by_role("button", name="表紙").count() == 1
+    choices = form.locator("[data-page]")
+    assert choices.count() == 3
+    choices.nth(1).click()
+    choices.nth(2).click()  # 選び直すと、前の章は外れる
     assert form.locator("[data-page][aria-pressed=true]").count() == 1
     form.get_by_placeholder("なぜ書き直すか（執筆役に渡します）").fill("構成から書き直したい")
     form.get_by_role("button", name="足す").click()

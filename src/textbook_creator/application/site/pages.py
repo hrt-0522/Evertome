@@ -16,8 +16,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from textbook_creator.application.site import appendix
-from textbook_creator.domain.design import chapter_numbers
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.design import TOC_MARKER, chapter_numbers
+from textbook_creator.domain.layout import COVER_ID, BookPaths
 
 CITATION = re.compile(r"\{\{([A-Za-z0-9][A-Za-z0-9_.-]*)\}\}")
 
@@ -28,10 +28,7 @@ REFERENCES_HEADER = ["キー", "題", "発行元と日付", "URL", "確認日", 
 APPENDIX_PART_TITLE = "付録"
 
 
-INDEX_ID = "index"  # 表紙の本文の原稿の置き場所（manuscript/index/）
-
-
-TOC_MARKER = "<!--TOC-->"
+INDEX_ID = COVER_ID  # 表紙の本文の原稿の置き場所（manuscript/index/）
 
 
 LINK_CLASS = "text-main underline"
@@ -455,10 +452,11 @@ def table_of_contents(outline: dict[str, Any], links: list[ChapterLink]) -> str:
     return "".join(sections)
 
 
-def build_index(paths: BookPaths, outline: dict[str, Any]) -> None:
+def build_index(paths: BookPaths, outline: dict[str, Any]) -> str:
     """表紙と目次（site/index.html）。読者に見せるものなので、ループの中の状態（合格など）は出さない。
 
     表紙の本文の原稿（manuscript/index/draft.html）があれば、要約の代わりに載せる。
+    書き出したページを返す（表紙の本文の機械の検査が見る。#80）。
     """
     links = chapter_links(paths, outline)
     contents = table_of_contents(outline, links)
@@ -485,18 +483,21 @@ def build_index(paths: BookPaths, outline: dict[str, Any]) -> None:
     )
     paths.build_dir.mkdir(parents=True, exist_ok=True)
     (paths.build_dir / "index.html").write_text(text, encoding="utf-8")
+    return text
 
 
 def build_all_pages(paths: BookPaths, outline: dict[str, Any]) -> dict[str, tuple[str, list[str]]]:
     """原稿のあるすべての章のページと表紙を組み直す（作りを変えたとき、古いページを残さない）。
 
-    章の ID → （ページ、形の誤り）を返す。
+    章の ID → （ページ、形の誤り）を返す。表紙の本文の原稿があれば、index → 目次のページも入れる。
     """
     built = {
         link.id: build_chapter_page(paths, outline, link.id)
         for link in chapter_links(paths, outline)
         if link.available
     }
-    build_index(paths, outline)
+    index_page = build_index(paths, outline)
+    if paths.draft_path(INDEX_ID).exists():
+        built[INDEX_ID] = (index_page, [])
     appendix.publish_code(paths)
     return built

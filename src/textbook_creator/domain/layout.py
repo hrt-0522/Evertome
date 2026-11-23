@@ -9,8 +9,9 @@
     reviews/         計画レビューの判定（周ごと）
     v001.json …      確定した設計書（版）
     issues.md        決めきれなかったこと（止めずに仮定して進めた記録）
-  manuscript/<章>/   実行フェーズの原稿（draft.html：本文の HTML の断片、references.tsv：参考文献）
-  figures/           図の元の HTML（fig-<章>-<図>_<名前>.html。1280×720）
+  manuscript/<章>/   実行フェーズの原稿（draft.html：本文の HTML の断片、
+                     references.tsv：参考文献）。manuscript/index/ は表紙の本文（#80）
+  figures/           図の元の HTML（fig-<章>-<図>_<名前>.html。1280×720。表紙の図は fig-00-…）
   assets/<素材>/     図で使う素材（AWS の公式アイコンなど。人が置く。README.md に使い方）
   code/<章>/         章に載せるコード（実行はしない。RUN_LOG.md に確かめ方を書く）
   site/              書き出した本（ページ・CSS・図の PNG）。成果物。手では直さない
@@ -38,6 +39,14 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from textbook_creator.common.files import read_json
+
+# 表紙の本文のページ ID（manuscript/index/。目次のページ site/index.html に載せる。#80）
+COVER_ID = "index"
+
+
+def figure_number(page_id: str) -> str:
+    """図のファイル名に使うページの番号（fig-<番号>-<図>_…）。章は ID の 2 桁、表紙は 00。"""
+    return "00" if page_id == COVER_ID else page_id[2:]
 
 
 @dataclass(frozen=True)
@@ -110,7 +119,7 @@ class BookPaths:
         return self.root / "figures"
 
     def figure_sources(self, chapter_id: str) -> list[Path]:
-        return sorted(self.figures_dir.glob(f"fig-{chapter_id[2:]}-*.html"))
+        return sorted(self.figures_dir.glob(f"fig-{figure_number(chapter_id)}-*.html"))
 
     @property
     def assets_dir(self) -> Path:
@@ -143,6 +152,10 @@ class BookPaths:
 
     def page_path(self, chapter_id: str) -> Path:
         return self.build_dir / "chapters" / f"{chapter_id}.html"
+
+    def built_page_path(self, page_id: str) -> Path:
+        """書き出したページ。表紙の本文は目次のページ（index.html）に載る。"""
+        return self.build_dir / "index.html" if page_id == COVER_ID else self.page_path(page_id)
 
     def published_page_path(self, chapter_id: str) -> Path:
         """成果物（site/）の章のページ。画面の「成果物」が開く。"""

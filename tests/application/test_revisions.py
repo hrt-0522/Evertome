@@ -132,6 +132,8 @@ def test_rewrite_items_name_exactly_one_chapter(tmp_path):
         store.add("human", ["ch01", "ch02"], "2 章ぶん", kind="rewrite")
     with pytest.raises(RevisionError, match="章を 1 つだけ"):
         store.edit(item.id, pages=["ch18", "ch19"])
+    with pytest.raises(RevisionError, match="章を 1 つだけ"):
+        store.add("human", ["appA"], "付録を書き直す", kind="rewrite")
 
 
 def test_rewrite_items_from_the_screen_must_name_a_chapter_of_the_design(tmp_path):
@@ -141,5 +143,8 @@ def test_rewrite_items_from_the_screen_must_name_a_chapter_of_the_design(tmp_pat
     services = open_book(tmp_path)
     item = add_human_revision(services, ["ch02"], "書き直したい", "", "", kind="rewrite")
     assert item.kind == "rewrite"
+    # 表紙の本文も、執筆役が書き直せる（#80）。付録は書き直せない
+    cover = add_human_revision(services, ["index"], "表紙を書く", "", "", kind="rewrite")
+    assert (cover.kind, cover.pages) == ("rewrite", ["index"])
     with pytest.raises(RevisionError, match="章を 1 つだけ"):
-        add_human_revision(services, ["index"], "表紙を書き直す", "", "", kind="rewrite")
+        add_human_revision(services, ["ch01", "index"], "2 ページ", "", "", kind="rewrite")

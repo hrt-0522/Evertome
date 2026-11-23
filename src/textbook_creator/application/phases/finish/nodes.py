@@ -60,7 +60,11 @@ def groups_of(paths: BookPaths, design: dict[str, Any]) -> list[dict[str, Any]]:
     if paths.draft_path("index").exists():
         extra.insert(0, {"id": "index", "title": "表紙の本文"})
     if extra:
-        groups.append({"id": APPENDIX_GROUP, "title": "表紙と付録", "pages": extra, "figures": []})
+        # 表紙の本文の図（fig-00-…。#80）も、図のレビューで見る
+        figures = [source.stem for page in extra for source in paths.figure_sources(page["id"])]
+        groups.append(
+            {"id": APPENDIX_GROUP, "title": "表紙と付録", "pages": extra, "figures": figures}
+        )
     return groups
 
 

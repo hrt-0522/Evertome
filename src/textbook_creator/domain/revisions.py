@@ -19,16 +19,17 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from textbook_creator.common.files import now_iso
+from textbook_creator.domain.layout import COVER_ID
 
 Source = Literal["human", "chat", "feedback", "check", "finish"]
 
 
 Status = Literal["candidate", "accepted", "fixing", "fixed", "needs_human", "declined"]
 # 項目の種類。fix：直す役が指摘のところを直す。rewrite：章を 1 つ、執筆役が書き直す
-# （実行フェーズと同じ章の試行を、修正のフェーズの中で動かす。#41）
+# （実行フェーズと同じ章の試行を、修正のフェーズの中で動かす。#41）。表紙の本文も選べる（#80）
 Kind = Literal["fix", "rewrite"]
 KIND_LABELS: dict[str, str] = {"fix": "直す", "rewrite": "章を書き直す"}
-REWRITE_PAGES = "章を書き直す項目は、章を 1 つだけ選んでください"
+REWRITE_PAGES = "章を書き直す項目は、章を 1 つだけ選んでください（表紙の本文も選べます）"
 
 
 SOURCE_LABELS: dict[str, str] = {
@@ -145,6 +146,11 @@ def is_chapter(page: str) -> bool:
     return page.startswith("ch") and page[2:].isdigit()
 
 
+def can_rewrite(page: str) -> bool:
+    """執筆役が書き直せるページか（章と表紙の本文。付録は書き直せない。#80）。"""
+    return is_chapter(page) or page == COVER_ID
+
+
 def next_id(items: list[RevisionItem]) -> str:
     numbers = [int(item.id[1:]) for item in items if item.id[1:].isdigit()]
     return f"r{max(numbers, default=0) + 1:04d}"
@@ -164,7 +170,7 @@ def new_item(
     pages = [page.strip() for page in pages if page.strip()]
     if not pages:
         raise RevisionError("直すページを 1 つ以上選んでください")
-    if kind == "rewrite" and (len(pages) != 1 or not is_chapter(pages[0])):
+    if kind == "rewrite" and (len(pages) != 1 or not can_rewrite(pages[0])):
         raise RevisionError(REWRITE_PAGES)
     if not problem.strip():
         raise RevisionError("何が問題かを書いてください")
@@ -212,7 +218,7 @@ def edit_item(
         pages = [page.strip() for page in pages if page.strip()]
         if not pages:
             raise RevisionError("直すページを 1 つ以上選んでください")
-        if item.kind == "rewrite" and (len(pages) != 1 or not is_chapter(pages[0])):
+        if item.kind == "rewrite" and (len(pages) != 1 or not can_rewrite(pages[0])):
             raise RevisionError(REWRITE_PAGES)
         item.pages = pages
     if location is not None:

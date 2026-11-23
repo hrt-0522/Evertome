@@ -212,6 +212,14 @@ def progress_summary(services: BookServices) -> dict[str, Any] | None:
             }
             for chapter in progress.chapters
         ],
+        # 表紙の本文（#80）。章の数には入れない
+        "cover": {
+            "status": progress.cover.status,
+            "status_label": progress.cover.status_label,
+            "attempts": progress.cover.attempts,
+            "note": progress.cover.note,
+            "written": paths.draft_path(progress.cover.id).exists(),
+        },
         "site": (paths.site_dir / "index.html").exists(),
         "conflicts": paths.conflicts_path.exists(),
     }

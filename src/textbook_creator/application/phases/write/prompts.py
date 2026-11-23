@@ -21,7 +21,8 @@ from textbook_creator.application.prompts import (
     book_context,
     json_block,
 )
-from textbook_creator.domain.design import chapter_numbers
+from textbook_creator.domain.design import TOC_MARKER, page_number
+from textbook_creator.domain.layout import COVER_ID, figure_number
 
 ROUNDS_NOTE = "1 回の試行は最大 {rounds} 周（書く → 検査 → 直す → 検査）。"
 
@@ -54,6 +55,21 @@ WRITER_RULES_TAIL = """## やってはいけないこと
 - decisions：設計書や要件書で決まっておらず、自分で決めたことと、その理由
 - ledger_candidates：この章で決めた、ほかの章でもぶれてはいけないこと（用語の書き方、定義、数値、製品のバージョン、API や関数の名前、命名の規則、表記）。台帳に既にあるものは書かない。avoid には、本文にそのまま出てはいけない揺れの文字列だけを書く（正しい書き方の一部になる文字列は書かない。機械の検査が本文から文字列で探すため）
 - plan_problems：設計書の誤りに気づいたら、その内容"""
+
+
+COVER_RULES = """## 表紙の本文を書くとき（今回の対象は章ではない）
+
+- 書くのは、本の目次のページ（`site/index.html`）で、本の題のすぐ下に載る本文。読者が最初に読むページ
+- 置き場所は `manuscript/index/draft.html` と `manuscript/index/references.tsv`。図は `figures/fig-00-01_<名前>.html`（キャプションは「図 0-1」）
+- 下の「この章の設計」の book（題・要約・部と章の並び・付録）と要件書から書く。全章の原稿（`manuscript/ch*/draft.html`）を読み、実際に書かれた内容と食い違わないようにする
+- 節は 0.1〜0.3 の 3 つ。0.3 は見出しのあとに `{toc}` とだけ書く。目次はプログラムがここに部と章の一覧を差し込むので、自分で章の一覧を書かない
+- 章の中身を先回りして説明しない。表紙は「何を・どの順で・何のために」と全体像だけを伝える
+- 事実の主張をするなら、章と同じく出典を付ける（なければ、出典の要らない書き方にする）"""
+
+
+def page_file(page_id: str) -> str:
+    """組み上がったページの、本のフォルダからの相対パス（検査役が開く）。"""
+    return "site/index.html" if page_id == COVER_ID else f"site/chapters/{page_id}.html"
 
 
 def chapter_context(plan: ChapterPlan) -> str:
@@ -125,19 +141,26 @@ def writer_prompt(
     assets: str = "",
 ) -> str:
     chapter_id = plan.chapter["id"]
-    # 見出し・図のキャプションの番号は設計書の並び順、図のファイル名は ID の番号（#60）
-    number = chapter_numbers(design["outline"])[chapter_id]
-    file_number = chapter_id.removeprefix("ch")
+    # 見出し・図のキャプションの番号は設計書の並び順、図のファイル名は ID の番号（#60）。表紙は 0（#80）
+    number = page_number(design["outline"], chapter_id)
+    file_number = figure_number(chapter_id)
+    cover = chapter_id == COVER_ID
     style = requirements.get("style", "です・ます")
     return "\n\n".join(
         part
         for part in [
             f"あなたは「{design['outline']['title']}」を書くループの 1 回分の執筆役です。人は見ていません。質問しても答えは返ってきません。"
             f"\n\n今回の対象：{chapter_id}「{plan.chapter['title']}」。{attempt} 回目の試行の {round_number} 周目です。"
-            f"この章は第 {number} 章です（見出し・図のキャプションの番号は {number}。{chapter_id} はファイル名にだけ使う）。"
+            + (
+                "これは章ではなく、表紙の本文です（見出し・図のキャプションの番号は 0）。"
+                if cover
+                else f"この章は第 {number} 章です（見出し・図のキャプションの番号は {number}。"
+                f"{chapter_id} はファイル名にだけ使う）。"
+            )
             + ROUNDS_NOTE.format(rounds=max_rounds)
             + "この回が終わると、ループが内容の検査役と出典の検査役を別のセッションとして動かし、関門が合否を決めます。",
             previous_section(previous),
+            COVER_RULES.replace("{toc}", TOC_MARKER) if cover else "",
             chapter_context(plan),
             "## 決めごと台帳（ほかの章で決めたこと。必ず守る）\n\n"
             "ここにある正しい値で書き、「使ってはいけない言い方」は本文にも図にも書かない（機械の検査が止める）。\n\n"
@@ -159,7 +182,7 @@ CONTENT_STEPS = """## 読むもの
 
 1. 下の設計（この章の節・図・コード・合格の条件）と要件書、決めごと台帳
 2. 原稿：`manuscript/{chapter_id}/draft.html`、`manuscript/{chapter_id}/references.tsv`
-3. 組み上がったページ：`site/chapters/{chapter_id}.html`
+3. 組み上がったページ：`{page_file}`
 4. 図：`figures/fig-{number2}-*.html` と、`site/images/fig-{number2}-*.png`（PNG は Read で開いて、画像として見る）
 5. コード：`code/{chapter_id}/`（あれば）
 6. 比べるために、ほかの章の原稿（`manuscript/*/draft.html`）を必要なだけ
@@ -192,7 +215,7 @@ CONTENT_STEPS = """## 読むもの
 
 CITATION_STEPS = """## 手順
 
-1. `manuscript/{chapter_id}/draft.html` から、`{{{{キー}}}}` が付いた文を全部抜き出す。`manuscript/{chapter_id}/references.tsv` でキーと URL を対応させる。組み上がったページ `site/chapters/{chapter_id}.html` も参考にしてよい。
+1. `manuscript/{chapter_id}/draft.html` から、`{{{{キー}}}}` が付いた文を全部抜き出す。`manuscript/{chapter_id}/references.tsv` でキーと URL を対応させる。組み上がったページ `{page_file}` も参考にしてよい。
 2. URL ごとに、そのページを WebFetch で実際に開き、本文の主張がそこに書かれているかを確かめる。検索結果の抜粋だけで「確かめた」としない。
    - 主張が資料より強く言い切られていないか（資料は「〜のことが多い」なのに本文は「〜する」など）
    - 数字・日付・製品名・機能名・バージョンが資料と一致しているか
@@ -241,7 +264,8 @@ def content_review_prompt(
             ),
             CONTENT_STEPS.format(
                 chapter_id=chapter_id,
-                number2=chapter_id.removeprefix("ch"),
+                number2=figure_number(chapter_id),
+                page_file=page_file(chapter_id),
                 style=requirements.get("style", "です・ます"),
             ),
             target_section(chapter_id, recheck),
@@ -271,7 +295,7 @@ def citation_review_prompt(
             REVIEW_KINDS.format(
                 error_examples=CITATION_ERRORS, improvement_examples=CITATION_IMPROVEMENTS
             ),
-            CITATION_STEPS.format(chapter_id=chapter_id),
+            CITATION_STEPS.format(chapter_id=chapter_id, page_file=page_file(chapter_id)),
             target_section(chapter_id, recheck),
             chapter_context(plan),
             REVIEW_TAIL,

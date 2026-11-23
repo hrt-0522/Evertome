@@ -55,9 +55,16 @@ PHASE_LABELS = {
 
 
 def writing_finished(services: BookServices) -> bool:
-    """実行フェーズで、これからの章がない（全章が合格か要確認）。"""
+    """実行フェーズで、これからの章がない（全章が合格か要確認）。表紙の本文も書き終えている（#80）。
+
+    表紙の工程より前に実行を終えた本（表紙の設計の印がない）は、表紙を待たない。
+    その本の表紙は、修正項目の「章を書き直す」で書く。
+    """
     progress = services.progress.progress()
-    return progress is not None and progress.counts()["todo"] == 0
+    if progress is None or progress.counts()["todo"] != 0:
+        return False
+    cover = progress.cover
+    return cover.status != "todo" or cover.plan_digest == ""
 
 
 def has_accepted_revisions(services: BookServices) -> bool:
