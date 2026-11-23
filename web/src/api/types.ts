@@ -215,6 +215,8 @@ export interface Writing {
   counts: Record<ChapterStatus, number>;
   waiting: number; // 素材待ちの章（これからに含まれる）
   chapters: ChapterProgress[];
+  // 表紙の本文（#80）。written は原稿（manuscript/index/draft.html）があるか
+  cover: { status: ChapterStatus; status_label: string; attempts: number; note: string; written: boolean };
   site: boolean;
   conflicts: boolean;
 }

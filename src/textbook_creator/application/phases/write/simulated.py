@@ -20,13 +20,18 @@ from textbook_creator.application.loops import SimulatedRequest
 from textbook_creator.application.reports import CITATION_REVIEW, CODE_VERIFY, CONTENT_REVIEW
 from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import read_json
-from textbook_creator.domain.design import chapter_numbers
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.design import TOC_MARKER, page_number
+from textbook_creator.domain.layout import COVER_ID, BookPaths, figure_number
 
 REFERENCE_KEY = "SIM-REF"
 
 
 def chapter_in(prompt: str) -> str:
+    """プロンプトの「今回の対象」のページ。表紙の本文（index）のプロンプトには章の ID も並ぶので、
+    先に「今回の対象」を見る（#80）。"""
+    target = re.search(rf"今回の対象[：\s]*(ch\d{{2}}|{COVER_ID})\b", prompt)
+    if target:
+        return target.group(1)
     match = re.search(r"(ch\d{2})", prompt)
     return match.group(1) if match else "ch01"
 
@@ -49,8 +54,8 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
     design = services.plan.latest_design()
     assert design is not None
     plan = chapter_plan(design, chapter_id)
-    number = chapter_id.removeprefix("ch")  # 図のファイル名は ID の番号
-    shown = chapter_numbers(design["outline"])[chapter_id]  # 見出し・キャプションは並び順（#60）
+    number = figure_number(chapter_id)  # 図のファイル名は ID の番号（表紙は 00。#80）
+    shown = page_number(design["outline"], chapter_id)  # 見出し・キャプションは並び順（#60）
     figures = plan.detail.get("figures", []) or [{"title": "全体像"}]
     paths.figures_dir.mkdir(parents=True, exist_ok=True)
     figure_blocks = []
@@ -75,6 +80,8 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
             f"{section['id']}　{html.escape(section['title'])}</h2>"
             f"<p>{html.escape(section['title'])}について、作り物の本文を書きました{{{{{REFERENCE_KEY}}}}}。</p>"
         )
+        if chapter_id == COVER_ID and section["id"] == "0.3":
+            blocks.append(TOC_MARKER)  # 目次はプログラムが差し込む
         if index < len(figure_blocks):
             blocks.append(figure_blocks[index])
     blocks += figure_blocks[len(sections) :]
@@ -91,7 +98,7 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
 def writer(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
     write_chapter(services, chapter_id)
-    if (read_json(services.paths.meta_path) or {}).get("verify_code"):
+    if chapter_id != COVER_ID and (read_json(services.paths.meta_path) or {}).get("verify_code"):
         code = services.paths.code_dir / chapter_id
         code.mkdir(parents=True, exist_ok=True)
         (code / "example.py").write_text('print("作り物のコード")\n', encoding="utf-8")

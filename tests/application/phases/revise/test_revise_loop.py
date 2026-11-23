@@ -1,6 +1,7 @@
 """修正フェーズの直すループ：作り物のセッションで、採用した修正項目を直すまでを通す。"""
 
 import dataclasses
+import shutil
 from pathlib import Path
 
 from book_fixtures import write_two_chapter_book
@@ -203,3 +204,22 @@ def test_the_writer_gets_the_rewrite_reason_first(tmp_path):
         context={"chapter_id": "ch02", "attempt": 3, "round": 1, "rewrite_reason": "構成を変える"},
     )
     assert previous_results(context) == {"reopen_reason": "構成を変える"}
+
+
+async def test_rewrite_item_on_the_cover_writes_the_cover_with_the_cover_attempt(book, run_plan):
+    """実行が終わった本に、修正項目で表紙の本文を書かせる（#80）。"""
+    paths = await written_book(book, run_plan)
+    services = open_book(book)
+    # 実行が終わったあとで表紙の本文を消し、表紙を書く工程がなかった本と同じにする
+    shutil.rmtree(paths.chapter_dir("index"))
+    shutil.rmtree(paths.rounds_dir("index"))
+    item = services.revisions.add("human", ["index"], "表紙の本文がない", kind="rewrite")
+
+    report = await run_graph(book, REVISE_GRAPH)
+    assert (report.status, report.outcome) == ("completed", "fixed")
+    assert services.revisions.find(item.id).status == "fixed"
+    cover = open_book(book).progress.progress().cover
+    assert cover.status == "passed"
+    assert item.id in cover.note
+    index = (paths.site_dir / "index.html").read_text(encoding="utf-8")
+    assert ">0.2" in index and '<img src="images/fig-00-01_' in index

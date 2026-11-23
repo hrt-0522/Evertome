@@ -48,6 +48,34 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
         </div>
         {writing && (
           <ul className="mt-4 divide-y divide-white/5">
+            <li className="flex items-start gap-3 py-2 text-[13px]">
+              <span className="w-12 shrink-0 font-mono text-slate-500">index</span>
+              <span className="flex-1">
+                {writing.cover.written && writing.site ? (
+                  <a
+                    href={siteHref(book.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-slate-100 underline decoration-white/20 hover:decoration-cyan-300"
+                  >
+                    表紙の本文
+                  </a>
+                ) : (
+                  <span className="text-slate-400">表紙の本文</span>
+                )}
+                <span className="mt-0.5 block text-[12px] text-slate-500">
+                  {writing.cover.written
+                    ? writing.cover.note || "目次のページに、本書の構成と読み方・全体像の図を載せています。"
+                    : "まだありません。全章のあとに書きます。実行を終えた本は、修正項目の「章を書き直す」で表紙を選ぶと書きます。"}
+                </span>
+              </span>
+              {writing.cover.written || writing.cover.attempts > 0 ? (
+                <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[writing.cover.status]}`}>
+                  {writing.cover.status_label}
+                  {writing.cover.attempts > 0 && `（試行 ${writing.cover.attempts}）`}
+                </span>
+              ) : null}
+            </li>
             {writing.chapters.map((chapter) => (
               <li key={chapter.id} className="flex items-start gap-3 py-2 text-[13px]">
                 <span className="w-12 shrink-0 font-mono text-slate-500">{chapter.id}</span>

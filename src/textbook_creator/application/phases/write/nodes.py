@@ -13,8 +13,9 @@ from textbook_creator.application.retries import error_streak
 from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.application.site.pages import build_all_pages
 from textbook_creator.common.files import digest, file_stamps, read_json
-from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progress
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progress, new_cover
+from textbook_creator.domain.design import cover_plan
+from textbook_creator.domain.layout import COVER_ID, BookPaths
 from textbook_creator.domain.ledger import initial_entries
 from textbook_creator.domain.ports import ProgressRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
@@ -30,8 +31,43 @@ def store_of(node_context: NodeContext) -> ProgressRepository:
     return services_of(node_context).progress
 
 
-def build_progress(design: dict[str, Any], version_name: str, old: Progress | None) -> Progress:
-    """設計書から進み具合を作る。前の進み具合で、中身の変わらない章は状態をそのまま残す。"""
+IMPORTED_COVER_NOTE = (
+    "既にあった表紙の本文を使う（書き直すなら、修正項目の「章を書き直す」で表紙を選ぶ）"
+)
+
+
+def imported_cover(paths: BookPaths) -> bool:
+    """表紙の本文が、この道具の試行を通らずに置かれているか（取り込んだ本。#80）。"""
+    rounds = paths.rounds_dir(COVER_ID)
+    # 設計書が変わって書き直すとき、前の周の記録は index@<版> によける（set_aside_rounds）
+    tried = rounds.exists() or any(rounds.parent.glob(f"{COVER_ID}@*"))
+    return paths.draft_path(COVER_ID).exists() and not tried
+
+
+def build_cover(
+    design: dict[str, Any], old: ChapterProgress | None, imported: bool
+) -> ChapterProgress:
+    """表紙の本文の進み具合（#80）。表紙の設計の印が変わらなければ状態を残す。
+
+    取り込んだ表紙の本文（試行を通っていないもの）は書き直さず、合格として扱う。
+    """
+    plan_digest = digest(cover_plan(design["outline"]))
+    if old is not None and old.plan_digest == plan_digest:
+        return old
+    if imported:
+        return new_cover(plan_digest).model_copy(
+            update={"status": "passed", "note": IMPORTED_COVER_NOTE}
+        )
+    return new_cover(plan_digest)
+
+
+def build_progress(
+    design: dict[str, Any], version_name: str, old: Progress | None, imported: bool = False
+) -> Progress:
+    """設計書から進み具合を作る。前の進み具合で、中身の変わらない章は状態をそのまま残す。
+
+    imported は、取り込んだ表紙の本文があるか（あれば表紙は書かない。#80）。
+    """
     details = {
         detail["chapter_id"]: detail
         for part_detail in design.get("parts", [])
@@ -54,7 +90,8 @@ def build_progress(design: dict[str, Any], version_name: str, old: Progress | No
                         plan_digest=plan_digest,
                     )
                 )
-    return Progress(design_version=version_name, chapters=chapters)
+    cover = build_cover(design, old.cover if old else None, imported)
+    return Progress(design_version=version_name, chapters=chapters, cover=cover)
 
 
 def load_design(node_context: NodeContext) -> NodeResult:
@@ -69,10 +106,11 @@ def load_design(node_context: NodeContext) -> NodeResult:
     # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
     with services.lock.hold():
         old = store.progress()
-        progress = build_progress(design, version_name, old)
+        progress = build_progress(design, version_name, old, imported_cover(paths))
         if old is not None:
             kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
-            for chapter in old.chapters:
+            kept |= {COVER_ID} if progress.cover.attempts else set()
+            for chapter in [*old.chapters, old.cover]:
                 if chapter.id not in kept and chapter.attempts:
                     store.set_aside_rounds(chapter.id, old.design_version)
         store.save_progress(progress)
@@ -87,7 +125,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
         note=(
             f"設計書 {version_name}：{len(progress.chapters)} 章"
             f"（合格 {counts['passed']}、要確認 {counts['needs_human']}、"
-            f"これから {counts['todo']}）"
+            f"これから {counts['todo']}）。表紙の本文：{progress.cover.status_label}"
         ),
     )
 
@@ -120,6 +158,8 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
         store.save_progress(progress)
     chapter = progress.next_todo()
     waiting_text = f"（素材待ちで後回し：{'、'.join(waiting)}）" if waiting else ""
+    if chapter is None and progress.chapters_settled() and progress.cover.status == "todo":
+        chapter = progress.cover  # 全章が合格か要確認になったら、表紙の本文を書く（#80）
     if chapter is None:
         return NodeResult("none_left", note=f"これからの章はない{waiting_text}")
     return NodeResult(
@@ -210,7 +250,9 @@ def summarize(node_context: NodeContext) -> NodeResult:
     note = f"合格 {counts['passed']} 章、要確認 {counts['needs_human']} 章"
     if waiting:
         note += f"、素材待ち {waiting} 章（画面の「あなたがやること」の手順で素材を置く）"
-    if counts["needs_human"] or waiting:
+    cover = progress.cover
+    note += f"。表紙の本文：{cover.status_label}"
+    if counts["needs_human"] or waiting or cover.status != "passed":
         return NodeResult("some_set_aside", note=note)
     return NodeResult("all_passed", note=note)
 

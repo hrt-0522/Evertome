@@ -3251,10 +3251,12 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [
     "design_version: str",
-    "chapters: list[ChapterProgress]"
+    "chapters: list[ChapterProgress]",
+    "cover: ChapterProgress"
    ],
    "methods": [
     "find(chapter_id)",
+    "chapters_settled()",
     "next_todo()",
     "counts()",
     "waiting_count()"
@@ -3313,6 +3315,7 @@ window.TC_DOCS.generated = {
     "build_dir",
     "images_dir",
     "page_path(chapter_id)",
+    "built_page_path(page_id)",
     "published_page_path(chapter_id)",
     "stylesheet_path",
     "write_dir",

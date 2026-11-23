@@ -145,7 +145,7 @@ window.TC_DOCS.architecture = {
    "title": "章を書く（実行フェーズの 1 周）",
    "description": "実行のグラフ write と子グラフ chapter",
    "steps": [
-    {"from": "wf_runner", "to": "app_phases", "title": "pick_chapter（関数）", "detail": "進み具合から次の章を選ぶ。要る素材が置かれていない章は素材待ちにして後回し。"},
+    {"from": "wf_runner", "to": "app_phases", "title": "pick_chapter（関数）", "detail": "進み具合から次の章を選ぶ。要る素材が置かれていない章は素材待ちにして後回し。全章が合格か要確認になったら、表紙の本文（index）を選ぶ（#80）。"},
     {"from": "app_phases", "to": "fs_write", "title": "prepare_round：周を始める", "detail": "周の番号を進め、書く前の原稿を write/rounds/<章>/<試行>-<周>/ に写す（再検査の差分の元）。"},
     {"from": "wf_runner", "to": "ad_executor", "title": "writer（エージェント）", "detail": "設計書の章、台帳（決定だけを全部押し込む）、前の周の指摘をプロンプトにする。Opus。道具は Read・Write・Edit・Web と textbook chapter。"},
     {"from": "ad_executor", "to": "ext_claude", "title": "セッション：原稿・図・コードを書く", "detail": "ToolHooks が write/・design/・requirements/ への書き込みを断る。フックをすり抜けて守るファイルが変わっていたら、札は violated になり、その周は無効。人が画面で書き換えるファイル（book.json・修正項目・台帳・要件定義・素材）は見比べない。"},

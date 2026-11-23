@@ -27,7 +27,8 @@ def chapters_in(prompt: str) -> list[str]:
 
 
 def part_review(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
-    chapters = chapters_in(prompt.split("## 指摘の種類")[0])
+    # 読む単位の最初のページ（表紙と付録の単位は index か付録から始まる。#80）
+    chapters = re.findall(r"(ch\d{2}|index|app[A-Z])", prompt.split("## 指摘の種類")[0])
     first = chapters[0] if chapters else "ch01"
     findings = []
     candidates = []

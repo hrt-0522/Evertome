@@ -18,7 +18,8 @@ from typing import Any
 from textbook_creator.application.assets import placed_files, required_assets
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import CITATION, build_all_pages, read_references
-from textbook_creator.domain.layout import BookPaths, stale_figures
+from textbook_creator.domain.design import TOC_MARKER, cover_plan
+from textbook_creator.domain.layout import COVER_ID, BookPaths, stale_figures
 from textbook_creator.domain.ledger import LedgerEntry, avoid_hits
 from textbook_creator.domain.ports import Renderer
 
@@ -58,6 +59,8 @@ class ChapterPlan:
 
 
 def chapter_plan(design: dict[str, Any], chapter_id: str) -> ChapterPlan:
+    if chapter_id == COVER_ID:
+        return ChapterPlan(*cover_plan(design["outline"]))  # 表紙の本文（#80）
     details = {
         detail["chapter_id"]: detail
         for part_detail in design.get("parts", [])
@@ -134,7 +137,7 @@ def check_page(
     for number in sorted(set(re.findall(r'href="#ref-(\d+)"', page_html)), key=int):
         if f'id="ref-{number}"' not in page_html:
             problems.append(f"出典 [{number}] の参考文献がない")
-    page_dir = paths.page_path(chapter_id).parent
+    page_dir = paths.built_page_path(chapter_id).parent
     for tag in re.findall(r"<img\b[^>]*>", page_html):
         source = re.search(r'src="([^"]+)"', tag)
         alt = re.search(r'alt="([^"]*)"', tag)
@@ -307,6 +310,10 @@ def check_chapter(
     check_figures(paths, chapter_id, plan, renderer, problems)
     check_page(paths, page_html, plan, chapter_id, problems)
     check_code(paths, chapter_id, problems)
+    if chapter_id == COVER_ID and TOC_MARKER not in paths.draft_path(chapter_id).read_text(
+        encoding="utf-8"
+    ):
+        problems.append(f"表紙の本文に目次の印 {TOC_MARKER} がない（0.3 の見出しのあとに書く）")
     return list(dict.fromkeys(problems))
 
 

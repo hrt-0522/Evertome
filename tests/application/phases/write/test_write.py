@@ -8,6 +8,7 @@ from book_fixtures import require_icons
 
 from textbook_creator.adapters.storage.progress import WriteStore
 from textbook_creator.application.app import PLAN_GRAPH, WRITE_GRAPH, next_graph, respond
+from textbook_creator.application.books import progress_summary
 from textbook_creator.application.phases.write import simulated
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.layout import BookPaths
@@ -50,8 +51,25 @@ async def test_write_all_chapters_after_the_plan(book, run_plan):
     assert writer_rounds(paths, "ch01") == ["1-1"]
     assert (paths.rounds_dir("ch02") / "1-2" / "changes.diff").exists()
 
+    # 全章のあとに、表紙の本文を章と同じ試行で書く（#80）
+    assert progress.cover.status == "passed"
+    assert writer_rounds(paths, "index") == ["1-1"]
+    cover_started = (paths.rounds_dir("index") / "1-1").stat().st_mtime_ns
+    assert all(
+        (paths.rounds_dir(chapter.id) / "1-1").stat().st_mtime_ns < cover_started
+        for chapter in progress.chapters
+    )
+
     # 書き出した本：表紙・章のページ・図の PNG
-    assert (paths.site_dir / "index.html").exists()
+    index = (paths.site_dir / "index.html").read_text(encoding="utf-8")
+    for heading in ("0.1", "0.2", "0.3"):
+        assert f">{heading}" in index
+    assert '<img src="images/fig-00-01_' in index
+    assert 'href="chapters/ch01.html"' in index  # 目次の印が目次に差し替わる
+    assert "<!--TOC-->" not in index
+    assert (paths.images_dir / "fig-00-01_figure-1.png").exists()
+    cover_view = progress_summary(open_book(book))["cover"]
+    assert (cover_view["status"], cover_view["written"]) == ("passed", True)
     page = paths.page_path("ch01").read_text(encoding="utf-8")
     assert 'href="#ref-1">[1]</a>' in page and 'id="ref-1"' in page
     assert (paths.images_dir / "fig-01-01_figure-1.png").exists()
@@ -90,6 +108,7 @@ async def test_failing_chapter_is_set_aside_and_others_continue(book, run_plan):
     assert (chapter.status, chapter.attempts) == ("needs_human", 2)
     assert "内容の検査が合格にしていない" in chapter.note
     assert [c.status for c in progress.chapters[1:]] == ["passed"] * 3
+    assert progress.cover.status == "passed"  # 要確認の章があっても、表紙は書く
     # 2 試行 × 2 周
     assert writer_rounds(BookPaths(book), "ch01") == ["1-1", "1-2", "2-1", "2-2"]
 
@@ -249,3 +268,69 @@ def test_writer_uses_the_number_of_the_chapter_in_the_design(book, run_plan):
     assert "この章は第 2 章" in prompt
     assert '<h2 id="s2-…">' in prompt
     assert "figures/fig-03-01_overview.html" in prompt
+
+
+async def test_a_cover_that_already_exists_is_not_rewritten(book, run_plan):
+    """取り込んだ本などで表紙の本文が既にあれば、書き直さずに合格として扱う（#80）。"""
+    simulated_book(book)
+    await run_plan(book)
+    paths = BookPaths(book)
+    paths.chapter_dir("index").mkdir(parents=True)
+    paths.draft_path("index").write_text("<h2>0.1　手で書いた表紙</h2>", encoding="utf-8")
+    report = await run_write(book)
+    assert report.outcome == "written"
+    cover = WriteStore(paths).progress().cover
+    assert cover.status == "passed"
+    assert "既にあった" in cover.note
+    assert not paths.rounds_dir("index").exists()
+    assert paths.draft_path("index").read_text(encoding="utf-8") == "<h2>0.1　手で書いた表紙</h2>"
+
+
+async def test_a_failing_cover_is_set_aside(book, run_plan):
+    simulated_book(book)
+    await run_plan(book)
+
+    def strict_on_cover(options, prompt, services):
+        output = respond(options, prompt, services)
+        if options.output_format["schema"]["title"] == "ContentReview" and (
+            simulated.chapter_in(prompt) == "index"
+        ):
+            output["errors"] = [
+                {"location": "0.1", "problem": "誤り", "reason": "根拠", "fix": "直し方"}
+            ]
+        return output
+
+    report = await run_write(book, strict_on_cover)
+    assert report.outcome == "set_aside"
+    progress = WriteStore(BookPaths(book)).progress()
+    assert (progress.cover.status, progress.cover.attempts) == ("needs_human", 2)
+    assert [chapter.status for chapter in progress.chapters] == ["passed"] * 4
+
+
+def test_simulated_writer_finds_the_cover_in_the_prompt():
+    assert simulated.chapter_in("今回の対象：index「表紙の本文」。ch01 から ch04 まで") == "index"
+    assert simulated.chapter_in("## 今回の対象\n\nindex の**初回の検査**です。ch02") == "index"
+    assert simulated.chapter_in("今回の対象：ch03「題」") == "ch03"
+
+
+async def test_the_machine_check_of_the_cover_needs_its_sections_a_figure_and_the_toc(
+    book, run_plan
+):
+    from textbook_creator.application.checks import machine_check
+
+    simulated_book(book)
+    await run_plan(book)
+    paths = BookPaths(book)
+    paths.chapter_dir("index").mkdir(parents=True)
+    paths.draft_path("index").write_text(
+        '<h2 id="s0-1">0.1　本書の構成と読み方</h2><p>本文{{SIM-REF}}</p>', encoding="utf-8"
+    )
+    paths.references_path("index").write_text(
+        "キー\t題\t発行元と日付\tURL\t確認日\t補足\n"
+        "SIM-REF\t資料\t発行元\thttps://example.com/simulated\t2026-11-23\t\n",
+        encoding="utf-8",
+    )
+    problems = "\n".join(machine_check(open_book(book), "index"))
+    assert "0.2" in problems and "0.3" in problems  # 表紙の節がない
+    assert "図が設計書の 1 枚に対して 0 枚" in problems
+    assert "<!--TOC-->" in problems

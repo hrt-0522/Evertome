@@ -149,12 +149,16 @@ async def test_rewrite_proposal_becomes_a_rewrite_item_for_one_chapter(tmp_path)
         [
             proposal("rewrite", ["ch02"], problem="構成から書き直したい"),
             proposal("rewrite", ["ch01", "ch02"], problem="2 章は書き直せない"),
-            proposal("rewrite", ["index"], problem="表紙は章ではない"),
+            proposal("rewrite", ["appA"], problem="付録は書き直せない"),
+            proposal("rewrite", ["index"], problem="表紙の本文は書き直せる（#80）"),
         ],
     )
     state = await runner.send("2 章を書き直したい", {}, "revise")
     proposals = state["conversation"][-1]["proposals"]
-    assert [(entry["kind"], entry["pages"]) for entry in proposals] == [("rewrite", ["ch02"])]
+    assert [(entry["kind"], entry["pages"]) for entry in proposals] == [
+        ("rewrite", ["ch02"]),
+        ("rewrite", ["index"]),
+    ]
 
     runner.accept(proposals[0]["id"])
     item = open_book(paths.root).revisions.items()[0]

@@ -5,9 +5,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.layout import COVER_ID, BookPaths
 
 
 @dataclass(frozen=True)
@@ -59,15 +59,35 @@ class ChapterProgress(BaseModel):
         return STATUS_LABELS[self.status]
 
 
+COVER_TITLE = "表紙の本文"
+COVER_PART = "front"
+
+
+def new_cover(plan_digest: str = "") -> ChapterProgress:
+    """表紙の本文（#80）の進み具合。plan_digest が空なのは、表紙の設計をまだ見ていない印。"""
+    return ChapterProgress(
+        id=COVER_ID, title=COVER_TITLE, part_id=COVER_PART, plan_digest=plan_digest
+    )
+
+
 class Progress(BaseModel):
     design_version: str
     chapters: list[ChapterProgress]
+    # 表紙の本文（#80）。全章が「これから」でなくなってから、章と同じ試行で書く。
+    # 章の数（counts）や次の章（next_todo）には入らない。表紙の工程より前の progress.json にはない
+    cover: ChapterProgress = Field(default_factory=new_cover)
 
     def find(self, chapter_id: str) -> ChapterProgress:
+        if chapter_id == COVER_ID:
+            return self.cover
         for chapter in self.chapters:
             if chapter.id == chapter_id:
                 return chapter
         raise KeyError(f"進み具合に {chapter_id} がありません")
+
+    def chapters_settled(self) -> bool:
+        """書く章が残っていないか（全章が合格か要確認。素材待ちの章も残っているうちに入る）。"""
+        return all(chapter.status != "todo" for chapter in self.chapters)
 
     def next_todo(self) -> ChapterProgress | None:
         """次に書く章。素材待ちの章は飛ばす。"""
