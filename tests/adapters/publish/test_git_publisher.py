@@ -3,13 +3,18 @@
 本物の git と、手元に作った bare リポジトリ（GitHub の代わり）で確かめる。
 """
 
+import json
 import subprocess
 from pathlib import Path
 
 import pytest
 
 from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
-from textbook_creator.domain.publishing import PublishFailedError, PublishSettings
+from textbook_creator.domain.publishing import (
+    PublishFailedError,
+    PublishMetadata,
+    PublishSettings,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -170,3 +175,30 @@ def test_publish_without_a_repository_url_fails_before_touching_git(tmp_path):
     with pytest.raises(PublishFailedError, match="リポジトリの URL"):
         publisher.publish(site, "devops", "DevOps", "main")
     assert not (tmp_path / ".publish" / "repo").exists()
+
+
+def test_the_top_page_shows_what_each_book_is_about(publisher, remote, tmp_path):
+    """Reading Room のカードに、確定した要件書の紹介を出す（#78）。"""
+    metadata = PublishMetadata(
+        description="機械学習を <b>ゼロ</b> から",
+        audience="Python が書ける人",
+        goals=("線形回帰を自分で書ける", "評価の指標を選べる"),
+    )
+    site = make_site(tmp_path / "site", {"index.html": "A"})
+    publisher.publish(site, "ai-ml", "AI/ML 入門", "main", metadata=metadata)
+    top = show(remote, "main", "index.html")
+    assert "<title>Reading Room</title>" in top
+    assert "機械学習を &lt;b&gt;ゼロ&lt;/b&gt; から" in top
+    for text in ("対象者", "Python が書ける人", "読んだあとにできること", "評価の指標を選べる"):
+        assert text in top
+    catalog = json.loads(show(remote, "main", "catalog.json"))
+    assert catalog["books"][0]["goals"] == ["線形回帰を自分で書ける", "評価の指標を選べる"]
+
+
+def test_the_introduction_of_other_books_is_kept(publisher, remote, tmp_path):
+    first = PublishMetadata(description="一冊目の紹介")
+    publisher.publish(
+        make_site(tmp_path / "a", {"index.html": "A"}), "one", "一冊目", "main", metadata=first
+    )
+    publisher.publish(make_site(tmp_path / "b", {"index.html": "B"}), "two", "二冊目", "main")
+    assert "一冊目の紹介" in show(remote, "main", "index.html")
