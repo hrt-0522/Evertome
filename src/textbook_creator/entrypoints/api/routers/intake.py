@@ -2,7 +2,7 @@
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Body, HTTPException, Query, Request
 
 from textbook_creator.application import books, partial_update, requirements_change
 from textbook_creator.application.app import PLAN_GRAPH
@@ -38,6 +38,32 @@ async def answer(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], 
         )
 
     await ctx.intake_jobs.start(book.id, turn)
+    return intake_state(ctx, book)
+
+
+@router.post("/api/books/{book_id}/intake/resources", dependencies=protected)
+async def place_resource(
+    ctx: Context, book_id: str, request: Request, name: Annotated[str, Query()]
+) -> dict[str, Any]:
+    """資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。"""
+    book = ctx.book_or_404(book_id)
+    data = await request.body()
+    try:
+        books.intake(ctx.services(book), book.simulate).add_resource(name, data)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return intake_state(ctx, book)
+
+
+@router.delete("/api/books/{book_id}/intake/resources/{name}", dependencies=protected)
+def remove_resource(ctx: Context, book_id: str, name: str) -> dict[str, Any]:
+    book = ctx.book_or_404(book_id)
+    try:
+        books.intake(ctx.services(book), book.simulate).remove_resource(name)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    except KeyError as error:
+        raise HTTPException(404, f"資料がありません：{name}") from error
     return intake_state(ctx, book)
 
 

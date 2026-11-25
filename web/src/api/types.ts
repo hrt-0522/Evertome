@@ -363,6 +363,21 @@ export interface IntakeState {
   activity: IntakeActivity | null;
   committed: Record<string, unknown> | null;
   change?: RequirementsChange | null; // 設計書より新しい要件書の版の、影響の見積もり（#62）
+  resources: IntakeResource[]; // 人が置いた資料（requirements/resources/。#71）
+}
+
+/** 要件定義の資料（人が置いたファイル）と、エージェントが読めるか（#71） */
+export interface IntakeResource {
+  name: string;
+  size: number;
+  kind: "pdf" | "text" | "image" | "other";
+  kind_label: string;
+  readable: boolean;
+  read_path: string | null;
+  pages: number | null;
+  empty_pages: number;
+  note: string;
+  summary: string;
 }
 
 /** 要件書の変更の影響の見積もり（requirements/changes/vNNN.json）。人が「一部を直す」か「計画からやり直す」かを選ぶ */

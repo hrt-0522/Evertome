@@ -5,6 +5,7 @@ import type { IntakeActivity, IntakeEntry, IntakeQuestion, IntakeState, BookSumm
 import { ChangePanel } from "../components/intake/ChangePanel";
 import { DraftPanel } from "../components/intake/DraftPanel";
 import { RequirementsDocument } from "../components/intake/RequirementsDocument";
+import { ResourcePanel } from "../components/intake/ResourcePanel";
 import { Composer, QuestionCards, useQuestionAnswers } from "../components/intake/QuestionForm";
 import { Card } from "../components/ui/Card";
 import { formatClock, formatDateTime } from "../lib/format";
@@ -173,6 +174,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
             <div ref={bottom} />
           </div>
           <div className="border-t border-white/5 px-4 py-3">
+            <ResourcePanel bookId={bookId} resources={state.resources ?? []} onChange={setState} />
             <Composer form={form} disabled={busy} onSubmit={answer} />
           </div>
         </Card>

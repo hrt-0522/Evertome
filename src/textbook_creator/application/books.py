@@ -185,7 +185,9 @@ def plan_documents(services: BookServices) -> list[dict[str, Any]]:
 
 def intake(services: BookServices, simulate: bool) -> IntakeTurnRunner:
     """要件定義の対話。simulate は book.json の simulate（作り物の本）。"""
-    return IntakeTurnRunner(SPEC, services.intake, services.dialog, simulate=simulate)
+    return IntakeTurnRunner(
+        SPEC, services.intake, services.dialog, simulate=simulate, resources=services.resources
+    )
 
 
 def progress_summary(services: BookServices) -> dict[str, Any] | None:

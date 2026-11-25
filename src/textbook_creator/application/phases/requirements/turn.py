@@ -3,6 +3,7 @@
 あなたの答えを会話に足し、エージェントに「次に聞くことと、下書きへの足し」を
 構造化した出力で返させる。下書きは足しを重ねて保存し、検査の結果を付けて返す。
 調べ物は調査エージェント（サブエージェント）に任せる。
+人が画面から置いた資料（試験ガイドの PDF など）は、読める形にして一覧をエージェントに渡す（#71）。
 """
 
 import json
@@ -15,7 +16,14 @@ from textbook_creator.application.phases.requirements.model import (
     required_problems,
     turn_schema,
 )
-from textbook_creator.domain.ports import AgentDialog, DialogRequest, IntakeRepository, SubAgent
+from textbook_creator.domain.ports import (
+    AgentDialog,
+    DialogRequest,
+    IntakeRepository,
+    ResourceRepository,
+    SubAgent,
+)
+from textbook_creator.domain.resources import Resource
 
 PROTOCOL = """\
 ## 対話のしかた（画面の決まり）
@@ -31,7 +39,20 @@ PROTOCOL = """\
 - 人の答えがあいまいなら、選択肢で絞り込む
 - テーマの今の状況（主な話題、公式の資料、バージョン）を知る必要があれば、researcher に調べさせ、その結果から選択肢を作る
 - 人が「決めない」と言ったことは、決めないと下書きに書く
+
+資料（人が画面の「資料」から置いたファイル。一覧は毎回の依頼の「置かれた資料」にある）：
+- 資料を根拠にするときは、そのターンで Read で開いてから使う。読む場所は一覧に書いてある
+- 開けなかった資料、まだ開いていない資料について、記憶や推測で中身を答えない。開けなかった・見ていないと書き、人に頼む
+- 公式の資料がログインの先などで取りに行けないときは、何を置いてほしいか（題・版・入手先）を示し、画面の「資料」に置いてもらう
+- 資料が置かれたら、版・日付・対象が求めているものと合うかを確かめ、違えば伝える
+- 資料を根拠にしたら、下書きにファイル名と版を書く
 """
+
+
+MAX_RESOURCE_BYTES = 100 * 1024 * 1024  # 置ける資料の大きさの上限
+
+
+NO_RESOURCES = "（なし。人は画面の「資料」から置けます）"
 
 
 class IntakeTurnRunner:
@@ -41,9 +62,11 @@ class IntakeTurnRunner:
         store: IntakeRepository,
         dialog: AgentDialog | None = None,
         simulate: bool = False,
+        resources: ResourceRepository | None = None,
     ) -> None:
         self.spec = spec
         self.store = store
+        self.resources = resources  # 資料の置き場（なければ、資料は置けない）
         # エージェントとの対話の口（entrypoints/bootstrap.py の open_book が BookServices.dialog に置く）。
         # 作り物で動かすときと、下書きを直す・版を確定するだけのときは要らない
         self.dialog = dialog
@@ -61,7 +84,32 @@ class IntakeTurnRunner:
             busy=busy,
             activity=self.store.activity() if busy else None,
             committed=self.store.latest(),
+            resources=[resource.to_json() for resource in self.placed_resources()],
         )
+
+    def placed_resources(self) -> list[Resource]:
+        return self.resources.resources() if self.resources else []
+
+    def add_resource(self, name: str, data: bytes) -> IntakeState:
+        """人が置いた資料を保存して読める形にし、置いたことを会話に残す。"""
+        if self.resources is None:
+            raise RuntimeError("この本には資料の置き場がありません")
+        if len(data) > MAX_RESOURCE_BYTES:
+            limit = MAX_RESOURCE_BYTES // (1024 * 1024)
+            raise ValueError(f"ファイルが大きすぎます（{limit} MB まで）")
+        resource = self.resources.save(name, data)
+        self.store.append(
+            "system", text=f"資料を置きました：{resource.name}（{resource.summary()}）"
+        )
+        return self.state()
+
+    def remove_resource(self, name: str) -> IntakeState:
+        """資料を外す。ないときは KeyError。"""
+        if self.resources is None:
+            raise KeyError(name)
+        self.resources.remove(name)
+        self.store.append("system", text=f"資料を外しました：{name}")
+        return self.state()
 
     def problems(self, draft: dict[str, Any]) -> list[str]:
         return required_problems(self.spec.schema, draft) + self.spec.validate(draft)
@@ -132,7 +180,7 @@ class IntakeTurnRunner:
 
     def request(self) -> DialogRequest:
         subagents = {}
-        tools = ["WebSearch", "WebFetch"]
+        tools = ["WebSearch", "WebFetch", "Read"]  # Read：置かれた資料を読む（#71）
         if self.spec.research_instructions:
             subagents = {
                 "researcher": SubAgent(
@@ -163,6 +211,9 @@ class IntakeTurnRunner:
                 json.dumps(draft, ensure_ascii=False, indent=1),
                 "## 検査で足りないと言われていること",
                 "\n".join(f"- {problem}" for problem in self.problems(draft)) or "（なし）",
+                "## 置かれた資料",
+                "\n".join(resource.agent_line() for resource in self.placed_resources())
+                or NO_RESOURCES,
                 "## これまでの会話（古い順）",
                 "\n".join(render_entry(entry) for entry in recent),
                 "最後の人の答えを踏まえて、次のターンを JSON で返してください。",
