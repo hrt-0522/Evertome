@@ -223,10 +223,13 @@ class Supervisor:
                 raise BookBusyError(reason)
             return self.catalog.move_to_trash(book)
 
-    def copy_site_while_idle(self, book: Book, destination: Path) -> None:
+    def copy_site_while_idle(
+        self, book: Book, destination: Path, prepare: Callable[[], None] | None = None
+    ) -> None:
         """本の成果物（site/）を destination に写す。ループが動いている本は BookBusyError で断る。
 
         写すあいだは見回りのロックを持つので、写している途中でループが起きることはない（#74）。
+        prepare は、写す直前に同じロックの中で呼ぶ（公開の前にページと CSS を組み直す。#82）。
         """
         with self.lock:
             self.ensure_present(book)
@@ -234,6 +237,8 @@ class Supervisor:
                 raise BookBusyError(PUBLISH_LOOP_ALIVE)
             if self.load_state(book)["desired"] == "running":
                 raise BookBusyError(PUBLISH_TOLD_TO_RUN)
+            if prepare is not None:
+                prepare()
             shutil.copytree(book.paths.site_dir, destination)
 
     def busy_reason(self, book: Book) -> str | None:

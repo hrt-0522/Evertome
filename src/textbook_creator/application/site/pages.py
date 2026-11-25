@@ -8,11 +8,14 @@
   付録の原稿の印には一覧を差し込む（appendix.py）。code/ は site/code/ に写す
 - 表紙の本文の原稿（manuscript/index/draft.html）があれば表紙に載せ、<!--TOC--> の位置
   （なければ後ろ）に目次を置く
+- コードブロック（<pre>）には「コピー」のボタンを付ける。動きは copy-code.js（site/assets/ に写す）
 """
 
 import html
 import re
+import shutil
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.site import appendix
@@ -32,6 +35,18 @@ INDEX_ID = COVER_ID  # 表紙の本文の原稿の置き場所（manuscript/inde
 
 
 LINK_CLASS = "text-main underline"
+
+
+COPY_SCRIPT = Path(__file__).resolve().parent / "copy-code.js"
+
+
+CODE_BLOCK = re.compile(r"<pre\b.*?</pre>", re.S)
+
+
+COPY_BUTTON = (
+    '<button type="button" class="code-copy" aria-label="コードをコピーする" aria-live="polite">'
+    "コピー</button>"
+)
 
 
 def anchor(href: str, label: str, css_class: str = LINK_CLASS) -> str:
@@ -313,21 +328,32 @@ def navigation(
     )
 
 
-def page(title: str, book_title: str, stylesheet: str, nav: str, body: str, index_href: str) -> str:
+def with_copy_buttons(body: str) -> str:
+    """コードブロックを枠で包み、右上に「コピー」のボタンを置く（コードの中身は変えない）。"""
+    return CODE_BLOCK.sub(
+        lambda match: f'<div class="code-block">{COPY_BUTTON}{match.group(0)}</div>', body
+    )
+
+
+def page(
+    title: str, book_title: str, assets_href: str, nav: str, body: str, index_href: str
+) -> str:
+    """1 枚のページ。assets_href は site/assets/ への相対の道（"../assets/" か "assets/"）。"""
     return f"""<!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)} | {html.escape(book_title)}</title>
-<link rel="stylesheet" href="{stylesheet}">
+<link rel="stylesheet" href="{assets_href}book.css">
+<script src="{assets_href}{COPY_SCRIPT.name}" defer></script>
 </head>
 <body class="bg-white font-sans text-ink">
 <div class="flex min-h-screen">
 {nav}
 <main class="mx-auto w-full max-w-[960px] px-6 py-10 text-[17px] leading-[1.9]">
 <a class="{LINK_CLASS} text-[14px] lg:hidden" href="{index_href}">目次</a>
-{body}
+{with_copy_buttons(body)}
 </main>
 </div>
 </body>
@@ -418,7 +444,7 @@ def build_chapter_page(
     text = page(
         current.title,
         outline.get("title", ""),
-        "../assets/book.css",
+        "../assets/",
         navigation(outline, links, "../", chapter_id, sections),
         chapter_header(current) + "\n" + body,
         "../index.html",
@@ -476,7 +502,7 @@ def build_index(paths: BookPaths, outline: dict[str, Any]) -> str:
     text = page(
         "目次",
         outline.get("title", ""),
-        "assets/book.css",
+        "assets/",
         navigation(outline, links, "", ""),
         body,
         "index.html",
@@ -500,4 +526,14 @@ def build_all_pages(paths: BookPaths, outline: dict[str, Any]) -> dict[str, tupl
     if paths.draft_path(INDEX_ID).exists():
         built[INDEX_ID] = (index_page, [])
     appendix.publish_code(paths)
+    copy_script(paths)
     return built
+
+
+def copy_script(paths: BookPaths) -> None:
+    """コピーのボタンのスクリプトを site/assets/ に写す（変わったときだけ）。"""
+    target = paths.stylesheet_path.parent / COPY_SCRIPT.name
+    if target.exists() and target.read_bytes() == COPY_SCRIPT.read_bytes():
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(COPY_SCRIPT, target)

@@ -2,13 +2,15 @@
 
 公開ボタン（テスト公開・公開）を押したときだけ動く。ループの変更を自動では出さない。
 1. 設定（公開用リポジトリの URL）・公開用の名前・site/index.html があるかを確かめる
-2. ループが動いていないことを確かめ、そのあいだに site/ を一時の場所へ写す
+2. ループが動いていないことを確かめ、そのあいだに、今の道具でページと CSS を組み直してから
+   site/ を一時の場所へ写す（道具を直したら、出来上がった本にも次の公開で反映される。#82）
 3. 写しを公開用リポジトリの、公開の先のブランチに置いてもらう（SitePublisher）
 """
 
 import tempfile
 from pathlib import Path
 
+from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import BookCatalog, SitePublisher
@@ -27,6 +29,7 @@ NO_REPOSITORY = (
 )
 NO_SLUG = "公開用の名前（URL に使う英小文字の名前）が決まっていません。先に入れてください"
 NO_SITE = "書き出した本（site/index.html）がありません。章を書いて書き出してから公開してください"
+REBUILD_FAILED = "ページを組み直せなかったので、公開をやめました（何も公開していません）："
 
 
 class SlugTakenError(Exception):
@@ -62,7 +65,9 @@ def publish_book(
     branch = BRANCHES[target]
     with tempfile.TemporaryDirectory(prefix="textbook-publish-") as temporary:
         snapshot = Path(temporary) / "site"
-        supervisor.copy_site_while_idle(book, snapshot)
+        supervisor.copy_site_while_idle(
+            book, snapshot, prepare=lambda: rebuild_before_publishing(supervisor, book)
+        )
         requirements = supervisor.open_book(book.root).intake.latest() or {}
         commit = publisher.publish(
             snapshot,
@@ -78,3 +83,10 @@ def publish_book(
         commit=commit.commit,
         url=book_url(settings.site_url, target, book.publish_slug),
     )
+
+
+def rebuild_before_publishing(supervisor: Supervisor, book: Book) -> None:
+    """今の道具でページと CSS を組み直す。CSS を作れなければ、古いままで出さずに PublishError。"""
+    problems = rebuild_site(supervisor.open_book(book.root))
+    if problems:
+        raise PublishError(REBUILD_FAILED + "；".join(problems[:3]))

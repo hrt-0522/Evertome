@@ -3026,6 +3026,10 @@ window.TC_DOCS.generated = {
    "summary": "原稿から本のページを組み立てる（決まった手順なので、プログラムで行う）。"
   },
   {
+   "path": "textbook_creator/application/site/rebuild.py",
+   "summary": "ページと CSS を一緒に作り直す（#82）。"
+  },
+  {
    "path": "textbook_creator/application/supervisor.py",
    "summary": "本ごとに「動かしたいか、止めたいか」を持ち、ループのプロセスを起こし・止め・起こし直す。"
   },
@@ -3728,7 +3732,7 @@ window.TC_DOCS.generated = {
     "restart_locked(book)",
     "stop(book)",
     "move_to_trash(book)",
-    "copy_site_while_idle(book, destination)",
+    "copy_site_while_idle(book, destination, prepare)",
     "busy_reason(book)",
     "present(book)",
     "ensure_present(book)",

@@ -238,3 +238,55 @@ def test_publish_without_committed_requirements_passes_an_empty_introduction(lib
     publisher = RecordingPublisher(SETTINGS)
     publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
     assert publisher.metadata == [PublishMetadata()]
+
+
+# ---- 公開の前の組み直し（#82） ----
+
+
+def book_with_design(library: Library) -> Book:
+    """設計書と原稿があり、まだページを組み直していない本（古い作りの site/ だけがある）。"""
+    from book_fixtures import REQUIREMENTS, write_two_chapter_book
+
+    book = library.create("本", simulate=True)
+    open_book(book.root).intake.commit(REQUIREMENTS)
+    paths = write_two_chapter_book(book.root)
+    draft = paths.draft_path("ch01")
+    draft.write_text(
+        draft.read_text(encoding="utf-8") + "<pre><code>print(1)\n</code></pre>", encoding="utf-8"
+    )
+    (paths.site_dir).mkdir(parents=True, exist_ok=True)
+    (paths.site_dir / "index.html").write_text("古い目次", encoding="utf-8")
+    return library.set_publish_slug(book, "book")
+
+
+def test_publish_rebuilds_pages_and_stylesheet_with_the_current_tool(library, supervisor):
+    book = book_with_design(library)
+    publisher = RecordingPublisher(SETTINGS)
+    publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+
+    files = publisher.calls[0]["files"]
+    assert files["index.html"] != "古い目次"
+    assert 'class="code-copy"' in files["chapters/ch01.html"]
+    assert "assets/book.css" in files
+    assert "assets/copy-code.js" in files
+
+
+class FailingRenderer:
+    def build_stylesheet(self, paths) -> list[str]:
+        return ["CSS を作れなかった：壊れた設定"]
+
+    def render_figures(self, paths, sources) -> list[str]:
+        return []
+
+
+def test_publish_stops_when_the_stylesheet_cannot_be_built(library, launcher):
+    from dataclasses import replace
+
+    book = book_with_design(library)
+    failing = Supervisor(
+        library, launcher, lambda root: replace(open_book(root), renderer=FailingRenderer())
+    )
+    publisher = RecordingPublisher(SETTINGS)
+    with pytest.raises(PublishError, match="壊れた設定"):
+        publish_book(failing, publisher, book, PublishTarget.PREVIEW)
+    assert publisher.calls == []

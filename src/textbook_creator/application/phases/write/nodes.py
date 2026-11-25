@@ -11,7 +11,7 @@ from textbook_creator.application.checks import machine_check
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.services import BookServices, services_of
-from textbook_creator.application.site.pages import build_all_pages
+from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.common.files import digest, file_stamps, read_json
 from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progress, new_cover
 from textbook_creator.domain.design import cover_plan
@@ -185,9 +185,8 @@ def last_writer_report(node_context: NodeContext) -> WriterReport | None:
 
 
 def refresh_index(node_context: NodeContext) -> None:
-    design = services_of(node_context).plan.latest_design()
-    if design is not None:
-        build_all_pages(paths_of(node_context), design["outline"])
+    """ページと CSS を作り直す。CSS を作れなくても、次の章の検査が理由を出すので止めない。"""
+    rebuild_site(services_of(node_context))
 
 
 def record_passed(node_context: NodeContext) -> NodeResult:
