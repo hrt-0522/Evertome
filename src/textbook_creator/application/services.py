@@ -17,6 +17,7 @@ from textbook_creator.domain.ports import (
     PlanRepository,
     ProgressRepository,
     Renderer,
+    ResourceRepository,
     RoundsRepository,
     StateLock,
 )
@@ -29,6 +30,7 @@ class BookServices:
     plan: PlanRepository  # 設計書（design/）
     progress: ProgressRepository  # 実行の進み具合と周の記録（write/）
     intake: IntakeRepository  # 要件定義の会話・下書き・版（requirements/）
+    resources: ResourceRepository  # 要件定義の資料（requirements/resources/。#71）
     chat: ChatRepository  # チャット欄の会話（chat/）
     ledger: Ledger  # 決めごと台帳
     revisions: Revisions  # 修正項目

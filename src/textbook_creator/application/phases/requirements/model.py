@@ -77,6 +77,7 @@ class IntakeState:
     busy: bool = False
     activity: dict[str, Any] | None = None  # 考えている最中の道具の呼び出し
     committed: dict[str, Any] | None = None  # いちばん新しい確定した版の中身
+    resources: list[dict[str, Any]] = field(default_factory=list)  # 置かれた資料（#71）
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -89,6 +90,7 @@ class IntakeState:
             "busy": self.busy,
             "activity": self.activity,
             "committed": self.committed,
+            "resources": self.resources,
         }
 
 

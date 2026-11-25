@@ -71,6 +71,23 @@ async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: u
   return (await response.json()) as T;
 }
 
+/** ファイルの中身をそのまま送る（multipart にしない）。名前は path の ?name= に入れる。 */
+async function sendFile<T>(path: string, file: Blob): Promise<T> {
+  const post = async () =>
+    fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/octet-stream", "X-Textbook-Token": await pageToken() },
+      body: file,
+    });
+  let response = await post();
+  if (response.status === 403 && response.headers.get(TOKEN_PROBLEM_HEADER) === "mismatch") {
+    tokenPromise = fetchToken();
+    response = await post();
+  }
+  if (!response.ok) throw new Error(await readError(response));
+  return (await response.json()) as T;
+}
+
 const enc = encodeURIComponent;
 const bookBase = (bookId: string) => `/api/books/${enc(bookId)}`;
 
@@ -110,6 +127,10 @@ export const api = {
     send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft),
   commit: (bookId: string) =>
     send<{ version: { number: number }; status: BookStatus }>("POST", `${bookBase(bookId)}/intake/commit`),
+  placeResource: (bookId: string, file: File) =>
+    sendFile<IntakeState>(`${bookBase(bookId)}/intake/resources?name=${enc(file.name)}`, file),
+  removeResource: (bookId: string, name: string) =>
+    send<IntakeState>("DELETE", `${bookBase(bookId)}/intake/resources/${enc(name)}`),
   assessChange: (bookId: string) => send<IntakeState>("POST", `${bookBase(bookId)}/intake/change/assess`),
   decideChange: (bookId: string, decision: "partial" | "whole") =>
     send<{ status: BookStatus }>("POST", `${bookBase(bookId)}/intake/change/decide`, { decision }),

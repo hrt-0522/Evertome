@@ -9,6 +9,7 @@ dependencies = [
     "fastapi>=0.115",
     "playwright>=1.64.1",
     "pydantic>=2.10",
+    "pypdf>=7.1",
     "pytailwindcss>=0.4.2",
     "uvicorn>=0.30",
 ]
@@ -99,7 +100,7 @@ source_modules = [
     "textbook_creator.workflow",
     "textbook_creator.common",
 ]
-forbidden_modules = ["claude_agent_sdk", "playwright", "pytailwindcss", "fastapi", "uvicorn"]
+forbidden_modules = ["claude_agent_sdk", "playwright", "pytailwindcss", "fastapi", "uvicorn", "pypdf"]
 
 [[tool.importlinter.contracts]]
 name = "画面の API は adapters を直接使わない（部品は bootstrap と cli で組み立てて渡す）"

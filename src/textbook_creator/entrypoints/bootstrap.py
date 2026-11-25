@@ -28,6 +28,7 @@ from textbook_creator.adapters.storage.ledger import LedgerFile
 from textbook_creator.adapters.storage.lock import FileStateLock
 from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
+from textbook_creator.adapters.storage.resources import ResourceStore
 from textbook_creator.adapters.storage.revisions import RevisionFile
 from textbook_creator.application.app import make_app
 from textbook_creator.application.loops import DomainApp, SimulatedRequest
@@ -72,6 +73,7 @@ def open_book(root: Path) -> BookServices:
         plan=PlanStore(paths),
         progress=progress,
         intake=IntakeStore(paths.requirements_dir),
+        resources=ResourceStore(paths.requirements_dir),
         chat=ChatStore(paths),
         ledger=Ledger(LedgerFile(paths), lock),
         revisions=Revisions(RevisionFile(paths), lock),

@@ -24,6 +24,7 @@ from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import Conflict, LedgerEntry
 from textbook_creator.domain.publishing import PublishCommit, PublishMetadata, PublishSettings
+from textbook_creator.domain.resources import Resource
 from textbook_creator.domain.revisions import RevisionItem
 
 # ---- 書き出し ----
@@ -189,6 +190,17 @@ class IntakeRepository(ConversationRepository, Protocol):
     def latest(self) -> dict[str, Any] | None: ...
 
     def commit(self, draft: dict[str, Any]) -> RequirementsVersion: ...
+
+
+@runtime_checkable
+class ResourceRepository(Protocol):
+    """要件定義の資料の置き場（requirements/resources/）。置いたら、エージェントが読める形にする（#71）。"""
+
+    def resources(self) -> list[Resource]: ...  # 名前の順
+
+    def save(self, name: str, data: bytes) -> Resource: ...
+
+    def remove(self, name: str) -> None: ...  # ないときは KeyError
 
 
 @runtime_checkable

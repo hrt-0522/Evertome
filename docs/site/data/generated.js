@@ -2382,6 +2382,24 @@ window.TC_DOCS.generated = {
    "description": ""
   },
   {
+   "method": "POST",
+   "path": "/api/books/{book_id}/intake/resources",
+   "router": "intake",
+   "function": "place_resource",
+   "protected": true,
+   "summary": "Place Resource",
+   "description": "資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。"
+  },
+  {
+   "method": "DELETE",
+   "path": "/api/books/{book_id}/intake/resources/{name}",
+   "router": "intake",
+   "function": "remove_resource",
+   "protected": true,
+   "summary": "Remove Resource",
+   "description": ""
+  },
+  {
    "method": "GET",
    "path": "/api/books/{book_id}/ledger",
    "router": "ledger",
@@ -2694,6 +2712,14 @@ window.TC_DOCS.generated = {
    "summary": "スキルの取りこぼしの検査（起動の前・開始時・終了後の 3 回）。"
   },
   {
+   "path": "textbook_creator/adapters/documents/__init__.py",
+   "summary": "人が渡した文書を、エージェントが読める形にする（PDF の文字起こし）。"
+  },
+  {
+   "path": "textbook_creator/adapters/documents/pdf_text.py",
+   "summary": "PDF から、ページごとの文字を取り出す（pypdf。#71）。"
+  },
+  {
    "path": "textbook_creator/adapters/fake/__init__.py",
    "summary": "テストと作り物で動かすときの、偽物の実装。"
   },
@@ -2772,6 +2798,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/adapters/storage/progress.py",
    "summary": "実行フェーズのファイルの読み書き（進み具合・周ごとの記録・書く前の写しと差分）。"
+  },
+  {
+   "path": "textbook_creator/adapters/storage/resources.py",
+   "summary": "要件定義の資料の置き場（#71）。"
   },
   {
    "path": "textbook_creator/adapters/storage/revisions.py",
@@ -3068,6 +3098,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/domain/publishing.py",
    "summary": "本のサイトの公開（#74）の規則：公開用の名前、公開の先（テスト公開と公開）、URL。"
+  },
+  {
+   "path": "textbook_creator/domain/resources.py",
+   "summary": "要件定義の資料：人が画面から置くファイル（試験ガイドの PDF など。#71）。"
   },
   {
    "path": "textbook_creator/domain/revisions.py",
@@ -3628,6 +3662,7 @@ window.TC_DOCS.generated = {
     "plan: PlanRepository",
     "progress: ProgressRepository",
     "intake: IntakeRepository",
+    "resources: ResourceRepository",
     "chat: ChatRepository",
     "ledger: Ledger",
     "revisions: Revisions",
@@ -3781,11 +3816,15 @@ window.TC_DOCS.generated = {
    "fields": [
     "spec",
     "store",
+    "resources",
     "dialog",
     "simulate"
    ],
    "methods": [
     "state()",
+    "placed_resources()",
+    "add_resource(name, data)",
+    "remove_resource(name)",
     "problems(draft)",
     "start()",
     "async answer(answers, text)",
