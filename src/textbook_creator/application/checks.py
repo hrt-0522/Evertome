@@ -18,6 +18,7 @@ from typing import Any
 from textbook_creator.application.assets import placed_files, required_assets
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import CITATION, build_all_pages, read_references
+from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.domain.design import TOC_MARKER, cover_plan
 from textbook_creator.domain.layout import COVER_ID, BookPaths, stale_figures
 from textbook_creator.domain.ledger import LedgerEntry, avoid_hits
@@ -351,7 +352,7 @@ def page_problems(services: BookServices, pages: list[str]) -> list[str]:
         problems += [f"{chapter_id}：{problem}" for problem in machine_check(services, chapter_id)]
     others = [page for page in pages if page not in chapters]
     if others:
-        build_all_pages(paths, design["outline"])
+        problems += rebuild_site(services)  # 表紙・付録も、ページと CSS を一緒に作り直す（#82）
     for page_id in others:
         references_path = paths.references_path(page_id)
         if references_path.exists():

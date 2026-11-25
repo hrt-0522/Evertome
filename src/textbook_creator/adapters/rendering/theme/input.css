@@ -48,6 +48,17 @@
   .node-extra { @apply node border-extra bg-extra-soft; }
   .node-plain { @apply node border-ink-line bg-paper-surface; }
   .note { @apply text-[14px] leading-snug text-ink-muted; }
+  /* コードブロックの「コピー」のボタン（枠とボタンはページを組むときに pages.py が置く）。
+     マウスのある画面では、長い 1 行目を隠さないよう、コードの上にいるときだけ出す */
+  .code-block { @apply relative mb-6; }
+  .code-block > pre { @apply mb-0; }
+  .code-copy {
+    @apply absolute right-2 top-2 rounded-md border border-ink-line bg-white px-2 py-0.5 font-sans text-[14px] leading-normal text-ink-muted opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100;
+  }
+  .code-block:hover .code-copy { @apply opacity-100; }
+  @media (hover: none) {
+    .code-copy { @apply opacity-100; }
+  }
   /* 章番号の札 */
   .ch-badge {
     @apply inline-flex h-6 min-w-[2rem] items-center justify-center rounded-md bg-accent px-1.5 font-sans tabular-nums text-[14px] font-bold leading-none text-accent-ink;

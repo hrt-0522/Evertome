@@ -21,7 +21,7 @@ from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.revisions import check_candidates, import_check_candidates
 from textbook_creator.application.services import BookServices, services_of
-from textbook_creator.application.site.pages import build_all_pages
+from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.common.files import digest, file_stamps, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import RoundsRepository
@@ -226,9 +226,8 @@ def restore_chapter(paths: BookPaths, chapter_id: str, attempt: int) -> None:
 
 
 def rebuild_pages(services: BookServices) -> None:
-    design = services.plan.latest_design()
-    if design is not None:
-        build_all_pages(services.paths, design["outline"])
+    """ページと CSS を作り直す。CSS を作れなくても、修正の検査が理由を出すので止めない。"""
+    rebuild_site(services)
 
 
 def restore_original(paths: BookPaths, item_id: str, pages: list[str]) -> None:
@@ -283,9 +282,7 @@ def record_unfixed(node_context: NodeContext) -> NodeResult:
     )
     if item.status == "needs_human":
         restore_original(paths, item.id, item.pages)
-        design = services.plan.latest_design()
-        if design is not None:
-            build_all_pages(paths, design["outline"])
+        rebuild_pages(services)
     return NodeResult("recorded", note=f"{item.id} → {item.status_label}（{reason[:160]}）")
 
 
