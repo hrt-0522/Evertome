@@ -12,6 +12,7 @@
 - 書き出し：ページの CSS と図の PNG
 - 本の一覧（BookCatalog）と、ループのプロセスを起こす口（LoopLauncher）
 - 本のサイトを公開用リポジトリに置く口（SitePublisher）
+- 本の版の記録と、その控え（BookVersioning。#86）
 """
 
 from contextlib import AbstractContextManager
@@ -26,6 +27,7 @@ from textbook_creator.domain.ledger import Conflict, LedgerEntry
 from textbook_creator.domain.publishing import PublishCommit, PublishMetadata, PublishSettings
 from textbook_creator.domain.resources import Resource
 from textbook_creator.domain.revisions import RevisionItem
+from textbook_creator.domain.versioning import BackupStatus, VersionEntry
 
 # ---- 書き出し ----
 
@@ -358,4 +360,41 @@ class SitePublisher(Protocol):
         前と同じ中身なら commit しない。
         失敗したら PublishFailedError（何が失敗したかと、git の出力）。
         """
+        ...
+
+
+# ---- 版の記録（#86） ----
+
+
+@runtime_checkable
+class BookVersioning(Protocol):
+    """本 1 冊の版の記録（本のフォルダの git）と、その控え（非公開の GitHub リポジトリ）。
+
+    画面のサーバーとループの両方が記録するので、記録のあいだはほかの書き手を待たせること。
+    """
+
+    def record(
+        self, message: str, *, allow_empty: bool = False, push: bool = True
+    ) -> VersionEntry | None:
+        """本のフォルダの今の中身を記録し、控えの先があれば送る。
+
+        記録がまだなければ、今の中身をまるごと 1 件目として記録する（メッセージに区切りを添える）。
+        変わったところがなければ記録せず None（allow_empty なら、中身が同じでも区切りとして残す）。
+        push が False なら、控えには次の記録か push のときに送る。
+        記録に失敗したら VersioningError。控えを送れなかったときは止めず、backup_status に残す。
+        """
+        ...
+
+    def entries(self, limit: int = 50) -> list[VersionEntry]:
+        """新しい順の記録。記録がまだなければ空。"""
+        ...
+
+    def backup_status(self) -> BackupStatus: ...
+
+    def set_remote(self, url: str) -> BackupStatus:
+        """控えを送る先を決めて、すぐに送る。空なら送るのをやめる（記録は残る）。"""
+        ...
+
+    def push(self) -> BackupStatus:
+        """まだ送っていない記録を控えに送る（失敗は backup_status の last_error に残る）。"""
         ...

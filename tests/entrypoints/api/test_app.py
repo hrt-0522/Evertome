@@ -54,6 +54,9 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     committed = client.post(f"{base}/intake/commit", headers=HEADERS)
     assert committed.status_code == 200, committed.text
     assert committed.json()["version"]["number"] == 1
+    # 要件書の確定は、本の版の記録に残る（#86。記録がまだない本なので、それまでの本と一緒に）
+    first = client.get(f"{base}/versions").json()["entries"][-1]
+    assert first["message"] == "これまでの本を版の記録に入れる（要件書の版 1 を確定する）"
 
     run = wait_until(
         lambda: (
@@ -149,6 +152,9 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/books/{book_id}/settings/publish-slug"),
     ("POST", "/api/books/{book_id}/publish"),
     ("GET", "/api/publish/settings"),
+    ("GET", "/api/books/{book_id}/versions"),
+    ("POST", "/api/books/{book_id}/versions/backup"),
+    ("POST", "/api/books/{book_id}/versions/push"),
     ("POST", "/api/publish/settings"),
     ("POST", "/api/books/{book_id}/restart"),
     ("POST", "/api/books/{book_id}/stop"),
@@ -199,7 +205,7 @@ def test_every_screen_operation_is_served(client):
 def test_every_state_changing_operation_needs_the_token(client):
     """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
     changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 30
+    assert len(changing) == 32
     for method, path in changing:
         concrete = path.replace("{book_id}", "ない本")
         for name in ("item_id", "entry_id", "proposal_id"):

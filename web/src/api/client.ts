@@ -18,6 +18,7 @@ import type {
   PublishTarget,
   RunRecord,
   Span,
+  VersionHistory,
 } from "./types";
 
 let tokenPromise: Promise<string> | null = null;
@@ -153,6 +154,10 @@ export const api = {
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/publish-slug`, { slug }),
   publish: (bookId: string, target: PublishTarget) =>
     send<PublishResult>("POST", `${bookBase(bookId)}/publish`, { target }),
+  versions: (bookId: string) => getJson<VersionHistory>(`${bookBase(bookId)}/versions`),
+  setBackupRemote: (bookId: string, remoteUrl: string) =>
+    send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup`, { remote_url: remoteUrl }),
+  pushBackup: (bookId: string) => send<VersionHistory>("POST", `${bookBase(bookId)}/versions/push`),
   setAutoRevise: (bookId: string, enabled: boolean) =>
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/auto`, { enabled }),
   chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),

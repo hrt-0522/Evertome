@@ -5,6 +5,7 @@
 2. ループが動いていないことを確かめ、そのあいだに、今の道具でページと CSS を組み直してから
    site/ を一時の場所へ写す（道具を直したら、出来上がった本にも次の公開で反映される。#82）
 3. 写しを公開用リポジトリの、公開の先のブランチに置いてもらう（SitePublisher）
+4. 公開する本を版の記録に残し（2 の中で）、控えに送る（#86）
 """
 
 import tempfile
@@ -12,10 +13,12 @@ from pathlib import Path
 
 from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.application.versioning import publish_message, push_quietly, record_version
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import BookCatalog, SitePublisher
 from textbook_creator.domain.publishing import (
     BRANCHES,
+    TARGET_LABELS,
     PublishError,
     PublishMetadata,
     PublishResult,
@@ -66,7 +69,7 @@ def publish_book(
     with tempfile.TemporaryDirectory(prefix="textbook-publish-") as temporary:
         snapshot = Path(temporary) / "site"
         supervisor.copy_site_while_idle(
-            book, snapshot, prepare=lambda: rebuild_before_publishing(supervisor, book)
+            book, snapshot, prepare=lambda: prepare_publishing(supervisor, book, target)
         )
         requirements = supervisor.open_book(book.root).intake.latest() or {}
         commit = publisher.publish(
@@ -76,12 +79,28 @@ def publish_book(
             branch,
             metadata=PublishMetadata.from_fields(requirements),
         )
+    push_quietly(supervisor.open_book(book.root))
     return PublishResult(
         target=target,
         branch=branch,
         changed=commit.changed,
         commit=commit.commit,
         url=book_url(settings.site_url, target, book.publish_slug),
+    )
+
+
+def prepare_publishing(supervisor: Supervisor, book: Book, target: PublishTarget) -> None:
+    """ループが止まっているあいだに、ページを組み直し、公開する本を版の記録に残す（#86）。
+
+    どの版を公開したかが分かるよう、中身が同じでも区切りとして残す。
+    """
+    rebuild_before_publishing(supervisor, book)
+    # 控えに送るのは、見回りのロックを放してから（送るのに時間がかかっても、ループを待たせない）
+    record_version(
+        supervisor.open_book(book.root),
+        publish_message(TARGET_LABELS[target], BRANCHES[target]),
+        allow_empty=True,
+        push=False,
     )
 
 

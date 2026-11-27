@@ -12,6 +12,7 @@ from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentDialog,
+    BookVersioning,
     ChatRepository,
     IntakeRepository,
     PlanRepository,
@@ -44,6 +45,8 @@ class BookServices:
     lock: StateLock
     # 要件定義とチャット欄の対話の 1 ターンを動かす口（グラフの役は workflow の実行器が動かす）
     dialog: AgentDialog
+    # 本の版の記録と、その控え（本のフォルダの git と、非公開の GitHub リポジトリ。#86）
+    versioning: BookVersioning
 
 
 def services_of(node_context: NodeContext) -> BookServices:

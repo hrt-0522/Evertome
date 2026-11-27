@@ -18,6 +18,11 @@ from pathlib import Path
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.application.app import PHASE_LABELS
 from textbook_creator.application.loops import print_report, run_daemon
+from textbook_creator.application.versioning import (
+    loop_started_message,
+    loop_stopped_message,
+    record_version,
+)
 from textbook_creator.entrypoints.bootstrap import (
     book_app,
     make_publisher,
@@ -95,9 +100,15 @@ def loop(arguments: argparse.Namespace) -> int:
         runner.preflight(app.entry_graph)
         print("検査を通りました")
         return 0
-    if arguments.action == "daemon":
-        return run_daemon(app, runner)
-    return print_report(asyncio.run(runner.start(app.entry_graph, app.initial_context())))
+    # ループの前後で本の版を記録する（画面で直したことも、ここで残る。#86）
+    services = open_book(app.project_root.resolve())
+    record_version(services, loop_started_message(app.entry_graph))
+    try:
+        if arguments.action == "daemon":
+            return run_daemon(app, runner)
+        return print_report(asyncio.run(runner.start(app.entry_graph, app.initial_context())))
+    finally:
+        record_version(services, loop_stopped_message(app.entry_graph))
 
 
 def serve(host: str, port: int) -> int:

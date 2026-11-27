@@ -15,6 +15,7 @@ from textbook_creator.application.phases.requirements.spec import SPEC
 from textbook_creator.application.phases.requirements.turn import IntakeTurnRunner
 from textbook_creator.application.revisions import revision_summary
 from textbook_creator.application.services import BookServices
+from textbook_creator.application.versioning import record_version, requirements_message
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.layout import BookPaths
@@ -188,6 +189,13 @@ def intake(services: BookServices, simulate: bool) -> IntakeTurnRunner:
     return IntakeTurnRunner(
         SPEC, services.intake, services.dialog, simulate=simulate, resources=services.resources
     )
+
+
+def commit_requirements(services: BookServices, simulate: bool) -> dict[str, Any]:
+    """要件書の版を確定し、本の版の記録に残す（#86）。検査を通っていなければ ValueError。"""
+    version = intake(services, simulate).commit()
+    record_version(services, requirements_message(version["number"]))
+    return version
 
 
 def progress_summary(services: BookServices) -> dict[str, Any] | None:

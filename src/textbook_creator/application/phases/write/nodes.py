@@ -12,6 +12,7 @@ from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.application.site.rebuild import rebuild_site
+from textbook_creator.application.versioning import chapter_message, record_version
 from textbook_creator.common.files import digest, file_stamps, read_json
 from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progress, new_cover
 from textbook_creator.domain.design import cover_plan
@@ -210,6 +211,10 @@ def record_passed(node_context: NodeContext) -> NodeResult:
             chapter.note += f"。台帳と矛盾した候補 {len(conflicts)} 件（write/conflicts.md）"
         store.save_progress(progress)
     refresh_index(node_context)
+    record_version(
+        services,
+        chapter_message(chapter_id, chapter.title, chapter.status_label, chapter.attempts),
+    )
     return NodeResult(
         "recorded",
         attributes={"book.ledger.added": len(added), "book.ledger.conflicts": len(conflicts)},
@@ -235,6 +240,10 @@ def record_failed(node_context: NodeContext) -> NodeResult:
             chapter.status = "needs_human"
         store.save_progress(progress)
     refresh_index(node_context)
+    status_label = chapter.status_label if chapter.status != "todo" else "不合格"
+    record_version(
+        services, chapter_message(chapter_id, chapter.title, status_label, chapter.attempts)
+    )
     return NodeResult(
         "recorded", note=f"{chapter_id} → {STATUS_LABELS[chapter.status]}（{chapter.note[:200]}）"
     )

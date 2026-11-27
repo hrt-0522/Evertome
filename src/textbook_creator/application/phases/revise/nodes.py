@@ -22,6 +22,7 @@ from textbook_creator.application.retries import error_streak
 from textbook_creator.application.revisions import check_candidates, import_check_candidates
 from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.application.site.rebuild import rebuild_site
+from textbook_creator.application.versioning import record_version, revision_message
 from textbook_creator.common.files import digest, file_stamps, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import RoundsRepository
@@ -173,7 +174,9 @@ def record_rewritten(node_context: NodeContext) -> NodeResult:
         chapter.note = f"修正項目 {item_id} で書き直し、機械の検査と 2 つの検査役に合格"
         services.progress.save_progress(progress)
     added, conflicts = services.ledger.merge(f"修正 {item_id}", candidates, status="candidate")
-    services.revisions.finish(item_id, True, "書き直して、機械の検査と 2 つの検査役に合格", 1)
+    item = services.revisions.finish(
+        item_id, True, "書き直して、機械の検査と 2 つの検査役に合格", 1
+    )
     note = f"{item_id} → {chapter_id} を書き直した"
     if added or conflicts:
         triage = triage_candidates(services)
@@ -183,6 +186,7 @@ def record_rewritten(node_context: NodeContext) -> NodeResult:
             f"足した修正項目 {len(new_items)} 件）"
         )
     rebuild_pages(services)
+    record_version(services, revision_message(item.id, item.problem, f"{chapter_id} を書き直した"))
     return NodeResult("recorded", note=note)
 
 
@@ -202,6 +206,10 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
         context["revision_id"], False, reason or "書き直せなかった", MAX_ATTEMPTS
     )
     rebuild_pages(services)
+    record_version(
+        services,
+        revision_message(item.id, item.problem, f"{item.status_label}（{chapter_id} は戻した）"),
+    )
     return NodeResult(
         "recorded", note=f"{item.id} → {item.status_label}。{chapter_id} は書き直す前に戻した"
     )
@@ -269,6 +277,7 @@ def record_fixed(node_context: NodeContext) -> NodeResult:
             f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件。{triage.summary()}。"
             f"足した修正項目 {len(new_items)} 件）"
         )
+    record_version(services, revision_message(item.id, item.problem, "直した"))
     return NodeResult("recorded", note=note)
 
 
@@ -283,6 +292,8 @@ def record_unfixed(node_context: NodeContext) -> NodeResult:
     if item.status == "needs_human":
         restore_original(paths, item.id, item.pages)
         rebuild_pages(services)
+    outcome = item.status_label if item.status == "needs_human" else "直らなかった（もう一度直す）"
+    record_version(services, revision_message(item.id, item.problem, outcome))
     return NodeResult("recorded", note=f"{item.id} → {item.status_label}（{reason[:160]}）")
 
 
