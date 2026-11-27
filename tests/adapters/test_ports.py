@@ -18,10 +18,12 @@ from textbook_creator.adapters.storage.library import Library
 from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
 from textbook_creator.adapters.storage.revisions import RevisionFile
+from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentDialog,
     BookCatalog,
+    BookVersioning,
     ChatRepository,
     FinishRepository,
     IntakeRepository,
@@ -106,3 +108,4 @@ def test_make_supervisor_assembles_the_catalog_and_the_launcher(tmp_path):
 
 def test_git_site_publisher_satisfies_the_site_publisher_port(tmp_path):
     assert isinstance(GitSitePublisher(tmp_path / ".publish"), SitePublisher)
+    assert isinstance(GitBookVersioning(BookPaths(tmp_path)), BookVersioning)

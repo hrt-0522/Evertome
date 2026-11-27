@@ -30,6 +30,7 @@ from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
 from textbook_creator.adapters.storage.resources import ResourceStore
 from textbook_creator.adapters.storage.revisions import RevisionFile
+from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
 from textbook_creator.application.app import make_app
 from textbook_creator.application.loops import DomainApp, SimulatedRequest
 from textbook_creator.application.records import Finishing, Ledger, Revisions
@@ -83,6 +84,7 @@ def open_book(root: Path) -> BookServices:
         revision_rounds=lambda pages: RevisionRounds(paths, pages),
         lock=lock,
         dialog=ClaudeDialog(),
+        versioning=GitBookVersioning(paths),
     )
 
 

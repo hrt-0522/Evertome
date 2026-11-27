@@ -168,6 +168,29 @@ export interface PublishResult {
   url: string | null; // サイトの URL の設定がなければ null
 }
 
+/** 本の版の記録の 1 件（本のフォルダの git の 1 コミット。#86） */
+export interface VersionEntry {
+  commit: string;
+  short: string;
+  recorded_at: string;
+  message: string;
+  files_changed: number;
+}
+
+/** 控え（本ごとの非公開の GitHub リポジトリ）の状態。remote_url が空なら控えを送らない */
+export interface BackupStatus {
+  remote_url: string;
+  pushed_commit: string | null;
+  last_push_at: string | null;
+  last_error: string | null;
+  unpushed: number; // まだ送っていない記録の数
+}
+
+export interface VersionHistory {
+  entries: VersionEntry[]; // 新しい順、50 件まで
+  backup: BackupStatus;
+}
+
 export interface DomainDocument {
   id: string;
   title: string;

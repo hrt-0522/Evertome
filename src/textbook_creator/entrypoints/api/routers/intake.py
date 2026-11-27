@@ -86,7 +86,7 @@ async def commit(ctx: Context, book_id: str):
         raise HTTPException(409, "エージェントが考えている途中です")
     services = ctx.services(book)
     try:
-        version = books.intake(services, book.simulate).commit()
+        version = books.commit_requirements(services, book.simulate)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     if requirements_change.needs_assessment(services):

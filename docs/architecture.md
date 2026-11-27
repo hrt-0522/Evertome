@@ -88,7 +88,7 @@ application の直下のものはフェーズを import しません。例外は
 ```text
 src/textbook_creator/
 ├── domain/         layout.py（本のフォルダの置き場所）・design.py・book.py（本と章の進み具合）・
-│                   publishing.py（公開の規則：公開用の名前・ブランチ・URL）・
+│                   publishing.py（公開の規則：公開用の名前・ブランチ・URL）・versioning.py（版の記録の規則。#86）・
 │                   ledger.py・revisions.py・triage.py・ports.py（保存・書き出し・対話・本の一覧・
 │                   ループのプロセスの約束）
 ├── workflow/       グラフを止まらずに動かし、記録を残す（旧 engine）
@@ -96,11 +96,12 @@ src/textbook_creator/
 │                   supervisor.py（ループの見回り）・loops.py・services.py（差し込むものの一式）・records.py（台帳・修正項目・仕上げの
 │                   状態の操作）・books.py・checks.py・ledger.py・revisions.py・assets.py・
 │                   agents.py・prompts.py・reports.py・retries.py・dialog.py・models.py・
-│                   publishing.py（本のサイトの公開の手順。#74）
+│                   publishing.py（本のサイトの公開の手順。#74）・versioning.py（区切りで本の版を記録する。#86）
 ├── adapters/       claude/・storage/（状態のファイル・本の一覧）・rendering/（Tailwind・Playwright・
 │                   テーマ）・process/（ループのプロセスを起こす）・fake/（作り物のセッションと
 │                   書き出し）・notify/・publish/（本のサイトを公開用リポジトリに git で置く。#74）・
-│                   documents/（人が渡した文書を読める形にする：PDF の文字起こし。#71）
+│                   documents/（人が渡した文書を読める形にする：PDF の文字起こし。#71）・
+                  versioning/（本の版を本のフォルダの git で記録し、控えに送る。#86）
 ├── common/         files.py
 └── entrypoints/    api/（画面のサーバー：app.py・deps.py・jobs.py・security.py・routers/・static/）・
                     cli.py・launchd.py・bootstrap.py（open_book：本 1 冊ぶんの置き場・書き出し・対話の口、

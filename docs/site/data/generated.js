@@ -2635,6 +2635,33 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/books/{book_id}/versions",
+   "router": "versions",
+   "function": "versions",
+   "protected": false,
+   "summary": "Versions",
+   "description": "新しい順の記録（50 件まで）と、控えの状態。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/versions/backup",
+   "router": "versions",
+   "function": "set_backup",
+   "protected": true,
+   "summary": "Set Backup",
+   "description": "控えを送る先（空なら送らない）。決めたらすぐ送る。URL が規則に合わなければ 400。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/books/{book_id}/versions/push",
+   "router": "versions",
+   "function": "push",
+   "protected": true,
+   "summary": "Push",
+   "description": "まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。"
+  },
+  {
+   "method": "GET",
    "path": "/api/health",
    "router": "books",
    "function": "health",
@@ -2806,6 +2833,14 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/adapters/storage/revisions.py",
    "summary": "修正項目の読み書き（revise/items.json）。"
+  },
+  {
+   "path": "textbook_creator/adapters/versioning/__init__.py",
+   "summary": "本の版の記録（#86）。"
+  },
+  {
+   "path": "textbook_creator/adapters/versioning/git_versioning.py",
+   "summary": "本の版を、本のフォルダの git で記録する（domain/ports.py の BookVersioning。#86）。"
   },
   {
    "path": "textbook_creator/application/__init__.py",
@@ -3064,6 +3099,10 @@ window.TC_DOCS.generated = {
    "summary": "本ごとに「動かしたいか、止めたいか」を持ち、ループのプロセスを起こし・止め・起こし直す。"
   },
   {
+   "path": "textbook_creator/application/versioning.py",
+   "summary": "本の版の記録（#86）の手順：区切りで記録する、画面に記録と控えの状態を出す、控えの先を決める。"
+  },
+  {
    "path": "textbook_creator/common/__init__.py",
    "summary": "どの層からも使う道具（標準ライブラリだけで書く）。"
   },
@@ -3110,6 +3149,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/domain/triage.py",
    "summary": "台帳の候補の振り分けで使う規則（多数派とみなす倍率、正反対の候補の見分け方）。"
+  },
+  {
+   "path": "textbook_creator/domain/versioning.py",
+   "summary": "本の版の記録（#86）の規則：記録に入れないもの、記録の 1 件、控えの状態。"
   },
   {
    "path": "textbook_creator/entrypoints/__init__.py",
@@ -3166,6 +3209,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/routers/runs.py",
    "summary": "実行を読む API（読むだけ）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/versions.py",
+   "summary": "本の版の記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先と送ること。"
   },
   {
    "path": "textbook_creator/entrypoints/api/security.py",
@@ -3671,7 +3718,8 @@ window.TC_DOCS.generated = {
     "finish_snapshot: RoundsRepository",
     "revision_rounds: Callable[[list[str]], RoundsRepository]",
     "lock: StateLock",
-    "dialog: AgentDialog"
+    "dialog: AgentDialog",
+    "versioning: BookVersioning"
    ],
    "methods": [],
    "summary": ""

@@ -18,6 +18,7 @@ from textbook_creator.application.phases.finish.schemas import AUTO_FIX_KINDS
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.revisions import import_check_candidates
 from textbook_creator.application.services import BookServices, services_of
+from textbook_creator.application.versioning import finish_message, record_version
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import LedgerCandidate
@@ -354,6 +355,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
     write_json_atomic(paths.finish_report_path, report)
     services.finish.mark_completed()
     fixed = sum(1 for result in finisher.get("results", []) if result.get("done"))
+    record_version(services, finish_message(fixed, len(item_ids)))
     return NodeResult(
         "ready",
         note=(

@@ -3,6 +3,7 @@
 from typing import Any
 
 from textbook_creator.application.services import BookServices, services_of
+from textbook_creator.application.versioning import design_message, record_version
 from textbook_creator.domain.design import check_outline, check_part
 from textbook_creator.domain.ports import PlanRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
@@ -126,6 +127,7 @@ def freeze_design(node_context: NodeContext) -> NodeResult:
     path = store_of(node_context).freeze(
         context.get("requirements_version", 0), context.get("errors", [])
     )
+    record_version(services_of(node_context), design_message(path.stem))
     return NodeResult(
         "frozen",
         updates={"design_version": path.stem},

@@ -33,6 +33,7 @@ from textbook_creator.entrypoints.api.routers import (
     ledger,
     publish,
     revisions,
+    versions,
 )
 from textbook_creator.entrypoints.api.routers.runs import run_router
 from textbook_creator.entrypoints.api.security import RequestGuard
@@ -83,7 +84,7 @@ def create_app(
             return JSONResponse({"detail": "この名前では受け付けません"}, status_code=421)
         return await call_next(request)
 
-    for router in (books, intake, finish, revisions, chat, ledger, publish):
+    for router in (books, intake, finish, revisions, chat, ledger, publish, versions):
         app.include_router(router.router)
     app.include_router(run_router(reader_for, poll_seconds), prefix="/api/books/{book_id}")
 
