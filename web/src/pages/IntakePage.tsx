@@ -7,6 +7,7 @@ import { DraftPanel } from "../components/intake/DraftPanel";
 import { RequirementsDocument } from "../components/intake/RequirementsDocument";
 import { ResourcePanel } from "../components/intake/ResourcePanel";
 import { Composer, QuestionCards, useQuestionAnswers } from "../components/intake/QuestionForm";
+import { AgentMessage } from "../components/ui/AgentMessage";
 import { Card } from "../components/ui/Card";
 import { formatClock, formatDateTime } from "../lib/format";
 import { bookHref } from "../lib/router";
@@ -241,13 +242,13 @@ function Thinking({ activity }: { activity: IntakeActivity | null }) {
 
 function Message({ entry }: { entry: IntakeEntry }) {
   if (entry.role === "system") {
-    return <div className="text-center text-[11px] text-slate-500">— {entry.text} —</div>;
+    return <div className="text-center text-[12px] text-slate-500">— {entry.text} —</div>;
   }
   const agent = entry.role === "agent";
   const answers = Object.entries(entry.answers ?? {})
     .map(([, value]) => (Array.isArray(value) ? value.join("、") : String(value)))
     .filter(Boolean);
-  const body = agent ? entry.text : [...answers, entry.text].filter(Boolean).join(" ／ ");
+  const body = agent ? (entry.text ?? "") : [...answers, entry.text].filter(Boolean).join(" ／ ");
   return (
     <div className={`flex gap-2.5 ${agent ? "" : "flex-row-reverse"}`}>
       <div
@@ -255,22 +256,22 @@ function Message({ entry }: { entry: IntakeEntry }) {
       >
         {agent ? <Bot size={15} /> : <User size={15} />}
       </div>
-      <div className={`max-w-[80%] ${agent ? "" : "text-right"}`}>
+      <div className={`max-w-[88%] ${agent ? "" : "text-right"}`}>
         <div
-          className={`inline-block rounded-2xl px-3.5 py-2 text-left text-[13px] leading-relaxed whitespace-pre-wrap ${
-            agent ? "bg-white/[0.05] text-slate-100" : "bg-cyan-400/10 text-cyan-50"
+          className={`inline-block rounded-2xl px-4 py-2.5 text-left text-[14px] leading-[1.8] ${
+            agent ? "bg-white/[0.05] text-slate-100" : "bg-cyan-400/10 whitespace-pre-wrap text-cyan-50"
           }`}
         >
-          {body}
+          {agent ? <AgentMessage text={body} /> : body}
           {agent && entry.questions && entry.questions.length > 0 && (
-            <ul className="mt-1.5 space-y-0.5 text-[12px] text-slate-400">
+            <ul className="mt-2 space-y-1 text-[13px] text-slate-400">
               {entry.questions.map((question) => (
                 <li key={question.id}>・{question.text}</li>
               ))}
             </ul>
           )}
         </div>
-        <div className="mt-0.5 font-mono text-[10px] text-slate-600">{formatClock(entry.time)}</div>
+        <div className="mt-0.5 font-mono text-[11px] text-slate-600">{formatClock(entry.time)}</div>
       </div>
     </div>
   );

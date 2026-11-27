@@ -5,6 +5,7 @@ import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../..
 import { bookHref } from "../../lib/router";
 import { useStoredBoolean, useStoredNumber } from "../../lib/storage";
 import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionForm";
+import { AgentMessage } from "../ui/AgentMessage";
 import type { Section } from "./AppShell";
 
 const OPEN_KEY = "textbook-creator.chat.open";
@@ -195,7 +196,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
     <>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {state && state.conversation.length === 0 && (
-          <div className="rounded-xl bg-white/[0.03] p-3 text-[12.5px] leading-relaxed text-slate-400 ring-1 ring-white/5">
+          <div className="rounded-xl bg-white/[0.03] p-3 text-[13.5px] leading-relaxed text-slate-400 ring-1 ring-white/5">
             Textbook Creator の使い方や、この本の状態を聞けます。
             {section === "revise"
               ? " 直したいところを書くと、修正項目の案にします。要確認の項目は、やり直す・章を書き直す・見送るの案にします。案はボタンを押すまで何も変えません。"
@@ -218,12 +219,12 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
           />
         ))}
         {busy && (
-          <div className="flex items-start gap-2 text-[12px] text-slate-400">
+          <div className="flex items-start gap-2 text-[13px] text-slate-400">
             <Loader2 size={14} className="mt-0.5 animate-spin" />
             <div>
               考えています…
               {state?.activity?.steps.slice(-3).map((step, index) => (
-                <div key={index} className="truncate text-[11px] text-slate-500">
+                <div key={index} className="truncate text-[12px] text-slate-500">
                   {step.what}
                 </div>
               ))}
@@ -232,7 +233,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
         )}
         {!busy && state && <QuestionCards form={form} disabled={disabled} />}
         {(error || state?.error) && (
-          <div className="rounded-xl bg-rose-500/10 px-3 py-2 text-[12.5px] text-rose-200">{error ?? state?.error}</div>
+          <div className="rounded-xl bg-rose-500/10 px-3 py-2 text-[13.5px] text-rose-200">{error ?? state?.error}</div>
         )}
         <div ref={bottom} />
       </div>
@@ -272,22 +273,22 @@ function Entry({
   onAccept: (proposal: ChatProposal) => void;
 }) {
   if (entry.role === "system") {
-    return <div className="text-center text-[11.5px] text-slate-500">{entry.text}</div>;
+    return <div className="text-center text-[12.5px] text-slate-500">{entry.text}</div>;
   }
   if (entry.role === "user") {
     const answers = Object.values(entry.answers ?? {})
       .flat()
       .map(String);
     return (
-      <div className="ml-8 rounded-xl bg-cyan-400/10 px-3 py-2 text-[13px] whitespace-pre-wrap text-cyan-50 ring-1 ring-cyan-400/20">
+      <div className="ml-8 rounded-xl bg-cyan-400/10 px-3.5 py-2.5 text-[14px] leading-[1.8] whitespace-pre-wrap text-cyan-50 ring-1 ring-cyan-400/20">
         {[...answers, entry.text].filter(Boolean).join("\n")}
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <div className="mr-4 rounded-xl bg-white/[0.04] px-3 py-2 text-[13px] leading-relaxed whitespace-pre-wrap text-slate-200 ring-1 ring-white/5">
-        {entry.text}
+      <div className="mr-2 rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-[14px] leading-[1.8] text-slate-200 ring-1 ring-white/5">
+        <AgentMessage text={entry.text ?? ""} />
       </div>
       {entry.proposals?.map((proposal) => {
         const itemId = accepted[proposal.id];
@@ -298,9 +299,9 @@ function Entry({
           <div
             key={proposal.id}
             data-proposal={proposal.id}
-            className="mr-4 rounded-xl bg-violet-400/[0.07] p-3 text-[12.5px] ring-1 ring-violet-400/25"
+            className="mr-2 rounded-xl bg-violet-400/[0.07] p-3 text-[13.5px] leading-relaxed ring-1 ring-violet-400/25"
           >
-            <div className="mb-1 text-[11px] font-medium text-violet-300">
+            <div className="mb-1 text-[12px] font-medium text-violet-300">
               {label.title}（{onItem ? `${proposal.item_id}、` : ""}
               {proposal.pages.join("、")}）
             </div>
