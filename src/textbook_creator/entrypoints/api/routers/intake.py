@@ -32,8 +32,10 @@ async def answer(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], 
     if ctx.intake_jobs.busy(book.id):
         raise HTTPException(409, "エージェントが考えている途中です")
 
+    others = books.other_requirements(ctx.catalog, ctx.open_book, book)
+
     async def turn() -> None:
-        await books.intake(ctx.services(book), book.simulate).answer(
+        await books.intake(ctx.services(book), book.simulate, others).answer(
             payload.get("answers", {}), payload.get("text", "")
         )
 

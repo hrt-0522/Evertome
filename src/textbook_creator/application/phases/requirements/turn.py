@@ -4,9 +4,14 @@
 構造化した出力で返させる。下書きは足しを重ねて保存し、検査の結果を付けて返す。
 調べ物は調査エージェント（サブエージェント）に任せる。
 人が画面から置いた資料（試験ガイドの PDF など）は、読める形にして一覧をエージェントに渡す（#71）。
+ほかの本の確定した要件書（最新の版）も一覧で渡し、その版のファイルだけを読めるようにする。
+同じ種類の本（資格対策本など）を、前の本と同じ前提で作るため。読むだけで、ほかの本には書かない。
 """
 
 import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.phases.requirements.model import (
@@ -46,6 +51,12 @@ PROTOCOL = """\
 - 公式の資料がログインの先などで取りに行けないときは、何を置いてほしいか（題・版・入手先）を示し、画面の「資料」に置いてもらう
 - 資料が置かれたら、版・日付・対象が求めているものと合うかを確かめ、違えば伝える
 - 資料を根拠にしたら、下書きにファイル名と版を書く
+
+ほかの本の要件書（一覧は毎回の依頼の「ほかの本の確定した要件書」にある。読むだけで、書き換えない）：
+- 人が「前の本と同じ前提で」などと言ったら、一覧からその本を選び、そのターンで Read で開いてから使う。どの本か決められなければ、一覧の名前を選択肢にして聞く
+- 開いていない要件書の中身を、記憶や推測で答えない
+- そのまま下書きに写さない。項目ごとに「そのまま使う／この本に合わせて直す」を人に確かめる
+- 前の本の要件書を元にしたら、下書きに本の名前と版を書く
 """
 
 
@@ -53,6 +64,24 @@ MAX_RESOURCE_BYTES = 100 * 1024 * 1024  # 置ける資料の大きさの上限
 
 
 NO_RESOURCES = "（なし。人は画面の「資料」から置けます）"
+
+
+NO_OTHER_REQUIREMENTS = "（なし）"
+
+
+@dataclass(frozen=True)
+class OtherRequirements:
+    """ほかの本の、確定した要件書の最新の版。"""
+
+    book_name: str
+    number: int  # 版の番号
+    path: Path  # 版のファイル（requirements/versions/v001.json など）
+    committed_at: str
+
+    def agent_line(self) -> str:
+        """エージェントに渡す、一覧の 1 行。"""
+        day = self.committed_at[:10] or "日付不明"
+        return f"- {self.book_name}（版 {self.number}、{day} に確定）：Read で読む場所 {self.path}"
 
 
 class IntakeTurnRunner:
@@ -63,8 +92,11 @@ class IntakeTurnRunner:
         dialog: AgentDialog | None = None,
         simulate: bool = False,
         resources: ResourceRepository | None = None,
+        other_requirements: Sequence[OtherRequirements] = (),
     ) -> None:
         self.spec = spec
+        # ほかの本の確定した要件書。対話のターンで一覧を渡し、読めるようにする
+        self.other_requirements = list(other_requirements)
         self.store = store
         self.resources = resources  # 資料の置き場（なければ、資料は置けない）
         # エージェントとの対話の口（entrypoints/bootstrap.py の open_book が BookServices.dialog に置く）。
@@ -197,6 +229,8 @@ class IntakeTurnRunner:
             model=self.spec.model,
             max_turns=self.spec.max_turns,
             cwd=self.store.dir,
+            # ほかの本の要件書は、版の置き場（versions/）だけを読めるようにする
+            add_dirs=sorted({other.path.parent for other in self.other_requirements}),
             output_schema=turn_schema(self.spec.schema),
             subagents=subagents,
         )
@@ -214,6 +248,9 @@ class IntakeTurnRunner:
                 "## 置かれた資料",
                 "\n".join(resource.agent_line() for resource in self.placed_resources())
                 or NO_RESOURCES,
+                "## ほかの本の確定した要件書",
+                "\n".join(other.agent_line() for other in self.other_requirements)
+                or NO_OTHER_REQUIREMENTS,
                 "## これまでの会話（古い順）",
                 "\n".join(render_entry(entry) for entry in recent),
                 "最後の人の答えを踏まえて、次のターンを JSON で返してください。",

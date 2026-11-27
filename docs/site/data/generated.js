@@ -3863,6 +3863,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [
     "spec",
+    "other_requirements",
     "store",
     "resources",
     "dialog",

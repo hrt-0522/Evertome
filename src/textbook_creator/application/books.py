@@ -6,19 +6,24 @@ Markdown にしたもの）、仕上げの確認。
 """
 
 import json
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.assets import asset_tasks
 from textbook_creator.application.phases.requirements.spec import SPEC
-from textbook_creator.application.phases.requirements.turn import IntakeTurnRunner
+from textbook_creator.application.phases.requirements.turn import (
+    IntakeTurnRunner,
+    OtherRequirements,
+)
 from textbook_creator.application.revisions import revision_summary
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.versioning import record_version, requirements_message
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.layout import BookPaths
+from textbook_creator.domain.ports import BookCatalog
 
 
 def updated_at(path: Path) -> str | None:
@@ -184,11 +189,40 @@ def plan_documents(services: BookServices) -> list[dict[str, Any]]:
     return documents
 
 
-def intake(services: BookServices, simulate: bool) -> IntakeTurnRunner:
-    """要件定義の対話。simulate は book.json の simulate（作り物の本）。"""
+def intake(
+    services: BookServices,
+    simulate: bool,
+    other_requirements: Sequence[OtherRequirements] = (),
+) -> IntakeTurnRunner:
+    """要件定義の対話。simulate は book.json の simulate（作り物の本）。
+
+    other_requirements は、対話のターンでエージェントに渡す、ほかの本の確定した要件書。
+    """
     return IntakeTurnRunner(
-        SPEC, services.intake, services.dialog, simulate=simulate, resources=services.resources
+        SPEC,
+        services.intake,
+        services.dialog,
+        simulate=simulate,
+        resources=services.resources,
+        other_requirements=other_requirements,
     )
+
+
+def other_requirements(
+    catalog: BookCatalog, open_book: Callable[[Path], BookServices], book: Book
+) -> list[OtherRequirements]:
+    """ほかの本（作り物の本は除く）の、確定した要件書の最新の版。並びは本の一覧と同じ。"""
+    found = []
+    for other in catalog.books():
+        if other.id == book.id or other.simulate:
+            continue
+        versions = open_book(other.root).intake.versions()
+        if versions:
+            latest = versions[-1]
+            found.append(
+                OtherRequirements(other.name, latest.number, latest.path, latest.committed_at)
+            )
+    return found
 
 
 def commit_requirements(services: BookServices, simulate: bool) -> dict[str, Any]:
