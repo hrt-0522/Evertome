@@ -106,3 +106,39 @@ async def test_no_files_and_no_place_for_them(tmp_path):
     assert intake.state().to_json()["resources"] == []
     with pytest.raises(RuntimeError):
         intake.add_resource("guide.pdf", b"%PDF-")
+
+
+async def test_the_agent_gets_other_books_requirements_and_can_read_only_their_versions(tmp_path):
+    other_dir = tmp_path / "other" / "requirements"
+    IntakeStore(other_dir).commit({"audience": "実務半年以上"})
+    [version] = IntakeStore(other_dir).versions()
+    session = FakeSession()
+    spec = IntakeSpec(title="要件書", schema=SCHEMA, instructions="要件を聞く")
+    own_dir = tmp_path / "own" / "requirements"
+    intake = IntakeTurnRunner(
+        spec,
+        IntakeStore(own_dir),
+        dialog=ClaudeDialog(session),
+        other_requirements=[
+            turn.OtherRequirements("前の資格本", version.number, version.path, version.committed_at)
+        ],
+    )
+    await intake.answer({}, "前の本と同じ前提で")
+
+    prompt, options = session.calls[-1]
+    assert "## ほかの本の確定した要件書" in prompt
+    day = version.committed_at[:10]
+    assert f"- 前の資格本（版 1、{day} に確定）：Read で読む場所 {version.path}" in prompt
+    # 読めるのは版の置き場だけ（ほかの本のフォルダ全体ではない）
+    assert options.add_dirs == [str(other_dir / "versions")]
+    # 推測で埋めず、項目ごとに人に確かめる
+    assert "そのまま使う／この本に合わせて直す" in options.system_prompt
+
+
+async def test_no_other_books_requirements(tmp_path):
+    session = FakeSession()
+    intake = runner(tmp_path, session)
+    await intake.answer({}, "テーマ")
+    prompt, options = session.calls[-1]
+    assert "## ほかの本の確定した要件書\n\n（なし）" in prompt
+    assert options.add_dirs == []

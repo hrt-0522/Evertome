@@ -48,3 +48,21 @@ def test_library_names_the_book_after_the_committed_title(tmp_path):
 
 def test_folder_name_keeps_japanese_and_drops_path_characters():
     assert folder_name(" AI/エージェント: 入門 ") == "AI_エージェント_入門"
+
+
+def test_other_requirements_lists_the_latest_version_of_other_real_books(tmp_path):
+    from textbook_creator.application.books import other_requirements
+
+    library = Library(tmp_path)
+    current = library.create("今の本")
+    previous = library.create("前の資格本")
+    library.create("要件書がまだの本")
+    simulated = library.create("作り物の本", simulate=True)
+    open_book(previous.root).intake.commit(REQUIREMENTS)
+    open_book(previous.root).intake.commit({**REQUIREMENTS, "title": "前の資格本"})
+    open_book(simulated.root).intake.commit(REQUIREMENTS)
+    open_book(current.root).intake.commit(REQUIREMENTS)
+
+    [found] = other_requirements(library, open_book, current)
+    assert (found.book_name, found.number) == ("前の資格本", 2)
+    assert found.path == previous.root / "requirements" / "versions" / "v002.json"
