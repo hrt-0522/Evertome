@@ -8,6 +8,7 @@ from pathlib import Path
 
 from claude_agent_sdk import AgentDefinition, ClaudeAgentOptions
 
+from textbook_creator.adapters.claude.options import MAX_MESSAGE_BYTES
 from textbook_creator.adapters.claude.session import SessionRunner, run_session
 from textbook_creator.domain.ports import DialogReply, DialogRequest
 
@@ -33,6 +34,7 @@ def dialog_options(request: DialogRequest) -> ClaudeAgentOptions:
         cwd=str(request.cwd),
         add_dirs=[str(directory) for directory in request.add_dirs],
         output_format={"type": "json_schema", "schema": request.output_schema},
+        max_buffer_size=MAX_MESSAGE_BYTES,
     )
 
 
