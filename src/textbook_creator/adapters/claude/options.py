@@ -6,6 +6,11 @@ from claude_agent_sdk import ClaudeAgentOptions
 
 from textbook_creator.workflow.model import NodeContext, Role
 
+# CLI から受け取る 1 通（1 行の JSON）の大きさの上限。SDK の既定は 1MB で、図の PNG を Read で
+# 開いた結果がこれを超えてセッションが落ちていた（CLIJSONDecodeError）。PNG 1 枚は数 MB なので、
+# 余裕をみて 20MB にする。上限そのものは、壊れた出力でメモリを食いつぶさないための歯止めとして残す
+MAX_MESSAGE_BYTES = 20 * 1024 * 1024
+
 
 def build_options(
     role: Role, node_context: NodeContext, hooks: dict[str, Any]
@@ -20,6 +25,7 @@ def build_options(
         max_turns=role.max_turns,
         max_budget_usd=role.max_budget_usd,
         hooks=hooks,  # type: ignore[arg-type]
+        max_buffer_size=MAX_MESSAGE_BYTES,
     )
     if role.model is not None:
         options.model = role.model
