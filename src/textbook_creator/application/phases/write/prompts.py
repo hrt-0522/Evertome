@@ -11,7 +11,6 @@ from textbook_creator.application.checks import ChapterPlan
 from textbook_creator.application.prompts import (
     CITATION_ERRORS,
     CITATION_IMPROVEMENTS,
-    CODE_RULES,
     CONTENT_ERRORS,
     CONTENT_IMPROVEMENTS,
     FIGURE_RULES,
@@ -19,6 +18,7 @@ from textbook_creator.application.prompts import (
     REVIEW_KINDS,
     STYLE_RULES,
     book_context,
+    code_rules,
     json_block,
 )
 from textbook_creator.domain.design import TOC_MARKER, page_number
@@ -120,12 +120,33 @@ def previous_section(previous: dict[str, Any]) -> str:
             lines += [
                 f"- 〔直っていない〕{check['previous_error']}：{check['note']}" for check in unfixed
             ]
+    lines += verify_lines(previous.get("verify"))
     if previous.get("gate_problems"):
         lines.append("\n### 機械の検査で残った問題（直す）\n")
         lines += [f"- {problem}" for problem in previous["gate_problems"]]
     if not lines:
         return ""
     return "## 前の周・前の試行の結果\n\n" + "\n".join(lines)
+
+
+def verify_lines(report: dict[str, Any] | None) -> list[str]:
+    """前の周のコードの検証の結果。出力のファイルから値を書き写すために渡す（#91）。"""
+    if not report:
+        return []
+    lines = [
+        "\n### コードの検証の結果（出力の値はここから書き写す。値を作らない）\n",
+        f"- 環境：{report.get('environment', '')}",
+    ]
+    for run in report.get("runs", []):
+        log = run.get("log") or "（保存なし）"
+        lines.append(
+            f"- `{run['command']}`：終了コード {run['exit_code']}。出力：`{log}`。{run['summary']}"
+        )
+    lines += [
+        f"- 〔直す〕{problem['file']}（{problem['location']}）：{problem['problem']}"
+        for problem in report.get("problems", [])
+    ]
+    return lines
 
 
 def writer_prompt(
@@ -139,6 +160,7 @@ def writer_prompt(
     previous: dict[str, Any],
     check_command: str,
     assets: str = "",
+    verified: bool = False,
 ) -> str:
     chapter_id = plan.chapter["id"]
     # 見出し・図のキャプションの番号は設計書の並び順、図のファイル名は ID の番号（#60）。表紙は 0（#80）
@@ -170,7 +192,7 @@ def writer_prompt(
             PAGE_RULES.format(chapter_id=chapter_id, number=number),
             FIGURE_RULES.format(number2=file_number),
             ASSET_RULES.format(summary=assets) if assets else "",
-            CODE_RULES.format(chapter_id=chapter_id),
+            code_rules(chapter_id, verified),
             STYLE_RULES.format(style=style),
             WRITER_RULES_TAIL,
         ]
@@ -307,23 +329,26 @@ def citation_review_prompt(
 
 VERIFY_RULES = """## 決まり
 
-- **外のサービスにはつながない**。有料の API・クラウド・データベースのサーバー・ログインの要る CLI の操作は、本物に送らない。API キーを使わない・作らない・探さない。通信はパッケージの置き場（{domains}）にしか出られない
+- **外のサービスにはつながない**。有料の API・クラウド・データベースのサーバー・ログインの要る CLI の操作は、本物に送らない。API キーを使わない・作らない・探さない。通信は、パッケージの置き場と、この本で許したデータの置き場（{domains}）にしか出られない
 - **SDK は、通信の部分を作り物に差し替えて動かす**（モック）。たとえば Python なら httpx の `MockTransport`、`respx`、botocore の `Stubber`、`moto`。JavaScript・TypeScript なら `fetch` の差し替え。手元（localhost）に作り物のサーバーを立ててもよい。作り物が返す形は、SDK の型と公式の資料に合わせる
 - 見るのは「コードが動くか、API・SDK・CLI の使い方（名前・引数・必須の項目・返り値の扱い）が正しいか」。モデルや外のサービスが何を答えるかは見ない
 - **CLI** は、パッケージの置き場から入れて、`--help`・`--version`・サブコマンドの `--help` など手元で閉じる操作だけを動かし、本に書いたコマンドとオプションが今の版にあるかを確かめる
 - 動かすための環境（仮想環境・node_modules）、作り物、動かすためのスクリプトは `verify/` の下だけに置く（共有の環境は `verify/env/`、この章のものは `verify/{chapter_id}/`）
 - **章のコード・本文・図は書き換えない**（直すのは執筆役）。コード例のせいで動かないときは、直さずに失敗として報告し、problems に場所と直し方を書く
 - 版の指定：要件書の「扱う製品・バージョン」に版があれば、その版を入れる。なければ今の版を入れ、environment に版を書く
-- 終了コードは、実際の値をそのまま書く（推測で 0 にしない）。動かせなかったコマンドも、そのときの終了コードで runs に入れる"""
+- 終了コードは、実際の値をそのまま書く（推測で 0 にしない）。動かせなかったコマンドも、そのときの終了コードで runs に入れる
+- **出力はすべてファイルに残す**。コマンドごとに、標準出力と標準エラーを `verify/{chapter_id}/<コマンドの名前>.log` にそのまま保存し（例：`python … 2>&1 | tee verify/{chapter_id}/ch_summary.log`。終了コードは `set -o pipefail` で拾う）、runs の log にそのパスを書く。執筆役は、このファイルから出力例・表・図の値を書き写す。要約や丸めた値だけを残さない
+- 章のコードは `verify/work/` を作業場所にして動かす（`cd verify/work && python ../../code/{chapter_id}/….py`）。コードが作るデータ・チェックポイント・JSON（学習曲線の値など）はそこにできる。前の章のコードが作ったファイルを読む章は、そこにあるものを使い、なければ前の章のスクリプトを先に動かす。図に使う値のファイル（JSON など）は `verify/{chapter_id}/` に写す
+- **時間のかかるコマンドも最後まで動かす**（CPU での学習が数十分かかることもある）。Bash の timeout を長くして（最大 2 時間）待つ。時間を理由に、ステップ数や設定を本と変えて動かさない（値が本と合わなくなる）"""
 
 VERIFY_TAIL = """## 返すもの（構造化した出力）
 
-- runs：動かしたコマンドごとに command・files（確かめた章のコード）・exit_code・mocked・summary
+- runs：動かしたコマンドごとに command・files（確かめた章のコード）・exit_code・mocked・summary・log（出力を保存したファイル）
 - not_executable：動かすものではないファイル（データ・設定の例 など）と理由
 - problems：執筆役に直してほしいこと（場所と直し方）
 - environment：言語と版、入れたパッケージと版
 
-関門は、下の「確かめるコード」がすべて runs か not_executable に入っていて、どの run も終了コードが 0 のときだけ通します。"""
+関門は、下の「確かめるコード」がすべて runs か not_executable に入っていて、どの run も終了コードが 0 で、出力が verify/ の下に保存されているときだけ通します。"""
 
 
 def verify_prompt(

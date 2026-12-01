@@ -97,6 +97,19 @@ def set_verify_code(
     return summary(ctx, book)
 
 
+@router.post("/api/books/{book_id}/settings/verify-domains", dependencies=protected)
+def set_verify_domains(
+    ctx: Context, book_id: str, domains: Annotated[list[str], Body(embed=True)]
+) -> dict[str, Any]:
+    """検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。"""
+    book = ctx.book_or_404(book_id)
+    try:
+        books.set_verify_domains(ctx.services(book), domains)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    return summary(ctx, book)
+
+
 @router.delete("/api/books/{book_id}", dependencies=protected)
 def delete_book(ctx: Context, book_id: str) -> dict[str, str]:
     """本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。"""

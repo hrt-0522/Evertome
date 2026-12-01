@@ -42,7 +42,8 @@ def test_book_summary_lists_every_part_of_the_book(services):
     assert summary["book"] == book.to_json()
     assert summary["writing"] is None  # 実行がまだない
     assert summary["revisions"] is None and summary["finish"] is None
-    assert summary["settings"] == {"verify_code": False}  # コードの検証は既定で切（#68）
+    # コードの検証は既定で切（#68）。取りに行ってよいデータの置き場も空（#91）
+    assert summary["settings"] == {"verify_code": False, "verify_domains": []}
 
 
 def test_progress_summary_reports_chapters_and_published_pages(services):

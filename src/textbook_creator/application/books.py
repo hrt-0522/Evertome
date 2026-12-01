@@ -6,6 +6,7 @@ Markdown にしたもの）、仕上げの確認。
 """
 
 import json
+import re
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -285,13 +286,38 @@ def book_summary(services: BookServices, book: Book) -> dict[str, Any]:
 def book_settings(services: BookServices) -> dict[str, Any]:
     """本ごとの切り替え（book.json）。verify_code：章のコードを検証役が動かして確かめるか（#68）。"""
     meta = read_json(services.paths.meta_path) or {}
-    return {"verify_code": bool(meta.get("verify_code", False))}
+    return {
+        "verify_code": bool(meta.get("verify_code", False)),
+        "verify_domains": list(meta.get("verify_domains", [])),
+    }
 
 
 def set_verify_code(services: BookServices, enabled: bool) -> None:
     """コードの検証を入れるか切るか。次の章の周から効く（合格した章は検証し直さない）。"""
     meta = read_json(services.paths.meta_path) or {}
     write_json_atomic(services.paths.meta_path, {**meta, "verify_code": enabled})
+
+
+DOMAIN = re.compile(r"(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+")
+
+
+def set_verify_domains(services: BookServices, domains: list[str]) -> list[str]:
+    """検証役が取りに行ってよいデータの置き場（ドメイン）を決める（#91）。
+
+    学習データの配布元など。パッケージの置き場はいつも許すので、ここには書かない。
+    正しくない書き方があれば ValueError（何も変えない）。
+    """
+    cleaned = list(dict.fromkeys(domain.strip().lower() for domain in domains if domain.strip()))
+    wrong = [domain for domain in cleaned if not DOMAIN.fullmatch(domain)]
+    if wrong:
+        raise ValueError(
+            "ドメインの書き方が正しくない："
+            + "、".join(wrong)
+            + "（例：www.aozora.gr.jp。https:// やパスは付けない）"
+        )
+    meta = read_json(services.paths.meta_path) or {}
+    write_json_atomic(services.paths.meta_path, {**meta, "verify_domains": cleaned})
+    return cleaned
 
 
 def finish_view(services: BookServices) -> dict[str, Any]:

@@ -45,7 +45,12 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
     <div className="mx-auto max-w-5xl space-y-4">
       <BookTitle bookId={book.id} name={book.name} root={book.root} onChange={reload} />
       <ControlBar summary={summary} onChange={reload} />
-      <VerifyCodeToggle bookId={book.id} enabled={!!summary.settings?.verify_code} onChange={reload} />
+      <VerifyCodeToggle
+        bookId={book.id}
+        enabled={!!summary.settings?.verify_code}
+        domains={summary.settings?.verify_domains ?? []}
+        onChange={reload}
+      />
       <AssetTasks assets={summary.assets ?? []} />
       <div className="grid gap-4 md:grid-cols-2">
         <PhaseCard
@@ -295,7 +300,17 @@ function BookTitle(props: { bookId: string; name: string; root: string; onChange
 }
 
 /** 章のコードを、検証役がサンドボックスで動かして確かめるか（book.json の verify_code。#68）。 */
-function VerifyCodeToggle({ bookId, enabled, onChange }: { bookId: string; enabled: boolean; onChange: () => void }) {
+function VerifyCodeToggle({
+  bookId,
+  enabled,
+  domains,
+  onChange,
+}: {
+  bookId: string;
+  enabled: boolean;
+  domains: string[];
+  onChange: () => void;
+}) {
   const [busy, setBusy] = useState(false);
   // 押した値（読み直しが届くまで前の値に戻ってちらつかないよう、押したあとはこちらを出す）
   const [pending, setPending] = useState<boolean | null>(null);
@@ -327,10 +342,60 @@ function VerifyCodeToggle({ bookId, enabled, onChange }: { bookId: string; enabl
           章のコードをサンドボックスで動かして確かめる
           <span className="mt-0.5 block text-[12px] text-slate-500">
             コードの検証役が、章のコード例を実際に動かし、終了コードが 0 でなければ関門で落とします。外の API
-            やクラウドにはつながず、作り物に差し替えます（API キーは使いません）。次の章の周から効きます。
+            やクラウドにはつながず、作り物に差し替えます（API キーは使いません）。出力は verify/ に残り、執筆の役がそこから出力例・表・図の値を書き写します。次の章の周から効きます。
           </span>
         </span>
       </label>
+      {checked && <VerifyDomains bookId={bookId} domains={domains} onChange={onChange} />}
     </Card>
+  );
+}
+
+/** 検証役が取りに行ってよいデータの置き場（学習データの配布元など。#91）。 */
+function VerifyDomains({ bookId, domains, onChange }: { bookId: string; domains: string[]; onChange: () => void }) {
+  const saved = domains.join("\n");
+  const [draft, setDraft] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const text = draft ?? saved;
+  const save = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.setVerifyDomains(bookId, text.split(/[\s,、]+/).filter(Boolean));
+      setDraft(null);
+      onChange();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="mt-3 space-y-1 pl-7 text-[12px] text-slate-400">
+      <label className="block" htmlFor={`verify-domains-${bookId}`}>
+        取りに行ってよいデータの置き場（1 行に 1 つ。例：www.aozora.gr.jp）。パッケージの置き場（PyPI・npm）はいつも許します。
+      </label>
+      <textarea
+        id={`verify-domains-${bookId}`}
+        data-verify-domains
+        rows={Math.max(2, text.split("\n").length)}
+        className="w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 font-mono text-[12px] text-slate-100"
+        value={text}
+        disabled={busy}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          disabled={busy || draft === null || draft === saved}
+          className="rounded bg-cyan-600 px-3 py-1 text-[12px] text-white disabled:opacity-50"
+          onClick={() => void save()}
+        >
+          保存
+        </button>
+        {error && <span className="text-rose-400">{error}</span>}
+      </div>
+    </div>
   );
 }

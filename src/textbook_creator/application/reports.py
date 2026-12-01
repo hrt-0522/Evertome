@@ -108,6 +108,10 @@ class VerifyRun(BaseModel):
         default="", description="作り物に差し替えたもの（外の API・クラウド・CLI のログインなど）"
     )
     summary: str = Field(description="出力の要点。失敗なら、どこで何のエラーが出たか")
+    log: str = Field(
+        default="",
+        description="このコマンドの出力（標準出力と標準エラー）をそのまま保存したファイル（verify/<章>/…）",
+    )
 
 
 class NotExecutable(BaseModel):
