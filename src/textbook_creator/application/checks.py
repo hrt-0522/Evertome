@@ -52,6 +52,15 @@ EXTERNAL_ASSET = re.compile(r'<(?:link|script|img)\b[^>]*(?:src|href)="(https?:)
 FIGURE_NAME = re.compile(r"fig-(\d{2})-(\d{2})_[a-z0-9-]+\.html")
 
 
+# 値の伏せ字（#91）。動かしていないコードの出力例・表の数字・学習曲線を、執筆の役が x で
+# 埋めて場所だけ取ったもの（x.xxx、xx.x、x,xxx、0.xxx、x.xxe-xx、xx）と、図の「未測定」のメモ。
+# 版の書き方（2.x.x、0.x）や、例の URL（xxxx.example.com）は伏せ字にしない
+PLACEHOLDER = re.compile(
+    r"(?<![A-Za-z0-9_.])(?:x+(?:[.,]x+)+(?:e[-+]?x+)?|0\.x{2,}|x{2,})"
+    r"(?![A-Za-z0-9_])(?!\.[A-Za-z])|未測定"
+)
+
+
 @dataclass(frozen=True)
 class ChapterPlan:
     part: dict[str, Any]
@@ -182,6 +191,17 @@ def check_markup(text: str, where: str, allowed_sizes: set[int], problems: list[
         )
 
 
+def check_placeholders(text: str, where: str, problems: list[str]) -> None:
+    """値の伏せ字が残っていたら不合格にする（伏せ字のまま合格して公開されないように。#91）。"""
+    hits = PLACEHOLDER.findall(text)
+    if hits:
+        examples = "、".join(f"「{hit}」" for hit in dict.fromkeys(hits))
+        problems.append(
+            f"{where}に値の伏せ字が {len(hits)} か所ある（{examples[:80]}）。"
+            "コードを動かした出力の値で埋める（値を作らない）。動かした値がないなら、その出力例・表・曲線を載せない"
+        )
+
+
 def check_ledger(text: str, where: str, entries: list[LedgerEntry], problems: list[str]) -> None:
     for phrase, entry in avoid_hits(text, entries):
         problems.append(
@@ -277,6 +297,7 @@ def manuscript_problems(paths: BookPaths, chapter_id: str, entries: list[LedgerE
     check_headings(fragment, problems)
     check_markup(fragment, "本文", PAGE_FONT_SIZES, problems)
     check_ledger(visible_text(fragment), "本文", entries, problems)
+    check_placeholders(visible_text(fragment), "本文", problems)
     if re.search(r"<h1\b", fragment):
         problems.append("本文に h1 がある（章の題はページを組むときに付ける。見出しは h2 から）")
     return problems
@@ -306,6 +327,7 @@ def check_chapter(
         text = source.read_text(encoding="utf-8")
         check_markup(text, f"図 {source.name} ", FIGURE_FONT_SIZES, problems)
         check_ledger(visible_text(text), f"図 {source.name} ", entries, problems)
+        check_placeholders(visible_text(text), f"図 {source.name} ", problems)
         check_figure_images(paths, source, problems)
     check_required_assets(paths, design, chapter_id, problems)
     check_figures(paths, chapter_id, plan, renderer, problems)

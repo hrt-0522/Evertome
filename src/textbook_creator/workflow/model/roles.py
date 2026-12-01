@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 PromptBuilder = Callable[["NodeContext"], str]
 PathsResolver = Callable[["NodeContext"], list[Path]]
 OutputHandler = Callable[["NodeContext", Any], "NodeResult | str"]
+DomainsResolver = Callable[["NodeContext"], list[str]]
 
 
 @dataclass(frozen=True)
@@ -42,8 +43,19 @@ class Role:
     # コードを動かす役だけが持つ。
     # 中身は Claude Code の settings の sandbox と同じ形（enabled・network.allowedDomains など）
     sandbox: dict[str, Any] | None = None
+    # サンドボックスの通信先に、文脈によって足すドメイン（sandbox があるときだけ効く）
+    extra_domains: DomainsResolver | None = None
     # セッションに足す環境変数（Bash の子プロセスにも渡る）
     env: dict[str, str] = field(default_factory=dict)
+
+    def sandbox_for(self, node_context: "NodeContext") -> dict[str, Any] | None:
+        """この回のサンドボックスの設定（文脈によって足すドメインを通信先に加える）。"""
+        if self.sandbox is None or self.extra_domains is None:
+            return self.sandbox
+        network = dict(self.sandbox.get("network") or {})
+        domains = list(network.get("allowedDomains", []))
+        domains += [domain for domain in self.extra_domains(node_context) if domain not in domains]
+        return {**self.sandbox, "network": {**network, "allowedDomains": domains}}
 
     def describe(self) -> dict[str, Any]:
         """graph.json とダッシュボードに出す形。関数は名前だけにする。"""
@@ -72,6 +84,7 @@ class Role:
                 "allowed_domains": list(
                     (self.sandbox.get("network") or {}).get("allowedDomains", [])
                 ),
+                "extra_domains": function_name(self.extra_domains),
             },
         }
 

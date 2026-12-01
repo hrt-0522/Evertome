@@ -50,6 +50,8 @@ VERIFY_ENV = {
     "PYTHONDONTWRITEBYTECODE": "1",  # code/ に __pycache__ を作らない（原稿の変更になる）
     "PIP_DISABLE_PIP_VERSION_CHECK": "1",
     "npm_config_update_notifier": "false",
+    # CPU での学習など、数十分かかるコマンドを最後まで待てるようにする（Bash の上限を 2 時間。#91）
+    "BASH_MAX_TIMEOUT_MS": str(2 * 60 * 60 * 1000),
 }
 
 

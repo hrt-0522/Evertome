@@ -9,7 +9,6 @@ from typing import Any
 from textbook_creator.application.prompts import (
     CITATION_ERRORS,
     CITATION_IMPROVEMENTS,
-    CODE_RULES,
     CONTENT_ERRORS,
     CONTENT_IMPROVEMENTS,
     FIGURE_RULES,
@@ -17,6 +16,7 @@ from textbook_creator.application.prompts import (
     REVIEW_KINDS,
     STYLE_RULES,
     book_context,
+    code_rules,
     json_block,
 )
 from textbook_creator.domain.revisions import RevisionItem
@@ -136,7 +136,7 @@ def fixer_prompt(
             FIXER_STEPS.format(check_command=check_command),
             PAGE_RULES.format(chapter_id="<ページ>", number="N"),
             FIGURE_RULES.format(number2="NN"),
-            CODE_RULES.format(chapter_id="<章>"),
+            code_rules("<章>", verified=False),
             STYLE_RULES.format(style=style),
             FIXER_TAIL,
         ]

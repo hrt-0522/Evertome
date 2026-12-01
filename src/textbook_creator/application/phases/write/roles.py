@@ -28,7 +28,11 @@ from textbook_creator.application.assets import assets_summary
 from textbook_creator.application.checks import chapter_plan
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.write import prompts
-from textbook_creator.application.phases.write.nodes import code_files
+from textbook_creator.application.phases.write.nodes import (
+    code_files,
+    verify_data_domains,
+    verify_enabled,
+)
 from textbook_creator.application.reports import (
     CITATION_REVIEW,
     CODE_VERIFY,
@@ -76,6 +80,7 @@ def previous_results(node_context: NodeContext) -> dict[str, Any]:
             "content": store.round_file(chapter_id, attempt, round_number - 1, "content"),
             "citations": store.round_file(chapter_id, attempt, round_number - 1, "citations"),
             "gate_problems": node_context.context.get("gate_problems", []),
+            "verify": store.round_file(chapter_id, attempt, round_number - 1, "verify"),
         }
     progress = store.progress()
     note = progress.find(chapter_id).note if progress else ""
@@ -84,6 +89,7 @@ def previous_results(node_context: NodeContext) -> dict[str, Any]:
             "note": note,
             "content": store.latest_round_file(chapter_id, "content"),
             "citations": store.latest_round_file(chapter_id, "citations"),
+            "verify": store.latest_round_file(chapter_id, "verify"),
         }
     # 進み具合の注記（人が書いた理由など）があれば、1 回目の試行から渡す
     return {"reopen_reason": note} if note else {}
@@ -103,6 +109,7 @@ def writer_prompt(node_context: NodeContext) -> str:
         previous_results(node_context),
         f"{check_command()} {chapter_id}",
         assets_summary(paths_of(node_context), design),
+        verify_enabled(paths_of(node_context)),
     )
 
 
@@ -135,6 +142,7 @@ def writer_protected(node_context: NodeContext) -> list[Path]:
         paths.assets_dir,
         paths.revise_dir,
         paths.meta_path,
+        paths.verify_dir,  # 検証役の出力は読むだけ（値を作って書き込ませない。#91）
     ]
 
 
@@ -231,8 +239,13 @@ def verify_prompt(node_context: NodeContext) -> str:
         design,
         chapter_plan(design, chapter_id),
         code_files(paths_of(node_context), chapter_id),
-        VERIFY_DOMAINS,
+        (*VERIFY_DOMAINS, *book_domains(node_context)),
     )
+
+
+def book_domains(node_context: NodeContext) -> list[str]:
+    """本ごとに許したデータの置き場（サンドボックスの通信先に足す。#91）。"""
+    return verify_data_domains(paths_of(node_context))
 
 
 def handle_verify(node_context: NodeContext, output: Any) -> NodeResult:
@@ -327,6 +340,7 @@ def make_roles() -> list[Role]:
                 "章のコードをサンドボックスで動かして確かめる（外のサービスは作り物に差し替える）"
             ),
             sandbox=VERIFY_SANDBOX,
+            extra_domains=book_domains,
             env=VERIFY_ENV,
             **common,
         ),

@@ -3,6 +3,7 @@
 進み具合と台帳を書き換えるのはここだけにする。
 """
 
+from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.agents import MAX_ATTEMPTS, ROUNDS_PER_ATTEMPT
@@ -324,6 +325,12 @@ def verify_enabled(paths: BookPaths) -> bool:
     return bool((read_json(paths.meta_path) or {}).get("verify_code", False))
 
 
+def verify_data_domains(paths: BookPaths) -> list[str]:
+    """この本で検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。"""
+    domains = (read_json(paths.meta_path) or {}).get("verify_domains", [])
+    return [str(domain) for domain in domains] if isinstance(domains, list) else []
+
+
 def plan_verify(node_context: NodeContext) -> NodeResult:
     """検証が入っていて、章にコードがあるときだけ、検証役を動かす。"""
     paths = paths_of(node_context)
@@ -338,8 +345,14 @@ def plan_verify(node_context: NodeContext) -> NodeResult:
     )
 
 
-def verify_problems(report: dict[str, Any] | None, files: list[str]) -> list[str]:
-    """関門で見ること：記録があり、すべての章のコードを確かめ、どのコマンドも終了コード 0。"""
+def verify_problems(
+    report: dict[str, Any] | None, files: list[str], root: Path | None = None
+) -> list[str]:
+    """関門で見ること：記録があり、すべての章のコードを確かめ、どのコマンドも終了コード 0。
+
+    root を渡すと、どのコマンドも出力を verify/ の下のファイルに残したかも見る（執筆の役が
+    そこから値を書き写すため。#91）。
+    """
     if report is None:
         return ["コードの検証の記録がない"]
     problems = [
@@ -347,6 +360,12 @@ def verify_problems(report: dict[str, Any] | None, files: list[str]) -> list[str
         for run in report.get("runs", [])
         if int(run.get("exit_code", 1)) != 0
     ]
+    if root is not None:
+        problems += [
+            f"コードの検証：{run['command']} の出力が verify/ の下に保存されていない"
+            for run in report.get("runs", [])
+            if not saved_log(root, run.get("log", ""))
+        ]
     covered = {file for run in report.get("runs", []) for file in run.get("files", [])}
     covered |= {entry["file"] for entry in report.get("not_executable", [])}
     missing = [file for file in files if file not in covered]
@@ -357,6 +376,15 @@ def verify_problems(report: dict[str, Any] | None, files: list[str]) -> list[str
         for problem in report.get("problems", [])
     ]
     return problems
+
+
+def saved_log(root: Path, log: str) -> bool:
+    """出力のファイルが verify/ の下にあるか。"""
+    if not log:
+        return False
+    verify_dir = BookPaths(root).verify_dir.resolve()
+    target = (root / log).resolve()
+    return target.is_relative_to(verify_dir) and target.is_file()
 
 
 def gate(node_context: NodeContext) -> NodeResult:
@@ -379,6 +407,7 @@ def gate(node_context: NodeContext) -> NodeResult:
         problems += verify_problems(
             store.round_file(chapter_id, attempt, round_number, "verify"),
             code_files(paths_of(node_context), chapter_id),
+            node_context.project_root,
         )
     if materials_digest(paths_of(node_context), chapter_id) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")

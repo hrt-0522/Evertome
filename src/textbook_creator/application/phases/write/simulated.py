@@ -176,6 +176,9 @@ def code_verify(options: SimulatedRequest, prompt: str, services: BookServices) 
     file = f"code/{chapter_id}/example.py"
     first = not any(services.paths.rounds_dir(chapter_id).glob("*/verify.json"))
     failing = chapter_id == "ch01" and first
+    log = services.paths.verify_dir / chapter_id / "example.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    log.write_text("作り物の失敗\n" if failing else "作り物のコード\n", encoding="utf-8")
     return {
         "runs": [
             {
@@ -184,6 +187,7 @@ def code_verify(options: SimulatedRequest, prompt: str, services: BookServices) 
                 "exit_code": 1 if failing else 0,
                 "mocked": "",
                 "summary": "作り物の失敗" if failing else "作り物のコードが動いた",
+                "log": log.relative_to(services.paths.root).as_posix(),
             }
         ],
         "not_executable": [],

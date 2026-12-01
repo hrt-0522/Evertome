@@ -2617,6 +2617,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/books/{book_id}/settings/verify-domains",
+   "router": "books",
+   "function": "set_verify_domains",
+   "protected": true,
+   "summary": "Set Verify Domains",
+   "description": "検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。"
+  },
+  {
+   "method": "POST",
    "path": "/api/books/{book_id}/start",
    "router": "books",
    "function": "start",
@@ -4387,9 +4396,11 @@ window.TC_DOCS.generated = {
     "permission_mode: str",
     "description: str",
     "sandbox: dict[str, Any] | None",
+    "extra_domains: DomainsResolver | None",
     "env: dict[str, str]"
    ],
    "methods": [
+    "sandbox_for(node_context)",
     "describe()"
    ],
    "summary": ""

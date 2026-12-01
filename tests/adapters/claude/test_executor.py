@@ -291,7 +291,11 @@ async def test_sandbox_and_env_of_the_role_reach_the_session(tmp_path):
 
     await AgentNodeExecutor(tmp_path, fake_session)(make_context(tmp_path), role)
     assert seen == {"sandbox": sandbox, "env": {"PIP_NO_INPUT": "1"}}
-    assert role.describe()["sandbox"] == {"enabled": True, "allowed_domains": ["pypi.org"]}
+    assert role.describe()["sandbox"] == {
+        "enabled": True,
+        "allowed_domains": ["pypi.org"],
+        "extra_domains": None,  # 文脈で足すドメインはない（#91）
+    }
 
 
 async def test_roles_without_a_sandbox_do_not_set_one(tmp_path):

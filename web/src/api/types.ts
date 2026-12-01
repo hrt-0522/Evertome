@@ -254,7 +254,8 @@ export interface BookSummary {
   revisions: { counts: Record<RevisionStatus, number>; yours: number; unjudged: number } | null;
   finish: { state: FinishState; report: FinishReport | null } | null; // 仕上げ（まだなければ null）
   // 本ごとの切り替え。verify_code：章のコードを検証役がサンドボックスで動かして確かめる（#68）
-  settings?: { verify_code: boolean };
+  // verify_domains：検証役が取りに行ってよいデータの置き場（#91）
+  settings?: { verify_code: boolean; verify_domains?: string[] };
   error?: string;
 }
 
