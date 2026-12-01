@@ -123,7 +123,7 @@ def test_importing_check_findings_reads_and_adds_inside_one_lock(tmp_path, monke
 
     def fake_check_candidates(given):
         checked_inside_lock.append(lock.held)
-        return [(["ch01"], "出典の番号がない", "番号を付ける")]
+        return [(["ch01"], "出典の番号がない", "番号を付ける", "fix")]
 
     monkeypatch.setattr(revisions_module, "check_candidates", fake_check_candidates)
     first = import_check_candidates(services)

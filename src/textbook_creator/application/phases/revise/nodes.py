@@ -354,7 +354,8 @@ def check_item_remains(node_context: NodeContext) -> list[str]:
     if item.source != "check":
         return []
     remaining = {
-        (tuple(pages), problem) for pages, problem, _ in check_candidates(services_of(node_context))
+        (tuple(pages), problem)
+        for pages, problem, _, _ in check_candidates(services_of(node_context))
     }
     if (tuple(item.pages), item.problem) in remaining:
         return [f"修正項目の誤りが、機械の検査にまだ出ている：{item.problem}"]
