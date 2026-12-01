@@ -342,7 +342,8 @@ function VerifyCodeToggle({
           章のコードをサンドボックスで動かして確かめる
           <span className="mt-0.5 block text-[12px] text-slate-500">
             コードの検証役が、章のコード例を実際に動かし、終了コードが 0 でなければ関門で落とします。外の API
-            やクラウドにはつながず、作り物に差し替えます（API キーは使いません）。出力は verify/ に残り、執筆の役がそこから出力例・表・図の値を書き写します。次の章の周から効きます。
+            やクラウドにはつながず、作り物に差し替えます（API キーは使いません）。出力は verify/
+            に残り、執筆の役がそこから出力例・表・図の値を書き写します。次の章の周から効きます。
           </span>
         </span>
       </label>
@@ -374,7 +375,8 @@ function VerifyDomains({ bookId, domains, onChange }: { bookId: string; domains:
   return (
     <div className="mt-3 space-y-1 pl-7 text-[12px] text-slate-400">
       <label className="block" htmlFor={`verify-domains-${bookId}`}>
-        取りに行ってよいデータの置き場（1 行に 1 つ。例：www.aozora.gr.jp）。パッケージの置き場（PyPI・npm）はいつも許します。
+        取りに行ってよいデータの置き場（1 行に 1
+        つ。例：www.aozora.gr.jp）。パッケージの置き場（PyPI・npm）はいつも許します。
       </label>
       <textarea
         id={`verify-domains-${bookId}`}
