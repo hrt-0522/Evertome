@@ -148,3 +148,24 @@ def test_rewrite_items_from_the_screen_must_name_a_chapter_of_the_design(tmp_pat
     assert (cover.kind, cover.pages) == ("rewrite", ["index"])
     with pytest.raises(RevisionError, match="章を 1 つだけ"):
         add_human_revision(services, ["ch01", "index"], "2 ページ", "", "", kind="rewrite")
+
+
+def test_placeholders_become_rewrites_only_when_the_code_is_verified(tmp_path):
+    """伏せ字は直す役では埋められない。検証が入っている本だけ、章を書き直す項目にする（#91）。"""
+    from textbook_creator.common.files import read_json, write_json_atomic
+
+    paths = write_two_chapter_book(tmp_path)
+    draft = paths.draft_path("ch01")
+    draft.write_text(
+        draft.read_text(encoding="utf-8") + "<pre><code>step 0 loss x.xxx</code></pre>\n",
+        encoding="utf-8",
+    )
+    added = import_check_candidates(open_book(paths.root))
+    assert not any("値の伏せ字" in item.problem for item in added)  # 切：直す役に消させない
+
+    meta = read_json(paths.meta_path) or {}
+    write_json_atomic(paths.meta_path, {**meta, "verify_code": True})
+    added = import_check_candidates(open_book(paths.root))
+    placeholder = next(item for item in added if "値の伏せ字" in item.problem)
+    assert placeholder.kind == "rewrite" and placeholder.pages == ["ch01"]
+    assert placeholder.status == "accepted" and "verify/" in placeholder.request

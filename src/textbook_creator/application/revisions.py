@@ -8,6 +8,9 @@
   決めごとと部ごとに 1 件にまとめる（直す役が 1 回に直す量を、部の大きさに抑える）
 - 機械で確かめられる誤りなので、はじめから採用にして直すループに直させる（2026-11-11 本人の決定）
 - 前に同じ項目を作っていれば（見送りにしたものも）作り直さない
+- 値の伏せ字は、コードを動かさないと直せない。コードの検証が入っている本では「章を書き直す」
+  項目にして、検証役つきの章の試行で埋める。入っていない本では項目にしない（直す役は値を
+  持たないので、出力例や表を消して片づけてしまう。#91）
 
 画面とチャット欄が使う、修正項目のまとめ（revision_summary）と直せるページの一覧（revision_pages）、
 画面の修正項目の手順（人が足す・書き換える、自動で直すかの切り替え）もここに置く。
@@ -16,7 +19,11 @@
 from collections import defaultdict
 from typing import Any
 
-from textbook_creator.application.checks import manuscript_problems, visible_text
+from textbook_creator.application.checks import (
+    PLACEHOLDER_PROBLEM,
+    manuscript_problems,
+    visible_text,
+)
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import read_references
 from textbook_creator.common.files import read_json, write_json_atomic
@@ -24,6 +31,8 @@ from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
 from textbook_creator.domain.revisions import Kind, RevisionError, RevisionItem
+
+Candidate = tuple[list[str], str, str, Kind]
 
 KEY_CONFLICT_PREFIX = "出典のキー "
 
@@ -34,6 +43,12 @@ LEDGER_PREFIX = "本文に台帳で使わない言い方"
 LEDGER_REQUEST = (
     "台帳の決めごとに合わせて言い換える。引用や製品の画面の文言など、"
     "言い換えると意味が変わる箇所は直さず、理由を報告する"
+)
+
+
+PLACEHOLDER_REQUEST = (
+    "章を書き直し、コードの検証役が動かした出力（verify/<章>/）の値で、伏せ字の出力例・表・図を埋める。"
+    "値を作らない。出力例・表・図を消したり、言葉の説明に置き換えたりして片づけない"
 )
 
 
@@ -62,23 +77,33 @@ def citation_key_conflicts(paths: BookPaths) -> dict[str, list[str]]:
     }
 
 
-def check_candidates(services: BookServices) -> list[tuple[list[str], str, str]]:
-    """（直すページ、問題、頼み方）の並び。"""
+def verify_enabled(paths: BookPaths) -> bool:
+    """この本でコードを検証するか（book.json の verify_code）。"""
+    return bool((read_json(paths.meta_path) or {}).get("verify_code", False))
+
+
+def check_candidates(services: BookServices) -> list[Candidate]:
+    """（直すページ、問題、頼み方、項目の種類）の並び。"""
     paths = services.paths
     design = services.plan.latest_design()
     if design is None:
         return []
     entries = services.ledger.entries()
-    candidates: list[tuple[list[str], str, str]] = []
+    verifying = verify_enabled(paths)
+    candidates: list[Candidate] = []
     for chapter_id in chapter_ids(design):
         for problem in manuscript_problems(paths, chapter_id, entries):
             if problem.startswith((KEY_CONFLICT_PREFIX, LEDGER_PREFIX)):
                 continue  # キーごと・決めごとと部ごとにまとめて下で足す
-            candidates.append(([chapter_id], problem, ""))
+            if PLACEHOLDER_PROBLEM in problem:
+                if verifying:  # 検証役つきの章の試行で、動かした値から埋める
+                    candidates.append(([chapter_id], problem, PLACEHOLDER_REQUEST, "rewrite"))
+                continue  # 検証が切の本では、直す役に消させない
+            candidates.append(([chapter_id], problem, "", "fix"))
     candidates += ledger_candidates(paths, design, entries)
     for key, pages in sorted(citation_key_conflicts(paths).items()):
         problem = f"出典のキー {key} が、ページによって別の URL を指している（{'、'.join(pages)}）"
-        candidates.append((pages, problem, KEY_CONFLICT_REQUEST))
+        candidates.append((pages, problem, KEY_CONFLICT_REQUEST, "fix"))
     return candidates
 
 
@@ -93,22 +118,20 @@ def import_check_candidates(services: BookServices) -> list[RevisionItem]:
     # 今ある項目と比べて足すまでを 1 つのロックで囲む
     # （画面とループが同時に取り込んでも、同じ項目を二重に足さない）
     with store.locked():
-        store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _ in found})
+        store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _, _ in found})
         known = {
             (tuple(item.pages), item.problem) for item in store.items() if item.source == "check"
         }
         added = []
-        for pages, problem, request in found:
+        for pages, problem, request, kind in found:
             if (tuple(pages), problem) in known:
                 continue
-            added.append(store.add("check", pages, problem, request=request))
+            added.append(store.add("check", pages, problem, request=request, kind=kind))
             known.add((tuple(pages), problem))
     return added
 
 
-def ledger_candidates(
-    paths: BookPaths, design: dict[str, Any], entries: list
-) -> list[tuple[list[str], str, str]]:
+def ledger_candidates(paths: BookPaths, design: dict[str, Any], entries: list) -> list[Candidate]:
     """台帳に反する言い方を、決めごとと部ごとに 1 件にまとめる。"""
     found: dict[tuple[str, str], tuple[str, set[str], list[str]]] = {}
     subject_by_value = {entry.value: entry.subject for entry in entries}
@@ -131,7 +154,7 @@ def ledger_candidates(
             f"{LEDGER_PREFIX}「{'」「'.join(sorted(phrases))}」がある"
             f"（{subject_by_value[value]}は「{value}」と書く。{title}）"
         )
-        candidates.append((pages, problem, LEDGER_REQUEST))
+        candidates.append((pages, problem, LEDGER_REQUEST, "fix"))
     return candidates
 
 

@@ -191,14 +191,17 @@ def check_markup(text: str, where: str, allowed_sizes: set[int], problems: list[
         )
 
 
+PLACEHOLDER_PROBLEM = "値の伏せ字が"
+
+
 def check_placeholders(text: str, where: str, problems: list[str]) -> None:
     """値の伏せ字が残っていたら不合格にする（伏せ字のまま合格して公開されないように。#91）。"""
     hits = PLACEHOLDER.findall(text)
     if hits:
         examples = "、".join(f"「{hit}」" for hit in dict.fromkeys(hits))
         problems.append(
-            f"{where}に値の伏せ字が {len(hits)} か所ある（{examples[:80]}）。"
-            "コードを動かした出力の値で埋める（値を作らない）。動かした値がないなら、その出力例・表・曲線を載せない"
+            f"{where}に{PLACEHOLDER_PROBLEM} {len(hits)} か所ある（{examples[:80]}）。"
+            "コードを動かした出力の値で埋める（値を作らない。出力例・表・図を消して片づけない）"
         )
 
 
