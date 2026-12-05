@@ -6,6 +6,8 @@
   NodeContext.services として、画面のサーバーとコマンドには関数として渡す
 - 見回り（make_supervisor）：本の一覧と、ループのプロセスを起こす口（adapters/process）を差し込む
 - 公開（make_publisher）：本のサイトを公開用リポジトリに git で置く口（adapters/publish。#74）
+- ログイン（make_login）：エージェントが使うアプリ専用のログイン（adapters/claude/login.py）。
+  エージェントを動かす口（run_session）は、いつもこのログインで claude を起こす
 """
 
 from dataclasses import replace
@@ -16,6 +18,7 @@ from claude_agent_sdk import ClaudeAgentOptions
 
 from textbook_creator.adapters.claude import AgentNodeExecutor
 from textbook_creator.adapters.claude.dialog import ClaudeDialog
+from textbook_creator.adapters.claude.login import AppLogin
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.fake.session import SimulatedSession
 from textbook_creator.adapters.notify import default_notifier
@@ -38,7 +41,7 @@ from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.files import read_json
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ports import BookCatalog, Renderer, SitePublisher
+from textbook_creator.domain.ports import AgentLogin, BookCatalog, Renderer, SitePublisher
 from textbook_creator.workflow.runtime import Runner
 
 
@@ -96,6 +99,11 @@ def make_supervisor(catalog: BookCatalog) -> Supervisor:
 def make_publisher(books_dir: Path) -> SitePublisher:
     """本のサイトを公開用リポジトリに置く口。置き場所は books/.publish/（本としては出ない）。"""
     return GitSitePublisher(books_dir / ".publish")
+
+
+def make_login() -> AgentLogin:
+    """エージェントが使うアプリ専用のログイン（置き場所は adapters/claude/login.py）。"""
+    return AppLogin()
 
 
 def book_app(root: Path, graph: str | None = None) -> DomainApp:

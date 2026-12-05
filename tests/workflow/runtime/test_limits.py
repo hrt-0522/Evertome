@@ -45,3 +45,12 @@ def test_pause_only_when_limits_are_configured():
     days_away = int(NOW.timestamp()) + 3 * 24 * 3600
     assert decide_wait(policy, RateLimited("x", days_away), 1, NOW).action == "pause"
     assert decide_wait(policy, RateLimited("x", int(NOW.timestamp())), 13, NOW).action == "pause"
+
+
+def test_waiting_for_a_person_retries_at_a_fixed_interval_and_notifies_at_once():
+    limited = RateLimited("ログインを入れ直して", retry_after_seconds=600, needs_person=True)
+    first = decide_wait(WaitPolicy(), limited, 1, NOW)
+    assert first.action == "wait" and seconds_until(first) == 600
+    assert first.notify and first.reason == "ログインを入れ直して"
+    assert not decide_wait(WaitPolicy(), limited, 2, NOW).notify
+    assert seconds_until(decide_wait(WaitPolicy(), limited, 5, NOW)) == 600  # 延ばさない

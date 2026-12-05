@@ -13,6 +13,7 @@
 - 本の一覧（BookCatalog）と、ループのプロセスを起こす口（LoopLauncher）
 - 本のサイトを公開用リポジトリに置く口（SitePublisher）
 - 本の版の記録と、その控え（BookVersioning。#86）
+- エージェントが使うアプリ専用のログイン（AgentLogin）
 """
 
 from contextlib import AbstractContextManager
@@ -20,6 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from textbook_creator.domain.agent_login import LoginStatus
 from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
@@ -397,4 +399,28 @@ class BookVersioning(Protocol):
 
     def push(self) -> BackupStatus:
         """まだ送っていない記録を控えに送る（失敗は backup_status の last_error に残る）。"""
+        ...
+
+
+# ---- エージェントのログイン ----
+
+
+@runtime_checkable
+class AgentLogin(Protocol):
+    """エージェントが使う、アプリ専用のログイン（ターミナルの claude とは分ける）。
+
+    長期トークン（claude setup-token で作るサブスクリプションのもの）を保存し、エージェントを
+    起こすときだけ渡す。トークンの値は画面に返さない。
+    """
+
+    def status(self) -> LoginStatus: ...
+
+    def save_token(self, token: str) -> LoginStatus:
+        """値を確かめて保存する（使えない値は domain/agent_login.py の LoginTokenError）。"""
+        ...
+
+    def clear(self) -> LoginStatus: ...
+
+    async def verify(self) -> LoginStatus:
+        """保存したトークンで、ごく短い問い合わせを 1 回して、使えるかを確かめる。"""
         ...

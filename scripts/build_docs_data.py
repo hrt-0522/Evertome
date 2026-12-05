@@ -169,7 +169,12 @@ def api_data() -> list[dict[str, Any]]:
     from textbook_creator.entrypoints.api import routers
     from textbook_creator.entrypoints.api.app import create_app
     from textbook_creator.entrypoints.api.security import RequestGuard
-    from textbook_creator.entrypoints.bootstrap import make_publisher, make_supervisor, open_book
+    from textbook_creator.entrypoints.bootstrap import (
+        make_login,
+        make_publisher,
+        make_supervisor,
+        open_book,
+    )
 
     with tempfile.TemporaryDirectory() as books_dir:
         library = Library(Path(books_dir))
@@ -179,6 +184,7 @@ def api_data() -> list[dict[str, Any]]:
             RequestGuard(8765, "t"),
             open_book=open_book,
             publisher=make_publisher(library.books_dir),
+            agent_login=make_login(),
         )
         schema = app.openapi()
     # ルーターのモジュールごとに、パスとメソッドから関数を引く

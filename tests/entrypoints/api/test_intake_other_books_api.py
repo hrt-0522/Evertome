@@ -10,7 +10,12 @@ from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.claude.session import SessionOutcome
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import make_publisher, make_supervisor, open_book
+from textbook_creator.entrypoints.bootstrap import (
+    make_login,
+    make_publisher,
+    make_supervisor,
+    open_book,
+)
 
 TOKEN = "test-token"
 HEADERS = {"X-Textbook-Token": TOKEN, "Origin": "http://127.0.0.1:8765"}
@@ -38,6 +43,7 @@ def test_the_answer_turn_passes_other_books_requirements(library):
         supervise=False,
         open_book=open_book_with_fake_agent,
         publisher=make_publisher(library.books_dir),
+        agent_login=make_login(),
     )
     client = TestClient(app)
     base = f"/api/books/{current.id}/intake"

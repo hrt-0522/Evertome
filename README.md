@@ -45,7 +45,7 @@
 
 - **macOS**：画面のサーバーを launchd で常駐させ、ループが動いている間は caffeinate で眠らせない
 - **Python 3.12 以上**と [uv](https://docs.astral.sh/uv/)
-- **Claude Code へのログイン**：エージェントは Claude Agent SDK で動き、その認証と Claude のプランの利用枠を使う。環境変数 `ANTHROPIC_API_KEY` があれば、API の従量課金になる
+- **アプリ専用のログイン**：エージェントは Claude Agent SDK で動き、Claude のプラン（サブスクリプション）の利用枠を使う。ログインはターミナルの claude とは分けてあり、`claude setup-token` で作った長期トークンを画面（本の一覧の「アプリのログイン」）で入れる。エージェントはアプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）で動くので、ターミナルの claude のログインには触れない。API キー（従量課金）は使わない
 - **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/textbook_creator/entrypoints/api/static` に入っている
 
 ## インストール
@@ -135,7 +135,7 @@ textbook_creator/
 │   │   ├── app.py         ループの組み立て（どのグラフを動かすか）
 │   │   └── checks.py ほか  フェーズをまたいで使うもの（機械の検査、台帳と修正項目の手順、共通の指示と道具）
 │   ├── adapters/      外部とのつながり（内側の約束を実装する）
-│   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口
+│   │   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口、アプリ専用のログイン
 │   │   ├── storage/   本のフォルダの状態のファイルの読み書き、本の一覧（books/ の下のフォルダ）
 │   │   ├── process/   ループのプロセスを起こし、生きているかを見る
 │   │   ├── rendering/ ページの CSS（Tailwind）と図の PNG（Playwright）、テーマと書体

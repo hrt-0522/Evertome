@@ -2679,6 +2679,42 @@ window.TC_DOCS.generated = {
    "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"
   },
   {
+   "method": "DELETE",
+   "path": "/api/login",
+   "router": "login",
+   "function": "clear_login_token",
+   "protected": true,
+   "summary": "Clear Login Token",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/login",
+   "router": "login",
+   "function": "login_status",
+   "protected": false,
+   "summary": "Login Status",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/login",
+   "router": "login",
+   "function": "save_login_token",
+   "protected": true,
+   "summary": "Save Login Token",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/login/verify",
+   "router": "login",
+   "function": "verify_login",
+   "protected": true,
+   "summary": "Verify Login",
+   "description": "保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。"
+  },
+  {
    "method": "GET",
    "path": "/api/publish/settings",
    "router": "publish",
@@ -2734,6 +2770,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/adapters/claude/hooks.py",
    "summary": "道具を使う前後のフック：役の取り決めを守らせ、道具のスパンを作る。"
+  },
+  {
+   "path": "textbook_creator/adapters/claude/login.py",
+   "summary": "エージェントが使う、アプリ専用のログイン（domain/ports.py の AgentLogin の実装）。"
   },
   {
    "path": "textbook_creator/adapters/claude/options.py",
@@ -3124,6 +3164,10 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   {
+   "path": "textbook_creator/domain/agent_login.py",
+   "summary": "エージェントが使うログイン（アプリ専用）の規則。"
+  },
+  {
    "path": "textbook_creator/domain/book.py",
    "summary": "本 1 冊（一覧に出す名前と置き場所）と、章の進み具合（実行フェーズの progress.json の中身）と、"
   },
@@ -3208,6 +3252,10 @@ window.TC_DOCS.generated = {
    "summary": "決めごと台帳。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/routers/login.py",
+   "summary": "アプリのログイン：エージェントが使う長期トークン（ターミナルの claude とは分ける）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/publish.py",
    "summary": "公開（#74）：公開の設定、本の公開用の名前、テスト公開と公開。"
   },
@@ -3277,7 +3325,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/workflow/runtime/limits.py",
-   "summary": "利用枠の上限に当たったときの待ち方。"
+   "summary": "エージェントが動けないとき（利用枠の上限・人の対応待ち）の待ち方。"
   },
   {
    "path": "textbook_creator/workflow/runtime/lock.py",
@@ -4261,6 +4309,7 @@ window.TC_DOCS.generated = {
     "guard: RequestGuard",
     "open_book: Callable[[Path], BookServices]",
     "publisher: SitePublisher",
+    "login: AgentLogin",
     "intake_jobs: TurnJobs",
     "chat_jobs: TurnJobs",
     "started_at: float"
