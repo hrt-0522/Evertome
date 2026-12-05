@@ -10,6 +10,7 @@ import type {
   LedgerBulkResult,
   LedgerReplaceResult,
   LedgerState,
+  LoginStatus,
   RevisionKind,
   RevisionsState,
   RevisionStatus,
@@ -150,6 +151,10 @@ export const api = {
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-code`, { enabled }),
   setVerifyDomains: (bookId: string, domains: string[]) =>
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-domains`, { domains }),
+  loginStatus: () => getJson<LoginStatus>("/api/login"),
+  saveLoginToken: (token: string) => send<LoginStatus>("POST", "/api/login", { token }),
+  clearLoginToken: () => send<LoginStatus>("DELETE", "/api/login"),
+  verifyLogin: () => send<LoginStatus>("POST", "/api/login/verify"),
   publishSettings: () => getJson<PublishSettings>("/api/publish/settings"),
   savePublishSettings: (settings: PublishSettings) => send<PublishSettings>("POST", "/api/publish/settings", settings),
   setPublishSlug: (bookId: string, slug: string) =>

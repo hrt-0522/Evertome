@@ -2,6 +2,10 @@
 
 待ちとやり直しはここではしない（実行器が決める）。届いたメッセージはすべて
 生ログ（JSON Lines）に残す。途中で落ちても、そこまでのログは残る。
+
+エージェントは必ずアプリ専用のログイン（login.py）で起こす。
+ターミナルの claude のログインは使わない。
+ログインで動けなかったときは unauthenticated にし、そのことをログインの状態に残す（画面に出す）。
 """
 
 import dataclasses
@@ -20,9 +24,14 @@ from claude_agent_sdk import (
     query,
 )
 
+from textbook_creator.adapters.claude.login import LOGIN_NOTICE, AppLogin
 from textbook_creator.common.files import now_iso
 
-SessionStatus = Literal["ok", "unavailable", "error"]
+# unauthenticated：ログインが使えない（未設定・期限切れ）。人がトークンを入れ直すまで動けない
+SessionStatus = Literal["ok", "unavailable", "unauthenticated", "error"]
+# claude がログインで動けなかったときの結果の書き出し
+# （AssistantMessage の error が届かないときの控え）
+LOGIN_FAILURE_PREFIXES = ("Failed to authenticate", "Not logged in", "Invalid API key")
 UNAVAILABLE_API_STATUSES = {429, 529}
 
 
@@ -76,8 +85,19 @@ def message_to_record(message: Any) -> dict[str, Any]:
     return record
 
 
-def decide_status(result: ResultMessage | None, limit_rejected: bool) -> SessionStatus:
-    """作業できたか（ok）、利用枠の上限などで動けなかったか（unavailable）。"""
+def login_failed(result: ResultMessage | None) -> bool:
+    if result is None or not result.is_error or not isinstance(result.result, str):
+        return False
+    return result.result.startswith(LOGIN_FAILURE_PREFIXES)
+
+
+def decide_status(
+    result: ResultMessage | None, limit_rejected: bool, authentication_failed: bool = False
+) -> SessionStatus:
+    """作業できたか（ok）、利用枠の上限などで動けなかったか（unavailable）、
+    ログインが使えなかったか（unauthenticated）。"""
+    if authentication_failed or login_failed(result):
+        return "unauthenticated"
     if limit_rejected:
         return "unavailable"
     if result is None:
@@ -87,7 +107,16 @@ def decide_status(result: ResultMessage | None, limit_rejected: bool) -> Session
     return "error" if result.is_error else "ok"
 
 
-async def run_session(prompt: str, options: ClaudeAgentOptions, log_path: Path) -> SessionOutcome:
+async def run_session(
+    prompt: str,
+    options: ClaudeAgentOptions,
+    log_path: Path,
+    *,
+    login: AppLogin | None = None,
+) -> SessionOutcome:
+    login = login or AppLogin()
+    # 役が決めた環境変数（検証役の VERIFY_ENV など）は残し、ログインの分だけ足す
+    options = dataclasses.replace(options, env={**login.agent_environment(), **options.env})
     log_path.parent.mkdir(parents=True, exist_ok=True)
     started_at = now_iso()
     result: ResultMessage | None = None
@@ -96,6 +125,7 @@ async def run_session(prompt: str, options: ClaudeAgentOptions, log_path: Path) 
     limit_resets_at: int | None = None
     limit_type: str | None = None
     limit_rejected = False
+    authentication_failed = False
     error_message: str | None = None
 
     with log_path.open("w", encoding="utf-8") as log_file:
@@ -114,6 +144,8 @@ async def run_session(prompt: str, options: ClaudeAgentOptions, log_path: Path) 
                     init = dict(message.data)
                 elif isinstance(message, AssistantMessage):
                     record_turn(turns, message)
+                    if message.error == "authentication_failed":
+                        authentication_failed = True
                 elif isinstance(message, RateLimitEvent):
                     info = message.rate_limit_info
                     if info.status == "rejected":
@@ -125,7 +157,7 @@ async def run_session(prompt: str, options: ClaudeAgentOptions, log_path: Path) 
             write_log({"type": "exception", "message": error_message, "at": now_iso()})
 
     outcome = SessionOutcome(
-        status=decide_status(result, limit_rejected),
+        status=decide_status(result, limit_rejected, authentication_failed),
         log_path=log_path,
         started_at=started_at,
         ended_at=now_iso(),
@@ -148,6 +180,12 @@ async def run_session(prompt: str, options: ClaudeAgentOptions, log_path: Path) 
         outcome.subtype = result.subtype
         if result.is_error and not error_message:
             outcome.error_message = (result.errors or [result.result or ""])[0]
+    if outcome.status == "unauthenticated":
+        detail = outcome.error_message or outcome.result_text or ""
+        outcome.error_message = f"{LOGIN_NOTICE}（{detail}）" if detail else LOGIN_NOTICE
+        login.record_failure(outcome.error_message)
+    elif outcome.status == "ok":
+        login.record_success()
     return outcome
 
 

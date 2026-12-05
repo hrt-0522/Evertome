@@ -10,7 +10,12 @@ from textbook_creator.adapters.storage.library import Library
 from textbook_creator.entrypoints.api.deps import ApiContext
 from textbook_creator.entrypoints.api.jobs import TurnJobs
 from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import make_publisher, make_supervisor, open_book
+from textbook_creator.entrypoints.bootstrap import (
+    make_login,
+    make_publisher,
+    make_supervisor,
+    open_book,
+)
 
 
 def test_a_turn_is_busy_until_it_finishes():
@@ -68,6 +73,7 @@ def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):
         RequestGuard(8765),
         recording_open_book,
         make_publisher(library.books_dir),
+        make_login(),
     )
     assert context.book_or_404("本") == book
     with pytest.raises(HTTPException) as raised:

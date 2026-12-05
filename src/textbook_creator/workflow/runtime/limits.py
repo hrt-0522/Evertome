@@ -1,8 +1,11 @@
-"""利用枠の上限に当たったときの待ち方。
+"""エージェントが動けないとき（利用枠の上限・人の対応待ち）の待ち方。
 
 止めない：上限が戻る時刻が分かれば、何日先でもそこまで待つ。分からなければ、
 間隔を延ばしながら待ってやり直す。待ちが長いとき、続けて動けないときは、止めずに通知だけ出す。
 一時停止（pause）は、上限を明示して設定したときにだけ起きる。
+
+人の対応が要るとき（needs_person。例：ログインの入れ直し）は、決まった間隔（retry_after_seconds）で
+確かめ直し、1 回目から通知する。人が直せば、次に確かめたときに自動で続きから動く。
 """
 
 from dataclasses import dataclass
@@ -11,17 +14,22 @@ from typing import Literal
 
 
 class RateLimited(Exception):
-    """エージェントが利用枠の上限で動けなかった。試行には数えない。"""
+    """エージェントが動けなかった（利用枠の上限、人の対応待ち）。試行には数えない。"""
 
     def __init__(
         self,
         message: str,
         resets_at: int | None = None,
         limit_type: str | None = None,
+        *,
+        retry_after_seconds: int | None = None,
+        needs_person: bool = False,
     ) -> None:
         super().__init__(message)
         self.resets_at = resets_at  # 上限が戻る Unix 時刻（分からなければ None）
-        self.limit_type = limit_type  # five_hour、seven_day など
+        self.limit_type = limit_type  # five_hour、seven_day、login など
+        self.retry_after_seconds = retry_after_seconds  # 決まった間隔で確かめ直すとき
+        self.needs_person = needs_person  # 人が直すまで動けない（1 回目から通知する）
 
 
 @dataclass(frozen=True)
@@ -58,6 +66,9 @@ def decide_wait(
         )
         until = max(until, now + timedelta(seconds=policy.margin_seconds))
         reason = f"利用枠の上限（{limited.limit_type or '種類不明'}）。戻る時刻まで待つ"
+    elif limited.retry_after_seconds is not None:
+        until = now + timedelta(seconds=limited.retry_after_seconds)
+        reason = str(limited)
     else:
         seconds = min(
             policy.unknown_wait_seconds * 2 ** max(consecutive - 1, 0),
@@ -72,7 +83,9 @@ def decide_wait(
     if policy.max_wait_seconds is not None and wait_seconds > policy.max_wait_seconds:
         hours = policy.max_wait_seconds // 3600
         return WaitDecision("pause", until, f"戻るのが {hours} 時間より先", True)
-    notify = wait_seconds > policy.notify_wait_seconds or (
-        consecutive > 0 and consecutive % policy.notify_consecutive == 0
+    notify = (
+        wait_seconds > policy.notify_wait_seconds
+        or (consecutive > 0 and consecutive % policy.notify_consecutive == 0)
+        or (limited.needs_person and consecutive == 1)
     )
     return WaitDecision("wait", until, reason, notify)

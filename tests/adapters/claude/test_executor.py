@@ -188,6 +188,18 @@ async def test_unavailable_raises_rate_limited(tmp_path):
     assert raised.value.limit_type == "five_hour"
 
 
+async def test_login_failure_waits_for_a_person_instead_of_failing(tmp_path):
+    async def fake_session(prompt, options, log_path):
+        return outcome(log_path, status="unauthenticated", error_message="ログインが使えません")
+
+    with pytest.raises(RateLimited) as raised:
+        await AgentNodeExecutor(tmp_path, fake_session)(
+            make_context(tmp_path), writer_role(tmp_path)
+        )
+    assert raised.value.needs_person and raised.value.limit_type == "login"
+    assert raised.value.retry_after_seconds == 600
+
+
 async def test_retry_after_rate_limit_keeps_the_first_log_and_says_it_is_a_retry(tmp_path):
     """利用枠の上限で待ったあと、実行器は同じスパンでノードをやり直す。前の回のログを残し、
     やり直しであることと前の回のログの場所をプロンプトで伝える。"""

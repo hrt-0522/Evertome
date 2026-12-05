@@ -44,6 +44,9 @@ class ClaudeDialog:
 
     async def __call__(self, prompt: str, request: DialogRequest, log_path: Path) -> DialogReply:
         outcome = await self.session_runner(prompt, dialog_options(request), log_path)
+        if outcome.status == "unauthenticated":
+            # 画面には、ログインを入れ直すよう、はっきり出す（error_message は login.py の知らせ）
+            return DialogReply(status="error", error_message=outcome.error_message)
         return DialogReply(
             status=outcome.status,
             structured_output=outcome.structured_output,

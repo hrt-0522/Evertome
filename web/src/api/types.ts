@@ -152,6 +152,21 @@ export interface Book {
 }
 
 /** 公開の設定（3 冊で共通。#74）。repo_url は公開用リポジトリ、site_url は Cloudflare Pages の本番の URL。 */
+/** アプリのログイン（エージェントが使う長期トークン）。トークンの値そのものは返らない。 */
+export type LoginState = "missing" | "ok" | "renew_soon" | "failed";
+
+export interface LoginStatus {
+  state: LoginState;
+  configured: boolean;
+  saved_at: string | null;
+  expires_hint: string | null;
+  failed_at: string | null;
+  failure_message: string | null;
+  checked_at: string | null;
+  check_ok: boolean | null;
+  check_message: string | null;
+}
+
 export interface PublishSettings {
   repo_url: string;
   site_url: string;
