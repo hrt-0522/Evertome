@@ -19,7 +19,12 @@ from fastapi.testclient import TestClient
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import make_publisher, make_supervisor, open_book
+from textbook_creator.entrypoints.bootstrap import (
+    make_login,
+    make_publisher,
+    make_supervisor,
+    open_book,
+)
 
 TOKEN = "test-token"
 
@@ -39,6 +44,7 @@ def client(library) -> TestClient:
         supervise=False,
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
+        agent_login=make_login(),
     )
     return TestClient(app)
 
@@ -87,6 +93,7 @@ def server(library) -> Iterator[ScreenServer]:
         supervise=False,
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
+        agent_login=make_login(),
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     running = uvicorn.Server(config)

@@ -399,8 +399,9 @@ class Runner:
         record.wait_until = decision.until.isoformat()
         record.wait_reason = decision.reason
         if decision.notify:
+            waiting_for = "人の対応" if limited.needs_person else "利用枠の上限"
             self.notifier.notify(
-                f"{record.graph}：利用枠の上限で待っています",
+                f"{record.graph}：{waiting_for}で待っています",
                 f"{node_span.name} は "
                 f"{decision.until.astimezone().strftime('%m/%d %H:%M')} まで待ちます"
                 f"（{consecutive} 回目。{decision.reason}）",

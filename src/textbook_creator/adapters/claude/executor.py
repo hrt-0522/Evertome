@@ -2,6 +2,8 @@
 
 役の設定でセッションを動かし、次を確かめて結果の札を決める。
 - 利用枠の上限 → RateLimited を投げる（待つのは実行器）
+- ログインが使えない → 人の対応待ちの RateLimited を投げる（試行に数えず、止めずに待って通知する。
+  画面でトークンを入れ直せば、次に確かめたときに続きから動く）
 - 守るファイルが変わった → violated（フックで止められなかった書き換え）
 - セッションのエラー → error
 - 設定したスキルが読み込まれていない → error（skill.missing）
@@ -24,6 +26,9 @@ from textbook_creator.common.files import changed_stamps, file_stamps
 from textbook_creator.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
 from textbook_creator.workflow.runtime.limits import RateLimited
 from textbook_creator.workflow.tracing import Span, semconv
+
+# ログインが使えないとき、確かめ直す間隔（入れ直してから動き出すまでの最長の待ち）
+LOGIN_RETRY_SECONDS = 600
 
 
 def session_log_paths(node_context: NodeContext, label: str) -> tuple[Path, list[Path]]:
@@ -102,6 +107,13 @@ class AgentNodeExecutor:
             hooks.close_leftovers()
         record_session(span, role, outcome, hooks)
 
+        if outcome.status == "unauthenticated":
+            raise RateLimited(
+                outcome.error_message or "ログインが使えません",
+                limit_type="login",
+                retry_after_seconds=LOGIN_RETRY_SECONDS,
+                needs_person=True,
+            )
         if outcome.status == "unavailable":
             raise RateLimited(
                 outcome.error_message or outcome.result_text or "利用枠の上限",

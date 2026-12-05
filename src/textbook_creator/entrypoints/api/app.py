@@ -18,7 +18,7 @@ from fastapi.staticfiles import StaticFiles
 
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
-from textbook_creator.domain.ports import BookCatalog, SitePublisher
+from textbook_creator.domain.ports import AgentLogin, BookCatalog, SitePublisher
 from textbook_creator.entrypoints.api.deps import (
     RESTART_SERVER,
     SERVER_OUTDATED,
@@ -31,6 +31,7 @@ from textbook_creator.entrypoints.api.routers import (
     finish,
     intake,
     ledger,
+    login,
     publish,
     revisions,
     versions,
@@ -52,16 +53,18 @@ def create_app(
     *,
     open_book: Callable[[Path], BookServices],
     publisher: SitePublisher,
+    agent_login: AgentLogin,
 ) -> FastAPI:
     """画面のサーバー。
 
     open_book は、本のフォルダから保存の置き場と書き出しを組み立てる関数
     （entrypoints/bootstrap.py の open_book）。見回り（supervisor）は entrypoints/bootstrap.py の
     make_supervisor で組み立てる。publisher は本のサイトを公開用リポジトリに置く口
-    （entrypoints/bootstrap.py の make_publisher）。
+    （entrypoints/bootstrap.py の make_publisher）。agent_login はエージェントが使うアプリ専用の
+    ログイン（entrypoints/bootstrap.py の make_login）。
     """
     guard = guard or RequestGuard(port=8765)
-    context = ApiContext(library, supervisor, guard, open_book, publisher)
+    context = ApiContext(library, supervisor, guard, open_book, publisher, agent_login)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -84,7 +87,7 @@ def create_app(
             return JSONResponse({"detail": "この名前では受け付けません"}, status_code=421)
         return await call_next(request)
 
-    for router in (books, intake, finish, revisions, chat, ledger, publish, versions):
+    for router in (books, intake, finish, revisions, chat, ledger, login, publish, versions):
         app.include_router(router.router)
     app.include_router(run_router(reader_for, poll_seconds), prefix="/api/books/{book_id}")
 

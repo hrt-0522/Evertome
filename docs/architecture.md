@@ -89,6 +89,7 @@ application の直下のものはフェーズを import しません。例外は
 src/textbook_creator/
 ├── domain/         layout.py（本のフォルダの置き場所）・design.py・book.py（本と章の進み具合）・
 │                   publishing.py（公開の規則：公開用の名前・ブランチ・URL）・versioning.py（版の記録の規則。#86）・
+│                   agent_login.py（アプリ専用のログインの状態と、切れる時期の目安）・
 │                   ledger.py・revisions.py・triage.py・ports.py（保存・書き出し・対話・本の一覧・
 │                   ループのプロセスの約束）
 ├── workflow/       グラフを止まらずに動かし、記録を残す（旧 engine）
@@ -97,7 +98,7 @@ src/textbook_creator/
 │                   状態の操作）・books.py・checks.py・ledger.py・revisions.py・assets.py・
 │                   agents.py・prompts.py・reports.py・retries.py・dialog.py・models.py・
 │                   publishing.py（本のサイトの公開の手順。#74）・versioning.py（区切りで本の版を記録する。#86）
-├── adapters/       claude/・storage/（状態のファイル・本の一覧）・rendering/（Tailwind・Playwright・
+├── adapters/       claude/（Agent SDK のセッション・フック・アプリ専用のログイン）・storage/（状態のファイル・本の一覧）・rendering/（Tailwind・Playwright・
 │                   テーマ）・process/（ループのプロセスを起こす）・fake/（作り物のセッションと
 │                   書き出し）・notify/・publish/（本のサイトを公開用リポジトリに git で置く。#74）・
 │                   documents/（人が渡した文書を読める形にする：PDF の文字起こし。#71）・
