@@ -148,3 +148,18 @@ def test_domains_are_checked_before_they_are_saved(tmp_path):
     with pytest.raises(ValueError, match="https://"):
         set_verify_domains(Services(), ["https://www.aozora.gr.jp/cards"])  # type: ignore[arg-type]
     assert read_json(Services.paths.meta_path)["verify_domains"] == ["www.aozora.gr.jp"]
+
+
+def test_verifier_ignores_timing_jitter_and_relay_cuts():
+    """時間の揺れや通信の中継の切断で、章を落とさない（#91。LLM 入門の 7 章で起きた）。"""
+    text = prompts.verify_prompt({}, {"outline": {"title": "本"}}, _plan(), [], ("pypi.org",))
+    assert "実行のたびに揺れる" in text and "problems に入れない" in text
+    assert "前の周のログを上書きしない" in text
+    assert "IncompleteRead" in text and "curl" in text
+    assert "約" in code_rules("ch04", verified=True)
+
+
+def _plan():
+    from textbook_creator.application.checks import ChapterPlan
+
+    return ChapterPlan({"id": "p1", "title": "部"}, {"id": "ch04", "title": "章"}, {})
