@@ -22,8 +22,17 @@ import {
 import { useEffect, type ReactNode } from "react";
 import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
+import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
 import { CHAT_INSERT, ChatPanel, useChatOpen, useChatWidth } from "./ChatPanel";
 import { ServerNotice } from "./ServerNotice";
+
+const NAV_WIDTH: PaneWidthRule = {
+  storageKey: "textbook-creator.nav.width",
+  defaultWidth: 240,
+  minWidth: 180,
+  maxWidth: 420,
+  maxScreenFraction: 0.3,
+};
 
 const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
   overview: { label: "概要", icon: Waypoints },
@@ -52,6 +61,7 @@ export function AppShell(props: AppShellProps) {
   const [chatOpen, setChatOpen] = useChatOpen();
   const [chatWidth, setChatWidth] = useChatWidth();
   const [navCollapsed, setNavCollapsed] = useStoredBoolean("textbook-creator.nav.collapsed", false);
+  const [navWidth, setNavWidth] = usePaneWidth(NAV_WIDTH);
   // ページがチャットに文を入れたら、欄を開く（入れるのは欄の中の入力欄）
   useEffect(() => {
     const open = () => setChatOpen(true);
@@ -61,10 +71,20 @@ export function AppShell(props: AppShellProps) {
   return (
     <div className="flex min-h-screen">
       <aside
+        style={navCollapsed ? undefined : { width: navWidth }}
         className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-white/5 bg-black/20 py-5 backdrop-blur transition-[width] ${
-          navCollapsed ? "w-14 px-2" : "w-60 px-3"
+          navCollapsed ? "w-14 px-2" : "px-3"
         }`}
       >
+        {!navCollapsed && (
+          <ResizeHandle
+            rule={NAV_WIDTH}
+            width={navWidth}
+            onResize={setNavWidth}
+            side="right"
+            label="メニューの幅を変える"
+          />
+        )}
         <a href="#/" className="mb-6 flex items-center gap-2 px-1.5" title="Textbook Creator">
           <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
             <GitBranch size={17} strokeWidth={2.5} />

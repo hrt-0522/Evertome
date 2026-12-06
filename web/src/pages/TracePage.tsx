@@ -1,18 +1,28 @@
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import type { RunData } from "../api/useRunData";
 import { SpanDetail } from "../components/trace/SpanDetail";
 import { KIND_STYLE, Waterfall } from "../components/trace/Waterfall";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
+import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { type SpanKind, buildRows } from "../lib/spans";
 
 const KINDS: SpanKind[] = ["run", "graph", "node", "agent", "chat", "tool", "wait"];
+
+const DETAIL_WIDTH: PaneWidthRule = {
+  storageKey: "textbook-creator.trace.detail.width",
+  defaultWidth: 400,
+  minWidth: 300,
+  maxWidth: 1000,
+  maxScreenFraction: 0.6,
+};
 
 export function TracePage({ bookId, runId, data, now }: { bookId: string; runId: string; data: RunData; now: number }) {
   const [hidden, setHidden] = useState<Set<SpanKind>>(() => new Set<SpanKind>(["chat"]));
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [detailWidth, setDetailWidth] = usePaneWidth(DETAIL_WIDTH);
   const open = useMemo(() => data.detail?.live?.open_spans ?? [], [data.detail?.live?.open_spans]);
 
   const rows = useMemo(() => {
@@ -41,7 +51,10 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
   };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_400px]">
+    <div
+      style={{ "--detail-width": `${detailWidth}px` } as CSSProperties}
+      className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_min(var(--detail-width),60%)]"
+    >
       <Card
         title={`トレース（${rows.length} 本）`}
         actions={
@@ -85,24 +98,35 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
           />
         )}
       </Card>
-      <Card className="sticky top-5 h-[calc(100vh-120px)] overflow-hidden" bodyClassName="h-full">
-        {selected ? (
-          <SpanDetail
-            bookId={bookId}
-            runId={runId}
-            span={selected.span}
-            running={selected.running}
-            now={now}
-            onClose={() => setSelectedId(null)}
-          />
-        ) : (
-          <div className="p-4">
-            <EmptyState title="スパンを選ぶと中身が出ます">
-              属性・出来事・エージェントのセッションのログ（末尾）を見られます。
-            </EmptyState>
-          </div>
-        )}
-      </Card>
+      <div className="relative min-w-0">
+        <ResizeHandle
+          rule={DETAIL_WIDTH}
+          width={detailWidth}
+          onResize={setDetailWidth}
+          side="left"
+          label="スパンの中身の欄の幅を変える"
+          inGap
+          className="hidden xl:block"
+        />
+        <Card className="sticky top-5 h-[calc(100vh-120px)] overflow-hidden" bodyClassName="h-full">
+          {selected ? (
+            <SpanDetail
+              bookId={bookId}
+              runId={runId}
+              span={selected.span}
+              running={selected.running}
+              now={now}
+              onClose={() => setSelectedId(null)}
+            />
+          ) : (
+            <div className="p-4">
+              <EmptyState title="スパンを選ぶと中身が出ます">
+                属性・出来事・エージェントのセッションのログ（末尾）を見られます。
+              </EmptyState>
+            </div>
+          )}
+        </Card>
+      </div>
     </div>
   );
 }

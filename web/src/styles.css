@@ -102,3 +102,12 @@ body {
     animation: none;
   }
 }
+
+/* 欄の幅を動かしている間（ResizeHandle）：文字を選ばせず、幅の変わり方をすぐ見せる */
+body.pane-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+body.pane-resizing * {
+  transition: none !important;
+}
