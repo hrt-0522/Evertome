@@ -16,7 +16,8 @@ const SHOWN_AT_FIRST = 8;
 
 /**
  * 版の記録（#86）：本のフォルダの git に、区切りのたびに道具が記録する。
- * 控えとして、本ごとの非公開の GitHub リポジトリにも送る（URL はここで入れる）。
+ * 控えとして、本ごとの非公開の GitHub リポジトリにも送る。リポジトリは本を作ったときに道具が作る。
+ * 作れなかった本や前からある本は、ここで作るか URL を入れる（#100）。
  */
 export function VersionHistoryPanel({ book }: { book: Book }) {
   const [history, setHistory] = useState<VersionHistory | null>(null);
@@ -103,17 +104,22 @@ function BackupForm({
   const backup = history.backup;
   const [open, setOpen] = useState(!backup.remote_url);
   const [draft, setDraft] = useState(backup.remote_url);
-  const [busy, setBusy] = useState<"save" | "push" | null>(null);
+  const [busy, setBusy] = useState<"save" | "push" | "create" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const run = async (kind: "save" | "push") => {
+  const run = async (kind: "save" | "push" | "create") => {
     setBusy(kind);
     setError(null);
     try {
-      const value = kind === "save" ? await api.setBackupRemote(book.id, draft) : await api.pushBackup(book.id);
+      const value =
+        kind === "save"
+          ? await api.setBackupRemote(book.id, draft)
+          : kind === "create"
+            ? await api.createBackupRepository(book.id)
+            : await api.pushBackup(book.id);
       onChange(value);
       setDraft(value.backup.remote_url);
-      if (kind === "save") setOpen(!value.backup.remote_url);
+      if (kind !== "push") setOpen(!value.backup.remote_url);
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -123,6 +129,30 @@ function BackupForm({
 
   return (
     <div className="space-y-2">
+      {!backup.remote_url && (
+        <div className="flex items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-400/5 p-3 text-[12.5px] text-slate-300">
+          <div className="min-w-0 flex-1">
+            {book.publish_slug ? (
+              <>
+                GitHub に非公開のリポジトリ <span className="font-mono">book-{book.publish_slug}</span>{" "}
+                を作って控えの先にし、すぐに送ります。
+              </>
+            ) : (
+              "公開用の名前（英語）を決めると、ここから GitHub に控えのリポジトリを作れます。名前は成果物のページの「公開する」で決めます。"
+            )}
+          </div>
+          {book.publish_slug && (
+            <button
+              type="button"
+              disabled={busy !== null}
+              className="shrink-0 rounded-lg bg-violet-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
+              onClick={() => void run("create")}
+            >
+              {busy === "create" ? "作っています…" : "控えのリポジトリを作る"}
+            </button>
+          )}
+        </div>
+      )}
       {open ? (
         <form
           className="space-y-2 rounded-xl border border-white/5 p-3"
@@ -143,7 +173,8 @@ function BackupForm({
             />
           </label>
           <p className="text-[11.5px] text-slate-500">
-            GitHub で、この本の非公開のリポジトリを空のまま（README などを付けずに）作り、その URL
+            自分で作ったリポジトリを使うときは、GitHub で非公開のリポジトリを空のまま（README などを付けずに）作り、その
+            URL
             を入れます。保存するとすぐに送ります。空にして保存すると、控えを送るのをやめます（記録は手元に残ります）。
           </p>
           <div className="flex gap-2">

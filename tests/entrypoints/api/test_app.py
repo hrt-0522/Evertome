@@ -98,13 +98,17 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
 
 
 def test_same_name_is_refused(client):
-    assert client.post("/api/books", json={"name": "本"}, headers=HEADERS).status_code == 200
-    assert client.post("/api/books", json={"name": "本"}, headers=HEADERS).status_code == 409
-    assert client.post("/api/books", json={"name": " "}, headers=HEADERS).status_code == 400
+    first = {"name": "本", "slug": "first"}
+    second = {"name": "本", "slug": "second"}
+    assert client.post("/api/books", json=first, headers=HEADERS).status_code == 200
+    assert client.post("/api/books", json=second, headers=HEADERS).status_code == 409
+    blank = {"name": " ", "slug": "blank"}
+    assert client.post("/api/books", json=blank, headers=HEADERS).status_code == 400
 
 
 def test_operations_need_the_page_token_and_origin(client, library):
-    book_id = client.post("/api/books", json={"name": "本"}, headers=HEADERS).json()["book"]["id"]
+    created = client.post("/api/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
+    book_id = created.json()["book"]["id"]
     missing = client.post(f"/api/books/{book_id}/start")
     assert missing.status_code == 403
     assert missing.headers["X-Textbook-Token-Problem"] == "missing"
@@ -155,6 +159,7 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/publish/settings"),
     ("GET", "/api/books/{book_id}/versions"),
     ("POST", "/api/books/{book_id}/versions/backup"),
+    ("POST", "/api/books/{book_id}/versions/backup-repository"),
     ("POST", "/api/books/{book_id}/versions/push"),
     ("POST", "/api/publish/settings"),
     ("GET", "/api/login"),
@@ -210,7 +215,7 @@ def test_every_screen_operation_is_served(client):
 def test_every_state_changing_operation_needs_the_token(client):
     """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
     changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 36
+    assert len(changing) == 37
     for method, path in changing:
         concrete = path.replace("{book_id}", "ない本")
         for name in ("item_id", "entry_id", "proposal_id"):
@@ -237,7 +242,7 @@ def test_startup_clears_thinking_markers_left_by_a_crashed_server(client, librar
 def test_a_file_in_the_books_folder_does_not_break_the_list_or_startup(client, library):
     from fastapi.testclient import TestClient
 
-    client.post("/api/books", json={"name": "本"}, headers=HEADERS)
+    client.post("/api/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
     (library.books_dir / ".DS_Store").write_bytes(b"\x00")
     with TestClient(client.app) as started:  # 起動（lifespan で本を一覧する）
         response = started.get("/api/books")

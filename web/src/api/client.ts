@@ -4,6 +4,7 @@ import type {
   Metrics,
   BookStatus,
   BookSummary,
+  NewBookSummary,
   RunDetail,
   FinishInfo,
   ChatState,
@@ -114,7 +115,9 @@ export const api = {
   health: () => getJson<ServerHealth>("/api/health"),
   books: () => getJson<BookSummary[]>("/api/books"),
   book: (bookId: string) => getJson<BookSummary>(bookBase(bookId)),
-  createBook: (body: { name: string; simulate?: boolean }) => send<BookSummary>("POST", "/api/books", body),
+  /** 新しい本。slug（公開用の名前）があれば、控えのリポジトリ book-<slug> も作る（#100）。 */
+  createBook: (body: { name: string; slug?: string; simulate?: boolean }) =>
+    send<NewBookSummary>("POST", "/api/books", body),
   /** 本のフォルダを books/.trash/ に移す（消さない）。動いている本は断られる。 */
   deleteBook: (bookId: string) => send<{ id: string; moved_to: string }>("DELETE", bookBase(bookId)),
   start: (bookId: string, fresh = false) => send<BookStatus>("POST", `${bookBase(bookId)}/start`, { fresh }),
@@ -165,6 +168,9 @@ export const api = {
   setBackupRemote: (bookId: string, remoteUrl: string) =>
     send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup`, { remote_url: remoteUrl }),
   pushBackup: (bookId: string) => send<VersionHistory>("POST", `${bookBase(bookId)}/versions/push`),
+  /** GitHub に book-<公開用の名前> の非公開リポジトリを作り、控えの先にして送る（#100）。 */
+  createBackupRepository: (bookId: string) =>
+    send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup-repository`),
   setAutoRevise: (bookId: string, enabled: boolean) =>
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/auto`, { enabled }),
   chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),

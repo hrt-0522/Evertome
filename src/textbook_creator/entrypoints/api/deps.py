@@ -14,7 +14,12 @@ from fastapi import Depends, HTTPException, Request
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.domain.book import Book
-from textbook_creator.domain.ports import AgentLogin, BookCatalog, SitePublisher
+from textbook_creator.domain.ports import (
+    AgentLogin,
+    BackupRepositories,
+    BookCatalog,
+    SitePublisher,
+)
 from textbook_creator.entrypoints.api.jobs import TurnJobs
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.workflow.runtime.reader import RunReader
@@ -37,6 +42,8 @@ class ApiContext:
     publisher: SitePublisher
     # エージェントが使うアプリ専用のログイン（bootstrap.py の make_login）
     login: AgentLogin
+    # 本の控えを送る非公開リポジトリを作る口（bootstrap.py の make_backup_repositories。#100）
+    backup_repositories: BackupRepositories
     intake_jobs: TurnJobs = field(
         default_factory=lambda: TurnJobs("要件定義のターンに失敗しました：%s")
     )

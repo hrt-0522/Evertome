@@ -274,6 +274,11 @@ export interface BookSummary {
   error?: string;
 }
 
+/** 新しい本（#100）。控えのリポジトリを作れなかったら、その理由。 */
+export interface NewBookSummary extends BookSummary {
+  backup_error: string | null;
+}
+
 /** 仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
  *  awaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。 */
 export interface FinishState {

@@ -8,6 +8,7 @@ import time
 
 from fastapi.testclient import TestClient
 
+from textbook_creator.adapters.fake.backup import LocalBackupRepositories
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.deps import RESTART_SERVER
 from textbook_creator.entrypoints.api.security import RequestGuard
@@ -31,6 +32,7 @@ def make_client(library, static_dir=None) -> TestClient:
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
+        backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
         **options,
     )
     return TestClient(app)

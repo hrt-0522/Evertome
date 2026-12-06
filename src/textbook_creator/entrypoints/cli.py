@@ -25,6 +25,7 @@ from textbook_creator.application.versioning import (
 )
 from textbook_creator.entrypoints.bootstrap import (
     book_app,
+    make_backup_repositories,
     make_login,
     make_publisher,
     make_runner,
@@ -126,6 +127,7 @@ def serve(host: str, port: int) -> int:
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
+        backup_repositories=make_backup_repositories(),
     )
     print(f"画面：http://{host}:{port}（本の置き場所：{library.books_dir}）")
     uvicorn.run(app, host=host, port=port, log_level="warning")

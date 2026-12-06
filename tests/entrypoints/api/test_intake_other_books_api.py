@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.claude.session import SessionOutcome
+from textbook_creator.adapters.fake.backup import LocalBackupRepositories
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
@@ -44,6 +45,7 @@ def test_the_answer_turn_passes_other_books_requirements(library):
         open_book=open_book_with_fake_agent,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
+        backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
     )
     client = TestClient(app)
     base = f"/api/books/{current.id}/intake"

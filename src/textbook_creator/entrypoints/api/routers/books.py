@@ -6,6 +6,8 @@ from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse
 
 from textbook_creator.application import books
+from textbook_creator.application.new_book import create_book as create_new_book
+from textbook_creator.application.publishing import SlugTakenError
 from textbook_creator.application.supervisor import (
     CHAT_THINKING,
     INTAKE_THINKING,
@@ -58,15 +60,24 @@ def list_books(ctx: Context) -> list[dict[str, Any]]:
 
 @router.post("/api/books", dependencies=protected)
 def create_book(
-    ctx: Context, name: Annotated[str, Body()], simulate: Annotated[bool, Body()] = False
+    ctx: Context,
+    name: Annotated[str, Body()],
+    simulate: Annotated[bool, Body()] = False,
+    slug: Annotated[str, Body()] = "",
 ) -> dict[str, Any]:
+    """新しい本。slug は公開用の名前（英語）で、控えのリポジトリ book-<slug> も作る（#100）。
+
+    控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。
+    """
     try:
-        book = ctx.catalog.create(name, simulate)
+        created = create_new_book(
+            ctx.catalog, ctx.open_book, ctx.backup_repositories, name, slug, simulate
+        )
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
-    except FileExistsError as error:
+    except (FileExistsError, SlugTakenError) as error:
         raise HTTPException(409, str(error)) from error
-    return summary(ctx, book)
+    return {**summary(ctx, created.book), "backup_error": created.backup_error}
 
 
 @router.get("/api/books/{book_id}")
