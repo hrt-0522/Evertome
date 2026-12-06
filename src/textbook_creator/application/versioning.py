@@ -3,6 +3,8 @@
 規則（記録に入れないもの・記録の 1 件・控えの状態）は domain/versioning.py、
 git での記録は adapters/versioning。
 
+控えの先は、本を作ったときに book-<公開用の名前> の非公開リポジトリを作って決める（#100）。
+
 区切り（どれも、そのときの本のフォルダの中身をまるごと記録する）：
 - ループを始める前と止まったあと（画面で直したことも、ここで残る）
 - 要件書の版の確定、設計書の版の確定
@@ -17,7 +19,8 @@ import logging
 from typing import Any
 
 from textbook_creator.application.services import BookServices
-from textbook_creator.domain.versioning import VersionEntry
+from textbook_creator.domain.ports import BackupRepositories
+from textbook_creator.domain.versioning import VersionEntry, backup_repository_name
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +94,17 @@ def set_backup_remote(services: BookServices, url: str) -> dict[str, Any]:
     """控えを送る先を決め、すぐに送る。URL が規則に合わなければ ValueError。"""
     services.versioning.set_remote(url)
     return history_view(services)
+
+
+def create_backup_repository(
+    services: BookServices, repositories: BackupRepositories, slug: str
+) -> dict[str, Any]:
+    """book-<公開用の名前> の非公開リポジトリを用意し、控えの先にしてすぐ送る（#100）。
+
+    作れなければ BackupRepositoryError（控えの先は変えない）。
+    """
+    url = repositories.ensure(backup_repository_name(slug))
+    return set_backup_remote(services, url)
 
 
 def push_quietly(services: BookServices) -> None:

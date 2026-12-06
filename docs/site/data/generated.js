@@ -2262,7 +2262,7 @@ window.TC_DOCS.generated = {
    "function": "create_book",
    "protected": true,
    "summary": "Create Book",
-   "description": ""
+   "description": "新しい本。slug は公開用の名前（英語）で、控えのリポジトリ book-<slug> も作る（#100）。"
   },
   {
    "method": "DELETE",
@@ -2662,6 +2662,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/books/{book_id}/versions/backup-repository",
+   "router": "versions",
+   "function": "create_backup_repository",
+   "protected": true,
+   "summary": "Create Backup Repository",
+   "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。"
+  },
+  {
+   "method": "POST",
    "path": "/api/books/{book_id}/versions/push",
    "router": "versions",
    "function": "push",
@@ -2800,6 +2809,10 @@ window.TC_DOCS.generated = {
    "summary": "テストと作り物で動かすときの、偽物の実装。"
   },
   {
+   "path": "textbook_creator/adapters/fake/backup.py",
+   "summary": "控えのリポジトリを、手元のフォルダの bare リポジトリで用意する偽物（GitHub の代わり。#100）。"
+  },
+  {
    "path": "textbook_creator/adapters/fake/rendering.py",
    "summary": "作り物の書き出し：CSS と図の PNG を作ったことにする（利用枠も Chromium も使わない）。"
   },
@@ -2892,6 +2905,10 @@ window.TC_DOCS.generated = {
    "summary": "本の版を、本のフォルダの git で記録する（domain/ports.py の BookVersioning。#86）。"
   },
   {
+   "path": "textbook_creator/adapters/versioning/github_repositories.py",
+   "summary": "本の控えを送る非公開の GitHub リポジトリを gh で作る（ports の BackupRepositories。#100）。"
+  },
+  {
    "path": "textbook_creator/application/__init__.py",
    "summary": "ユースケース（何をどの順でやるか）。"
   },
@@ -2954,6 +2971,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/application/models.py",
    "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、版を固定した名前で書く。"
+  },
+  {
+   "path": "textbook_creator/application/new_book.py",
+   "summary": "新しい本を作る手順（#100）：本のフォルダを作り、公開用の名前を決め、控えのリポジトリを用意する。"
   },
   {
    "path": "textbook_creator/application/partial_update.py",
@@ -4310,6 +4331,7 @@ window.TC_DOCS.generated = {
     "open_book: Callable[[Path], BookServices]",
     "publisher: SitePublisher",
     "login: AgentLogin",
+    "backup_repositories: BackupRepositories",
     "intake_jobs: TurnJobs",
     "chat_jobs: TurnJobs",
     "started_at: float"

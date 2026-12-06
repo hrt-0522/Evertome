@@ -170,6 +170,7 @@ def api_data() -> list[dict[str, Any]]:
     from textbook_creator.entrypoints.api.app import create_app
     from textbook_creator.entrypoints.api.security import RequestGuard
     from textbook_creator.entrypoints.bootstrap import (
+        make_backup_repositories,
         make_login,
         make_publisher,
         make_supervisor,
@@ -185,6 +186,7 @@ def api_data() -> list[dict[str, Any]]:
             open_book=open_book,
             publisher=make_publisher(library.books_dir),
             agent_login=make_login(),
+            backup_repositories=make_backup_repositories(),
         )
         schema = app.openapi()
     # ルーターのモジュールごとに、パスとメソッドから関数を引く

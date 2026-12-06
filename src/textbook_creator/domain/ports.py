@@ -402,6 +402,19 @@ class BookVersioning(Protocol):
         ...
 
 
+@runtime_checkable
+class BackupRepositories(Protocol):
+    """本の控えを送る、非公開の GitHub リポジトリを用意する（#100）。"""
+
+    def ensure(self, name: str) -> str:
+        """name の非公開リポジトリがなければ作り、控えの先にする URL（.git で終わる）を返す。
+
+        同じ名前の非公開リポジトリがすでにあれば、作らずにそれを使う。
+        作れないとき、または同じ名前の公開リポジトリがあるときは BackupRepositoryError。
+        """
+        ...
+
+
 # ---- エージェントのログイン ----
 
 

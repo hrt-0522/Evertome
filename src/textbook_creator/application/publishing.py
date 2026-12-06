@@ -39,15 +39,23 @@ class SlugTakenError(Exception):
     """公開用の名前を、ほかの本がもう使っている。"""
 
 
-def set_publish_slug(catalog: BookCatalog, book: Book, slug: str) -> Book:
-    """公開用の名前を決める。規則に合わなければ ValueError、ほかの本と重なれば SlugTakenError。"""
+def check_slug_free(catalog: BookCatalog, slug: str, book_id: str = "") -> str:
+    """公開用の名前を確かめ、整えたものを返す。
+
+    規則に合わなければ ValueError、book_id 以外の本が使っていれば SlugTakenError。
+    """
     slug = check_slug(slug)
     for other in catalog.books():
-        if other.id != book.id and other.publish_slug == slug:
+        if other.id != book_id and other.publish_slug == slug:
             raise SlugTakenError(
                 f"公開用の名前「{slug}」は、ほかの本（{other.name}）が使っています"
             )
-    return catalog.set_publish_slug(book, slug)
+    return slug
+
+
+def set_publish_slug(catalog: BookCatalog, book: Book, slug: str) -> Book:
+    """公開用の名前を決める。規則に合わなければ ValueError、ほかの本と重なれば SlugTakenError。"""
+    return catalog.set_publish_slug(book, check_slug_free(catalog, slug, book.id))
 
 
 def publish_book(

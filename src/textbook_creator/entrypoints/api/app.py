@@ -18,7 +18,12 @@ from fastapi.staticfiles import StaticFiles
 
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
-from textbook_creator.domain.ports import AgentLogin, BookCatalog, SitePublisher
+from textbook_creator.domain.ports import (
+    AgentLogin,
+    BackupRepositories,
+    BookCatalog,
+    SitePublisher,
+)
 from textbook_creator.entrypoints.api.deps import (
     RESTART_SERVER,
     SERVER_OUTDATED,
@@ -54,6 +59,7 @@ def create_app(
     open_book: Callable[[Path], BookServices],
     publisher: SitePublisher,
     agent_login: AgentLogin,
+    backup_repositories: BackupRepositories,
 ) -> FastAPI:
     """画面のサーバー。
 
@@ -61,10 +67,13 @@ def create_app(
     （entrypoints/bootstrap.py の open_book）。見回り（supervisor）は entrypoints/bootstrap.py の
     make_supervisor で組み立てる。publisher は本のサイトを公開用リポジトリに置く口
     （entrypoints/bootstrap.py の make_publisher）。agent_login はエージェントが使うアプリ専用の
-    ログイン（entrypoints/bootstrap.py の make_login）。
+    ログイン（entrypoints/bootstrap.py の make_login）。backup_repositories は本の控えを送る
+    非公開リポジトリを作る口（entrypoints/bootstrap.py の make_backup_repositories。#100）。
     """
     guard = guard or RequestGuard(port=8765)
-    context = ApiContext(library, supervisor, guard, open_book, publisher, agent_login)
+    context = ApiContext(
+        library, supervisor, guard, open_book, publisher, agent_login, backup_repositories
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

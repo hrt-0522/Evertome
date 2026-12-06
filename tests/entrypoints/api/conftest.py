@@ -16,6 +16,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from textbook_creator.adapters.fake.backup import LocalBackupRepositories
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
@@ -35,7 +36,18 @@ def library(tmp_path) -> Library:
 
 
 @pytest.fixture
-def client(library) -> TestClient:
+def backup_root(tmp_path) -> Path:
+    """控えのリポジトリを作る先（GitHub の代わり）。"""
+    return tmp_path / "github"
+
+
+@pytest.fixture
+def backup(backup_root) -> LocalBackupRepositories:
+    return LocalBackupRepositories(backup_root)
+
+
+@pytest.fixture
+def client(library, backup) -> TestClient:
     app = create_app(
         library,
         make_supervisor(library),
@@ -45,6 +57,7 @@ def client(library) -> TestClient:
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
+        backup_repositories=backup,
     )
     return TestClient(app)
 
@@ -83,7 +96,7 @@ class ScreenServer:
 
 
 @pytest.fixture
-def server(library) -> Iterator[ScreenServer]:
+def server(library, backup) -> Iterator[ScreenServer]:
     """画面のサーバーを、空いているポートで裏に起こす。見回りはしない。"""
     port = free_port()
     app = create_app(
@@ -94,6 +107,7 @@ def server(library) -> Iterator[ScreenServer]:
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
+        backup_repositories=backup,
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     running = uvicorn.Server(config)

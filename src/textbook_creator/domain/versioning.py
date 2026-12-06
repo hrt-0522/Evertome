@@ -1,7 +1,8 @@
 """本の版の記録（#86）の規則：記録に入れないもの、記録の 1 件、控えの状態。
 
 本ごとに git のリポジトリを作り（books/<本>/.git）、区切りのたびに道具が記録する。
-控えとして、本ごとの非公開の GitHub リポジトリにも送る（URL は本人が画面で入れる）。
+控えとして、本ごとの非公開の GitHub リポジトリにも送る。リポジトリは、本を作ったときに道具が
+book-<公開用の名前> の名前で作って送り先にする（#100）。画面で URL を入れて決めることもできる。
 道具のリポジトリは books/ を入れないので、本の記録は道具の記録と混ざらない。
 """
 
@@ -42,8 +43,24 @@ REMOTE_RULE = (
 )
 
 
+# 控えのリポジトリの名前の頭（book-devops のように、公開用の名前を続ける。#100）
+BACKUP_REPOSITORY_PREFIX = "book-"
+
+
 class VersioningError(Exception):
     """版の記録（git）が失敗した。メッセージに git の出力を含む。"""
+
+
+class BackupRepositoryError(Exception):
+    """控えのリポジトリを作れなかった。
+
+    gh がない、ログインしていない、同じ名前の公開リポジトリがある、など。
+    """
+
+
+def backup_repository_name(slug: str) -> str:
+    """公開用の名前から、控えのリポジトリの名前を作る（例：devops → book-devops）。"""
+    return f"{BACKUP_REPOSITORY_PREFIX}{slug}"
 
 
 def check_remote_url(url: str) -> str:

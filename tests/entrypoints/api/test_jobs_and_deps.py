@@ -6,6 +6,7 @@ import logging
 import pytest
 from fastapi import HTTPException
 
+from textbook_creator.adapters.fake.backup import LocalBackupRepositories
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.entrypoints.api.deps import ApiContext
 from textbook_creator.entrypoints.api.jobs import TurnJobs
@@ -74,6 +75,7 @@ def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):
         recording_open_book,
         make_publisher(library.books_dir),
         make_login(),
+        LocalBackupRepositories(tmp_path / "github"),
     )
     assert context.book_or_404("本") == book
     with pytest.raises(HTTPException) as raised:
