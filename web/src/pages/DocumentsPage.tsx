@@ -1,10 +1,20 @@
 import { FileText, RefreshCw } from "lucide-react";
-import { Children, isValidElement, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  Children,
+  isValidElement,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { api } from "../api/client";
 import type { DomainDocument } from "../api/types";
 import { EmptyState } from "../components/ui/EmptyState";
+import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatDateTime } from "../lib/format";
 import { docsHref } from "../lib/router";
 
@@ -85,6 +95,14 @@ const components: Components = {
 };
 
 /** 計画フェーズの設計書・決めきれなかったこと・計画レビューを、文書として読む。左は目次。 */
+const TOC_WIDTH: PaneWidthRule = {
+  storageKey: "textbook-creator.docs.toc.width",
+  defaultWidth: 220,
+  minWidth: 160,
+  maxWidth: 480,
+  maxScreenFraction: 0.4,
+};
+
 export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string | null }) {
   const [documents, setDocuments] = useState<DomainDocument[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -102,6 +120,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
   useEffect(load, [load]);
 
   const current = documents?.find((item) => item.id === docId) ?? documents?.[0];
+  const [tocWidth, setTocWidth] = usePaneWidth(TOC_WIDTH);
   const headings = useMemo(() => (current ? headingsOf(current.markdown) : []), [current]);
 
   if (error) return <EmptyState title="設計書を読めませんでした">{error}</EmptyState>;
@@ -134,8 +153,19 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
           <RefreshCw size={13} /> 読み直す
         </button>
       </div>
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-        <nav className="hidden lg:block">
+      <div
+        style={{ "--toc-width": `${tocWidth}px` } as CSSProperties}
+        className="grid gap-6 lg:grid-cols-[min(var(--toc-width),40%)_minmax(0,1fr)]"
+      >
+        <nav className="relative hidden lg:block">
+          <ResizeHandle
+            rule={TOC_WIDTH}
+            width={tocWidth}
+            onResize={setTocWidth}
+            side="right"
+            label="目次の幅を変える"
+            inGap
+          />
           <div className="sticky top-6 max-h-[calc(100vh-48px)] overflow-y-auto pr-2 text-[12px]">
             <div className="mb-2 text-[11px] font-medium text-slate-500">目次</div>
             <ul className="space-y-0.5">

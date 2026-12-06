@@ -1,5 +1,5 @@
 import { ArrowLeft, Bot, Hammer, Loader2, Sparkles, User } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type { IntakeActivity, IntakeEntry, IntakeQuestion, IntakeState, BookSummary } from "../api/types";
 import { ChangePanel } from "../components/intake/ChangePanel";
@@ -9,6 +9,7 @@ import { ResourcePanel } from "../components/intake/ResourcePanel";
 import { Composer, QuestionCards, useQuestionAnswers } from "../components/intake/QuestionForm";
 import { AgentMessage } from "../components/ui/AgentMessage";
 import { Card } from "../components/ui/Card";
+import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatClock, formatDateTime } from "../lib/format";
 import { bookHref } from "../lib/router";
 
@@ -16,12 +17,21 @@ import { bookHref } from "../lib/router";
  * 要件定義：左でエージェントと対話し、右で要件書の下書きを見る・直す。
  * 検査を通ったら「作る」で要件書の版を確定し、ループ（計画フェーズ）が始まる。
  */
+const DRAFT_WIDTH: PaneWidthRule = {
+  storageKey: "textbook-creator.intake.draft.width",
+  defaultWidth: 420,
+  minWidth: 320,
+  maxWidth: 1000,
+  maxScreenFraction: 0.6,
+};
+
 export function IntakePage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
   const bookId = summary.book.id;
   const spec = summary.intake;
   const [state, setState] = useState<IntakeState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [committing, setCommitting] = useState(false);
+  const [draftWidth, setDraftWidth] = usePaneWidth(DRAFT_WIDTH);
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false); // 確定した要件書があっても、対話で変えている途中
   const bottom = useRef<HTMLDivElement>(null);
@@ -165,7 +175,10 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
           {error ?? state.error}
         </div>
       )}
-      <div className="grid gap-4 xl:grid-cols-[1fr_420px]">
+      <div
+        style={{ "--draft-width": `${draftWidth}px` } as CSSProperties}
+        className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_min(var(--draft-width),60%)]"
+      >
         <Card title="対話" bodyClassName="flex h-[calc(100vh-200px)] min-h-[420px] flex-col">
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {state.conversation.map((entry, index) => (
@@ -179,15 +192,26 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
             <Composer form={form} disabled={busy} onSubmit={answer} />
           </div>
         </Card>
-        <Card title={spec.title} bodyClassName="h-[calc(100vh-200px)] min-h-[420px] overflow-y-auto p-4">
-          <DraftPanel
-            schema={spec.schema}
-            draft={state.draft}
-            problems={state.problems}
-            disabled={busy}
-            onSave={async (draft) => setState(await api.editDraft(bookId, draft))}
+        <div className="relative min-w-0">
+          <ResizeHandle
+            rule={DRAFT_WIDTH}
+            width={draftWidth}
+            onResize={setDraftWidth}
+            side="left"
+            label="要件書の欄の幅を変える"
+            inGap
+            className="hidden xl:block"
           />
-        </Card>
+          <Card title={spec.title} bodyClassName="h-[calc(100vh-200px)] min-h-[420px] overflow-y-auto p-4">
+            <DraftPanel
+              schema={spec.schema}
+              draft={state.draft}
+              problems={state.problems}
+              disabled={busy}
+              onSave={async (draft) => setState(await api.editDraft(bookId, draft))}
+            />
+          </Card>
+        </div>
       </div>
     </div>
   );

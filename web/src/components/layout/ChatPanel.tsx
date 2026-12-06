@@ -3,16 +3,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../../api/types";
 import { bookHref } from "../../lib/router";
-import { useStoredBoolean, useStoredNumber } from "../../lib/storage";
+import { useStoredBoolean } from "../../lib/storage";
 import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionForm";
 import { AgentMessage } from "../ui/AgentMessage";
+import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
 import type { Section } from "./AppShell";
 
 const OPEN_KEY = "textbook-creator.chat.open";
-const WIDTH_KEY = "textbook-creator.chat.width";
-const DEFAULT_WIDTH = 380;
-const MIN_WIDTH = 300;
-const MAX_WIDTH = 900;
+const CHAT_WIDTH: PaneWidthRule = {
+  storageKey: "textbook-creator.chat.width",
+  defaultWidth: 380,
+  minWidth: 300,
+  maxWidth: 900,
+  maxScreenFraction: 0.6,
+};
 /** 案を修正項目にしたときに投げる。開いている「修正」のページが一覧を読み直す。 */
 export const REVISIONS_CHANGED = "textbook-creator:revisions-changed";
 /** ページからチャットの入力欄に文を入れるときに投げる。閉じていれば欄を開く。 */
@@ -47,40 +51,7 @@ export function useChatOpen() {
 }
 
 export function useChatWidth() {
-  return useStoredNumber(WIDTH_KEY, DEFAULT_WIDTH);
-}
-
-/** 欄の幅の上限。画面が狭いときは、画面の 60% まで。 */
-function clampWidth(width: number): number {
-  const max = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, window.innerWidth * 0.6));
-  return Math.min(Math.max(width, MIN_WIDTH), max);
-}
-
-/** 欄の左の縁。つかんで左右に動かすと幅が変わる。ダブルクリックで元の幅に戻す。 */
-function ResizeHandle({ width, onResize }: { width: number; onResize: (width: number) => void }) {
-  const start = useRef<{ x: number; width: number } | null>(null);
-  return (
-    <div
-      role="separator"
-      aria-orientation="vertical"
-      aria-label="チャット欄の幅を変える"
-      title="ドラッグで幅を変える（ダブルクリックで元に戻す）"
-      onPointerDown={(event) => {
-        start.current = { x: event.clientX, width };
-        event.currentTarget.setPointerCapture(event.pointerId);
-      }}
-      onPointerMove={(event) => {
-        if (!start.current) return;
-        onResize(clampWidth(start.current.width + start.current.x - event.clientX));
-      }}
-      onPointerUp={(event) => {
-        start.current = null;
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }}
-      onDoubleClick={() => onResize(DEFAULT_WIDTH)}
-      className="absolute inset-y-0 -left-1 z-10 w-2 cursor-col-resize hover:bg-cyan-400/30 active:bg-cyan-400/50"
-    />
-  );
+  return usePaneWidth(CHAT_WIDTH);
 }
 
 /** 右のチャット欄：使い方の説明役。「修正」のページでは修正の聞き取り役も兼ね、修正項目の案を出す。
@@ -104,7 +75,7 @@ export function ChatPanel({
       style={{ width: `min(${width}px, 100vw)` }}
       className="fixed inset-y-0 right-0 z-40 flex shrink-0 flex-col border-l border-white/5 bg-slate-950/95 shadow-2xl backdrop-blur lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:bg-black/20 lg:shadow-none"
     >
-      <ResizeHandle width={width} onResize={onResize} />
+      <ResizeHandle rule={CHAT_WIDTH} width={width} onResize={onResize} side="left" label="チャット欄の幅を変える" />
       <header className="flex items-center justify-between border-b border-white/5 px-4 py-3">
         <div>
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-100">
