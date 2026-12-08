@@ -32,4 +32,4 @@
 - [#103](https://github.com/hrt-0522/textbook-creator/issues/103) / [#104](https://github.com/hrt-0522/textbook-creator/pull/104)
 - [#107](https://github.com/hrt-0522/textbook-creator/issues/107) / [#108](https://github.com/hrt-0522/textbook-creator/pull/108)
 - [#109](https://github.com/hrt-0522/textbook-creator/issues/109) / PR 110（2026-12-08 時点で未マージ）
-- docs/roadmap.md
+- docs/product/roadmap/2026-12-08.md（2026-12-08 に docs/roadmap.md から移した）

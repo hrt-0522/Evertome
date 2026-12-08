@@ -1,0 +1,66 @@
+# 層と依存の向き
+
+この文書は、コードの構成の約束で、今を表す。構成を変えたら同じ PR で直す。書いてあることとコードが食い違っていたら、どちらかを直す。機能の設計は [design/](../design/overview.md)。
+
+## 層と依存の向き
+
+ポートとアダプター（ヘキサゴナル）の形にします。外部とのつながり（画面・保存・LLM・Web）を外側に、規則を内側に置き、依存は外から内へだけ向けます。
+
+```mermaid
+flowchart TB
+    entry["entrypoints：コマンド・API・常駐・バッチ・組み立て"]
+    app["application：ユースケースとフェーズ"]
+    dom["domain：規則・ジャンルの型・ports"]
+    wf["workflow：グラフを動かす仕組み"]
+    adp["adapters：Claude・保存・Web 取得・書き出し・通知"]
+    common["common：どの層からも使う道具"]
+    entry --> app
+    entry -->|"組み立てでだけ"| adp
+    app --> dom
+    app --> wf
+    adp -.->|"ports を実装"| dom
+    adp -.->|"AgentExecutor・Notifier を実装"| wf
+```
+
+矢印は「import してよい向き」です。common は全員が使ってよく、何も import しません。
+
+| 層 | 置くもの | import してよい | import してはいけない |
+| --- | --- | --- | --- |
+| common | 壊れない書き込み、時刻、ファイルの更新時刻など（標準ライブラリだけ） | 標準ライブラリ | ほかのすべて |
+| domain | 本・章・決めごと台帳・修正項目・振り分け・参考文献の規則、ジャンルの設定の型、ports（Protocol） | common、pydantic | ほかのすべて |
+| workflow | グラフの型、実行器、チェックポイント、待ち、トレース、ファイルの通知 | common、pydantic、OpenTelemetry の API | domain を含むほかのすべて |
+| application | ユースケース、フェーズ（計画・実行・仕上げ・修正）、更新のバッチ、見回り、チャット | domain、workflow、common | adapters、entrypoints |
+| adapters | Claude Agent SDK、books/ のファイルの読み書き、Web の取得、Tailwind・Playwright、macOS の通知、テスト用の偽物 | domain・workflow の約束、common、外部ライブラリ | application、entrypoints |
+| entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py） | すべて | ― |
+| entrypoints/api | 画面の API（FastAPI のルーター）と画面の配信。部品（本の一覧・見回り・open_book）は外から受け取る | application、domain、workflow、common、FastAPI | adapters（bootstrap を通したものも含む） |
+
+この向きは `pyproject.toml` の import-linter の契約に書いてあり、`uv run lint-imports` で確かめます。CI でも動くので、向きを破った PR は落ちます。
+
+### 迷ったときの決め方
+
+- **外部のライブラリやサービスを呼ぶか**：呼ぶなら adapters。内側には、その呼び方を抽象化した約束（Protocol）だけを置く。内側（domain・application・workflow・common）が Claude Agent SDK・Playwright・pytailwindcss・FastAPI・uvicorn を import しないことも、import-linter の契約で検査する。
+- **本のことを知っているか**：知らないなら workflow か common。知っているなら domain か application。
+- **何かを決める規則か、手順か**：規則（状態の遷移、振り分けの条件、期限の判定）は domain。手順（何をどの順で呼ぶか）は application。
+- **ジャンルによって変わるか**：変わるなら、コードに書かずにジャンルの設定（TOML）に書く。新しい機能が要るときだけ、設定にスイッチを足してコードを書く。
+- **テストで偽物に取り替えたいか**：取り替えたいなら、その相手は adapters に置き、内側は Protocol を使う。
+
+### フェーズどうしは互いを知らない
+
+application/phases/ の各フェーズ（requirements・plan・write・finish・revise）は、互いを import しません。フェーズの間で使うもの（決めごと台帳、修正項目、参考文献、機械の検査、共通の指示と道具）は domain か application の直下に置きます。この約束も import-linter の independence の契約で検査します。
+
+application の直下のものはフェーズを import しません。例外は、全フェーズをつないでループを組み立てる application/app.py と、要件定義の対話を作る application/books.py だけです。
+
+## 決めた理由と参考にした資料
+
+- **名前**：Cosmic Python（Architecture Patterns with Python）の domain・service_layer・adapters・entrypoints と、AWS Prescriptive Guidance のヘキサゴナルの構成に合わせた。service_layer は、一般的な呼び名の application にした。前の案の kernel は Python ではほとんど使われない名前なのでやめた。
+- **ジャンルをプラグインにしない理由**：対象は章立ての入門書だけで、ジャンルの違いはプロンプトに渡す方針と機能のオンオフで表せる。成果物の形が違うもの（問題集など）を扱うと決めたときに、初めてプラグインを考える。
+- **runs/ の保存を workflow に残す理由**：実行記録は workflow 自身の記憶で、標準ライブラリで書ける。外に出すと ports が増えるだけなので、DB に移すときに切り出す。
+
+資料：
+
+- [The Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)（Robert C. Martin）
+- [Screaming Architecture](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html)（Robert C. Martin）
+- [Architecture Patterns with Python, Appendix B](https://www.oreilly.com/library/view/architecture-patterns-with/9781492052197/app02.html)（Harry Percival・Bob Gregory）
+- [Best practices for hexagonal architectures](https://docs.aws.amazon.com/prescriptive-guidance/latest/hexagonal-architectures/best-practices.html)（AWS Prescriptive Guidance）
+- [Layers contract](https://import-linter.readthedocs.io/en/stable/contract_types/layers/)（import-linter）
+- [ARCHITECTURE.md](https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html)（matklad。この文書の書き方）

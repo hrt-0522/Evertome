@@ -63,7 +63,7 @@ select = ["E", "F", "B", "UP", "I"]
 "src/textbook_creator/**/prompts.py" = ["E501"]
 "src/textbook_creator/application/phases/requirements/turn.py" = ["E501"]
 
-# 層の向き。CI の lint-imports で検査する（docs/architecture.md 2 節）。
+# 層の向き。CI の lint-imports で検査する（docs/architecture/layers.md）。
 [tool.importlinter]
 root_package = "textbook_creator"
 # 外部のパッケージも依存の図に入れる（内側が SDK などを直接使わないことを検査するため）
