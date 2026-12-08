@@ -23,7 +23,7 @@ src/textbook_creator/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py
-└── entrypoints/         api/・cli.py・worker.py・batch.py・launchd.py・bootstrap.py
+└── entrypoints/         api/（problems.py＝誤りの形）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）
 ```
 
 ## 足すときに触る場所
@@ -33,4 +33,4 @@ src/textbook_creator/
 | 新しいジャンル | `genres/<ジャンル>.toml` を 1 つ足す。コードは触らない |
 | ジャンルで使い分ける新しい機能（例：章末の練習問題） | GenreProfile の features にスイッチを足し、application/phases/ と必要なら adapters/ に実装する |
 | 外部のサービスへの接続 | domain か workflow に Protocol を足し、adapters/ に実装し、entrypoints/bootstrap.py で差し込む |
-| 画面の API | entrypoints/api/routers/ にルーターを足し、処理は application/ のユースケースに書く |
+| 画面の API | entrypoints/api/routers/ にルーターを足し、処理は application/ のユースケースに書く。入出力は Pydantic の型にし、`textbook openapi` で api/openapi.json を作り直す（決まりは design/api.md） |
