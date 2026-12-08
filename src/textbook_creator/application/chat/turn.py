@@ -4,8 +4,8 @@ import json
 from typing import Any
 
 from textbook_creator.application.chat.context import (
+    MANUAL_DIR,
     PAGE_LABELS,
-    REPOSITORY_ROOT,
     REVISE_PAGE,
     book_state,
     documents_section,
@@ -174,7 +174,7 @@ class ChatTurnRunner:
             model=MODELS["chat"],
             max_turns=MAX_TURNS,
             cwd=self.paths.root,
-            add_dirs=[REPOSITORY_ROOT],
+            add_dirs=[MANUAL_DIR],
             output_schema=chat_schema(page_ids),
         )
 
@@ -188,7 +188,7 @@ class ChatTurnRunner:
         return "\n\n".join(
             [
                 f"## 開いているページ\n\n{PAGE_LABELS[page]}。{role}",
-                "## 読むドキュメント（答える前に、要るところを読む）\n\n" + documents_section(),
+                "## 使い方（答える前に、要るところを読む）\n\n" + documents_section(),
                 f"## この本\n\n本のフォルダ：{self.paths.root}\n\n"
                 + json.dumps(book_state(self.services), ensure_ascii=False, indent=1),
                 "## この本のページ（修正項目の案で使う ID）\n\n" + pages_section(self.services),

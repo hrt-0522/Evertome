@@ -81,7 +81,7 @@ open http://127.0.0.1:8765
 4. 仕上げが終わると、修正のフェーズに入る
 5. 直したいところを修正項目にして、採用する
 
-画面ごとの詳しい操作は [docs/manual.md](docs/manual.md) にあります（画面の写真つき）。
+画面ごとの詳しい操作は、アプリに同梱した使い方 [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) にあります。
 
 試すだけなら、新しい本で「作り物で動かす」を選びます。エージェントを呼ばないので、利用枠を使わずに画面と流れを確かめられます。
 
@@ -107,9 +107,11 @@ open http://127.0.0.1:8765
 | ファイル | 中身 |
 |---|---|
 | [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：要件定義書・基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
-| [docs/manual.md](docs/manual.md) | 画面の使い方（写真つき） |
+| [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
 | [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
+| [docs/adr/](docs/adr/README.md) | 決めたことの記録（ADR）：1 件 1 ファイル。状況・決定・理由・ほかの案・結果 |
+| [docs/history.md](docs/history.md) | 変わってきた流れ（時間の順） |
 | [docs/todo.md](docs/todo.md) | これからやること（終わったものは [x]） |
 | [docs/roadmap.md](docs/roadmap.md) | この先の長い計画：目指す形、12 段階と今の設計のつながり、進める順番、決めたこと・決めていないこと |
 | [docs/contributing.md](docs/contributing.md) | 開発の約束：直すときの手順（Issue → ブランチ → テスト → PR）・コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
@@ -190,8 +192,8 @@ Python（エンジン・本の作り方・サーバー）：
 
 ```bash
 uv run pytest -q
-uv run ruff check src tests
-uv run ruff format --check src tests
+uv run ruff check src tests scripts
+uv run ruff format --check src tests scripts
 uv run lint-imports
 uv run pyright
 ```

@@ -93,7 +93,16 @@ class RevisionItem(BaseModel):
     )
     created_at: str
     updated_at: str
-    attempts: int = Field(default=0, description="直すループが終えた試行の数")
+    attempts: int = Field(
+        default=0, description="直すループが終えた試行の数（人が要確認から採用に戻すと数え直す）"
+    )
+    rewrite_base_attempt: int | None = Field(
+        default=None,
+        description=(
+            "章を書き直す項目で、最初に書き直した章の試行の番号。その試行の 1 周目の前の写しが、"
+            "書き直す前の章。合格するか要確認になるまで、次の試行は前の試行の原稿から続ける"
+        ),
+    )
     judged: bool = Field(
         default=False, description="振り分け役が見たか（読者と仕上げから届いた候補だけが使う）"
     )
@@ -200,6 +209,8 @@ def set_status_by_human(item: RevisionItem, status: str, note: str = "") -> Revi
         raise RevisionError(
             f"{item.status_label}の項目は「{STATUS_LABELS.get(status, status)}」にできません"
         )
+    if item.status == "needs_human" and status == "accepted":
+        item.attempts = 0  # 人がもう一度直すと決めた：試行の上限を数え直す（履歴は残る）
     item.status = status  # type: ignore[assignment]
     touch(item, STATUS_LABELS[status], note)
     return item
@@ -297,8 +308,11 @@ def release_stale_fixing(items: list[RevisionItem]) -> list[str]:
     return released
 
 
-def start_fixing(item: RevisionItem) -> RevisionItem:
+def start_fixing(item: RevisionItem, rewrite_attempt: int | None = None) -> RevisionItem:
+    """直し始める。章を書き直す項目は、その章の試行の番号を渡す（最初の 1 回だけ覚える）。"""
     item.status = "fixing"
+    if rewrite_attempt is not None and item.rewrite_base_attempt is None:
+        item.rewrite_base_attempt = rewrite_attempt
     touch(item, "直し中", f"{item.attempts + 1} 回目の試行")
     return item
 
@@ -312,6 +326,8 @@ def finish_attempt(item: RevisionItem, fixed: bool, note: str, max_attempts: int
         item.status = "needs_human"
     else:
         item.status = "accepted"
+    if item.status != "accepted":
+        item.rewrite_base_attempt = None  # 書き直しの続きは、ここで終わり
     touch(item, STATUS_LABELS[item.status], note)
     return item
 

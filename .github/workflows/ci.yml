@@ -6,9 +6,11 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md"]
-  # PR は文書だけの変更でも動かす（manual.md は tests/docs が画面のソースと突き合わせる。
+  # PR は文書だけの変更でも動かす（使い方（src/textbook_creator/manual/）は tests/docs が画面のソースと突き合わせる。
   # 動かないと、自動マージ（automerge.yml）もされない。#76）
   pull_request:
+    # edited：本文の Closes #番号 を直したら、PR の決まりを確かめ直す（#116）
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +21,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # PR が Issue につながっているか（docs/contributing.md 0・2・3 節。#116）。
+  # 落ちれば CI が失敗になり、自動マージ（automerge.yml）もされない
+  pr-rules:
+    name: PR の決まり（Issue とのつながり）
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # ジョブで permissions を書くと、書かなかったものは none になる。checkout に contents が要る
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: ブランチ名と本文と Issue を確かめる
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 scripts/check_pr_rules.py
+
   python:
     name: Python（テスト・ruff）
     runs-on: ubuntu-latest
@@ -39,7 +63,7 @@ jobs:
         run: uv run playwright install --with-deps chromium
 
       - name: ruff check
-        run: uv run ruff check src tests
+        run: uv run ruff check src tests scripts
 
       - name: 層の向き（import-linter）
         run: uv run lint-imports
@@ -48,7 +72,7 @@ jobs:
         run: uv run pyright
 
       - name: ruff format
-        run: uv run ruff format --check src tests
+        run: uv run ruff format --check src tests scripts
 
       - name: pytest
         run: uv run pytest -q

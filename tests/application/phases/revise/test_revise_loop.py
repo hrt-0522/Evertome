@@ -196,6 +196,15 @@ async def test_rewrite_that_never_passes_becomes_needs_human_and_restores_the_ch
     assert result.status == "needs_human"
     assert paths.draft_path("ch02").read_text(encoding="utf-8") == original  # 書き直す前に戻す
     assert open_book(book).progress.progress().find("ch02").status == "passed"  # 章は前のまま
+    # 1 回目の試行のあとは章を戻さず、2 回目はその続きから書き直した（#115）
+    messages = [entry.message for entry in open_book(book).versioning.entries()]
+    assert messages[1] == f"修正項目 {item.id}：ch02 の書き直しを次の試行で続ける：{item.problem}"
+    assert messages[0].startswith(f"修正項目 {item.id}：要確認（ch02 は戻した）")
+    assert result.rewrite_base_attempt is None
+
+    # 人が採用に戻すと、試行の上限を数え直す（1 試行で要確認に戻らない）
+    services.revisions.set_status(item.id, "accepted")
+    assert services.revisions.find(item.id).attempts == 0
 
 
 def test_the_writer_gets_the_rewrite_reason_first(tmp_path):
@@ -210,6 +219,12 @@ def test_the_writer_gets_the_rewrite_reason_first(tmp_path):
         context={"chapter_id": "ch02", "attempt": 3, "round": 1, "rewrite_reason": "構成を変える"},
     )
     assert previous_results(context) == {"reopen_reason": "構成を変える"}
+    # 同じ修正項目の前の試行の続きなら、前の試行の指摘も渡し、原稿を土台にさせる（#115）
+    context.context["rewrite_continues"] = True
+    continued = previous_results(context)
+    assert continued["reopen_reason"] == "構成を変える"
+    assert "一から書き直さず" in continued["note"]
+    assert {"content", "citations", "verify"} <= set(continued)
 
 
 async def test_rewrite_item_on_the_cover_writes_the_cover_with_the_cover_attempt(book, run_plan):

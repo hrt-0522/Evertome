@@ -22,7 +22,7 @@ def simulated_turn(conversation: list[dict[str, Any]], page: str) -> ChatTurn:
     text = str(last.get("text", "")).strip()
     if page != "revise":
         return ChatTurn(
-            message=f"（作り物の答え）「{text}」について：使い方は docs/manual.md にあります。"
+            message=f"（作り物の答え）「{text}」について：使い方はマニュアルにあります。"
         )
     if not text:
         return ChatTurn(

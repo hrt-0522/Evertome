@@ -115,9 +115,9 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
     item = store.next_accepted()
     if item is None:
         return NodeResult("none_left", note="採用した修正項目はもうない")
-    item = store.start_fixing(item.id)
     if item.kind == "rewrite":
         return start_rewrite(node_context, item)
+    item = store.start_fixing(item.id)
     return NodeResult(
         "found",
         updates={
@@ -135,10 +135,16 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
 
 
 def start_rewrite(node_context: NodeContext, item: RevisionItem) -> NodeResult:
-    """章を書き直す項目：実行フェーズの章の試行を、その章の次の試行として始める。"""
+    """章を書き直す項目：実行フェーズの章の試行を、その章の次の試行として始める。
+
+    前の試行が合格しなかった項目は、章を戻さずに残した原稿と指摘から続ける（#115）。
+    """
+    services = services_of(node_context)
     chapter_id = item.pages[0]
-    progress = services_of(node_context).progress.progress()
+    progress = services.progress.progress()
     attempts = progress.find(chapter_id).attempts if progress else 0
+    continues = item.rewrite_base_attempt is not None
+    item = services.revisions.start_fixing(item.id, rewrite_attempt=attempts + 1)
     reason = item.problem + (f"（どう直してほしいか：{item.request}）" if item.request else "")
     return NodeResult(
         "rewrite",
@@ -152,8 +158,12 @@ def start_rewrite(node_context: NodeContext, item: RevisionItem) -> NodeResult:
             "failure_reason": None,
             "error_streak": 0,
             "rewrite_reason": f"修正項目 {item.id}：{reason}",
+            "rewrite_continues": continues,
         },
-        note=f"{item.id}（{chapter_id} を書き直す）{item.problem[:80]}",
+        note=(
+            f"{item.id}（{chapter_id} を{'前の試行の続きから' if continues else ''}書き直す）"
+            f"{item.problem[:80]}"
+        ),
     )
 
 
@@ -191,12 +201,16 @@ def record_rewritten(node_context: NodeContext) -> NodeResult:
 
 
 def record_unrewritten(node_context: NodeContext) -> NodeResult:
-    """章を書き直せなかった：章を書き直す前に戻す（章の状態は変えない）。"""
+    """章の書き直しがこの試行で合格しなかった（章の状態は変えない）。
+
+    試行が残っていれば、原稿はそのままにして次の試行で続ける（#115）。上限に達して要確認に
+    なったら、この項目で最初に書き直す前の章に戻す。
+    """
     services = services_of(node_context)
     context = node_context.context
     chapter_id, attempt = context["chapter_id"], int(context["attempt"])
     reason = context.get("failure_reason") or "；".join(context.get("gate_problems", [])[:3])
-    restore_chapter(services.paths, chapter_id, attempt)
+    base_attempt = services.revisions.find(context["revision_id"]).rewrite_base_attempt
     with services.lock.hold():
         progress = services.progress.progress()
         assert progress is not None
@@ -205,6 +219,11 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
     item = services.revisions.finish(
         context["revision_id"], False, reason or "書き直せなかった", MAX_ATTEMPTS
     )
+    if item.status == "accepted":
+        outcome = f"{chapter_id} の書き直しを次の試行で続ける"
+        record_version(services, revision_message(item.id, item.problem, outcome))
+        return NodeResult("recorded", note=f"{item.id} → {outcome}（{reason[:160]}）")
+    restore_chapter(services.paths, chapter_id, base_attempt or attempt)
     rebuild_pages(services)
     record_version(
         services,

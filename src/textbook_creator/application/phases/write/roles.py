@@ -67,14 +67,29 @@ def invalid_output(error: ValidationError) -> NodeResult:
     return NodeResult("error", note=f"出力の形が違う：{error.errors()[0].get('msg', '')}")
 
 
+REWRITE_CONTINUES = (
+    "合格しなかった前の試行の原稿・図・コード・検証の出力がそのまま残っている。"
+    "一から書き直さず、それを土台に、下の残った指摘を直して仕上げる"
+)
+
+
 def previous_results(node_context: NodeContext) -> dict[str, Any]:
     """前の周（同じ試行）か、前の試行の最後の周の指摘。"""
     store = services_of(node_context).progress
     chapter_id, attempt, round_number = position(node_context)
     rewrite_reason = node_context.context.get("rewrite_reason")
     if rewrite_reason and round_number <= 1:
-        # 修正のフェーズで章を書き直すときは、その理由だけを 1 周目に渡す（前の試行の指摘は古い）
-        return {"reopen_reason": rewrite_reason}
+        if not node_context.context.get("rewrite_continues"):
+            # 修正のフェーズで章を書き直し始めるときは、その理由だけを渡す（前の試行の指摘は古い）
+            return {"reopen_reason": rewrite_reason}
+        # 同じ修正項目の前の試行の続き（#115）：理由と、前の試行の最後の周の指摘を渡す
+        return {
+            "reopen_reason": rewrite_reason,
+            "note": REWRITE_CONTINUES,
+            "content": store.latest_round_file(chapter_id, "content"),
+            "citations": store.latest_round_file(chapter_id, "citations"),
+            "verify": store.latest_round_file(chapter_id, "verify"),
+        }
     if round_number > 1:
         return {
             "content": store.round_file(chapter_id, attempt, round_number - 1, "content"),
