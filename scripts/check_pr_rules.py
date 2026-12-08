@@ -1,4 +1,4 @@
-"""PR が決まり（docs/contributing.md 0・2・3 節）どおり Issue につながっているかを確かめる（#116）。
+"""PR が Issue につながっているかを確かめる（docs/development/contributing.md 0・2・3 節。#116）。
 
 CI の pull_request で動かす。決まった処理なので、人やエージェントの注意に頼らずプログラムで止める。
 
@@ -90,7 +90,7 @@ def main() -> int:
         issue = fetch_issue(os.environ["REPOSITORY"], number, os.environ["GITHUB_TOKEN"])
         problems += issue_problems(number, issue)
     if problems:
-        print("PR の決まり（docs/contributing.md 0・2・3 節）を満たしていません：")
+        print("PR の決まり（docs/development/contributing.md 0・2・3 節）を満たしていません：")
         for problem in problems:
             print(f"- {problem}")
         return 1

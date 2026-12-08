@@ -1,0 +1,36 @@
+# 目指すフォルダ構成
+
+この文書は、コードの構成の約束で、今を表す。構成を変えたら同じ PR で直す。書いてあることとコードが食い違っていたら、どちらかを直す。機能の設計は [design/](../design/overview.md)。
+
+```text
+src/textbook_creator/
+├── domain/
+│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）
+│   ├── design.py        設計書の形と、その機械の検査
+│   ├── book.py          本・章とその状態、「人の判断待ち」
+│   ├── genre.py         ジャンルの設定の型（GenreProfile）
+│   ├── sources.py       参考文献と確認日、確かめ直す期限の判定
+│   ├── feedback.py      読者のフィードバック
+│   ├── ledger.py        決めごと台帳
+│   ├── revisions.py     修正項目
+│   ├── triage.py        候補の自動の振り分け
+│   └── ports.py         保存・資料の取得・フィードバック・書き出し・通知の約束
+├── workflow/            model/・runtime/・tracing/・ports.py
+├── application/
+│   ├── phases/          requirements/・plan/・write/・finish/・revise/
+│   ├── update/          feedback.py・recheck.py・batch.py
+│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・chat/
+├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/
+├── genres/              tech_book.toml ほか（データ）
+├── common/              files.py
+└── entrypoints/         api/・cli.py・worker.py・batch.py・launchd.py・bootstrap.py
+```
+
+## 足すときに触る場所
+
+| 足したいもの | 触る場所 |
+| --- | --- |
+| 新しいジャンル | `genres/<ジャンル>.toml` を 1 つ足す。コードは触らない |
+| ジャンルで使い分ける新しい機能（例：章末の練習問題） | GenreProfile の features にスイッチを足し、application/phases/ と必要なら adapters/ に実装する |
+| 外部のサービスへの接続 | domain か workflow に Protocol を足し、adapters/ に実装し、entrypoints/bootstrap.py で差し込む |
+| 画面の API | entrypoints/api/routers/ にルーターを足し、処理は application/ のユースケースに書く |

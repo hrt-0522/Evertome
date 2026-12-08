@@ -13,5 +13,5 @@
 
 依存の向きは entrypoints → server → application → domain・workflow → common の一方向。
 内側は adapters を知らない（pyproject.toml の import-linter の契約で検査する。移行中の例外は
-docs/architecture.md 3.2 節）。
+docs/architecture/migration.md）。
 """
