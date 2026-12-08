@@ -19,6 +19,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # マージした PR の本文の Closes #番号 で Issue を閉じるのに要る。ないと GitHub は黙って閉じない（#105）
+  issues: write
 
 concurrency:
   group: automerge
