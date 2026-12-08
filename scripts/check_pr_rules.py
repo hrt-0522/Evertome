@@ -66,14 +66,30 @@ def issue_problems(number: int, issue: dict[str, Any] | None) -> list[str]:
     return []
 
 
-def fetch_issue(repository: str, number: int, token: str) -> dict[str, Any] | None:
+def get_json(path: str, token: str) -> Any:
     request = urllib.request.Request(
-        f"https://api.github.com/repos/{repository}/issues/{number}",
+        f"https://api.github.com/{path}",
         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"},
     )
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def fetch_pull_request_body(repository: str, branch: str, token: str) -> str:
+    """PR の本文を API で読む。
+
+    workflow_dispatch の CI（自動マージが main を取り込んだあと。#159）にはイベントに本文がない。
+    """
+    owner = repository.split("/")[0]
+    pulls = get_json(f"repos/{repository}/pulls?state=open&head={owner}:{branch}", token)
+    if not pulls:
+        return ""
+    return pulls[0].get("body") or ""
+
+
+def fetch_issue(repository: str, number: int, token: str) -> dict[str, Any] | None:
     try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return json.load(response)
+        return get_json(f"repos/{repository}/issues/{number}", token)
     except urllib.error.HTTPError as error:
         if error.code in (404, 410):
             return None
@@ -85,9 +101,13 @@ def main() -> int:
     if branch.startswith(EXEMPT_PREFIXES):
         print(f"{branch} は対象にしません")
         return 0
-    problems, number = link_problems(branch, os.environ.get("PR_BODY", ""))
+    repository, token = os.environ["REPOSITORY"], os.environ["GITHUB_TOKEN"]
+    body = os.environ.get("PR_BODY", "")
+    if os.environ.get("EVENT_NAME") == "workflow_dispatch":
+        body = fetch_pull_request_body(repository, branch, token)
+    problems, number = link_problems(branch, body)
     if number is not None:
-        issue = fetch_issue(os.environ["REPOSITORY"], number, os.environ["GITHUB_TOKEN"])
+        issue = fetch_issue(repository, number, token)
         problems += issue_problems(number, issue)
     if problems:
         print("PR の決まり（docs/development/contributing.md 0・2・3 節）を満たしていません：")
