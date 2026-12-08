@@ -1,0 +1,31 @@
+# 動きのない Issue に「見直し」の印を付ける（#160）。自動では閉じない。
+# 決め方は scripts/mark_stale_issues.py（日数は STALE_DAYS）。
+name: Issue の見直し
+
+on:
+  schedule:
+    # 毎日 9:00（日本時間）
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: stale-issues
+  cancel-in-progress: false
+
+jobs:
+  mark:
+    name: 動きのない Issue に印を付ける
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 見回る
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/mark_stale_issues.py
