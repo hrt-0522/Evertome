@@ -31,4 +31,4 @@
 
 - [#74](https://github.com/hrt-0522/textbook-creator/issues/74) / [#75](https://github.com/hrt-0522/textbook-creator/pull/75)
 - [#78](https://github.com/hrt-0522/textbook-creator/issues/78) / [#79](https://github.com/hrt-0522/textbook-creator/pull/79)
-- docs/design.md 12 節、manual.md 9.1 節
+- docs/design.md 12 節、使い方（src/textbook_creator/manual/index.md）9.1 節
