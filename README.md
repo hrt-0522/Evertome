@@ -192,8 +192,8 @@ Python（エンジン・本の作り方・サーバー）：
 
 ```bash
 uv run pytest -q
-uv run ruff check src tests
-uv run ruff format --check src tests
+uv run ruff check src tests scripts
+uv run ruff format --check src tests scripts
 uv run lint-imports
 uv run pyright
 ```
