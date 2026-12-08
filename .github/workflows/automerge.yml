@@ -4,7 +4,10 @@
 # では使えないので、CI の終わりを受けて自分でマージする。
 # - 対象は automerge のラベルが付いた PR だけ（ラベルを外せば止まる）
 # - CI が確かめた commit が PR の今の先頭と同じで、main より遅れていないときだけマージする
-#   （遅れていれば、main と合わせた結果は CI を通っていないのでマージしない）
+# - 遅れていれば、PR のブランチに main を取り込み、CI を workflow_dispatch で動かし直す（#159）。
+#   その CI が通ったら、この流れがもう一度動いてマージする。マージキューと同じ「main と合わせた結果を
+#   CI で確かめてからマージする」を、個人の非公開リポジトリでもできる形にしたもの（マージキューは
+#   組織のリポジトリでしか使えない）。GITHUB_TOKEN の push では CI が動かないので dispatch で動かす
 # - PR のコードは checkout しない（API だけを使う）
 #
 # GITHUB_TOKEN でマージした push では、main の CI は動かない（GitHub の決まり）。
@@ -21,6 +24,8 @@ permissions:
   pull-requests: write
   # マージした PR の本文の Closes #番号 で Issue を閉じるのに要る。ないと GitHub は黙って閉じない（#105）
   issues: write
+  # 遅れた PR に main を取り込んだあと、CI を workflow_dispatch で動かす（#159）
+  actions: write
 
 concurrency:
   group: automerge
@@ -28,7 +33,11 @@ concurrency:
 
 jobs:
   merge:
-    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
+    # pull_request の CI と、遅れた PR を追いつかせたあとに dispatch した CI（#159）を受ける
+    if: >-
+      (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'workflow_dispatch')
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_branch != 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -63,8 +72,23 @@ jobs:
 
           behind=$(gh api "repos/$REPO/compare/main...$HEAD_SHA" --jq .behind_by)
           if [ "$behind" != "0" ]; then
-            gh api "repos/$REPO/issues/$number/comments" -f body="main より ${behind} 個の commit だけ遅れているので、自動ではマージしませんでした。main を取り込んで push してください（取り込んだ結果を CI で確かめてからマージします）。" >/dev/null
-            echo "#$number は main より $behind 個遅れています"
+            echo "#$number は main より $behind 個遅れています。main を取り込みます"
+            if ! gh api -X PUT "repos/$REPO/pulls/$number/update-branch" -f expected_head_sha="$HEAD_SHA" >/dev/null; then
+              gh api "repos/$REPO/issues/$number/comments" -f body="main より ${behind} 個遅れていて、自動で main を取り込めませんでした（ぶつかっている可能性があります）。手で main を取り込んで push してください。" >/dev/null
+              exit 0
+            fi
+            # 取り込みは後ろで進むので、PR の先頭が変わるまで待つ
+            for _ in $(seq 1 30); do
+              updated=$(gh api "repos/$REPO/pulls/$number" --jq .head.sha)
+              [ "$updated" != "$HEAD_SHA" ] && break
+              sleep 5
+            done
+            if [ "$updated" = "$HEAD_SHA" ]; then
+              echo "#$number の取り込みが 150 秒で終わりませんでした"
+              exit 1
+            fi
+            gh api -X POST "repos/$REPO/actions/workflows/ci.yml/dispatches" -f ref="$HEAD_BRANCH" >/dev/null
+            echo "#$number に main を取り込み（$updated）、CI を動かし直しました。通ればマージします"
             exit 0
           fi
 

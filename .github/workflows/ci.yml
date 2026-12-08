@@ -25,13 +25,15 @@ jobs:
   # 落ちれば CI が失敗になり、自動マージ（automerge.yml）もされない
   pr-rules:
     name: PR の決まり（Issue とのつながり）
-    if: github.event_name == 'pull_request'
+    # 自動マージが遅れた PR に main を取り込んだあとの dispatch でも動かす（#159）
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref_name != 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # ジョブで permissions を書くと、書かなかったものは none になる。checkout に contents が要る
     permissions:
       contents: read
       issues: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v7
 
@@ -39,7 +41,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          HEAD_BRANCH: ${{ github.head_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 scripts/check_pr_rules.py
 
