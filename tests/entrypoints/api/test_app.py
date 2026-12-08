@@ -188,6 +188,8 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/v1/books/{book_id}/chat/message"),
     ("POST", "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept"),
     ("GET", "/api/v1/books/{book_id}/ledger"),
+    ("GET", "/api/v1/books/{book_id}/links"),
+    ("GET", "/api/v1/links"),
     ("POST", "/api/v1/books/{book_id}/ledger/{entry_id}/approve"),
     ("POST", "/api/v1/books/{book_id}/ledger/approve-all"),
     ("POST", "/api/v1/books/{book_id}/ledger/triage"),

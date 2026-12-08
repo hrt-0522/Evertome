@@ -15,6 +15,7 @@ from textbook_creator.domain.ports import (
     BookVersioning,
     ChatRepository,
     IntakeRepository,
+    LinkVisitRepository,
     PlanRepository,
     ProgressRepository,
     Renderer,
@@ -47,6 +48,8 @@ class BookServices:
     dialog: AgentDialog
     # 本の版の記録と、その控え（本のフォルダの git と、非公開の GitHub リポジトリ。#86）
     versioning: BookVersioning
+    # 見に行ったリンクの記録（research/。#168）
+    link_visits: LinkVisitRepository
 
 
 def services_of(node_context: NodeContext) -> BookServices:

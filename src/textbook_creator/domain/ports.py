@@ -14,6 +14,7 @@
 - 本のサイトを公開用リポジトリに置く口（SitePublisher）
 - 本の版の記録と、その控え（BookVersioning。#86）
 - エージェントが使うアプリ専用のログイン（AgentLogin）
+- 見に行ったリンクの記録（LinkVisitRepository。#168）
 """
 
 from contextlib import AbstractContextManager
@@ -26,6 +27,7 @@ from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import Conflict, LedgerEntry
+from textbook_creator.domain.link_visits import LinkVisit
 from textbook_creator.domain.publishing import PublishCommit, PublishMetadata, PublishSettings
 from textbook_creator.domain.resources import Resource
 from textbook_creator.domain.revisions import RevisionItem
@@ -118,6 +120,22 @@ class LedgerRepository(Protocol):
     def save(self, entries: list[LedgerEntry]) -> None: ...
 
     def record_conflicts(self, decided_in: str, conflicts: list[Conflict]) -> None: ...
+
+
+# ---- 見に行ったリンクの記録（research/。#168） ----
+
+
+@runtime_checkable
+class LinkVisitRepository(Protocol):
+    """エージェントが見に行ったリンク（WebFetch・WebSearch）の記録。
+
+    元は実行の生ログ（版の記録に入らない）。読んだ生ログを覚えておき、増えた分だけ読んで
+    research/visits.jsonl（版の記録に入る）に足す。生ログが消えても、記録は残る。
+    """
+
+    def refresh(self) -> int: ...  # 生ログの増えた分を読んで記録に足す。足した件数を返す
+
+    def visits(self) -> list[LinkVisit]: ...  # 呼んだ時刻の順
 
 
 # ---- 修正項目（revise/items.json） ----

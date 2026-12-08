@@ -12,6 +12,7 @@ src/textbook_creator/
 │   ├── sources.py       参考文献と確認日、確かめ直す期限の判定
 │   ├── feedback.py      読者のフィードバック
 │   ├── ledger.py        決めごと台帳
+│   ├── link_visits.py   見に行ったリンクの記録（結果の見分け方、URL ごとのまとめ）
 │   ├── revisions.py     修正項目
 │   ├── triage.py        候補の自動の振り分け
 │   └── ports.py         保存・資料の取得・フィードバック・書き出し・通知の約束
@@ -19,7 +20,7 @@ src/textbook_creator/
 ├── application/
 │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   ├── update/          feedback.py・recheck.py・batch.py
-│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・chat/
+│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・chat/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py

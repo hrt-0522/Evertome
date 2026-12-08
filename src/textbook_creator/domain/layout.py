@@ -30,6 +30,9 @@
     items.json       修正項目（候補・採用・直した など。画面のサーバーとループのコードだけが書く）
     rounds/<項目>/   周ごとの直す役の報告と 2 つの検査の判定、直す前の写し、差分、直す前の機械の検査
   chat/              画面の右のチャット欄の会話（conversation.jsonl）とセッションの生ログ
+  research/          見に行ったリンクの記録（#168。プログラムが生ログから作る）
+    visits.jsonl     WebFetch・WebSearch の呼び出し 1 回で 1 行（いつ・どの役・どの章・結果）
+    scanned.json     読んだ生ログとその大きさ（増えた分だけ読むための目印）
   .git/・.gitignore  版の記録（区切りのたびに道具が記録する。入れないものは domain/versioning.py）
   runs/              ループの実行の記録（トレース、チェックポイント、ログ）
     STOP             置くと、ノードの切れ目で止まる
@@ -207,6 +210,30 @@ class BookPaths:
     @property
     def chat_dir(self) -> Path:
         return self.root / "chat"
+
+    # ---- 見に行ったリンクの記録（#168） ----
+
+    @property
+    def research_dir(self) -> Path:
+        return self.root / "research"
+
+    @property
+    def link_visits_path(self) -> Path:
+        return self.research_dir / "visits.jsonl"
+
+    @property
+    def link_scan_path(self) -> Path:
+        return self.research_dir / "scanned.json"
+
+    def session_logs(self) -> list[Path]:
+        """エージェントのセッションの生ログすべて（実行・要件定義・チャット欄）。"""
+        return sorted(
+            [
+                *self.runs_dir.glob("*/sessions/*.jsonl"),
+                *(self.requirements_dir / "sessions").glob("*.jsonl"),
+                *(self.chat_dir / "sessions").glob("*.jsonl"),
+            ]
+        )
 
     # ---- コードの検証（#68） ----
 

@@ -2463,6 +2463,15 @@ window.TC_DOCS.generated = {
    "description": "決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。"
   },
   {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/links",
+   "router": "links",
+   "function": "get_book_links",
+   "protected": false,
+   "summary": "Get Book Links",
+   "description": "本 1 冊の、見に行ったリンク（URL か検索語ごと。新しく見に行った順）と、結果・役ごとの数。"
+  },
+  {
    "method": "POST",
    "path": "/api/v1/books/{book_id}/name",
    "router": "books",
@@ -2688,6 +2697,15 @@ window.TC_DOCS.generated = {
    "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"
   },
   {
+   "method": "GET",
+   "path": "/api/v1/links",
+   "router": "links",
+   "function": "get_library_links",
+   "protected": false,
+   "summary": "Get Library Links",
+   "description": "すべての本をまたいだ一覧。URL ごとに、使った本を並べる。"
+  },
+  {
    "method": "DELETE",
    "path": "/api/v1/login",
    "router": "login",
@@ -2911,6 +2929,263 @@ window.TC_DOCS.generated = {
        }
       },
       "title": "Body_start",
+      "type": "object"
+     },
+     "LinkSummary": {
+      "description": "URL（か検索語）ごとのまとめ。画面の一覧の 1 行。",
+      "properties": {
+       "books": {
+        "description": "本をまたいだ一覧のときの本の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Books",
+        "type": "array"
+       },
+       "checked_on": {
+        "default": "",
+        "description": "references.tsv の確認日（いちばん新しいもの）",
+        "title": "Checked On",
+        "type": "string"
+       },
+       "cited": {
+        "default": false,
+        "description": "どれかの章の references.tsv に載っているか",
+        "title": "Cited",
+        "type": "boolean"
+       },
+       "cited_in": {
+        "description": "引用した章",
+        "items": {
+         "type": "string"
+        },
+        "title": "Cited In",
+        "type": "array"
+       },
+       "first_at": {
+        "title": "First At",
+        "type": "string"
+       },
+       "last_at": {
+        "title": "Last At",
+        "type": "string"
+       },
+       "last_detail": {
+        "default": "",
+        "title": "Last Detail",
+        "type": "string"
+       },
+       "last_outcome": {
+        "enum": [
+         "取れた",
+         "転送",
+         "失敗",
+         "空",
+         "結果なし"
+        ],
+        "title": "Last Outcome",
+        "type": "string"
+       },
+       "last_status": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Last Status"
+       },
+       "outcomes": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "description": "結果ごとの回数",
+        "title": "Outcomes",
+        "type": "object"
+       },
+       "phases": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Phases",
+        "type": "array"
+       },
+       "places": {
+        "description": "章・部・修正項目の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Places",
+        "type": "array"
+       },
+       "roles": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Roles",
+        "type": "array"
+       },
+       "target": {
+        "title": "Target",
+        "type": "string"
+       },
+       "title": {
+        "default": "",
+        "description": "references.tsv の題",
+        "title": "Title",
+        "type": "string"
+       },
+       "tool": {
+        "enum": [
+         "WebFetch",
+         "WebSearch"
+        ],
+        "title": "Tool",
+        "type": "string"
+       },
+       "visits": {
+        "title": "Visits",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "tool",
+       "target",
+       "visits",
+       "outcomes",
+       "first_at",
+       "last_at",
+       "last_outcome",
+       "phases",
+       "roles",
+       "places"
+      ],
+      "title": "LinkSummary",
+      "type": "object"
+     },
+     "LinkTotals": {
+      "properties": {
+       "cited": {
+        "description": "references.tsv に載っている URL の数",
+        "title": "Cited",
+        "type": "integer"
+       },
+       "cited_unvisited": {
+        "description": "引用したのに見に行った記録がない URL の数",
+        "title": "Cited Unvisited",
+        "type": "integer"
+       },
+       "fetches": {
+        "description": "WebFetch を呼んだ回数",
+        "title": "Fetches",
+        "type": "integer"
+       },
+       "outcomes": {
+        "$ref": "#/components/schemas/OutcomeCounts"
+       },
+       "searches": {
+        "description": "WebSearch を呼んだ回数",
+        "title": "Searches",
+        "type": "integer"
+       },
+       "urls": {
+        "description": "見に行った URL の種類",
+        "title": "Urls",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "fetches",
+       "searches",
+       "urls",
+       "outcomes",
+       "cited",
+       "cited_unvisited"
+      ],
+      "title": "LinkTotals",
+      "type": "object"
+     },
+     "LinksView": {
+      "description": "見に行ったリンクの一覧（画面の「参照したリンク」）。",
+      "properties": {
+       "books": {
+        "description": "本をまたいだ一覧のときの本の ID。本ごとなら空",
+        "items": {
+         "type": "string"
+        },
+        "title": "Books",
+        "type": "array"
+       },
+       "links": {
+        "description": "URL か検索語ごと。新しく見に行った順",
+        "items": {
+         "$ref": "#/components/schemas/LinkSummary"
+        },
+        "title": "Links",
+        "type": "array"
+       },
+       "phases": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "description": "フェーズごとの呼び出しの回数（多い順）",
+        "title": "Phases",
+        "type": "object"
+       },
+       "roles": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "description": "役ごとの呼び出しの回数（多い順）",
+        "title": "Roles",
+        "type": "object"
+       },
+       "totals": {
+        "$ref": "#/components/schemas/LinkTotals"
+       }
+      },
+      "required": [
+       "books",
+       "totals",
+       "roles",
+       "phases",
+       "links"
+      ],
+      "title": "LinksView",
+      "type": "object"
+     },
+     "OutcomeCounts": {
+      "description": "WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。",
+      "properties": {
+       "取れた": {
+        "default": 0,
+        "title": "取れた",
+        "type": "integer"
+       },
+       "失敗": {
+        "default": 0,
+        "title": "失敗",
+        "type": "integer"
+       },
+       "空": {
+        "default": 0,
+        "title": "空",
+        "type": "integer"
+       },
+       "結果なし": {
+        "default": 0,
+        "title": "結果なし",
+        "type": "integer"
+       },
+       "転送": {
+        "default": 0,
+        "title": "転送",
+        "type": "integer"
+       }
+      },
+      "title": "OutcomeCounts",
       "type": "object"
      },
      "ProblemDetails": {
@@ -4329,6 +4604,56 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Replace Ledger Value"
+     }
+    },
+    "/api/v1/books/{book_id}/links": {
+     "get": {
+      "description": "本 1 冊の、見に行ったリンク（URL か検索語ごと。新しく見に行った順）と、結果・役ごとの数。",
+      "operationId": "get_book_links",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LinksView"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Book Links"
      }
     },
     "/api/v1/books/{book_id}/name": {
@@ -5795,6 +6120,45 @@ window.TC_DOCS.generated = {
       "summary": "Health"
      }
     },
+    "/api/v1/links": {
+     "get": {
+      "description": "すべての本をまたいだ一覧。URL ごとに、使った本を並べる。",
+      "operationId": "get_library_links",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LinksView"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Library Links"
+     }
+    },
     "/api/v1/login": {
      "delete": {
       "operationId": "clear_login_token",
@@ -6402,6 +6766,10 @@ window.TC_DOCS.generated = {
    "summary": "本の一覧（books/ の下の、book.json があるフォルダ 1 つが 1 冊）。domain/ports.py の BookCatalog。"
   },
   {
+   "path": "textbook_creator/adapters/storage/link_visits.py",
+   "summary": "見に行ったリンクの記録の読み書き（research/。#168）。"
+  },
+  {
    "path": "textbook_creator/adapters/storage/lock.py",
    "summary": "本 1 冊の状態のファイルのロック（domain/ports.py の StateLock の実装）。"
   },
@@ -6488,6 +6856,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/application/ledger.py",
    "summary": "台帳の候補の自動の振り分け（docs/design/decision-ledger.md）。"
+  },
+  {
+   "path": "textbook_creator/application/link_visits.py",
+   "summary": "見に行ったリンクの記録（#168）の手順：生ログから記録を足す、画面に出す一覧を作る。"
   },
   {
    "path": "textbook_creator/application/loops.py",
@@ -6730,6 +7102,10 @@ window.TC_DOCS.generated = {
    "summary": "決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（docs/design/decision-ledger.md）。"
   },
   {
+   "path": "textbook_creator/domain/link_visits.py",
+   "summary": "見に行ったリンクの記録（#168）の規則：記録の 1 件、取得の結果の見分け方、URL ごとのまとめ。"
+  },
+  {
    "path": "textbook_creator/domain/ports.py",
    "summary": "外部とつながるものの約束（Protocol）。"
   },
@@ -6800,6 +7176,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/routers/ledger.py",
    "summary": "決めごと台帳。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/links.py",
+   "summary": "見に行ったリンクの記録（#168）：本ごとの一覧と、本をまたいだ一覧。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/login.py",
@@ -7023,6 +7403,10 @@ window.TC_DOCS.generated = {
     "finish_report_path",
     "all_pages()",
     "chat_dir",
+    "research_dir",
+    "link_visits_path",
+    "link_scan_path",
+    "session_logs()",
     "verify_dir",
     "revise_dir",
     "revision_items_path",
@@ -7331,7 +7715,8 @@ window.TC_DOCS.generated = {
     "revision_rounds: Callable[[list[str]], RoundsRepository]",
     "lock: StateLock",
     "dialog: AgentDialog",
-    "versioning: BookVersioning"
+    "versioning: BookVersioning",
+    "link_visits: LinkVisitRepository"
    ],
    "methods": [],
    "summary": ""

@@ -423,6 +423,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Book Links
+         * @description 本 1 冊の、見に行ったリンク（URL か検索語ごと。新しく見に行った順）と、結果・役ごとの数。
+         */
+        get: operations["get_book_links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/name": {
         parameters: {
             query?: never;
@@ -876,6 +896,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Library Links
+         * @description すべての本をまたいだ一覧。URL ごとに、使った本を並べる。
+         */
+        get: operations["get_library_links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/login": {
         parameters: {
             query?: never;
@@ -1034,6 +1074,172 @@ export interface components {
              * @default false
              */
             fresh: boolean;
+        };
+        /**
+         * LinkSummary
+         * @description URL（か検索語）ごとのまとめ。画面の一覧の 1 行。
+         */
+        LinkSummary: {
+            /**
+             * Books
+             * @description 本をまたいだ一覧のときの本の ID
+             */
+            books?: string[];
+            /**
+             * Checked On
+             * @description references.tsv の確認日（いちばん新しいもの）
+             * @default
+             */
+            checked_on: string;
+            /**
+             * Cited
+             * @description どれかの章の references.tsv に載っているか
+             * @default false
+             */
+            cited: boolean;
+            /**
+             * Cited In
+             * @description 引用した章
+             */
+            cited_in?: string[];
+            /** First At */
+            first_at: string;
+            /** Last At */
+            last_at: string;
+            /**
+             * Last Detail
+             * @default
+             */
+            last_detail: string;
+            /**
+             * Last Outcome
+             * @enum {string}
+             */
+            last_outcome: "取れた" | "転送" | "失敗" | "空" | "結果なし";
+            /** Last Status */
+            last_status?: number | null;
+            /**
+             * Outcomes
+             * @description 結果ごとの回数
+             */
+            outcomes: {
+                [key: string]: number;
+            };
+            /** Phases */
+            phases: string[];
+            /**
+             * Places
+             * @description 章・部・修正項目の ID
+             */
+            places: string[];
+            /** Roles */
+            roles: string[];
+            /** Target */
+            target: string;
+            /**
+             * Title
+             * @description references.tsv の題
+             * @default
+             */
+            title: string;
+            /**
+             * Tool
+             * @enum {string}
+             */
+            tool: "WebFetch" | "WebSearch";
+            /** Visits */
+            visits: number;
+        };
+        /** LinkTotals */
+        LinkTotals: {
+            /**
+             * Cited
+             * @description references.tsv に載っている URL の数
+             */
+            cited: number;
+            /**
+             * Cited Unvisited
+             * @description 引用したのに見に行った記録がない URL の数
+             */
+            cited_unvisited: number;
+            /**
+             * Fetches
+             * @description WebFetch を呼んだ回数
+             */
+            fetches: number;
+            outcomes: components["schemas"]["OutcomeCounts"];
+            /**
+             * Searches
+             * @description WebSearch を呼んだ回数
+             */
+            searches: number;
+            /**
+             * Urls
+             * @description 見に行った URL の種類
+             */
+            urls: number;
+        };
+        /**
+         * LinksView
+         * @description 見に行ったリンクの一覧（画面の「参照したリンク」）。
+         */
+        LinksView: {
+            /**
+             * Books
+             * @description 本をまたいだ一覧のときの本の ID。本ごとなら空
+             */
+            books: string[];
+            /**
+             * Links
+             * @description URL か検索語ごと。新しく見に行った順
+             */
+            links: components["schemas"]["LinkSummary"][];
+            /**
+             * Phases
+             * @description フェーズごとの呼び出しの回数（多い順）
+             */
+            phases: {
+                [key: string]: number;
+            };
+            /**
+             * Roles
+             * @description 役ごとの呼び出しの回数（多い順）
+             */
+            roles: {
+                [key: string]: number;
+            };
+            totals: components["schemas"]["LinkTotals"];
+        };
+        /**
+         * OutcomeCounts
+         * @description WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。
+         */
+        OutcomeCounts: {
+            /**
+             * 取れた
+             * @default 0
+             */
+            "\u53D6\u308C\u305F": number;
+            /**
+             * 失敗
+             * @default 0
+             */
+            "\u5931\u6557": number;
+            /**
+             * 空
+             * @default 0
+             */
+            "\u7A7A": number;
+            /**
+             * 結果なし
+             * @default 0
+             */
+            "\u7D50\u679C\u306A\u3057": number;
+            /**
+             * 転送
+             * @default 0
+             */
+            "\u8EE2\u9001": number;
         };
         /**
          * ProblemDetails
@@ -2094,6 +2300,46 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_book_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinksView"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3188,6 +3434,44 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_library_links: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinksView"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
