@@ -32,4 +32,4 @@
 ## 出典
 
 - [#95](https://github.com/hrt-0522/textbook-creator/issues/95) / [#96](https://github.com/hrt-0522/textbook-creator/pull/96)
-- docs/manual.md 14 節（アプリのログイン）
+- 使い方（src/textbook_creator/manual/index.md）14 節（アプリのログイン）

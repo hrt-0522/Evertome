@@ -2934,7 +2934,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/chat/context.py",
-   "summary": "チャットのエージェントに、答えるたびに渡すもの：本の今の状態と、読むドキュメントの場所。"
+   "summary": "チャットのエージェントに、答えるたびに渡すもの：本の今の状態と、使い方（マニュアル）の場所。"
   },
   {
    "path": "textbook_creator/application/chat/model.py",
