@@ -81,7 +81,7 @@ open http://127.0.0.1:8765
 4. 仕上げが終わると、修正のフェーズに入る
 5. 直したいところを修正項目にして、採用する
 
-画面ごとの詳しい操作は [docs/manual.md](docs/manual.md) にあります（画面の写真つき）。
+画面ごとの詳しい操作は、アプリに同梱した使い方 [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) にあります。
 
 試すだけなら、新しい本で「作り物で動かす」を選びます。エージェントを呼ばないので、利用枠を使わずに画面と流れを確かめられます。
 
@@ -107,7 +107,7 @@ open http://127.0.0.1:8765
 | ファイル | 中身 |
 |---|---|
 | [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：要件定義書・基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
-| [docs/manual.md](docs/manual.md) | 画面の使い方（写真つき） |
+| [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
 | [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
 | [docs/adr/](docs/adr/README.md) | 決めたことの記録（ADR）：1 件 1 ファイル。状況・決定・理由・ほかの案・結果 |

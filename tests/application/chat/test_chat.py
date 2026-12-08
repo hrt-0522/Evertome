@@ -5,7 +5,7 @@ from book_fixtures import write_two_chapter_book
 
 from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.application.chat.context import REPOSITORY_ROOT, book_state
+from textbook_creator.application.chat.context import MANUAL_DIR, book_state
 from textbook_creator.application.chat.turn import ChatError, ChatTurnRunner
 from textbook_creator.entrypoints.bootstrap import open_book
 
@@ -70,10 +70,14 @@ async def test_real_turn_reads_only_and_drops_unknown_pages(tmp_path):
     prompt, options, log_path = calls[0]
     assert options.allowed_tools == ["Read", "Glob", "Grep"]  # 書き換える道具は持たない
     assert options.permission_mode == "dontAsk"
-    assert options.cwd == str(paths.root) and str(REPOSITORY_ROOT) in options.add_dirs
+    assert options.cwd == str(paths.root)
+    # 読めるのは同梱の使い方と本のフォルダだけ。開発用のリポジトリ（docs/ など）は渡さない（#113）
+    assert options.add_dirs == [str(MANUAL_DIR)]
+    assert MANUAL_DIR.parent.name == "textbook_creator"
     proposal_schema = options.output_format["schema"]["properties"]["proposals"]["items"]
     assert "ch02" in proposal_schema["properties"]["pages"]["items"]["enum"]
-    assert str(REPOSITORY_ROOT / "docs" / "manual.md") in prompt
+    assert str(MANUAL_DIR / "index.md") in prompt
+    assert "docs/" not in prompt
     assert "修正の聞き取り役" in prompt
     assert log_path.parent == paths.chat_dir / "sessions"
 

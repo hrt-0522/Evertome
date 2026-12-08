@@ -1,9 +1,13 @@
-"""チャットのエージェントに、答えるたびに渡すもの：本の今の状態と、読むドキュメントの場所。
+"""チャットのエージェントに、答えるたびに渡すもの：本の今の状態と、使い方（マニュアル）の場所。
 
-状態は毎ターン作り直す（説明が古くならないように）。ドキュメントは中身を渡さず場所だけを渡し、
+状態は毎ターン作り直す（説明が古くならないように）。使い方は中身を渡さず場所だけを渡し、
 エージェントが要るところを読む（全部を毎回入れると重いので）。
+
+使い方はアプリのパッケージに同梱したもの（textbook_creator/manual/）だけを渡す。
+開発用の文書（リポジトリの docs/・README・Issue）はアプリの話ではないので読ませない（#113）。
 """
 
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -14,18 +18,16 @@ from textbook_creator.common.files import read_json
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.revisions import STATUS_LABELS
 
-REPOSITORY_ROOT = Path(__file__).resolve().parents[4]
+# パッケージに同梱した使い方。リポジトリの形には頼らない
+MANUAL_DIR = Path(str(resources.files("textbook_creator") / "manual"))
 
 
 DOCUMENTS = {
-    "docs/manual.md": (
+    "index.md": (
         "画面の使い方（いちばん先に読む）。フェーズ・ボタン・状態の意味、修正項目と振り分け役、"
         "台帳、よくある質問（16 節）、困ったとき（17 節）、用語（18 節）、本のフォルダ（19 節）、"
         "コマンド（20 節）"
     ),
-    "README.md": "道具の全体・動く環境・コマンド",
-    "docs/design.md": "設計（フェーズ・受け渡すもの・決めごと台帳・決めた理由）",
-    "docs/todo.md": "これからやること（まだ作っていないもの）",
 }
 
 
@@ -47,7 +49,7 @@ REVISE_PAGE = "revise"
 
 
 def documents_section() -> str:
-    lines = [f"- {REPOSITORY_ROOT / name}：{about}" for name, about in DOCUMENTS.items()]
+    lines = [f"- {MANUAL_DIR / name}：{about}" for name, about in DOCUMENTS.items()]
     return "\n".join(lines)
 
 
