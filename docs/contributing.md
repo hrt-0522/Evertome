@@ -17,6 +17,8 @@
 5. **コミットしてプッシュし、PR を作る**：1 つの PR は 1 つのコミット。PR の本文に `Closes #番号` を書き（マージすると Issue が閉じる）、`automerge` のラベルを付ける
 6. **CI が全部通ったらマージする**：`automerge` のラベルがあれば、CI が通ったあと自動で squash でマージされる（`.github/workflows/automerge.yml`。#76）。落ちたら原因を直して push し直す（通れば同じくマージされる）。main より遅れていると自動ではマージせず、PR にそう書くので、main を取り込んで push し直す。自動でマージしたくない PR にはラベルを付けない
 
+Issue とのつながりは CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#116）。ブランチ名が 2 節の形でない、本文に `Closes #番号` がない、ブランチ名の番号を本文で閉じていない、その Issue がない・閉じている、のどれかなら CI が落ち、自動マージもされない。本文を直せば CI が動き直す。dependabot の PR は対象にしない。
+
 大きな変更は、先に分け方を決めて、分けたものごとに Issue を作る。
 
 ### 0.1 docs/todo.md と Issue の分け方
@@ -108,8 +110,8 @@ Python：
 
 ```bash
 uv run pytest -q
-uv run ruff check src tests
-uv run ruff format --check src tests
+uv run ruff check src tests scripts
+uv run ruff format --check src tests scripts
 uv run lint-imports
 uv run pyright
 ```
