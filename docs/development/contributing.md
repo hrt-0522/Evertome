@@ -24,6 +24,7 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 ### 0.1 残タスクと文書
 
 - **残タスクは GitHub Issue だけで持つ**（2026-12-08 に docs/todo.md をやめた）。思いついたら Issue を作り、細かい手順・経過・決めたことも Issue に書く。決めることはラベル `question`、コードの構成は `architecture`
+- **動きのない Issue**：14 日動きのない Issue には、毎日の見回り（`.github/workflows/stale-issues.yml`、`scripts/mark_stale_issues.py`。#160）が「見直し」のラベルとコメントを付ける。自動では閉じない。済んでいたら根拠を書いて閉じ、まだ要るなら今の状況を書く（書き込むと次の見回りで印が外れる）
 - **大事なことを決めたら**、同じ PR で ADR を足す（[adr/](../adr/README.md)）
 - **設計やコードの構成を変えたら**、同じ PR で design/・architecture/ を今の形に直す（[docs/README.md](../README.md) の鮮度の決まり）
 
