@@ -3,6 +3,11 @@
 これからやること（大きな粒）。手をつけるときに GitHub の Issue を作り、項目に番号を添える。細かい手順と経過は Issue に書く（docs/contributing.md 0.1 節）。終わったら消さずに `[x]` にする。
 教科書の残タスクは `~/Private/Tech/Book/AI_Agent_System_Textbook/todo.md` にある。
 
+## ロードマップ
+
+- [x] 長期の計画（12 段階）を [roadmap.md](roadmap.md) に書く（#103）。手をつける段階は、ここに項目を足して Issue を作る
+- [ ] 前提を決める：本番と実験の分け方、実験用の API キー（保留）、EC2 と GPU の予算、MCP の使い道（roadmap.md 6.2 節）
+
 ## 機能
 
 - [x] 仕上げのあとは人に返さず、修正のフェーズで直し続ける（#41）
