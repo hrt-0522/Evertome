@@ -186,3 +186,19 @@ jobs:
             echo "$changes"
             exit 1
           fi
+
+  # 自動マージが遅れた PR に main を取り込み、dispatch した CI（#159）では、全部通ったらここでマージまで進める。
+  # GITHUB_TOKEN で起こした run の終わりでは workflow_run が起きず、automerge.yml が動かないため（#174）
+  automerge:
+    name: 自動マージ（取り込み後の CI）
+    needs: [pr-rules, docs-freshness, python, api, web]
+    if: github.event_name == 'workflow_dispatch' && github.ref_name != 'main'
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    uses: ./.github/workflows/automerge.yml
+    with:
+      head_sha: ${{ github.sha }}
+      head_branch: ${{ github.ref_name }}
