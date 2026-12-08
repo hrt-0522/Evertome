@@ -111,6 +111,7 @@ open http://127.0.0.1:8765
 | [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
 | [docs/todo.md](docs/todo.md) | これからやること（終わったものは [x]） |
+| [docs/roadmap.md](docs/roadmap.md) | この先の長い計画：目指す形、12 段階と今の設計のつながり、進める順番、決めたこと・決めていないこと |
 | [docs/contributing.md](docs/contributing.md) | 開発の約束：直すときの手順（Issue → ブランチ → テスト → PR）・コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
 
 ## フォルダの構成
