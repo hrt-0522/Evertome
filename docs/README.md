@@ -24,6 +24,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 決めごと台帳・測り方・モデル | [design/decision-ledger.md](design/decision-ledger.md)・[design/evaluation.md](design/evaluation.md)・[design/models.md](design/models.md) |
 | ループを止めない仕組み・人とのやり取り | [design/never-stop.md](design/never-stop.md)・[design/human-interaction.md](design/human-interaction.md) |
 | API と入口（画面・デスクトップ・モバイル・CLI・MCP） | [design/api.md](design/api.md) |
+| 入口ごとの設計（画面・デスクトップ・モバイル・CLI・MCP） | [design/clients/](design/clients/README.md) |
 | 画面・チャット欄・本のサイト | [design/ui.md](design/ui.md)・[design/chat.md](design/chat.md)・[design/book-site.md](design/book-site.md) |
 | エンジンに足すもの | [design/workflow-engine.md](design/workflow-engine.md) |
 | 層と依存の向き・どこに何を置くか | [architecture/layers.md](architecture/layers.md)・[architecture/folders.md](architecture/folders.md)・[architecture/contracts.md](architecture/contracts.md)・[architecture/migration.md](architecture/migration.md) |
