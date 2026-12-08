@@ -26,12 +26,12 @@ def ledger_or_error(services: BookServices, operation: Callable[[], object]) -> 
     return ledger.ledger_view(services)
 
 
-@router.get("/api/books/{book_id}/ledger")
+@router.get("/books/{book_id}/ledger")
 def get_ledger(ctx: Context, book_id: str) -> dict[str, Any]:
     return ledger.ledger_view(ctx.services(ctx.book_or_404(book_id)))
 
 
-@router.post("/api/books/{book_id}/ledger/{entry_id}/approve", dependencies=protected)
+@router.post("/books/{book_id}/ledger/{entry_id}/approve", dependencies=protected)
 def approve_ledger_entry(
     ctx: Context, book_id: str, entry_id: str, replace: bool = False
 ) -> dict[str, Any]:
@@ -45,7 +45,7 @@ def approve_ledger_entry(
     )
 
 
-@router.post("/api/books/{book_id}/ledger/approve-all", dependencies=protected)
+@router.post("/books/{book_id}/ledger/approve-all", dependencies=protected)
 def approve_all_ledger_entries(ctx: Context, book_id: str) -> dict[str, Any]:
     """残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。"""
     services = ctx.services(ctx.book_or_404(book_id))
@@ -58,7 +58,7 @@ def approve_all_ledger_entries(ctx: Context, book_id: str) -> dict[str, Any]:
     }
 
 
-@router.post("/api/books/{book_id}/ledger/triage", dependencies=protected)
+@router.post("/books/{book_id}/ledger/triage", dependencies=protected)
 def triage_ledger(ctx: Context, book_id: str) -> dict[str, Any]:
     """候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。"""
     services = ctx.services(ctx.book_or_404(book_id))
@@ -70,7 +70,7 @@ def triage_ledger(ctx: Context, book_id: str) -> dict[str, Any]:
     }
 
 
-@router.put("/api/books/{book_id}/ledger/{entry_id}/replace", dependencies=protected)
+@router.put("/books/{book_id}/ledger/{entry_id}/replace", dependencies=protected)
 def replace_ledger_value(
     ctx: Context, book_id: str, entry_id: str, payload: Annotated[dict[str, Any], Body()]
 ) -> dict[str, Any]:
@@ -91,13 +91,13 @@ def replace_ledger_value(
     return {**ledger.ledger_view(services), "revisions_added": added}
 
 
-@router.post("/api/books/{book_id}/ledger/{entry_id}/reject", dependencies=protected)
+@router.post("/books/{book_id}/ledger/{entry_id}/reject", dependencies=protected)
 def reject_ledger_entry(ctx: Context, book_id: str, entry_id: str) -> dict[str, Any]:
     services = ctx.services(ctx.book_or_404(book_id))
     return ledger_or_error(services, lambda: services.ledger.reject(entry_id))
 
 
-@router.put("/api/books/{book_id}/ledger/{entry_id}", dependencies=protected)
+@router.put("/books/{book_id}/ledger/{entry_id}", dependencies=protected)
 def edit_ledger_entry(
     ctx: Context, book_id: str, entry_id: str, payload: Annotated[dict[str, Any], Body()]
 ) -> dict[str, Any]:

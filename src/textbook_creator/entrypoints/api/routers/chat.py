@@ -26,12 +26,12 @@ def chat_state(ctx: ApiContext, book: Book) -> dict[str, Any]:
     return state
 
 
-@router.get("/api/books/{book_id}/chat")
+@router.get("/books/{book_id}/chat")
 def get_chat(ctx: Context, book_id: str) -> dict[str, Any]:
     return chat_state(ctx, ctx.book_or_404(book_id))
 
 
-@router.post("/api/books/{book_id}/chat/message", dependencies=protected)
+@router.post("/books/{book_id}/chat/message", dependencies=protected)
 async def chat_message(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
     """発言（または聞き返しへの答え）を送る。page は今開いている画面のページ。"""
     book = ctx.book_or_404(book_id)
@@ -49,7 +49,7 @@ async def chat_message(ctx: Context, book_id: str, payload: Annotated[dict[str, 
     return chat_state(ctx, book)
 
 
-@router.post("/api/books/{book_id}/chat/proposals/{proposal_id}/accept", dependencies=protected)
+@router.post("/books/{book_id}/chat/proposals/{proposal_id}/accept", dependencies=protected)
 def accept_chat_proposal(ctx: Context, book_id: str, proposal_id: str) -> dict[str, Any]:
     """修正項目の案を、採用の修正項目にする。"""
     book = ctx.book_or_404(book_id)

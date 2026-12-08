@@ -1,0 +1,606 @@
+{
+  "extends": [
+    [
+      "spectral:oas",
+      "off"
+    ]
+  ],
+  "rules": {
+    "oas3-schema": "error",
+    "oas3-valid-media-example": "error",
+    "operation-operationId": "error",
+    "operation-operationId-unique": "error",
+    "operation-parameters": "error",
+    "path-params": "error",
+    "no-$ref-siblings": "error",
+    "operation-id-snake-case": {
+      "description": "operation_id は snake_case（CLI のコマンド名と MCP の道具の名前の元。docs/design/api.md 2 節）",
+      "severity": "error",
+      "given": "$.paths[*][get,put,post,delete,patch].operationId",
+      "then": {
+        "function": "pattern",
+        "functionOptions": {
+          "match": "^[a-z][a-z0-9_]*$"
+        }
+      }
+    },
+    "problem-responses": {
+      "description": "失敗の答え（4XX・5XX）は Problem Details（application/problem+json）で書く（docs/design/api.md 2 節）",
+      "severity": "error",
+      "given": "$.paths[*][get,put,post,delete,patch].responses",
+      "then": {
+        "function": "schema",
+        "functionOptions": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "4XX",
+              "5XX"
+            ],
+            "properties": {
+              "4XX": {
+                "$ref": "#/$defs/problem"
+              },
+              "5XX": {
+                "$ref": "#/$defs/problem"
+              }
+            },
+            "$defs": {
+              "problem": {
+                "type": "object",
+                "required": [
+                  "content"
+                ],
+                "properties": {
+                  "content": {
+                    "type": "object",
+                    "required": [
+                      "application/problem+json"
+                    ],
+                    "properties": {
+                      "application/problem+json": {
+                        "type": "object",
+                        "properties": {
+                          "schema": {
+                            "type": "object",
+                            "properties": {
+                              "$ref": {
+                                "const": "#/components/schemas/ProblemDetails"
+                              }
+                            },
+                            "required": [
+                              "$ref"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "schema"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "resolved": false
+    },
+    "typed-json-response": {
+      "description": "成功の答えは名前の付いた型（components の $ref、またはその配列）で書く。dict[str, Any] は使わない（docs/design/api.md 2 節）",
+      "severity": "error",
+      "given": "$.paths[*][get,put,post,delete,patch].responses[?(@property.match(/^2/))].content[application/json].schema",
+      "then": {
+        "function": "schema",
+        "functionOptions": {
+          "schema": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "$ref"
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "type",
+                  "items"
+                ],
+                "properties": {
+                  "type": {
+                    "const": "array"
+                  },
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "$ref"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      },
+      "resolved": false
+    },
+    "typed-json-request": {
+      "description": "送る中身は名前の付いた型（components の $ref）で書く（docs/design/api.md 2 節）",
+      "severity": "error",
+      "given": "$.paths[*][get,put,post,delete,patch].requestBody.content[application/json].schema",
+      "then": {
+        "function": "schema",
+        "functionOptions": {
+          "schema": {
+            "type": "object",
+            "required": [
+              "$ref"
+            ]
+          }
+        }
+      },
+      "resolved": false
+    }
+  },
+  "overrides": [
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D/delete"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1chat/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1chat~1message/post"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1chat~1proposals~1%7Bproposal_id%7D~1accept/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1documents/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1finish/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1answer/post"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1change~1assess/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1change~1decide/post"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1commit/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1draft/put"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1resources/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1resources~1%7Bname%7D/delete"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger~1approve-all/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger~1triage/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger~1%7Bentry_id%7D/put"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger~1%7Bentry_id%7D~1approve/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger~1%7Bentry_id%7D~1reject/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger~1%7Bentry_id%7D~1replace/put"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1name/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1publish/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1restart/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1revisions/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1revisions/post"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1revisions~1auto/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1revisions~1import-checks/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1revisions~1%7Bitem_id%7D/put"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1revisions~1%7Bitem_id%7D~1status/post"
+      ],
+      "rules": {
+        "typed-json-request": "off",
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1metrics/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1sessions~1%7Blog_name%7D/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1spans/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1stream/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1settings~1publish-slug/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1settings~1verify-code/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1settings~1verify-domains/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1start/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1stop/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1backup/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1backup-repository/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1push/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1health/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1login/delete"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1login/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1login/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1login~1verify/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1publish~1settings/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1publish~1settings/post"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    },
+    {
+      "files": [
+        "openapi.json#/paths/~1api~1v1~1token/get"
+      ],
+      "rules": {
+        "typed-json-response": "off"
+      }
+    }
+  ]
+}

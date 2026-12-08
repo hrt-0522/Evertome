@@ -16,15 +16,15 @@ def wait_until(predicate, timeout=90.0):
 
 def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     created = client.post(
-        "/api/books", json={"name": "DevOps 入門", "simulate": True}, headers=HEADERS
+        "/api/v1/books", json={"name": "DevOps 入門", "simulate": True}, headers=HEADERS
     )
     assert created.status_code == 200, created.text
     book_id = created.json()["book"]["id"]
     assert book_id == "DevOps_入門"
     assert (library.books_dir / book_id / "book.json").exists()
-    assert client.get("/api/books").json()[0]["status"]["desired"] == "idle"
+    assert client.get("/api/v1/books").json()[0]["status"]["desired"] == "idle"
 
-    base = f"/api/books/{book_id}"
+    base = f"/api/v1/books/{book_id}"
     state = client.get(f"{base}/intake").json()
     assert state["conversation"][0]["role"] == "agent"
 
@@ -91,50 +91,50 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     assert writing["site"] and writing["conflicts"]
 
     # 書き出した本を開ける。site/ の外は見せない
-    assert "第 1 章" in client.get(f"/books/{book_id}/site/chapters/ch01.html").text
-    assert client.get(f"/books/{book_id}/site/").status_code == 200
-    assert client.get(f"/books/{book_id}/site/..%2Fbook.json").status_code == 404
-    assert client.get(f"/books/{book_id}/site/nothing.html").status_code == 404
+    assert "第 1 章" in client.get(f"/api/v1/books/{book_id}/site/chapters/ch01.html").text
+    assert client.get(f"/api/v1/books/{book_id}/site/").status_code == 200
+    assert client.get(f"/api/v1/books/{book_id}/site/..%2Fbook.json").status_code == 404
+    assert client.get(f"/api/v1/books/{book_id}/site/nothing.html").status_code == 404
 
 
 def test_same_name_is_refused(client):
     first = {"name": "本", "slug": "first"}
     second = {"name": "本", "slug": "second"}
-    assert client.post("/api/books", json=first, headers=HEADERS).status_code == 200
-    assert client.post("/api/books", json=second, headers=HEADERS).status_code == 409
+    assert client.post("/api/v1/books", json=first, headers=HEADERS).status_code == 200
+    assert client.post("/api/v1/books", json=second, headers=HEADERS).status_code == 409
     blank = {"name": " ", "slug": "blank"}
-    assert client.post("/api/books", json=blank, headers=HEADERS).status_code == 400
+    assert client.post("/api/v1/books", json=blank, headers=HEADERS).status_code == 400
 
 
 def test_operations_need_the_page_token_and_origin(client, library):
-    created = client.post("/api/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
+    created = client.post("/api/v1/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
     book_id = created.json()["book"]["id"]
-    missing = client.post(f"/api/books/{book_id}/start")
+    missing = client.post(f"/api/v1/books/{book_id}/start")
     assert missing.status_code == 403
     assert missing.headers["X-Textbook-Token-Problem"] == "missing"
     assert "付いていません" in missing.json()["detail"]
     # サーバーを起動し直すと変わるトークン（古いトークン）は、違うと言って断る
     stale = {"X-Textbook-Token": "old-token", "Origin": "http://127.0.0.1:8765"}
-    mismatched = client.post(f"/api/books/{book_id}/start", headers=stale)
+    mismatched = client.post(f"/api/v1/books/{book_id}/start", headers=stale)
     assert mismatched.status_code == 403
     assert mismatched.headers["X-Textbook-Token-Problem"] == "mismatch"
     assert "今のサーバーのトークンと違います" in mismatched.json()["detail"]
-    assert client.get("/api/token").json()["token"] == TOKEN
+    assert client.get("/api/v1/token").json()["token"] == TOKEN
     evil = {"X-Textbook-Token": TOKEN, "Origin": "https://evil.example"}
-    assert client.post(f"/api/books/{book_id}/start", headers=evil).status_code == 403
-    assert client.post("/api/books", json={"name": "x"}).status_code == 403
-    assert client.post(f"/api/books/{book_id}/stop", headers=HEADERS).status_code == 200
+    assert client.post(f"/api/v1/books/{book_id}/start", headers=evil).status_code == 403
+    assert client.post("/api/v1/books", json={"name": "x"}).status_code == 403
+    assert client.post(f"/api/v1/books/{book_id}/stop", headers=HEADERS).status_code == 200
     assert (library.books_dir / book_id / "runs" / "STOP").exists()
 
 
 def test_other_host_names_are_refused(client):
-    response = client.get("/api/books", headers={"Host": "evil.example:8765"})
+    response = client.get("/api/v1/books", headers={"Host": "evil.example:8765"})
     assert response.status_code == 421
 
 
 def test_unknown_or_escaping_book_ids_are_404(client):
-    assert client.get("/api/books/nothing").status_code == 404
-    assert client.get("/api/books/..%2F..%2Fetc").status_code == 404
+    assert client.get("/api/v1/books/nothing").status_code == 404
+    assert client.get("/api/v1/books/..%2F..%2Fetc").status_code == 404
 
 
 def test_index_carries_the_token(client):
@@ -144,62 +144,62 @@ def test_index_carries_the_token(client):
 
 # 画面（web/src/api）が使う API。ルーターを分けたり足したりしても、ここから落ちていないこと
 SCREEN_OPERATIONS = {
-    ("GET", "/api/health"),
-    ("GET", "/api/token"),
-    ("GET", "/api/books"),
-    ("POST", "/api/books"),
-    ("GET", "/api/books/{book_id}"),
-    ("DELETE", "/api/books/{book_id}"),
-    ("POST", "/api/books/{book_id}/start"),
-    ("POST", "/api/books/{book_id}/name"),
-    ("POST", "/api/books/{book_id}/settings/verify-code"),
-    ("POST", "/api/books/{book_id}/settings/verify-domains"),
-    ("POST", "/api/books/{book_id}/settings/publish-slug"),
-    ("POST", "/api/books/{book_id}/publish"),
-    ("GET", "/api/publish/settings"),
-    ("GET", "/api/books/{book_id}/versions"),
-    ("POST", "/api/books/{book_id}/versions/backup"),
-    ("POST", "/api/books/{book_id}/versions/backup-repository"),
-    ("POST", "/api/books/{book_id}/versions/push"),
-    ("POST", "/api/publish/settings"),
-    ("GET", "/api/login"),
-    ("POST", "/api/login"),
-    ("DELETE", "/api/login"),
-    ("POST", "/api/login/verify"),
-    ("POST", "/api/books/{book_id}/restart"),
-    ("POST", "/api/books/{book_id}/stop"),
-    ("GET", "/api/books/{book_id}/documents"),
-    ("GET", "/api/books/{book_id}/intake"),
-    ("POST", "/api/books/{book_id}/intake/answer"),
-    ("PUT", "/api/books/{book_id}/intake/draft"),
-    ("POST", "/api/books/{book_id}/intake/resources"),
-    ("DELETE", "/api/books/{book_id}/intake/resources/{name}"),
-    ("POST", "/api/books/{book_id}/intake/commit"),
-    ("POST", "/api/books/{book_id}/intake/change/decide"),
-    ("POST", "/api/books/{book_id}/intake/change/assess"),
-    ("GET", "/api/books/{book_id}/finish"),
-    ("GET", "/api/books/{book_id}/revisions"),
-    ("POST", "/api/books/{book_id}/revisions"),
-    ("POST", "/api/books/{book_id}/revisions/{item_id}/status"),
-    ("PUT", "/api/books/{book_id}/revisions/{item_id}"),
-    ("POST", "/api/books/{book_id}/revisions/auto"),
-    ("POST", "/api/books/{book_id}/revisions/import-checks"),
-    ("GET", "/api/books/{book_id}/chat"),
-    ("POST", "/api/books/{book_id}/chat/message"),
-    ("POST", "/api/books/{book_id}/chat/proposals/{proposal_id}/accept"),
-    ("GET", "/api/books/{book_id}/ledger"),
-    ("POST", "/api/books/{book_id}/ledger/{entry_id}/approve"),
-    ("POST", "/api/books/{book_id}/ledger/approve-all"),
-    ("POST", "/api/books/{book_id}/ledger/triage"),
-    ("POST", "/api/books/{book_id}/ledger/{entry_id}/reject"),
-    ("PUT", "/api/books/{book_id}/ledger/{entry_id}"),
-    ("PUT", "/api/books/{book_id}/ledger/{entry_id}/replace"),
-    ("GET", "/api/books/{book_id}/runs"),
-    ("GET", "/api/books/{book_id}/runs/{run_id}"),
-    ("GET", "/api/books/{book_id}/runs/{run_id}/spans"),
-    ("GET", "/api/books/{book_id}/runs/{run_id}/metrics"),
-    ("GET", "/api/books/{book_id}/runs/{run_id}/sessions/{log_name}"),
-    ("GET", "/api/books/{book_id}/runs/{run_id}/stream"),
+    ("GET", "/api/v1/health"),
+    ("GET", "/api/v1/token"),
+    ("GET", "/api/v1/books"),
+    ("POST", "/api/v1/books"),
+    ("GET", "/api/v1/books/{book_id}"),
+    ("DELETE", "/api/v1/books/{book_id}"),
+    ("POST", "/api/v1/books/{book_id}/start"),
+    ("POST", "/api/v1/books/{book_id}/name"),
+    ("POST", "/api/v1/books/{book_id}/settings/verify-code"),
+    ("POST", "/api/v1/books/{book_id}/settings/verify-domains"),
+    ("POST", "/api/v1/books/{book_id}/settings/publish-slug"),
+    ("POST", "/api/v1/books/{book_id}/publish"),
+    ("GET", "/api/v1/publish/settings"),
+    ("GET", "/api/v1/books/{book_id}/versions"),
+    ("POST", "/api/v1/books/{book_id}/versions/backup"),
+    ("POST", "/api/v1/books/{book_id}/versions/backup-repository"),
+    ("POST", "/api/v1/books/{book_id}/versions/push"),
+    ("POST", "/api/v1/publish/settings"),
+    ("GET", "/api/v1/login"),
+    ("POST", "/api/v1/login"),
+    ("DELETE", "/api/v1/login"),
+    ("POST", "/api/v1/login/verify"),
+    ("POST", "/api/v1/books/{book_id}/restart"),
+    ("POST", "/api/v1/books/{book_id}/stop"),
+    ("GET", "/api/v1/books/{book_id}/documents"),
+    ("GET", "/api/v1/books/{book_id}/intake"),
+    ("POST", "/api/v1/books/{book_id}/intake/answer"),
+    ("PUT", "/api/v1/books/{book_id}/intake/draft"),
+    ("POST", "/api/v1/books/{book_id}/intake/resources"),
+    ("DELETE", "/api/v1/books/{book_id}/intake/resources/{name}"),
+    ("POST", "/api/v1/books/{book_id}/intake/commit"),
+    ("POST", "/api/v1/books/{book_id}/intake/change/decide"),
+    ("POST", "/api/v1/books/{book_id}/intake/change/assess"),
+    ("GET", "/api/v1/books/{book_id}/finish"),
+    ("GET", "/api/v1/books/{book_id}/revisions"),
+    ("POST", "/api/v1/books/{book_id}/revisions"),
+    ("POST", "/api/v1/books/{book_id}/revisions/{item_id}/status"),
+    ("PUT", "/api/v1/books/{book_id}/revisions/{item_id}"),
+    ("POST", "/api/v1/books/{book_id}/revisions/auto"),
+    ("POST", "/api/v1/books/{book_id}/revisions/import-checks"),
+    ("GET", "/api/v1/books/{book_id}/chat"),
+    ("POST", "/api/v1/books/{book_id}/chat/message"),
+    ("POST", "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept"),
+    ("GET", "/api/v1/books/{book_id}/ledger"),
+    ("POST", "/api/v1/books/{book_id}/ledger/{entry_id}/approve"),
+    ("POST", "/api/v1/books/{book_id}/ledger/approve-all"),
+    ("POST", "/api/v1/books/{book_id}/ledger/triage"),
+    ("POST", "/api/v1/books/{book_id}/ledger/{entry_id}/reject"),
+    ("PUT", "/api/v1/books/{book_id}/ledger/{entry_id}"),
+    ("PUT", "/api/v1/books/{book_id}/ledger/{entry_id}/replace"),
+    ("GET", "/api/v1/books/{book_id}/runs"),
+    ("GET", "/api/v1/books/{book_id}/runs/{run_id}"),
+    ("GET", "/api/v1/books/{book_id}/runs/{run_id}/spans"),
+    ("GET", "/api/v1/books/{book_id}/runs/{run_id}/metrics"),
+    ("GET", "/api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}"),
+    ("GET", "/api/v1/books/{book_id}/runs/{run_id}/stream"),
 }
 
 
@@ -242,9 +242,9 @@ def test_startup_clears_thinking_markers_left_by_a_crashed_server(client, librar
 def test_a_file_in_the_books_folder_does_not_break_the_list_or_startup(client, library):
     from fastapi.testclient import TestClient
 
-    client.post("/api/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
+    client.post("/api/v1/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
     (library.books_dir / ".DS_Store").write_bytes(b"\x00")
     with TestClient(client.app) as started:  # 起動（lifespan で本を一覧する）
-        response = started.get("/api/books")
+        response = started.get("/api/v1/books")
     assert response.status_code == 200
     assert [summary["book"]["id"] for summary in response.json()] == ["本"]

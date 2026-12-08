@@ -29,7 +29,7 @@ def make_book(library) -> str:
 
 def test_finish_shows_the_report_after_the_finish_run(client, library):
     book_id = make_book(library)
-    base = f"/api/books/{book_id}/finish"
+    base = f"/api/v1/books/{book_id}/finish"
     assert client.get(base).json()["report"] is None
 
     paths = library.get(book_id).paths
@@ -38,12 +38,12 @@ def test_finish_shows_the_report_after_the_finish_run(client, library):
     shown = client.get(base).json()
     assert shown["report"] == {"reviews": []}
     assert shown["state"]["status"] == "completed"
-    assert client.get(f"/api/books/{book_id}").json()["status"]["next_graph"] == "revise"
+    assert client.get(f"/api/v1/books/{book_id}").json()["status"]["next_graph"] == "revise"
 
 
 def test_complete_and_reopen_are_gone(client, library, headers):
     book_id = make_book(library)
-    base = f"/api/books/{book_id}/finish"
+    base = f"/api/v1/books/{book_id}/finish"
     assert client.post(f"{base}/complete", json={"note": ""}, headers=headers).status_code in (
         404,
         405,

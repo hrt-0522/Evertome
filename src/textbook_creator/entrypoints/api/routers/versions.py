@@ -22,7 +22,7 @@ NO_SLUG_FOR_BACKUP = (
 )
 
 
-@router.get("/api/books/{book_id}/versions")
+@router.get("/books/{book_id}/versions")
 def versions(ctx: Context, book_id: str) -> dict[str, Any]:
     """新しい順の記録（50 件まで）と、控えの状態。"""
     book = ctx.book_or_404(book_id)
@@ -32,7 +32,7 @@ def versions(ctx: Context, book_id: str) -> dict[str, Any]:
         raise HTTPException(502, f"版の記録を読めませんでした：{error}") from error
 
 
-@router.post("/api/books/{book_id}/versions/backup", dependencies=protected)
+@router.post("/books/{book_id}/versions/backup", dependencies=protected)
 def set_backup(
     ctx: Context, book_id: str, remote_url: Annotated[str, Body(embed=True)]
 ) -> dict[str, Any]:
@@ -46,7 +46,7 @@ def set_backup(
         raise HTTPException(502, f"控えの先を決められませんでした：{error}") from error
 
 
-@router.post("/api/books/{book_id}/versions/backup-repository", dependencies=protected)
+@router.post("/books/{book_id}/versions/backup-repository", dependencies=protected)
 def create_backup_repository(ctx: Context, book_id: str) -> dict[str, Any]:
     """book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
 
@@ -65,7 +65,7 @@ def create_backup_repository(ctx: Context, book_id: str) -> dict[str, Any]:
         raise HTTPException(502, f"控えの先を決められませんでした：{error}") from error
 
 
-@router.post("/api/books/{book_id}/versions/push", dependencies=protected)
+@router.post("/books/{book_id}/versions/push", dependencies=protected)
 def push(ctx: Context, book_id: str) -> dict[str, Any]:
     """まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。"""
     book = ctx.book_or_404(book_id)

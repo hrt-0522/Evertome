@@ -6,6 +6,7 @@ textbook books                   本の一覧
 textbook loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simulate]
                                  1 冊のループを動かす（ふだんは画面のサーバーが呼ぶ）
 textbook chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
+textbook openapi [--check]       API の約束を api/openapi.json に書き出す（--check は差を見るだけ）
 """
 
 import argparse
@@ -61,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     chapter_parser = commands.add_parser("chapter", help="1 章の書き出しと機械の検査")
     chapter_parser.add_argument("--book", type=Path, required=True)
     chapter_parser.add_argument("chapter_id")
+    openapi_parser = commands.add_parser("openapi", help="API の約束を api/openapi.json に書き出す")
+    openapi_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
     arguments = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
@@ -75,6 +78,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if arguments.command == "chapter":
         return chapter(arguments.book, arguments.chapter_id)
+    if arguments.command == "openapi":
+        return write_openapi(arguments.check)
     return loop(arguments)
 
 
@@ -111,6 +116,27 @@ def loop(arguments: argparse.Namespace) -> int:
         return print_report(asyncio.run(runner.start(app.entry_graph, app.initial_context())))
     finally:
         record_version(services, loop_stopped_message(app.entry_graph))
+
+
+def write_openapi(check: bool) -> int:
+    from textbook_creator.entrypoints.openapi_document import (
+        OPENAPI_PATH,
+        openapi_document,
+        render_openapi,
+    )
+
+    rendered = render_openapi(openapi_document())
+    current = OPENAPI_PATH.read_text(encoding="utf-8") if OPENAPI_PATH.exists() else ""
+    if check:
+        if rendered != current:
+            print(f"{OPENAPI_PATH} がコードと合っていません。textbook openapi で書き出してください")
+            return 1
+        print("API の約束は今のコードと合っています")
+        return 0
+    OPENAPI_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OPENAPI_PATH.write_text(rendered, encoding="utf-8")
+    print(f"書きました：{OPENAPI_PATH}")
+    return 0
 
 
 def serve(host: str, port: int) -> int:

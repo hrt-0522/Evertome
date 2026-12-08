@@ -45,31 +45,31 @@ def git_files(remote, branch):
 
 
 def test_settings_are_read_and_saved(client, headers, library):
-    assert client.get("/api/publish/settings").json() == {"repo_url": "", "site_url": ""}
+    assert client.get("/api/v1/publish/settings").json() == {"repo_url": "", "site_url": ""}
     body = {"repo_url": "https://github.com/me/site.git", "site_url": "https://x.pages.dev"}
-    assert client.post("/api/publish/settings", json=body).status_code == 403
-    response = client.post("/api/publish/settings", json=body, headers=headers)
+    assert client.post("/api/v1/publish/settings", json=body).status_code == 403
+    response = client.post("/api/v1/publish/settings", json=body, headers=headers)
     assert response.status_code == 200, response.text
-    assert client.get("/api/publish/settings").json() == body
+    assert client.get("/api/v1/publish/settings").json() == body
     assert read_json(library.books_dir / ".publish" / "settings.json") == body
 
 
 def test_publish_slug_is_checked_and_shown_on_the_book(client, headers, library):
     first = book_with_site(library, "一冊目")
     second = book_with_site(library, "二冊目")
-    url = f"/api/books/{first.id}/settings/publish-slug"
+    url = f"/api/v1/books/{first.id}/settings/publish-slug"
     assert client.post(url, json={"slug": "devops"}).status_code == 403
     assert client.post(url, json={"slug": "DevOps"}, headers=headers).status_code == 400
     response = client.post(url, json={"slug": "devops"}, headers=headers)
     assert response.status_code == 200, response.text
     assert response.json()["book"]["publish_slug"] == "devops"
     taken = client.post(
-        f"/api/books/{second.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
+        f"/api/v1/books/{second.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
     )
     assert taken.status_code == 409
     assert "一冊目" in taken.json()["detail"]
     missing = client.post(
-        "/api/books/ない本/settings/publish-slug", json={"slug": "x"}, headers=headers
+        "/api/v1/books/ない本/settings/publish-slug", json={"slug": "x"}, headers=headers
     )
     assert missing.status_code == 404
 
@@ -77,14 +77,14 @@ def test_publish_slug_is_checked_and_shown_on_the_book(client, headers, library)
 def test_preview_then_production_push_to_their_own_branches(client, headers, library, remote):
     book = book_with_site(library)
     client.post(
-        "/api/publish/settings",
+        "/api/v1/publish/settings",
         json={"repo_url": str(remote), "site_url": "https://x.pages.dev"},
         headers=headers,
     )
     client.post(
-        f"/api/books/{book.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
+        f"/api/v1/books/{book.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
     )
-    url = f"/api/books/{book.id}/publish"
+    url = f"/api/v1/books/{book.id}/publish"
     assert client.post(url, json={"target": "preview"}).status_code == 403
 
     preview = client.post(url, json={"target": "preview"}, headers=headers)
@@ -106,13 +106,13 @@ def test_preview_then_production_push_to_their_own_branches(client, headers, lib
 
 def test_publish_refuses_without_settings_slug_or_while_running(client, headers, library):
     book = book_with_site(library)
-    url = f"/api/books/{book.id}/publish"
+    url = f"/api/v1/books/{book.id}/publish"
     no_settings = client.post(url, json={"target": "production"}, headers=headers)
     assert no_settings.status_code == 400
     assert "リポジトリの URL" in no_settings.json()["detail"]
 
     client.post(
-        "/api/publish/settings",
+        "/api/v1/publish/settings",
         json={"repo_url": "https://example.com/r.git", "site_url": ""},
         headers=headers,
     )
@@ -121,7 +121,7 @@ def test_publish_refuses_without_settings_slug_or_while_running(client, headers,
     assert "公開用の名前" in no_slug.json()["detail"]
 
     client.post(
-        f"/api/books/{book.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
+        f"/api/v1/books/{book.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
     )
     client.app.state.api.supervisor.save_state(book, desired="running")
     running = client.post(url, json={"target": "production"}, headers=headers)
@@ -134,15 +134,15 @@ def test_publish_refuses_without_settings_slug_or_while_running(client, headers,
 def test_a_git_failure_is_reported_as_it_is(client, headers, library, tmp_path):
     book = book_with_site(library)
     client.post(
-        "/api/publish/settings",
+        "/api/v1/publish/settings",
         json={"repo_url": str(tmp_path / "ない.git"), "site_url": ""},
         headers=headers,
     )
     client.post(
-        f"/api/books/{book.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
+        f"/api/v1/books/{book.id}/settings/publish-slug", json={"slug": "devops"}, headers=headers
     )
     response = client.post(
-        f"/api/books/{book.id}/publish", json={"target": "production"}, headers=headers
+        f"/api/v1/books/{book.id}/publish", json={"target": "production"}, headers=headers
     )
     assert response.status_code == 502
     assert "git clone" in response.json()["detail"]

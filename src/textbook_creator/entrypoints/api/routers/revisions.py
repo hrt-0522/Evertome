@@ -23,12 +23,12 @@ def revision_or_error(services: BookServices, operation: Callable[[], object]) -
     return revisions.revisions_view(services)
 
 
-@router.get("/api/books/{book_id}/revisions")
+@router.get("/books/{book_id}/revisions")
 def get_revisions(ctx: Context, book_id: str) -> dict[str, Any]:
     return revisions.revisions_view(ctx.services(ctx.book_or_404(book_id)))
 
 
-@router.post("/api/books/{book_id}/revisions", dependencies=protected)
+@router.post("/books/{book_id}/revisions", dependencies=protected)
 def add_revision(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
     """画面で人が足す修正項目（はじめから採用）。"""
     services = ctx.services(ctx.book_or_404(book_id))
@@ -45,7 +45,7 @@ def add_revision(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], 
     )
 
 
-@router.post("/api/books/{book_id}/revisions/{item_id}/status", dependencies=protected)
+@router.post("/books/{book_id}/revisions/{item_id}/status", dependencies=protected)
 def set_revision_status(
     ctx: Context, book_id: str, item_id: str, payload: Annotated[dict[str, Any], Body()]
 ):
@@ -58,7 +58,7 @@ def set_revision_status(
     )
 
 
-@router.put("/api/books/{book_id}/revisions/{item_id}", dependencies=protected)
+@router.put("/books/{book_id}/revisions/{item_id}", dependencies=protected)
 def edit_revision(
     ctx: Context, book_id: str, item_id: str, payload: Annotated[dict[str, Any], Body()]
 ):
@@ -76,7 +76,7 @@ def edit_revision(
     )
 
 
-@router.post("/api/books/{book_id}/revisions/auto", dependencies=protected)
+@router.post("/books/{book_id}/revisions/auto", dependencies=protected)
 def set_auto_revise(ctx: Context, book_id: str, enabled: Annotated[bool, Body(embed=True)]):
     """採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。"""
     services = ctx.services(ctx.book_or_404(book_id))
@@ -84,7 +84,7 @@ def set_auto_revise(ctx: Context, book_id: str, enabled: Annotated[bool, Body(em
     return revisions.revisions_view(services)
 
 
-@router.post("/api/books/{book_id}/revisions/import-checks", dependencies=protected)
+@router.post("/books/{book_id}/revisions/import-checks", dependencies=protected)
 def import_checks(ctx: Context, book_id: str) -> dict[str, Any]:
     """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"""
     services = ctx.services(ctx.book_or_404(book_id))

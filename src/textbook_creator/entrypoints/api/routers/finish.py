@@ -13,6 +13,6 @@ from textbook_creator.entrypoints.api.deps import Context
 router = APIRouter()
 
 
-@router.get("/api/books/{book_id}/finish")
+@router.get("/books/{book_id}/finish")
 def get_finish(ctx: Context, book_id: str) -> dict[str, Any]:
     return finish_view(ctx.services(ctx.book_or_404(book_id)))

@@ -127,3 +127,21 @@ npm run build
 画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
 
 設計資料のサイト（docs/site/）：クラス・グラフ・役・API・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。
+
+API（`src/textbook_creator/entrypoints/api/`）を変えたら：
+
+```bash
+uv run textbook openapi          # api/openapi.json を書き出す
+cd web && npm run api:types      # 画面の API の型を作り直す
+npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../api/spectral.json
+```
+
+## 5. API を変えるときの決まり
+
+決まりの中身は [design/api.md](design/api.md) の 2 節にある。抜けは人の注意ではなく CI で止める。
+
+- 新しい操作は、はじめから送る中身と答えに Pydantic の型を付ける。`dict[str, Any]` は使わない（Spectral が落とす）
+- 型を付けていない操作は `api/spectral.json` の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧に足さない
+- 失敗は `ApiProblem(状態, code, detail)` で投げる（`entrypoints/api/problems.py`）。`code` は入口が分岐に使う
+- 前の版の呼び出し側を壊す変更は、CI の oasdiff が落とす。v1 を固めるまで（#148 まで）は、画面を同じ PR で直したうえで `api-breaking` のラベルを付ける
+- 長い処理は仕事（202）にする。新しい入口のための近道（入口から application を直接呼ぶなど）を作らない

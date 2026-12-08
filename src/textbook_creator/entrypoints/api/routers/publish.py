@@ -22,13 +22,13 @@ from textbook_creator.entrypoints.api.routers.books import summary
 router = APIRouter()
 
 
-@router.get("/api/publish/settings")
+@router.get("/publish/settings")
 def publish_settings(ctx: Context) -> dict[str, Any]:
     """公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）。"""
     return ctx.publisher.settings().to_json()
 
 
-@router.post("/api/publish/settings", dependencies=protected)
+@router.post("/publish/settings", dependencies=protected)
 def save_publish_settings(
     ctx: Context,
     repo_url: Annotated[str, Body()],
@@ -39,7 +39,7 @@ def save_publish_settings(
     return settings.to_json()
 
 
-@router.post("/api/books/{book_id}/settings/publish-slug", dependencies=protected)
+@router.post("/books/{book_id}/settings/publish-slug", dependencies=protected)
 def set_publish_slug(
     ctx: Context, book_id: str, slug: Annotated[str, Body(embed=True)]
 ) -> dict[str, Any]:
@@ -54,7 +54,7 @@ def set_publish_slug(
     return summary(ctx, updated)
 
 
-@router.post("/api/books/{book_id}/publish", dependencies=protected)
+@router.post("/books/{book_id}/publish", dependencies=protected)
 def publish_book(
     ctx: Context, book_id: str, target: Annotated[PublishTarget, Body(embed=True)]
 ) -> dict[str, Any]:
