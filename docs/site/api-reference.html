@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API リファレンス — Textbook Creator</title>
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/api-reference.css">
+</head>
+
+<body>
+  <nav class="site-nav">
+    <a class="brand" href="index.html">Textbook Creator</a>
+    <a href="requirements.html">要件定義書</a>
+    <a href="basic-design.html">基本設計書</a>
+    <a href="architecture.html">全体図と流れ</a>
+    <a href="detailed-design.html">詳細設計</a>
+    <a href="api-reference.html" aria-current="page">API リファレンス</a>
+    <div class="nav-toc">
+      <ol id="api-toc"></ol>
+    </div>
+  </nav>
+
+  <header class="page-head">
+    <h1>API リファレンス</h1>
+    <p>すべての入口（画面・デスクトップ・モバイル・CLI・MCP）が呼ぶ <code>/api/v1</code> の操作の一覧です。
+      正本は <code>api/openapi.json</code>（<code>uv run textbook openapi</code> でコードから書き出す）で、このページはそれをそのまま描いています（<code>scripts/build_docs_data.py</code>）。
+      決まり（版・失敗の形・仕事・鍵）は <code>docs/design/api.md</code> にあります。動いているサーバーでは <code>/api/v1/docs</code> で試せます。</p>
+  </header>
+
+  <main class="doc api-reference">
+    <div class="callout" id="api-summary"></div>
+    <label class="api-filter">絞り込み <input id="api-filter" type="search" placeholder="パス・operation_id・説明"></label>
+    <div id="api-groups"></div>
+    <section class="api-group" id="schemas">
+      <h2>型</h2>
+      <div id="api-schemas"></div>
+    </section>
+  </main>
+
+  <script src="data/generated.js"></script>
+  <script src="assets/api-reference.js"></script>
+</body>
+
+</html>

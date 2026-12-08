@@ -2751,6 +2751,3531 @@ window.TC_DOCS.generated = {
    "description": "画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、"
   }
  ],
+ "reference": {
+  "openapi": {
+   "components": {
+    "schemas": {
+     "Body_create_book": {
+      "properties": {
+       "name": {
+        "title": "Name",
+        "type": "string"
+       },
+       "simulate": {
+        "default": false,
+        "title": "Simulate",
+        "type": "boolean"
+       },
+       "slug": {
+        "default": "",
+        "title": "Slug",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "title": "Body_create_book",
+      "type": "object"
+     },
+     "Body_publish_book": {
+      "properties": {
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget"
+       }
+      },
+      "required": [
+       "target"
+      ],
+      "title": "Body_publish_book",
+      "type": "object"
+     },
+     "Body_rename_book": {
+      "properties": {
+       "name": {
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "title": "Body_rename_book",
+      "type": "object"
+     },
+     "Body_save_login_token": {
+      "properties": {
+       "token": {
+        "title": "Token",
+        "type": "string"
+       }
+      },
+      "required": [
+       "token"
+      ],
+      "title": "Body_save_login_token",
+      "type": "object"
+     },
+     "Body_save_publish_settings": {
+      "properties": {
+       "repo_url": {
+        "title": "Repo Url",
+        "type": "string"
+       },
+       "site_url": {
+        "default": "",
+        "title": "Site Url",
+        "type": "string"
+       }
+      },
+      "required": [
+       "repo_url"
+      ],
+      "title": "Body_save_publish_settings",
+      "type": "object"
+     },
+     "Body_set_auto_revise": {
+      "properties": {
+       "enabled": {
+        "title": "Enabled",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "enabled"
+      ],
+      "title": "Body_set_auto_revise",
+      "type": "object"
+     },
+     "Body_set_backup": {
+      "properties": {
+       "remote_url": {
+        "title": "Remote Url",
+        "type": "string"
+       }
+      },
+      "required": [
+       "remote_url"
+      ],
+      "title": "Body_set_backup",
+      "type": "object"
+     },
+     "Body_set_publish_slug": {
+      "properties": {
+       "slug": {
+        "title": "Slug",
+        "type": "string"
+       }
+      },
+      "required": [
+       "slug"
+      ],
+      "title": "Body_set_publish_slug",
+      "type": "object"
+     },
+     "Body_set_verify_code": {
+      "properties": {
+       "enabled": {
+        "title": "Enabled",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "enabled"
+      ],
+      "title": "Body_set_verify_code",
+      "type": "object"
+     },
+     "Body_set_verify_domains": {
+      "properties": {
+       "domains": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Domains",
+        "type": "array"
+       }
+      },
+      "required": [
+       "domains"
+      ],
+      "title": "Body_set_verify_domains",
+      "type": "object"
+     },
+     "Body_start": {
+      "properties": {
+       "fresh": {
+        "default": false,
+        "title": "Fresh",
+        "type": "boolean"
+       }
+      },
+      "title": "Body_start",
+      "type": "object"
+     },
+     "ProblemDetails": {
+      "description": "失敗の形（RFC 9457 に code と errors を足したもの）。",
+      "properties": {
+       "code": {
+        "title": "Code",
+        "type": "string"
+       },
+       "detail": {
+        "title": "Detail",
+        "type": "string"
+       },
+       "errors": {
+        "anyOf": [
+         {
+          "items": {
+           "additionalProperties": true,
+           "type": "object"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Errors"
+       },
+       "status": {
+        "title": "Status",
+        "type": "integer"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       },
+       "type": {
+        "default": "about:blank",
+        "title": "Type",
+        "type": "string"
+       }
+      },
+      "required": [
+       "title",
+       "status",
+       "detail",
+       "code"
+      ],
+      "title": "ProblemDetails",
+      "type": "object"
+     },
+     "PublishTarget": {
+      "enum": [
+       "preview",
+       "production"
+      ],
+      "title": "PublishTarget",
+      "type": "string"
+     }
+    }
+   },
+   "info": {
+    "title": "Textbook Creator",
+    "version": "1.0.0"
+   },
+   "openapi": "3.1.0",
+   "paths": {
+    "/api/v1/books": {
+     "get": {
+      "operationId": "list_books",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "items": {
+            "additionalProperties": true,
+            "type": "object"
+           },
+           "title": "Response List Books",
+           "type": "array"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "List Books"
+     },
+     "post": {
+      "description": "新しい本。slug は公開用の名前（英語）で、控えのリポジトリ book-<slug> も作る（#100）。\n\n控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。",
+      "operationId": "create_book",
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_create_book"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Create Book",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Create Book"
+     }
+    },
+    "/api/v1/books/{book_id}": {
+     "delete": {
+      "description": "本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。",
+      "operationId": "delete_book",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "title": "Response Delete Book",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Delete Book"
+     },
+     "get": {
+      "operationId": "book_detail",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Book Detail",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Book Detail"
+     }
+    },
+    "/api/v1/books/{book_id}/chat": {
+     "get": {
+      "operationId": "get_chat",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Get Chat",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Chat"
+     }
+    },
+    "/api/v1/books/{book_id}/chat/message": {
+     "post": {
+      "description": "発言（または聞き返しへの答え）を送る。page は今開いている画面のページ。",
+      "operationId": "chat_message",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Chat Message"
+     }
+    },
+    "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept": {
+     "post": {
+      "description": "修正項目の案を、採用の修正項目にする。",
+      "operationId": "accept_chat_proposal",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "proposal_id",
+        "required": true,
+        "schema": {
+         "title": "Proposal Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Accept Chat Proposal",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Accept Chat Proposal"
+     }
+    },
+    "/api/v1/books/{book_id}/documents": {
+     "get": {
+      "operationId": "documents",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "items": {
+            "additionalProperties": true,
+            "type": "object"
+           },
+           "title": "Response Documents",
+           "type": "array"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Documents"
+     }
+    },
+    "/api/v1/books/{book_id}/finish": {
+     "get": {
+      "operationId": "get_finish",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Get Finish",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Finish"
+     }
+    },
+    "/api/v1/books/{book_id}/intake": {
+     "get": {
+      "operationId": "get_intake",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Get Intake",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Intake"
+     }
+    },
+    "/api/v1/books/{book_id}/intake/answer": {
+     "post": {
+      "operationId": "answer",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Answer"
+     }
+    },
+    "/api/v1/books/{book_id}/intake/change/assess": {
+     "post": {
+      "description": "見積もりに失敗したとき、もう一度見積もる。",
+      "operationId": "assess_again",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Assess Again",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Assess Again"
+     }
+    },
+    "/api/v1/books/{book_id}/intake/change/decide": {
+     "post": {
+      "description": "人の選択。計画からやり直すなら、計画の新しい実行を始める。",
+      "operationId": "decide",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Decide"
+     }
+    },
+    "/api/v1/books/{book_id}/intake/commit": {
+     "post": {
+      "description": "要件書の版を確定する。\n\n設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。\n設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。",
+      "operationId": "commit",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Commit"
+     }
+    },
+    "/api/v1/books/{book_id}/intake/draft": {
+     "put": {
+      "operationId": "edit_draft",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Draft",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Edit Draft"
+     }
+    },
+    "/api/v1/books/{book_id}/intake/resources": {
+     "post": {
+      "description": "資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。",
+      "operationId": "place_resource",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "query",
+        "name": "name",
+        "required": true,
+        "schema": {
+         "title": "Name",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Place Resource",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Place Resource"
+     }
+    },
+    "/api/v1/books/{book_id}/intake/resources/{name}": {
+     "delete": {
+      "operationId": "remove_resource",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "name",
+        "required": true,
+        "schema": {
+         "title": "Name",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Remove Resource",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Remove Resource"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger": {
+     "get": {
+      "operationId": "get_ledger",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Get Ledger",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Ledger"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger/approve-all": {
+     "post": {
+      "description": "残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。",
+      "operationId": "approve_all_ledger_entries",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Approve All Ledger Entries",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Approve All Ledger Entries"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger/triage": {
+     "post": {
+      "description": "候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。",
+      "operationId": "triage_ledger",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Triage Ledger",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Triage Ledger"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger/{entry_id}": {
+     "put": {
+      "operationId": "edit_ledger_entry",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "entry_id",
+        "required": true,
+        "schema": {
+         "title": "Entry Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Edit Ledger Entry",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Edit Ledger Entry"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger/{entry_id}/approve": {
+     "post": {
+      "description": "承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。\n\nreplace なら、矛盾する決定を取り消して（却下にして）承認する。",
+      "operationId": "approve_ledger_entry",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "entry_id",
+        "required": true,
+        "schema": {
+         "title": "Entry Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "query",
+        "name": "replace",
+        "required": false,
+        "schema": {
+         "default": false,
+         "title": "Replace",
+         "type": "boolean"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Approve Ledger Entry",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Approve Ledger Entry"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger/{entry_id}/reject": {
+     "post": {
+      "operationId": "reject_ledger_entry",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "entry_id",
+        "required": true,
+        "schema": {
+         "title": "Entry Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Reject Ledger Entry",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Reject Ledger Entry"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger/{entry_id}/replace": {
+     "put": {
+      "description": "決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。",
+      "operationId": "replace_ledger_value",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "entry_id",
+        "required": true,
+        "schema": {
+         "title": "Entry Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Replace Ledger Value",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Replace Ledger Value"
+     }
+    },
+    "/api/v1/books/{book_id}/name": {
+     "post": {
+      "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。",
+      "operationId": "rename_book",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_rename_book"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Rename Book",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Rename Book"
+     }
+    },
+    "/api/v1/books/{book_id}/publish": {
+     "post": {
+      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。",
+      "operationId": "publish_book",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_publish_book"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Publish Book",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Publish Book"
+     }
+    },
+    "/api/v1/books/{book_id}/restart": {
+     "post": {
+      "description": "道具を更新したあと、動いているループを新しいコードで続きから動かす。",
+      "operationId": "restart",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Restart"
+     }
+    },
+    "/api/v1/books/{book_id}/revisions": {
+     "get": {
+      "operationId": "get_revisions",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Get Revisions",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Revisions"
+     },
+     "post": {
+      "description": "画面で人が足す修正項目（はじめから採用）。",
+      "operationId": "add_revision",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Add Revision"
+     }
+    },
+    "/api/v1/books/{book_id}/revisions/auto": {
+     "post": {
+      "description": "採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。",
+      "operationId": "set_auto_revise",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_set_auto_revise"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Set Auto Revise"
+     }
+    },
+    "/api/v1/books/{book_id}/revisions/import-checks": {
+     "post": {
+      "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。",
+      "operationId": "import_checks",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Import Checks",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Import Checks"
+     }
+    },
+    "/api/v1/books/{book_id}/revisions/{item_id}": {
+     "put": {
+      "operationId": "edit_revision",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "item_id",
+        "required": true,
+        "schema": {
+         "title": "Item Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Edit Revision"
+     }
+    },
+    "/api/v1/books/{book_id}/revisions/{item_id}/status": {
+     "post": {
+      "operationId": "set_revision_status",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "item_id",
+        "required": true,
+        "schema": {
+         "title": "Item Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Set Revision Status"
+     }
+    },
+    "/api/v1/books/{book_id}/runs": {
+     "get": {
+      "operationId": "list_runs",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "items": {
+            "additionalProperties": true,
+            "type": "object"
+           },
+           "title": "Response List Runs",
+           "type": "array"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "List Runs"
+     }
+    },
+    "/api/v1/books/{book_id}/runs/{run_id}": {
+     "get": {
+      "operationId": "run_detail",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "run_id",
+        "required": true,
+        "schema": {
+         "title": "Run Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Run Detail",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Run Detail"
+     }
+    },
+    "/api/v1/books/{book_id}/runs/{run_id}/metrics": {
+     "get": {
+      "operationId": "run_metrics",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "run_id",
+        "required": true,
+        "schema": {
+         "title": "Run Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Run Metrics",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Run Metrics"
+     }
+    },
+    "/api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}": {
+     "get": {
+      "operationId": "session_log",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "run_id",
+        "required": true,
+        "schema": {
+         "title": "Run Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "log_name",
+        "required": true,
+        "schema": {
+         "title": "Log Name",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "query",
+        "name": "tail",
+        "required": false,
+        "schema": {
+         "default": 300,
+         "title": "Tail",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "items": {},
+           "title": "Response Session Log",
+           "type": "array"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Session Log"
+     }
+    },
+    "/api/v1/books/{book_id}/runs/{run_id}/spans": {
+     "get": {
+      "operationId": "run_spans",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "run_id",
+        "required": true,
+        "schema": {
+         "title": "Run Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "query",
+        "name": "offset",
+        "required": false,
+        "schema": {
+         "default": 0,
+         "title": "Offset",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Run Spans",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Run Spans"
+     }
+    },
+    "/api/v1/books/{book_id}/runs/{run_id}/stream": {
+     "get": {
+      "operationId": "stream",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "run_id",
+        "required": true,
+        "schema": {
+         "title": "Run Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "query",
+        "name": "offset",
+        "required": false,
+        "schema": {
+         "default": 0,
+         "title": "Offset",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Stream"
+     }
+    },
+    "/api/v1/books/{book_id}/settings/publish-slug": {
+     "post": {
+      "description": "公開用の名前（公開したサイトの URL のフォルダ名）。規則に合わなければ 400、重なれば 409。",
+      "operationId": "set_publish_slug",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_set_publish_slug"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Set Publish Slug",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Set Publish Slug"
+     }
+    },
+    "/api/v1/books/{book_id}/settings/verify-code": {
+     "post": {
+      "description": "章のコードを検証役が動かして確かめるか（book.json の verify_code。#68）。",
+      "operationId": "set_verify_code",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_set_verify_code"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Set Verify Code",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Set Verify Code"
+     }
+    },
+    "/api/v1/books/{book_id}/settings/verify-domains": {
+     "post": {
+      "description": "検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。",
+      "operationId": "set_verify_domains",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_set_verify_domains"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Set Verify Domains",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Set Verify Domains"
+     }
+    },
+    "/api/v1/books/{book_id}/start": {
+     "post": {
+      "operationId": "start",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_start"
+         }
+        }
+       }
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Start"
+     }
+    },
+    "/api/v1/books/{book_id}/stop": {
+     "post": {
+      "operationId": "stop",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {}
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Stop"
+     }
+    },
+    "/api/v1/books/{book_id}/versions": {
+     "get": {
+      "description": "新しい順の記録（50 件まで）と、控えの状態。",
+      "operationId": "versions",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Versions",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Versions"
+     }
+    },
+    "/api/v1/books/{book_id}/versions/backup": {
+     "post": {
+      "description": "控えを送る先（空なら送らない）。決めたらすぐ送る。URL が規則に合わなければ 400。",
+      "operationId": "set_backup",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_set_backup"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Set Backup",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Set Backup"
+     }
+    },
+    "/api/v1/books/{book_id}/versions/backup-repository": {
+     "post": {
+      "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。\n\n公開用の名前がまだなければ 400、リポジトリを作れなければ 502。",
+      "operationId": "create_backup_repository",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Create Backup Repository",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Create Backup Repository"
+     }
+    },
+    "/api/v1/books/{book_id}/versions/push": {
+     "post": {
+      "description": "まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。",
+      "operationId": "push",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Push",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Push"
+     }
+    },
+    "/api/v1/health": {
+     "get": {
+      "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。",
+      "operationId": "health",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Health",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Health"
+     }
+    },
+    "/api/v1/login": {
+     "delete": {
+      "operationId": "clear_login_token",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Clear Login Token",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Clear Login Token"
+     },
+     "get": {
+      "operationId": "login_status",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Login Status",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Login Status"
+     },
+     "post": {
+      "operationId": "save_login_token",
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_save_login_token"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Save Login Token",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Save Login Token"
+     }
+    },
+    "/api/v1/login/verify": {
+     "post": {
+      "description": "保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。\n\n利用枠を少し使う。",
+      "operationId": "verify_login",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Verify Login",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Verify Login"
+     }
+    },
+    "/api/v1/publish/settings": {
+     "get": {
+      "description": "公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）。",
+      "operationId": "publish_settings",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Publish Settings",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Publish Settings"
+     },
+     "post": {
+      "operationId": "save_publish_settings",
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/Body_save_publish_settings"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": true,
+           "title": "Response Save Publish Settings",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Save Publish Settings"
+     }
+    },
+    "/api/v1/token": {
+     "get": {
+      "description": "画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、\nブラウザの同一オリジンの決まりで、この答えを読めない。",
+      "operationId": "token",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "additionalProperties": {
+            "type": "string"
+           },
+           "title": "Response Token",
+           "type": "object"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Token"
+     }
+    }
+   }
+  },
+  "untyped": {
+   "DELETE /api/v1/books/{book_id}": [
+    "typed-json-response"
+   ],
+   "DELETE /api/v1/books/{book_id}/intake/resources/{name}": [
+    "typed-json-response"
+   ],
+   "DELETE /api/v1/login": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/chat": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/documents": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/finish": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/intake": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/ledger": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/revisions": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/runs": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/runs/{run_id}": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/runs/{run_id}/metrics": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/runs/{run_id}/spans": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/runs/{run_id}/stream": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/books/{book_id}/versions": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/health": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/login": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/publish/settings": [
+    "typed-json-response"
+   ],
+   "GET /api/v1/token": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/chat/message": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/intake/answer": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/intake/change/assess": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/intake/change/decide": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/intake/commit": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/intake/resources": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/ledger/approve-all": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/ledger/triage": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/ledger/{entry_id}/approve": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/ledger/{entry_id}/reject": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/name": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/publish": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/restart": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/revisions": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/revisions/auto": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/revisions/import-checks": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/revisions/{item_id}/status": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/settings/publish-slug": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/settings/verify-code": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/settings/verify-domains": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/start": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/stop": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/versions/backup": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/versions/backup-repository": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/books/{book_id}/versions/push": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/login": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/login/verify": [
+    "typed-json-response"
+   ],
+   "POST /api/v1/publish/settings": [
+    "typed-json-response"
+   ],
+   "PUT /api/v1/books/{book_id}/intake/draft": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "PUT /api/v1/books/{book_id}/ledger/{entry_id}": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "PUT /api/v1/books/{book_id}/ledger/{entry_id}/replace": [
+    "typed-json-request",
+    "typed-json-response"
+   ],
+   "PUT /api/v1/books/{book_id}/revisions/{item_id}": [
+    "typed-json-request",
+    "typed-json-response"
+   ]
+  }
+ },
  "modules": [
   {
    "path": "textbook_creator/__init__.py",
