@@ -189,7 +189,7 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
         },
     )
     write_json_atomic(finisher_path(paths), {"summary": "", "batches": [], "results": []})
-    # 台帳の候補を振り分ける。人には聞かず決め切る（design.md 5 節。#47 の A1）
+    # 台帳の候補を振り分ける。人には聞かず決め切る（docs/design/decision-ledger.md。#47 の A1）
     triage = triage_candidates(services)
     return NodeResult(
         "has_fixes" if automatic else "no_fixes",

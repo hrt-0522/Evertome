@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # PR が Issue につながっているか（docs/contributing.md 0・2・3 節。#116）。
+  # PR が Issue につながっているか（docs/development/contributing.md 0・2・3 節。#116）。
   # 落ちれば CI が失敗になり、自動マージ（automerge.yml）もされない
   pr-rules:
     name: PR の決まり（Issue とのつながり）

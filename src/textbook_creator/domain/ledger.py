@@ -1,4 +1,4 @@
-"""決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（design.md 5 節）。
+"""決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（docs/design/decision-ledger.md）。
 
 - 最初の形は設計書の用語集と本全体の決まりから作る
 - 章が合格したときだけ、その章の最後の周の候補を入れる。入れる前に既にある項目と照らし、
@@ -188,7 +188,7 @@ def merge_candidates(
     status が decided なら決定として（実行で章が合格したとき）入れ、矛盾したものは入れない。
     candidate なら候補として（仕上げ・修正。振り分けで決まるまで使わない）入れ、
     矛盾したものも候補に入れて理由をメモする（決定のほうが原稿の多数派に合わないこともあるので、
-    振り分けで決める。design.md 5 節）。決定・候補・却下のどれかと同じものは足さない。
+    振り分けで決める。docs/design/decision-ledger.md）。決定・候補・却下のどれかと同じものは足さない。
     """
     decided = [entry for entry in entries if entry.status == "decided"]
     added: list[LedgerEntry] = []

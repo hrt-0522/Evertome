@@ -108,13 +108,14 @@ open http://127.0.0.1:8765
 |---|---|
 | [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：要件定義書・基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
 | [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
-| [docs/architecture.md](docs/architecture.md) | コードの構成：製品のテーマ、層と依存の向き、どこに何を置くか、移行の進み具合 |
-| [docs/design.md](docs/design.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面と、決めた理由 |
+| [docs/README.md](docs/README.md) | 開発の文書の目次と、鮮度の決まり（今を表すもの・記録・時点の見通し・進み具合） |
+| [docs/design/](docs/design/overview.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面 |
+| [docs/architecture/](docs/architecture/layers.md) | コードの構成：層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/adr/](docs/adr/README.md) | 決めたことの記録（ADR）：1 件 1 ファイル。状況・決定・理由・ほかの案・結果 |
 | [docs/history.md](docs/history.md) | 変わってきた流れ（時間の順） |
-| [docs/todo.md](docs/todo.md) | これからやること（終わったものは [x]） |
-| [docs/roadmap.md](docs/roadmap.md) | この先の長い計画：目指す形、12 段階と今の設計のつながり、進める順番、決めたこと・決めていないこと |
-| [docs/contributing.md](docs/contributing.md) | 開発の約束：直すときの手順（Issue → ブランチ → テスト → PR）・コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
+| [GitHub Issue](https://github.com/hrt-0522/textbook-creator/issues) | これからやること（残タスクは Issue だけで持つ） |
+| [docs/product/roadmap/](docs/product/roadmap/README.md) | この先の長い計画：目指す形、12 段階と今の設計のつながり、進める順番、決めたこと・決めていないこと |
+| [docs/development/contributing.md](docs/development/contributing.md) | 開発の約束：直すときの手順（Issue → ブランチ → テスト → PR）・コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
 
 ## フォルダの構成
 
@@ -153,12 +154,12 @@ textbook_creator/
 │       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
 ├── web/               画面のソース（React + TypeScript + Tailwind）
 ├── tests/             src と同じ分け方のテスト
-├── docs/              人と AI が読む md（使い方・設計・コードの構成・開発の約束・todo）と、site/（人が見る HTML の設計資料）
+├── docs/              開発の文書（設計・コードの構成・開発の約束・ADR・経緯）と、site/（人が見る HTML の設計資料）。アプリからは読まない
 ├── books/             このアプリで作った本（1 冊 1 フォルダ。消した本は books/.trash/。道具の git には入れず、本ごとの git で版を記録する）
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
-ポートとアダプターの形に移している途中です。依存の向きは entrypoints → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）と画面の API（entrypoints/api）は adapters を知りません（移行中の例外は docs/architecture.md 3.2 節）。adapters は内側の約束だけを使います。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture.md](docs/architecture.md) にあります。
+ポートとアダプターの形に移している途中です。依存の向きは entrypoints → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）と画面の API（entrypoints/api）は adapters を知りません（移行中の例外は docs/architecture/migration.md）。adapters は内側の約束だけを使います。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture/](docs/architecture/layers.md) にあります。
 
 <details>
 <summary>本のフォルダ（books/&lt;本&gt;/）の中身</summary>
@@ -186,7 +187,7 @@ textbook_creator/
 
 ## 開発
 
-変えたら、Python と画面の検査がどちらも通ることを確かめます。コミットのメッセージとブランチ名の書き方は [docs/contributing.md](docs/contributing.md) にあります。
+変えたら、Python と画面の検査がどちらも通ることを確かめます。コミットのメッセージとブランチ名の書き方は [docs/development/contributing.md](docs/development/contributing.md) にあります。
 
 Python（エンジン・本の作り方・サーバー）：
 

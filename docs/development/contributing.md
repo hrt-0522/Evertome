@@ -1,6 +1,6 @@
 # 開発の約束
 
-直すときの手順と、ブランチ・コミット・PR の書き方、出す前に確かめることです。コードの置き場所は [architecture.md](architecture.md) にあります。
+直すときの手順と、ブランチ・コミット・PR の書き方、出す前に確かめることです。コードの置き場所は [architecture/](../architecture/layers.md)、文書の置き方は [docs/README.md](../README.md) にあります。
 
 2026-11-12 から、コミットのメッセージを [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) にそろえます。それより前のコミットは書き換えません。
 
@@ -21,11 +21,11 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 
 大きな変更は、先に分け方を決めて、分けたものごとに Issue を作る。
 
-### 0.1 docs/todo.md と Issue の分け方
+### 0.1 残タスクと文書
 
-- **docs/todo.md**：この先やりたいことの、大きな粒の一覧。チャット欄のエージェントが「これからやること」として読む（Issue は読めない）ので、残す
-- **Issue**：手をつけるときに作る。細かい手順・経過・決めたことはここに書く
-- 手をつけたら、todo.md の項目に Issue 番号を添える（例：`- [ ] 画面から本を削除できるようにする（#28）`）。終わったら `[x]` にする
+- **残タスクは GitHub Issue だけで持つ**（2026-12-08 に docs/todo.md をやめた）。思いついたら Issue を作り、細かい手順・経過・決めたことも Issue に書く。決めることはラベル `question`、コードの構成は `architecture`
+- **大事なことを決めたら**、同じ PR で ADR を足す（[adr/](../adr/README.md)）
+- **設計やコードの構成を変えたら**、同じ PR で design/・architecture/ を今の形に直す（[docs/README.md](../README.md) の鮮度の決まり）
 
 ## 1. コミットのメッセージ
 

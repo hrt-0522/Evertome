@@ -2930,7 +2930,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/chat/__init__.py",
-   "summary": "画面の右のチャット欄（design.md 15.3）。"
+   "summary": "画面の右のチャット欄（docs/design/chat.md）。"
   },
   {
    "path": "textbook_creator/application/chat/context.py",
@@ -2962,7 +2962,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/ledger.py",
-   "summary": "台帳の候補の自動の振り分け（design.md 5 節）。人には聞かず、振り分けで決め切る（#47 の A1）。"
+   "summary": "台帳の候補の自動の振り分け（docs/design/decision-ledger.md）。"
   },
   {
    "path": "textbook_creator/application/loops.py",
@@ -2990,7 +2990,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/phases/finish/graphs.py",
-   "summary": "仕上げのグラフ（ループは置かない。design.md 3 節）。"
+   "summary": "仕上げのグラフ（ループは置かない。docs/design/overview.md）。"
   },
   {
    "path": "textbook_creator/application/phases/finish/nodes.py",
@@ -3202,7 +3202,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/domain/ledger.py",
-   "summary": "決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（design.md 5 節）。"
+   "summary": "決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（docs/design/decision-ledger.md）。"
   },
   {
    "path": "textbook_creator/domain/ports.py",
