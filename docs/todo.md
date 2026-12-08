@@ -63,6 +63,7 @@
 
 ## 不具合
 
+- [x] 書き直しの修正項目が、採用に戻しても試行のたびに最初からやり直しになり収束しない（#115）。人が採用に戻したら試行を数え直し、合格しなかった試行の原稿から次の試行を続ける。章を戻すのは要確認にするときだけ
 - [x] books/ の直下にファイル（Finder が作る `.DS_Store` など）があると、本の一覧（`Library.books()`）が NotADirectoryError で落ちる（2026-11-15 に再現。`read_json` が FileNotFoundError しか受けないため）
   - [x] 影響：サーバーの起動（lifespan で本を一覧する）が失敗する。起動したあとに置かれた場合は、`GET /api/books` が 500 になり、見回り（`Supervisor.run_forever`）は本ごとの try の外で落ちて止まる
   - [x] 直し方：`Library.books()` でフォルダだけを読む。テスト（`tests/adapters/storage/test_library.py`）にファイルがある場合を足す

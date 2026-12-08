@@ -256,10 +256,10 @@ class Revisions:
                 self.save(items)
             return released
 
-    def start_fixing(self, item_id: str) -> RevisionItem:
+    def start_fixing(self, item_id: str, rewrite_attempt: int | None = None) -> RevisionItem:
         with self.lock.hold():
             items = self.items()
-            item = start_fixing(pick_item(items, item_id))
+            item = start_fixing(pick_item(items, item_id), rewrite_attempt)
             self.save(items)
             return item
 
