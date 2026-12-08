@@ -73,8 +73,16 @@ jobs:
           behind=$(gh api "repos/$REPO/compare/main...$HEAD_SHA" --jq .behind_by)
           if [ "$behind" != "0" ]; then
             echo "#$number は main より $behind 個遅れています。main を取り込みます"
-            if ! gh api -X PUT "repos/$REPO/pulls/$number/update-branch" -f expected_head_sha="$HEAD_SHA" >/dev/null; then
-              gh api "repos/$REPO/issues/$number/comments" -f body="main より ${behind} 個遅れていて、自動で main を取り込めませんでした（ぶつかっている可能性があります）。手で main を取り込んで push してください。" >/dev/null
+            if ! answer=$(gh api -X PUT "repos/$REPO/pulls/$number/update-branch" -f expected_head_sha="$HEAD_SHA" 2>&1); then
+              echo "$answer"
+              # GITHUB_TOKEN は workflows の権限を持てないので、main の新しい変更に .github/workflows/ が
+              # 入っていると取り込めない（#166）。ぶつかったときと分けて、理由をそのまま書く
+              if grep -q "workflows. permission" <<<"$answer"; then
+                reason="main の新しい変更に .github/workflows/ の変更が入っているため、自動では取り込めません（GitHub の決まりで、自動マージの権限ではワークフローを書き換えられない）"
+              else
+                reason="自動で main を取り込めませんでした（ぶつかっている可能性があります）"
+              fi
+              gh api "repos/$REPO/issues/$number/comments" -f body="main より ${behind} 個遅れています。${reason}。手で main を取り込んで push してください（CI が通ればマージします）。" >/dev/null
               exit 0
             fi
             # 取り込みは後ろで進むので、PR の先頭が変わるまで待つ
