@@ -28,6 +28,7 @@ from textbook_creator.domain.ports import (
     FinishRepository,
     IntakeRepository,
     LedgerRepository,
+    LinkVisitRepository,
     LoopLauncher,
     PlanRepository,
     ProgressRepository,
@@ -84,6 +85,7 @@ def test_open_book_assembles_every_port(tmp_path):
     assert isinstance(services.finish_snapshot, RoundsRepository)
     assert isinstance(services.revision_rounds(["ch01"]), RoundsRepository)
     assert isinstance(services.dialog, AgentDialog)
+    assert isinstance(services.link_visits, LinkVisitRepository)
 
 
 def test_book_renderer_follows_the_simulate_flag_at_each_call(paths):

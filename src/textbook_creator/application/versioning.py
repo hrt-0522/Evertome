@@ -12,12 +12,16 @@ git での記録は adapters/versioning。
 - 修正項目の結果（直した・見送り・要確認、章の書き直し）
 - テスト公開と公開（中身が同じでも、公開した時点として残す）
 
+記録の前に、見に行ったリンクの記録（research/。#168）に生ログの増えた分を足す。生ログは記録に
+入らないので、ここで要るところを残す。
+
 記録や控えに失敗しても、ループと画面の操作は止めない（ログに残し、控えの失敗は画面に出す）。
 """
 
 import logging
 from typing import Any
 
+from textbook_creator.application.link_visits import refresh_quietly
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.ports import BackupRepositories
 from textbook_creator.domain.versioning import VersionEntry, backup_repository_name
@@ -31,6 +35,7 @@ def record_version(
     services: BookServices, message: str, *, allow_empty: bool = False, push: bool = True
 ) -> VersionEntry | None:
     """今の本を記録する。失敗してもループを止めないよう、例外はログに残して None を返す。"""
+    refresh_quietly(services)
     try:
         return services.versioning.record(message, allow_empty=allow_empty, push=push)
     except Exception:

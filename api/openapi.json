@@ -159,6 +159,263 @@
         "title": "Body_start",
         "type": "object"
       },
+      "LinkSummary": {
+        "description": "URL（か検索語）ごとのまとめ。画面の一覧の 1 行。",
+        "properties": {
+          "books": {
+            "description": "本をまたいだ一覧のときの本の ID",
+            "items": {
+              "type": "string"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "checked_on": {
+            "default": "",
+            "description": "references.tsv の確認日（いちばん新しいもの）",
+            "title": "Checked On",
+            "type": "string"
+          },
+          "cited": {
+            "default": false,
+            "description": "どれかの章の references.tsv に載っているか",
+            "title": "Cited",
+            "type": "boolean"
+          },
+          "cited_in": {
+            "description": "引用した章",
+            "items": {
+              "type": "string"
+            },
+            "title": "Cited In",
+            "type": "array"
+          },
+          "first_at": {
+            "title": "First At",
+            "type": "string"
+          },
+          "last_at": {
+            "title": "Last At",
+            "type": "string"
+          },
+          "last_detail": {
+            "default": "",
+            "title": "Last Detail",
+            "type": "string"
+          },
+          "last_outcome": {
+            "enum": [
+              "取れた",
+              "転送",
+              "失敗",
+              "空",
+              "結果なし"
+            ],
+            "title": "Last Outcome",
+            "type": "string"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "outcomes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "結果ごとの回数",
+            "title": "Outcomes",
+            "type": "object"
+          },
+          "phases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "places": {
+            "description": "章・部・修正項目の ID",
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "description": "references.tsv の題",
+            "title": "Title",
+            "type": "string"
+          },
+          "tool": {
+            "enum": [
+              "WebFetch",
+              "WebSearch"
+            ],
+            "title": "Tool",
+            "type": "string"
+          },
+          "visits": {
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tool",
+          "target",
+          "visits",
+          "outcomes",
+          "first_at",
+          "last_at",
+          "last_outcome",
+          "phases",
+          "roles",
+          "places"
+        ],
+        "title": "LinkSummary",
+        "type": "object"
+      },
+      "LinkTotals": {
+        "properties": {
+          "cited": {
+            "description": "references.tsv に載っている URL の数",
+            "title": "Cited",
+            "type": "integer"
+          },
+          "cited_unvisited": {
+            "description": "引用したのに見に行った記録がない URL の数",
+            "title": "Cited Unvisited",
+            "type": "integer"
+          },
+          "fetches": {
+            "description": "WebFetch を呼んだ回数",
+            "title": "Fetches",
+            "type": "integer"
+          },
+          "outcomes": {
+            "$ref": "#/components/schemas/OutcomeCounts"
+          },
+          "searches": {
+            "description": "WebSearch を呼んだ回数",
+            "title": "Searches",
+            "type": "integer"
+          },
+          "urls": {
+            "description": "見に行った URL の種類",
+            "title": "Urls",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "fetches",
+          "searches",
+          "urls",
+          "outcomes",
+          "cited",
+          "cited_unvisited"
+        ],
+        "title": "LinkTotals",
+        "type": "object"
+      },
+      "LinksView": {
+        "description": "見に行ったリンクの一覧（画面の「参照したリンク」）。",
+        "properties": {
+          "books": {
+            "description": "本をまたいだ一覧のときの本の ID。本ごとなら空",
+            "items": {
+              "type": "string"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "links": {
+            "description": "URL か検索語ごと。新しく見に行った順",
+            "items": {
+              "$ref": "#/components/schemas/LinkSummary"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "phases": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "フェーズごとの呼び出しの回数（多い順）",
+            "title": "Phases",
+            "type": "object"
+          },
+          "roles": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "役ごとの呼び出しの回数（多い順）",
+            "title": "Roles",
+            "type": "object"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/LinkTotals"
+          }
+        },
+        "required": [
+          "books",
+          "totals",
+          "roles",
+          "phases",
+          "links"
+        ],
+        "title": "LinksView",
+        "type": "object"
+      },
+      "OutcomeCounts": {
+        "description": "WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。",
+        "properties": {
+          "取れた": {
+            "default": 0,
+            "title": "取れた",
+            "type": "integer"
+          },
+          "失敗": {
+            "default": 0,
+            "title": "失敗",
+            "type": "integer"
+          },
+          "空": {
+            "default": 0,
+            "title": "空",
+            "type": "integer"
+          },
+          "結果なし": {
+            "default": 0,
+            "title": "結果なし",
+            "type": "integer"
+          },
+          "転送": {
+            "default": 0,
+            "title": "転送",
+            "type": "integer"
+          }
+        },
+        "title": "OutcomeCounts",
+        "type": "object"
+      },
       "ProblemDetails": {
         "description": "失敗の形（RFC 9457 に code と errors を足したもの）。",
         "properties": {
@@ -1575,6 +1832,56 @@
           }
         },
         "summary": "Replace Ledger Value"
+      }
+    },
+    "/api/v1/books/{book_id}/links": {
+      "get": {
+        "description": "本 1 冊の、見に行ったリンク（URL か検索語ごと。新しく見に行った順）と、結果・役ごとの数。",
+        "operationId": "get_book_links",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "required": true,
+            "schema": {
+              "title": "Book Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinksView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "summary": "Get Book Links"
       }
     },
     "/api/v1/books/{book_id}/name": {
@@ -3039,6 +3346,45 @@
           }
         },
         "summary": "Health"
+      }
+    },
+    "/api/v1/links": {
+      "get": {
+        "description": "すべての本をまたいだ一覧。URL ごとに、使った本を並べる。",
+        "operationId": "get_library_links",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinksView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "summary": "Get Library Links"
       }
     },
     "/api/v1/login": {

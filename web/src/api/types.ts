@@ -1,3 +1,4 @@
+import type { components } from "./schema";
 // 画面のサーバー（textbook_creator.entrypoints.api）が返す形
 
 export type RunStatus = "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
@@ -507,3 +508,8 @@ export interface ChatState {
   error: string | null;
   activity: IntakeActivity | null;
 }
+
+/** 見に行ったリンク（#168）。型は api/openapi.json から作ったもの（手で書かない） */
+export type LinkSummary = components["schemas"]["LinkSummary"];
+export type LinksState = components["schemas"]["LinksView"];
+export type LinkOutcome = LinkSummary["last_outcome"];

@@ -11,6 +11,7 @@ import type {
   LedgerBulkResult,
   LedgerReplaceResult,
   LedgerState,
+  LinksState,
   LoginStatus,
   RevisionKind,
   RevisionsState,
@@ -180,6 +181,8 @@ export const api = {
   acceptChatProposal: (bookId: string, proposalId: string) =>
     send<ChatState>("POST", `${bookBase(bookId)}/chat/proposals/${enc(proposalId)}/accept`),
   ledger: (bookId: string) => getJson<LedgerState>(`${bookBase(bookId)}/ledger`),
+  links: (bookId: string) => getJson<LinksState>(`${bookBase(bookId)}/links`),
+  libraryLinks: () => getJson<LinksState>("/api/v1/links"),
   approveLedgerEntry: (bookId: string, entryId: string, replace = false) =>
     send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/approve${replace ? "?replace=true" : ""}`),
   approveAllLedgerEntries: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/approve-all`),

@@ -42,6 +42,7 @@ from textbook_creator.entrypoints.api.routers import (
     finish,
     intake,
     ledger,
+    links,
     login,
     publish,
     revisions,
@@ -120,7 +121,7 @@ def create_app(
             return problem_response(421, "この名前では受け付けません")
         return await call_next(request)
 
-    for router in (books, intake, finish, revisions, chat, ledger, login, publish, versions):
+    for router in (books, intake, finish, revisions, chat, ledger, links, login, publish, versions):
         app.include_router(router.router, prefix=API_PREFIX, responses=PROBLEM_RESPONSES)
     app.include_router(
         run_router(reader_for, poll_seconds),

@@ -22,6 +22,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | フェーズとエージェントの全体像 | [design/overview.md](design/overview.md) |
 | フェーズごとの作り | [design/phases/](design/phases/) の requirements・execution・finishing・revision |
 | 決めごと台帳・測り方・モデル | [design/decision-ledger.md](design/decision-ledger.md)・[design/evaluation.md](design/evaluation.md)・[design/models.md](design/models.md) |
+| 見に行ったリンクの記録 | [design/link-visits.md](design/link-visits.md) |
 | ループを止めない仕組み・人とのやり取り | [design/never-stop.md](design/never-stop.md)・[design/human-interaction.md](design/human-interaction.md) |
 | API と入口（画面・デスクトップ・モバイル・CLI・MCP） | [design/api.md](design/api.md) |
 | 入口ごとの設計（画面・デスクトップ・モバイル・CLI・MCP） | [design/clients/](design/clients/README.md) |

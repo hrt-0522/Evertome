@@ -7,6 +7,7 @@ import {
   Gauge,
   GitBranch,
   LayoutGrid,
+  Link2,
   ListTree,
   MessageCircle,
   MessagesSquare,
@@ -43,7 +44,7 @@ const TAB_META: Record<Tab, { label: string; icon: typeof Activity }> = {
 };
 
 export type Section =
-  "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger";
+  "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links";
 
 interface AppShellProps {
   section: Section;
@@ -162,6 +163,13 @@ export function AppShell(props: AppShellProps) {
                 active={section === "ledger"}
                 icon={BookMarked}
                 label="決めごと台帳"
+              />
+              <NavItem
+                collapsed={navCollapsed}
+                href={bookHref(bookId, "links")}
+                active={section === "links"}
+                icon={Link2}
+                label="参照したリンク"
               />
             </>
           )}

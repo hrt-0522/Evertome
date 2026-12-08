@@ -13,6 +13,7 @@ export const TABS: Tab[] = ["overview", "trace", "metrics", "roles", "domain"];
  *   #/books/<本>/finish             仕上げ（報告と、仕上げエージェントが直した差分）
  *   #/books/<本>/revise             修正（修正項目の一覧）
  *   #/books/<本>/ledger             決めごと台帳（決定の一覧と、値の差し替え）
+ *   #/books/<本>/links              参照したリンク（エージェントが見に行った URL と結果。#168）
  *   #/books/<本>/runs               実行の一覧
  *   #/books/<本>/runs/<実行>/<タブ>  実行の中身
  */
@@ -26,6 +27,7 @@ export type Route =
   | { page: "finish"; bookId: string }
   | { page: "revise"; bookId: string }
   | { page: "ledger"; bookId: string }
+  | { page: "links"; bookId: string }
   | { page: "run"; bookId: string; runId: string; tab: Tab };
 
 export function parseHash(hash: string): Route {
@@ -43,6 +45,7 @@ export function parseHash(hash: string): Route {
   if (parts[2] === "finish") return { page: "finish", bookId };
   if (parts[2] === "revise") return { page: "revise", bookId };
   if (parts[2] === "ledger") return { page: "ledger", bookId };
+  if (parts[2] === "links") return { page: "links", bookId };
   return { page: "book", bookId };
 }
 
@@ -50,7 +53,7 @@ const enc = encodeURIComponent;
 
 export function bookHref(
   bookId: string,
-  view: "" | "intake" | "runs" | "outputs" | "finish" | "revise" | "ledger" = "",
+  view: "" | "intake" | "runs" | "outputs" | "finish" | "revise" | "ledger" | "links" = "",
 ): string {
   return `#/books/${enc(bookId)}${view ? `/${view}` : ""}`;
 }
