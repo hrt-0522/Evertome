@@ -46,6 +46,26 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 scripts/check_pr_rules.py
 
+  # コードを変えた PR が、対応する「今を表す」文書も直しているか（docs/README.md の鮮度の決まり。#161）。
+  # 直す必要がなければ、PR の本文に「文書の変更なし：<理由>」を 1 行書く
+  docs-freshness:
+    name: 文書の鮮度（コードと文書を一緒に直す）
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref_name != 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 変えたファイルと文書を見比べる
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: python3 scripts/check_docs_freshness.py
+
   python:
     name: Python（テスト・ruff）
     runs-on: ubuntu-latest
