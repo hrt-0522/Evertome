@@ -5,6 +5,7 @@
 - 画面の API の操作（メソッド・パス・トークンが要るか・ルーター・説明）
 - モジュールの一覧（パスと、モジュールの説明の 1 行目）
 - クラス図に出すクラスの形（基底・属性・公開メソッド）
+- API のリファレンス：api/openapi.json と、型がまだない操作（api/spectral.json の overrides）
 
 コードを変えたら、`uv run python scripts/build_docs_data.py` で書き出し直す。
 tests/docs/test_docs_site.py が、書き出したものが今のコードと合っているかを確かめる。
@@ -24,6 +25,8 @@ from typing import Any
 REPOSITORY = Path(__file__).resolve().parents[1]
 PACKAGE_DIR = REPOSITORY / "src" / "textbook_creator"
 OUTPUT_PATH = REPOSITORY / "docs" / "site" / "data" / "generated.js"
+OPENAPI_PATH = REPOSITORY / "api" / "openapi.json"
+SPECTRAL_PATH = REPOSITORY / "api" / "spectral.json"
 OUTPUT_PREFIX = "window.TC_DOCS = window.TC_DOCS || {};\nwindow.TC_DOCS.generated = "
 
 # クラス図に出すクラス（名前 → モジュール）
@@ -221,6 +224,21 @@ def api_data() -> list[dict[str, Any]]:
     return sorted(operations, key=lambda operation: (operation["path"], operation["method"]))
 
 
+def reference_data() -> dict[str, Any]:
+    """API のリファレンスのページが描くもの。正本は api/openapi.json（textbook openapi で作る）。"""
+    untyped: dict[str, list[str]] = {}
+    for override in json.loads(SPECTRAL_PATH.read_text(encoding="utf-8")).get("overrides", []):
+        for file in override["files"]:
+            pointer = file.split("#", 1)[1].replace("%7B", "{").replace("%7D", "}")
+            _, _, path, method = pointer.split("/")
+            key = f"{method.upper()} {path.replace('~1', '/').replace('~0', '~')}"
+            untyped.setdefault(key, []).extend(override["rules"])
+    return {
+        "openapi": json.loads(OPENAPI_PATH.read_text(encoding="utf-8")),
+        "untyped": {key: sorted(rules) for key, rules in sorted(untyped.items())},
+    }
+
+
 def module_data() -> list[dict[str, str]]:
     modules = []
     for path in sorted(PACKAGE_DIR.rglob("*.py")):
@@ -339,6 +357,7 @@ def build() -> dict[str, Any]:
     return {
         **graph_data(),
         "api": api_data(),
+        "reference": reference_data(),
         "modules": module_data(),
         "classes": class_data(),
     }

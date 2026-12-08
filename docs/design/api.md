@@ -40,6 +40,7 @@
 - 正本はサーバーのコード（Pydantic の型）。`uv run textbook openapi` で [api/openapi.json](../../api/openapi.json) に書き出してコミットする
 - TypeScript（画面・Tauri）は `web/` で `npm run api:types` を動かし、`web/src/api/schema.d.ts` を作る（openapi-typescript）。手で型を書かない
 - Python（CLI・MCP）の呼び出し側も openapi.json から作る
+- 人が読むリファレンスは、設計資料のサイトの [API リファレンス](../site/api-reference.html)（openapi.json をそのまま描く。`scripts/build_docs_data.py` で書き出し直す）。動いているサーバーでは `/api/v1/docs` で試せる
 - 型を付けていない操作は [api/spectral.json](../../api/spectral.json) の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧は増やさない
 
 ## 4. 仕事（長く動く処理）とイベント

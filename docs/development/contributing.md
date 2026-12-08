@@ -136,7 +136,7 @@ npm run build
 
 画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
 
-設計資料のサイト（docs/site/）：クラス・グラフ・役・API・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。
+設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。
 
 API（`src/textbook_creator/entrypoints/api/`）を変えたら：
 
