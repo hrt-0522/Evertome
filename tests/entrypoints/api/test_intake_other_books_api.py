@@ -48,7 +48,7 @@ def test_the_answer_turn_passes_other_books_requirements(library):
         backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
     )
     client = TestClient(app)
-    base = f"/api/books/{current.id}/intake"
+    base = f"/api/v1/books/{current.id}/intake"
     client.get(base)
     response = client.post(
         f"{base}/answer", json={"answers": {}, "text": "前の本と同じ前提で"}, headers=HEADERS

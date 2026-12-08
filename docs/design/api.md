@@ -1,0 +1,94 @@
+# API と入口
+
+この文書は、今の設計を表す。コードを変えた PR で一緒に直す。なぜそう決めたかは [ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md) にある。
+
+サーバーがすることは、すべて 1 つの型付きの API（`/api/v1`、OpenAPI 3.1）として約束する。入口は 5 つ（画面・デスクトップ・モバイル・CLI・MCP）で、どれもこの API だけを使う。入口の中に本づくりの判断は置かない。
+
+## 1. 入口と API とワーカー
+
+```text
+画面（ブラウザ）  デスクトップ（Tauri）  モバイル（Tauri）  CLI  MCP
+        \               |                 |            |    /
+         └──────────── API（/api/v1）── 鍵と範囲を確かめる ──┘
+                        |            \
+              application        ワーカー（見回り・ループ・エージェントのターン）
+                        \            /
+                     本のフォルダ（books/）
+```
+
+- 利用枠を使う処理は、ワーカーだけが動かす。API は受け付けて、仕事（job）にして返す
+- ワーカーの変化は、イベントとして API から全部の入口に届く
+- CLI と MCP も application を直接呼ばない。守り・記録・同時に動かしたときの調整を API の 1 か所にまとめるため
+
+## 2. 決まり
+
+| 決まり | 中身 | 見張り |
+| --- | --- | --- |
+| 版 | 入口は `/api/v1` の下。v1 の中では足す変更だけ。壊す変更は v2 を作って並べ、v1 に `Deprecation`・`Sunset`（RFC 9745・8594）を付ける | oasdiff（CI） |
+| 資源と操作 | 名詞の URL。読む GET、作る POST、一部を変える PATCH、消す DELETE。CRUD に収まらない操作は `資源:動詞`（[AIP-136](https://google.aip.dev/136)） | レビュー |
+| operation_id | 関数の名前（snake_case）。重ねない。CLI のコマンド名と MCP の道具の名前の元 | Spectral・pytest |
+| 型 | 送る中身と答えの全部を Pydantic の型にする。`dict[str, Any]` を使わない。状態の名前は列挙型 | Spectral（typed-json-request・typed-json-response） |
+| 失敗 | Problem Details（[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)）に `code` を足す。`application/problem+json`。入口は `code` で分岐し、`detail` を人に見せる | Spectral（problem-responses）・pytest |
+| 一覧 | `?cursor=&limit=` で区切る | レビュー |
+| 同時に直す | 直せる資源は ETag を返し、PATCH・PUT に `If-Match` を求める（合わなければ 412） | テスト |
+| 送り直し | 利用枠を使う POST は `Idempotency-Key` を受け取り、二重に動かさない | テスト |
+| 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節） | テスト |
+| ログイン | 入口ごとの鍵と範囲（5 節） | テスト |
+
+## 3. 約束の正本と、呼び出し側のコード
+
+- 正本はサーバーのコード（Pydantic の型）。`uv run textbook openapi` で [api/openapi.json](../../api/openapi.json) に書き出してコミットする
+- TypeScript（画面・Tauri）は `web/` で `npm run api:types` を動かし、`web/src/api/schema.d.ts` を作る（openapi-typescript）。手で型を書かない
+- Python（CLI・MCP）の呼び出し側も openapi.json から作る
+- 型を付けていない操作は [api/spectral.json](../../api/spectral.json) の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧は増やさない
+
+## 4. 仕事（長く動く処理）とイベント
+
+- 仕事の形：ID・種類・本・状態（queued・running・succeeded・failed・canceled）・受け付けた／始めた／終えた時刻・結果の URL・失敗（Problem Details）
+- 種類：要件定義のターン、チャットのターン、変更の見積もり、台帳の振り分け、章の機械の検査、控えのリポジトリを作る、控えを送る、公開
+- 同じ本で同じ種類の仕事が動いていれば 409。仕事は本のフォルダに記録し、サーバーが落ちたら途中の仕事は失敗にする
+- ループは仕事にしない。何日も動き、待ちと再開を繰り返すので、「進行」（`/books/{b}/loop`）と「実行」（`/books/{b}/runs`）の資源で表す
+- イベントは `GET /api/v1/events?book_id=` の SSE 1 本。通し番号・種類・本の ID・小さな中身を送り、受けた側は GET で読み直す。切れたら `Last-Event-ID` で続きから。15 秒ごとに空の知らせを送る
+
+## 5. ログインと守り
+
+- 鍵は入口ごとに発行する（名前・入口の種類・範囲・期限・最後に使った時刻）。サーバーにはハッシュだけを残す
+- 範囲は read（読むだけ）・operate（本を作る操作と利用枠を使う操作）・admin（ログインの長期トークン・鍵・本を消す・公開）。MCP の鍵は既定で read と operate
+- Tauri・CLI・MCP は `Authorization: Bearer`。画面は鍵を一度入れると HttpOnly・SameSite=Strict のクッキーを受け取り、送り元（Origin）を確かめる
+- 受け付ける名前・送り元・待ち受ける場所は設定で決める。既定は 127.0.0.1 だけ。外からは Tailscale で開く
+- 書き換える操作は、どの鍵が・いつ・どの本に・何をしたかを記録する
+- 大きな規模では、鍵を発行する役を OpenID Connect に替える。範囲の名前はそのまま使う。ネットワーク越しの MCP は OAuth 2.1
+
+## 6. 入口
+
+| 入口 | 作り | 鍵の置き場 |
+| --- | --- | --- |
+| 画面 | web/ の React。サーバーは静的なファイルとして配るだけ | クッキー |
+| デスクトップ | apps/desktop の Tauri 2 に web/ を組み込む。サーバーは同梱しない | OS のキーチェーン |
+| モバイル | デスクトップと同じ Tauri の殻。できることは、状態を見る・要件定義とチャット・修正項目の採用・Start と Stop | iOS の Keychain |
+| CLI | 利用者向けは `textbook`（API を呼ぶだけ。表と `--json`、仕事には `--wait`）。運用の道具は `textbook-server` | 設定ファイル（0600）か環境変数 |
+| MCP | `entrypoints/mcp/`。API を呼ぶだけの別のプロセス。読むものは MCP の資源、操作は資源ごとにまとめた道具、決まった流れはプロンプト。まず stdio | 環境変数 |
+
+## 7. テストと見張り
+
+| 防ぎたい抜け | 止める道具 | どこで |
+| --- | --- | --- |
+| 型・失敗の形・operation_id の書き漏れ | Spectral（[api/spectral.json](../../api/spectral.json)） | CI（api） |
+| openapi.json がコードとずれている | `tests/entrypoints/api/test_openapi.py` | CI（python） |
+| 実装が約束どおりの答えを返さない | Schemathesis を作り物の本で動かす | CI |
+| 前の版の呼び出し側を壊す変更 | oasdiff で main の openapi.json と比べる。v1 を固めるまでは、`api-breaking` のラベルを付けた PR だけ報告に留める | CI（api） |
+| 呼び出し側が古い型のまま | `npm run api:types` で作り直して差を見る。画面・CLI・MCP を型検査する | CI（web ほか） |
+| 入口ごとに本当に動くか | CLI と MCP から作り物の本で一通り動かす | CI |
+| 手で試したい・例を残したい | Bruno の要求の集まり（リポジトリに置く） | 手元 |
+
+## 8. 今の到達点
+
+| 中身 | 状態 |
+| --- | --- |
+| `/api/v1`・失敗の形・operation_id・openapi.json の書き出し・Spectral・oasdiff・TypeScript の型の自動生成 | できている（#143） |
+| 型を付ける | #144（本・進行・設定）・#145（要件定義・要件書）・#146（実行・仕上げ・章）・#147（修正項目・台帳・チャット）・#148（版の記録・公開・ログイン） |
+| 仕事・イベント・鍵 | #149・#150・#151 |
+| CLI・MCP・デスクトップ・モバイル・Bruno | #152・#153・#154・#155・#156 |
+| Schemathesis | #144 で CI に入れ、型を付けた資源から順に加える |
+
+大きな規模で届かない点（API とワーカーが同じプロセス、状態が本のフォルダのファイル、使う人の区別がない、利用枠を全部の入口で共有、操作と実行のトレースがつながらない）は、[architecture/](../architecture/layers.md) とロードマップの「どこでも動く形」の段で扱う。

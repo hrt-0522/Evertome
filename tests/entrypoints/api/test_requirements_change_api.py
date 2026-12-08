@@ -22,7 +22,7 @@ def test_commit_assesses_then_replans_only_when_chosen(client, library, headers)
     book = library.create("変える本", simulate=True)
     write_two_chapter_book(book.root)
     open_book(book.root).intake.commit(REQUIREMENTS)  # 設計書は版 1 で作った
-    base = f"/api/books/{book.id}"
+    base = f"/api/v1/books/{book.id}"
 
     draft = {**REQUIREMENTS, "in_scope": ["ループ", "道具", "評価", "MCP"]}
     assert client.put(f"{base}/intake/draft", json=draft, headers=headers).status_code == 200
@@ -61,7 +61,7 @@ def test_assess_again_after_a_failure(client, library, headers):
         '{"version": 2, "previous": 1, "status": "failed", "error": "利用枠", "decision": ""}',
         encoding="utf-8",
     )
-    base = f"/api/books/{book.id}"
+    base = f"/api/v1/books/{book.id}"
     again = client.post(f"{base}/intake/change/assess", headers=headers)
     assert again.status_code == 200, again.text
     wait_until(
@@ -112,7 +112,7 @@ def test_partial_update_skips_the_plan_and_writes_only_the_new_chapter(client, l
             "other": [],
         },
     )
-    base = f"/api/books/{book.id}"
+    base = f"/api/v1/books/{book.id}"
     chosen = client.post(
         f"{base}/intake/change/decide", json={"decision": "partial"}, headers=headers
     )

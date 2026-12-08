@@ -5,7 +5,7 @@ from textbook_creator.common.files import read_json
 
 def test_verify_code_is_off_by_default_and_can_be_turned_on(client, library, headers):
     book = library.create("検証する本", simulate=True)
-    base = f"/api/books/{book.id}"
+    base = f"/api/v1/books/{book.id}"
     assert client.get(base).json()["settings"]["verify_code"] is False
     url = f"{base}/settings/verify-code"
     assert client.post(url, json={"enabled": True}).status_code == 403
@@ -17,7 +17,7 @@ def test_verify_code_is_off_by_default_and_can_be_turned_on(client, library, hea
 
 def test_verify_domains_can_be_set_from_the_screen(client, library, headers):
     book = library.create("データを取る本", simulate=True)
-    url = f"/api/books/{book.id}/settings/verify-domains"
+    url = f"/api/v1/books/{book.id}/settings/verify-domains"
     assert client.post(url, json={"domains": ["www.aozora.gr.jp"]}).status_code == 403
     response = client.post(url, json={"domains": ["www.aozora.gr.jp"]}, headers=headers)
     assert response.status_code == 200, response.text

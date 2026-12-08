@@ -13,7 +13,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse
+from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 
 from textbook_creator.application.services import BookServices
@@ -30,6 +31,11 @@ from textbook_creator.entrypoints.api.deps import (
     ApiContext,
     reader_for,
 )
+from textbook_creator.entrypoints.api.problems import (
+    PROBLEM_RESPONSES,
+    install_problem_handlers,
+    problem_response,
+)
 from textbook_creator.entrypoints.api.routers import (
     books,
     chat,
@@ -44,8 +50,15 @@ from textbook_creator.entrypoints.api.routers import (
 from textbook_creator.entrypoints.api.routers.runs import run_router
 from textbook_creator.entrypoints.api.security import RequestGuard
 
+API_PREFIX = "/api/v1"  # 大きな版。壊す変更は v2 を作って並べる（docs/design/api.md 2 節）
+API_VERSION = "1.0.0"  # OpenAPI の info.version。足す変更で小さい番号を上げる
 STATIC_DIR = Path(__file__).parent / "static"  # 画面（web/ をビルドしたもの）
 TOKEN_PLACEHOLDER = "__TEXTBOOK_TOKEN__"
+
+
+def operation_id(route: APIRoute) -> str:
+    """OpenAPI の operationId は関数の名前（ルーターをまたいで重ねない）。"""
+    return route.name
 
 
 def create_app(
@@ -87,18 +100,33 @@ def create_app(
         if task is not None:
             task.cancel()
 
-    app = FastAPI(title="Textbook Creator", docs_url="/api/docs", redoc_url=None, lifespan=lifespan)
+    app = FastAPI(
+        title="Textbook Creator",
+        version=API_VERSION,
+        docs_url=f"{API_PREFIX}/docs",
+        openapi_url=f"{API_PREFIX}/openapi.json",
+        redoc_url=None,
+        lifespan=lifespan,
+        # operation_id は関数の名前にそろえる
+        # （CLI のコマンド名・MCP の道具の名前の元。docs/design/api.md 2 節）
+        generate_unique_id_function=operation_id,
+    )
     app.state.api = context
+    install_problem_handlers(app)
 
     @app.middleware("http")
     async def only_local_hosts(request: Request, call_next):
         if not guard.check_host(request):
-            return JSONResponse({"detail": "この名前では受け付けません"}, status_code=421)
+            return problem_response(421, "この名前では受け付けません")
         return await call_next(request)
 
     for router in (books, intake, finish, revisions, chat, ledger, login, publish, versions):
-        app.include_router(router.router)
-    app.include_router(run_router(reader_for, poll_seconds), prefix="/api/books/{book_id}")
+        app.include_router(router.router, prefix=API_PREFIX, responses=PROBLEM_RESPONSES)
+    app.include_router(
+        run_router(reader_for, poll_seconds),
+        prefix=f"{API_PREFIX}/books/{{book_id}}",
+        responses=PROBLEM_RESPONSES,
+    )
 
     # ---- 画面 -------------------------------------------------------------------
 

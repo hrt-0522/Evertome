@@ -167,7 +167,7 @@ def api_data() -> list[dict[str, Any]]:
 
     from textbook_creator.adapters.storage.library import Library
     from textbook_creator.entrypoints.api import routers
-    from textbook_creator.entrypoints.api.app import create_app
+    from textbook_creator.entrypoints.api.app import API_PREFIX, create_app
     from textbook_creator.entrypoints.api.security import RequestGuard
     from textbook_creator.entrypoints.bootstrap import (
         make_backup_repositories,
@@ -197,7 +197,7 @@ def api_data() -> list[dict[str, Any]]:
             continue
         module = importlib.import_module(f"{routers.__name__}.{router_path.stem}")
         router = getattr(module, "router", None) or module.run_router(lambda: None)
-        prefix = "" if hasattr(module, "router") else "/api/books/{book_id}"
+        prefix = API_PREFIX if hasattr(module, "router") else f"{API_PREFIX}/books/{{book_id}}"
         for route in router.routes:
             if isinstance(route, APIRoute):
                 for method in route.methods:

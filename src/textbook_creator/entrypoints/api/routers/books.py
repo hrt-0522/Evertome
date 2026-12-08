@@ -34,7 +34,7 @@ def summary(ctx: ApiContext, book: Book) -> dict[str, Any]:
     return data
 
 
-@router.get("/api/health")
+@router.get("/health")
 def health(ctx: Context) -> dict[str, Any]:
     """サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"""
     return {
@@ -46,19 +46,19 @@ def health(ctx: Context) -> dict[str, Any]:
     }
 
 
-@router.get("/api/token")
+@router.get("/token")
 def token(ctx: Context) -> dict[str, str]:
     """画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、
     ブラウザの同一オリジンの決まりで、この答えを読めない。"""
     return {"token": ctx.guard.token}
 
 
-@router.get("/api/books")
+@router.get("/books")
 def list_books(ctx: Context) -> list[dict[str, Any]]:
     return [summary(ctx, book) for book in ctx.catalog.books()]
 
 
-@router.post("/api/books", dependencies=protected)
+@router.post("/books", dependencies=protected)
 def create_book(
     ctx: Context,
     name: Annotated[str, Body()],
@@ -80,12 +80,12 @@ def create_book(
     return {**summary(ctx, created.book), "backup_error": created.backup_error}
 
 
-@router.get("/api/books/{book_id}")
+@router.get("/books/{book_id}")
 def book_detail(ctx: Context, book_id: str) -> dict[str, Any]:
     return summary(ctx, ctx.book_or_404(book_id))
 
 
-@router.post("/api/books/{book_id}/name", dependencies=protected)
+@router.post("/books/{book_id}/name", dependencies=protected)
 def rename_book(
     ctx: Context, book_id: str, name: Annotated[str, Body(embed=True)]
 ) -> dict[str, Any]:
@@ -98,7 +98,7 @@ def rename_book(
     return summary(ctx, renamed)
 
 
-@router.post("/api/books/{book_id}/settings/verify-code", dependencies=protected)
+@router.post("/books/{book_id}/settings/verify-code", dependencies=protected)
 def set_verify_code(
     ctx: Context, book_id: str, enabled: Annotated[bool, Body(embed=True)]
 ) -> dict[str, Any]:
@@ -108,7 +108,7 @@ def set_verify_code(
     return summary(ctx, book)
 
 
-@router.post("/api/books/{book_id}/settings/verify-domains", dependencies=protected)
+@router.post("/books/{book_id}/settings/verify-domains", dependencies=protected)
 def set_verify_domains(
     ctx: Context, book_id: str, domains: Annotated[list[str], Body(embed=True)]
 ) -> dict[str, Any]:
@@ -121,7 +121,7 @@ def set_verify_domains(
     return summary(ctx, book)
 
 
-@router.delete("/api/books/{book_id}", dependencies=protected)
+@router.delete("/books/{book_id}", dependencies=protected)
 def delete_book(ctx: Context, book_id: str) -> dict[str, str]:
     """本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。"""
     book = ctx.book_or_404(book_id)
@@ -139,7 +139,7 @@ def delete_book(ctx: Context, book_id: str) -> dict[str, str]:
     return {"id": book.id, "moved_to": moved.relative_to(ctx.catalog.books_dir).as_posix()}
 
 
-@router.post("/api/books/{book_id}/start", dependencies=protected)
+@router.post("/books/{book_id}/start", dependencies=protected)
 def start(ctx: Context, book_id: str, fresh: Annotated[bool, Body(embed=True)] = False):
     try:
         return ctx.supervisor.start(ctx.book_or_404(book_id), fresh=fresh).to_json()
@@ -147,7 +147,7 @@ def start(ctx: Context, book_id: str, fresh: Annotated[bool, Body(embed=True)] =
         raise HTTPException(404, str(error)) from error
 
 
-@router.post("/api/books/{book_id}/restart", dependencies=protected)
+@router.post("/books/{book_id}/restart", dependencies=protected)
 def restart(ctx: Context, book_id: str):
     """道具を更新したあと、動いているループを新しいコードで続きから動かす。"""
     try:
@@ -156,7 +156,7 @@ def restart(ctx: Context, book_id: str):
         raise HTTPException(404, str(error)) from error
 
 
-@router.post("/api/books/{book_id}/stop", dependencies=protected)
+@router.post("/books/{book_id}/stop", dependencies=protected)
 def stop(ctx: Context, book_id: str):
     try:
         return ctx.supervisor.stop(ctx.book_or_404(book_id)).to_json()
@@ -176,6 +176,6 @@ def book_site(ctx: Context, book_id: str, file_path: str) -> FileResponse:
     return FileResponse(target, headers={"Cache-Control": "no-store"})
 
 
-@router.get("/api/books/{book_id}/documents")
+@router.get("/books/{book_id}/documents")
 def documents(ctx: Context, book_id: str) -> list[dict[str, Any]]:
     return books.plan_documents(ctx.services(ctx.book_or_404(book_id)))

@@ -39,7 +39,7 @@ def make_client(library, static_dir=None) -> TestClient:
 
 
 def test_health_says_the_code_is_current_right_after_start(client):
-    body = client.get("/api/health").json()
+    body = client.get("/api/v1/health").json()
     assert body["ok"] is True
     assert body["code_outdated"] is False
     assert body["started_at"] <= time.time()
@@ -47,7 +47,7 @@ def test_health_says_the_code_is_current_right_after_start(client):
 
 def test_health_says_outdated_when_the_code_is_newer_than_the_server(client):
     client.app.state.api.started_at = 0.0  # コードより前に起動したことにする
-    body = client.get("/api/health").json()
+    body = client.get("/api/v1/health").json()
     assert body["code_outdated"] is True
     assert body["restart_command"] == RESTART_SERVER
 

@@ -2248,7 +2248,7 @@ window.TC_DOCS.generated = {
  "api": [
   {
    "method": "GET",
-   "path": "/api/books",
+   "path": "/api/v1/books",
    "router": "books",
    "function": "list_books",
    "protected": false,
@@ -2257,7 +2257,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books",
+   "path": "/api/v1/books",
    "router": "books",
    "function": "create_book",
    "protected": true,
@@ -2266,7 +2266,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "DELETE",
-   "path": "/api/books/{book_id}",
+   "path": "/api/v1/books/{book_id}",
    "router": "books",
    "function": "delete_book",
    "protected": true,
@@ -2275,7 +2275,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}",
+   "path": "/api/v1/books/{book_id}",
    "router": "books",
    "function": "book_detail",
    "protected": false,
@@ -2284,7 +2284,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/chat",
+   "path": "/api/v1/books/{book_id}/chat",
    "router": "chat",
    "function": "get_chat",
    "protected": false,
@@ -2293,7 +2293,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/chat/message",
+   "path": "/api/v1/books/{book_id}/chat/message",
    "router": "chat",
    "function": "chat_message",
    "protected": true,
@@ -2302,7 +2302,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/chat/proposals/{proposal_id}/accept",
+   "path": "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept",
    "router": "chat",
    "function": "accept_chat_proposal",
    "protected": true,
@@ -2311,7 +2311,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/documents",
+   "path": "/api/v1/books/{book_id}/documents",
    "router": "books",
    "function": "documents",
    "protected": false,
@@ -2320,7 +2320,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/finish",
+   "path": "/api/v1/books/{book_id}/finish",
    "router": "finish",
    "function": "get_finish",
    "protected": false,
@@ -2329,7 +2329,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/intake",
+   "path": "/api/v1/books/{book_id}/intake",
    "router": "intake",
    "function": "get_intake",
    "protected": false,
@@ -2338,7 +2338,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/intake/answer",
+   "path": "/api/v1/books/{book_id}/intake/answer",
    "router": "intake",
    "function": "answer",
    "protected": true,
@@ -2347,7 +2347,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/intake/change/assess",
+   "path": "/api/v1/books/{book_id}/intake/change/assess",
    "router": "intake",
    "function": "assess_again",
    "protected": true,
@@ -2356,7 +2356,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/intake/change/decide",
+   "path": "/api/v1/books/{book_id}/intake/change/decide",
    "router": "intake",
    "function": "decide",
    "protected": true,
@@ -2365,7 +2365,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/intake/commit",
+   "path": "/api/v1/books/{book_id}/intake/commit",
    "router": "intake",
    "function": "commit",
    "protected": true,
@@ -2374,7 +2374,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "PUT",
-   "path": "/api/books/{book_id}/intake/draft",
+   "path": "/api/v1/books/{book_id}/intake/draft",
    "router": "intake",
    "function": "edit_draft",
    "protected": true,
@@ -2383,7 +2383,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/intake/resources",
+   "path": "/api/v1/books/{book_id}/intake/resources",
    "router": "intake",
    "function": "place_resource",
    "protected": true,
@@ -2392,7 +2392,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "DELETE",
-   "path": "/api/books/{book_id}/intake/resources/{name}",
+   "path": "/api/v1/books/{book_id}/intake/resources/{name}",
    "router": "intake",
    "function": "remove_resource",
    "protected": true,
@@ -2401,7 +2401,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/ledger",
+   "path": "/api/v1/books/{book_id}/ledger",
    "router": "ledger",
    "function": "get_ledger",
    "protected": false,
@@ -2410,7 +2410,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/ledger/approve-all",
+   "path": "/api/v1/books/{book_id}/ledger/approve-all",
    "router": "ledger",
    "function": "approve_all_ledger_entries",
    "protected": true,
@@ -2419,7 +2419,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/ledger/triage",
+   "path": "/api/v1/books/{book_id}/ledger/triage",
    "router": "ledger",
    "function": "triage_ledger",
    "protected": true,
@@ -2428,7 +2428,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "PUT",
-   "path": "/api/books/{book_id}/ledger/{entry_id}",
+   "path": "/api/v1/books/{book_id}/ledger/{entry_id}",
    "router": "ledger",
    "function": "edit_ledger_entry",
    "protected": true,
@@ -2437,7 +2437,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/ledger/{entry_id}/approve",
+   "path": "/api/v1/books/{book_id}/ledger/{entry_id}/approve",
    "router": "ledger",
    "function": "approve_ledger_entry",
    "protected": true,
@@ -2446,7 +2446,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/ledger/{entry_id}/reject",
+   "path": "/api/v1/books/{book_id}/ledger/{entry_id}/reject",
    "router": "ledger",
    "function": "reject_ledger_entry",
    "protected": true,
@@ -2455,7 +2455,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "PUT",
-   "path": "/api/books/{book_id}/ledger/{entry_id}/replace",
+   "path": "/api/v1/books/{book_id}/ledger/{entry_id}/replace",
    "router": "ledger",
    "function": "replace_ledger_value",
    "protected": true,
@@ -2464,7 +2464,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/name",
+   "path": "/api/v1/books/{book_id}/name",
    "router": "books",
    "function": "rename_book",
    "protected": true,
@@ -2473,7 +2473,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/publish",
+   "path": "/api/v1/books/{book_id}/publish",
    "router": "publish",
    "function": "publish_book",
    "protected": true,
@@ -2482,7 +2482,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/restart",
+   "path": "/api/v1/books/{book_id}/restart",
    "router": "books",
    "function": "restart",
    "protected": true,
@@ -2491,7 +2491,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/revisions",
+   "path": "/api/v1/books/{book_id}/revisions",
    "router": "revisions",
    "function": "get_revisions",
    "protected": false,
@@ -2500,7 +2500,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/revisions",
+   "path": "/api/v1/books/{book_id}/revisions",
    "router": "revisions",
    "function": "add_revision",
    "protected": true,
@@ -2509,7 +2509,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/revisions/auto",
+   "path": "/api/v1/books/{book_id}/revisions/auto",
    "router": "revisions",
    "function": "set_auto_revise",
    "protected": true,
@@ -2518,7 +2518,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/revisions/import-checks",
+   "path": "/api/v1/books/{book_id}/revisions/import-checks",
    "router": "revisions",
    "function": "import_checks",
    "protected": true,
@@ -2527,7 +2527,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "PUT",
-   "path": "/api/books/{book_id}/revisions/{item_id}",
+   "path": "/api/v1/books/{book_id}/revisions/{item_id}",
    "router": "revisions",
    "function": "edit_revision",
    "protected": true,
@@ -2536,7 +2536,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/revisions/{item_id}/status",
+   "path": "/api/v1/books/{book_id}/revisions/{item_id}/status",
    "router": "revisions",
    "function": "set_revision_status",
    "protected": true,
@@ -2545,7 +2545,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/runs",
+   "path": "/api/v1/books/{book_id}/runs",
    "router": "runs",
    "function": "list_runs",
    "protected": false,
@@ -2554,7 +2554,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/runs/{run_id}",
+   "path": "/api/v1/books/{book_id}/runs/{run_id}",
    "router": "runs",
    "function": "run_detail",
    "protected": false,
@@ -2563,7 +2563,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/runs/{run_id}/metrics",
+   "path": "/api/v1/books/{book_id}/runs/{run_id}/metrics",
    "router": "runs",
    "function": "run_metrics",
    "protected": false,
@@ -2572,7 +2572,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/runs/{run_id}/sessions/{log_name}",
+   "path": "/api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}",
    "router": "runs",
    "function": "session_log",
    "protected": false,
@@ -2581,7 +2581,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/runs/{run_id}/spans",
+   "path": "/api/v1/books/{book_id}/runs/{run_id}/spans",
    "router": "runs",
    "function": "run_spans",
    "protected": false,
@@ -2590,7 +2590,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/runs/{run_id}/stream",
+   "path": "/api/v1/books/{book_id}/runs/{run_id}/stream",
    "router": "runs",
    "function": "stream",
    "protected": false,
@@ -2599,7 +2599,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/settings/publish-slug",
+   "path": "/api/v1/books/{book_id}/settings/publish-slug",
    "router": "publish",
    "function": "set_publish_slug",
    "protected": true,
@@ -2608,7 +2608,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/settings/verify-code",
+   "path": "/api/v1/books/{book_id}/settings/verify-code",
    "router": "books",
    "function": "set_verify_code",
    "protected": true,
@@ -2617,7 +2617,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/settings/verify-domains",
+   "path": "/api/v1/books/{book_id}/settings/verify-domains",
    "router": "books",
    "function": "set_verify_domains",
    "protected": true,
@@ -2626,7 +2626,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/start",
+   "path": "/api/v1/books/{book_id}/start",
    "router": "books",
    "function": "start",
    "protected": true,
@@ -2635,7 +2635,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/stop",
+   "path": "/api/v1/books/{book_id}/stop",
    "router": "books",
    "function": "stop",
    "protected": true,
@@ -2644,7 +2644,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/books/{book_id}/versions",
+   "path": "/api/v1/books/{book_id}/versions",
    "router": "versions",
    "function": "versions",
    "protected": false,
@@ -2653,7 +2653,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/versions/backup",
+   "path": "/api/v1/books/{book_id}/versions/backup",
    "router": "versions",
    "function": "set_backup",
    "protected": true,
@@ -2662,7 +2662,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/versions/backup-repository",
+   "path": "/api/v1/books/{book_id}/versions/backup-repository",
    "router": "versions",
    "function": "create_backup_repository",
    "protected": true,
@@ -2671,7 +2671,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/books/{book_id}/versions/push",
+   "path": "/api/v1/books/{book_id}/versions/push",
    "router": "versions",
    "function": "push",
    "protected": true,
@@ -2680,7 +2680,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/health",
+   "path": "/api/v1/health",
    "router": "books",
    "function": "health",
    "protected": false,
@@ -2689,7 +2689,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "DELETE",
-   "path": "/api/login",
+   "path": "/api/v1/login",
    "router": "login",
    "function": "clear_login_token",
    "protected": true,
@@ -2698,7 +2698,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/login",
+   "path": "/api/v1/login",
    "router": "login",
    "function": "login_status",
    "protected": false,
@@ -2707,7 +2707,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/login",
+   "path": "/api/v1/login",
    "router": "login",
    "function": "save_login_token",
    "protected": true,
@@ -2716,7 +2716,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/login/verify",
+   "path": "/api/v1/login/verify",
    "router": "login",
    "function": "verify_login",
    "protected": true,
@@ -2725,7 +2725,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/publish/settings",
+   "path": "/api/v1/publish/settings",
    "router": "publish",
    "function": "publish_settings",
    "protected": false,
@@ -2734,7 +2734,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/publish/settings",
+   "path": "/api/v1/publish/settings",
    "router": "publish",
    "function": "save_publish_settings",
    "protected": true,
@@ -2743,7 +2743,7 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/token",
+   "path": "/api/v1/token",
    "router": "books",
    "function": "token",
    "protected": false,
@@ -3249,6 +3249,10 @@ window.TC_DOCS.generated = {
    "summary": "要件定義とチャット欄のターンを、要求を待たせずに裏で動かす表。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/problems.py",
+   "summary": "失敗の返し方：すべての失敗を Problem Details（RFC 9457）の形にそろえる。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/__init__.py",
    "summary": "画面の API のルーター。"
   },
@@ -3307,6 +3311,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/launchd.py",
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/openapi_document.py",
+   "summary": "API の約束（OpenAPI）の書き出し。"
   },
   {
    "path": "textbook_creator/workflow/__init__.py",

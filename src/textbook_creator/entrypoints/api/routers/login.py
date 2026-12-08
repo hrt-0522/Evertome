@@ -18,12 +18,12 @@ def status_json(ctx: Context) -> dict[str, Any]:
     return ctx.login.status().to_json(datetime.now(UTC))
 
 
-@router.get("/api/login")
+@router.get("/login")
 def login_status(ctx: Context) -> dict[str, Any]:
     return status_json(ctx)
 
 
-@router.post("/api/login", dependencies=protected)
+@router.post("/login", dependencies=protected)
 def save_login_token(ctx: Context, token: Annotated[str, Body(embed=True)]) -> dict[str, Any]:
     try:
         status = ctx.login.save_token(token)
@@ -32,12 +32,12 @@ def save_login_token(ctx: Context, token: Annotated[str, Body(embed=True)]) -> d
     return status.to_json(datetime.now(UTC))
 
 
-@router.delete("/api/login", dependencies=protected)
+@router.delete("/login", dependencies=protected)
 def clear_login_token(ctx: Context) -> dict[str, Any]:
     return ctx.login.clear().to_json(datetime.now(UTC))
 
 
-@router.post("/api/login/verify", dependencies=protected)
+@router.post("/login/verify", dependencies=protected)
 async def verify_login(ctx: Context) -> dict[str, Any]:
     """保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。
 

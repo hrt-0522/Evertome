@@ -26,16 +26,16 @@ async def finished_run(tmp_path, registry):
 def test_api_lists_and_reads_runs(finished_run):
     runs_dir, run_id = finished_run
     client = TestClient(create_app(runs_dir))
-    runs = client.get("/api/runs").json()
+    runs = client.get("/api/v1/runs").json()
     assert runs[0]["run_id"] == run_id and runs[0]["status"] == "completed"
-    detail = client.get(f"/api/runs/{run_id}").json()
+    detail = client.get(f"/api/v1/runs/{run_id}").json()
     assert detail["graph"]["entry"] == "book"
     assert detail["domain"]["rows"][0][0] == "ch01"
-    first = client.get(f"/api/runs/{run_id}/spans").json()
+    first = client.get(f"/api/v1/runs/{run_id}/spans").json()
     assert first["spans"] and first["offset"] > 0
-    rest = client.get(f"/api/runs/{run_id}/spans", params={"offset": first["offset"]}).json()
+    rest = client.get(f"/api/v1/runs/{run_id}/spans", params={"offset": first["offset"]}).json()
     assert rest["spans"] == []
-    metrics = client.get(f"/api/runs/{run_id}/metrics").json()
+    metrics = client.get(f"/api/v1/runs/{run_id}/metrics").json()
     assert metrics["by_role"]["writer"]["count"] == 2
     assert metrics["by_context"]["chapter_id"]["ch02"]["count"] == 1
     assert metrics["edges"]["book:pick_chapter→chapter_attempt"] == 2
@@ -44,8 +44,8 @@ def test_api_lists_and_reads_runs(finished_run):
 def test_api_refuses_paths_outside_runs(finished_run):
     runs_dir, run_id = finished_run
     client = TestClient(create_app(runs_dir))
-    assert client.get("/api/runs/..%2F..%2Fetc").status_code == 404
-    assert client.get(f"/api/runs/{run_id}/sessions/..%2Frun.json").status_code == 404
+    assert client.get("/api/v1/runs/..%2F..%2Fetc").status_code == 404
+    assert client.get(f"/api/v1/runs/{run_id}/sessions/..%2Frun.json").status_code == 404
 
 
 async def test_stream_sends_changes_then_stops_on_disconnect(finished_run):

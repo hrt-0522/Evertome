@@ -28,7 +28,7 @@ def make_book(library) -> str:
 
 def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, library, headers):
     book_id = make_book(library)
-    base = f"/api/books/{book_id}/ledger"
+    base = f"/api/v1/books/{book_id}/ledger"
     state = client.get(base).json()
     # 決定と矛盾する候補（tool を「道具」にする）も候補に入り、矛盾する決定が添えられる
     assert state["counts"] == {"decided": 1, "candidate": 2, "rejected": 0}
@@ -62,7 +62,7 @@ def test_remaining_candidates_can_be_approved_together(client, library, headers)
     open_book(library.get(book_id).paths.root).ledger.merge(
         "仕上げ", [candidate("API", "API", ["エーピーアイ"])], status="candidate"
     )
-    base = f"/api/books/{book_id}/ledger"
+    base = f"/api/v1/books/{book_id}/ledger"
     assert client.post(f"{base}/approve-all").status_code == 403
 
     result = client.post(f"{base}/approve-all", headers=headers).json()
@@ -73,7 +73,7 @@ def test_remaining_candidates_can_be_approved_together(client, library, headers)
 
 
 def test_triage_approves_candidates_that_do_not_clash_with_the_book(client, library, headers):
-    base = f"/api/books/{make_book(library)}/ledger"
+    base = f"/api/v1/books/{make_book(library)}/ledger"
     triaged = client.post(f"{base}/triage", headers=headers).json()
     assert triaged["summary"].startswith("台帳の候補：自動で承認 1 件")
     assert triaged["counts"]["candidate"] == 0
@@ -84,7 +84,7 @@ def test_a_conflicting_candidate_can_replace_the_decision(client, library, heade
     open_book(library.get(book_id).paths.root).ledger.merge(
         "仕上げ", [candidate("道具の呼び方", "道具", ["ツール"])], status="candidate"
     )
-    base = f"/api/books/{book_id}/ledger"
+    base = f"/api/v1/books/{book_id}/ledger"
     state = client.get(base).json()
     entry = next(entry for entry in state["entries"] if entry["subject"] == "道具の呼び方")
     assert [conflict["id"] for conflict in entry["conflicts"]] == ["L001"]
@@ -116,13 +116,13 @@ def test_replace_a_decided_value(client, library, headers):
             )
         ]
     )
-    url = f"/api/books/{book.id}/ledger/L001/replace"
+    url = f"/api/v1/books/{book.id}/ledger/L001/replace"
     assert client.put(url, json={"value": "長期メモリ"}).status_code == 403
     response = client.put(url, json={"value": "長期メモリ"}, headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["revisions_added"] >= 1
-    items = client.get(f"/api/books/{book.id}/revisions").json()["items"]
+    items = client.get(f"/api/v1/books/{book.id}/revisions").json()["items"]
     assert any("外部記憶" in item["problem"] for item in items)
     assert body["entries"][0]["value"] == "長期メモリ"
     again = client.put(url, json={"value": "長期メモリ"}, headers=headers)

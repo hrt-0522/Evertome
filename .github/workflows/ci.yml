@@ -10,7 +10,7 @@ on:
   # 動かないと、自動マージ（automerge.yml）もされない。#76）
   pull_request:
     # edited：本文の Closes #番号 を直したら、PR の決まりを確かめ直す（#116）
-    types: [opened, synchronize, reopened, edited]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -100,6 +100,51 @@ jobs:
       - name: pytest
         run: uv run pytest -q
 
+  # API の約束（api/openapi.json）の検査（docs/design/api.md 2・3・7 節。#143）。
+  # 書き出しとコードのずれは pytest（tests/entrypoints/api/test_openapi.py）が見る
+  api:
+    name: API の約束（Spectral・壊す変更）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # 型・失敗の形・operation_id の決まり。型を付けていない操作は api/spectral.json の overrides に載せ、
+      # 型を付けたら消す（消し忘れは pytest が落とす）
+      - name: Spectral
+        run: npx --yes @stoplight/spectral-cli@6.17.1 lint api/openapi.json --ruleset api/spectral.json --fail-severity=warn
+
+      - uses: actions/setup-go@v6
+        if: github.event_name == 'pull_request'
+        with:
+          go-version: stable
+          cache: false
+
+      # 前の版の呼び出し側を壊す変更を止める。v1 を固める前（#144〜#148 で画面も同じ PR で直すあいだ）は、
+      # api-breaking のラベルを付けた PR だけ、壊す変更を報告に留める
+      - name: 壊す変更（oasdiff）
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          ALLOW_BREAKING: ${{ contains(github.event.pull_request.labels.*.name, 'api-breaking') }}
+        run: |
+          if ! git show "origin/${BASE_REF}:api/openapi.json" > /tmp/base-openapi.json 2>/dev/null; then
+            echo "main にまだ api/openapi.json がないので、比べません"
+            exit 0
+          fi
+          go install github.com/oasdiff/oasdiff@v1.42.0
+          if [ "$ALLOW_BREAKING" = "true" ]; then
+            "$(go env GOPATH)/bin/oasdiff" breaking /tmp/base-openapi.json api/openapi.json
+          else
+            "$(go env GOPATH)/bin/oasdiff" breaking /tmp/base-openapi.json api/openapi.json --fail-on ERR
+          fi
+
   web:
     name: 画面（型・書き方・整形・ビルド）
     runs-on: ubuntu-latest
@@ -118,6 +163,15 @@ jobs:
 
       - name: 依存を入れる（package-lock.json のとおり）
         run: npm ci
+
+      # API の型（src/api/schema.d.ts）は api/openapi.json から作る。作り直して差があれば落とす
+      - name: API の型が api/openapi.json と合っているか
+        run: |
+          npm run api:types
+          if [ -n "$(git status --porcelain -- src/api/schema.d.ts)" ]; then
+            echo "::error::web/src/api/schema.d.ts が api/openapi.json と合っていません。web/ で npm run api:types してからコミットしてください。"
+            exit 1
+          fi
 
       - name: 型・書き方・整形
         run: npm run check

@@ -10,7 +10,7 @@ def make_book(library) -> str:
 
 
 def test_add_and_list_revisions(client, library, headers):
-    base = f"/api/books/{make_book(library)}/revisions"
+    base = f"/api/v1/books/{make_book(library)}/revisions"
     state = client.get(base).json()
     assert state["items"] == []
     assert [page["id"] for page in state["pages"]] == ["index", "ch01", "ch02", "appA"]
@@ -24,7 +24,9 @@ def test_add_and_list_revisions(client, library, headers):
     item = added.json()["items"][0]
     assert (item["id"], item["status"], item["source_label"]) == ("r0001", "accepted", "あなた")
     assert (
-        client.get(f"/api/books/{library.books()[0].id}").json()["revisions"]["counts"]["accepted"]
+        client.get(f"/api/v1/books/{library.books()[0].id}").json()["revisions"]["counts"][
+            "accepted"
+        ]
         == 1
     )
 
@@ -35,7 +37,7 @@ def test_add_and_list_revisions(client, library, headers):
 
 
 def test_import_checks_then_accept_decline_and_edit(client, library, headers):
-    base = f"/api/books/{make_book(library)}/revisions"
+    base = f"/api/v1/books/{make_book(library)}/revisions"
     imported = client.post(f"{base}/import-checks", headers=headers).json()
     assert imported["added"] == 2
     # 機械の検査で見つかったものは、人に聞かずに採用になる
@@ -62,7 +64,7 @@ def test_import_checks_then_accept_decline_and_edit(client, library, headers):
 
 
 def test_revision_operations_need_the_token(client, library, headers):
-    base = f"/api/books/{make_book(library)}/revisions"
+    base = f"/api/v1/books/{make_book(library)}/revisions"
     response = client.post(base, json={"pages": ["ch01"], "problem": "x"})
     assert response.status_code == 403
     assert client.get(base).json()["items"] == []
@@ -70,7 +72,7 @@ def test_revision_operations_need_the_token(client, library, headers):
 
 def test_auto_revise_can_be_turned_off_per_book(client, library, headers):
     book_id = make_book(library)
-    base = f"/api/books/{book_id}/revisions"
+    base = f"/api/v1/books/{book_id}/revisions"
     assert client.get(base).json()["auto_revise"] is True
     turned_off = client.post(f"{base}/auto", json={"enabled": False}, headers=headers)
     assert turned_off.json()["auto_revise"] is False

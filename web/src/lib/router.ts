@@ -55,9 +55,9 @@ export function bookHref(
   return `#/books/${enc(bookId)}${view ? `/${view}` : ""}`;
 }
 
-/** 書き出した本（site/）のページ。画面のサーバーが本のフォルダから出す。 */
+/** 書き出した本（site/）のページ。API が本のフォルダから出す。 */
 export function siteHref(bookId: string, path = "index.html"): string {
-  return `/books/${encodeURIComponent(bookId)}/site/${path}`;
+  return `/api/v1/books/${encodeURIComponent(bookId)}/site/${path}`;
 }
 
 export function docsHref(bookId: string, docId?: string): string {

@@ -37,7 +37,7 @@ function pageToken(): Promise<string> {
 }
 
 function fetchToken(): Promise<string> {
-  return getJson<{ token: string }>("/api/token").then((value) => value.token);
+  return getJson<{ token: string }>("/api/v1/token").then((value) => value.token);
 }
 
 async function readError(response: Response): Promise<string> {
@@ -92,7 +92,7 @@ async function sendFile<T>(path: string, file: Blob): Promise<T> {
 }
 
 const enc = encodeURIComponent;
-const bookBase = (bookId: string) => `/api/books/${enc(bookId)}`;
+const bookBase = (bookId: string) => `/api/v1/books/${enc(bookId)}`;
 
 export interface ServerHealth {
   ok: boolean;
@@ -112,12 +112,12 @@ export interface NewRevision {
 }
 
 export const api = {
-  health: () => getJson<ServerHealth>("/api/health"),
-  books: () => getJson<BookSummary[]>("/api/books"),
+  health: () => getJson<ServerHealth>("/api/v1/health"),
+  books: () => getJson<BookSummary[]>("/api/v1/books"),
   book: (bookId: string) => getJson<BookSummary>(bookBase(bookId)),
   /** 新しい本。slug（公開用の名前）があれば、控えのリポジトリ book-<slug> も作る（#100）。 */
   createBook: (body: { name: string; slug?: string; simulate?: boolean }) =>
-    send<NewBookSummary>("POST", "/api/books", body),
+    send<NewBookSummary>("POST", "/api/v1/books", body),
   /** 本のフォルダを books/.trash/ に移す（消さない）。動いている本は断られる。 */
   deleteBook: (bookId: string) => send<{ id: string; moved_to: string }>("DELETE", bookBase(bookId)),
   start: (bookId: string, fresh = false) => send<BookStatus>("POST", `${bookBase(bookId)}/start`, { fresh }),
@@ -154,12 +154,13 @@ export const api = {
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-code`, { enabled }),
   setVerifyDomains: (bookId: string, domains: string[]) =>
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-domains`, { domains }),
-  loginStatus: () => getJson<LoginStatus>("/api/login"),
-  saveLoginToken: (token: string) => send<LoginStatus>("POST", "/api/login", { token }),
-  clearLoginToken: () => send<LoginStatus>("DELETE", "/api/login"),
-  verifyLogin: () => send<LoginStatus>("POST", "/api/login/verify"),
-  publishSettings: () => getJson<PublishSettings>("/api/publish/settings"),
-  savePublishSettings: (settings: PublishSettings) => send<PublishSettings>("POST", "/api/publish/settings", settings),
+  loginStatus: () => getJson<LoginStatus>("/api/v1/login"),
+  saveLoginToken: (token: string) => send<LoginStatus>("POST", "/api/v1/login", { token }),
+  clearLoginToken: () => send<LoginStatus>("DELETE", "/api/v1/login"),
+  verifyLogin: () => send<LoginStatus>("POST", "/api/v1/login/verify"),
+  publishSettings: () => getJson<PublishSettings>("/api/v1/publish/settings"),
+  savePublishSettings: (settings: PublishSettings) =>
+    send<PublishSettings>("POST", "/api/v1/publish/settings", settings),
   setPublishSlug: (bookId: string, slug: string) =>
     send<BookSummary>("POST", `${bookBase(bookId)}/settings/publish-slug`, { slug }),
   publish: (bookId: string, target: PublishTarget) =>

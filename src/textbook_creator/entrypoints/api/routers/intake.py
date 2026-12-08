@@ -21,12 +21,12 @@ def intake_state(ctx: ApiContext, book: Book) -> dict[str, Any]:
     return state
 
 
-@router.get("/api/books/{book_id}/intake")
+@router.get("/books/{book_id}/intake")
 def get_intake(ctx: Context, book_id: str) -> dict[str, Any]:
     return intake_state(ctx, ctx.book_or_404(book_id))
 
 
-@router.post("/api/books/{book_id}/intake/answer", dependencies=protected)
+@router.post("/books/{book_id}/intake/answer", dependencies=protected)
 async def answer(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
     book = ctx.book_or_404(book_id)
     if ctx.intake_jobs.busy(book.id):
@@ -43,7 +43,7 @@ async def answer(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], 
     return intake_state(ctx, book)
 
 
-@router.post("/api/books/{book_id}/intake/resources", dependencies=protected)
+@router.post("/books/{book_id}/intake/resources", dependencies=protected)
 async def place_resource(
     ctx: Context, book_id: str, request: Request, name: Annotated[str, Query()]
 ) -> dict[str, Any]:
@@ -57,7 +57,7 @@ async def place_resource(
     return intake_state(ctx, book)
 
 
-@router.delete("/api/books/{book_id}/intake/resources/{name}", dependencies=protected)
+@router.delete("/books/{book_id}/intake/resources/{name}", dependencies=protected)
 def remove_resource(ctx: Context, book_id: str, name: str) -> dict[str, Any]:
     book = ctx.book_or_404(book_id)
     try:
@@ -69,14 +69,14 @@ def remove_resource(ctx: Context, book_id: str, name: str) -> dict[str, Any]:
     return intake_state(ctx, book)
 
 
-@router.put("/api/books/{book_id}/intake/draft", dependencies=protected)
+@router.put("/books/{book_id}/intake/draft", dependencies=protected)
 def edit_draft(ctx: Context, book_id: str, draft: Annotated[dict[str, Any], Body()]):
     book = ctx.book_or_404(book_id)
     books.intake(ctx.services(book), book.simulate).edit_draft(draft)
     return intake_state(ctx, book)
 
 
-@router.post("/api/books/{book_id}/intake/commit", dependencies=protected)
+@router.post("/books/{book_id}/intake/commit", dependencies=protected)
 async def commit(ctx: Context, book_id: str):
     """要件書の版を確定する。
 
@@ -107,7 +107,7 @@ async def start_assessment(ctx: ApiContext, book: Book) -> None:
     await ctx.intake_jobs.start(book.id, assess)
 
 
-@router.post("/api/books/{book_id}/intake/change/assess", dependencies=protected)
+@router.post("/books/{book_id}/intake/change/assess", dependencies=protected)
 async def assess_again(ctx: Context, book_id: str) -> dict[str, Any]:
     """見積もりに失敗したとき、もう一度見積もる。"""
     book = ctx.book_or_404(book_id)
@@ -120,7 +120,7 @@ async def assess_again(ctx: Context, book_id: str) -> dict[str, Any]:
     return intake_state(ctx, book)
 
 
-@router.post("/api/books/{book_id}/intake/change/decide", dependencies=protected)
+@router.post("/books/{book_id}/intake/change/decide", dependencies=protected)
 async def decide(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
     """人の選択。計画からやり直すなら、計画の新しい実行を始める。"""
     book = ctx.book_or_404(book_id)

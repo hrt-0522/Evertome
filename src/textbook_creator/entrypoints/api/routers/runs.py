@@ -92,13 +92,13 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
 def create_app(runs_dir: Path, poll_seconds: float = 1.0) -> FastAPI:
     """ひとつの runs/ だけを読む API（テストと、領域を登録せずに見るとき）。"""
     reader = RunReader(runs_dir)
-    app = FastAPI(title="graphloop dashboard", docs_url="/api/docs", redoc_url=None)
+    app = FastAPI(title="graphloop dashboard", docs_url="/api/v1/docs", redoc_url=None)
 
-    @app.get("/api/health")
+    @app.get("/api/v1/health")
     def health() -> dict[str, Any]:
         return {"ok": True, "runs_dir": str(reader.runs_dir)}
 
-    app.include_router(run_router(lambda: reader, poll_seconds), prefix="/api")
+    app.include_router(run_router(lambda: reader, poll_seconds), prefix="/api/v1")
     return app
 
 

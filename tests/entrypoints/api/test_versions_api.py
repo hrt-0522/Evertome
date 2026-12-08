@@ -21,7 +21,7 @@ def remote_head(remote) -> str:
 
 def test_a_new_book_has_no_record_yet(client, library):
     book = library.create("本", simulate=True)
-    body = client.get(f"/api/books/{book.id}/versions").json()
+    body = client.get(f"/api/v1/books/{book.id}/versions").json()
     assert body["entries"] == []
     assert body["backup"]["remote_url"] == ""
 
@@ -29,7 +29,7 @@ def test_a_new_book_has_no_record_yet(client, library):
 def test_setting_the_backup_records_the_book_and_pushes_it(client, headers, library, tmp_path):
     book = library.create("本", simulate=True)
     remote = make_remote(tmp_path)
-    url = f"/api/books/{book.id}/versions/backup"
+    url = f"/api/v1/books/{book.id}/versions/backup"
     assert client.post(url, json={"remote_url": f"file://{remote}"}).status_code == 403
 
     response = client.post(url, json={"remote_url": f"file://{remote}"}, headers=headers)
@@ -44,7 +44,9 @@ def test_setting_the_backup_records_the_book_and_pushes_it(client, headers, libr
 def test_a_backup_url_that_breaks_the_rule_is_refused(client, headers, library):
     book = library.create("本", simulate=True)
     response = client.post(
-        f"/api/books/{book.id}/versions/backup", json={"remote_url": "not a url"}, headers=headers
+        f"/api/v1/books/{book.id}/versions/backup",
+        json={"remote_url": "not a url"},
+        headers=headers,
     )
     assert response.status_code == 400
     assert "github.com" in response.json()["detail"]
@@ -54,7 +56,7 @@ def test_push_retries_after_a_failure(client, headers, library, tmp_path):
     book = library.create("本", simulate=True)
     missing = tmp_path / "later.git"
     body = client.post(
-        f"/api/books/{book.id}/versions/backup",
+        f"/api/v1/books/{book.id}/versions/backup",
         json={"remote_url": f"file://{missing}"},
         headers=headers,
     ).json()
@@ -66,5 +68,5 @@ def test_push_retries_after_a_failure(client, headers, library, tmp_path):
         check=True,
         capture_output=True,
     )
-    pushed = client.post(f"/api/books/{book.id}/versions/push", headers=headers).json()
+    pushed = client.post(f"/api/v1/books/{book.id}/versions/push", headers=headers).json()
     assert pushed["backup"]["last_error"] is None and pushed["backup"]["unpushed"] == 0

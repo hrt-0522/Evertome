@@ -17,7 +17,7 @@ def wait_until_idle(client, base):
 def test_chat_proposal_becomes_an_accepted_revision_item(client, library, headers):
     book = library.create("チャットの本", simulate=True)
     write_two_chapter_book(book.root)
-    base = f"/api/books/{book.id}"
+    base = f"/api/v1/books/{book.id}"
 
     assert client.get(f"{base}/chat").json()["conversation"] == []
     assert client.post(f"{base}/chat/message", json={"text": "x"}).status_code == 403
