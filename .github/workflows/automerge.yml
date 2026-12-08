@@ -5,7 +5,8 @@
 # - 対象は automerge のラベルが付いた PR だけ（ラベルを外せば止まる）
 # - CI が確かめた commit が PR の今の先頭と同じで、main より遅れていないときだけマージする
 # - 遅れていれば、PR のブランチに main を取り込み、CI を workflow_dispatch で動かし直す（#159）。
-#   その CI が通ったら、この流れがもう一度動いてマージする。マージキューと同じ「main と合わせた結果を
+#   その CI が通ったら、CI の最後のジョブがこの流れを workflow_call で呼んでマージする（#174）。
+#   GITHUB_TOKEN で起こした run（dispatch した CI）の終わりでは workflow_run が起きないため。マージキューと同じ「main と合わせた結果を
 #   CI で確かめてからマージする」を、個人の非公開リポジトリでもできる形にしたもの（マージキューは
 #   組織のリポジトリでしか使えない）。GITHUB_TOKEN の push では CI が動かないので dispatch で動かす
 # - PR のコードは checkout しない（API だけを使う）
@@ -18,6 +19,17 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
+  # dispatch した CI（ci.yml の automerge ジョブ）から呼ぶ（#174）
+  workflow_call:
+    inputs:
+      head_sha:
+        description: CI が確かめた commit
+        type: string
+        required: true
+      head_branch:
+        description: PR のブランチ
+        type: string
+        required: true
 
 permissions:
   contents: write
@@ -27,17 +39,19 @@ permissions:
   # 遅れた PR に main を取り込んだあと、CI を workflow_dispatch で動かす（#159）
   actions: write
 
-concurrency:
-  group: automerge
-  cancel-in-progress: false
-
 jobs:
   merge:
-    # pull_request の CI と、遅れた PR を追いつかせたあとに dispatch した CI（#159）を受ける
+    # pull_request の CI の終わり（workflow_run）と、dispatch した CI からの呼び出し（workflow_call。#174）を受ける。
+    # 呼び出されたときの github.event_name は呼んだ側のもの（workflow_dispatch）になる
     if: >-
-      (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'workflow_dispatch')
-      && github.event.workflow_run.conclusion == 'success'
-      && github.event.workflow_run.head_branch != 'main'
+      github.event_name == 'workflow_dispatch'
+      || (github.event.workflow_run.event == 'pull_request'
+          && github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.head_branch != 'main')
+    # 呼ばれる側ではジョブに置く（どちらの起こり方でも 1 つずつ順に動く）
+    concurrency:
+      group: automerge
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -46,8 +60,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           OWNER: ${{ github.repository_owner }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ inputs.head_sha || github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ inputs.head_branch || github.event.workflow_run.head_branch }}
         run: |
           set -euo pipefail
 
