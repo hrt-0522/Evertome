@@ -2,6 +2,7 @@
 
 import json
 import re
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -86,3 +87,21 @@ class RunReader:
             stat = path.stat() if path.exists() else None
             marks[name] = (stat.st_mtime_ns, stat.st_size) if stat else (0, 0)
         return marks
+
+
+_shared_readers: dict[Path, RunReader] = {}
+_shared_readers_lock = threading.Lock()
+
+
+def shared_reader(runs_dir: Path) -> RunReader:
+    """同じ runs/ には同じ RunReader を返す（実行ごとの合計のキャッシュを効かせる。#205）。
+
+    画面のサーバーは、本の一覧（5 秒ごと）・本の画面（3 秒ごと）・見回り（5 秒ごと）のたびに
+    最新の実行を探す。そのたびに作り直すと、全部の実行の spans.jsonl を毎回読み直してしまう。
+    """
+    key = runs_dir.resolve()
+    with _shared_readers_lock:
+        reader = _shared_readers.get(key)
+        if reader is None:
+            reader = _shared_readers[key] = RunReader(key)
+        return reader
