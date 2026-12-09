@@ -106,7 +106,8 @@ open http://127.0.0.1:8765
 
 | ファイル | 中身 |
 |---|---|
-| [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：要件定義書・基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
+| [docs/product/requirements.md](docs/product/requirements.md) | 機能の要件（できることの全部と、それを満たす API の操作） |
+| [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
 | [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
 | [docs/README.md](docs/README.md) | 開発の文書の目次と、鮮度の決まり（今を表すもの・記録・時点の見通し・進み具合） |
 | [docs/design/](docs/design/overview.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面 |
