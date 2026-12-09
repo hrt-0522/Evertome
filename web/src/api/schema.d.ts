@@ -119,7 +119,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Documents */
+        /**
+         * Documents
+         * @description 計画の文書：設計書・決めきれなかったこと・計画レビュー（あるものだけ）。
+         */
         get: operations["documents"];
         put?: never;
         post?: never;
@@ -136,7 +139,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Finish */
+        /**
+         * Get Finish
+         * @description 仕上げの状態と報告（まだ仕上げていなければ state は空、report は null）。
+         */
         get: operations["get_finish"];
         put?: never;
         post?: never;
@@ -629,7 +635,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Runs */
+        /**
+         * List Runs
+         * @description 実行の一覧（新しく始めた順）。
+         */
         get: operations["list_runs"];
         put?: never;
         post?: never;
@@ -646,7 +655,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run Detail */
+        /**
+         * Run Detail
+         * @description 実行の概要：記録・グラフと役・今の位置・開いているスパン・フェーズの表。
+         */
         get: operations["run_detail"];
         put?: never;
         post?: never;
@@ -663,7 +675,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run Metrics */
+        /**
+         * Run Metrics
+         * @description スパンから集計した数（時間・トークン・額・合格までの周の数など）。
+         */
         get: operations["run_metrics"];
         put?: never;
         post?: never;
@@ -680,7 +695,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Session Log */
+        /**
+         * Session Log
+         * @description エージェントのセッションの生ログ（スパンの graphloop.session_log が指すファイル）。
+         */
         get: operations["session_log"];
         put?: never;
         post?: never;
@@ -697,7 +715,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run Spans */
+        /**
+         * Run Spans
+         * @description スパン（記録した順）。続きは next_cursor から読む（増えた分は stream でも届く）。
+         */
         get: operations["run_spans"];
         put?: never;
         post?: never;
@@ -714,7 +735,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Stream */
+        /**
+         * Stream
+         * @description 実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。
+         */
         get: operations["stream"];
         put?: never;
         post?: never;
@@ -1197,18 +1221,19 @@ export interface components {
             assets: components["schemas"]["AssetTask"][];
             book: components["schemas"]["BookInfo"];
             /** Error */
-            error?: string | null;
+            error: string | null;
             /**
              * Etag
              * @description 本（book.json）の今の印。PATCH の If-Match に付ける
              */
             etag: string;
-            finish: components["schemas"]["FinishBrief"] | null;
+            /** @description まだ仕上げていなければ null */
+            finish: components["schemas"]["FinishState"] | null;
             intake: components["schemas"]["IntakeSpecInfo"];
             revisions: components["schemas"]["RevisionSummary"] | null;
             settings: components["schemas"]["BookSettings"];
             /** @description 読めなかったときは error に理由 */
-            status?: components["schemas"]["LoopStatus"] | null;
+            status: components["schemas"]["LoopStatus"] | null;
             writing: components["schemas"]["WritingProgress"] | null;
         };
         /** BookTrashed */
@@ -1237,6 +1262,15 @@ export interface components {
             passed: number;
             /** Todo */
             todo: number;
+        };
+        /** ChapterNote */
+        ChapterNote: {
+            /** Id */
+            id: string;
+            /** Note */
+            note: string;
+            /** Title */
+            title: string;
         };
         /** ChapterSummary */
         ChapterSummary: {
@@ -1274,6 +1308,19 @@ export interface components {
              */
             waiting_for: string[];
         };
+        /** Checkpoint */
+        Checkpoint: {
+            /** @description ノードの切れ目では null */
+            current: components["schemas"]["CurrentNode"] | null;
+            /** Edge Counts */
+            edge_counts: {
+                [key: string]: number;
+            };
+            /** Frames */
+            frames: components["schemas"]["Frame"][];
+            /** Step */
+            step: number;
+        };
         /**
          * CoverSummary
          * @description 表紙の本文（章の数には入れない）。
@@ -1304,34 +1351,366 @@ export interface components {
             backup_error: string | null;
             book: components["schemas"]["BookInfo"];
             /** Error */
-            error?: string | null;
+            error: string | null;
             /**
              * Etag
              * @description 本（book.json）の今の印。PATCH の If-Match に付ける
              */
             etag: string;
-            finish: components["schemas"]["FinishBrief"] | null;
+            /** @description まだ仕上げていなければ null */
+            finish: components["schemas"]["FinishState"] | null;
             intake: components["schemas"]["IntakeSpecInfo"];
             revisions: components["schemas"]["RevisionSummary"] | null;
             settings: components["schemas"]["BookSettings"];
             /** @description 読めなかったときは error に理由 */
-            status?: components["schemas"]["LoopStatus"] | null;
+            status: components["schemas"]["LoopStatus"] | null;
             writing: components["schemas"]["WritingProgress"] | null;
         };
         /**
-         * FinishBrief
-         * @description 仕上げの状態（報告そのものは仕上げの資源で読む）。
+         * CurrentNode
+         * @description 実行中のノード。
          */
-        FinishBrief: {
+        CurrentNode: {
+            /** Graph */
+            graph: string;
+            /** Node */
+            node: string;
+            /** Span Id */
+            span_id: string;
+            /** Started At */
+            started_at: string;
+        };
+        /**
+         * DomainTable
+         * @description 本づくりのフェーズが出す、今の様子の表（章の一覧・修正項目など）。
+         */
+        DomainTable: {
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: (string | number | boolean | null)[][];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /**
+         * FinishChecks
+         * @description 直したあとに全ページに通した機械の検査。
+         */
+        FinishChecks: {
+            /** Problems */
+            problems: string[];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+        };
+        /**
+         * FinishFinding
+         * @description レビューの指摘 1 件。
+         */
+        FinishFinding: {
+            /**
+             * Fix
+             * @description 直し方の案
+             */
+            fix: string;
+            /**
+             * Kind
+             * @description 表記・用語・言い回し・図は直す。食い違いは人が判断する
+             * @enum {string}
+             */
+            kind: "表記" | "用語" | "言い回し" | "図" | "食い違い";
+            /** Location */
+            location: string;
+            /**
+             * Number
+             * @description 直す指摘の通し番号（仕上げエージェントの結果の finding と対応）
+             */
+            number: number | null;
+            /**
+             * Pages
+             * @description 関わるページの ID
+             */
+            pages: string[];
+            /** Problem */
+            problem: string;
+            /**
+             * Review
+             * @description 指摘したレビューの名前
+             */
+            review: string | null;
+        };
+        /** FinishReport */
+        FinishReport: {
+            /**
+             * Assumptions
+             * @description 設計書の前提
+             */
+            assumptions: string[];
+            /**
+             * Automatic
+             * @description 仕上げエージェントが直す指摘
+             */
+            automatic: components["schemas"]["FinishFinding"][];
+            /**
+             * Check Items
+             * @description 機械の検査から作った修正項目の ID
+             */
+            check_items: string[];
+            checks: components["schemas"]["FinishChecks"];
+            /** Created At */
+            created_at: string;
+            /**
+             * Diff
+             * @description 差分のファイル（本のフォルダからの相対パス）
+             */
+            diff: string;
+            finisher: components["schemas"]["FinisherReport"];
+            /**
+             * Human
+             * @description 人が判断する指摘
+             */
+            human: components["schemas"]["FinishFinding"][];
+            /**
+             * Human Items
+             * @description 人が判断する指摘から作った修正項目の ID
+             */
+            human_items: string[];
+            ledger: components["schemas"]["LedgerTally"];
+            /**
+             * Ledger Candidates
+             * @description 台帳の候補の数
+             * @default 0
+             */
+            ledger_candidates: number;
+            /**
+             * Ledger Conflicts
+             * @description 決めごとの食い違いの記録（Markdown）
+             */
+            ledger_conflicts: string;
+            /**
+             * Limitations
+             * @description レビューが見られなかったこと
+             */
+            limitations: string[];
+            /**
+             * Needs Human Chapters
+             * @description 要確認のまま残った章
+             */
+            needs_human_chapters: components["schemas"]["ChapterNote"][];
+            /** Reviews */
+            reviews: components["schemas"]["FinishReview"][];
+        };
+        /**
+         * FinishReview
+         * @description レビュー 1 つの所見。
+         */
+        FinishReview: {
+            /** Findings */
+            findings: components["schemas"]["FinishFinding"][];
+            /** Ledger Candidates */
+            ledger_candidates: components["schemas"]["LedgerProposal"][];
+            /**
+             * Limitations
+             * @description 見られなかったこと
+             * @default
+             */
+            limitations: string;
+            /**
+             * Name
+             * @description 記録の名前（部の ID とレビューの種類）
+             */
+            name: string;
+            /**
+             * Part Summary
+             * @description 部ごとのレビューが読み取った、その部で言っていること
+             */
+            part_summary: string[];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * FinishState
+         * @description 仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
+         *     awaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。
+         */
+        FinishState: {
             /** Completed At */
-            completed_at?: string | null;
+            completed_at: string | null;
             /** Note */
-            note?: string | null;
+            note: string | null;
             /**
              * Status
-             * @description completed：仕上げのグラフが終わった（awaiting_human は前の作りの名残）
+             * @description まだ仕上げていなければ null
              */
-            status?: string | null;
+            status: ("completed" | "awaiting_human") | null;
+        };
+        /**
+         * FinishView
+         * @description 仕上げの状態と報告、仕上げエージェントが直した差分。
+         */
+        FinishView: {
+            /**
+             * Diff
+             * @description 仕上げエージェントが直した差分（unified diff）
+             */
+            diff: string;
+            /** @description まだ報告がなければ null */
+            report: components["schemas"]["FinishReport"] | null;
+            state: components["schemas"]["FinishState"];
+        };
+        /** FinisherBatch */
+        FinisherBatch: {
+            /**
+             * Findings
+             * @description 束にした指摘の番号
+             */
+            findings: number[];
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * FinisherReport
+         * @description 仕上げエージェントが直した結果。
+         */
+        FinisherReport: {
+            /** Batches */
+            batches: components["schemas"]["FinisherBatch"][];
+            /** Results */
+            results: components["schemas"]["FixResult"][];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+        };
+        /** FixResult */
+        FixResult: {
+            /** Done */
+            done: boolean;
+            /**
+             * Finding
+             * @description 指摘の番号
+             */
+            finding: number;
+            /**
+             * Note
+             * @description 何をどう直したか。直さなかったなら理由
+             */
+            note: string;
+        };
+        /**
+         * Frame
+         * @description グラフの入れ子 1 段。
+         */
+        Frame: {
+            /**
+             * Context
+             * @description 文脈（グラフごとに項目が違う。エンジンは中身を知らない）
+             */
+            context: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Graph */
+            graph: string;
+            /** Node */
+            node: string;
+        };
+        /**
+         * GraphCatalog
+         * @description 実行で使える全グラフと全役。
+         */
+        GraphCatalog: {
+            /**
+             * Entry
+             * @description 入口のグラフの名前
+             */
+            entry: string;
+            /** Graphs */
+            graphs: {
+                [key: string]: components["schemas"]["GraphDefinition"];
+            };
+            /** Roles */
+            roles: {
+                [key: string]: components["schemas"]["RoleDescription"];
+            };
+        };
+        /** GraphDefinition */
+        GraphDefinition: {
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /** Entry */
+            entry: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Version */
+            version: string;
+        };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Label */
+            label: string;
+            /**
+             * On
+             * @description 結果の札（* はどの札でも）
+             */
+            on: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * When
+             * @description 条件の名前（なければ常に通る）
+             */
+            when: string | null;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /**
+             * Exports
+             * @description 子グラフから親へ書き戻すキー
+             */
+            exports: string[];
+            /**
+             * Function
+             * @description function：関数の名前
+             */
+            function: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agent" | "function" | "subgraph" | "end";
+            /** Label */
+            label: string;
+            /**
+             * Outcomes
+             * @description 返しうる結果の札
+             */
+            outcomes: string[];
+            /**
+             * Role
+             * @description agent：役の名前
+             */
+            role: string | null;
+            /**
+             * Subgraph
+             * @description subgraph：子グラフの名前
+             */
+            subgraph: string | null;
         };
         /**
          * Health
@@ -1402,6 +1781,43 @@ export interface components {
             wait_reason: string | null;
             /** Wait Until */
             wait_until: string | null;
+        };
+        /**
+         * LedgerProposal
+         * @description レビューが見つけた、台帳に載せるべき決めごと。
+         */
+        LedgerProposal: {
+            /** Avoid */
+            avoid: string[];
+            /** Basis */
+            basis: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "用語" | "定義" | "数値" | "バージョン" | "名前" | "命名の規則" | "表記";
+            /** Subject */
+            subject: string;
+            /** Value */
+            value: string;
+        };
+        /** LedgerTally */
+        LedgerTally: {
+            /**
+             * Added
+             * @description 台帳に直接足していたころの数
+             */
+            added: number | null;
+            /**
+             * Candidates
+             * @description 台帳の候補に足した数
+             */
+            candidates: number | null;
+            /**
+             * Conflicts
+             * @description 台帳と食い違った数
+             */
+            conflicts: number | null;
         };
         /**
          * LinkSummary
@@ -1538,6 +1954,14 @@ export interface components {
             };
             totals: components["schemas"]["LinkTotals"];
         };
+        /**
+         * LiveSpans
+         * @description 開いているスパン（live.json）。
+         */
+        LiveSpans: {
+            /** Open Spans */
+            open_spans: components["schemas"]["Span"][];
+        };
         /** LoopStart */
         LoopStart: {
             /**
@@ -1620,6 +2044,29 @@ export interface components {
              */
             "\u8EE2\u9001": number;
         };
+        /** PlanDocument */
+        PlanDocument: {
+            /**
+             * Id
+             * @description design：設計書、issues：決めきれなかったこと、reviews：計画レビュー
+             * @enum {string}
+             */
+            id: "design" | "issues" | "reviews";
+            /** Markdown */
+            markdown: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
+         * PlanDocuments
+         * @description 計画の文書（あるものだけ。多くて 3 つなので区切らない）。
+         */
+        PlanDocuments: {
+            /** Items */
+            items: components["schemas"]["PlanDocument"][];
+        };
         /**
          * ProblemDetails
          * @description 失敗の形（RFC 9457 に code と errors を足したもの）。
@@ -1676,6 +2123,288 @@ export interface components {
             yours: number;
         };
         /**
+         * RoleDescription
+         * @description エージェントの役（関数は名前だけ）。
+         */
+        RoleDescription: {
+            /** Allowed Tools */
+            allowed_tools: string[];
+            /** Description */
+            description: string;
+            /** Max Budget Usd */
+            max_budget_usd: number | null;
+            /** Max Turns */
+            max_turns: number | null;
+            /** Model */
+            model: string | null;
+            /** Name */
+            name: string;
+            /** Output Handler */
+            output_handler: string | null;
+            /**
+             * Output Schema
+             * @description 構造化した出力の型の名前
+             */
+            output_schema: string | null;
+            /** Permission Mode */
+            permission_mode: string;
+            /** Prompt */
+            prompt: string | null;
+            /** Protected Paths */
+            protected_paths: string | null;
+            /** Required Skills */
+            required_skills: string[];
+            sandbox: components["schemas"]["RoleSandbox"] | null;
+            /** Setting Sources */
+            setting_sources: string[];
+            /** Shared Paths */
+            shared_paths: string | null;
+            /** Skills */
+            skills: string[];
+        };
+        /**
+         * RoleSandbox
+         * @description Bash を閉じ込めて動かす設定（コードを動かす役だけ）。
+         */
+        RoleSandbox: {
+            /** Allowed Domains */
+            allowed_domains: string[];
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Extra Domains
+             * @description 文脈によって通信先を足す関数の名前（前のバージョンの記録にはない）
+             */
+            extra_domains: string | null;
+        };
+        /**
+         * RunDetail
+         * @description 実行の概要。stream の run・checkpoint・live・domain のイベントは、それぞれの項目の形。
+         */
+        RunDetail: {
+            checkpoint: components["schemas"]["Checkpoint"] | null;
+            domain: components["schemas"]["DomainTable"] | null;
+            graph: components["schemas"]["GraphCatalog"] | null;
+            live: components["schemas"]["LiveSpans"] | null;
+            run: components["schemas"]["RunRecord"];
+        };
+        /** RunListItem */
+        RunListItem: {
+            /** Ended At */
+            ended_at: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Graph
+             * @description 入口のグラフの名前
+             */
+            graph: string;
+            /** Graph Version */
+            graph_version: string;
+            /**
+             * Outcome
+             * @description 入口のグラフが終わったノードの名前
+             */
+            outcome: string | null;
+            /**
+             * Resumed At
+             * @description 再開した時刻
+             */
+            resumed_at: string[];
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
+            totals: components["schemas"]["RunTotals"];
+            /** Updated At */
+            updated_at: string;
+            /** Wait Reason */
+            wait_reason: string | null;
+            /**
+             * Wait Until
+             * @description 利用枠が戻る時刻（待っているとき）
+             */
+            wait_until: string | null;
+        };
+        /**
+         * RunMetrics
+         * @description spans.jsonl から集計した数（記録は別に持たない）。
+         */
+        RunMetrics: {
+            /**
+             * By Context
+             * @description 文脈の項目（章の ID など）の名前 → 値ごと
+             */
+            by_context: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["UsageBucket"];
+                };
+            };
+            /**
+             * By Node
+             * @description 「グラフ:ノード」ごと
+             */
+            by_node: {
+                [key: string]: components["schemas"]["UsageBucket"];
+            };
+            /**
+             * By Role
+             * @description 役の名前ごと
+             */
+            by_role: {
+                [key: string]: components["schemas"]["UsageBucket"];
+            };
+            /**
+             * Edges
+             * @description エッジ（「元→先」）ごとの通った回数
+             */
+            edges: {
+                [key: string]: number;
+            };
+            /**
+             * Outcomes
+             * @description 「グラフ:ノード」→ 結果の札ごとの回数
+             */
+            outcomes: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * Skills
+             * @description 役の名前ごと
+             */
+            skills: {
+                [key: string]: components["schemas"]["SkillUse"];
+            };
+            /**
+             * Tools
+             * @description 道具の名前ごと
+             */
+            tools: {
+                [key: string]: components["schemas"]["UsageBucket"];
+            };
+            totals: components["schemas"]["RunTotals"];
+            /**
+             * Waits
+             * @description 利用枠の種類ごとの待ち時間（秒）
+             */
+            waits: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * RunPage
+         * @description 実行の一覧の 1 ページ（新しく始めた順）。
+         */
+        RunPage: {
+            /** Items */
+            items: components["schemas"]["RunListItem"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次に cursor に渡す値
+             */
+            next_cursor: string | null;
+        };
+        /**
+         * RunRecord
+         * @description 実行 1 回の記録（run.json）。
+         */
+        RunRecord: {
+            /** Ended At */
+            ended_at: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Graph
+             * @description 入口のグラフの名前
+             */
+            graph: string;
+            /** Graph Version */
+            graph_version: string;
+            /**
+             * Outcome
+             * @description 入口のグラフが終わったノードの名前
+             */
+            outcome: string | null;
+            /**
+             * Resumed At
+             * @description 再開した時刻
+             */
+            resumed_at: string[];
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
+            /** Updated At */
+            updated_at: string;
+            /** Wait Reason */
+            wait_reason: string | null;
+            /**
+             * Wait Until
+             * @description 利用枠が戻る時刻（待っているとき）
+             */
+            wait_until: string | null;
+        };
+        /**
+         * RunTotals
+         * @description 実行全体の合計（トークンと額はエージェントのスパンだけを数える）。
+         */
+        RunTotals: {
+            /**
+             * Cache Creation Tokens
+             * @description 入力のうちキャッシュに書いた分
+             */
+            cache_creation_tokens: number;
+            /**
+             * Cache Read Tokens
+             * @description 入力のうちキャッシュから読んだ分
+             */
+            cache_read_tokens: number;
+            /**
+             * Cost Usd
+             * @description API に換算した額（ドル）
+             */
+            cost_usd: number;
+            /**
+             * Count
+             * @description スパンの数
+             */
+            count: number;
+            /**
+             * Errors
+             * @description 失敗・拒否で終わったスパンの数
+             */
+            errors: number;
+            /**
+             * Input Tokens
+             * @description 入力トークン（キャッシュの分を含む）
+             */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Seconds
+             * @description かかった時間の合計（秒）
+             */
+            seconds: number;
+            /**
+             * Wait Seconds
+             * @description 利用枠の待ちにかかった時間（秒）
+             */
+            wait_seconds: number;
+        };
+        /**
          * ServerInfo
          * @description サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。
          */
@@ -1705,6 +2434,151 @@ export interface components {
              * @description サーバーを起こした時刻（UNIX 時刻）
              */
             started_at: number;
+        };
+        /** SessionLog */
+        SessionLog: {
+            /**
+             * Entries
+             * @description 終わりから tail 行
+             */
+            entries: components["schemas"]["SessionLogEntry"][];
+        };
+        /**
+         * SessionLogEntry
+         * @description セッションのログの 1 行（Claude Agent SDK のメッセージそのもの）。
+         *
+         *     形は SDK が決めるので、ここでは決めない（自由な形）。
+         */
+        SessionLogEntry: {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** SkillUse */
+        SkillUse: {
+            /**
+             * Configured
+             * @description 役に設定したスキル
+             */
+            configured: string[];
+            /**
+             * Loaded
+             * @description セッションが読み込んだスキル
+             */
+            loaded: string[];
+            /**
+             * Used
+             * @description 実際に使ったスキル
+             */
+            used: string[];
+        };
+        /**
+         * Span
+         * @description トレースの 1 区間（ノード・エージェント・道具・待ち）。
+         */
+        Span: {
+            /**
+             * Attributes
+             * @description graphloop.* と gen_ai.* の属性
+             */
+            attributes: {
+                [key: string]: string | number | boolean | string[] | number[] | number[] | boolean[] | null;
+            };
+            /**
+             * End Time
+             * @description まだ開いていれば null
+             */
+            end_time: string | null;
+            /** Events */
+            events: components["schemas"]["SpanEvent"][];
+            /** Name */
+            name: string;
+            /** Parent Span Id */
+            parent_span_id: string | null;
+            /** Span Id */
+            span_id: string;
+            /** Start Time */
+            start_time: string;
+            /**
+             * Status
+             * @description まだ開いていれば null
+             */
+            status: ("ok" | "error" | "interrupted" | "denied") | null;
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** SpanEvent */
+        SpanEvent: {
+            /** Attributes */
+            attributes: {
+                [key: string]: string | number | boolean | string[] | number[] | number[] | boolean[] | null;
+            };
+            /** Name */
+            name: string;
+            /** Time */
+            time: string;
+        };
+        /**
+         * SpanPage
+         * @description スパンの 1 ページ（記録した順）。
+         *
+         *     スパンは追記だけで増え続けるので、next_cursor はいつも返す（続きを読む位置）。
+         *     今ある分を読み切ったかは has_more で分かる。
+         */
+        SpanPage: {
+            /**
+             * Has More
+             * @description 今あるスパンがまだ残っているか
+             */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["Span"][];
+            /**
+             * Next Cursor
+             * @description 次に cursor に渡す値（ここまで読んだ位置）
+             */
+            next_cursor: string;
+        };
+        /**
+         * UsageBucket
+         * @description スパンをまとめた数（エージェント・ノード・道具ごとなど）。
+         */
+        UsageBucket: {
+            /**
+             * Cache Creation Tokens
+             * @description 入力のうちキャッシュに書いた分
+             */
+            cache_creation_tokens: number;
+            /**
+             * Cache Read Tokens
+             * @description 入力のうちキャッシュから読んだ分
+             */
+            cache_read_tokens: number;
+            /**
+             * Cost Usd
+             * @description API に換算した額（ドル）
+             */
+            cost_usd: number;
+            /**
+             * Count
+             * @description スパンの数
+             */
+            count: number;
+            /**
+             * Errors
+             * @description 失敗・拒否で終わったスパンの数
+             */
+            errors: number;
+            /**
+             * Input Tokens
+             * @description 入力トークン（キャッシュの分を含む）
+             */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Seconds
+             * @description かかった時間の合計（秒）
+             */
+            seconds: number;
         };
         /**
          * WritingProgress
@@ -2102,9 +2976,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PlanDocuments"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2144,9 +3016,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FinishView"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3306,7 +4176,12 @@ export interface operations {
     };
     list_runs: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 book_id: string;
@@ -3321,9 +4196,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["RunPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3364,9 +4237,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunDetail"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3407,9 +4278,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunMetrics"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3435,6 +4304,7 @@ export interface operations {
     session_log: {
         parameters: {
             query?: {
+                /** @description 終わりから何行 */
                 tail?: number;
             };
             header?: never;
@@ -3453,7 +4323,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown[];
+                    "application/json": components["schemas"]["SessionLog"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3479,7 +4349,10 @@ export interface operations {
     run_spans: {
         parameters: {
             query?: {
-                offset?: number;
+                /** @description 前のページ（か stream の spans）の next_cursor。なければ最初から */
+                cursor?: string | null;
+                /** @description 1 ページのスパンの数 */
+                limit?: number;
             };
             header?: never;
             path: {
@@ -3496,9 +4369,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SpanPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3524,7 +4395,8 @@ export interface operations {
     stream: {
         parameters: {
             query?: {
-                offset?: number;
+                /** @description 前のページ（か stream の spans）の next_cursor。なければ最初から */
+                cursor?: string | null;
             };
             header?: never;
             path: {
@@ -3535,13 +4407,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description イベントの名前と中身：hello（{run_id}）、run（RunRecord）、checkpoint（Checkpoint）、live（LiveSpans）、domain（DomainTable）、spans（SpanPage。next_cursor は次に読む位置）。ファイルが変わったときだけ送る */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "text/event-stream": string;
                 };
             };
             /** @description 要求の誤り（Problem Details） */

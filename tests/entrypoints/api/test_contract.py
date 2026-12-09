@@ -8,6 +8,8 @@
 
 本を動かす操作（loop:start・loop:restart）はループのプロセスを起こすので、ここでは送らない
 （tests/entrypoints/api/test_app.py の流れのテストで確かめる）。
+実行の変化を流し続ける stream は、切れるまで答えが終わらないので送らない
+（tests/entrypoints/api/test_runs_api.py で確かめる）。
 """
 
 import json
@@ -16,8 +18,11 @@ from pathlib import Path
 import pytest
 import schemathesis
 from hypothesis import HealthCheck, settings
+from support import FakeAgent
 
 from textbook_creator.entrypoints.api.version import API_PREFIX
+from textbook_creator.workflow.model import NodeResult
+from textbook_creator.workflow.runtime import Runner, RunnerSettings
 
 from .conftest import TOKEN
 
@@ -29,7 +34,7 @@ HEADERS = {
     "Host": "testserver",
 }
 # 送らない操作（理由は上の説明）
-NOT_SENT = {"start_loop", "restart_loop"}
+NOT_SENT = {"start_loop", "restart_loop", "stream"}
 
 
 def typed_operation_ids() -> list[str]:
@@ -52,8 +57,19 @@ def typed_operation_ids() -> list[str]:
 
 
 @pytest.fixture
-def api_schema(client, library):
-    library.create("約束を試す本", simulate=True, book_id=BOOK_ID)
+async def finished_run(library, registry) -> str:
+    """約束を試す本に、終わった実行を 1 つ置く（実行を読む操作の答えも確かめるため）。"""
+    book = library.create("約束を試す本", simulate=True, book_id=BOOK_ID)
+    agent = FakeAgent(
+        {"writer": [NodeResult("done", attributes={"gen_ai.usage.input_tokens": 1})] * 2}
+    )
+    settings = RunnerSettings(runs_dir=book.root / "runs", trace_context_keys=("chapter_id",))
+    report = await Runner(registry, book.root, settings, agent_executor=agent).start("book")
+    return report.run_id
+
+
+@pytest.fixture
+def api_schema(client, finished_run):
     loaded = schemathesis.openapi.from_asgi(f"{API_PREFIX}/openapi.json", client.app)
     return loaded
 
@@ -68,9 +84,11 @@ schema = schemathesis.pytest.from_fixture("api_schema").include(operation_id_reg
     deadline=None,
     suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow],
 )
-def test_typed_operations_keep_the_contract(case, client):
+def test_typed_operations_keep_the_contract(case, client, finished_run):
     if "book_id" in (case.path_parameters or {}):
         case.path_parameters["book_id"] = BOOK_ID  # 本を引けたあとの答えも確かめる
+    if "run_id" in (case.path_parameters or {}):
+        case.path_parameters["run_id"] = finished_run  # 実行を引けたあとの答えも確かめる
     if case.headers and "If-Match" in case.headers:
         # etag を付けた要求は、今の etag に差し替える
         # （付けない要求は、そのまま送って断られるかを見る。

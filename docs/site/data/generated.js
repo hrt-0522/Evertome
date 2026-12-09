@@ -2325,7 +2325,7 @@ window.TC_DOCS.generated = {
    "function": "documents",
    "protected": false,
    "summary": "Documents",
-   "description": ""
+   "description": "計画の文書：設計書・決めきれなかったこと・計画レビュー（あるものだけ）。"
   },
   {
    "method": "GET",
@@ -2334,7 +2334,7 @@ window.TC_DOCS.generated = {
    "function": "get_finish",
    "protected": false,
    "summary": "Get Finish",
-   "description": ""
+   "description": "仕上げの状態と報告（まだ仕上げていなければ state は空、report は null）。"
   },
   {
    "method": "GET",
@@ -2577,7 +2577,7 @@ window.TC_DOCS.generated = {
    "function": "list_runs",
    "protected": false,
    "summary": "List Runs",
-   "description": ""
+   "description": "実行の一覧（新しく始めた順）。"
   },
   {
    "method": "GET",
@@ -2586,7 +2586,7 @@ window.TC_DOCS.generated = {
    "function": "run_detail",
    "protected": false,
    "summary": "Run Detail",
-   "description": ""
+   "description": "実行の概要：記録・グラフと役・今の位置・開いているスパン・フェーズの表。"
   },
   {
    "method": "GET",
@@ -2595,7 +2595,7 @@ window.TC_DOCS.generated = {
    "function": "run_metrics",
    "protected": false,
    "summary": "Run Metrics",
-   "description": ""
+   "description": "スパンから集計した数（時間・トークン・額・合格までの周の数など）。"
   },
   {
    "method": "GET",
@@ -2604,7 +2604,7 @@ window.TC_DOCS.generated = {
    "function": "session_log",
    "protected": false,
    "summary": "Session Log",
-   "description": ""
+   "description": "エージェントのセッションの生ログ（スパンの graphloop.session_log が指すファイル）。"
   },
   {
    "method": "GET",
@@ -2613,7 +2613,7 @@ window.TC_DOCS.generated = {
    "function": "run_spans",
    "protected": false,
    "summary": "Run Spans",
-   "description": ""
+   "description": "スパン（記録した順）。続きは next_cursor から読む（増えた分は stream でも届く）。"
   },
   {
    "method": "GET",
@@ -2622,7 +2622,7 @@ window.TC_DOCS.generated = {
    "function": "stream",
    "protected": false,
    "summary": "Stream",
-   "description": ""
+   "description": "実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。"
   },
   {
    "method": "GET",
@@ -3211,12 +3211,13 @@ window.TC_DOCS.generated = {
        "finish": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/FinishBrief"
+          "$ref": "#/components/schemas/FinishState"
          },
          {
           "type": "null"
          }
-        ]
+        ],
+        "description": "まだ仕上げていなければ null"
        },
        "intake": {
         "$ref": "#/components/schemas/IntakeSpecInfo"
@@ -3264,6 +3265,8 @@ window.TC_DOCS.generated = {
        "revisions",
        "finish",
        "settings",
+       "status",
+       "error",
        "etag"
       ],
       "title": "BookSummary",
@@ -3330,6 +3333,30 @@ window.TC_DOCS.generated = {
       "title": "ChapterCounts",
       "type": "object"
      },
+     "ChapterNote": {
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "note": {
+        "title": "Note",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "title",
+       "note"
+      ],
+      "title": "ChapterNote",
+      "type": "object"
+     },
      "ChapterSummary": {
       "additionalProperties": false,
       "properties": {
@@ -3394,6 +3421,48 @@ window.TC_DOCS.generated = {
        "page"
       ],
       "title": "ChapterSummary",
+      "type": "object"
+     },
+     "Checkpoint": {
+      "additionalProperties": false,
+      "properties": {
+       "current": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/CurrentNode"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "ノードの切れ目では null"
+       },
+       "edge_counts": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "title": "Edge Counts",
+        "type": "object"
+       },
+       "frames": {
+        "items": {
+         "$ref": "#/components/schemas/Frame"
+        },
+        "title": "Frames",
+        "type": "array"
+       },
+       "step": {
+        "title": "Step",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "frames",
+       "step",
+       "edge_counts",
+       "current"
+      ],
+      "title": "Checkpoint",
       "type": "object"
      },
      "CoverSummary": {
@@ -3480,12 +3549,13 @@ window.TC_DOCS.generated = {
        "finish": {
         "anyOf": [
          {
-          "$ref": "#/components/schemas/FinishBrief"
+          "$ref": "#/components/schemas/FinishState"
          },
          {
           "type": "null"
          }
-        ]
+        ],
+        "description": "まだ仕上げていなければ null"
        },
        "intake": {
         "$ref": "#/components/schemas/IntakeSpecInfo"
@@ -3533,15 +3603,370 @@ window.TC_DOCS.generated = {
        "revisions",
        "finish",
        "settings",
+       "status",
+       "error",
        "etag",
        "backup_error"
       ],
       "title": "CreatedBook",
       "type": "object"
      },
-     "FinishBrief": {
+     "CurrentNode": {
       "additionalProperties": false,
-      "description": "仕上げの状態（報告そのものは仕上げの資源で読む）。",
+      "description": "実行中のノード。",
+      "properties": {
+       "graph": {
+        "title": "Graph",
+        "type": "string"
+       },
+       "node": {
+        "title": "Node",
+        "type": "string"
+       },
+       "span_id": {
+        "title": "Span Id",
+        "type": "string"
+       },
+       "started_at": {
+        "title": "Started At",
+        "type": "string"
+       }
+      },
+      "required": [
+       "graph",
+       "node",
+       "span_id",
+       "started_at"
+      ],
+      "title": "CurrentNode",
+      "type": "object"
+     },
+     "DomainTable": {
+      "additionalProperties": false,
+      "description": "本づくりのフェーズが出す、今の様子の表（章の一覧・修正項目など）。",
+      "properties": {
+       "columns": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Columns",
+        "type": "array"
+       },
+       "rows": {
+        "items": {
+         "items": {
+          "anyOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "integer"
+           },
+           {
+            "type": "number"
+           },
+           {
+            "type": "boolean"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "type": "array"
+        },
+        "title": "Rows",
+        "type": "array"
+       },
+       "title": {
+        "default": "",
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "title",
+       "columns",
+       "rows"
+      ],
+      "title": "DomainTable",
+      "type": "object"
+     },
+     "FinishChecks": {
+      "additionalProperties": false,
+      "description": "直したあとに全ページに通した機械の検査。",
+      "properties": {
+       "problems": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Problems",
+        "type": "array"
+       },
+       "summary": {
+        "default": "",
+        "title": "Summary",
+        "type": "string"
+       }
+      },
+      "required": [
+       "summary",
+       "problems"
+      ],
+      "title": "FinishChecks",
+      "type": "object"
+     },
+     "FinishFinding": {
+      "additionalProperties": false,
+      "description": "レビューの指摘 1 件。",
+      "properties": {
+       "fix": {
+        "description": "直し方の案",
+        "title": "Fix",
+        "type": "string"
+       },
+       "kind": {
+        "description": "表記・用語・言い回し・図は直す。食い違いは人が判断する",
+        "enum": [
+         "表記",
+         "用語",
+         "言い回し",
+         "図",
+         "食い違い"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "location": {
+        "title": "Location",
+        "type": "string"
+       },
+       "number": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "直す指摘の通し番号（仕上げエージェントの結果の finding と対応）",
+        "title": "Number"
+       },
+       "pages": {
+        "description": "関わるページの ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Pages",
+        "type": "array"
+       },
+       "problem": {
+        "title": "Problem",
+        "type": "string"
+       },
+       "review": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "指摘したレビューの名前",
+        "title": "Review"
+       }
+      },
+      "required": [
+       "kind",
+       "pages",
+       "location",
+       "problem",
+       "fix",
+       "review",
+       "number"
+      ],
+      "title": "FinishFinding",
+      "type": "object"
+     },
+     "FinishReport": {
+      "additionalProperties": false,
+      "properties": {
+       "assumptions": {
+        "description": "設計書の前提",
+        "items": {
+         "type": "string"
+        },
+        "title": "Assumptions",
+        "type": "array"
+       },
+       "automatic": {
+        "description": "仕上げエージェントが直す指摘",
+        "items": {
+         "$ref": "#/components/schemas/FinishFinding"
+        },
+        "title": "Automatic",
+        "type": "array"
+       },
+       "check_items": {
+        "description": "機械の検査から作った修正項目の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Check Items",
+        "type": "array"
+       },
+       "checks": {
+        "$ref": "#/components/schemas/FinishChecks"
+       },
+       "created_at": {
+        "title": "Created At",
+        "type": "string"
+       },
+       "diff": {
+        "description": "差分のファイル（本のフォルダからの相対パス）",
+        "title": "Diff",
+        "type": "string"
+       },
+       "finisher": {
+        "$ref": "#/components/schemas/FinisherReport"
+       },
+       "human": {
+        "description": "人が判断する指摘",
+        "items": {
+         "$ref": "#/components/schemas/FinishFinding"
+        },
+        "title": "Human",
+        "type": "array"
+       },
+       "human_items": {
+        "description": "人が判断する指摘から作った修正項目の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Human Items",
+        "type": "array"
+       },
+       "ledger": {
+        "$ref": "#/components/schemas/LedgerTally"
+       },
+       "ledger_candidates": {
+        "default": 0,
+        "description": "台帳の候補の数",
+        "title": "Ledger Candidates",
+        "type": "integer"
+       },
+       "ledger_conflicts": {
+        "description": "決めごとの食い違いの記録（Markdown）",
+        "title": "Ledger Conflicts",
+        "type": "string"
+       },
+       "limitations": {
+        "description": "レビューが見られなかったこと",
+        "items": {
+         "type": "string"
+        },
+        "title": "Limitations",
+        "type": "array"
+       },
+       "needs_human_chapters": {
+        "description": "要確認のまま残った章",
+        "items": {
+         "$ref": "#/components/schemas/ChapterNote"
+        },
+        "title": "Needs Human Chapters",
+        "type": "array"
+       },
+       "reviews": {
+        "items": {
+         "$ref": "#/components/schemas/FinishReview"
+        },
+        "title": "Reviews",
+        "type": "array"
+       }
+      },
+      "required": [
+       "created_at",
+       "reviews",
+       "automatic",
+       "finisher",
+       "human",
+       "human_items",
+       "check_items",
+       "ledger_candidates",
+       "ledger",
+       "checks",
+       "diff",
+       "needs_human_chapters",
+       "assumptions",
+       "ledger_conflicts",
+       "limitations"
+      ],
+      "title": "FinishReport",
+      "type": "object"
+     },
+     "FinishReview": {
+      "additionalProperties": false,
+      "description": "レビュー 1 つの所見。",
+      "properties": {
+       "findings": {
+        "items": {
+         "$ref": "#/components/schemas/FinishFinding"
+        },
+        "title": "Findings",
+        "type": "array"
+       },
+       "ledger_candidates": {
+        "items": {
+         "$ref": "#/components/schemas/LedgerProposal"
+        },
+        "title": "Ledger Candidates",
+        "type": "array"
+       },
+       "limitations": {
+        "default": "",
+        "description": "見られなかったこと",
+        "title": "Limitations",
+        "type": "string"
+       },
+       "name": {
+        "description": "記録の名前（部の ID とレビューの種類）",
+        "title": "Name",
+        "type": "string"
+       },
+       "part_summary": {
+        "description": "部ごとのレビューが読み取った、その部で言っていること",
+        "items": {
+         "type": "string"
+        },
+        "title": "Part Summary",
+        "type": "array"
+       },
+       "summary": {
+        "title": "Summary",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "title",
+       "summary",
+       "findings",
+       "limitations",
+       "part_summary",
+       "ledger_candidates"
+      ],
+      "title": "FinishReview",
+      "type": "object"
+     },
+     "FinishState": {
+      "additionalProperties": false,
+      "description": "仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。\nawaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。",
       "properties": {
        "completed_at": {
         "anyOf": [
@@ -3568,17 +3993,375 @@ window.TC_DOCS.generated = {
        "status": {
         "anyOf": [
          {
+          "enum": [
+           "completed",
+           "awaiting_human"
+          ],
           "type": "string"
          },
          {
           "type": "null"
          }
         ],
-        "description": "completed：仕上げのグラフが終わった（awaiting_human は前の作りの名残）",
+        "description": "まだ仕上げていなければ null",
         "title": "Status"
        }
       },
-      "title": "FinishBrief",
+      "required": [
+       "status",
+       "completed_at",
+       "note"
+      ],
+      "title": "FinishState",
+      "type": "object"
+     },
+     "FinishView": {
+      "additionalProperties": false,
+      "description": "仕上げの状態と報告、仕上げエージェントが直した差分。",
+      "properties": {
+       "diff": {
+        "description": "仕上げエージェントが直した差分（unified diff）",
+        "title": "Diff",
+        "type": "string"
+       },
+       "report": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/FinishReport"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "まだ報告がなければ null"
+       },
+       "state": {
+        "$ref": "#/components/schemas/FinishState"
+       }
+      },
+      "required": [
+       "state",
+       "report",
+       "diff"
+      ],
+      "title": "FinishView",
+      "type": "object"
+     },
+     "FinisherBatch": {
+      "additionalProperties": false,
+      "properties": {
+       "findings": {
+        "description": "束にした指摘の番号",
+        "items": {
+         "type": "integer"
+        },
+        "title": "Findings",
+        "type": "array"
+       },
+       "summary": {
+        "title": "Summary",
+        "type": "string"
+       }
+      },
+      "required": [
+       "summary",
+       "findings"
+      ],
+      "title": "FinisherBatch",
+      "type": "object"
+     },
+     "FinisherReport": {
+      "additionalProperties": false,
+      "description": "仕上げエージェントが直した結果。",
+      "properties": {
+       "batches": {
+        "items": {
+         "$ref": "#/components/schemas/FinisherBatch"
+        },
+        "title": "Batches",
+        "type": "array"
+       },
+       "results": {
+        "items": {
+         "$ref": "#/components/schemas/FixResult"
+        },
+        "title": "Results",
+        "type": "array"
+       },
+       "summary": {
+        "default": "",
+        "title": "Summary",
+        "type": "string"
+       }
+      },
+      "required": [
+       "summary",
+       "batches",
+       "results"
+      ],
+      "title": "FinisherReport",
+      "type": "object"
+     },
+     "FixResult": {
+      "additionalProperties": false,
+      "properties": {
+       "done": {
+        "title": "Done",
+        "type": "boolean"
+       },
+       "finding": {
+        "description": "指摘の番号",
+        "title": "Finding",
+        "type": "integer"
+       },
+       "note": {
+        "description": "何をどう直したか。直さなかったなら理由",
+        "title": "Note",
+        "type": "string"
+       }
+      },
+      "required": [
+       "finding",
+       "done",
+       "note"
+      ],
+      "title": "FixResult",
+      "type": "object"
+     },
+     "Frame": {
+      "additionalProperties": false,
+      "description": "グラフの入れ子 1 段。",
+      "properties": {
+       "context": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/JsonValue"
+        },
+        "description": "文脈（グラフごとに項目が違う。エンジンは中身を知らない）",
+        "title": "Context",
+        "type": "object"
+       },
+       "graph": {
+        "title": "Graph",
+        "type": "string"
+       },
+       "node": {
+        "title": "Node",
+        "type": "string"
+       }
+      },
+      "required": [
+       "graph",
+       "node",
+       "context"
+      ],
+      "title": "Frame",
+      "type": "object"
+     },
+     "GraphCatalog": {
+      "additionalProperties": false,
+      "description": "実行で使える全グラフと全役。",
+      "properties": {
+       "entry": {
+        "description": "入口のグラフの名前",
+        "title": "Entry",
+        "type": "string"
+       },
+       "graphs": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/GraphDefinition"
+        },
+        "title": "Graphs",
+        "type": "object"
+       },
+       "roles": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/RoleDescription"
+        },
+        "title": "Roles",
+        "type": "object"
+       }
+      },
+      "required": [
+       "entry",
+       "graphs",
+       "roles"
+      ],
+      "title": "GraphCatalog",
+      "type": "object"
+     },
+     "GraphDefinition": {
+      "additionalProperties": false,
+      "properties": {
+       "edges": {
+        "items": {
+         "$ref": "#/components/schemas/GraphEdge"
+        },
+        "title": "Edges",
+        "type": "array"
+       },
+       "entry": {
+        "title": "Entry",
+        "type": "string"
+       },
+       "label": {
+        "title": "Label",
+        "type": "string"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       },
+       "nodes": {
+        "items": {
+         "$ref": "#/components/schemas/GraphNode"
+        },
+        "title": "Nodes",
+        "type": "array"
+       },
+       "version": {
+        "title": "Version",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "version",
+       "entry",
+       "label",
+       "nodes",
+       "edges"
+      ],
+      "title": "GraphDefinition",
+      "type": "object"
+     },
+     "GraphEdge": {
+      "additionalProperties": false,
+      "properties": {
+       "label": {
+        "title": "Label",
+        "type": "string"
+       },
+       "on": {
+        "description": "結果の札（* はどの札でも）",
+        "title": "On",
+        "type": "string"
+       },
+       "source": {
+        "title": "Source",
+        "type": "string"
+       },
+       "target": {
+        "title": "Target",
+        "type": "string"
+       },
+       "when": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "条件の名前（なければ常に通る）",
+        "title": "When"
+       }
+      },
+      "required": [
+       "source",
+       "on",
+       "target",
+       "when",
+       "label"
+      ],
+      "title": "GraphEdge",
+      "type": "object"
+     },
+     "GraphNode": {
+      "additionalProperties": false,
+      "properties": {
+       "exports": {
+        "description": "子グラフから親へ書き戻すキー",
+        "items": {
+         "type": "string"
+        },
+        "title": "Exports",
+        "type": "array"
+       },
+       "function": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "function：関数の名前",
+        "title": "Function"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "agent",
+         "function",
+         "subgraph",
+         "end"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "label": {
+        "title": "Label",
+        "type": "string"
+       },
+       "outcomes": {
+        "description": "返しうる結果の札",
+        "items": {
+         "type": "string"
+        },
+        "title": "Outcomes",
+        "type": "array"
+       },
+       "role": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "agent：役の名前",
+        "title": "Role"
+       },
+       "subgraph": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "subgraph：子グラフの名前",
+        "title": "Subgraph"
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "outcomes",
+       "label",
+       "role",
+       "function",
+       "subgraph",
+       "exports"
+      ],
+      "title": "GraphNode",
       "type": "object"
      },
      "Health": {
@@ -3777,6 +4560,101 @@ window.TC_DOCS.generated = {
        "error"
       ],
       "title": "LatestRun",
+      "type": "object"
+     },
+     "LedgerProposal": {
+      "additionalProperties": false,
+      "description": "レビューが見つけた、台帳に載せるべき決めごと。",
+      "properties": {
+       "avoid": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Avoid",
+        "type": "array"
+       },
+       "basis": {
+        "title": "Basis",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "用語",
+         "定義",
+         "数値",
+         "バージョン",
+         "名前",
+         "命名の規則",
+         "表記"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "subject": {
+        "title": "Subject",
+        "type": "string"
+       },
+       "value": {
+        "title": "Value",
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "subject",
+       "value",
+       "avoid",
+       "basis"
+      ],
+      "title": "LedgerProposal",
+      "type": "object"
+     },
+     "LedgerTally": {
+      "additionalProperties": false,
+      "properties": {
+       "added": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "台帳に直接足していたころの数",
+        "title": "Added"
+       },
+       "candidates": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "台帳の候補に足した数",
+        "title": "Candidates"
+       },
+       "conflicts": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "台帳と食い違った数",
+        "title": "Conflicts"
+       }
+      },
+      "required": [
+       "candidates",
+       "conflicts",
+       "added"
+      ],
+      "title": "LedgerTally",
       "type": "object"
      },
      "LinkSummary": {
@@ -4004,6 +4882,24 @@ window.TC_DOCS.generated = {
       "title": "LinksView",
       "type": "object"
      },
+     "LiveSpans": {
+      "additionalProperties": false,
+      "description": "開いているスパン（live.json）。",
+      "properties": {
+       "open_spans": {
+        "items": {
+         "$ref": "#/components/schemas/Span"
+        },
+        "title": "Open Spans",
+        "type": "array"
+       }
+      },
+      "required": [
+       "open_spans"
+      ],
+      "title": "LiveSpans",
+      "type": "object"
+     },
      "LoopStart": {
       "additionalProperties": false,
       "properties": {
@@ -4148,6 +5044,66 @@ window.TC_DOCS.generated = {
       "title": "OutcomeCounts",
       "type": "object"
      },
+     "PlanDocument": {
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "description": "design：設計書、issues：決めきれなかったこと、reviews：計画レビュー",
+        "enum": [
+         "design",
+         "issues",
+         "reviews"
+        ],
+        "title": "Id",
+        "type": "string"
+       },
+       "markdown": {
+        "title": "Markdown",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       },
+       "updated_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Updated At"
+       }
+      },
+      "required": [
+       "id",
+       "title",
+       "markdown",
+       "updated_at"
+      ],
+      "title": "PlanDocument",
+      "type": "object"
+     },
+     "PlanDocuments": {
+      "additionalProperties": false,
+      "description": "計画の文書（あるものだけ。多くて 3 つなので区切らない）。",
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/PlanDocument"
+        },
+        "title": "Items",
+        "type": "array"
+       }
+      },
+      "required": [
+       "items"
+      ],
+      "title": "PlanDocuments",
+      "type": "object"
+     },
      "ProblemDetails": {
       "description": "失敗の形（RFC 9457 に code と errors を足したもの）。",
       "properties": {
@@ -4268,6 +5224,694 @@ window.TC_DOCS.generated = {
       "title": "RevisionSummary",
       "type": "object"
      },
+     "RoleDescription": {
+      "additionalProperties": false,
+      "description": "エージェントの役（関数は名前だけ）。",
+      "properties": {
+       "allowed_tools": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Allowed Tools",
+        "type": "array"
+       },
+       "description": {
+        "title": "Description",
+        "type": "string"
+       },
+       "max_budget_usd": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Max Budget Usd"
+       },
+       "max_turns": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Max Turns"
+       },
+       "model": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Model"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       },
+       "output_handler": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Output Handler"
+       },
+       "output_schema": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "構造化した出力の型の名前",
+        "title": "Output Schema"
+       },
+       "permission_mode": {
+        "title": "Permission Mode",
+        "type": "string"
+       },
+       "prompt": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Prompt"
+       },
+       "protected_paths": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Protected Paths"
+       },
+       "required_skills": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Required Skills",
+        "type": "array"
+       },
+       "sandbox": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RoleSandbox"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "setting_sources": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Setting Sources",
+        "type": "array"
+       },
+       "shared_paths": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Shared Paths"
+       },
+       "skills": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Skills",
+        "type": "array"
+       }
+      },
+      "required": [
+       "name",
+       "description",
+       "allowed_tools",
+       "skills",
+       "required_skills",
+       "protected_paths",
+       "shared_paths",
+       "output_schema",
+       "output_handler",
+       "prompt",
+       "model",
+       "max_turns",
+       "max_budget_usd",
+       "setting_sources",
+       "permission_mode",
+       "sandbox"
+      ],
+      "title": "RoleDescription",
+      "type": "object"
+     },
+     "RoleSandbox": {
+      "additionalProperties": false,
+      "description": "Bash を閉じ込めて動かす設定（コードを動かす役だけ）。",
+      "properties": {
+       "allowed_domains": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Allowed Domains",
+        "type": "array"
+       },
+       "enabled": {
+        "title": "Enabled",
+        "type": "boolean"
+       },
+       "extra_domains": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "文脈によって通信先を足す関数の名前（前のバージョンの記録にはない）",
+        "title": "Extra Domains"
+       }
+      },
+      "required": [
+       "enabled",
+       "allowed_domains",
+       "extra_domains"
+      ],
+      "title": "RoleSandbox",
+      "type": "object"
+     },
+     "RunDetail": {
+      "additionalProperties": false,
+      "description": "実行の概要。stream の run・checkpoint・live・domain のイベントは、それぞれの項目の形。",
+      "properties": {
+       "checkpoint": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Checkpoint"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "domain": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/DomainTable"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "graph": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/GraphCatalog"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "live": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LiveSpans"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "run": {
+        "$ref": "#/components/schemas/RunRecord"
+       }
+      },
+      "required": [
+       "run",
+       "graph",
+       "checkpoint",
+       "live",
+       "domain"
+      ],
+      "title": "RunDetail",
+      "type": "object"
+     },
+     "RunListItem": {
+      "additionalProperties": false,
+      "properties": {
+       "ended_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Ended At"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Error"
+       },
+       "graph": {
+        "description": "入口のグラフの名前",
+        "title": "Graph",
+        "type": "string"
+       },
+       "graph_version": {
+        "title": "Graph Version",
+        "type": "string"
+       },
+       "outcome": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "入口のグラフが終わったノードの名前",
+        "title": "Outcome"
+       },
+       "resumed_at": {
+        "description": "再開した時刻",
+        "items": {
+         "type": "string"
+        },
+        "title": "Resumed At",
+        "type": "array"
+       },
+       "run_id": {
+        "title": "Run Id",
+        "type": "string"
+       },
+       "started_at": {
+        "title": "Started At",
+        "type": "string"
+       },
+       "status": {
+        "enum": [
+         "running",
+         "waiting",
+         "completed",
+         "stopped",
+         "paused",
+         "failed"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "totals": {
+        "$ref": "#/components/schemas/RunTotals"
+       },
+       "updated_at": {
+        "title": "Updated At",
+        "type": "string"
+       },
+       "wait_reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Wait Reason"
+       },
+       "wait_until": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "利用枠が戻る時刻（待っているとき）",
+        "title": "Wait Until"
+       }
+      },
+      "required": [
+       "run_id",
+       "graph",
+       "graph_version",
+       "status",
+       "started_at",
+       "updated_at",
+       "ended_at",
+       "outcome",
+       "error",
+       "wait_until",
+       "wait_reason",
+       "resumed_at",
+       "totals"
+      ],
+      "title": "RunListItem",
+      "type": "object"
+     },
+     "RunMetrics": {
+      "additionalProperties": false,
+      "description": "spans.jsonl から集計した数（記録は別に持たない）。",
+      "properties": {
+       "by_context": {
+        "additionalProperties": {
+         "additionalProperties": {
+          "$ref": "#/components/schemas/UsageBucket"
+         },
+         "type": "object"
+        },
+        "description": "文脈の項目（章の ID など）の名前 → 値ごと",
+        "title": "By Context",
+        "type": "object"
+       },
+       "by_node": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/UsageBucket"
+        },
+        "description": "「グラフ:ノード」ごと",
+        "title": "By Node",
+        "type": "object"
+       },
+       "by_role": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/UsageBucket"
+        },
+        "description": "役の名前ごと",
+        "title": "By Role",
+        "type": "object"
+       },
+       "edges": {
+        "additionalProperties": {
+         "type": "integer"
+        },
+        "description": "エッジ（「元→先」）ごとの通った回数",
+        "title": "Edges",
+        "type": "object"
+       },
+       "outcomes": {
+        "additionalProperties": {
+         "additionalProperties": {
+          "type": "integer"
+         },
+         "type": "object"
+        },
+        "description": "「グラフ:ノード」→ 結果の札ごとの回数",
+        "title": "Outcomes",
+        "type": "object"
+       },
+       "skills": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/SkillUse"
+        },
+        "description": "役の名前ごと",
+        "title": "Skills",
+        "type": "object"
+       },
+       "tools": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/UsageBucket"
+        },
+        "description": "道具の名前ごと",
+        "title": "Tools",
+        "type": "object"
+       },
+       "totals": {
+        "$ref": "#/components/schemas/RunTotals"
+       },
+       "waits": {
+        "additionalProperties": {
+         "type": "number"
+        },
+        "description": "利用枠の種類ごとの待ち時間（秒）",
+        "title": "Waits",
+        "type": "object"
+       }
+      },
+      "required": [
+       "totals",
+       "by_role",
+       "by_node",
+       "by_context",
+       "tools",
+       "waits",
+       "outcomes",
+       "skills",
+       "edges"
+      ],
+      "title": "RunMetrics",
+      "type": "object"
+     },
+     "RunPage": {
+      "additionalProperties": false,
+      "description": "実行の一覧の 1 ページ（新しく始めた順）。",
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/RunListItem"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "続きがあれば、次に cursor に渡す値",
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor"
+      ],
+      "title": "RunPage",
+      "type": "object"
+     },
+     "RunRecord": {
+      "additionalProperties": false,
+      "description": "実行 1 回の記録（run.json）。",
+      "properties": {
+       "ended_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Ended At"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Error"
+       },
+       "graph": {
+        "description": "入口のグラフの名前",
+        "title": "Graph",
+        "type": "string"
+       },
+       "graph_version": {
+        "title": "Graph Version",
+        "type": "string"
+       },
+       "outcome": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "入口のグラフが終わったノードの名前",
+        "title": "Outcome"
+       },
+       "resumed_at": {
+        "description": "再開した時刻",
+        "items": {
+         "type": "string"
+        },
+        "title": "Resumed At",
+        "type": "array"
+       },
+       "run_id": {
+        "title": "Run Id",
+        "type": "string"
+       },
+       "started_at": {
+        "title": "Started At",
+        "type": "string"
+       },
+       "status": {
+        "enum": [
+         "running",
+         "waiting",
+         "completed",
+         "stopped",
+         "paused",
+         "failed"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "updated_at": {
+        "title": "Updated At",
+        "type": "string"
+       },
+       "wait_reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Wait Reason"
+       },
+       "wait_until": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "利用枠が戻る時刻（待っているとき）",
+        "title": "Wait Until"
+       }
+      },
+      "required": [
+       "run_id",
+       "graph",
+       "graph_version",
+       "status",
+       "started_at",
+       "updated_at",
+       "ended_at",
+       "outcome",
+       "error",
+       "wait_until",
+       "wait_reason",
+       "resumed_at"
+      ],
+      "title": "RunRecord",
+      "type": "object"
+     },
+     "RunTotals": {
+      "additionalProperties": false,
+      "description": "実行全体の合計（トークンと額はエージェントのスパンだけを数える）。",
+      "properties": {
+       "cache_creation_tokens": {
+        "description": "入力のうちキャッシュに書いた分",
+        "title": "Cache Creation Tokens",
+        "type": "integer"
+       },
+       "cache_read_tokens": {
+        "description": "入力のうちキャッシュから読んだ分",
+        "title": "Cache Read Tokens",
+        "type": "integer"
+       },
+       "cost_usd": {
+        "description": "API に換算した額（ドル）",
+        "title": "Cost Usd",
+        "type": "number"
+       },
+       "count": {
+        "description": "スパンの数",
+        "title": "Count",
+        "type": "integer"
+       },
+       "errors": {
+        "description": "失敗・拒否で終わったスパンの数",
+        "title": "Errors",
+        "type": "integer"
+       },
+       "input_tokens": {
+        "description": "入力トークン（キャッシュの分を含む）",
+        "title": "Input Tokens",
+        "type": "integer"
+       },
+       "output_tokens": {
+        "title": "Output Tokens",
+        "type": "integer"
+       },
+       "seconds": {
+        "description": "かかった時間の合計（秒）",
+        "title": "Seconds",
+        "type": "number"
+       },
+       "wait_seconds": {
+        "description": "利用枠の待ちにかかった時間（秒）",
+        "title": "Wait Seconds",
+        "type": "number"
+       }
+      },
+      "required": [
+       "count",
+       "seconds",
+       "cost_usd",
+       "errors",
+       "input_tokens",
+       "output_tokens",
+       "cache_read_tokens",
+       "cache_creation_tokens",
+       "wait_seconds"
+      ],
+      "title": "RunTotals",
+      "type": "object"
+     },
      "ServerInfo": {
       "additionalProperties": false,
       "description": "サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。",
@@ -4306,6 +5950,353 @@ window.TC_DOCS.generated = {
        "restart_command"
       ],
       "title": "ServerInfo",
+      "type": "object"
+     },
+     "SessionLog": {
+      "additionalProperties": false,
+      "properties": {
+       "entries": {
+        "description": "終わりから tail 行",
+        "items": {
+         "$ref": "#/components/schemas/SessionLogEntry"
+        },
+        "title": "Entries",
+        "type": "array"
+       }
+      },
+      "required": [
+       "entries"
+      ],
+      "title": "SessionLog",
+      "type": "object"
+     },
+     "SessionLogEntry": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/JsonValue"
+      },
+      "description": "セッションのログの 1 行（Claude Agent SDK のメッセージそのもの）。\n\n形は SDK が決めるので、ここでは決めない（自由な形）。",
+      "title": "SessionLogEntry",
+      "type": "object"
+     },
+     "SkillUse": {
+      "additionalProperties": false,
+      "properties": {
+       "configured": {
+        "description": "役に設定したスキル",
+        "items": {
+         "type": "string"
+        },
+        "title": "Configured",
+        "type": "array"
+       },
+       "loaded": {
+        "description": "セッションが読み込んだスキル",
+        "items": {
+         "type": "string"
+        },
+        "title": "Loaded",
+        "type": "array"
+       },
+       "used": {
+        "description": "実際に使ったスキル",
+        "items": {
+         "type": "string"
+        },
+        "title": "Used",
+        "type": "array"
+       }
+      },
+      "required": [
+       "configured",
+       "loaded",
+       "used"
+      ],
+      "title": "SkillUse",
+      "type": "object"
+     },
+     "Span": {
+      "additionalProperties": false,
+      "description": "トレースの 1 区間（ノード・エージェント・道具・待ち）。",
+      "properties": {
+       "attributes": {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "integer"
+          },
+          {
+           "type": "number"
+          },
+          {
+           "type": "boolean"
+          },
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          {
+           "items": {
+            "type": "number"
+           },
+           "type": "array"
+          },
+          {
+           "items": {
+            "type": "boolean"
+           },
+           "type": "array"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "description": "graphloop.* と gen_ai.* の属性",
+        "title": "Attributes",
+        "type": "object"
+       },
+       "end_time": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "まだ開いていれば null",
+        "title": "End Time"
+       },
+       "events": {
+        "items": {
+         "$ref": "#/components/schemas/SpanEvent"
+        },
+        "title": "Events",
+        "type": "array"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       },
+       "parent_span_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Parent Span Id"
+       },
+       "span_id": {
+        "title": "Span Id",
+        "type": "string"
+       },
+       "start_time": {
+        "title": "Start Time",
+        "type": "string"
+       },
+       "status": {
+        "anyOf": [
+         {
+          "enum": [
+           "ok",
+           "error",
+           "interrupted",
+           "denied"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "まだ開いていれば null",
+        "title": "Status"
+       },
+       "trace_id": {
+        "title": "Trace Id",
+        "type": "string"
+       }
+      },
+      "required": [
+       "trace_id",
+       "span_id",
+       "parent_span_id",
+       "name",
+       "start_time",
+       "end_time",
+       "status",
+       "attributes",
+       "events"
+      ],
+      "title": "Span",
+      "type": "object"
+     },
+     "SpanEvent": {
+      "additionalProperties": false,
+      "properties": {
+       "attributes": {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "integer"
+          },
+          {
+           "type": "number"
+          },
+          {
+           "type": "boolean"
+          },
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          },
+          {
+           "items": {
+            "type": "integer"
+           },
+           "type": "array"
+          },
+          {
+           "items": {
+            "type": "number"
+           },
+           "type": "array"
+          },
+          {
+           "items": {
+            "type": "boolean"
+           },
+           "type": "array"
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "title": "Attributes",
+        "type": "object"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       },
+       "time": {
+        "title": "Time",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "time",
+       "attributes"
+      ],
+      "title": "SpanEvent",
+      "type": "object"
+     },
+     "SpanPage": {
+      "additionalProperties": false,
+      "description": "スパンの 1 ページ（記録した順）。\n\nスパンは追記だけで増え続けるので、next_cursor はいつも返す（続きを読む位置）。\n今ある分を読み切ったかは has_more で分かる。",
+      "properties": {
+       "has_more": {
+        "description": "今あるスパンがまだ残っているか",
+        "title": "Has More",
+        "type": "boolean"
+       },
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/Span"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "description": "次に cursor に渡す値（ここまで読んだ位置）",
+        "title": "Next Cursor",
+        "type": "string"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor",
+       "has_more"
+      ],
+      "title": "SpanPage",
+      "type": "object"
+     },
+     "UsageBucket": {
+      "additionalProperties": false,
+      "description": "スパンをまとめた数（エージェント・ノード・道具ごとなど）。",
+      "properties": {
+       "cache_creation_tokens": {
+        "description": "入力のうちキャッシュに書いた分",
+        "title": "Cache Creation Tokens",
+        "type": "integer"
+       },
+       "cache_read_tokens": {
+        "description": "入力のうちキャッシュから読んだ分",
+        "title": "Cache Read Tokens",
+        "type": "integer"
+       },
+       "cost_usd": {
+        "description": "API に換算した額（ドル）",
+        "title": "Cost Usd",
+        "type": "number"
+       },
+       "count": {
+        "description": "スパンの数",
+        "title": "Count",
+        "type": "integer"
+       },
+       "errors": {
+        "description": "失敗・拒否で終わったスパンの数",
+        "title": "Errors",
+        "type": "integer"
+       },
+       "input_tokens": {
+        "description": "入力トークン（キャッシュの分を含む）",
+        "title": "Input Tokens",
+        "type": "integer"
+       },
+       "output_tokens": {
+        "title": "Output Tokens",
+        "type": "integer"
+       },
+       "seconds": {
+        "description": "かかった時間の合計（秒）",
+        "title": "Seconds",
+        "type": "number"
+       }
+      },
+      "required": [
+       "count",
+       "seconds",
+       "cost_usd",
+       "errors",
+       "input_tokens",
+       "output_tokens",
+       "cache_read_tokens",
+       "cache_creation_tokens"
+      ],
+      "title": "UsageBucket",
       "type": "object"
      },
      "WritingProgress": {
@@ -4828,6 +6819,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/documents": {
      "get": {
+      "description": "計画の文書：設計書・決めきれなかったこと・計画レビュー（あるものだけ）。",
       "operationId": "documents",
       "parameters": [
        {
@@ -4845,12 +6837,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "items": {
-            "additionalProperties": true,
-            "type": "object"
-           },
-           "title": "Response Documents",
-           "type": "array"
+           "$ref": "#/components/schemas/PlanDocuments"
           }
          }
         },
@@ -4882,6 +6869,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/finish": {
      "get": {
+      "description": "仕上げの状態と報告（まだ仕上げていなければ state は空、report は null）。",
       "operationId": "get_finish",
       "parameters": [
        {
@@ -4899,9 +6887,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Get Finish",
-           "type": "object"
+           "$ref": "#/components/schemas/FinishView"
           }
          }
         },
@@ -6432,6 +8418,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/runs": {
      "get": {
+      "description": "実行の一覧（新しく始めた順）。",
       "operationId": "list_runs",
       "parameters": [
        {
@@ -6442,6 +8429,40 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
        }
       ],
       "responses": {
@@ -6449,12 +8470,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "items": {
-            "additionalProperties": true,
-            "type": "object"
-           },
-           "title": "Response List Runs",
-           "type": "array"
+           "$ref": "#/components/schemas/RunPage"
           }
          }
         },
@@ -6486,6 +8502,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/runs/{run_id}": {
      "get": {
+      "description": "実行の概要：記録・グラフと役・今の位置・開いているスパン・フェーズの表。",
       "operationId": "run_detail",
       "parameters": [
        {
@@ -6512,9 +8529,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Run Detail",
-           "type": "object"
+           "$ref": "#/components/schemas/RunDetail"
           }
          }
         },
@@ -6546,6 +8561,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/runs/{run_id}/metrics": {
      "get": {
+      "description": "スパンから集計した数（時間・トークン・額・合格までの周の数など）。",
       "operationId": "run_metrics",
       "parameters": [
        {
@@ -6572,9 +8588,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Run Metrics",
-           "type": "object"
+           "$ref": "#/components/schemas/RunMetrics"
           }
          }
         },
@@ -6606,6 +8620,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}": {
      "get": {
+      "description": "エージェントのセッションの生ログ（スパンの graphloop.session_log が指すファイル）。",
       "operationId": "session_log",
       "parameters": [
        {
@@ -6636,11 +8651,15 @@ window.TC_DOCS.generated = {
         }
        },
        {
+        "description": "終わりから何行",
         "in": "query",
         "name": "tail",
         "required": false,
         "schema": {
          "default": 300,
+         "description": "終わりから何行",
+         "maximum": 5000,
+         "minimum": 1,
          "title": "Tail",
          "type": "integer"
         }
@@ -6651,9 +8670,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "items": {},
-           "title": "Response Session Log",
-           "type": "array"
+           "$ref": "#/components/schemas/SessionLog"
           }
          }
         },
@@ -6685,6 +8702,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/runs/{run_id}/spans": {
      "get": {
+      "description": "スパン（記録した順）。続きは next_cursor から読む（増えた分は stream でも届く）。",
       "operationId": "run_spans",
       "parameters": [
        {
@@ -6706,12 +8724,36 @@ window.TC_DOCS.generated = {
         }
        },
        {
+        "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
         "in": "query",
-        "name": "offset",
+        "name": "cursor",
         "required": false,
         "schema": {
-         "default": 0,
-         "title": "Offset",
+         "anyOf": [
+          {
+           "maxLength": 64,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページのスパンの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 1000,
+         "description": "1 ページのスパンの数",
+         "maximum": 5000,
+         "minimum": 1,
+         "title": "Limit",
          "type": "integer"
         }
        }
@@ -6721,9 +8763,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Run Spans",
-           "type": "object"
+           "$ref": "#/components/schemas/SpanPage"
           }
          }
         },
@@ -6755,6 +8795,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/runs/{run_id}/stream": {
      "get": {
+      "description": "実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。",
       "operationId": "stream",
       "parameters": [
        {
@@ -6776,24 +8817,36 @@ window.TC_DOCS.generated = {
         }
        },
        {
+        "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
         "in": "query",
-        "name": "offset",
+        "name": "cursor",
         "required": false,
         "schema": {
-         "default": 0,
-         "title": "Offset",
-         "type": "integer"
+         "anyOf": [
+          {
+           "maxLength": 64,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
+         "title": "Cursor"
         }
        }
       ],
       "responses": {
        "200": {
         "content": {
-         "application/json": {
-          "schema": {}
+         "text/event-stream": {
+          "schema": {
+           "type": "string"
+          }
          }
         },
-        "description": "Successful Response"
+        "description": "イベントの名前と中身：hello（{run_id}）、run（RunRecord）、checkpoint（Checkpoint）、live（LiveSpans）、domain（DomainTable）、spans（SpanPage。next_cursor は次に読む位置）。ファイルが変わったときだけ送る"
        },
        "4XX": {
         "content": {
@@ -7644,12 +9697,6 @@ window.TC_DOCS.generated = {
    "GET /api/v1/books/{book_id}/chat": [
     "typed-json-response"
    ],
-   "GET /api/v1/books/{book_id}/documents": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/finish": [
-    "typed-json-response"
-   ],
    "GET /api/v1/books/{book_id}/intake": [
     "typed-json-response"
    ],
@@ -7657,24 +9704,6 @@ window.TC_DOCS.generated = {
     "typed-json-response"
    ],
    "GET /api/v1/books/{book_id}/revisions": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/runs": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/runs/{run_id}": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/runs/{run_id}/metrics": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/runs/{run_id}/spans": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/runs/{run_id}/stream": [
     "typed-json-response"
    ],
    "GET /api/v1/books/{book_id}/versions": [
@@ -8314,7 +10343,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/finish.py",
-   "summary": "仕上げ：報告と、仕上げエージェントが直した差分を読む。"
+   "summary": "仕上げ：報告と、仕上げエージェントが直した差分を読む。型は schemas/finish.py（#146）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/intake.py",
@@ -8359,6 +10388,14 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/schemas/common.py",
    "summary": "資源をまたいで使う型。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/finish.py",
+   "summary": "仕上げの報告と、計画の文書（設計書・決めきれなかったこと・計画レビュー）の型（#146）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/runs.py",
+   "summary": "実行（runs/ の 1 回分）の型：一覧・概要・スパン・集計・セッションの生ログ（#146）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/security.py",
@@ -9745,6 +11782,7 @@ window.TC_DOCS.generated = {
     "totals(run_dir)",
     "detail(run_id)",
     "spans(run_id, offset)",
+    "span_page(run_id, offset, limit)",
     "session_log(run_id, log_name, tail)",
     "signature(run_id)"
    ],

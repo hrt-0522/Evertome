@@ -27,9 +27,9 @@
 | バージョン | 入口は `/api/v1` の下。v1 の中では足す変更だけ。壊す変更は v2 を作って並べ、v1 に `Deprecation`・`Sunset`（RFC 9745・8594）を付ける | oasdiff（CI） |
 | 資源と操作 | 名詞の URL。読む GET、作る POST、一部を変える PATCH、消す DELETE。CRUD に収まらない操作は `資源:動詞`（[AIP-136](https://google.aip.dev/136)） | レビュー |
 | operation_id | 関数の名前（snake_case）。重ねない。CLI のコマンド名と MCP の道具の名前の元 | Spectral・pytest |
-| 型 | 送る中身と答えの全部を Pydantic の型にする（`schemas/`、知らない項目は断る）。`dict[str, Any]` を使わない。中に入れ子の自由な形も置かない（JSON Schema そのものを返す `JsonSchemaDocument` だけ例外）。状態の名前は列挙型。書き方の決まり（名前・英語の名前・ドメイン）は型のパターンに書き、合わない値は 422 `validation_failed`（`errors` に場所、`detail` に人向けの一言） | Spectral（typed-json-request・typed-json-response）・pytest（入れ子の検査） |
+| 型 | 送る中身と答えの全部を Pydantic の型にする（`schemas/`、知らない項目は断る）。`dict[str, Any]` を使わない。中に入れ子の自由な形も置かない（例外は、形を外が決めるもの：JSON Schema そのものを返す `JsonSchemaDocument`、Claude Agent SDK のメッセージそのものを返す `SessionLogEntry`、グラフごとに項目が違う実行の文脈 `Frame.context`）。状態の名前は列挙型。答えには既定値のある項目も必ず入れ、答えの型では全部の項目を必須として約束する（`json_schema_serialization_defaults_required`）。ファイルに残した記録（実行・仕上げの報告）を返す型は、前のバージョンの記録も読めるよう、あとから足した項目に既定値を置く。書き方の決まり（名前・英語の名前・ドメイン）は型のパターンに書き、合わない値は 422 `validation_failed`（`errors` に場所、`detail` に人向けの一言） | Spectral（typed-json-request・typed-json-response）・pytest（入れ子の検査） |
 | 失敗 | Problem Details（[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)）に `code` を足す。`application/problem+json`。入口は `code` で分岐し、`detail` を人に見せる | Spectral（problem-responses）・pytest |
-| 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50） | Schemathesis |
+| 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50）。追記だけで増えるスパン（`/runs/{run_id}/spans`）だけは、読んだ位置を cursor にし、`next_cursor` をいつも返して今ある分を読み切ったかを `has_more` で示す（limit は 1〜5000、既定 1000）。stream はその cursor から続きを送る | Schemathesis |
 | 同時に直す | 直せる資源は ETag を返す（ヘッダーと答えの `etag`）。PATCH・PUT と `:動詞` の書き換えは `If-Match` が必須（無ければ 422、古ければ 412 `precondition_failed`）。設定は 1 回の PATCH でまとめて変え、1 つでも誤りがあれば何も変えない | テスト・Schemathesis |
 | 送り直し | 利用枠を使う POST は `Idempotency-Key` を受け取り、二重に動かさない | テスト |
 | 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節） | テスト |

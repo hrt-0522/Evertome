@@ -1,7 +1,7 @@
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api/client";
-import type { RunRecord } from "../api/types";
+import type { RunListItem } from "../api/types";
 import { useNow } from "../api/useRunData";
 import { StatusBadge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
@@ -12,7 +12,7 @@ import { runHref } from "../lib/router";
 const LIVE = new Set(["running", "waiting"]);
 
 export function RunsPage({ bookId }: { bookId: string }) {
-  const [runs, setRuns] = useState<RunRecord[] | null>(null);
+  const [runs, setRuns] = useState<RunListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const now = useNow();
 
@@ -71,8 +71,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
             <tbody>
               {runs.map((run) => {
                 const totals = run.totals;
-                const tokens =
-                  (totals?.["gen_ai.usage.input_tokens"] ?? 0) + (totals?.["gen_ai.usage.output_tokens"] ?? 0);
+                const tokens = (totals?.input_tokens ?? 0) + (totals?.output_tokens ?? 0);
                 return (
                   <tr
                     key={run.run_id}
