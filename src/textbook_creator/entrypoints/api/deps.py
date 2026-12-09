@@ -22,7 +22,7 @@ from textbook_creator.domain.ports import (
 )
 from textbook_creator.entrypoints.api.jobs import TurnJobs
 from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.workflow.runtime.reader import RunReader
+from textbook_creator.workflow.runtime.reader import RunReader, shared_reader
 
 # 画面のサーバーを起こし直すコマンド（launchd で常駐させているとき）
 RESTART_SERVER = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server"
@@ -86,4 +86,4 @@ protected = [Depends(check)]
 
 def reader_for(book_id: str, request: Request) -> RunReader:
     """本の実行を読む口（実行を読むルーターに渡す）。"""
-    return RunReader(api_context(request).book_or_404(book_id).paths.runs_dir)
+    return shared_reader(api_context(request).book_or_404(book_id).paths.runs_dir)
