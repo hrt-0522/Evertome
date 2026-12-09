@@ -40,7 +40,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | アーキテクチャ | 決定の記録 | なぜそう決めたかと、どう変わってきたか | arc42 9 節 | [adr/](adr/README.md)・[history.md](history.md) |
 | アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | まだ：#186（今は [ロードマップ](product/roadmap/README.md) の批判の一部） |
 | アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | まだ：#187 |
-| 詳細設計 | データの形 | books/ と runs/ のファイルの形・版・残す期間 | ― | まだ：#188 |
+| 詳細設計 | データの形 | books/ と runs/ のファイルの形・版・残す期間 | ― | [design/data.md](design/data.md) |
 | 詳細設計 | API | 資源と操作、誤りの形 | OpenAPI | [design/api.md](design/api.md)・[api/openapi.json](../api/openapi.json)・[site/api-reference.html](site/api-reference.html) |
 | 詳細設計 | 入口ごと | 画面・デスクトップ・モバイル・CLI・MCP | ― | [design/clients/](design/clients/README.md) |
 | 詳細設計 | 画面 | 画面と操作 | ― | [design/ui.md](design/ui.md)（観測・評価の画面に合わせるのは まだ：#189） |
