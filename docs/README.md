@@ -40,11 +40,11 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | アーキテクチャ | 決定の記録 | なぜそう決めたかと、どう変わってきたか | arc42 9 節 | [adr/](adr/README.md)・[history.md](history.md) |
 | アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | まだ：#186（今は [ロードマップ](product/roadmap/README.md) の批判の一部） |
 | アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | まだ：#187 |
-| 詳細設計 | データの形 | books/ と runs/ のファイルの形・版・残す期間 | ― | まだ：#188 |
+| 詳細設計 | データの形 | books/ と runs/ のファイルの形・版・残す期間 | ― | [design/data.md](design/data.md) |
 | 詳細設計 | API | 資源と操作、誤りの形 | OpenAPI | [design/api.md](design/api.md)・[api/openapi.json](../api/openapi.json)・[site/api-reference.html](site/api-reference.html) |
 | 詳細設計 | 入口ごと | 画面・デスクトップ・モバイル・CLI・MCP | ― | [design/clients/](design/clients/README.md) |
 | 詳細設計 | 画面 | 画面と操作 | ― | [design/ui.md](design/ui.md)（観測・評価の画面に合わせるのは まだ：#189） |
-| 詳細設計 | 観測の設計 | トレース・メトリクス・ログの出し方と置き場 | OpenTelemetry | まだ：#190 |
+| 詳細設計 | 観測の設計 | トレース・メトリクス・ログの出し方と置き場 | OpenTelemetry | [design/observability.md](design/observability.md) |
 | 詳細設計 | 評価の設計 | ループの中の関門と、外からの採点 | ― | [design/evaluation.md](design/evaluation.md)（書き直しは まだ：#191） |
 | 詳細設計 | セキュリティ | 脅威・鍵と秘密・閉じ込め・外からの入口 | 脅威モデル | まだ：#192 |
 | 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/contributing.md](development/contributing.md) の 0 節と 5 節（まとめるのは まだ：#193） |

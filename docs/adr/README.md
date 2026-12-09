@@ -50,4 +50,6 @@
 | [0033](0033-bundle-manual-separate-from-dev-docs.md) | 2026-12-08 | 使い方はアプリに同梱し、アプリのエージェントに開発用の文書を読ませない | 採用 |
 | [0034](0034-one-typed-api-for-all-entrypoints.md) | 2026-12-09 | 入口を 5 つにし、すべて 1 つの型付きの API を通す。抜けは CI で止める | 採用 |
 | [0035](0035-record-visited-links.md) | 2026-12-09 | 見に行ったリンクを生ログからプログラムで集めて残す | 採用 |
-| [0036](0036-english-book-id-separate-from-title.md) | 2026-12-09 | 本のフォルダ名（ID）を英語の識別子にし、題と分ける | 採用 |
+| [0036](0036-knowledge-contract-inside-generation.md) | 2026-12-09 | 知識は 4 つめの基盤にせず、読み書きの口だけ決めて生成の中に置く | 採用 |
+| [0037](0037-otlp-and-contracts-first.md) | 2026-12-10 | 観測は OTLP で Collector に集め、基盤どうしの約束を先に型で固める | 採用 |
+| [0038](0038-english-book-id-separate-from-title.md) | 2026-12-09 | 本のフォルダ名（ID）を英語の識別子にし、題と分ける | 採用 |

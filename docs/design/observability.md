@@ -1,0 +1,169 @@
+# 観測（observability）
+
+この文書は、観測の基盤の設計を表す。今あるものと、これから作るもの（「これから」と書く）を分けて書く。コードを変えた PR で一緒に直す。なぜそう決めたかは [ADR 0037](../adr/0037-otlp-and-contracts-first.md)。データのファイルの形は [data.md](data.md)、品質の指標の意味は [evaluation.md](evaluation.md)。
+
+## ねらい
+
+観測は、次の問いに答えるためにある。
+
+1. 今、どの本のどのエージェントが動いていて、何を待っているか（状態）
+2. この章はなぜ不合格になったか、どこで時間と利用枠を使ったか（トレース）
+3. 道具は良くなっているか、悪くなっているか（品質と費用のメトリクス）
+4. 設定 A と B のどちらが良いか（評価の基盤が答える。観測はその記録を受けて並べる）
+
+## 今あるもの
+
+- エンジン（`workflow/tracing/`）の Tracer が、終わったスパンを実行ごとの `runs/<実行>/spans.jsonl` に追記し、開いているスパンを `live.json` に書く。スパンの粒度は、実行・グラフ・ノード・エージェント・LLM の 1 往復・道具・待ち。
+- 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`（[semconv.py](../../src/textbook_creator/workflow/tracing/semconv.py)）。
+- メトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（[metrics.py](../../src/textbook_creator/workflow/tracing/metrics.py)）。
+
+足りないところは 4 つある（[ロードマップ 2.1 節](../product/roadmap/2026-12-08.md)）。標準の部品と送り方（OTLP）を使っていない、メトリクスを持たない、ログとトレースを突き合わせにくい、プロセスをまたいでトレースの文脈が引き継がれない。
+
+## 全体の形（これから）
+
+```mermaid
+flowchart LR
+    subgraph generation["生成の基盤"]
+        engine["エンジン（Tracer）<br>OTel API だけを使う"]
+        agents["エージェント<br>（書き手・検査役）"]
+    end
+    evaluations["評価の基盤"]
+    server["画面のサーバー"]
+    engine -->|OTLP| collector
+    evaluations -->|"OTLP（評価の記録）"| collector
+    server -->|"OTLP（操作・ログ）"| collector
+    collector["OpenTelemetry Collector"] --> files["日付ごとのファイル<br>（OTLP の JSON Lines）"]
+    collector -.->|"必要なときだけ配る"| viewer["トレースを探る道具<br>（既製）"]
+    files --> duckdb["DuckDB で読む"] --> ui["画面：状態・トレース・品質と費用・評価"]
+```
+
+- 生成・評価・画面のサーバーは、どれも OTLP で Collector に送るだけ。置き場や見る道具を替えても、送る側は変わらない。
+- エンジンが import してよいのは OpenTelemetry の **API** だけ。SDK と送り先は `entrypoints/` で組み立てる（層の約束は変えない）。
+- エージェントとのやり取りの全文（`sessions/*.jsonl`）は送らない。大きく、本の中身そのものだから。今のように置き場所をスパンの属性（`graphloop.session_log`）に書く。
+
+## 約束（基盤どうしの約束 1〜3）
+
+基盤どうしは 4 つの約束を通してしか話さない。観測に関わるのは 1〜3。4（成果物を読む API）は評価の文書で決める。どれも型（Pydantic）で書き、バージョンを付け、契約テストで守る。
+
+### 1. バージョンの印
+
+どの記録にも、それが「何の、どのバージョンについて」かを付ける。トレースではスパンとリソースの属性、評価では評価の記録の属性になる。
+
+| 属性 | 中身 | 今 |
+|---|---|---|
+| `textbook.book.id` | 本（フォルダの名前） | 実行の ID からたどれるだけ |
+| `textbook.chapter.id`・`textbook.attempt`・`textbook.round` | 章・試行・周 | `graphloop.context.*` にある |
+| `textbook.book.git_version` | その時点の本の git のバージョン（ADR 0030） | ない（時刻でしかつながらない） |
+| `textbook.config.version` | 設定のバージョン（下の「設定のバージョン」） | ない |
+| `service.version` | 道具のバージョン（道具のリポジトリの git のバージョン） | ない |
+
+**設定のバージョン**に含めるもの（推奨）：役ごとの指示の文面・モデル・上限（周の数など）・使えるスキルと道具・分野の設定。これらを決まった順に並べた JSON の指紋（SHA-256 の頭 12 桁）にし、元の JSON はバージョンごとに一度だけ残す。理由：評価で「どの設定が良いか」を比べるとき、結果を左右するものが 1 つでも抜けると、違う設定を同じバージョンとして比べてしまう。道具のバージョン（`service.version`）は別に持つ。コードの直しは指示の文面と別に効くため。
+
+### 2. 記録の形（テレメトリー）
+
+- 送り方は OTLP。トレース・メトリクス・ログの 3 種類。
+- 名前の決まり：
+  - OpenTelemetry の規約にあるもの（`gen_ai.*`・`error.type` など）はそれを使う。
+  - エンジンの名前は `graphloop.*` のまま。エンジンは本のことを知らないので、本の言葉は入れない。
+  - 本の言葉（本・章・試行・周・関門）は `textbook.*`。生成の基盤（application）が付ける。
+- 名前の一覧（`semconv.py` と `textbook.*` の一覧）にバージョンを付ける（`schema_url`）。名前を変えるときはバージョンを上げ、古い名前も読めるようにする。生成 AI の規約はまだ「開発中」で名前が変わりうるため。
+
+### 3. 評価の記録
+
+関門の判定（検査役 9 つと `gate` などの関数）も、外からの採点も、同じ形で出す。形は OpenTelemetry の出来事 `gen_ai.evaluation.result`（`gen_ai.evaluation.name`・`gen_ai.evaluation.score.value`・`gen_ai.evaluation.score.label`・`gen_ai.evaluation.explanation`）に、バージョンの印（約束 1）と `textbook.evaluator.version`（採点役のバージョン）を足したもの。採点したスパンの子として出す。詳しくは評価の文書（#191）。
+
+## トレース
+
+### トレースの単位（推奨）
+
+今は 1 実行が 1 トレース。実行は利用枠待ちを挟んで何日も続き、数千のスパンになる。一般的なトレースの道具は短いリクエストを前提にしていて、こうしたトレースは開くのも探すのも重い。
+
+**推奨**：トレースは仕事の単位で切る。「章の 1 試行」「計画の 1 回」「修正項目の 1 つ」「仕上げの 1 回」「チャット欄の 1 回のやり取り」「要件定義の 1 回のやり取り」がそれぞれ 1 トレース。実行全体はそれらを束ねる短いトレースにし、スパンのリンク（span link）で両方向につなぐ。実行全体の経過は、メトリクスと実行の状態で見る。
+
+理由：画面の問い（「この章はなぜ不合格か」）の単位と、トレースの単位がそろう。既製の道具でもそのまま開ける。
+
+### 文脈の引き継ぎ
+
+画面のサーバーがループのプロセスを起こすとき、トレースの文脈（W3C Trace Context の `traceparent`）を環境変数 `TRACEPARENT` で渡す。Start や修正項目の採用と、それで動いた実行がつながる。今のように実行の ID からトレースの ID を作り直すのはやめる。
+
+### いま動いているもの
+
+OpenTelemetry は終わったスパンしか送らない。`live.json`（開いているスパン）の役はテレメトリーではなく実行の状態なので、続きの印（`checkpoint.json` の「実行中のノード」）と一緒に、API と出来事の流れ（`/events`。[api.md](api.md)）で出す形に移す。
+
+## メトリクス
+
+記録して読む形にする（画面を開くたびの集計をやめる）。
+
+| 名前 | 種類 | 単位 | 中身 | 主な属性 |
+|---|---|---|---|---|
+| `gen_ai.client.token.usage` | ヒストグラム | トークン | LLM の 1 往復で使ったトークン（規約） | `gen_ai.token.type`・`gen_ai.request.model`・`gen_ai.agent.name` |
+| `gen_ai.client.operation.duration` | ヒストグラム | 秒 | LLM の 1 往復の時間（規約） | 同上 |
+| `graphloop.cost` | カウンター | USD | エージェント 1 回の費用（SDK が返す見積もり） | `gen_ai.agent.name` |
+| `graphloop.wait.duration` | ヒストグラム | 秒 | 利用枠で待った時間 | `graphloop.wait.limit_type` |
+| `graphloop.node.duration` | ヒストグラム | 秒 | ノード 1 つの時間 | `graphloop.graph`・`graphloop.node`・`graphloop.outcome` |
+| `textbook.gate.verdicts` | カウンター | 回 | 関門の判定の数 | 判定（合格・不合格・要確認）・不合格の理由・検査役 |
+| `textbook.chapter.rounds_to_pass` | ヒストグラム | 周 | 章が合格までに使った周の数（1 なら 1 周目の合格） | `textbook.book.id`・`textbook.config.version` |
+| `textbook.chapter.set_aside` | カウンター | 章 | 上限まで不合格で脇に置いた章 | 同上 |
+
+すべてにバージョンの印（約束 1）のうち `textbook.book.id`・`textbook.config.version`・`service.version` を付ける。章の ID のように値の種類が多いものはメトリクスに付けず、トレースで見る。
+
+## ログ
+
+Python のログにトレースの ID とスパンの ID を入れ、`loop.log` と画面のサーバーのログも OTLP で送る。ログからトレースへ、トレースからログへ飛べるようにする。
+
+## 集め方と置き場
+
+1. 生成・評価・画面のサーバーは、OTLP で OpenTelemetry Collector に送る。Collector は画面のサーバーと同じく常駐させる。
+2. Collector は、OTLP の JSON Lines で日付ごとのファイルに書く。置き場は本のフォルダの外の 1 か所（推奨：`books/` と並べた `telemetry/<年>/<月>/<日>/`。道具の git には入れない）。置き場は設定で変えられるようにする。
+3. 画面と本をまたいだ分析は、DuckDB でそのファイルを読む。DuckDB の `read_json` で OTLP の JSON をそのまま読み、問いごとのビューを作る。コミュニティの otlp 拡張は成熟度を確かめるまで頼らない。
+
+### 残す期間（推奨）
+
+- 観測のファイル：消さない。月ごとに圧縮する。スパンの数は 1 冊あたり数千〜数万で、生ログに比べてずっと小さい。
+- `runs/` の生ログ（`sessions/*.jsonl`）：今は消さない（[data.md](data.md)。8 冊で約 4.3GB）。終わった実行の生ログは圧縮する。消す決まり（何日残すか）は、置き場を Mac の外に移す段（どこでも動く形・EC2）で、控えと一緒に決める。消すのは戻せないので、そのときに本人に確かめる。
+
+## トレースを探る道具（推奨）
+
+自前の画面は「本の言葉」（章・周・関門）で答えるものに絞る。スパンを自由に検索・比較するのは、OTLP を受けられる既製の道具に任せる。
+
+**推奨**：まず Phoenix を手元で動かす。生成 AI のスパン（`gen_ai.*`）を前提にした見せ方があり、OTLP を受けられる。ライセンスは Elastic License 2.0 で、手元で使うのは問題ないが、他人にサービスとして出すことは禁じられている。配布バージョンに同梱するかは、配布の段で決める。Collector から配るだけなので、Langfuse や Jaeger にいつでも替えられる。
+
+## 画面
+
+画面を「データの種類」ではなく「答える問い」で分ける。詳しくは [ui.md](ui.md) を直すときに書く。
+
+| 画面 | 答える問い | 元のデータ |
+|---|---|---|
+| 状態 | 今どの本のどのエージェントが動いていて、何を待っているか | 実行の状態（API と /events） |
+| トレース | この章はなぜ不合格になったか、どこで時間を使ったか | トレース・評価の記録・生ログ |
+| 品質と費用 | 良くなっているか、悪くなっているか | メトリクス |
+| 評価 | 設定 A と B のどちらが良いか、採点役は信じられるか | 評価の基盤 |
+
+## 移り方
+
+どの段も、戻すときはその段の PR だけを戻せば済む大きさにする。
+
+1. 約束 1〜3 を型で書き、名前の一覧にバージョンを付ける。契約テストを足す。
+2. Tracer を OpenTelemetry の API の上の薄い口にする。SDK は `entrypoints/` で組み立てる。今の `spans.jsonl` と OTLP を**両方**書く。
+3. Collector を常駐させ、日付ごとのファイルに書く。文脈の引き継ぎ（`TRACEPARENT`）とログを足す。
+4. メトリクスを記録する。DuckDB で読む画面（状態・トレース・品質と費用）を作り、`live.json` を実行の状態の API に移す。
+5. 画面を移し終えたら `spans.jsonl` と `live.json` をやめる。過去の 8 冊分は、`spans.jsonl` を OTLP の形に変えるプログラムで一度だけ移す。
+
+## 未決事項と推奨
+
+| 未決 | 推奨 | 決める時期 |
+|---|---|---|
+| トレースの単位 | 仕事の単位で切り、実行とはリンクでつなぐ（上の「トレースの単位」） | 移り方の 2 の前 |
+| トレースを探る道具 | まず Phoenix を手元で。配布バージョンの同梱は配布の段で | 移り方の 3 |
+| 設定のバージョンに含めるもの | 指示・モデル・上限・スキルと道具・分野の設定。道具のバージョンは別 | 移り方の 1 |
+| 生ログを消す決まり | 今は消さずに圧縮。消す日数は置き場を Mac の外に移す段で | どこでも動く形の段 |
+| 本番と実験の分け方 | 評価の文書（#191）で扱う | 決まった問題での実験の前 |
+
+## 出典
+
+- [OpenTelemetry の生成 AI の出来事（gen_ai.evaluation.result）](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-events.md)（状態は「開発中」。2026-12-10 に確かめた）
+- [OTLP File Exporter](https://opentelemetry.io/docs/specs/otel/protocol/file-exporter/)
+- [Arize Phoenix](https://github.com/arize-ai/phoenix)（Elastic License 2.0）
+- [ロードマップ 2.1 節](../product/roadmap/2026-12-08.md)、[ADR 0008](../adr/0008-graph-engine-with-otel.md)、[ADR 0032](../adr/0032-roadmap-split-services.md)
+- 設計書の案：https://claude.ai/artifact/UN4bLCgQ6JP4R1kmuDxEbh （2026-12-10 本人了承）
+- [#190](https://github.com/hrt-0522/textbook-creator/issues/190)
