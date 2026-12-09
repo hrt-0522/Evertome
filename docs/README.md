@@ -9,7 +9,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 種類 | 置き場所 | いつ直すか |
 | --- | --- | --- |
 | 今を表す | [product/vision.md](product/vision.md)、[design/](design/overview.md)、[architecture/](architecture/layers.md)、[development/](development/contributing.md)、[operations/](operations/slo.md) | コードを変えた PR で一緒に直し、いつも最新にする（CI の「文書の鮮度」が確かめる。対応は [development/contributing.md](development/contributing.md) 0.1 節）。経緯や「いつ決めたか」は書かず、ADR に任せる |
-| 記録 | [adr/](adr/README.md)、[history.md](history.md) | 書き足すだけ。決めたことが変わったら新しい ADR を足し、前の ADR は「置き換えられた」にして残す |
+| 記録 | [adr/](adr/README.md)、[history.md](history.md)、[operations/incidents/](operations/incidents/README.md)（障害の振り返り） | 書き足すだけ。決めたことが変わったら新しい ADR を足し、前の ADR は「置き換えられた」にして残す |
 | 時点の見通し | [product/roadmap/](product/roadmap/README.md)（日付の名前のファイル）、[site/basic-design-v2.html](site/basic-design-v2.html)（構想の基本設計） | ある日付の時点で見た先の話。あとから書き換えない。新しい見通しは新しいファイルにし、一覧に「いまのバージョン」と、前のバージョンがどうなったか（達成・取りやめ）を書く |
 | 進み具合 | [GitHub Issue](https://github.com/hrt-0522/textbook-creator/issues) | 残タスクは Issue だけで持つ（docs/todo.md はやめた）。14 日動きのない Issue には毎日の見回りが「見直し」の印を付ける（自動では閉じない）。決めることはラベル question、コードの構成は architecture |
 
@@ -50,7 +50,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/testing.md](development/testing.md) |
 | 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | [operations/runbook.md](operations/runbook.md) |
 | 運用 | 監視の目標 | 何を見て、どうなったら知らせるか | SLO | [operations/slo.md](operations/slo.md) |
-| 運用 | 障害の振り返り | 起きたこと・原因・直したこと | ポストモーテム | まだ：#196 |
+| 運用 | 障害の振り返り | 起きたこと・原因・直したこと | ポストモーテム | [operations/incidents/](operations/incidents/README.md) |
 | 運用 | リリースとバージョン | バージョンの付け方と変更の記録 | ― | [development/contributing.md](development/contributing.md) の 1 節・[history.md](history.md)（まだ：#197） |
 | 利用者向け | 使い方 | アプリに同梱する手引き | ― | [src/textbook_creator/manual/](../src/textbook_creator/manual/index.md) |
 | 利用者向け | README | 入れ方・動かし方 | ― | [README.md](../README.md) |
