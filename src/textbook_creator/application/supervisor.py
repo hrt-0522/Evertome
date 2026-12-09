@@ -47,7 +47,7 @@ from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import BookCatalog, LoopLauncher
-from textbook_creator.workflow.runtime.reader import RunReader
+from textbook_creator.workflow.runtime.reader import shared_reader
 
 logger = logging.getLogger(__name__)
 
@@ -433,7 +433,7 @@ class Supervisor:
 
     @staticmethod
     def latest_run(runs_dir: Path, graph: str) -> dict[str, Any] | None:
-        for run in RunReader(runs_dir).list_runs():
+        for run in shared_reader(runs_dir).list_runs():
             if run.get("graph") == graph:
                 return {**run, **graph_labels(runs_dir / run["run_id"], run)}
         return None
