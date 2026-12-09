@@ -100,14 +100,19 @@ class RoundsRepository(Protocol):
 
 
 @runtime_checkable
-class ProgressRepository(RoundsRepository, Protocol):
-    """実行フェーズの置き場：章の進み具合と、章ごとの周の記録。"""
+class ChapterRoundsRepository(RoundsRepository, Protocol):
+    """実行フェーズの章ごとの周の記録と、書く前の写しと差分（write/rounds/<章>/）。"""
+
+    def set_aside_rounds(self, chapter_id: str, design_version: str) -> None: ...
+
+
+@runtime_checkable
+class ProgressRepository(Protocol):
+    """実行フェーズの章の進み具合（write/progress.json）。周の記録と写しは持たない（#137）。"""
 
     def progress(self) -> Progress | None: ...
 
     def save_progress(self, progress: Progress) -> None: ...
-
-    def set_aside_rounds(self, chapter_id: str, design_version: str) -> None: ...
 
 
 # ---- 決めごと台帳（write/ledger.json） ----

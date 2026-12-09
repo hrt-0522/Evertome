@@ -6779,7 +6779,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/adapters/storage/progress.py",
-   "summary": "実行フェーズのファイルの読み書き（進み具合・周ごとの記録・書く前の写しと差分）。"
+   "summary": "実行フェーズのファイルの読み書き。"
   },
   {
    "path": "textbook_creator/adapters/storage/resources.py",
@@ -7520,7 +7520,7 @@ window.TC_DOCS.generated = {
    ],
    "summary": "周ごとの記録と、書く前の写しと差分。実行・修正・仕上げで置き場所だけが違う。"
   },
-  "ProgressRepository": {
+  "ChapterRoundsRepository": {
    "module": "textbook_creator.domain.ports",
    "kind": "protocol",
    "bases": [
@@ -7528,11 +7528,20 @@ window.TC_DOCS.generated = {
    ],
    "fields": [],
    "methods": [
-    "progress()",
-    "save_progress(progress)",
     "set_aside_rounds(chapter_id, design_version)"
    ],
-   "summary": "実行フェーズの置き場：章の進み具合と、章ごとの周の記録。"
+   "summary": "実行フェーズの章ごとの周の記録と、書く前の写しと差分（write/rounds/<章>/）。"
+  },
+  "ProgressRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "progress()",
+    "save_progress(progress)"
+   ],
+   "summary": "実行フェーズの章の進み具合（write/progress.json）。周の記録と写しは持たない（#137）。"
   },
   "LedgerRepository": {
    "module": "textbook_creator.domain.ports",
@@ -7704,6 +7713,7 @@ window.TC_DOCS.generated = {
     "paths: BookPaths",
     "plan: PlanRepository",
     "progress: ProgressRepository",
+    "chapter_rounds: ChapterRoundsRepository",
     "intake: IntakeRepository",
     "resources: ResourceRepository",
     "chat: ChatRepository",
@@ -8032,7 +8042,7 @@ window.TC_DOCS.generated = {
    ],
    "summary": ""
   },
-  "WriteStore": {
+  "ProgressStore": {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [],
@@ -8041,23 +8051,45 @@ window.TC_DOCS.generated = {
    ],
    "methods": [
     "progress()",
-    "save_progress(progress)",
+    "save_progress(progress)"
+   ],
+   "summary": "章の進み具合（write/progress.json）。"
+  },
+  "RoundsStore": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
     "round_dir(chapter_id, attempt, round_number)",
     "save_round_file(chapter_id, attempt, round_number, name, data)",
     "round_file(chapter_id, attempt, round_number, name)",
     "latest_round_file(chapter_id, name)",
-    "set_aside_rounds(chapter_id, design_version)",
     "materials(chapter_id)",
     "snapshot(chapter_id, attempt, round_number)",
     "write_diff(chapter_id, attempt, round_number)"
    ],
-   "summary": ""
+   "summary": "周ごとの記録と、書く前の写しと差分。置き場所（round_dir）と対象（materials）は子が決める。"
+  },
+  "ChapterRounds": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [
+    "RoundsStore"
+   ],
+   "fields": [],
+   "methods": [
+    "set_aside_rounds(chapter_id, design_version)"
+   ],
+   "summary": "実行フェーズの章ごとの周の記録（write/rounds/<章>/）。"
   },
   "FinishSnapshot": {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [
-    "WriteStore"
+    "RoundsStore"
    ],
    "fields": [],
    "methods": [
@@ -8070,7 +8102,7 @@ window.TC_DOCS.generated = {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [
-    "WriteStore"
+    "RoundsStore"
    ],
    "fields": [
     "pages"
