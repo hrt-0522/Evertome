@@ -1,101 +1,164 @@
-"""要件定義：エージェントとの対話（裏で動かす）、要件書の下書きの書き換え、バージョンの確定。"""
+"""要件定義：エージェントとの対話（裏で動かす）、下書きの書き換え、資料、確定、変更の見積もりと選択。
+確定した要件書のバージョンを読む。型は schemas/intake.py（#145）。"""
 
-from typing import Annotated, Any
+from typing import Annotated
 
-from fastapi import APIRouter, Body, HTTPException, Query, Request
+from fastapi import APIRouter, Body, Path, Request, Response
 
-from textbook_creator.application import books, partial_update, requirements_change
+from textbook_creator.application import (
+    books,
+    partial_update,
+    requirements_change,
+    requirements_documents,
+)
 from textbook_creator.application.app import PLAN_GRAPH
+from textbook_creator.application.supervisor import BookStatus
 from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import ApiContext, Context, protected
+from textbook_creator.entrypoints.api.headers import IfMatch
+from textbook_creator.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
+from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.schemas.books import LoopStatus
+from textbook_creator.entrypoints.api.schemas.intake import (
+    BookRequirements,
+    BookRequirementsPage,
+    ChangeDecided,
+    ChangeDecisionRequest,
+    CommittedRequirements,
+    IntakeState,
+    IntakeTurn,
+    RequirementsChange,
+    RequirementsDocument,
+    RequirementsVersionContent,
+    RequirementsVersionInfo,
+    RequirementsVersionPage,
+)
 
 router = APIRouter()
 
+THINKING = "エージェントが考えている途中です"
+# 資料の名前：パスの区切りや制御文字を含まない、ファイルの名前
+RESOURCE_NAME = Annotated[
+    str, Path(pattern=r"^[^/\\\x00-\x1f\x7f]+$", max_length=255, description="資料の名前")
+]
 
-def intake_state(ctx: ApiContext, book: Book) -> dict[str, Any]:
-    state = books.intake(ctx.services(book), book.simulate).start().to_json()
+
+def intake_state(ctx: ApiContext, book: Book, response: Response | None = None) -> IntakeState:
+    services = ctx.services(book)
+    state = requirements_documents.intake_state(services, book.simulate)
     state["busy"] = ctx.intake_jobs.busy(book.id) or state.get("busy", False)
     state["error"] = ctx.intake_jobs.error(book.id)
     # 要件の変更の影響（設計書がある本で、新しいバージョンを確定したとき。#62）
-    state["change"] = requirements_change.latest_change(ctx.services(book))
-    return state
+    state["change"] = requirements_change.latest_change(services)
+    if response is not None:
+        response.headers["ETag"] = state["draft_etag"]
+    return IntakeState.of(state)
+
+
+def refuse_while_thinking(ctx: ApiContext, book: Book) -> None:
+    if ctx.intake_jobs.busy(book.id):
+        raise ApiProblem(409, "intake_busy", THINKING)
+
+
+def loop_status(ctx: ApiContext, book: Book, status: BookStatus | None = None) -> LoopStatus:
+    return LoopStatus.of((status or ctx.supervisor.status(book)).to_json())
 
 
 @router.get("/books/{book_id}/intake")
-def get_intake(ctx: Context, book_id: str) -> dict[str, Any]:
-    return intake_state(ctx, ctx.book_or_404(book_id))
+def get_intake(ctx: Context, book_id: str, response: Response) -> IntakeState:
+    """要件定義の今の状態。ETag は下書きの印。"""
+    return intake_state(ctx, ctx.book_or_404(book_id), response)
 
 
-@router.post("/books/{book_id}/intake/answer", dependencies=protected)
-async def answer(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
+@router.post("/books/{book_id}/intake/turns", dependencies=protected, status_code=202)
+async def answer(ctx: Context, book_id: str, turn: IntakeTurn) -> IntakeState:
+    """人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。"""
     book = ctx.book_or_404(book_id)
-    if ctx.intake_jobs.busy(book.id):
-        raise HTTPException(409, "エージェントが考えている途中です")
-
+    refuse_while_thinking(ctx, book)
     others = books.other_requirements(ctx.catalog, ctx.open_book, book)
 
-    async def turn() -> None:
+    async def run_turn() -> None:
         await books.intake(ctx.services(book), book.simulate, others).answer(
-            payload.get("answers", {}), payload.get("text", "")
+            turn.answers, turn.text
         )
 
-    await ctx.intake_jobs.start(book.id, turn)
+    await ctx.intake_jobs.start(book.id, run_turn)
     return intake_state(ctx, book)
 
 
-@router.post("/books/{book_id}/intake/resources", dependencies=protected)
+@router.put(
+    "/books/{book_id}/intake/resources/{name}",
+    dependencies=protected,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/octet-stream": {"schema": {"type": "string", "format": "binary"}}
+            },
+        }
+    },
+)
 async def place_resource(
-    ctx: Context, book_id: str, request: Request, name: Annotated[str, Query()]
-) -> dict[str, Any]:
+    ctx: Context, book_id: str, name: RESOURCE_NAME, request: Request
+) -> IntakeState:
     """資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。"""
     book = ctx.book_or_404(book_id)
     data = await request.body()
     try:
         books.intake(ctx.services(book), book.simulate).add_resource(name, data)
     except ValueError as error:
-        raise HTTPException(400, str(error)) from error
+        raise ApiProblem(400, "invalid_resource", str(error)) from error
     return intake_state(ctx, book)
 
 
 @router.delete("/books/{book_id}/intake/resources/{name}", dependencies=protected)
-def remove_resource(ctx: Context, book_id: str, name: str) -> dict[str, Any]:
+def remove_resource(ctx: Context, book_id: str, name: RESOURCE_NAME) -> IntakeState:
     book = ctx.book_or_404(book_id)
     try:
         books.intake(ctx.services(book), book.simulate).remove_resource(name)
     except ValueError as error:
-        raise HTTPException(400, str(error)) from error
+        raise ApiProblem(400, "invalid_resource", str(error)) from error
     except KeyError as error:
-        raise HTTPException(404, f"資料がありません：{name}") from error
+        raise ApiProblem(404, "resource_missing", f"資料がありません：{name}") from error
     return intake_state(ctx, book)
 
 
 @router.put("/books/{book_id}/intake/draft", dependencies=protected)
-def edit_draft(ctx: Context, book_id: str, draft: Annotated[dict[str, Any], Body()]):
+def edit_draft(
+    ctx: Context,
+    book_id: str,
+    draft: Annotated[RequirementsDocument, Body()],
+    if_match: IfMatch,
+    response: Response,
+) -> IntakeState:
+    """人が下書きを直す。分野の要件書の形にない項目は捨てる。"""
     book = ctx.book_or_404(book_id)
-    books.intake(ctx.services(book), book.simulate).edit_draft(draft)
-    return intake_state(ctx, book)
+    requirements_documents.edit_draft(
+        ctx.services(book), book.simulate, if_match, draft.model_dump()
+    )
+    return intake_state(ctx, book, response)
 
 
-@router.post("/books/{book_id}/intake/commit", dependencies=protected)
-async def commit(ctx: Context, book_id: str):
-    """要件書のバージョンを確定する。
+@router.post("/books/{book_id}/intake:commit", dependencies=protected)
+async def commit(ctx: Context, book_id: str, if_match: IfMatch) -> CommittedRequirements:
+    """読んだときの下書きを、要件書の新しいバージョンとして確定する。
 
     設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。
     設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。
     """
     book = ctx.book_or_404(book_id)
-    if ctx.intake_jobs.busy(book.id):
-        raise HTTPException(409, "エージェントが考えている途中です")
+    refuse_while_thinking(ctx, book)
     services = ctx.services(book)
     try:
-        version = books.commit_requirements(services, book.simulate)
+        version = requirements_documents.commit(services, book.simulate, if_match)
     except ValueError as error:
-        raise HTTPException(400, str(error)) from error
+        raise ApiProblem(409, "requirements_incomplete", str(error)) from error
+    info = RequirementsVersionInfo(number=version["number"], committed_at=version["committed_at"])
     if requirements_change.needs_assessment(services):
         await start_assessment(ctx, book)
-        return {"version": version, "status": ctx.supervisor.status(book).to_json()}
+        return CommittedRequirements(version=info, status=loop_status(ctx, book))
     status = ctx.supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
-    return {"version": version, "status": status.to_json()}
+    return CommittedRequirements(version=info, status=loop_status(ctx, book, status))
 
 
 async def start_assessment(ctx: ApiContext, book: Book) -> None:
@@ -107,33 +170,34 @@ async def start_assessment(ctx: ApiContext, book: Book) -> None:
     await ctx.intake_jobs.start(book.id, assess)
 
 
-@router.post("/books/{book_id}/intake/change/assess", dependencies=protected)
-async def assess_again(ctx: Context, book_id: str) -> dict[str, Any]:
+@router.post("/books/{book_id}/intake/change:assess", dependencies=protected, status_code=202)
+async def assess_again(ctx: Context, book_id: str) -> IntakeState:
     """見積もりに失敗したとき、もう一度見積もる。"""
     book = ctx.book_or_404(book_id)
-    if ctx.intake_jobs.busy(book.id):
-        raise HTTPException(409, "エージェントが考えている途中です")
+    refuse_while_thinking(ctx, book)
     change = requirements_change.latest_change(ctx.services(book))
     if change is None or change.get("decision"):
-        raise HTTPException(400, "見積もり直す要件の変更がありません")
+        raise ApiProblem(409, "no_change_to_assess", "見積もり直す要件の変更がありません")
     await start_assessment(ctx, book)
     return intake_state(ctx, book)
 
 
-@router.post("/books/{book_id}/intake/change/decide", dependencies=protected)
-async def decide(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
+@router.post("/books/{book_id}/intake/change:decide", dependencies=protected)
+async def decide(ctx: Context, book_id: str, request: ChangeDecisionRequest) -> ChangeDecided:
     """人の選択。計画からやり直すなら、計画の新しい実行を始める。"""
     book = ctx.book_or_404(book_id)
     if ctx.intake_jobs.busy(book.id):
-        raise HTTPException(409, "見積もっている途中です")
+        raise ApiProblem(409, "intake_busy", "見積もっている途中です")
     services = ctx.services(book)
     try:
-        change = requirements_change.decide(services, str(payload.get("decision", "")))
+        change = requirements_change.decide(services, request.decision)
     except requirements_change.ChangeError as error:
-        raise HTTPException(400, str(error)) from error
+        raise ApiProblem(409, "change_not_decidable", str(error)) from error
     if change["decision"] == "whole":
         status = ctx.supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
-        return {"change": change, "status": status.to_json()}
+        return ChangeDecided(
+            change=RequirementsChange.of(change), status=loop_status(ctx, book, status)
+        )
 
     # 一部を直す：裏で設計書の該当部分を直し、終わったら本の状態から決まるフェーズを始める
     # （足した章があれば実行、なければ修正。計画は通らない。#64）
@@ -142,4 +206,64 @@ async def decide(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], 
         ctx.supervisor.start(book, fresh=True)
 
     await ctx.intake_jobs.start(book.id, update)
-    return {"change": change, "status": ctx.supervisor.status(book).to_json()}
+    return ChangeDecided(change=RequirementsChange.of(change), status=loop_status(ctx, book))
+
+
+@router.get("/books/{book_id}/requirements")
+def list_requirements_versions(
+    ctx: Context, book_id: str, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT
+) -> RequirementsVersionPage:
+    """確定した要件書のバージョン（新しい順）。"""
+    book = ctx.book_or_404(book_id)
+    versions = list(reversed(requirements_documents.version_list(ctx.services(book))))
+    page, next_cursor = paginate(
+        versions,
+        key=lambda version: f"{version['number']:08d}",
+        cursor=cursor,
+        limit=limit,
+        descending=True,
+    )
+    return RequirementsVersionPage(
+        items=[RequirementsVersionInfo.of(version) for version in page], next_cursor=next_cursor
+    )
+
+
+@router.get("/books/{book_id}/requirements/{number}")
+def get_requirements_version(
+    ctx: Context, book_id: str, number: Annotated[int, Path(ge=1)]
+) -> RequirementsVersionContent:
+    book = ctx.book_or_404(book_id)
+    try:
+        content = requirements_documents.version_content(ctx.services(book), number)
+    except requirements_documents.VersionMissingError as error:
+        raise ApiProblem(
+            404, "requirements_version_missing", f"要件書のバージョン {number} はありません"
+        ) from error
+    return RequirementsVersionContent.of(content)
+
+
+@router.get("/requirements")
+def list_book_requirements(
+    ctx: Context, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT
+) -> BookRequirementsPage:
+    """確定した要件書がある本ごとの、いちばん新しいバージョン（作り物の本は除く）。"""
+    created = {book.id: book.created_at for book in ctx.catalog.books()}
+
+    def newest_first(entry: dict) -> str:
+        return f"{created.get(entry['book_id'], '')}\x00{entry['book_id']}"
+
+    found = sorted(
+        requirements_documents.latest_of_every_book(ctx.catalog, ctx.open_book),
+        key=newest_first,
+        reverse=True,
+    )
+    page, next_cursor = paginate(
+        found,
+        key=newest_first,
+        cursor=cursor,
+        limit=limit,
+        descending=True,
+    )
+    return BookRequirementsPage(
+        items=[BookRequirements.of(entry) for entry in page], next_cursor=next_cursor
+    )

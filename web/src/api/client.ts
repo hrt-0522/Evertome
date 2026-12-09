@@ -6,7 +6,11 @@ import type {
   BookSettingsUpdate,
   BookTrashed,
   DomainDocument,
+  ChangeDecided,
+  CommittedRequirements,
+  IntakeAnswers,
   IntakeState,
+  RequirementsDocument,
   Metrics,
   BookStatus,
   BookSummary,
@@ -90,7 +94,7 @@ async function send<T>(
 async function sendFile<T>(path: string, file: Blob): Promise<T> {
   const post = async () =>
     fetch(path, {
-      method: "POST",
+      method: "PUT",
       headers: { "Content-Type": "application/octet-stream", "X-Textbook-Token": await pageToken() },
       body: file,
     });
@@ -153,19 +157,21 @@ export const api = {
 
   documents: (bookId: string) => getJson<DomainDocument[]>(`${bookBase(bookId)}/documents`),
   intake: (bookId: string) => getJson<IntakeState>(`${bookBase(bookId)}/intake`),
-  answer: (bookId: string, answers: Record<string, unknown>, text: string) =>
-    send<IntakeState>("POST", `${bookBase(bookId)}/intake/answer`, { answers, text }),
-  editDraft: (bookId: string, draft: Record<string, unknown>) =>
-    send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft),
-  commit: (bookId: string) =>
-    send<{ version: { number: number }; status: BookStatus }>("POST", `${bookBase(bookId)}/intake/commit`),
+  answer: (bookId: string, answers: IntakeAnswers, text: string) =>
+    send<IntakeState>("POST", `${bookBase(bookId)}/intake/turns`, { answers, text }),
+  /** 下書きを直す。etag は読んだときの draft_etag（ほかで書き換わっていれば 412） */
+  editDraft: (bookId: string, draft: RequirementsDocument, etag: string) =>
+    send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft, { "If-Match": etag }),
+  /** 読んだときの下書き（etag）のまま、要件書の新しいバージョンを確定する */
+  commit: (bookId: string, etag: string) =>
+    send<CommittedRequirements>("POST", `${bookBase(bookId)}/intake:commit`, undefined, { "If-Match": etag }),
   placeResource: (bookId: string, file: File) =>
-    sendFile<IntakeState>(`${bookBase(bookId)}/intake/resources?name=${enc(file.name)}`, file),
+    sendFile<IntakeState>(`${bookBase(bookId)}/intake/resources/${enc(file.name)}`, file),
   removeResource: (bookId: string, name: string) =>
     send<IntakeState>("DELETE", `${bookBase(bookId)}/intake/resources/${enc(name)}`),
-  assessChange: (bookId: string) => send<IntakeState>("POST", `${bookBase(bookId)}/intake/change/assess`),
+  assessChange: (bookId: string) => send<IntakeState>("POST", `${bookBase(bookId)}/intake/change:assess`),
   decideChange: (bookId: string, decision: "partial" | "whole") =>
-    send<{ status: BookStatus }>("POST", `${bookBase(bookId)}/intake/change/decide`, { decision }),
+    send<ChangeDecided>("POST", `${bookBase(bookId)}/intake/change:decide`, { decision }),
 
   finish: (bookId: string) => getJson<FinishInfo>(`${bookBase(bookId)}/finish`),
 
@@ -179,8 +185,9 @@ export const api = {
   /** 画面に出す名前を変える。etag は本を読んだときの印（summary.etag） */
   renameBook: (bookId: string, name: string, etag: string) =>
     send<BookSummary>("PATCH", bookBase(bookId), { name }, { "If-Match": etag }),
-  changeBookId: (bookId: string, newId: string) =>
-    send<BookIdChange>("POST", `${bookBase(bookId)}:change-id`, { new_id: newId }),
+  /** 本の ID を移す。etag は読んだときの本の印（ほかで直されていれば 412） */
+  changeBookId: (bookId: string, newId: string, etag: string) =>
+    send<BookIdChange>("POST", `${bookBase(bookId)}:change-id`, { new_id: newId }, { "If-Match": etag }),
   updateSettings,
   loginStatus: () => getJson<LoginStatus>("/api/v1/login"),
   saveLoginToken: (token: string) => send<LoginStatus>("POST", "/api/v1/login", { token }),
