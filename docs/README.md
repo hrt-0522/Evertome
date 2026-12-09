@@ -56,6 +56,6 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 利用者向け | README | 入れ方・動かし方 | ― | [README.md](../README.md) |
 | 開発 | 開発の決まり | Issue・ブランチ・コミット・PR | ― | [development/contributing.md](development/contributing.md) |
 | 開発 | 文書の決まり | 鮮度の分け方と、この目次 | ― | [README.md](README.md) |
-| 開発 | 依存とライセンス | 使っている部品とライセンス | ― | まだ：#198 |
+| 開発 | 依存とライセンス | 使っている部品とライセンス | ― | [development/dependencies.md](development/dependencies.md) |
 
 図で見たいとき（クラス図・シーケンス図など）は [site/index.html](site/index.html) を開きます。
