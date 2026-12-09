@@ -2370,25 +2370,25 @@ window.TC_DOCS.generated = {
    "function": "get_chat",
    "protected": false,
    "summary": "Get Chat",
-   "description": ""
+   "description": "会話と、考えている途中か。"
   },
   {
    "method": "POST",
-   "path": "/api/v1/books/{book_id}/chat/message",
+   "path": "/api/v1/books/{book_id}/chat/messages",
    "router": "chat",
-   "function": "chat_message",
+   "function": "send_chat_message",
    "protected": true,
-   "summary": "Chat Message",
-   "description": "発言（または聞き返しへの答え）を送る。page は今開いている画面のページ。"
+   "summary": "Send Chat Message",
+   "description": "発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。"
   },
   {
    "method": "POST",
-   "path": "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept",
+   "path": "/api/v1/books/{book_id}/chat/proposals/{proposal_id}:accept",
    "router": "chat",
    "function": "accept_chat_proposal",
    "protected": true,
    "summary": "Accept Chat Proposal",
-   "description": "修正項目の案を、採用の修正項目にする。"
+   "description": "修正項目の案を、採用の修正項目にする（やり直し・見送りの案は、今ある修正項目を変える）。"
   },
   {
    "method": "GET",
@@ -2482,16 +2482,61 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
-   "path": "/api/v1/books/{book_id}/ledger",
+   "path": "/api/v1/books/{book_id}/ledger/entries",
    "router": "ledger",
-   "function": "get_ledger",
+   "function": "list_ledger_entries",
    "protected": false,
-   "summary": "Get Ledger",
+   "summary": "List Ledger Entries",
+   "description": "決めごとの一覧（番号の順。却下も含む）。数（counts）は区切りによらず台帳の全部。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/ledger/entries/{entry_id}",
+   "router": "ledger",
+   "function": "get_ledger_entry",
+   "protected": false,
+   "summary": "Get Ledger Entry",
    "description": ""
   },
   {
+   "method": "PATCH",
+   "path": "/api/v1/books/{book_id}/ledger/entries/{entry_id}",
+   "router": "ledger",
+   "function": "update_ledger_entry",
+   "protected": true,
+   "summary": "Update Ledger Entry",
+   "description": "候補を承認する前に直す（広すぎる「使ってはいけない言い方」を削るなど）。決定は 400。"
+  },
+  {
    "method": "POST",
-   "path": "/api/v1/books/{book_id}/ledger/approve-all",
+   "path": "/api/v1/books/{book_id}/ledger/entries/{entry_id}:approve",
+   "router": "ledger",
+   "function": "approve_ledger_entry",
+   "protected": true,
+   "summary": "Approve Ledger Entry",
+   "description": "候補を決定にする。本文がその決めごとに反していれば、直す修正項目（採用）を足す。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/ledger/entries/{entry_id}:reject",
+   "router": "ledger",
+   "function": "reject_ledger_entry",
+   "protected": true,
+   "summary": "Reject Ledger Entry",
+   "description": "候補を却下する（同じ候補をまた足さないために残す）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/ledger/entries/{entry_id}:replace-value",
+   "router": "ledger",
+   "function": "replace_ledger_value",
+   "protected": true,
+   "summary": "Replace Ledger Value",
+   "description": "決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。候補は 400。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/ledger:approve-all",
    "router": "ledger",
    "function": "approve_all_ledger_entries",
    "protected": true,
@@ -2500,48 +2545,12 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/v1/books/{book_id}/ledger/triage",
+   "path": "/api/v1/books/{book_id}/ledger:triage",
    "router": "ledger",
    "function": "triage_ledger",
    "protected": true,
    "summary": "Triage Ledger",
    "description": "候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。"
-  },
-  {
-   "method": "PUT",
-   "path": "/api/v1/books/{book_id}/ledger/{entry_id}",
-   "router": "ledger",
-   "function": "edit_ledger_entry",
-   "protected": true,
-   "summary": "Edit Ledger Entry",
-   "description": ""
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/ledger/{entry_id}/approve",
-   "router": "ledger",
-   "function": "approve_ledger_entry",
-   "protected": true,
-   "summary": "Approve Ledger Entry",
-   "description": "承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/ledger/{entry_id}/reject",
-   "router": "ledger",
-   "function": "reject_ledger_entry",
-   "protected": true,
-   "summary": "Reject Ledger Entry",
-   "description": ""
-  },
-  {
-   "method": "PUT",
-   "path": "/api/v1/books/{book_id}/ledger/{entry_id}/replace",
-   "router": "ledger",
-   "function": "replace_ledger_value",
-   "protected": true,
-   "summary": "Replace Ledger Value",
-   "description": "決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。"
   },
   {
    "method": "GET",
@@ -2610,10 +2619,10 @@ window.TC_DOCS.generated = {
    "method": "GET",
    "path": "/api/v1/books/{book_id}/revisions",
    "router": "revisions",
-   "function": "get_revisions",
+   "function": "list_revisions",
    "protected": false,
-   "summary": "Get Revisions",
-   "description": ""
+   "summary": "List Revisions",
+   "description": "修正項目の一覧（古い順）。数（counts）と選べるページ（pages）は、区切りによらず本の全部。"
   },
   {
    "method": "POST",
@@ -2622,34 +2631,34 @@ window.TC_DOCS.generated = {
    "function": "add_revision",
    "protected": true,
    "summary": "Add Revision",
-   "description": "画面で人が足す修正項目（はじめから採用）。"
+   "description": "画面で人が足す修正項目（はじめから採用）。知らないページ・選び方の誤りは 400。"
   },
   {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/revisions/import-checks",
-   "router": "revisions",
-   "function": "import_checks",
-   "protected": true,
-   "summary": "Import Checks",
-   "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"
-  },
-  {
-   "method": "PUT",
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/revisions/{item_id}",
    "router": "revisions",
-   "function": "edit_revision",
-   "protected": true,
-   "summary": "Edit Revision",
+   "function": "get_revision",
+   "protected": false,
+   "summary": "Get Revision",
    "description": ""
   },
   {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/revisions/{item_id}/status",
+   "method": "PATCH",
+   "path": "/api/v1/books/{book_id}/revisions/{item_id}",
    "router": "revisions",
-   "function": "set_revision_status",
+   "function": "update_revision",
    "protected": true,
-   "summary": "Set Revision Status",
-   "description": ""
+   "summary": "Update Revision",
+   "description": "送った項目だけを変える：ページ・場所・頼み方を書き直し、状態を移す（採用・見送り・候補に戻す。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/revisions:import-checks",
+   "router": "revisions",
+   "function": "import_check_revisions",
+   "protected": true,
+   "summary": "Import Check Revisions",
+   "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"
   },
   {
    "method": "GET",
@@ -3888,6 +3897,318 @@ window.TC_DOCS.generated = {
       "title": "ChapterSummary",
       "type": "object"
      },
+     "ChatEntry": {
+      "additionalProperties": false,
+      "description": "会話の 1 行。agent は答えと聞き返しと案、user は発言と答え、system は案を反映した記録。",
+      "properties": {
+       "answers": {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         ]
+        },
+        "description": "聞き返しの ID → 答え",
+        "title": "Answers",
+        "type": "object"
+       },
+       "item": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "system：案から作った・変えた修正項目の ID",
+        "title": "Item"
+       },
+       "page": {
+        "anyOf": [
+         {
+          "enum": [
+           "books",
+           "book",
+           "intake",
+           "docs",
+           "runs",
+           "run",
+           "outputs",
+           "finish",
+           "revise",
+           "ledger",
+           "links"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "発言したときに開いていた画面のページ",
+        "title": "Page"
+       },
+       "proposal": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "system：反映した案の ID",
+        "title": "Proposal"
+       },
+       "proposals": {
+        "items": {
+         "$ref": "#/components/schemas/ChatProposal"
+        },
+        "title": "Proposals",
+        "type": "array"
+       },
+       "questions": {
+        "items": {
+         "$ref": "#/components/schemas/Question"
+        },
+        "title": "Questions",
+        "type": "array"
+       },
+       "role": {
+        "enum": [
+         "agent",
+         "user",
+         "system"
+        ],
+        "title": "Role",
+        "type": "string"
+       },
+       "text": {
+        "title": "Text",
+        "type": "string"
+       },
+       "time": {
+        "title": "Time",
+        "type": "string"
+       }
+      },
+      "required": [
+       "role",
+       "time",
+       "text",
+       "page",
+       "questions",
+       "answers",
+       "proposals",
+       "proposal",
+       "item"
+      ],
+      "title": "ChatEntry",
+      "type": "object"
+     },
+     "ChatMessageCreate": {
+      "additionalProperties": false,
+      "anyOf": [
+       {
+        "properties": {
+         "text": {
+          "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]"
+         }
+        },
+        "required": [
+         "text"
+        ]
+       },
+       {
+        "properties": {
+         "answers": {
+          "minProperties": 1
+         }
+        },
+        "required": [
+         "answers"
+        ]
+       }
+      ],
+      "description": "発言か、聞き返しへの答え（どちらかは要る。約束にも anyOf で書く）。",
+      "properties": {
+       "answers": {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         ]
+        },
+        "description": "聞き返しの ID → 答え",
+        "title": "Answers",
+        "type": "object"
+       },
+       "page": {
+        "default": "book",
+        "description": "今開いている画面のページ",
+        "enum": [
+         "books",
+         "book",
+         "intake",
+         "docs",
+         "runs",
+         "run",
+         "outputs",
+         "finish",
+         "revise",
+         "ledger",
+         "links"
+        ],
+        "title": "Page",
+        "type": "string"
+       },
+       "text": {
+        "default": "",
+        "maxLength": 20000,
+        "title": "Text",
+        "type": "string"
+       }
+      },
+      "title": "ChatMessageCreate",
+      "type": "object"
+     },
+     "ChatProposal": {
+      "additionalProperties": false,
+      "description": "修正項目の案（「修正」のページでだけ出す）。押すと :accept で修正項目になる。",
+      "properties": {
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "item_id": {
+        "description": "retry・decline のとき：対象の修正項目（ほかは空）",
+        "title": "Item Id",
+        "type": "string"
+       },
+       "kind": {
+        "description": "fix・rewrite：新しい修正項目（直す・章を書き直す）。retry・decline：今ある修正項目をやり直す・見送る",
+        "enum": [
+         "fix",
+         "rewrite",
+         "retry",
+         "decline"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "location": {
+        "title": "Location",
+        "type": "string"
+       },
+       "pages": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Pages",
+        "type": "array"
+       },
+       "problem": {
+        "title": "Problem",
+        "type": "string"
+       },
+       "request": {
+        "title": "Request",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "item_id",
+       "pages",
+       "location",
+       "problem",
+       "request"
+      ],
+      "title": "ChatProposal",
+      "type": "object"
+     },
+     "ChatState": {
+      "additionalProperties": false,
+      "properties": {
+       "accepted": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "修正項目にした案の ID → 修正項目の ID",
+        "title": "Accepted",
+        "type": "object"
+       },
+       "activity": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Activity"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "考えている途中なら、何をしているか"
+       },
+       "busy": {
+        "description": "エージェントが考えている途中か",
+        "title": "Busy",
+        "type": "boolean"
+       },
+       "conversation": {
+        "items": {
+         "$ref": "#/components/schemas/ChatEntry"
+        },
+        "title": "Conversation",
+        "type": "array"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後のターンが失敗した理由",
+        "title": "Error"
+       },
+       "pending_questions": {
+        "description": "まだ答えていない聞き返し",
+        "items": {
+         "$ref": "#/components/schemas/Question"
+        },
+        "title": "Pending Questions",
+        "type": "array"
+       }
+      },
+      "required": [
+       "conversation",
+       "accepted",
+       "pending_questions",
+       "busy",
+       "error",
+       "activity"
+      ],
+      "title": "ChatState",
+      "type": "object"
+     },
      "Checkpoint": {
       "additionalProperties": false,
       "properties": {
@@ -4874,6 +5195,30 @@ window.TC_DOCS.generated = {
       "title": "Health",
       "type": "object"
      },
+     "ImportedRevisions": {
+      "additionalProperties": false,
+      "description": "機械の検査から足した修正項目（はじめから採用）。",
+      "properties": {
+       "added": {
+        "title": "Added",
+        "type": "integer"
+       },
+       "items": {
+        "description": "足した修正項目",
+        "items": {
+         "$ref": "#/components/schemas/Revision"
+        },
+        "title": "Items",
+        "type": "array"
+       }
+      },
+      "required": [
+       "added",
+       "items"
+      ],
+      "title": "ImportedRevisions",
+      "type": "object"
+     },
      "IntakeEntry": {
       "additionalProperties": false,
       "description": "要件定義の会話の 1 件。",
@@ -5542,6 +5887,299 @@ window.TC_DOCS.generated = {
       "title": "LatestRun",
       "type": "object"
      },
+     "LedgerApproval": {
+      "additionalProperties": false,
+      "properties": {
+       "replace": {
+        "default": false,
+        "description": "矛盾する決定を取り消して（却下にして）承認する",
+        "title": "Replace",
+        "type": "boolean"
+       }
+      },
+      "title": "LedgerApproval",
+      "type": "object"
+     },
+     "LedgerBulkApproval": {
+      "additionalProperties": false,
+      "properties": {
+       "approved": {
+        "description": "承認した候補の数",
+        "title": "Approved",
+        "type": "integer"
+       },
+       "held": {
+        "description": "決定と矛盾して、承認せずに残した候補の数",
+        "title": "Held",
+        "type": "integer"
+       },
+       "revisions_added": {
+        "description": "本文を直すために足した修正項目（採用）の数",
+        "title": "Revisions Added",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "approved",
+       "held",
+       "revisions_added"
+      ],
+      "title": "LedgerBulkApproval",
+      "type": "object"
+     },
+     "LedgerConflict": {
+      "additionalProperties": false,
+      "description": "候補と矛盾する決定。",
+      "properties": {
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "reason": {
+        "title": "Reason",
+        "type": "string"
+       },
+       "subject": {
+        "title": "Subject",
+        "type": "string"
+       },
+       "value": {
+        "title": "Value",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "subject",
+       "value",
+       "reason"
+      ],
+      "title": "LedgerConflict",
+      "type": "object"
+     },
+     "LedgerCounts": {
+      "additionalProperties": false,
+      "description": "状態ごとの数（一覧の区切りによらず、台帳の全部を数える）。",
+      "properties": {
+       "candidate": {
+        "title": "Candidate",
+        "type": "integer"
+       },
+       "decided": {
+        "title": "Decided",
+        "type": "integer"
+       },
+       "rejected": {
+        "title": "Rejected",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "decided",
+       "candidate",
+       "rejected"
+      ],
+      "title": "LedgerCounts",
+      "type": "object"
+     },
+     "LedgerEntry": {
+      "additionalProperties": false,
+      "description": "決めごと。直すときは etag を If-Match に入れる。",
+      "properties": {
+       "avoid": {
+        "description": "使ってはいけない言い方",
+        "items": {
+         "type": "string"
+        },
+        "title": "Avoid",
+        "type": "array"
+       },
+       "basis": {
+        "description": "根拠。資料のキーか URL、または決めた理由",
+        "title": "Basis",
+        "type": "string"
+       },
+       "conflicts": {
+        "description": "候補と矛盾する決定（候補でなければ空）",
+        "items": {
+         "$ref": "#/components/schemas/LedgerConflict"
+        },
+        "title": "Conflicts",
+        "type": "array"
+       },
+       "decided_in": {
+        "description": "決めた章の ID。計画で決めたものは「計画」",
+        "title": "Decided In",
+        "type": "string"
+       },
+       "etag": {
+        "description": "今の印（直すときに If-Match に入れる）",
+        "title": "Etag",
+        "type": "string"
+       },
+       "id": {
+        "description": "台帳の中の番号（L001 など）",
+        "title": "Id",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "用語",
+         "定義",
+         "数値",
+         "バージョン",
+         "名前",
+         "命名の規則",
+         "表記"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "note": {
+        "description": "自動の振り分けのメモ（却下や置き換えの理由）",
+        "title": "Note",
+        "type": "string"
+       },
+       "status": {
+        "description": "decided：決定（機械の検査と役が守る）。candidate：候補。rejected：却下",
+        "enum": [
+         "decided",
+         "candidate",
+         "rejected"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "subject": {
+        "description": "何についての決めごとか",
+        "title": "Subject",
+        "type": "string"
+       },
+       "value": {
+        "description": "この本での正しい書き方・値",
+        "title": "Value",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "subject",
+       "value",
+       "avoid",
+       "basis",
+       "decided_in",
+       "status",
+       "note",
+       "conflicts",
+       "etag"
+      ],
+      "title": "LedgerEntry",
+      "type": "object"
+     },
+     "LedgerEntryChange": {
+      "additionalProperties": false,
+      "description": "決めごとを変えた結果。",
+      "properties": {
+       "entry": {
+        "$ref": "#/components/schemas/LedgerEntry"
+       },
+       "revisions_added": {
+        "description": "本文をそろえるために足した修正項目（採用）の数",
+        "title": "Revisions Added",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "entry",
+       "revisions_added"
+      ],
+      "title": "LedgerEntryChange",
+      "type": "object"
+     },
+     "LedgerEntryPage": {
+      "additionalProperties": false,
+      "description": "決めごとの一覧の 1 ページ（番号の順）。",
+      "properties": {
+       "counts": {
+        "$ref": "#/components/schemas/LedgerCounts"
+       },
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/LedgerEntry"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "続きがあれば、次のページの cursor",
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor",
+       "counts"
+      ],
+      "title": "LedgerEntryPage",
+      "type": "object"
+     },
+     "LedgerEntryUpdate": {
+      "additionalProperties": false,
+      "description": "候補を承認する前に直す（送った項目だけ）。決定は値の置き換え（:replace-value）で変える。",
+      "properties": {
+       "avoid": {
+        "anyOf": [
+         {
+          "items": {
+           "maxLength": 1000,
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Avoid"
+       },
+       "subject": {
+        "anyOf": [
+         {
+          "maxLength": 1000,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Subject"
+       },
+       "value": {
+        "anyOf": [
+         {
+          "maxLength": 1000,
+          "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Value"
+       }
+      },
+      "title": "LedgerEntryUpdate",
+      "type": "object"
+     },
      "LedgerProposal": {
       "additionalProperties": false,
       "description": "レビューが見つけた、台帳に載せるべき決めごと。",
@@ -5635,6 +6273,61 @@ window.TC_DOCS.generated = {
        "added"
       ],
       "title": "LedgerTally",
+      "type": "object"
+     },
+     "LedgerTriage": {
+      "additionalProperties": false,
+      "properties": {
+       "revisions_added": {
+        "description": "本文を直すために足した修正項目（採用）の数",
+        "title": "Revisions Added",
+        "type": "integer"
+       },
+       "summary": {
+        "description": "振り分けの報告（人が読む一言）",
+        "title": "Summary",
+        "type": "string"
+       }
+      },
+      "required": [
+       "summary",
+       "revisions_added"
+      ],
+      "title": "LedgerTriage",
+      "type": "object"
+     },
+     "LedgerValueReplacement": {
+      "additionalProperties": false,
+      "description": "決定の値を差し替える。前の値は使ってはいけない言い方になり、本文をそろえる修正項目が足される。",
+      "properties": {
+       "avoid": {
+        "anyOf": [
+         {
+          "items": {
+           "maxLength": 1000,
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "使ってはいけない言い方（送らなければ今のまま）",
+        "title": "Avoid"
+       },
+       "value": {
+        "description": "新しい値",
+        "maxLength": 1000,
+        "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]",
+        "title": "Value",
+        "type": "string"
+       }
+      },
+      "required": [
+       "value"
+      ],
+      "title": "LedgerValueReplacement",
       "type": "object"
      },
      "LinkSummary": {
@@ -6645,50 +7338,304 @@ window.TC_DOCS.generated = {
       "title": "RequirementsVersionPage",
       "type": "object"
      },
-     "RevisionCounts": {
+     "Revision": {
       "additionalProperties": false,
+      "description": "修正項目。直すときは etag を If-Match に入れる。",
       "properties": {
-       "accepted": {
-        "title": "Accepted",
+       "ask": {
+        "description": "2026-11-18 より前の振り分け役が、人に決めてほしいとしたこと（今は書かない）",
+        "title": "Ask",
+        "type": "string"
+       },
+       "attempts": {
+        "description": "直すループが終えた試行の数",
+        "title": "Attempts",
         "type": "integer"
        },
-       "candidate": {
-        "title": "Candidate",
-        "type": "integer"
+       "created_at": {
+        "title": "Created At",
+        "type": "string"
        },
-       "declined": {
-        "title": "Declined",
-        "type": "integer"
+       "editable": {
+        "description": "人がページ・場所・頼み方を書き直せるか",
+        "title": "Editable",
+        "type": "boolean"
        },
-       "fixed": {
-        "title": "Fixed",
-        "type": "integer"
+       "etag": {
+        "description": "今の印（直すときに If-Match に入れる）",
+        "title": "Etag",
+        "type": "string"
        },
-       "fixing": {
-        "title": "Fixing",
-        "type": "integer"
+       "history": {
+        "items": {
+         "$ref": "#/components/schemas/RevisionHistoryEntry"
+        },
+        "title": "History",
+        "type": "array"
        },
-       "needs_human": {
-        "title": "Needs Human",
-        "type": "integer"
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "judged": {
+        "description": "振り分け役が見たか（読者と仕上げから届いた候補だけが使う）",
+        "title": "Judged",
+        "type": "boolean"
+       },
+       "kind": {
+        "description": "fix：直す。rewrite：章を 1 つ、執筆役が書き直す",
+        "enum": [
+         "fix",
+         "rewrite"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "location": {
+        "description": "節の番号や、選んだ本文",
+        "title": "Location",
+        "type": "string"
+       },
+       "next_statuses": {
+        "description": "人が移せる状態",
+        "items": {
+         "enum": [
+          "candidate",
+          "accepted",
+          "declined"
+         ],
+         "type": "string"
+        },
+        "title": "Next Statuses",
+        "type": "array"
+       },
+       "pages": {
+        "description": "直すページの ID（ch05、appB、index など）",
+        "items": {
+         "type": "string"
+        },
+        "title": "Pages",
+        "type": "array"
+       },
+       "problem": {
+        "description": "何が問題か",
+        "title": "Problem",
+        "type": "string"
+       },
+       "quoted": {
+        "description": "problem が読者の書いた文そのままか",
+        "title": "Quoted",
+        "type": "boolean"
+       },
+       "request": {
+        "description": "どう直してほしいか",
+        "title": "Request",
+        "type": "string"
+       },
+       "rewrite_base_attempt": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "章を書き直す項目で、最初に書き直した章の試行の番号",
+        "title": "Rewrite Base Attempt"
+       },
+       "source": {
+        "description": "どこから来たか（あなた・チャット・読者・機械の検査・仕上げ）",
+        "enum": [
+         "human",
+         "chat",
+         "feedback",
+         "check",
+         "finish"
+        ],
+        "title": "Source",
+        "type": "string"
+       },
+       "source_label": {
+        "title": "Source Label",
+        "type": "string"
+       },
+       "status": {
+        "description": "候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける",
+        "enum": [
+         "candidate",
+         "accepted",
+         "fixing",
+         "fixed",
+         "needs_human",
+         "declined"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "status_label": {
+        "title": "Status Label",
+        "type": "string"
+       },
+       "updated_at": {
+        "title": "Updated At",
+        "type": "string"
        }
       },
       "required": [
-       "candidate",
-       "accepted",
-       "fixing",
-       "fixed",
-       "needs_human",
-       "declined"
+       "id",
+       "source",
+       "source_label",
+       "status",
+       "status_label",
+       "kind",
+       "pages",
+       "location",
+       "problem",
+       "request",
+       "quoted",
+       "created_at",
+       "updated_at",
+       "attempts",
+       "rewrite_base_attempt",
+       "judged",
+       "ask",
+       "history",
+       "editable",
+       "next_statuses",
+       "etag"
       ],
-      "title": "RevisionCounts",
+      "title": "Revision",
+      "type": "object"
+     },
+     "RevisionCreate": {
+      "additionalProperties": false,
+      "description": "人が足す修正項目（はじめから採用）。kind が rewrite なら、pages は章か表紙を 1 つ。",
+      "properties": {
+       "kind": {
+        "default": "fix",
+        "enum": [
+         "fix",
+         "rewrite"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "location": {
+        "default": "",
+        "description": "節の番号や、選んだ本文",
+        "maxLength": 10000,
+        "title": "Location",
+        "type": "string"
+       },
+       "pages": {
+        "description": "直すページの ID",
+        "items": {
+         "maxLength": 64,
+         "minLength": 1,
+         "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]",
+         "type": "string"
+        },
+        "minItems": 1,
+        "title": "Pages",
+        "type": "array"
+       },
+       "problem": {
+        "description": "何が問題か",
+        "maxLength": 10000,
+        "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]",
+        "title": "Problem",
+        "type": "string"
+       },
+       "request": {
+        "default": "",
+        "description": "どう直してほしいか",
+        "maxLength": 10000,
+        "title": "Request",
+        "type": "string"
+       }
+      },
+      "required": [
+       "pages",
+       "problem"
+      ],
+      "title": "RevisionCreate",
+      "type": "object"
+     },
+     "RevisionHistoryEntry": {
+      "additionalProperties": false,
+      "properties": {
+       "event": {
+        "description": "足した・採用・見送り・書き直し・直した など",
+        "title": "Event",
+        "type": "string"
+       },
+       "note": {
+        "title": "Note",
+        "type": "string"
+       },
+       "time": {
+        "title": "Time",
+        "type": "string"
+       }
+      },
+      "required": [
+       "time",
+       "event",
+       "note"
+      ],
+      "title": "RevisionHistoryEntry",
+      "type": "object"
+     },
+     "RevisionPage": {
+      "additionalProperties": false,
+      "description": "修正項目の一覧の 1 ページ（古い順）。",
+      "properties": {
+       "counts": {
+        "$ref": "#/components/schemas/textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts"
+       },
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/Revision"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "続きがあれば、次のページの cursor",
+        "title": "Next Cursor"
+       },
+       "pages": {
+        "description": "修正項目で選べるページ（設計書がなければ空）",
+        "items": {
+         "$ref": "#/components/schemas/RevisionTarget"
+        },
+        "title": "Pages",
+        "type": "array"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor",
+       "counts",
+       "pages"
+      ],
+      "title": "RevisionPage",
       "type": "object"
      },
      "RevisionSummary": {
       "additionalProperties": false,
       "properties": {
        "counts": {
-        "$ref": "#/components/schemas/RevisionCounts"
+        "$ref": "#/components/schemas/textbook_creator__entrypoints__api__schemas__books__RevisionCounts"
        },
        "unjudged": {
         "description": "振り分け役がまだ見ていない候補",
@@ -6707,6 +7654,100 @@ window.TC_DOCS.generated = {
        "yours"
       ],
       "title": "RevisionSummary",
+      "type": "object"
+     },
+     "RevisionTarget": {
+      "additionalProperties": false,
+      "description": "修正項目で選べるページ（表紙・章・付録）。",
+      "properties": {
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "label": {
+        "title": "Label",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "label"
+      ],
+      "title": "RevisionTarget",
+      "type": "object"
+     },
+     "RevisionUpdate": {
+      "additionalProperties": false,
+      "description": "送った項目だけを変える。中身を書き直してから状態を移す（全部を確かめてから 1 回で書く）。",
+      "properties": {
+       "location": {
+        "anyOf": [
+         {
+          "maxLength": 10000,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Location"
+       },
+       "note": {
+        "default": "",
+        "description": "状態を移す理由（経過に残す）",
+        "maxLength": 10000,
+        "title": "Note",
+        "type": "string"
+       },
+       "pages": {
+        "anyOf": [
+         {
+          "items": {
+           "maxLength": 64,
+           "minLength": 1,
+           "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]",
+           "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Pages"
+       },
+       "request": {
+        "anyOf": [
+         {
+          "maxLength": 10000,
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Request"
+       },
+       "status": {
+        "anyOf": [
+         {
+          "enum": [
+           "candidate",
+           "accepted",
+           "declined"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "移す先（採用・見送り・候補に戻す。要確認から採用でやり直す）",
+        "title": "Status"
+       }
+      },
+      "title": "RevisionUpdate",
       "type": "object"
      },
      "RoleDescription": {
@@ -7897,6 +8938,85 @@ window.TC_DOCS.generated = {
       ],
       "title": "WritingProgress",
       "type": "object"
+     },
+     "textbook_creator__entrypoints__api__schemas__books__RevisionCounts": {
+      "additionalProperties": false,
+      "properties": {
+       "accepted": {
+        "title": "Accepted",
+        "type": "integer"
+       },
+       "candidate": {
+        "title": "Candidate",
+        "type": "integer"
+       },
+       "declined": {
+        "title": "Declined",
+        "type": "integer"
+       },
+       "fixed": {
+        "title": "Fixed",
+        "type": "integer"
+       },
+       "fixing": {
+        "title": "Fixing",
+        "type": "integer"
+       },
+       "needs_human": {
+        "title": "Needs Human",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "candidate",
+       "accepted",
+       "fixing",
+       "fixed",
+       "needs_human",
+       "declined"
+      ],
+      "title": "RevisionCounts",
+      "type": "object"
+     },
+     "textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts": {
+      "additionalProperties": false,
+      "description": "状態ごとの数（一覧の区切りによらず、本の全部の修正項目を数える）。",
+      "properties": {
+       "accepted": {
+        "title": "Accepted",
+        "type": "integer"
+       },
+       "candidate": {
+        "title": "Candidate",
+        "type": "integer"
+       },
+       "declined": {
+        "title": "Declined",
+        "type": "integer"
+       },
+       "fixed": {
+        "title": "Fixed",
+        "type": "integer"
+       },
+       "fixing": {
+        "title": "Fixing",
+        "type": "integer"
+       },
+       "needs_human": {
+        "title": "Needs Human",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "candidate",
+       "accepted",
+       "fixing",
+       "fixed",
+       "needs_human",
+       "declined"
+      ],
+      "title": "RevisionCounts",
+      "type": "object"
      }
     }
    },
@@ -8589,6 +9709,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/chat": {
      "get": {
+      "description": "会話と、考えている途中か。",
       "operationId": "get_chat",
       "parameters": [
        {
@@ -8606,9 +9727,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Get Chat",
-           "type": "object"
+           "$ref": "#/components/schemas/ChatState"
           }
          }
         },
@@ -8638,10 +9757,10 @@ window.TC_DOCS.generated = {
       "summary": "Get Chat"
      }
     },
-    "/api/v1/books/{book_id}/chat/message": {
+    "/api/v1/books/{book_id}/chat/messages": {
      "post": {
-      "description": "発言（または聞き返しへの答え）を送る。page は今開いている画面のページ。",
-      "operationId": "chat_message",
+      "description": "発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。\n答えは GET /chat で読む。考えている途中なら 409。",
+      "operationId": "send_chat_message",
       "parameters": [
        {
         "in": "path",
@@ -8657,19 +9776,19 @@ window.TC_DOCS.generated = {
        "content": {
         "application/json": {
          "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
+          "$ref": "#/components/schemas/ChatMessageCreate"
          }
         }
        },
        "required": true
       },
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
-          "schema": {}
+          "schema": {
+           "$ref": "#/components/schemas/ChatState"
+          }
          }
         },
         "description": "Successful Response"
@@ -8695,12 +9814,12 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Chat Message"
+      "summary": "Send Chat Message"
      }
     },
-    "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept": {
+    "/api/v1/books/{book_id}/chat/proposals/{proposal_id}:accept": {
      "post": {
-      "description": "修正項目の案を、採用の修正項目にする。",
+      "description": "修正項目の案を、採用の修正項目にする（やり直し・見送りの案は、今ある修正項目を変える）。\n\n案がなければ 404、もう押してあれば 409、案のとおりにできなければ 400。",
       "operationId": "accept_chat_proposal",
       "parameters": [
        {
@@ -8727,9 +9846,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Accept Chat Proposal",
-           "type": "object"
+           "$ref": "#/components/schemas/ChatState"
           }
          }
         },
@@ -9373,9 +10490,10 @@ window.TC_DOCS.generated = {
       "summary": "Commit"
      }
     },
-    "/api/v1/books/{book_id}/ledger": {
+    "/api/v1/books/{book_id}/ledger/entries": {
      "get": {
-      "operationId": "get_ledger",
+      "description": "決めごとの一覧（番号の順。却下も含む）。数（counts）は区切りによらず台帳の全部。",
+      "operationId": "list_ledger_entries",
       "parameters": [
        {
         "in": "path",
@@ -9385,6 +10503,40 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
        }
       ],
       "responses": {
@@ -9392,9 +10544,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Get Ledger",
-           "type": "object"
+           "$ref": "#/components/schemas/LedgerEntryPage"
           }
          }
         },
@@ -9421,116 +10571,12 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Ledger"
+      "summary": "List Ledger Entries"
      }
     },
-    "/api/v1/books/{book_id}/ledger/approve-all": {
-     "post": {
-      "description": "残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。",
-      "operationId": "approve_all_ledger_entries",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Approve All Ledger Entries",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Approve All Ledger Entries"
-     }
-    },
-    "/api/v1/books/{book_id}/ledger/triage": {
-     "post": {
-      "description": "候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。",
-      "operationId": "triage_ledger",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Triage Ledger",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Triage Ledger"
-     }
-    },
-    "/api/v1/books/{book_id}/ledger/{entry_id}": {
-     "put": {
-      "operationId": "edit_ledger_entry",
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}": {
+     "get": {
+      "operationId": "get_ledger_entry",
       "parameters": [
        {
         "in": "path",
@@ -9551,26 +10597,12 @@ window.TC_DOCS.generated = {
         }
        }
       ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
-         }
-        }
-       },
-       "required": true
-      },
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Edit Ledger Entry",
-           "type": "object"
+           "$ref": "#/components/schemas/LedgerEntry"
           }
          }
         },
@@ -9597,12 +10629,91 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Edit Ledger Entry"
+      "summary": "Get Ledger Entry"
+     },
+     "patch": {
+      "description": "候補を承認する前に直す（広すぎる「使ってはいけない言い方」を削るなど）。決定は 400。",
+      "operationId": "update_ledger_entry",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "entry_id",
+        "required": true,
+        "schema": {
+         "title": "Entry Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/LedgerEntryUpdate"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LedgerEntry"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Update Ledger Entry"
      }
     },
-    "/api/v1/books/{book_id}/ledger/{entry_id}/approve": {
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}:approve": {
      "post": {
-      "description": "承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。\n\nreplace なら、矛盾する決定を取り消して（却下にして）承認する。",
+      "description": "候補を決定にする。本文がその決めごとに反していれば、直す修正項目（採用）を足す。\n\n決定と矛盾すれば 400（replace なら、矛盾する決定を取り消して承認する）。",
       "operationId": "approve_ledger_entry",
       "parameters": [
        {
@@ -9624,24 +10735,34 @@ window.TC_DOCS.generated = {
         }
        },
        {
-        "in": "query",
-        "name": "replace",
-        "required": false,
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
         "schema": {
-         "default": false,
-         "title": "Replace",
-         "type": "boolean"
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
         }
        }
       ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/LedgerApproval"
+         }
+        }
+       },
+       "required": true
+      },
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Approve Ledger Entry",
-           "type": "object"
+           "$ref": "#/components/schemas/LedgerEntryChange"
           }
          }
         },
@@ -9671,8 +10792,9 @@ window.TC_DOCS.generated = {
       "summary": "Approve Ledger Entry"
      }
     },
-    "/api/v1/books/{book_id}/ledger/{entry_id}/reject": {
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}:reject": {
      "post": {
+      "description": "候補を却下する（同じ候補をまた足さないために残す）。",
       "operationId": "reject_ledger_entry",
       "parameters": [
        {
@@ -9692,6 +10814,18 @@ window.TC_DOCS.generated = {
          "title": "Entry Id",
          "type": "string"
         }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
        }
       ],
       "responses": {
@@ -9699,9 +10833,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Reject Ledger Entry",
-           "type": "object"
+           "$ref": "#/components/schemas/LedgerEntry"
           }
          }
         },
@@ -9731,9 +10863,9 @@ window.TC_DOCS.generated = {
       "summary": "Reject Ledger Entry"
      }
     },
-    "/api/v1/books/{book_id}/ledger/{entry_id}/replace": {
-     "put": {
-      "description": "決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。",
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}:replace-value": {
+     "post": {
+      "description": "決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。候補は 400。",
       "operationId": "replace_ledger_value",
       "parameters": [
        {
@@ -9753,15 +10885,25 @@ window.TC_DOCS.generated = {
          "title": "Entry Id",
          "type": "string"
         }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
        }
       ],
       "requestBody": {
        "content": {
         "application/json": {
          "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
+          "$ref": "#/components/schemas/LedgerValueReplacement"
          }
         }
        },
@@ -9772,9 +10914,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Replace Ledger Value",
-           "type": "object"
+           "$ref": "#/components/schemas/LedgerEntryChange"
           }
          }
         },
@@ -9802,6 +10942,106 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Replace Ledger Value"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger:approve-all": {
+     "post": {
+      "description": "残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。",
+      "operationId": "approve_all_ledger_entries",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LedgerBulkApproval"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Approve All Ledger Entries"
+     }
+    },
+    "/api/v1/books/{book_id}/ledger:triage": {
+     "post": {
+      "description": "候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。\n\n今は要求の中で終わるまで待つ（仕事にするのは #149）。",
+      "operationId": "triage_ledger",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LedgerTriage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Triage Ledger"
      }
     },
     "/api/v1/books/{book_id}/links": {
@@ -10208,7 +11448,8 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/revisions": {
      "get": {
-      "operationId": "get_revisions",
+      "description": "修正項目の一覧（古い順）。数（counts）と選べるページ（pages）は、区切りによらず本の全部。",
+      "operationId": "list_revisions",
       "parameters": [
        {
         "in": "path",
@@ -10218,6 +11459,40 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
        }
       ],
       "responses": {
@@ -10225,9 +11500,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Get Revisions",
-           "type": "object"
+           "$ref": "#/components/schemas/RevisionPage"
           }
          }
         },
@@ -10254,10 +11527,10 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Revisions"
+      "summary": "List Revisions"
      },
      "post": {
-      "description": "画面で人が足す修正項目（はじめから採用）。",
+      "description": "画面で人が足す修正項目（はじめから採用）。知らないページ・選び方の誤りは 400。",
       "operationId": "add_revision",
       "parameters": [
        {
@@ -10274,19 +11547,19 @@ window.TC_DOCS.generated = {
        "content": {
         "application/json": {
          "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
+          "$ref": "#/components/schemas/RevisionCreate"
          }
         }
        },
        "required": true
       },
       "responses": {
-       "200": {
+       "201": {
         "content": {
          "application/json": {
-          "schema": {}
+          "schema": {
+           "$ref": "#/components/schemas/Revision"
+          }
          }
         },
         "description": "Successful Response"
@@ -10315,61 +11588,9 @@ window.TC_DOCS.generated = {
       "summary": "Add Revision"
      }
     },
-    "/api/v1/books/{book_id}/revisions/import-checks": {
-     "post": {
-      "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。",
-      "operationId": "import_checks",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Import Checks",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Import Checks"
-     }
-    },
     "/api/v1/books/{book_id}/revisions/{item_id}": {
-     "put": {
-      "operationId": "edit_revision",
+     "get": {
+      "operationId": "get_revision",
       "parameters": [
        {
         "in": "path",
@@ -10390,23 +11611,13 @@ window.TC_DOCS.generated = {
         }
        }
       ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
-         }
-        }
-       },
-       "required": true
-      },
       "responses": {
        "200": {
         "content": {
          "application/json": {
-          "schema": {}
+          "schema": {
+           "$ref": "#/components/schemas/Revision"
+          }
          }
         },
         "description": "Successful Response"
@@ -10432,12 +11643,92 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Edit Revision"
+      "summary": "Get Revision"
+     },
+     "patch": {
+      "description": "送った項目だけを変える：ページ・場所・頼み方を書き直し、状態を移す（採用・見送り・候補に戻す。\n要確認から採用でやり直す）。全部を確かめてから 1 回で書く。\n\n移れない状態・書き直せない状態・知らないページは 400、印が古ければ 412。",
+      "operationId": "update_revision",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "item_id",
+        "required": true,
+        "schema": {
+         "title": "Item Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/RevisionUpdate"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Revision"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Update Revision"
      }
     },
-    "/api/v1/books/{book_id}/revisions/{item_id}/status": {
+    "/api/v1/books/{book_id}/revisions:import-checks": {
      "post": {
-      "operationId": "set_revision_status",
+      "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。\n前に同じ項目を作っていれば作り直さない。",
+      "operationId": "import_check_revisions",
       "parameters": [
        {
         "in": "path",
@@ -10447,34 +11738,15 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
-       },
-       {
-        "in": "path",
-        "name": "item_id",
-        "required": true,
-        "schema": {
-         "title": "Item Id",
-         "type": "string"
-        }
        }
       ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
-         }
-        }
-       },
-       "required": true
-      },
       "responses": {
        "200": {
         "content": {
          "application/json": {
-          "schema": {}
+          "schema": {
+           "$ref": "#/components/schemas/ImportedRevisions"
+          }
          }
         },
         "description": "Successful Response"
@@ -10500,7 +11772,7 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Set Revision Status"
+      "summary": "Import Check Revisions"
      }
     },
     "/api/v1/books/{book_id}/runs": {
@@ -11855,58 +13127,7 @@ window.TC_DOCS.generated = {
    }
   },
   "untyped": {
-   "GET /api/v1/books/{book_id}/chat": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/ledger": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/revisions": [
-    "typed-json-response"
-   ],
    "GET /api/v1/token": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/chat/message": [
-    "typed-json-request",
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/ledger/approve-all": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/ledger/triage": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/ledger/{entry_id}/approve": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/ledger/{entry_id}/reject": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/revisions": [
-    "typed-json-request",
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/revisions/import-checks": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/revisions/{item_id}/status": [
-    "typed-json-request",
-    "typed-json-response"
-   ],
-   "PUT /api/v1/books/{book_id}/ledger/{entry_id}": [
-    "typed-json-request",
-    "typed-json-response"
-   ],
-   "PUT /api/v1/books/{book_id}/ledger/{entry_id}/replace": [
-    "typed-json-request",
-    "typed-json-response"
-   ],
-   "PUT /api/v1/books/{book_id}/revisions/{item_id}": [
-    "typed-json-request",
     "typed-json-response"
    ]
   }
@@ -12474,7 +13695,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/chat.py",
-   "summary": "右のチャット欄。"
+   "summary": "右のチャット欄。型は schemas/chat.py（#147）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/finish.py",
@@ -12490,7 +13711,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/ledger.py",
-   "summary": "決めごと台帳。"
+   "summary": "決めごと台帳。型は schemas/ledger.py（#147）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/links.py",
@@ -12506,7 +13727,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/revisions.py",
-   "summary": "修正項目：一覧、人が足す・状態を変える・書き換える、自動で直すかの切り替え、機械の検査の取り込み。"
+   "summary": "修正項目：一覧・1 つを見る、人が足す・直す（中身と状態）、機械の検査の取り込み。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/runs.py",
@@ -12529,6 +13750,10 @@ window.TC_DOCS.generated = {
    "summary": "本・本の設定・進行（ループ）・サーバーの様子の型（#144）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/schemas/chat.py",
+   "summary": "右のチャット欄の型（#147）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/schemas/common.py",
    "summary": "資源をまたいで使う型。"
   },
@@ -12549,8 +13774,16 @@ window.TC_DOCS.generated = {
    "summary": "仕事（長い処理）の型（#149）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/schemas/ledger.py",
+   "summary": "決めごと台帳の型（#147）。種類・状態の名前は domain/ledger.py の列挙と同じ。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/schemas/publishing.py",
    "summary": "公開の設定と、テスト公開・公開の型（#148）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/revisions.py",
+   "summary": "修正項目の型（#147）。状態・出どころ・種類の名前は domain/revisions.py の列挙と同じ。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/runs.py",

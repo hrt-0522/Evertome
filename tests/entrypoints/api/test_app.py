@@ -201,22 +201,23 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/books/{book_id}/finish"),
     ("GET", "/api/v1/books/{book_id}/revisions"),
     ("POST", "/api/v1/books/{book_id}/revisions"),
-    ("POST", "/api/v1/books/{book_id}/revisions/{item_id}/status"),
-    ("PUT", "/api/v1/books/{book_id}/revisions/{item_id}"),
-    ("POST", "/api/v1/books/{book_id}/revisions/import-checks"),
+    ("GET", "/api/v1/books/{book_id}/revisions/{item_id}"),
+    ("PATCH", "/api/v1/books/{book_id}/revisions/{item_id}"),
+    ("POST", "/api/v1/books/{book_id}/revisions:import-checks"),
     ("GET", "/api/v1/books/{book_id}/chat"),
-    ("POST", "/api/v1/books/{book_id}/chat/message"),
-    ("POST", "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept"),
+    ("POST", "/api/v1/books/{book_id}/chat/messages"),
+    ("POST", "/api/v1/books/{book_id}/chat/proposals/{proposal_id}:accept"),
     ("POST", "/api/v1/books/{book_id}:change-id"),
-    ("GET", "/api/v1/books/{book_id}/ledger"),
+    ("GET", "/api/v1/books/{book_id}/ledger/entries"),
     ("GET", "/api/v1/books/{book_id}/links"),
     ("GET", "/api/v1/links"),
-    ("POST", "/api/v1/books/{book_id}/ledger/{entry_id}/approve"),
-    ("POST", "/api/v1/books/{book_id}/ledger/approve-all"),
-    ("POST", "/api/v1/books/{book_id}/ledger/triage"),
-    ("POST", "/api/v1/books/{book_id}/ledger/{entry_id}/reject"),
-    ("PUT", "/api/v1/books/{book_id}/ledger/{entry_id}"),
-    ("PUT", "/api/v1/books/{book_id}/ledger/{entry_id}/replace"),
+    ("GET", "/api/v1/books/{book_id}/ledger/entries/{entry_id}"),
+    ("PATCH", "/api/v1/books/{book_id}/ledger/entries/{entry_id}"),
+    ("POST", "/api/v1/books/{book_id}/ledger/entries/{entry_id}:approve"),
+    ("POST", "/api/v1/books/{book_id}/ledger/entries/{entry_id}:reject"),
+    ("POST", "/api/v1/books/{book_id}/ledger/entries/{entry_id}:replace-value"),
+    ("POST", "/api/v1/books/{book_id}/ledger:approve-all"),
+    ("POST", "/api/v1/books/{book_id}/ledger:triage"),
     ("GET", "/api/v1/books/{book_id}/runs"),
     ("GET", "/api/v1/books/{book_id}/runs/{run_id}"),
     ("GET", "/api/v1/books/{book_id}/runs/{run_id}/spans"),
@@ -238,7 +239,7 @@ def test_every_screen_operation_is_served(client):
 def test_every_state_changing_operation_needs_the_token(client):
     """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
     changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 36
+    assert len(changing) == 35
     for method, path in changing:
         concrete = path.replace("{book_id}", "ない本")
         concrete = concrete.replace("{job_id}", "job-0000000000000000-00000000")

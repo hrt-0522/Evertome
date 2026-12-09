@@ -175,7 +175,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Chat */
+        /**
+         * Get Chat
+         * @description 会話と、考えている途中か。
+         */
         get: operations["get_chat"];
         put?: never;
         post?: never;
@@ -185,7 +188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/chat/message": {
+    "/api/v1/books/{book_id}/chat/messages": {
         parameters: {
             query?: never;
             header?: never;
@@ -195,17 +198,18 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Chat Message
-         * @description 発言（または聞き返しへの答え）を送る。page は今開いている画面のページ。
+         * Send Chat Message
+         * @description 発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。
+         *     答えは GET /chat で読む。考えている途中なら 409。
          */
-        post: operations["chat_message"];
+        post: operations["send_chat_message"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept": {
+    "/api/v1/books/{book_id}/chat/proposals/{proposal_id}:accept": {
         parameters: {
             query?: never;
             header?: never;
@@ -216,7 +220,9 @@ export interface paths {
         put?: never;
         /**
          * Accept Chat Proposal
-         * @description 修正項目の案を、採用の修正項目にする。
+         * @description 修正項目の案を、採用の修正項目にする（やり直し・見送りの案は、今ある修正項目を変える）。
+         *
+         *     案がなければ 404、もう押してあれば 409、案のとおりにできなければ 400。
          */
         post: operations["accept_chat_proposal"];
         delete?: never;
@@ -409,15 +415,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/ledger": {
+    "/api/v1/books/{book_id}/ledger/entries": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Ledger */
-        get: operations["get_ledger"];
+        /**
+         * List Ledger Entries
+         * @description 決めごとの一覧（番号の順。却下も含む）。数（counts）は区切りによらず台帳の全部。
+         */
+        get: operations["list_ledger_entries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -426,7 +435,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/ledger/approve-all": {
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Ledger Entry */
+        get: operations["get_ledger_entry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Ledger Entry
+         * @description 候補を承認する前に直す（広すぎる「使ってはいけない言い方」を削るなど）。決定は 400。
+         */
+        patch: operations["update_ledger_entry"];
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}:approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Ledger Entry
+         * @description 候補を決定にする。本文がその決めごとに反していれば、直す修正項目（採用）を足す。
+         *
+         *     決定と矛盾すれば 400（replace なら、矛盾する決定を取り消して承認する）。
+         */
+        post: operations["approve_ledger_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}:reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Ledger Entry
+         * @description 候補を却下する（同じ候補をまた足さないために残す）。
+         */
+        post: operations["reject_ledger_entry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/ledger/entries/{entry_id}:replace-value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace Ledger Value
+         * @description 決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。候補は 400。
+         */
+        post: operations["replace_ledger_value"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/ledger:approve-all": {
         parameters: {
             query?: never;
             header?: never;
@@ -446,7 +538,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/ledger/triage": {
+    "/api/v1/books/{book_id}/ledger:triage": {
         parameters: {
             query?: never;
             header?: never;
@@ -458,84 +550,10 @@ export interface paths {
         /**
          * Triage Ledger
          * @description 候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。
+         *
+         *     今は要求の中で終わるまで待つ（仕事にするのは #149）。
          */
         post: operations["triage_ledger"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/ledger/{entry_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit Ledger Entry */
-        put: operations["edit_ledger_entry"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/ledger/{entry_id}/approve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approve Ledger Entry
-         * @description 承認したら、本文がその決めごとに反していれば、直す修正項目（採用）を足す。
-         *
-         *     replace なら、矛盾する決定を取り消して（却下にして）承認する。
-         */
-        post: operations["approve_ledger_entry"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/ledger/{entry_id}/reject": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reject Ledger Entry */
-        post: operations["reject_ledger_entry"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/ledger/{entry_id}/replace": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Replace Ledger Value
-         * @description 決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。
-         */
-        put: operations["replace_ledger_value"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -683,34 +701,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Revisions */
-        get: operations["get_revisions"];
+        /**
+         * List Revisions
+         * @description 修正項目の一覧（古い順）。数（counts）と選べるページ（pages）は、区切りによらず本の全部。
+         */
+        get: operations["list_revisions"];
         put?: never;
         /**
          * Add Revision
-         * @description 画面で人が足す修正項目（はじめから採用）。
+         * @description 画面で人が足す修正項目（はじめから採用）。知らないページ・選び方の誤りは 400。
          */
         post: operations["add_revision"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/revisions/import-checks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import Checks
-         * @description 機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。
-         */
-        post: operations["import_checks"];
         delete?: never;
         options?: never;
         head?: never;
@@ -724,17 +725,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        /** Edit Revision */
-        put: operations["edit_revision"];
+        /** Get Revision */
+        get: operations["get_revision"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Revision
+         * @description 送った項目だけを変える：ページ・場所・頼み方を書き直し、状態を移す（採用・見送り・候補に戻す。
+         *     要確認から採用でやり直す）。全部を確かめてから 1 回で書く。
+         *
+         *     移れない状態・書き直せない状態・知らないページは 400、印が古ければ 412。
+         */
+        patch: operations["update_revision"];
         trace?: never;
     };
-    "/api/v1/books/{book_id}/revisions/{item_id}/status": {
+    "/api/v1/books/{book_id}/revisions:import-checks": {
         parameters: {
             query?: never;
             header?: never;
@@ -743,8 +751,12 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Set Revision Status */
-        post: operations["set_revision_status"];
+        /**
+         * Import Check Revisions
+         * @description 機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。
+         *     前に同じ項目を作っていれば作り直さない。
+         */
+        post: operations["import_check_revisions"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1605,6 +1617,132 @@ export interface components {
              */
             waiting_for: string[];
         };
+        /**
+         * ChatEntry
+         * @description 会話の 1 行。agent は答えと聞き返しと案、user は発言と答え、system は案を反映した記録。
+         */
+        ChatEntry: {
+            /**
+             * Answers
+             * @description 聞き返しの ID → 答え
+             */
+            answers: {
+                [key: string]: string | string[];
+            };
+            /**
+             * Item
+             * @description system：案から作った・変えた修正項目の ID
+             */
+            item: string | null;
+            /**
+             * Page
+             * @description 発言したときに開いていた画面のページ
+             */
+            page: ("books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links") | null;
+            /**
+             * Proposal
+             * @description system：反映した案の ID
+             */
+            proposal: string | null;
+            /** Proposals */
+            proposals: components["schemas"]["ChatProposal"][];
+            /** Questions */
+            questions: components["schemas"]["Question"][];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "agent" | "user" | "system";
+            /** Text */
+            text: string;
+            /** Time */
+            time: string;
+        };
+        /**
+         * ChatMessageCreate
+         * @description 発言か、聞き返しへの答え（どちらかは要る。約束にも anyOf で書く）。
+         */
+        ChatMessageCreate: {
+            /**
+             * Answers
+             * @description 聞き返しの ID → 答え
+             */
+            answers?: {
+                [key: string]: string | string[];
+            };
+            /**
+             * Page
+             * @description 今開いている画面のページ
+             * @default book
+             * @enum {string}
+             */
+            page: "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        } | {
+            text: unknown;
+        } | {
+            answers: unknown;
+        };
+        /**
+         * ChatProposal
+         * @description 修正項目の案（「修正」のページでだけ出す）。押すと :accept で修正項目になる。
+         */
+        ChatProposal: {
+            /** Id */
+            id: string;
+            /**
+             * Item Id
+             * @description retry・decline のとき：対象の修正項目（ほかは空）
+             */
+            item_id: string;
+            /**
+             * Kind
+             * @description fix・rewrite：新しい修正項目（直す・章を書き直す）。retry・decline：今ある修正項目をやり直す・見送る
+             * @enum {string}
+             */
+            kind: "fix" | "rewrite" | "retry" | "decline";
+            /** Location */
+            location: string;
+            /** Pages */
+            pages: string[];
+            /** Problem */
+            problem: string;
+            /** Request */
+            request: string;
+        };
+        /** ChatState */
+        ChatState: {
+            /**
+             * Accepted
+             * @description 修正項目にした案の ID → 修正項目の ID
+             */
+            accepted: {
+                [key: string]: string;
+            };
+            /** @description 考えている途中なら、何をしているか */
+            activity: components["schemas"]["Activity"] | null;
+            /**
+             * Busy
+             * @description エージェントが考えている途中か
+             */
+            busy: boolean;
+            /** Conversation */
+            conversation: components["schemas"]["ChatEntry"][];
+            /**
+             * Error
+             * @description 最後のターンが失敗した理由
+             */
+            error: string | null;
+            /**
+             * Pending Questions
+             * @description まだ答えていない聞き返し
+             */
+            pending_questions: components["schemas"]["Question"][];
+        };
         /** Checkpoint */
         Checkpoint: {
             /** @description ノードの切れ目では null */
@@ -2028,6 +2166,19 @@ export interface components {
             ok: boolean;
         };
         /**
+         * ImportedRevisions
+         * @description 機械の検査から足した修正項目（はじめから採用）。
+         */
+        ImportedRevisions: {
+            /** Added */
+            added: number;
+            /**
+             * Items
+             * @description 足した修正項目
+             */
+            items: components["schemas"]["Revision"][];
+        };
+        /**
          * IntakeEntry
          * @description 要件定義の会話の 1 件。
          */
@@ -2279,6 +2430,159 @@ export interface components {
             /** Wait Until */
             wait_until: string | null;
         };
+        /** LedgerApproval */
+        LedgerApproval: {
+            /**
+             * Replace
+             * @description 矛盾する決定を取り消して（却下にして）承認する
+             * @default false
+             */
+            replace: boolean;
+        };
+        /** LedgerBulkApproval */
+        LedgerBulkApproval: {
+            /**
+             * Approved
+             * @description 承認した候補の数
+             */
+            approved: number;
+            /**
+             * Held
+             * @description 決定と矛盾して、承認せずに残した候補の数
+             */
+            held: number;
+            /**
+             * Revisions Added
+             * @description 本文を直すために足した修正項目（採用）の数
+             */
+            revisions_added: number;
+        };
+        /**
+         * LedgerConflict
+         * @description 候補と矛盾する決定。
+         */
+        LedgerConflict: {
+            /** Id */
+            id: string;
+            /** Reason */
+            reason: string;
+            /** Subject */
+            subject: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * LedgerCounts
+         * @description 状態ごとの数（一覧の区切りによらず、台帳の全部を数える）。
+         */
+        LedgerCounts: {
+            /** Candidate */
+            candidate: number;
+            /** Decided */
+            decided: number;
+            /** Rejected */
+            rejected: number;
+        };
+        /**
+         * LedgerEntry
+         * @description 決めごと。直すときは etag を If-Match に入れる。
+         */
+        LedgerEntry: {
+            /**
+             * Avoid
+             * @description 使ってはいけない言い方
+             */
+            avoid: string[];
+            /**
+             * Basis
+             * @description 根拠。資料のキーか URL、または決めた理由
+             */
+            basis: string;
+            /**
+             * Conflicts
+             * @description 候補と矛盾する決定（候補でなければ空）
+             */
+            conflicts: components["schemas"]["LedgerConflict"][];
+            /**
+             * Decided In
+             * @description 決めた章の ID。計画で決めたものは「計画」
+             */
+            decided_in: string;
+            /**
+             * Etag
+             * @description 今の印（直すときに If-Match に入れる）
+             */
+            etag: string;
+            /**
+             * Id
+             * @description 台帳の中の番号（L001 など）
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "用語" | "定義" | "数値" | "バージョン" | "名前" | "命名の規則" | "表記";
+            /**
+             * Note
+             * @description 自動の振り分けのメモ（却下や置き換えの理由）
+             */
+            note: string;
+            /**
+             * Status
+             * @description decided：決定（機械の検査と役が守る）。candidate：候補。rejected：却下
+             * @enum {string}
+             */
+            status: "decided" | "candidate" | "rejected";
+            /**
+             * Subject
+             * @description 何についての決めごとか
+             */
+            subject: string;
+            /**
+             * Value
+             * @description この本での正しい書き方・値
+             */
+            value: string;
+        };
+        /**
+         * LedgerEntryChange
+         * @description 決めごとを変えた結果。
+         */
+        LedgerEntryChange: {
+            entry: components["schemas"]["LedgerEntry"];
+            /**
+             * Revisions Added
+             * @description 本文をそろえるために足した修正項目（採用）の数
+             */
+            revisions_added: number;
+        };
+        /**
+         * LedgerEntryPage
+         * @description 決めごとの一覧の 1 ページ（番号の順）。
+         */
+        LedgerEntryPage: {
+            counts: components["schemas"]["LedgerCounts"];
+            /** Items */
+            items: components["schemas"]["LedgerEntry"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次のページの cursor
+             */
+            next_cursor: string | null;
+        };
+        /**
+         * LedgerEntryUpdate
+         * @description 候補を承認する前に直す（送った項目だけ）。決定は値の置き換え（:replace-value）で変える。
+         */
+        LedgerEntryUpdate: {
+            /** Avoid */
+            avoid?: string[] | null;
+            /** Subject */
+            subject?: string | null;
+            /** Value */
+            value?: string | null;
+        };
         /**
          * LedgerProposal
          * @description レビューが見つけた、台帳に載せるべき決めごと。
@@ -2315,6 +2619,35 @@ export interface components {
              * @description 台帳と食い違った数
              */
             conflicts: number | null;
+        };
+        /** LedgerTriage */
+        LedgerTriage: {
+            /**
+             * Revisions Added
+             * @description 本文を直すために足した修正項目（採用）の数
+             */
+            revisions_added: number;
+            /**
+             * Summary
+             * @description 振り分けの報告（人が読む一言）
+             */
+            summary: string;
+        };
+        /**
+         * LedgerValueReplacement
+         * @description 決定の値を差し替える。前の値は使ってはいけない言い方になり、本文をそろえる修正項目が足される。
+         */
+        LedgerValueReplacement: {
+            /**
+             * Avoid
+             * @description 使ってはいけない言い方（送らなければ今のまま）
+             */
+            avoid?: string[] | null;
+            /**
+             * Value
+             * @description 新しい値
+             */
+            value: string;
         };
         /**
          * LinkSummary
@@ -2791,24 +3124,170 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
-        /** RevisionCounts */
-        RevisionCounts: {
-            /** Accepted */
-            accepted: number;
-            /** Candidate */
-            candidate: number;
-            /** Declined */
-            declined: number;
-            /** Fixed */
-            fixed: number;
-            /** Fixing */
-            fixing: number;
-            /** Needs Human */
-            needs_human: number;
+        /**
+         * Revision
+         * @description 修正項目。直すときは etag を If-Match に入れる。
+         */
+        Revision: {
+            /**
+             * Ask
+             * @description 2026-11-18 より前の振り分け役が、人に決めてほしいとしたこと（今は書かない）
+             */
+            ask: string;
+            /**
+             * Attempts
+             * @description 直すループが終えた試行の数
+             */
+            attempts: number;
+            /** Created At */
+            created_at: string;
+            /**
+             * Editable
+             * @description 人がページ・場所・頼み方を書き直せるか
+             */
+            editable: boolean;
+            /**
+             * Etag
+             * @description 今の印（直すときに If-Match に入れる）
+             */
+            etag: string;
+            /** History */
+            history: components["schemas"]["RevisionHistoryEntry"][];
+            /** Id */
+            id: string;
+            /**
+             * Judged
+             * @description 振り分け役が見たか（読者と仕上げから届いた候補だけが使う）
+             */
+            judged: boolean;
+            /**
+             * Kind
+             * @description fix：直す。rewrite：章を 1 つ、執筆役が書き直す
+             * @enum {string}
+             */
+            kind: "fix" | "rewrite";
+            /**
+             * Location
+             * @description 節の番号や、選んだ本文
+             */
+            location: string;
+            /**
+             * Next Statuses
+             * @description 人が移せる状態
+             */
+            next_statuses: ("candidate" | "accepted" | "declined")[];
+            /**
+             * Pages
+             * @description 直すページの ID（ch05、appB、index など）
+             */
+            pages: string[];
+            /**
+             * Problem
+             * @description 何が問題か
+             */
+            problem: string;
+            /**
+             * Quoted
+             * @description problem が読者の書いた文そのままか
+             */
+            quoted: boolean;
+            /**
+             * Request
+             * @description どう直してほしいか
+             */
+            request: string;
+            /**
+             * Rewrite Base Attempt
+             * @description 章を書き直す項目で、最初に書き直した章の試行の番号
+             */
+            rewrite_base_attempt: number | null;
+            /**
+             * Source
+             * @description どこから来たか（あなた・チャット・読者・機械の検査・仕上げ）
+             * @enum {string}
+             */
+            source: "human" | "chat" | "feedback" | "check" | "finish";
+            /** Source Label */
+            source_label: string;
+            /**
+             * Status
+             * @description 候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける
+             * @enum {string}
+             */
+            status: "candidate" | "accepted" | "fixing" | "fixed" | "needs_human" | "declined";
+            /** Status Label */
+            status_label: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /**
+         * RevisionCreate
+         * @description 人が足す修正項目（はじめから採用）。kind が rewrite なら、pages は章か表紙を 1 つ。
+         */
+        RevisionCreate: {
+            /**
+             * Kind
+             * @default fix
+             * @enum {string}
+             */
+            kind: "fix" | "rewrite";
+            /**
+             * Location
+             * @description 節の番号や、選んだ本文
+             * @default
+             */
+            location: string;
+            /**
+             * Pages
+             * @description 直すページの ID
+             */
+            pages: string[];
+            /**
+             * Problem
+             * @description 何が問題か
+             */
+            problem: string;
+            /**
+             * Request
+             * @description どう直してほしいか
+             * @default
+             */
+            request: string;
+        };
+        /** RevisionHistoryEntry */
+        RevisionHistoryEntry: {
+            /**
+             * Event
+             * @description 足した・採用・見送り・書き直し・直した など
+             */
+            event: string;
+            /** Note */
+            note: string;
+            /** Time */
+            time: string;
+        };
+        /**
+         * RevisionPage
+         * @description 修正項目の一覧の 1 ページ（古い順）。
+         */
+        RevisionPage: {
+            counts: components["schemas"]["textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts"];
+            /** Items */
+            items: components["schemas"]["Revision"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次のページの cursor
+             */
+            next_cursor: string | null;
+            /**
+             * Pages
+             * @description 修正項目で選べるページ（設計書がなければ空）
+             */
+            pages: components["schemas"]["RevisionTarget"][];
         };
         /** RevisionSummary */
         RevisionSummary: {
-            counts: components["schemas"]["RevisionCounts"];
+            counts: components["schemas"]["textbook_creator__entrypoints__api__schemas__books__RevisionCounts"];
             /**
              * Unjudged
              * @description 振り分け役がまだ見ていない候補
@@ -2819,6 +3298,39 @@ export interface components {
              * @description あなたの判断待ち
              */
             yours: number;
+        };
+        /**
+         * RevisionTarget
+         * @description 修正項目で選べるページ（表紙・章・付録）。
+         */
+        RevisionTarget: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * RevisionUpdate
+         * @description 送った項目だけを変える。中身を書き直してから状態を移す（全部を確かめてから 1 回で書く）。
+         */
+        RevisionUpdate: {
+            /** Location */
+            location?: string | null;
+            /**
+             * Note
+             * @description 状態を移す理由（経過に残す）
+             * @default
+             */
+            note: string;
+            /** Pages */
+            pages?: string[] | null;
+            /** Request */
+            request?: string | null;
+            /**
+             * Status
+             * @description 移す先（採用・見送り・候補に戻す。要確認から採用でやり直す）
+             */
+            status?: ("candidate" | "accepted" | "declined") | null;
         };
         /**
          * RoleDescription
@@ -3343,6 +3855,39 @@ export interface components {
              * @description 素材待ちの章の数
              */
             waiting: number;
+        };
+        /** RevisionCounts */
+        textbook_creator__entrypoints__api__schemas__books__RevisionCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Candidate */
+            candidate: number;
+            /** Declined */
+            declined: number;
+            /** Fixed */
+            fixed: number;
+            /** Fixing */
+            fixing: number;
+            /** Needs Human */
+            needs_human: number;
+        };
+        /**
+         * RevisionCounts
+         * @description 状態ごとの数（一覧の区切りによらず、本の全部の修正項目を数える）。
+         */
+        textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Candidate */
+            candidate: number;
+            /** Declined */
+            declined: number;
+            /** Fixed */
+            fixed: number;
+            /** Fixing */
+            fixing: number;
+            /** Needs Human */
+            needs_human: number;
         };
     };
     responses: never;
@@ -3908,9 +4453,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ChatState"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3933,7 +4476,7 @@ export interface operations {
             };
         };
     };
-    chat_message: {
+    send_chat_message: {
         parameters: {
             query?: never;
             header?: never;
@@ -3944,19 +4487,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["ChatMessageCreate"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ChatState"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3997,9 +4538,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ChatState"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -4454,9 +4993,14 @@ export interface operations {
             };
         };
     };
-    get_ledger: {
+    list_ledger_entries: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 book_id: string;
@@ -4471,9 +5015,236 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LedgerEntryPage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_ledger_entry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    update_ledger_entry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerEntryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    approve_ledger_entry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerApproval"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntryChange"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    reject_ledger_entry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntry"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    replace_ledger_value: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LedgerValueReplacement"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerEntryChange"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -4513,9 +5284,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LedgerBulkApproval"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -4555,195 +5324,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    edit_ledger_entry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-                entry_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    approve_ledger_entry: {
-        parameters: {
-            query?: {
-                replace?: boolean;
-            };
-            header?: never;
-            path: {
-                book_id: string;
-                entry_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    reject_ledger_entry: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-                entry_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    replace_ledger_value: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-                entry_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["LedgerTriage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5056,9 +5637,14 @@ export interface operations {
             };
         };
     };
-    get_revisions: {
+    list_revisions: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 book_id: string;
@@ -5073,9 +5659,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RevisionPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5109,19 +5693,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["RevisionCreate"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["Revision"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5144,7 +5726,96 @@ export interface operations {
             };
         };
     };
-    import_checks: {
+    get_revision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Revision"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    update_revision: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevisionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Revision"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    import_check_revisions: {
         parameters: {
             query?: never;
             header?: never;
@@ -5161,103 +5832,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    edit_revision: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    set_revision_status: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ImportedRevisions"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

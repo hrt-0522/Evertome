@@ -100,9 +100,9 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
             key={entry.id}
             entry={entry}
             busy={busy}
-            onApprove={(replace) => run(() => api.approveLedgerEntry(bookId, entry.id, replace))}
-            onReject={() => run(() => api.rejectLedgerEntry(bookId, entry.id))}
-            onEdit={(body) => run(() => api.editLedgerEntry(bookId, entry.id, body))}
+            onApprove={(replace) => run(() => api.approveLedgerEntry(bookId, entry, replace))}
+            onReject={() => run(() => api.rejectLedgerEntry(bookId, entry))}
+            onEdit={(body) => run(() => api.editLedgerEntry(bookId, entry, body))}
           />
         ))}
       </ul>

@@ -20,26 +20,63 @@ def test_chat_proposal_becomes_an_accepted_revision_item(client, library, header
     base = f"/api/v1/books/{book.id}"
 
     assert client.get(f"{base}/chat").json()["conversation"] == []
-    assert client.post(f"{base}/chat/message", json={"text": "x"}).status_code == 403
-    empty = client.post(f"{base}/chat/message", json={"text": " "}, headers=headers)
-    assert empty.status_code == 400
+    assert client.post(f"{base}/chat/messages", json={"text": "x"}).status_code == 403
+    empty = client.post(f"{base}/chat/messages", json={"text": " "}, headers=headers)
+    assert empty.status_code == 422
+    assert "何か書いてください" in empty.json()["detail"]
+    unknown_page = client.post(
+        f"{base}/chat/messages", json={"text": "x", "page": "nowhere"}, headers=headers
+    )
+    assert unknown_page.status_code == 422
 
     sent = client.post(
-        f"{base}/chat/message",
+        f"{base}/chat/messages",
         json={"text": "ch01 の説明が短い", "page": "revise"},
         headers=headers,
     )
-    assert sent.status_code == 200, sent.text
+    assert sent.status_code == 202, sent.text
     state = wait_until_idle(client, base)
     assert state["error"] is None
-    proposal = state["conversation"][-1]["proposals"][0]
+    user, agent = state["conversation"]
+    assert (user["role"], user["page"], user["text"]) == ("user", "revise", "ch01 の説明が短い")
+    proposal = agent["proposals"][0]
 
-    accepted = client.post(f"{base}/chat/proposals/{proposal['id']}/accept", headers=headers)
+    url = f"{base}/chat/proposals/{proposal['id']}:accept"
+    assert client.post(url).status_code == 403
+    accepted = client.post(url, headers=headers)
     assert accepted.status_code == 200, accepted.text
     item_id = accepted.json()["accepted"][proposal["id"]]
     items = client.get(f"{base}/revisions").json()["items"]
     assert [(item["id"], item["source"], item["status"]) for item in items] == [
         (item_id, "chat", "accepted")
     ]
-    again = client.post(f"{base}/chat/proposals/{proposal['id']}/accept", headers=headers)
-    assert again.status_code == 400
+    again = client.post(url, headers=headers)
+    assert (again.status_code, again.json()["code"]) == (409, "proposal_accepted")
+    missing = client.post(f"{base}/chat/proposals/c999-1:accept", headers=headers)
+    assert (missing.status_code, missing.json()["code"]) == (404, "proposal_missing")
+
+
+def test_old_conversation_records_are_returned_in_the_current_shape(client, library):
+    """前のバージョンが書いた会話（案に種類がない、知らないページ など）も、今の型で返す。"""
+    book = library.create("古い会話の本", simulate=True)
+    path = book.paths.root / "chat" / "conversation.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        '{"role": "user", "time": "t1", "text": "相談", "page": "old-page", "answers": {"q1": 3}}\n'
+        '{"role": "agent", "time": "t2", "text": "案です", "proposals": '
+        '[{"id": "c001-1", "pages": ["ch01"], "problem": "短い"}], "extra": 1}\n',
+        encoding="utf-8",
+    )
+    response = client.get(f"/api/v1/books/{book.id}/chat")
+    assert response.status_code == 200, response.text
+    user, agent = response.json()["conversation"]
+    assert (user["page"], user["answers"]) == (None, {"q1": "3"})
+    assert agent["proposals"][0]["kind"] == "fix"
+
+
+def test_pages_in_the_contract_match_the_page_labels():
+    from typing import get_args
+
+    from textbook_creator.application.chat.context import PAGE_LABELS, ChatPage
+
+    assert set(get_args(ChatPage)) == set(PAGE_LABELS)
