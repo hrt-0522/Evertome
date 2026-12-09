@@ -6,6 +6,7 @@ book-<公開用の名前> の名前で作って送り先にする（#100）。�
 道具のリポジトリは books/ を入れないので、本の記録は道具の記録と混ざらない。
 """
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -59,6 +60,21 @@ class BackupRepositoryError(Exception):
 
     gh がない、ログインしていない、同じ名前の公開リポジトリがある、など。
     """
+
+
+class UnknownVersionError(ValueError):
+    """渡された記録（commit）が、この本の記録にない。"""
+
+
+# 記録の commit の書き方（git の SHA-1 か SHA-256 の 16 進）。git に渡す前に確かめる
+COMMIT_PATTERN = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
+
+
+def check_commit(commit: str) -> str:
+    """記録の commit の書き方を確かめる。合わなければ UnknownVersionError。"""
+    if not COMMIT_PATTERN.match(commit):
+        raise UnknownVersionError(f"記録の commit の書き方ではありません：{commit[:80]}")
+    return commit
 
 
 def backup_repository_name(slug: str) -> str:

@@ -51,7 +51,8 @@ def test_server_says_outdated_when_the_code_is_newer_than_the_server(client):
     client.app.state.api.started_at = 0.0  # コードより前に起動したことにする
     body = client.get("/api/v1/server").json()
     assert body["code_outdated"] is True
-    assert body["restart_command"] == RESTART_SERVER
+    # 起こし直し方は動かしている場所（launchd など）で違うので、API では返さない
+    assert "restart_command" not in body
 
 
 def test_missing_screen_on_a_current_server_says_build_it(library, tmp_path):

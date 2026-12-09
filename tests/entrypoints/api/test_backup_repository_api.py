@@ -22,10 +22,11 @@ def test_a_new_book_gets_its_backup_repository(client, headers, backup_root):
     assert body["backup_error"] is None
 
     remote = backup_root / "book-devops.git"
-    history = client.get(f"/api/v1/books/{body['book']['id']}/versions").json()
-    assert history["backup"]["remote_url"] == f"file://{remote}"
-    assert history["backup"]["unpushed"] == 0
-    assert remote_head(remote) == history["entries"][0]["commit"]
+    backup = client.get(f"/api/v1/books/{body['book']['id']}/backup").json()
+    assert backup["remote_url"] == f"file://{remote}"
+    assert backup["unpushed"] == 0
+    versions = client.get(f"/api/v1/books/{body['book']['id']}/versions").json()
+    assert remote_head(remote) == versions["items"][0]["commit"]
 
 
 def test_a_real_book_needs_its_english_name(client, headers, library):
@@ -64,21 +65,44 @@ def test_the_book_is_made_even_when_the_repository_is_not(client, headers, libra
 
 def test_an_existing_book_can_make_its_repository_later(client, headers, library, backup_root):
     book = library.create("前からある本")
-    url = f"/api/v1/books/{book.id}/versions/backup-repository"
-    assert client.post(url, headers=headers).status_code == 400  # 公開用の名前がまだない
+    url = f"/api/v1/books/{book.id}/backup:create-repository"
+    etag = {"If-Match": client.get(f"/api/v1/books/{book.id}/backup").headers["ETag"]}
+    missing_slug = client.post(url, headers={**headers, **etag})  # 公開用の名前がまだない
+    assert missing_slug.status_code == 400
+    assert missing_slug.json()["code"] == "publish_slug_missing"
 
     library.set_publish_slug(book, "old-book")
-    assert client.post(url).status_code == 403
-    response = client.post(url, headers=headers)
+    assert client.post(url, headers=etag).status_code == 403
+    assert client.post(url, headers=headers).status_code == 422  # If-Match がない
+    response = client.post(url, headers={**headers, **etag})
     assert response.status_code == 200, response.text
     remote = backup_root / "book-old-book.git"
-    assert response.json()["backup"]["remote_url"] == f"file://{remote}"
-    assert remote_head(remote) == response.json()["entries"][0]["commit"]
+    assert response.json()["remote_url"] == f"file://{remote}"
+    assert response.headers["ETag"] == response.json()["etag"]
+    newest = client.get(f"/api/v1/books/{book.id}/versions").json()["items"][0]
+    assert remote_head(remote) == newest["commit"]
 
 
 def test_a_failure_to_make_the_repository_is_reported(client, headers, library, backup):
     book = library.set_publish_slug(library.create("本"), "hon")
     backup.failure = "HTTP 401: Bad credentials"
-    response = client.post(f"/api/v1/books/{book.id}/versions/backup-repository", headers=headers)
+    etag = client.get(f"/api/v1/books/{book.id}/backup").headers["ETag"]
+    response = client.post(
+        f"/api/v1/books/{book.id}/backup:create-repository",
+        headers={**headers, "If-Match": etag},
+    )
     assert response.status_code == 502
+    assert response.json()["code"] == "backup_repository_failed"
     assert "Bad credentials" in response.json()["detail"]
+
+
+def test_making_the_repository_needs_the_current_etag(client, headers, library, backup_root):
+    book = library.set_publish_slug(library.create("本"), "hon")
+    stale = client.get(f"/api/v1/books/{book.id}/backup").headers["ETag"]
+    client.app.state.api.services(book).versioning.set_remote(f"file://{backup_root}/other.git")
+    response = client.post(
+        f"/api/v1/books/{book.id}/backup:create-repository",
+        headers={**headers, "If-Match": stale},
+    )
+    assert response.status_code == 412
+    assert not (backup_root / "book-hon.git").exists()  # 作る前に断る

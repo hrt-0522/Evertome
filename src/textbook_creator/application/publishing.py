@@ -10,7 +10,9 @@
 
 import tempfile
 from pathlib import Path
+from typing import Any
 
+from textbook_creator.application.etags import StaleError, etag_of_json
 from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.application.versioning import publish_message, push_quietly, record_version
@@ -22,6 +24,7 @@ from textbook_creator.domain.publishing import (
     PublishError,
     PublishMetadata,
     PublishResult,
+    PublishSettings,
     PublishTarget,
     book_url,
     check_slug,
@@ -33,6 +36,35 @@ NO_REPOSITORY = (
 NO_SLUG = "公開用の名前（URL に使う英小文字の名前）が決まっていません。先に入れてください"
 NO_SITE = "書き出した本（site/index.html）がありません。章を書いて書き出してから公開してください"
 REBUILD_FAILED = "ページを組み直せなかったので、公開をやめました（何も公開していません）："
+
+
+class StalePublishSettingsError(StaleError):
+    """渡された印が今の公開の設定と合わない（読んだあとに、ほかで変えられた）。"""
+
+
+def publish_settings_etag(settings: PublishSettings) -> str:
+    """公開の設定の印（HTTP の ETag の形）。"""
+    return etag_of_json(settings.to_json())
+
+
+def publish_settings_view(publisher: SitePublisher) -> dict[str, Any]:
+    """公開の設定（全部の本で共通）と、その印。"""
+    settings = publisher.settings()
+    return {**settings.to_json(), "etag": publish_settings_etag(settings)}
+
+
+def save_publish_settings(
+    publisher: SitePublisher, settings: PublishSettings, expected_etag: str
+) -> dict[str, Any]:
+    """公開の設定を置き換える。印が合わなければ StalePublishSettingsError（何も変えない）。"""
+    if expected_etag != publish_settings_etag(publisher.settings()):
+        raise StalePublishSettingsError(
+            "公開の設定は、読んだあとにほかで変えられました。読み直してから変えてください"
+        )
+    publisher.save_settings(
+        PublishSettings(repo_url=settings.repo_url.strip(), site_url=settings.site_url.strip())
+    )
+    return publish_settings_view(publisher)
 
 
 class SlugTakenError(Exception):

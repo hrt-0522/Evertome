@@ -7,6 +7,7 @@
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Any
 
 # claude setup-token のトークンの有効期間（公式の説明では 1 年）
@@ -16,6 +17,15 @@ RENEW_SOON = timedelta(days=30)
 
 # API キー（従量課金）は使わない方針なので、間違えて貼ったときは受け付けない
 API_KEY_PREFIX = "sk-ant-api"
+
+
+class LoginState(StrEnum):
+    """ログインの状態の名前。"""
+
+    MISSING = "missing"  # 未設定
+    FAILED = "failed"  # 切れている・使えない
+    RENEW_SOON = "renew_soon"  # もうすぐ切れる
+    OK = "ok"
 
 
 class LoginTokenError(ValueError):
@@ -55,23 +65,22 @@ class LoginStatus:
         """切れる時期の目安（保存した日から 1 年。作った日はアプリには分からないので目安）。"""
         return self.saved_at + TOKEN_LIFETIME if self.saved_at else None
 
-    def state(self, now: datetime) -> str:
-        """missing（未設定）・failed（切れている・使えない）・renew_soon（もうすぐ切れる）・ok。"""
+    def state(self, now: datetime) -> LoginState:
         if not self.configured:
-            return "missing"
+            return LoginState.MISSING
         if self.failed_at is not None:
-            return "failed"
+            return LoginState.FAILED
         expires = self.expires_hint
         if expires is not None and expires - now < RENEW_SOON:
-            return "renew_soon"
-        return "ok"
+            return LoginState.RENEW_SOON
+        return LoginState.OK
 
     def to_json(self, now: datetime) -> dict[str, Any]:
         def iso(value: datetime | None) -> str | None:
             return value.isoformat() if value else None
 
         return {
-            "state": self.state(now),
+            "state": self.state(now).value,
             "configured": self.configured,
             "saved_at": iso(self.saved_at),
             "expires_hint": iso(self.expires_hint),

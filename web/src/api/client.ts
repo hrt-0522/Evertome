@@ -23,15 +23,17 @@ import type {
   LedgerState,
   LinksState,
   LoginStatus,
+  BackupStatus,
   RevisionKind,
   RevisionsState,
   RevisionStatus,
   PublishResult,
   PublishSettings,
+  PublishSettingsUpdate,
   PublishTarget,
   RunRecord,
   Span,
-  VersionHistory,
+  VersionPage,
 } from "./types";
 
 let tokenPromise: Promise<string> | null = null;
@@ -189,22 +191,27 @@ export const api = {
   changeBookId: (bookId: string, newId: string, etag: string) =>
     send<BookIdChange>("POST", `${bookBase(bookId)}:change-id`, { new_id: newId }, { "If-Match": etag }),
   updateSettings,
-  loginStatus: () => getJson<LoginStatus>("/api/v1/login"),
-  saveLoginToken: (token: string) => send<LoginStatus>("POST", "/api/v1/login", { token }),
-  clearLoginToken: () => send<LoginStatus>("DELETE", "/api/v1/login"),
-  verifyLogin: () => send<LoginStatus>("POST", "/api/v1/login/verify"),
-  publishSettings: () => getJson<PublishSettings>("/api/v1/publish/settings"),
-  savePublishSettings: (settings: PublishSettings) =>
-    send<PublishSettings>("POST", "/api/v1/publish/settings", settings),
+  loginStatus: () => getJson<LoginStatus>("/api/v1/agent-login"),
+  saveLoginToken: (token: string) => send<LoginStatus>("PUT", "/api/v1/agent-login", { token }),
+  clearLoginToken: () => send<LoginStatus>("DELETE", "/api/v1/agent-login"),
+  verifyLogin: () => send<LoginStatus>("POST", "/api/v1/agent-login:verify"),
+  publishSettings: () => getJson<PublishSettings>("/api/v1/publish-settings"),
+  /** 公開の設定を置き換える。etag は読んだときの印（ほかで変えられていたら 412 で断られる） */
+  savePublishSettings: (settings: PublishSettingsUpdate, etag: string) =>
+    send<PublishSettings>("PUT", "/api/v1/publish-settings", settings, { "If-Match": etag }),
   publish: (bookId: string, target: PublishTarget) =>
-    send<PublishResult>("POST", `${bookBase(bookId)}/publish`, { target }),
-  versions: (bookId: string) => getJson<VersionHistory>(`${bookBase(bookId)}/versions`),
-  setBackupRemote: (bookId: string, remoteUrl: string) =>
-    send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup`, { remote_url: remoteUrl }),
-  pushBackup: (bookId: string) => send<VersionHistory>("POST", `${bookBase(bookId)}/versions/push`),
+    send<PublishResult>("POST", `${bookBase(bookId)}:publish`, { target }),
+  /** バージョンの記録（新しい順）。cursor は前のページの next_cursor */
+  versions: (bookId: string, cursor?: string) =>
+    getJson<VersionPage>(`${bookBase(bookId)}/versions${cursor ? `?cursor=${enc(cursor)}` : ""}`),
+  backup: (bookId: string) => getJson<BackupStatus>(`${bookBase(bookId)}/backup`),
+  /** 控えの先を決めてすぐ送る。etag は控えを読んだときの印 */
+  setBackupRemote: (bookId: string, remoteUrl: string, etag: string) =>
+    send<BackupStatus>("PUT", `${bookBase(bookId)}/backup`, { remote_url: remoteUrl }, { "If-Match": etag }),
+  pushBackup: (bookId: string) => send<BackupStatus>("POST", `${bookBase(bookId)}/backup:push`),
   /** GitHub に book-<公開用の名前> の非公開リポジトリを作り、控えの先にして送る（#100）。 */
-  createBackupRepository: (bookId: string) =>
-    send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup-repository`),
+  createBackupRepository: (bookId: string, etag: string) =>
+    send<BackupStatus>("POST", `${bookBase(bookId)}/backup:create-repository`, undefined, { "If-Match": etag }),
   chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),
   sendChat: (bookId: string, body: { text: string; answers: Record<string, unknown>; page: string }) =>
     send<ChatState>("POST", `${bookBase(bookId)}/chat/message`, body),

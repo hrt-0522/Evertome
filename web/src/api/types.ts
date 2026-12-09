@@ -158,60 +158,20 @@ export type BookTrashed = Schemas["BookTrashed"];
 export type BookSummary = Omit<Schemas["BookSummary"], "intake"> & { intake: { title: string; schema: JsonSchema } };
 export type NewBookSummary = BookSummary & { backup_error: string | null };
 
-/** 公開の設定（3 冊で共通。#74）。repo_url は公開用リポジトリ、site_url は Cloudflare Pages の本番の URL。 */
+// アプリのログイン・公開・バージョンの記録と控えの型も、api/openapi.json から作ったもの（#148）
 /** アプリのログイン（エージェントが使う長期トークン）。トークンの値そのものは返らない。 */
-export type LoginState = "missing" | "ok" | "renew_soon" | "failed";
-
-export interface LoginStatus {
-  state: LoginState;
-  configured: boolean;
-  saved_at: string | null;
-  expires_hint: string | null;
-  failed_at: string | null;
-  failure_message: string | null;
-  checked_at: string | null;
-  check_ok: boolean | null;
-  check_message: string | null;
-}
-
-export interface PublishSettings {
-  repo_url: string;
-  site_url: string;
-}
-
-export type PublishTarget = "preview" | "production";
-
-export interface PublishResult {
-  target: PublishTarget;
-  target_label: string;
-  branch: string;
-  changed: boolean; // false なら、前と同じ中身で何もしていない
-  commit: string | null;
-  url: string | null; // サイトの URL の設定がなければ null
-}
-
+export type LoginStatus = Schemas["AgentLoginStatus"];
+export type LoginState = LoginStatus["state"];
+/** 公開の設定（全部の本で共通。#74）。repo_url は公開用リポジトリ、site_url は Cloudflare Pages の本番の URL。 */
+export type PublishSettings = Schemas["PublishSettings"];
+export type PublishSettingsUpdate = Schemas["PublishSettingsUpdate"];
+export type PublishTarget = Schemas["PublishRequest"]["target"];
+export type PublishResult = Schemas["PublishResult"];
 /** 本のバージョンの記録の 1 件（本のフォルダの git の 1 コミット。#86） */
-export interface VersionEntry {
-  commit: string;
-  short: string;
-  recorded_at: string;
-  message: string;
-  files_changed: number;
-}
-
+export type VersionEntry = Schemas["VersionEntry"];
+export type VersionPage = Schemas["VersionPage"];
 /** 控え（本ごとの非公開の GitHub リポジトリ）の状態。remote_url が空なら控えを送らない */
-export interface BackupStatus {
-  remote_url: string;
-  pushed_commit: string | null;
-  last_push_at: string | null;
-  last_error: string | null;
-  unpushed: number; // まだ送っていない記録の数
-}
-
-export interface VersionHistory {
-  entries: VersionEntry[]; // 新しい順、50 件まで
-  backup: BackupStatus;
-}
+export type BackupStatus = Schemas["BackupStatus"];
 
 export interface DomainDocument {
   id: string;
