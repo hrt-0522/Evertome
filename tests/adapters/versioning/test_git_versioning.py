@@ -3,6 +3,7 @@
 本物の git と、手元に作った bare リポジトリ（GitHub の代わり）で確かめる。
 """
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -98,6 +99,22 @@ def test_records_changed_file_count(book):
     (book / "manuscript" / "ch01" / "references.tsv").write_text("a\n", encoding="utf-8")
     entry = versioning.record("2 つ変える")
     assert entry is not None and entry.files_changed == 2
+
+
+def test_changed_file_counts_are_counted_once_per_record(book):
+    """記録は変わらないので、数えた数を残して次からは数え直さない（#204）。"""
+    versioning = GitBookVersioning(BookPaths(book))
+    versioning.record("最初")
+    (book / "manuscript" / "ch01" / "draft.html").write_text("<p>二</p>\n", encoding="utf-8")
+    entry = versioning.record("1 つ変える")
+    assert entry is not None and entry.files_changed == 1
+    counts = book / ".git" / "textbook-creator-file-counts.json"
+    assert json.loads(counts.read_text(encoding="utf-8"))[entry.commit] == 1
+    # 残した数を書き換えると、一覧はその数を出す（git で数え直していない）
+    counts.write_text(json.dumps({entry.commit: 7}), encoding="utf-8")
+    newest, first = versioning.entries()
+    assert newest.files_changed == 7
+    assert first.files_changed >= 2  # 残っていない記録は数えて足す
 
 
 def test_set_remote_pushes_and_later_records_follow(book, remote):
