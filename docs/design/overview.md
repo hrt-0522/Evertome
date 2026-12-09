@@ -4,6 +4,7 @@
 
 - フェーズは 要件定義 → 計画 → 実行 → 仕上げ → 修正。仕上げのあとは人に返さず、修正のフェーズで直し続ける。
 - エージェントの流れの図：[site/architecture.html](../site/architecture.html) と [site/detailed-design.html](../site/detailed-design.html) の「フェーズのグラフ」
+- 全体の考え方（方針・基盤の分け方・技術の選択）は [architecture/solution-strategy.md](../architecture/solution-strategy.md)。この文書はフェーズの動きを書く。
 - 「エンジン」は src/textbook_creator/workflow/、「本の作り方」は src/textbook_creator/application/（フェーズは application/phases/）、本の規則は domain/。コードの構成は [architecture/](../architecture/layers.md)
 
 ## フェーズとエージェント
@@ -55,10 +56,4 @@
 
 ## エージェントにやらせることと、プログラムで済ませること
 
-推論が要る、結果が決まっていない仕事（非決定的な処理）だけをエージェントにやらせる。手順が決まっていて、同じ入力なら同じ結果になる仕事（決定的な処理）は、プログラムかワークフローで済ませる。
-
-| エージェントにやらせる | プログラム・ワークフローで済ませる |
-| --- | --- |
-| 計画を立てる、章を書く、本文や出典を検査する、表記や図を直す、要件を聞き出す | 次に何を動かすか（グラフ）、合否（ルール）、進み具合の記録、差分の作成、機械の検査（書き出し、ページ、禁止の言い方）、台帳への追加と矛盾の確認、要件書や設計書の形の検査 |
-
-エージェントの出力は、受け取ったあとに可能なかぎりプログラムで確かめる（構造化した出力の形、機械の検査）。
+線引きの方針は [architecture/solution-strategy.md](../architecture/solution-strategy.md) の「方針」（[ADR 0014](../adr/0014-deterministic-in-code.md)）。この文書のフェーズでは、合否・次に動かすもの・進み具合・機械の検査をプログラムが持つ。
