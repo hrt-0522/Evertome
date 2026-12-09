@@ -29,7 +29,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | まだ：#178 |
 | 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [site/requirements-v2.html](site/requirements-v2.html)・[site/requirements.html](site/requirements.html)（Markdown の正本は まだ：#179） |
 | 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | まだ：#180 |
-| 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | まだ：#181（今は [ADR 0009](adr/0009-personal-use-subscription.md)・[0031](adr/0031-separate-app-login.md)・[0032](adr/0032-roadmap-split-services.md) などに散らばる） |
+| 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | [product/constraints.md](product/constraints.md) |
 | 製品と要件 | ロードマップ | 時点の見通し | ― | [product/roadmap/](product/roadmap/README.md) |
 | アーキテクチャ | 文脈と範囲 | 外とのつながり（Claude・GitHub・Cloudflare・Tailscale・Web の取得など） | arc42 3 節 | まだ：#182 |
 | アーキテクチャ | 解決の方針 | 全体の考え方を 1 枚で | arc42 4 節 | [design/overview.md](design/overview.md)（1 枚にまとめるのは まだ：#183） |
