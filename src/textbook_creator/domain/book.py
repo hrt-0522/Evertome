@@ -8,18 +8,34 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 from textbook_creator.domain.layout import COVER_ID, BookPaths
+from textbook_creator.domain.publishing import SLUG_PATTERN
+
+# 本の ID（books/ の下のフォルダ名）の規則。公開用の名前と同じく英小文字・数字・ハイフン（#207）。
+# 題（日本語でよい）とは分け、作ったあとは変えない
+BOOK_ID_RULE = (
+    "英語の名前は、英小文字・数字・ハイフンで 63 文字までにしてください（端はハイフンにしない）"
+)
+
+
+def check_book_id(book_id: str) -> str:
+    """本の ID を確かめ、前後の空白を除いたものを返す。規則に合わなければ ValueError。"""
+    book_id = book_id.strip()
+    if not SLUG_PATTERN.match(book_id):
+        raise ValueError(BOOK_ID_RULE)
+    return book_id
 
 
 @dataclass(frozen=True)
 class Book:
     """本 1 冊。books/ の下の、book.json があるフォルダ 1 つ。"""
 
-    id: str  # フォルダの名前
+    id: str  # フォルダの名前（英語の識別子。#207 より前の本は、移すまで題から作った名前）
     name: str  # 画面に出す名前（人が付けた名前 → 要件書の題 → 作ったときの名前の順）
     root: Path
     simulate: bool  # 作り物のセッションで動かす（利用枠を使わずに画面と流れを試す）
     created_at: str
     publish_slug: str = ""  # 公開用の名前（公開したサイトの URL のフォルダ名。#74）
+    former_ids: tuple[str, ...] = ()  # 前の ID（移す前のフォルダ名）。古い URL でも開けるように
 
     @property
     def paths(self) -> BookPaths:

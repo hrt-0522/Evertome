@@ -31,7 +31,8 @@ src/textbook_creator/
 │                   状態の操作）・books.py・checks.py・ledger.py・revisions.py・assets.py・
 │                   agents.py・prompts.py・reports.py・retries.py・dialog.py・models.py・
 │                   publishing.py（本のサイトの公開の手順。#74）・versioning.py（区切りで本の版を記録する。#86）
-│                   new_book.py（本を作り、公開用の名前と控えのリポジトリまで用意する。#100）
+│                   new_book.py（本を作り、公開用の名前と控えのリポジトリまで用意する。#100）・
+│                   book_ids.py（題から作ったフォルダ名を英語の ID に移す。#207）
 ├── adapters/       claude/（Agent SDK のセッション・フック・アプリ専用のログイン）・storage/（状態のファイル・本の一覧）・rendering/（Tailwind・Playwright・
 │                   テーマ）・process/（ループのプロセスを起こす）・fake/（作り物のセッションと
 │                   書き出し）・notify/・publish/（本のサイトを公開用リポジトリに git で置く。#74）・

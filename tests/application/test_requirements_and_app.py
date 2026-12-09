@@ -3,7 +3,7 @@ import platform
 from book_fixtures import REQUIREMENTS
 
 from textbook_creator.adapters.notify import MacNotifier
-from textbook_creator.adapters.storage.library import Library, folder_name
+from textbook_creator.adapters.storage.library import Library
 from textbook_creator.application.phases.requirements.spec import validate
 from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
 
@@ -31,11 +31,11 @@ def test_mac_notification_title_stays_textbook_creator(book, monkeypatch):
 def test_library_lists_folders_with_book_json(tmp_path):
     library = Library(tmp_path)
     (tmp_path / "not-a-book").mkdir()
-    created = library.create("AI エージェント 入門", simulate=True)
+    created = library.create("AI エージェント 入門", simulate=True, book_id="ai-agent-intro")
 
-    assert created.id == "AI_エージェント_入門"
-    assert [b.id for b in library.books()] == ["AI_エージェント_入門"]
-    assert library.get("AI_エージェント_入門").simulate is True
+    assert created.id == "ai-agent-intro"
+    assert [b.id for b in library.books()] == ["ai-agent-intro"]
+    assert library.get("ai-agent-intro").simulate is True
     assert library.get("../etc") is None
 
 
@@ -44,10 +44,6 @@ def test_library_names_the_book_after_the_committed_title(tmp_path):
     book = library.create("仮の題")
     open_book(book.root).intake.commit(REQUIREMENTS)
     assert library.get(book.id).name == REQUIREMENTS["title"]
-
-
-def test_folder_name_keeps_japanese_and_drops_path_characters():
-    assert folder_name(" AI/エージェント: 入門 ") == "AI_エージェント_入門"
 
 
 def test_other_requirements_lists_the_latest_version_of_other_real_books(tmp_path):
