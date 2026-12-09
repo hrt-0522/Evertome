@@ -53,4 +53,5 @@
 | [0036](0036-knowledge-contract-inside-generation.md) | 2026-12-09 | 知識は 4 つめの基盤にせず、読み書きの口だけ決めて生成の中に置く | 採用 |
 | [0037](0037-otlp-and-contracts-first.md) | 2026-12-10 | 観測は OTLP で Collector に集め、基盤どうしの約束を先に型で固める | 採用 |
 | [0038](0038-split-gate-and-external-grading.md) | 2026-12-09 | 評価を「ループの中の関門」と「外からの採点」に分ける | 採用 |
-| [0039](0039-separate-experiments-with-api-key.md) | 2026-12-10 | 本番と実験を分け、実験は API キーで動かす | 採用 |
+| [0039](0039-english-book-id-separate-from-title.md) | 2026-12-09 | 本のフォルダ名（ID）を英語の識別子にし、題と分ける | 採用 |
+| [0040](0040-separate-experiments-with-api-key.md) | 2026-12-10 | 本番と実験を分け、実験は API キーで動かす | 採用 |

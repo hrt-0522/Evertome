@@ -1,23 +1,13 @@
 import { FlaskConical, FolderPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
+import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../../lib/bookId";
 import { bookHref } from "../../lib/router";
 
-/** サーバーの folder_name と同じ決まり（パスに使えない文字と空白だけを _ にする）。 */
-function folderName(name: string): string {
-  const slug = name
-    .trim()
-    .replace(/[\\/:*?"<>|\s#%]+/g, "_")
-    .replace(/^[_.]+|[_.]+$/g, "");
-  return slug.slice(0, 64) || "book";
-}
-
-/** サーバーの公開用の名前の決まり（domain/publishing.py の SLUG_PATTERN）。 */
-const SLUG_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
-
 /**
- * 新しい本：題と英語の名前を決めると、books/ の下にその本のフォルダを作る。
- * 英語の名前は公開用の名前（URL）になり、GitHub に控えのリポジトリ book-<名前> も作る（#100）。
+ * 新しい本：題と英語の名前を決めると、books/<英語の名前>/ にその本のフォルダを作る（#207）。
+ * 題（日本語でよい）とフォルダ名は分ける。英語の名前は本の ID・公開用の名前（URL）になり、
+ * GitHub に控えのリポジトリ book-<名前> も作る（#100）。
  * 作ったら要件定義へ進む。控えのリポジトリを作れなかったときは、理由を見せてから進む。
  */
 export function NewBookDialog({ onClose }: { onClose: () => void }) {
@@ -36,7 +26,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   const slugText = slug.trim();
-  const slugValid = SLUG_PATTERN.test(slugText);
+  const slugValid = ENGLISH_NAME_PATTERN.test(slugText);
   const canCreate = name.trim() !== "" && (simulate ? slugText === "" || slugValid : slugValid) && !busy;
 
   const openIntake = (bookId: string) => {
@@ -116,15 +106,10 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
                 placeholder="例：DevOps 入門"
                 className="w-full rounded-lg bg-white/5 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
               />
-              {name.trim() && (
-                <span className="mt-1 block font-mono text-[11px] text-slate-500">
-                  books/{folderName(name)}/ に作ります
-                </span>
-              )}
             </label>
             <label className="block">
               <span className="mb-1 block text-[12px] text-slate-400">
-                英語の名前（公開用の名前。英小文字・数字・ハイフン）
+                英語の名前（フォルダ名・公開用の名前。英小文字・数字・ハイフン）
               </span>
               <input
                 value={slug}
@@ -135,10 +120,13 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
               />
               <span className="mt-1 block text-[11px] text-slate-500">
                 {slugText && !slugValid
-                  ? "英小文字・数字・ハイフンで 63 文字までにしてください（端はハイフンにしない）。"
-                  : simulate
-                    ? "作り物の本は、なくてもかまいません。控えのリポジトリは作りません。"
-                    : `公開した本の URL のフォルダ名になり、GitHub に非公開の控えのリポジトリ book-${slugText || "<名前>"} を作ります。`}
+                  ? ENGLISH_NAME_RULE
+                  : simulate && !slugText
+                    ? "作り物の本は、なくてもかまいません（フォルダ名は道具が付けます）。控えのリポジトリは作りません。"
+                    : `books/${slugText || "<名前>"}/ に作ります。作ったあとは変えません。公開した本の URL のフォルダ名になり、` +
+                      (simulate
+                        ? "作り物の本なので控えのリポジトリは作りません。"
+                        : `GitHub に非公開の控えのリポジトリ book-${slugText || "<名前>"} を作ります。`)}
               </span>
             </label>
             <label className="flex items-start gap-2 text-[13px] text-slate-300">
