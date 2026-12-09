@@ -4,15 +4,15 @@ import asyncio
 
 
 def test_delete_moves_the_book_to_the_trash_and_leaves_other_books(client, library, headers):
-    book = library.create("消す本", simulate=True)
-    other = library.create("残す本", simulate=True)
+    book = library.create("消す本", simulate=True, book_id="delete-me")
+    other = library.create("残す本", simulate=True, book_id="keep-me")
 
     response = client.delete(f"/api/v1/books/{book.id}", headers=headers)
 
     assert response.status_code == 200
     body = response.json()
-    assert body["id"] == "消す本"
-    assert body["moved_to"].startswith(".trash/消す本-")
+    assert body["id"] == "delete-me"
+    assert body["moved_to"].startswith(".trash/delete-me-")
     assert (library.books_dir / body["moved_to"] / "book.json").exists()
     assert not book.root.exists()
     assert [listed["book"]["id"] for listed in client.get("/api/v1/books").json()] == [other.id]
