@@ -5,6 +5,8 @@
   送るのは手元の git の認証（いつもの push と同じ）。パスワードを聞かれて止まらないよう、
   GIT_TERMINAL_PROMPT=0 で動かす
 - 控えを送った時刻と、最後の失敗は .git/textbook-creator-backup.json に残す（記録には入れない）
+- 記録ごとの変わったファイルの数は .git/textbook-creator-file-counts.json に残す。記録は
+  変わらないので、一度数えれば数え直さない（画面は 15 秒ごとに一覧を読む。#204）
 - 画面のサーバーとループが同時に記録しても取り合わないよう、本のフォルダの .versioning.lock で
   待たせる
 
@@ -32,6 +34,7 @@ from textbook_creator.domain.versioning import (
 GIT_TIMEOUT_SECONDS = 120
 PUSH_TIMEOUT_SECONDS = 900
 BACKUP_STATE_FILE = "textbook-creator-backup.json"
+FILE_COUNTS_FILE = "textbook-creator-file-counts.json"
 REMOTE_NAME = "origin"
 # git の設定に名前とメールがない Mac（と CI）でも記録できるようにする
 FALLBACK_NAME = "Textbook Creator"
@@ -95,24 +98,44 @@ class GitBookVersioning:
         output = self.git(
             "log",
             f"--max-count={limit}",
-            f"--format={RECORD_SEPARATOR}%H{FIELD_SEPARATOR}%cI{FIELD_SEPARATOR}%s",
-            "--shortstat",
+            f"--format=%H{FIELD_SEPARATOR}%cI{FIELD_SEPARATOR}%s",
         )
-        entries: list[VersionEntry] = []
-        for block in output.split(RECORD_SEPARATOR):
-            if not block.strip():
-                continue
-            header, _, stat = block.partition("\n")
-            commit, recorded_at, message = header.split(FIELD_SEPARATOR, 2)
-            entries.append(
-                VersionEntry(
-                    commit=commit,
-                    recorded_at=recorded_at,
-                    message=message,
-                    files_changed=files_changed(stat),
-                )
+        headers = [line.split(FIELD_SEPARATOR, 2) for line in output.splitlines() if line.strip()]
+        counts = self.file_counts([commit for commit, _, _ in headers])
+        return [
+            VersionEntry(
+                commit=commit,
+                recorded_at=recorded_at,
+                message=message,
+                files_changed=counts.get(commit, 0),
             )
-        return entries
+            for commit, recorded_at, message in headers
+        ]
+
+    def file_counts(self, commits: list[str]) -> dict[str, int]:
+        """記録ごとの変わったファイルの数。まだ数えていない記録だけ git で数え、残す。
+
+        差分の計算は記録の数と本の大きさに比例して重い（50 件で数秒）。記録は変わらないので、
+        一度数えた数はそのまま使える。
+        """
+        path = self.git_dir / FILE_COUNTS_FILE
+        known: dict[str, int] = read_json(path) or {}
+        missing = [commit for commit in commits if commit not in known]
+        if missing:
+            output = self.git(
+                "log",
+                "--no-walk=unsorted",
+                f"--format={RECORD_SEPARATOR}%H",
+                "--shortstat",
+                *missing,
+            )
+            for block in output.split(RECORD_SEPARATOR):
+                if not block.strip():
+                    continue
+                commit, _, stat = block.partition("\n")
+                known[commit.strip()] = files_changed(stat)
+            write_json_atomic(path, known)
+        return {commit: known.get(commit, 0) for commit in commits}
 
     # ---- 控え ----------------------------------------------------------------
 
