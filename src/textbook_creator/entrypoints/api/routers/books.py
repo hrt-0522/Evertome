@@ -1,12 +1,12 @@
-"""本：一覧と新しい本、本を消す、Start・Restart・Stop、書き出した本（site/）、成果物、サーバーの状態。"""
+"""本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、
+書き出した本（site/）、設計書の文書。型は schemas/books.py（#144）。"""
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Header, HTTPException, Response
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
 
-from textbook_creator.application import book_ids, books
+from textbook_creator.application import book_ids, book_settings, books
 from textbook_creator.application.new_book import create_book as create_new_book
 from textbook_creator.application.publishing import SlugTakenError
 from textbook_creator.application.supervisor import (
@@ -22,12 +22,39 @@ from textbook_creator.entrypoints.api.deps import (
     Context,
     protected,
 )
+from textbook_creator.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.schemas.books import (
+    BookCreate,
+    BookIdChange,
+    BookIdChangeRequest,
+    BookPage,
+    BookSettings,
+    BookSettingsUpdate,
+    BookSummary,
+    BookTrashed,
+    BookUpdate,
+    CreatedBook,
+    Health,
+    LoopStart,
+    LoopStatus,
+    ServerInfo,
+)
+from textbook_creator.entrypoints.api.version import API_PREFIX, API_VERSION
 
 router = APIRouter()
 
+IfMatch = Annotated[
+    str,
+    Header(
+        alias="If-Match",
+        min_length=1,
+        description="読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+    ),
+]
 
-def summary(ctx: ApiContext, book: Book) -> dict[str, Any]:
+
+def summary_data(ctx: ApiContext, book: Book) -> dict:
     data = books.book_summary(ctx.services(book), book)
     try:
         data["status"] = ctx.supervisor.status(book).to_json()
@@ -36,85 +63,102 @@ def summary(ctx: ApiContext, book: Book) -> dict[str, Any]:
     return data
 
 
+def summary(ctx: ApiContext, book: Book) -> BookSummary:
+    return BookSummary.of(summary_data(ctx, book))
+
+
+def missing_book(error: BookMissingError) -> ApiProblem:
+    return ApiProblem(404, "book_missing", str(error))
+
+
 @router.get("/health")
-def health(ctx: Context) -> dict[str, Any]:
+def health() -> Health:
+    """生きているか（鍵なしで読める）。"""
+    return Health(ok=True)
+
+
+@router.get("/server")
+def server(ctx: Context) -> ServerInfo:
     """サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"""
-    return {
-        "ok": True,
-        "books_dir": str(ctx.catalog.books_dir),
-        "started_at": ctx.started_at,
-        "code_outdated": ctx.code_outdated(),
-        "restart_command": RESTART_SERVER,
-    }
+    return ServerInfo(
+        api_version=API_VERSION,
+        books_dir=str(ctx.catalog.books_dir),
+        started_at=ctx.started_at,
+        code_outdated=ctx.code_outdated(),
+        restart_command=RESTART_SERVER,
+    )
 
 
 @router.get("/token")
 def token(ctx: Context) -> dict[str, str]:
     """画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、
-    ブラウザの同一オリジンの決まりで、この答えを読めない。"""
+    ブラウザの同一オリジンの決まりで、この答えを読めない（入口の鍵に替える。#151）。"""
     return {"token": ctx.guard.token}
 
 
 @router.get("/books")
-def list_books(ctx: Context) -> list[dict[str, Any]]:
-    return [summary(ctx, book) for book in ctx.catalog.books()]
+def list_books(ctx: Context, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT) -> BookPage:
+    """本の一覧（新しく作った順）。"""
+    page, next_cursor = paginate(
+        ctx.catalog.books(),
+        key=lambda book: f"{book.created_at}\x00{book.id}",
+        cursor=cursor,
+        limit=limit,
+        descending=True,
+    )
+    return BookPage(items=[summary(ctx, book) for book in page], next_cursor=next_cursor)
 
 
-@router.post("/books", dependencies=protected)
-def create_book(
-    ctx: Context,
-    name: Annotated[str, Body()],
-    simulate: Annotated[bool, Body()] = False,
-    slug: Annotated[str, Body()] = "",
-) -> dict[str, Any]:
+@router.post("/books", dependencies=protected, status_code=201)
+def create_book(ctx: Context, request: BookCreate, response: Response) -> CreatedBook:
     """新しい本。slug は公開用の名前（英語）で、控えのリポジトリ book-<slug> も作る（#100）。
 
     控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。
     """
     try:
         created = create_new_book(
-            ctx.catalog, ctx.open_book, ctx.backup_repositories, name, slug, simulate
+            ctx.catalog,
+            ctx.open_book,
+            ctx.backup_repositories,
+            request.name,
+            request.slug,
+            request.simulate,
         )
     except ValueError as error:
-        raise HTTPException(400, str(error)) from error
+        raise ApiProblem(400, "invalid_book", str(error)) from error
     except (FileExistsError, SlugTakenError) as error:
-        raise HTTPException(409, str(error)) from error
-    return {**summary(ctx, created.book), "backup_error": created.backup_error}
+        raise ApiProblem(409, "book_exists", str(error)) from error
+    response.headers["Location"] = f"{API_PREFIX}/books/{created.book.id}"
+    return CreatedBook.of({**summary_data(ctx, created.book), "backup_error": created.backup_error})
 
 
 @router.get("/books/{book_id}")
-def book_detail(ctx: Context, book_id: str) -> dict[str, Any]:
-    return summary(ctx, ctx.book_or_404(book_id))
+def book_detail(ctx: Context, book_id: str, response: Response) -> BookSummary:
+    found = summary(ctx, ctx.book_or_404(book_id))
+    response.headers["ETag"] = found.etag
+    return found
 
 
-@router.post("/books/{book_id}/name", dependencies=protected)
-def rename_book(
-    ctx: Context, book_id: str, name: Annotated[str, Body(embed=True)]
-) -> dict[str, Any]:
+@router.patch("/books/{book_id}", dependencies=protected)
+def update_book(
+    ctx: Context, book_id: str, request: BookUpdate, response: Response, if_match: IfMatch
+) -> BookSummary:
     """画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。"""
     book = ctx.book_or_404(book_id)
     try:
-        renamed = ctx.catalog.rename(book, name)
+        renamed = book_settings.rename(
+            ctx.catalog, ctx.services(book), book, if_match, request.name
+        )
+    except book_settings.StaleBookError as error:
+        raise ApiProblem(412, "precondition_failed", str(error)) from error
     except ValueError as error:
-        raise HTTPException(400, str(error)) from error
-    return summary(ctx, renamed)
+        raise ApiProblem(400, "invalid_name", str(error)) from error
+    updated = summary(ctx, renamed)
+    response.headers["ETag"] = updated.etag
+    return updated
 
 
-class BookIdChangeRequest(BaseModel):
-    """本の ID を移す先（英語の名前。英小文字・数字・ハイフン）。"""
-
-    new_id: str
-
-
-class BookIdChange(BaseModel):
-    """ID を移したあとの本。former_ids は前の ID（古い URL でも開ける）。"""
-
-    id: str
-    former_ids: list[str]
-    publish_slug: str
-
-
-@router.post("/books/{book_id}/id", dependencies=protected)
+@router.post("/books/{book_id}:change-id", dependencies=protected)
 def change_book_id(ctx: Context, book_id: str, request: BookIdChangeRequest) -> BookIdChange:
     """本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。
 
@@ -132,76 +176,111 @@ def change_book_id(ctx: Context, book_id: str, request: BookIdChangeRequest) -> 
     except BookBusyError as error:
         raise ApiProblem(409, "book_busy", str(error)) from error
     except BookMissingError as error:
-        raise ApiProblem(404, "book_missing", str(error)) from error
+        raise missing_book(error) from error
     return BookIdChange(
         id=moved.id, former_ids=list(moved.former_ids), publish_slug=moved.publish_slug
     )
 
 
-@router.post("/books/{book_id}/settings/verify-code", dependencies=protected)
-def set_verify_code(
-    ctx: Context, book_id: str, enabled: Annotated[bool, Body(embed=True)]
-) -> dict[str, Any]:
-    """章のコードを検証役が動かして確かめるか（book.json の verify_code。#68）。"""
-    book = ctx.book_or_404(book_id)
-    books.set_verify_code(ctx.services(book), enabled)
-    return summary(ctx, book)
-
-
-@router.post("/books/{book_id}/settings/verify-domains", dependencies=protected)
-def set_verify_domains(
-    ctx: Context, book_id: str, domains: Annotated[list[str], Body(embed=True)]
-) -> dict[str, Any]:
-    """検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。"""
-    book = ctx.book_or_404(book_id)
-    try:
-        books.set_verify_domains(ctx.services(book), domains)
-    except ValueError as error:
-        raise HTTPException(400, str(error)) from error
-    return summary(ctx, book)
-
-
 @router.delete("/books/{book_id}", dependencies=protected)
-def delete_book(ctx: Context, book_id: str) -> dict[str, str]:
+def delete_book(ctx: Context, book_id: str) -> BookTrashed:
     """本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。"""
     book = ctx.book_or_404(book_id)
     # このサーバーの中で考えている途中のターン（考え中の印のファイルを書く前も含む）
     if ctx.intake_jobs.busy(book.id):
-        raise HTTPException(409, INTAKE_THINKING)
+        raise ApiProblem(409, "book_busy", INTAKE_THINKING)
     if ctx.chat_jobs.busy(book.id):
-        raise HTTPException(409, CHAT_THINKING)
+        raise ApiProblem(409, "book_busy", CHAT_THINKING)
     try:
         moved = ctx.supervisor.move_to_trash(book)
     except BookBusyError as error:
-        raise HTTPException(409, str(error)) from error
+        raise ApiProblem(409, "book_busy", str(error)) from error
     except BookMissingError as error:
-        raise HTTPException(404, str(error)) from error
-    return {"id": book.id, "moved_to": moved.relative_to(ctx.catalog.books_dir).as_posix()}
+        raise missing_book(error) from error
+    return BookTrashed(id=book.id, moved_to=moved.relative_to(ctx.catalog.books_dir).as_posix())
 
 
-@router.post("/books/{book_id}/start", dependencies=protected)
-def start(ctx: Context, book_id: str, fresh: Annotated[bool, Body(embed=True)] = False):
+# ---- 本の設定 ----
+
+
+@router.get("/books/{book_id}/settings")
+def get_book_settings(ctx: Context, book_id: str, response: Response) -> BookSettings:
+    settings = BookSettings.of(books.book_settings(ctx.services(ctx.book_or_404(book_id))))
+    response.headers["ETag"] = settings.etag
+    return settings
+
+
+@router.patch("/books/{book_id}/settings", dependencies=protected)
+def update_book_settings(
+    ctx: Context,
+    book_id: str,
+    request: BookSettingsUpdate,
+    response: Response,
+    if_match: IfMatch,
+) -> BookSettings:
+    """送った設定だけを変える（全部を確かめてから 1 回で書く）。
+
+    コードの検証（verify_code。#68）は次の章の周から効く。取りに行ってよい場所（verify_domains。#91）、
+    自動で直すか（auto_revise）、公開用の名前（publish_slug。#74。重なれば 409）。
+    """
+    book = ctx.book_or_404(book_id)
+    services = ctx.services(book)
     try:
-        return ctx.supervisor.start(ctx.book_or_404(book_id), fresh=fresh).to_json()
+        book_settings.update_settings(
+            ctx.catalog,
+            services,
+            book,
+            if_match,
+            request.model_dump(exclude_none=True),
+        )
+    except book_settings.StaleBookError as error:
+        raise ApiProblem(412, "precondition_failed", str(error)) from error
+    except SlugTakenError as error:
+        raise ApiProblem(409, "slug_taken", str(error)) from error
+    except ValueError as error:
+        raise ApiProblem(400, "invalid_settings", str(error)) from error
+    settings = BookSettings.of(books.book_settings(services))
+    response.headers["ETag"] = settings.etag
+    return settings
+
+
+# ---- 進行（ループ） ----
+
+
+@router.get("/books/{book_id}/loop")
+def get_loop(ctx: Context, book_id: str) -> LoopStatus:
+    """動かしたいか・動いているか・見ているフェーズと次のフェーズ。"""
+    try:
+        return LoopStatus.of(ctx.supervisor.status(ctx.book_or_404(book_id)).to_json())
+    except BookMissingError as error:
+        raise missing_book(error) from error
+
+
+@router.post("/books/{book_id}/loop:start", dependencies=protected)
+def start_loop(ctx: Context, book_id: str, request: LoopStart) -> LoopStatus:
+    """ループを動かす。fresh なら最初から（続きからなら {} を送る）。"""
+    fresh = request.fresh
+    try:
+        return LoopStatus.of(ctx.supervisor.start(ctx.book_or_404(book_id), fresh=fresh).to_json())
     except BookMissingError as error:  # 本を引いたあとに消された
-        raise HTTPException(404, str(error)) from error
+        raise missing_book(error) from error
 
 
-@router.post("/books/{book_id}/restart", dependencies=protected)
-def restart(ctx: Context, book_id: str):
+@router.post("/books/{book_id}/loop:restart", dependencies=protected)
+def restart_loop(ctx: Context, book_id: str) -> LoopStatus:
     """道具を更新したあと、動いているループを新しいコードで続きから動かす。"""
     try:
-        return ctx.supervisor.restart(ctx.book_or_404(book_id)).to_json()
+        return LoopStatus.of(ctx.supervisor.restart(ctx.book_or_404(book_id)).to_json())
     except BookMissingError as error:
-        raise HTTPException(404, str(error)) from error
+        raise missing_book(error) from error
 
 
-@router.post("/books/{book_id}/stop", dependencies=protected)
-def stop(ctx: Context, book_id: str):
+@router.post("/books/{book_id}/loop:stop", dependencies=protected)
+def stop_loop(ctx: Context, book_id: str) -> LoopStatus:
     try:
-        return ctx.supervisor.stop(ctx.book_or_404(book_id)).to_json()
+        return LoopStatus.of(ctx.supervisor.stop(ctx.book_or_404(book_id)).to_json())
     except BookMissingError as error:
-        raise HTTPException(404, str(error)) from error
+        raise missing_book(error) from error
 
 
 @router.get("/books/{book_id}/site/{file_path:path}", include_in_schema=False)
