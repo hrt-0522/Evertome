@@ -26,7 +26,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 区分 | 文書 | 書くこと | 型 | 場所 |
 | --- | --- | --- | --- | --- |
 | 製品と要件 | 製品の目的 | 何を作り、何をやらないか | arc42 1 節 | [product/vision.md](product/vision.md) |
-| 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | まだ：#178 |
+| 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | [product/stakeholders.md](product/stakeholders.md) |
 | 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [product/requirements.md](product/requirements.md) |
 | 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | まだ：#180 |
 | 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | まだ：#181（今は [ADR 0009](adr/0009-personal-use-subscription.md)・[0031](adr/0031-separate-app-login.md)・[0032](adr/0032-roadmap-split-services.md) などに散らばる） |
