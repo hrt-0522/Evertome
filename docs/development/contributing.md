@@ -1,6 +1,6 @@
 # 開発の約束
 
-直すときの手順と、ブランチ・コミット・PR の書き方、出す前に確かめることです。コードの置き場所は [architecture/](../architecture/layers.md)、文書の置き方は [docs/README.md](../README.md) にあります。
+直すときの手順と、ブランチ・コミット・PR の書き方、出す前に確かめることです。コードの置き場所は [architecture/](../architecture/layers.md)、文書の置き方は [docs/README.md](../README.md) にあります。バージョンの付け方と変更の記録は [releases.md](releases.md) にあります。
 
 2026-11-12 から、コミットのメッセージを [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) にそろえます。それより前のコミットは書き換えません。
 
