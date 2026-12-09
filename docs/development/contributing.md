@@ -150,6 +150,7 @@ npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../a
 
 決まりの中身は [design/api.md](../design/api.md) の 2 節にある。抜けは人の注意ではなく CI で止める。
 
+- 操作を足したら、当たる要件を [product/requirements.md](../product/requirements.md) の 3 節に書き、4 節の「API の操作から要件を引く」表に足す。表に載っていない操作は `tests/docs/test_requirements_api.py` が落とす（#226）
 - 新しい操作は、はじめから送る中身と答えに Pydantic の型を付ける。`dict[str, Any]` は使わない（Spectral が落とす）
 - 型を付けていない操作は `api/spectral.json` の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧に足さない
 - 失敗は `ApiProblem(状態, code, detail)` で投げる（`entrypoints/api/problems.py`）。`code` は入口が分岐に使う
