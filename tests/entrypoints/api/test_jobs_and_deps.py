@@ -61,7 +61,7 @@ def test_a_failed_turn_keeps_its_error_until_the_next_turn(caplog):
 
 def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):
     library = Library(tmp_path)
-    book = library.create("本")
+    book = library.create("本", book_id="hon")
     opened = []
 
     def recording_open_book(root):
@@ -77,7 +77,7 @@ def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):
         make_login(),
         LocalBackupRepositories(tmp_path / "github"),
     )
-    assert context.book_or_404("本") == book
+    assert context.book_or_404("hon") == book
     with pytest.raises(HTTPException) as raised:
         context.book_or_404("ない本")
     assert (raised.value.status_code, raised.value.detail) == (404, "本がありません：ない本")

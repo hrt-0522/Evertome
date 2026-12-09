@@ -512,4 +512,5 @@ export interface ChatState {
 /** 見に行ったリンク（#168）。型は api/openapi.json から作ったもの（手で書かない） */
 export type LinkSummary = components["schemas"]["LinkSummary"];
 export type LinksState = components["schemas"]["LinksView"];
+export type BookIdChange = components["schemas"]["BookIdChange"];
 export type LinkOutcome = LinkSummary["last_outcome"];

@@ -2,16 +2,19 @@
 
 登録の表は持たない。books/ にフォルダがあれば、それが本。
 消した本は books/.trash/ に移す（名前が「.」で始まり book.json もないので、本としては出ない）。
+フォルダ名＝本の ID は英語の識別子（#207）。題からは作らない。ID を移した本は、book.json の
+former_ids に前の ID を残し、前の ID でも開けるようにする（画面の古い URL のため）。
 """
 
 import os
-import re
+import shutil
+import uuid
 from datetime import datetime
 from pathlib import Path
 
 from textbook_creator.adapters.storage.conversations import IntakeStore
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
-from textbook_creator.domain.book import Book
+from textbook_creator.domain.book import Book, check_book_id
 from textbook_creator.domain.layout import BookPaths
 
 # textbook_creator のフォルダの books/（src/textbook_creator/adapters/storage/ から 4 つ上）。
@@ -21,12 +24,13 @@ DEFAULT_BOOKS_DIR = Path(
 )
 
 TRASH_FOLDER = ".trash"
+FORMER_IDS = "former_ids"  # book.json の、前の ID の並び
+VIRTUAL_ENV_MARKER = "pyvenv.cfg"  # Python の仮想環境のフォルダにあるファイル
 
 
-def folder_name(name: str) -> str:
-    """題からフォルダ名を作る。日本語はそのまま使い、パスに使えない文字だけを置き換える。"""
-    slug = re.sub(r"[\\/:*?\"<>|\s#%]+", "_", name.strip()).strip("_.")
-    return slug[:64] or "book"
+def generated_book_id() -> str:
+    """英語の名前を決めなかった本（作り物の本）の ID。"""
+    return f"book-{uuid.uuid4().hex[:8]}"
 
 
 class Library:
@@ -44,9 +48,17 @@ class Library:
         )
 
     def get(self, book_id: str) -> Book | None:
+        """ID で本を探す。なければ、ID を移した本の前の ID からも探す。"""
         if "/" in book_id or book_id.startswith("."):
             return None
-        return self.load(self.books_dir / book_id)
+        book = self.load(self.books_dir / book_id)
+        if book is not None:
+            return book
+        return next((other for other in self.books() if book_id in other.former_ids), None)
+
+    def id_taken(self, book_id: str) -> bool:
+        """ID が、本の今の ID か前の ID として使われているか（フォルダがあるだけでも使用中）。"""
+        return (self.books_dir / book_id).exists() or self.get(book_id) is not None
 
     @staticmethod
     def load(root: Path) -> Book | None:
@@ -65,15 +77,18 @@ class Library:
             simulate=bool(meta.get("simulate", False)),
             created_at=meta.get("created_at", ""),
             publish_slug=meta.get("publish_slug", ""),
+            former_ids=tuple(meta.get(FORMER_IDS, [])),
         )
 
-    def create(self, name: str, simulate: bool = False) -> Book:
+    def create(self, name: str, simulate: bool = False, book_id: str = "") -> Book:
+        """books/<book_id>/ に本を作る。book_id が空なら book-<8 桁> を付ける。"""
         name = name.strip()
         if not name:
             raise ValueError("題を入れてください")
-        root = self.books_dir / folder_name(name)
-        if root.exists():
-            raise FileExistsError(f"同じ名前のフォルダがもうあります：{root.name}")
+        book_id = check_book_id(book_id) if book_id.strip() else generated_book_id()
+        if self.id_taken(book_id):
+            raise FileExistsError(f"同じ英語の名前の本がもうあります：{book_id}")
+        root = self.books_dir / book_id
         root.mkdir(parents=True)
         write_json_atomic(
             BookPaths(root).meta_path,
@@ -105,6 +120,31 @@ class Library:
         assert updated is not None
         return updated
 
+    def change_id(self, book: Book, new_id: str) -> Book:
+        """本のフォルダを books/<new_id>/ に移し、前の ID を book.json の former_ids に残す。
+
+        本ごとの git（.git）はフォルダごと動くので、履歴も控えの送り先もそのまま。
+        検証役の作業場所（verify/）の Python の仮想環境は、絶対パスを持っていて移すと動かないので
+        消す（検証役が次に要るときに作り直す）。動いている本かどうかは application で確かめる。
+        """
+        new_id = check_book_id(new_id)
+        root = book.root.resolve()
+        if root.parent != self.books_dir.resolve():
+            raise ValueError(f"この本の置き場の本ではありません：{book.root}")
+        if new_id == root.name:
+            return book
+        if self.id_taken(new_id):
+            raise FileExistsError(f"同じ英語の名前の本がもうあります：{new_id}")
+        target = self.books_dir / new_id
+        root.rename(target)
+        meta = read_json(BookPaths(target).meta_path) or {}
+        former_ids = [*meta.get(FORMER_IDS, []), root.name]
+        write_json_atomic(BookPaths(target).meta_path, {**meta, FORMER_IDS: former_ids})
+        remove_virtual_envs(BookPaths(target).verify_dir)
+        moved = self.load(target)
+        assert moved is not None
+        return moved
+
     def move_to_trash(self, book: Book) -> Path:
         """本のフォルダを books/.trash/<本>-<日時>/ に移す。同じ名前があれば番号を足す。"""
         root = book.root.resolve()
@@ -120,3 +160,12 @@ class Library:
             number += 1
         root.rename(target)
         return target
+
+
+def remove_virtual_envs(folder: Path) -> None:
+    """folder の下の Python の仮想環境（pyvenv.cfg があるフォルダ）を消す。"""
+    if not folder.is_dir():
+        return
+    for marker in sorted(folder.rglob(VIRTUAL_ENV_MARKER)):
+        if marker.parent.exists():
+            shutil.rmtree(marker.parent)
