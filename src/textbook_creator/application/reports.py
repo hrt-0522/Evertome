@@ -136,7 +136,9 @@ class VerifyReport(BaseModel):
     problems: list[VerifyProblem] = Field(
         default_factory=list, description="執筆役に直してほしいこと"
     )
-    environment: str = Field(description="動かした環境（言語と版、入れたパッケージと版）")
+    environment: str = Field(
+        description="動かした環境（言語とバージョン、入れたパッケージとバージョン）"
+    )
 
 
 CODE_VERIFY = "CodeVerify"

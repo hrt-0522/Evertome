@@ -5,7 +5,7 @@
 1. 構成を直す（プログラム）：足す章を指定の位置に空いている ID で差し込み、番号がずれた章の
    節の ID の頭を新しい番号に振り直す（番号は並び順で決まる。#60）
 2. 足す章と書き直す章だけ、計画役が節・図・コード・合格の条件を作る。設計書の検査を通す
-3. 設計書の新しい版を確定する
+3. 設計書の新しいバージョンを確定する
 4. 進み具合：足す章は「これから」（実行のフェーズがその章だけを書く）。ほかの章は状態を残す
 5. 修正項目を採用で足す（章の書き直し、番号のそろえ）。自動ではやらないことは人が見る候補
 
@@ -67,7 +67,7 @@ def insert_chapters(
 
     after が部の章ならそのあと、空なら部の先頭に置く。部が見つからなければ最後の部の最後。
     """
-    outline = json.loads(json.dumps(outline))  # 前の版を書き換えない
+    outline = json.loads(json.dumps(outline))  # 前のバージョンを書き換えない
     parts = outline.get("parts", [])
     if not parts:
         raise UpdateError("設計書に部がありません")
@@ -355,7 +355,7 @@ async def apply_change(
             store.add(
                 "human",
                 [chapter_id],
-                f"要件書の版 {version} に合わせて書き直す：{reason}",
+                f"要件書のバージョン {version} に合わせて書き直す：{reason}",
                 kind="rewrite",
             ).id
         )
@@ -366,7 +366,7 @@ async def apply_change(
             store.add(
                 "human",
                 [chapter_id],
-                f"要件書の版 {version} で章を差し込み、章の番号が変わった（{pairs}）",
+                f"要件書のバージョン {version} で章を差し込み、章の番号が変わった（{pairs}）",
                 request=(
                     "見出しの番号・図と表の番号・本文中の章や節の参照を、新しい番号にそろえる"
                     f"（{pairs}）。中身は変えない"
@@ -375,7 +375,9 @@ async def apply_change(
         )
     for text in change.get("other") or []:
         item = store.add(
-            "human", ["index"], f"要件書の版 {version} の変更で、自動ではやらないこと：{text}"
+            "human",
+            ["index"],
+            f"要件書のバージョン {version} の変更で、自動ではやらないこと：{text}",
         )
         store.set_status(item.id, "candidate", "要件の変更の見積もりから（あなたが決める）")
         items.append(item.id)

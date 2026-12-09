@@ -27,7 +27,8 @@ OUTCOMES: tuple[LinkOutcome, ...] = ("取れた", "転送", "失敗", "空", "�
 
 REDIRECT_PREFIX = "REDIRECT DETECTED"
 
-# WebFetch の返事の頭（新しい版）：「Fetched <URL> from … (HTTP 200 OK, text/html, 9279 characters」
+# WebFetch の返事の頭（新しいバージョン）：
+# 「Fetched <URL> from … (HTTP 200 OK, text/html, 9279 characters」
 FETCH_HEADER = re.compile(r"\(HTTP (\d{3})[^,)]*(?:, [^,)]*)?(?:, (\d+) characters)?")
 
 DETAIL_LIMIT = 200  # 返事の頭・失敗の理由として残す長さ
@@ -62,7 +63,10 @@ def shorten(text: str, limit: int) -> str:
 
 
 def fetch_header(content: str | None) -> tuple[int | None, int | None]:
-    """WebFetch の返事の頭から、HTTP の状態コードと文字数。書いていない版の返事なら None。"""
+    """WebFetch の返事の頭から、HTTP の状態コードと文字数。
+
+    書いていないバージョンの返事なら None。
+    """
     match = FETCH_HEADER.search((content or "")[:500])
     if not match:
         return None, None
