@@ -50,3 +50,4 @@
 | [0033](0033-bundle-manual-separate-from-dev-docs.md) | 2026-12-08 | 使い方はアプリに同梱し、アプリのエージェントに開発用の文書を読ませない | 採用 |
 | [0034](0034-one-typed-api-for-all-entrypoints.md) | 2026-12-09 | 入口を 5 つにし、すべて 1 つの型付きの API を通す。抜けは CI で止める | 採用 |
 | [0035](0035-record-visited-links.md) | 2026-12-09 | 見に行ったリンクを生ログからプログラムで集めて残す | 採用 |
+| [0036](0036-english-book-id-separate-from-title.md) | 2026-12-09 | 本のフォルダ名（ID）を英語の識別子にし、題と分ける | 採用 |

@@ -4,8 +4,9 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Body, HTTPException
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
-from textbook_creator.application import books
+from textbook_creator.application import book_ids, books
 from textbook_creator.application.new_book import create_book as create_new_book
 from textbook_creator.application.publishing import SlugTakenError
 from textbook_creator.application.supervisor import (
@@ -21,6 +22,7 @@ from textbook_creator.entrypoints.api.deps import (
     Context,
     protected,
 )
+from textbook_creator.entrypoints.api.problems import ApiProblem
 
 router = APIRouter()
 
@@ -96,6 +98,44 @@ def rename_book(
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
     return summary(ctx, renamed)
+
+
+class BookIdChangeRequest(BaseModel):
+    """本の ID を移す先（英語の名前。英小文字・数字・ハイフン）。"""
+
+    new_id: str
+
+
+class BookIdChange(BaseModel):
+    """ID を移したあとの本。former_ids は前の ID（古い URL でも開ける）。"""
+
+    id: str
+    former_ids: list[str]
+    publish_slug: str
+
+
+@router.post("/books/{book_id}/id", dependencies=protected)
+def change_book_id(ctx: Context, book_id: str, request: BookIdChangeRequest) -> BookIdChange:
+    """本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。
+
+    題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・
+    公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。
+    規則に合わなければ 400、ほかの本と重なる・動いている本は 409。
+    """
+    book = ctx.book_or_404(book_id)
+    try:
+        moved = book_ids.change_book_id(ctx.catalog, ctx.supervisor, book, request.new_id)
+    except ValueError as error:
+        raise ApiProblem(400, "invalid_book_id", str(error)) from error
+    except (FileExistsError, SlugTakenError) as error:
+        raise ApiProblem(409, "book_id_taken", str(error)) from error
+    except BookBusyError as error:
+        raise ApiProblem(409, "book_busy", str(error)) from error
+    except BookMissingError as error:
+        raise ApiProblem(404, "book_missing", str(error)) from error
+    return BookIdChange(
+        id=moved.id, former_ids=list(moved.former_ids), publish_slug=moved.publish_slug
+    )
 
 
 @router.post("/books/{book_id}/settings/verify-code", dependencies=protected)

@@ -15,6 +15,7 @@ import { AssetTasks } from "../components/book/AssetTasks";
 import { ControlBar } from "../components/book/ControlBar";
 import { statusLabel } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
+import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../lib/bookId";
 import { formatDateTime } from "../lib/format";
 import { bookHref, docsHref, runHref } from "../lib/router";
 
@@ -44,6 +45,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <BookTitle bookId={book.id} name={book.name} root={book.root} onChange={reload} />
+      {!ENGLISH_NAME_PATTERN.test(book.id) && <BookIdMigration bookId={book.id} suggestion={book.publish_slug} />}
       <ControlBar summary={summary} onChange={reload} />
       <VerifyCodeToggle
         bookId={book.id}
@@ -296,6 +298,67 @@ function BookTitle(props: { bookId: string; name: string; root: string; onChange
       {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
       <p className="font-mono text-[11px] text-slate-500">{root}</p>
     </div>
+  );
+}
+
+/**
+ * 題から作ったフォルダ名（#207 より前の本。例：LLM_入門）を、英語の名前に移す欄。
+ * フォルダ名が英語の名前の決まりに合わない本にだけ出す。本ごとの git・控えのリポジトリ・公開用の名前は
+ * そのままで、前の ID の URL でも開ける。移したら新しい URL に移る。
+ */
+function BookIdMigration({ bookId, suggestion }: { bookId: string; suggestion: string }) {
+  const [draft, setDraft] = useState(suggestion);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const text = draft.trim();
+  const valid = ENGLISH_NAME_PATTERN.test(text);
+
+  const move = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const moved = await api.changeBookId(bookId, text);
+      window.location.hash = bookHref(moved.id).replace(/^#/, "");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card bodyClassName="px-4 py-3">
+      <p className="text-[13px] text-slate-200">フォルダ名（books/{bookId}/）が英語の名前になっていません。</p>
+      <p className="mt-1 text-[12px] text-slate-400">
+        英語の名前に移すと、フォルダ名と画面の URL が変わります。題・本ごとの git・控えのリポジトリ・公開した URL
+        は変わりません。前の URL でも開けます。ループが止まっているときだけ移せます。
+      </p>
+      <form
+        className="mt-2 flex items-center gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (valid && !busy) void move();
+        }}
+      >
+        <input
+          aria-label="移す先の英語の名前"
+          value={draft}
+          disabled={busy}
+          placeholder="例：llm-intro"
+          onChange={(event) => setDraft(event.target.value)}
+          className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-900 px-2 py-1 font-mono text-[13px] text-slate-100"
+        />
+        <button
+          type="submit"
+          disabled={busy || !valid}
+          className="rounded bg-cyan-600 px-3 py-1 text-[13px] text-white disabled:opacity-50"
+        >
+          {busy ? "移しています…" : "英語の名前に移す"}
+        </button>
+      </form>
+      {text && !valid && <p className="mt-1 text-[12px] text-amber-300">{ENGLISH_NAME_RULE}</p>}
+      {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
+    </Card>
   );
 }
 

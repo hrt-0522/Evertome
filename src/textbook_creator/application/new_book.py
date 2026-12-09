@@ -2,9 +2,10 @@
 
 本の一生の流れ（作る → 控えのリポジトリ → 区切りごとに控えへ送る → テスト公開 → 公開）の
 入り口。控えのリポジトリまでを、ここで手を使わずにつなぐ。
-- 公開用の名前（英語）は、URL のフォルダ名と控えのリポジトリの名前（book-<名前>）の両方に使う
+- 英語の名前は、本の ID（books/ の下のフォルダ名。#207）・公開用の名前（URL のフォルダ名）・
+  控えのリポジトリの名前（book-<名前>）に使う。題（日本語でよい）とは分ける
 - 名前の規則と、ほかの本との重なりは、フォルダを作る前に確かめる（半端な本を残さない）
-- 作り物の本は、名前がなくてもよく、控えのリポジトリも作らない
+- 作り物の本は、名前がなくてもよく（ID は book-<8 桁>）、控えのリポジトリも作らない
 - 控えのリポジトリを作れなくても、本は作る（理由を返し、あとで版の記録の画面から作り直せる）
 """
 
@@ -39,11 +40,12 @@ def create_book(
     slug: str,
     simulate: bool = False,
 ) -> NewBook:
-    """本を作る。名前が規則に合わなければ ValueError、ほかの本と重なれば SlugTakenError。"""
+    """本を作る。名前が規則に合わなければ ValueError、ほかの本と重なれば SlugTakenError か
+    FileExistsError（どちらもフォルダを作る前に断る）。"""
     slug = slug.strip()
     if slug or not simulate:
         slug = check_slug_free(catalog, slug)
-    book = catalog.create(name, simulate)
+    book = catalog.create(name, simulate, book_id=slug)
     if slug:
         book = catalog.set_publish_slug(book, slug)
     if simulate:

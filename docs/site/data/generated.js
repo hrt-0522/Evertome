@@ -2328,6 +2328,15 @@ window.TC_DOCS.generated = {
    "description": ""
   },
   {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/id",
+   "router": "books",
+   "function": "change_book_id",
+   "protected": true,
+   "summary": "Change Book Id",
+   "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。"
+  },
+  {
    "method": "GET",
    "path": "/api/v1/books/{book_id}/intake",
    "router": "intake",
@@ -2929,6 +2938,47 @@ window.TC_DOCS.generated = {
        }
       },
       "title": "Body_start",
+      "type": "object"
+     },
+     "BookIdChange": {
+      "description": "ID を移したあとの本。former_ids は前の ID（古い URL でも開ける）。",
+      "properties": {
+       "former_ids": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Former Ids",
+        "type": "array"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "publish_slug": {
+        "title": "Publish Slug",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "former_ids",
+       "publish_slug"
+      ],
+      "title": "BookIdChange",
+      "type": "object"
+     },
+     "BookIdChangeRequest": {
+      "description": "本の ID を移す先（英語の名前。英小文字・数字・ハイフン）。",
+      "properties": {
+       "new_id": {
+        "title": "New Id",
+        "type": "string"
+       }
+      },
+      "required": [
+       "new_id"
+      ],
+      "title": "BookIdChangeRequest",
       "type": "object"
      },
      "LinkSummary": {
@@ -3723,6 +3773,66 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Get Finish"
+     }
+    },
+    "/api/v1/books/{book_id}/id": {
+     "post": {
+      "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。\n\n題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・\n公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。\n規則に合わなければ 400、ほかの本と重なる・動いている本は 409。",
+      "operationId": "change_book_id",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/BookIdChangeRequest"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BookIdChange"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Change Book Id"
      }
     },
     "/api/v1/books/{book_id}/intake": {
@@ -6818,6 +6928,10 @@ window.TC_DOCS.generated = {
    "summary": "本の素材（books/<本>/assets/）。図で使うもの（AWS の公式アイコンなど）を人が置く。"
   },
   {
+   "path": "textbook_creator/application/book_ids.py",
+   "summary": "本の ID（books/ の下のフォルダ名）を英語の識別子に移す（#207）。"
+  },
+  {
    "path": "textbook_creator/application/books.py",
    "summary": "本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む"
   },
@@ -7313,7 +7427,8 @@ window.TC_DOCS.generated = {
     "root: Path",
     "simulate: bool",
     "created_at: str",
-    "publish_slug: str"
+    "publish_slug: str",
+    "former_ids: tuple[str, ...]"
    ],
    "methods": [
     "paths",
@@ -7676,7 +7791,8 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate)",
+    "create(name, simulate, book_id)",
+    "change_id(book, new_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
     "move_to_trash(book)"
@@ -7812,6 +7928,7 @@ window.TC_DOCS.generated = {
     "restart_locked(book)",
     "stop(book)",
     "move_to_trash(book)",
+    "change_id(book, new_id)",
     "copy_site_while_idle(book, destination, prepare)",
     "busy_reason(book)",
     "present(book)",
@@ -7932,10 +8049,12 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
+    "id_taken(book_id)",
     "load(root)",
-    "create(name, simulate)",
+    "create(name, simulate, book_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
+    "change_id(book, new_id)",
     "move_to_trash(book)"
    ],
    "summary": ""

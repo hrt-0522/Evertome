@@ -16,11 +16,13 @@ def wait_until(predicate, timeout=90.0):
 
 def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     created = client.post(
-        "/api/v1/books", json={"name": "DevOps 入門", "simulate": True}, headers=HEADERS
+        "/api/v1/books",
+        json={"name": "DevOps 入門", "slug": "devops", "simulate": True},
+        headers=HEADERS,
     )
     assert created.status_code == 200, created.text
     book_id = created.json()["book"]["id"]
-    assert book_id == "DevOps_入門"
+    assert book_id == "devops"  # フォルダ名は題ではなく英語の名前（#207）
     assert (library.books_dir / book_id / "book.json").exists()
     assert client.get("/api/v1/books").json()[0]["status"]["desired"] == "idle"
 
@@ -97,11 +99,13 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     assert client.get(f"/api/v1/books/{book_id}/site/nothing.html").status_code == 404
 
 
-def test_same_name_is_refused(client):
+def test_same_english_name_is_refused_but_same_title_is_not(client):
     first = {"name": "本", "slug": "first"}
-    second = {"name": "本", "slug": "second"}
+    same_title = {"name": "本", "slug": "second"}
+    same_name = {"name": "別の本", "slug": "first", "simulate": True}
     assert client.post("/api/v1/books", json=first, headers=HEADERS).status_code == 200
-    assert client.post("/api/v1/books", json=second, headers=HEADERS).status_code == 409
+    assert client.post("/api/v1/books", json=same_title, headers=HEADERS).status_code == 200
+    assert client.post("/api/v1/books", json=same_name, headers=HEADERS).status_code == 409
     blank = {"name": " ", "slug": "blank"}
     assert client.post("/api/v1/books", json=blank, headers=HEADERS).status_code == 400
 
@@ -187,6 +191,7 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/books/{book_id}/chat"),
     ("POST", "/api/v1/books/{book_id}/chat/message"),
     ("POST", "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept"),
+    ("POST", "/api/v1/books/{book_id}/id"),
     ("GET", "/api/v1/books/{book_id}/ledger"),
     ("GET", "/api/v1/books/{book_id}/links"),
     ("GET", "/api/v1/links"),
@@ -217,7 +222,7 @@ def test_every_screen_operation_is_served(client):
 def test_every_state_changing_operation_needs_the_token(client):
     """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
     changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 37
+    assert len(changing) == 38
     for method, path in changing:
         concrete = path.replace("{book_id}", "ない本")
         for name in ("item_id", "entry_id", "proposal_id"):
@@ -249,4 +254,4 @@ def test_a_file_in_the_books_folder_does_not_break_the_list_or_startup(client, l
     with TestClient(client.app) as started:  # 起動（lifespan で本を一覧する）
         response = started.get("/api/v1/books")
     assert response.status_code == 200
-    assert [summary["book"]["id"] for summary in response.json()] == ["本"]
+    assert [summary["book"]["id"] for summary in response.json()] == ["hon"]

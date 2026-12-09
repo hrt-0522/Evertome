@@ -139,6 +139,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/id": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change Book Id
+         * @description 本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。
+         *
+         *     題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・
+         *     公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。
+         *     規則に合わなければ 400、ほかの本と重なる・動いている本は 409。
+         */
+        post: operations["change_book_id"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/intake": {
         parameters: {
             query?: never;
@@ -1076,6 +1100,26 @@ export interface components {
             fresh: boolean;
         };
         /**
+         * BookIdChange
+         * @description ID を移したあとの本。former_ids は前の ID（古い URL でも開ける）。
+         */
+        BookIdChange: {
+            /** Former Ids */
+            former_ids: string[];
+            /** Id */
+            id: string;
+            /** Publish Slug */
+            publish_slug: string;
+        };
+        /**
+         * BookIdChangeRequest
+         * @description 本の ID を移す先（英語の名前。英小文字・数字・ハイフン）。
+         */
+        BookIdChangeRequest: {
+            /** New Id */
+            new_id: string;
+        };
+        /**
          * LinkSummary
          * @description URL（か検索語）ごとのまとめ。画面の一覧の 1 行。
          */
@@ -1639,6 +1683,50 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    change_book_id: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookIdChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookIdChange"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

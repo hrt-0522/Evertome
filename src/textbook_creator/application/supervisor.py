@@ -223,6 +223,18 @@ class Supervisor:
                 raise BookBusyError(reason)
             return self.catalog.move_to_trash(book)
 
+    def change_id(self, book: Book, new_id: str) -> Book:
+        """本の ID（フォルダ名）を移す（#207）。動いている本は BookBusyError で断る。
+
+        見回り・Start と同じロックの中で移すので、移している途中でループが起きることはない。
+        """
+        with self.lock:
+            self.ensure_present(book)
+            reason = self.busy_reason(book)
+            if reason is not None:
+                raise BookBusyError(f"{reason.split('。')[0]}。止まってから移してください")
+            return self.catalog.change_id(book, new_id)
+
     def copy_site_while_idle(
         self, book: Book, destination: Path, prepare: Callable[[], None] | None = None
     ) -> None:
