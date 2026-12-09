@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 
 import pytest
 
@@ -11,12 +12,12 @@ from textbook_creator.domain.book import Book
 
 
 def test_create_returns_a_domain_book_with_its_meta(tmp_path):
-    book = Library(tmp_path).create("  題  ", simulate=True)
+    book = Library(tmp_path).create("  題  ", simulate=True, book_id=" dai ")
     assert isinstance(book, Book)
     assert book.to_json() == {
-        "id": "題",
+        "id": "dai",
         "name": "題",
-        "root": str((tmp_path / "題").resolve()),
+        "root": str((tmp_path / "dai").resolve()),
         "simulate": True,
         "created_at": book.created_at,
         "publish_slug": "",
@@ -30,27 +31,27 @@ def test_create_refuses_an_empty_name_and_an_existing_folder(tmp_path):
     library = Library(tmp_path)
     with pytest.raises(ValueError):
         library.create("   ")
-    library.create("本")
+    library.create("本", book_id="hon")
     with pytest.raises(FileExistsError):
-        library.create("本")
+        library.create("別の題", book_id="hon")
 
 
 def test_books_lists_only_folders_with_book_json_newest_first(tmp_path):
     library = Library(tmp_path)
     assert Library(tmp_path / "missing").books() == []
     for name, created_at in (("古い", "2000-01-01"), ("新しい", "2001-01-01")):
-        book = library.create(name)
+        book = library.create(name, book_id={"古い": "old", "新しい": "new"}[name])
         meta = json.loads(book.paths.meta_path.read_text(encoding="utf-8"))
         book.paths.meta_path.write_text(json.dumps({**meta, "created_at": created_at}))
     (tmp_path / "ただのフォルダ").mkdir()
-    assert [book.id for book in library.books()] == ["新しい", "古い"]
+    assert [book.id for book in library.books()] == ["new", "old"]
 
 
 def test_get_refuses_paths_outside_the_books_folder(tmp_path):
     library = Library(tmp_path / "books")
-    library.create("本")
-    assert library.get("本") is not None
-    for book_id in ("../books/本", ".hidden", "missing"):
+    library.create("本", book_id="hon")
+    assert library.get("hon") is not None
+    for book_id in ("../books/hon", ".hidden", "missing"):
         assert library.get(book_id) is None
     assert not os.path.exists(tmp_path / "books" / ".hidden")
 
@@ -58,17 +59,17 @@ def test_get_refuses_paths_outside_the_books_folder(tmp_path):
 def test_files_in_the_books_folder_are_not_books(tmp_path):
     """Finder が置く .DS_Store などのファイルがあっても、一覧も取得も落ちない。"""
     library = Library(tmp_path)
-    library.create("本")
+    library.create("本", book_id="hon")
     (tmp_path / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
     (tmp_path / "メモ.txt").write_text("", encoding="utf-8")
-    assert [book.id for book in library.books()] == ["本"]
+    assert [book.id for book in library.books()] == ["hon"]
     assert library.get("メモ.txt") is None
 
 
 def test_move_to_trash_moves_the_folder_under_dot_trash_and_keeps_its_contents(tmp_path):
     library = Library(tmp_path)
-    book = library.create("消す本")
-    other = library.create("残す本")
+    book = library.create("消す本", book_id="delete-me")
+    other = library.create("残す本", book_id="keep-me")
     (book.root / "write").mkdir()
     (book.root / "write" / "ch01.html").write_text("本文", encoding="utf-8")
 
@@ -76,19 +77,19 @@ def test_move_to_trash_moves_the_folder_under_dot_trash_and_keeps_its_contents(t
 
     assert not book.root.exists()
     assert moved.parent == tmp_path / ".trash"
-    assert moved.name.startswith("消す本-")
+    assert moved.name.startswith("delete-me-")
     assert (moved / "write" / "ch01.html").read_text(encoding="utf-8") == "本文"
     assert (moved / "book.json").exists()  # フォルダを books/ に戻せば元どおり
-    assert [listed.id for listed in library.books()] == ["残す本"]
-    assert library.get("消す本") is None
+    assert [listed.id for listed in library.books()] == ["keep-me"]
+    assert library.get("delete-me") is None
     assert library.get(".trash") is None
     assert other.root.exists()
 
 
 def test_move_to_trash_twice_with_the_same_name_keeps_both(tmp_path):
     library = Library(tmp_path)
-    first = library.move_to_trash(library.create("本"))
-    second = library.move_to_trash(library.create("本"))
+    first = library.move_to_trash(library.create("本", book_id="hon"))
+    second = library.move_to_trash(library.create("本", book_id="hon"))
     assert first != second
     assert first.exists() and second.exists()
 
@@ -103,10 +104,10 @@ def test_move_to_trash_refuses_a_folder_outside_the_books_folder(tmp_path):
 
 def test_rename_changes_only_the_display_name(tmp_path):
     library = Library(tmp_path)
-    book = library.create("仮の題")
+    book = library.create("仮の題", book_id="draft")
     renamed = library.rename(book, "  新しい題  ")
     assert renamed.name == "新しい題"
-    assert renamed.id == book.id == "仮の題"
+    assert renamed.id == book.id == "draft"
     assert renamed.root == book.root
     meta = json.loads(book.paths.meta_path.read_text(encoding="utf-8"))
     assert meta["display_name"] == "新しい題"
@@ -147,7 +148,76 @@ def test_set_publish_slug_writes_book_json_and_the_book_carries_it(tmp_path):
 
 def test_the_publish_folder_is_not_a_book(tmp_path):
     library = Library(tmp_path)
-    library.create("本")
+    library.create("本", book_id="hon")
     (tmp_path / ".publish" / "repo").mkdir(parents=True)
-    assert [book.id for book in library.books()] == ["本"]
+    assert [book.id for book in library.books()] == ["hon"]
     assert library.get(".publish") is None
+
+
+def test_the_folder_is_the_english_id_not_the_title(tmp_path):
+    """題（日本語でよい）とフォルダ名（英語の ID）を分ける（#207）。"""
+    library = Library(tmp_path)
+    book = library.create("LLM 入門", book_id="llm-intro")
+    assert book.id == "llm-intro"
+    assert book.root == (tmp_path / "llm-intro").resolve()
+    assert book.name == "LLM 入門"
+    for bad_id in ("LLM_入門", "Upper", "-edge", "with space"):
+        with pytest.raises(ValueError):
+            library.create("本", book_id=bad_id)
+    assert [listed.id for listed in library.books()] == ["llm-intro"]
+
+
+def test_a_book_without_an_english_name_gets_a_generated_id(tmp_path):
+    book = Library(tmp_path).create("作り物の本", simulate=True)
+    assert re.fullmatch(r"book-[0-9a-f]{8}", book.id)
+
+
+def test_change_id_moves_the_folder_and_keeps_the_former_id(tmp_path):
+    library = Library(tmp_path)
+    book = library.create("LLM 入門", book_id="hon")
+    (book.root / ".git").mkdir()
+    (book.root / ".git" / "HEAD").write_text("ref: refs/heads/main", encoding="utf-8")
+    (book.root / "write").mkdir()
+    (book.root / "write" / "ch01.html").write_text("本文", encoding="utf-8")
+
+    moved = library.change_id(book, "llm-intro")
+
+    assert moved.id == "llm-intro"
+    assert moved.former_ids == ("hon",)
+    assert moved.name == "LLM 入門"
+    assert not book.root.exists()
+    assert (moved.root / ".git" / "HEAD").exists()  # 本ごとの git もフォルダごと動く
+    assert (moved.root / "write" / "ch01.html").read_text(encoding="utf-8") == "本文"
+    assert library.get("hon") == moved  # 前の ID（画面の古い URL）でも開ける
+    assert [listed.id for listed in library.books()] == ["llm-intro"]
+
+
+def test_change_id_removes_virtual_envs_under_verify_and_keeps_the_rest(tmp_path):
+    """仮想環境は絶対パスを持つので、移すと動かない。検証役が作り直す。"""
+    library = Library(tmp_path)
+    book = library.create("本", book_id="hon")
+    venv = book.paths.verify_dir / "ch06" / "env"
+    (venv / "bin").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /usr/bin", encoding="utf-8")
+    (book.paths.verify_dir / "ch06" / "main.py").write_text("print(1)", encoding="utf-8")
+
+    moved = library.change_id(book, "book-one")
+
+    assert not (moved.paths.verify_dir / "ch06" / "env").exists()
+    assert (moved.paths.verify_dir / "ch06" / "main.py").exists()
+
+
+def test_change_id_refuses_a_bad_or_taken_id_without_moving(tmp_path):
+    library = Library(tmp_path)
+    book = library.create("本", book_id="hon")
+    library.create("別の本", book_id="other")
+    moved = library.change_id(library.create("三冊目", book_id="third"), "third-book")
+    for bad_id, error in (("LLM_入門", ValueError), ("other", FileExistsError)):
+        with pytest.raises(error):
+            library.change_id(book, bad_id)
+    with pytest.raises(FileExistsError):  # ほかの本の前の ID も使えない（古い URL が迷う）
+        library.change_id(book, "third")
+    assert book.root.exists()
+    assert library.get("third") == moved
+    with pytest.raises(FileExistsError):
+        library.create("四冊目", book_id="third")

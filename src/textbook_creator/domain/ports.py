@@ -310,9 +310,24 @@ class BookCatalog(Protocol):
 
     def books(self) -> list[Book]: ...
 
-    def get(self, book_id: str) -> Book | None: ...
+    def get(self, book_id: str) -> Book | None:
+        """ID で本を探す。ID を移した本は、前の ID でも見つかる。"""
+        ...
 
-    def create(self, name: str, simulate: bool = False) -> Book: ...
+    def create(self, name: str, simulate: bool = False, book_id: str = "") -> Book:
+        """books_dir/<book_id>/ に本を作る。book_id（英語の名前）が空なら道具が付ける。
+
+        規則に合わなければ ValueError、ほかの本の ID（前の ID を含む）と重なれば FileExistsError。
+        """
+        ...
+
+    def change_id(self, book: Book, new_id: str) -> Book:
+        """本の ID（フォルダ名）を移し、前の ID でも get で見つかるようにする（#207）。
+
+        規則に合わなければ ValueError、ほかの本と重なれば FileExistsError。
+        動いているかは見ない（application で確かめる）。
+        """
+        ...
 
     def rename(self, book: Book, name: str) -> Book:
         """画面に出す名前だけを変える。ID（フォルダ名）は変えない。空の名前は ValueError。"""
