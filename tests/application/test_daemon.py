@@ -35,6 +35,7 @@ def test_server_plist_is_always_kept_alive(tmp_path):
         arguments,
         tmp_path,
         tmp_path / "logs",
+        "server",
         "/usr/bin:/bin",
         keep_alive_always=True,
     )
@@ -47,5 +48,12 @@ def test_server_plist_is_always_kept_alive(tmp_path):
 
 
 def test_plist_without_always_restarts_only_after_a_crash(tmp_path):
-    text = render_launchd_plist("x", ["/bin/true"], tmp_path, tmp_path, "/usr/bin")
+    text = render_launchd_plist("x", ["/bin/true"], tmp_path, tmp_path, "x", "/usr/bin")
     assert plistlib.loads(text.encode())["KeepAlive"] == {"SuccessfulExit": False}
+
+
+def test_log_file_names_come_from_the_caller(tmp_path):
+    text = render_launchd_plist("x", ["/bin/true"], tmp_path, tmp_path / "logs", "loop", "/usr/bin")
+    plist = plistlib.loads(text.encode())
+    assert plist["StandardOutPath"].endswith("logs/loop.out")
+    assert plist["StandardErrorPath"].endswith("logs/loop.err")

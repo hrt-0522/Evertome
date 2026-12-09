@@ -168,6 +168,7 @@ def write_server_launchd(write: bool) -> int:
         [os.path.normpath(Path(sys.executable).absolute()), "-m", "textbook_creator", "serve"],
         REPOSITORY,
         log_directory,
+        "server",
         current_path_env(),
         keep_alive_always=True,
     )
