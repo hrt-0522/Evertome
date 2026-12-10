@@ -18,6 +18,7 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
+from textbook_creator.adapters.auth.oidc import make_verifier
 from textbook_creator.adapters.claude import AgentNodeExecutor
 from textbook_creator.adapters.claude.dialog import ClaudeDialog
 from textbook_creator.adapters.claude.login import AppLogin
@@ -27,6 +28,7 @@ from textbook_creator.adapters.notify import default_notifier
 from textbook_creator.adapters.process.launcher import ProcessLauncher
 from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
+from textbook_creator.adapters.storage.audit import AuditFile
 from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.changes import BookChangeProbe
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
@@ -117,6 +119,14 @@ def open_book(root: Path) -> BookServices:
         jobs=JobStore(paths),
         changes=BookChangeProbe(paths),
     )
+
+
+def make_access(books_dir: Path) -> dict[str, Any]:
+    """アクセストークンを確かめる口と、書き換える操作の記録
+    （create_app の verifier と audit。#151）。
+
+    提供元の設定は環境変数（adapters/auth/oidc.py）。"""
+    return {"verifier": make_verifier(), "audit": AuditFile(books_dir)}
 
 
 def make_supervisor(catalog: BookCatalog) -> Supervisor:

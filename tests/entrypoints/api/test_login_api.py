@@ -2,13 +2,15 @@
 
 from textbook_creator.adapters.claude.login import AppLogin
 
+from .conftest import NO_KEY
+
 TOKEN = "sk-ant-oat01-secret"
 URL = "/api/v1/agent-login"
 
 
 def test_token_is_saved_without_being_shown(client, headers):
     assert client.get(URL).json()["state"] == "missing"
-    assert client.put(URL, json={"token": TOKEN}).status_code == 403
+    assert client.put(URL, json={"token": TOKEN}, headers=NO_KEY).status_code == 401
     response = client.put(URL, json={"token": TOKEN}, headers=headers)
     assert response.status_code == 200, response.text
     assert response.json()["state"] == "ok"

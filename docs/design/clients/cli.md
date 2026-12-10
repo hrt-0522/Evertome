@@ -18,7 +18,7 @@
 
 ## 2. できる操作の範囲
 
-API の全部の操作。鍵の範囲は既定で read・operate。admin の操作は、admin の範囲を持つ鍵を使うときだけ通る。
+API の全部の操作。トークンの範囲は既定で read・operate。admin の操作は、admin の範囲を持つトークンを使うときだけ通る。
 
 ## 3. 一覧（コマンド）
 
@@ -37,7 +37,7 @@ API の全部の操作。鍵の範囲は既定で read・operate。admin の操�
 | チャット | `textbook chat show <本>`・`send <本> "…" --wait`・`accept <案>` |
 | バージョンの記録・公開 | `textbook versions list <本>`・`backup set`・`backup push --wait`・`publish <本> --preview --wait` |
 | 仕事・イベント | `textbook jobs show <仕事>`・`jobs cancel`・`textbook watch [<本>]`（イベントを流して出す） |
-| つなぎ先 | `textbook login --server <URL>`（鍵を入れる）・`textbook logout`・`textbook server`（バージョンを見る） |
+| つなぎ先 | `textbook login --server <URL>`（デバイスフローで ID 提供元にログインする）・`textbook logout`・`textbook server`（バージョンを見る） |
 
 - 出力は、人が読む表を既定にし、`--json` で API の答えをそのまま出す（スクリプト・エージェント向け）
 - 仕事を返す操作は、既定では仕事の ID を出してすぐ戻る。`--wait` で終わるまで待ち、結果を出す

@@ -95,6 +95,7 @@ open http://127.0.0.1:8765
 | コマンド | すること |
 |---|---|
 | `uv run textbook serve` | 画面のサーバーを手で動かす（launchd を使わないとき） |
+| `uv run textbook serve --allow-host <名前>` | Tailscale の名前などでも開けるようにする（ほかの端末からのログインは ID 提供元に任せる作りで足す。#283） |
 | `uv run textbook books` | 本の一覧を出す |
 | `uv run textbook loop --book books/<本> check` | 次に動かすグラフを、動かす前に検査する（利用枠を使わない） |
 | `uv run textbook chapter --book books/<本> ch01` | 1 章のページと図を書き出し、機械の検査をする |

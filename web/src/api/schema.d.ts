@@ -1139,7 +1139,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/token": {
+    "/api/v1/session": {
         parameters: {
             query?: never;
             header?: never;
@@ -1147,13 +1147,36 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Token
-         * @description 画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、
-         *     ブラウザの同一オリジンの決まりで、この答えを読めない（入口の鍵に替える。#151）。
+         * Get Session
+         * @description 今の要求がだれか（画面は、これで admin の操作を出すかを決める）。
          */
-        get: operations["token"];
+        get: operations["get_session"];
         put?: never;
         post?: never;
+        /**
+         * Delete Session
+         * @description 画面のログアウト（セッションを消し、クッキーも消す）。
+         */
+        delete: operations["delete_session"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session:local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Local Session
+         * @description この Mac の上の画面のログイン：提供元を通さずにクッキーを受け取る。外からは 403。
+         */
+        post: operations["create_local_session"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3717,6 +3740,30 @@ export interface components {
              * @description サーバーを起こした時刻（UNIX 時刻）
              */
             started_at: number;
+        };
+        /**
+         * SessionInfo
+         * @description 今の要求がだれか。
+         */
+        SessionInfo: {
+            /**
+             * Client Id
+             * @description どの入口のクライアントか
+             */
+            client_id: string | null;
+            /**
+             * Kind
+             * @description token：提供元のトークン、local：この Mac の上の画面
+             * @enum {string}
+             */
+            kind: "token" | "local";
+            /** Scopes */
+            scopes: ("read" | "operate" | "admin")[];
+            /**
+             * Subject
+             * @description 人（かクライアント）の ID。この Mac の画面は local-screen
+             */
+            subject: string;
         };
         /** SessionLog */
         SessionLog: {
@@ -6792,7 +6839,7 @@ export interface operations {
             };
         };
     };
-    token: {
+    get_session: {
         parameters: {
             query?: never;
             header?: never;
@@ -6807,9 +6854,81 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    delete_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_local_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

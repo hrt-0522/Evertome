@@ -1,7 +1,8 @@
 """画面のサーバー：画面の配信と、ルーターの組み立て。
 
-127.0.0.1 だけで待ち受ける。利用枠を使う操作（Start、要件定義の対話、作る）と、
-状態を変える操作は、すべて RequestGuard（送り元とトークン）で守る。
+既定は 127.0.0.1 だけで待ち受ける。全部の操作は ID 提供元のアクセストークンか画面のクッキーで守る
+（#151、ADR 0044。entrypoints/api/security.py）。
+書き換える操作は、だれが・いつ・何をしたかを監査の記録に残す。
 
 部品（本の一覧・見回り・本ごとの置き場の組み立て）は外から受け取る。組み立ては
 entrypoints/bootstrap.py と entrypoints/cli.py の serve。ここからは adapters を import しない。
@@ -13,23 +14,27 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 
 from textbook_creator.application.jobs import fail_interrupted
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.common.files import now_iso
 from textbook_creator.domain.ports import (
     AgentLogin,
+    AuditLog,
     BackupRepositories,
     BookCatalog,
     SitePublisher,
+    TokenVerifier,
 )
 from textbook_creator.entrypoints.api.deps import (
     RESTART_SERVER,
     SERVER_OUTDATED,
     ApiContext,
+    authorized,
     reader_for,
 )
 from textbook_creator.entrypoints.api.problems import (
@@ -49,19 +54,61 @@ from textbook_creator.entrypoints.api.routers import (
     login,
     publish,
     revisions,
+    session,
     versions,
 )
 from textbook_creator.entrypoints.api.routers.runs import run_router
-from textbook_creator.entrypoints.api.security import RequestGuard
+from textbook_creator.entrypoints.api.security import (
+    PROTECTED_RESOURCE_PATH,
+    SAFE_METHODS,
+    RequestGuard,
+    required_scope,
+)
 from textbook_creator.entrypoints.api.version import API_PREFIX, API_VERSION
 
 STATIC_DIR = Path(__file__).parent / "static"  # 画面（web/ をビルドしたもの）
-TOKEN_PLACEHOLDER = "__TEXTBOOK_TOKEN__"
+# OpenAPI に載せる鍵の渡し方（操作ごとの security と x-required-scope は document_security で足す）
+SECURITY_SCHEMES = {
+    "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "ID 提供元が出したアクセストークン（Tauri・CLI・MCP）",
+    },
+    "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "textbook_session",
+        "description": "画面のログインで受け取るクッキー（HttpOnly・SameSite=Strict）",
+    },
+}
 
 
 def operation_id(route: APIRoute) -> str:
     """OpenAPI の operationId は関数の名前（ルーターをまたいで重ねない）。"""
     return route.name
+
+
+def document_security(app: FastAPI) -> None:
+    """操作ごとに、要る範囲（x-required-scope）と鍵の渡し方（security）を OpenAPI に書く。"""
+    scopes = {
+        route.name: required_scope(route) for route in app.routes if isinstance(route, APIRoute)
+    }
+    build_openapi = app.openapi
+
+    def openapi() -> dict:
+        if app.openapi_schema is not None:
+            return app.openapi_schema
+        document = build_openapi()
+        document.setdefault("components", {})["securitySchemes"] = SECURITY_SCHEMES
+        for item in document.get("paths", {}).values():
+            for operation in item.values():
+                scope = scopes.get(operation.get("operationId"))
+                operation["x-required-scope"] = scope or "none"
+                operation["security"] = [{"bearer": [scope]}, {"session": [scope]}] if scope else []
+        app.openapi_schema = document
+        return document
+
+    app.openapi = openapi  # type: ignore[method-assign]
 
 
 def create_app(
@@ -76,6 +123,8 @@ def create_app(
     publisher: SitePublisher,
     agent_login: AgentLogin,
     backup_repositories: BackupRepositories,
+    verifier: TokenVerifier,
+    audit: AuditLog,
 ) -> FastAPI:
     """画面のサーバー。
 
@@ -85,10 +134,20 @@ def create_app(
     （entrypoints/bootstrap.py の make_publisher）。agent_login はエージェントが使うアプリ専用の
     ログイン（entrypoints/bootstrap.py の make_login）。backup_repositories は本の控えを送る
     非公開リポジトリを作る口（entrypoints/bootstrap.py の make_backup_repositories。#100）。
+    verifier はアクセストークンを確かめる口、audit は書き換える操作の記録
+    （#151。bootstrap.py の make_access）。
     """
     guard = guard or RequestGuard(port=8765)
     context = ApiContext(
-        library, supervisor, guard, open_book, publisher, agent_login, backup_repositories
+        library,
+        supervisor,
+        guard,
+        open_book,
+        publisher,
+        agent_login,
+        backup_repositories,
+        verifier=verifier,
+        audit=audit,
     )
 
     @asynccontextmanager
@@ -123,12 +182,26 @@ def create_app(
     install_problem_handlers(app)
 
     @app.middleware("http")
-    async def only_local_hosts(request: Request, call_next):
+    async def only_allowed_hosts(request: Request, call_next):
         if not guard.check_host(request):
             return problem_response(421, "この名前では受け付けません")
-        return await call_next(request)
+        response = await call_next(request)
+        if request.method not in SAFE_METHODS and request.url.path.startswith(API_PREFIX):
+            principal = getattr(request.state, "principal", None)
+            audit.append(
+                {
+                    "time": now_iso(),
+                    "subject": principal.subject if principal else None,
+                    "client_id": principal.client_id if principal else None,
+                    "method": request.method,
+                    "path": request.url.path,
+                    "status": response.status_code,
+                }
+            )
+        return response
 
     for router in (
+        session,
         books,
         intake,
         jobs,
@@ -142,11 +215,32 @@ def create_app(
         publish,
         versions,
     ):
-        app.include_router(router.router, prefix=API_PREFIX, responses=PROBLEM_RESPONSES)
+        app.include_router(
+            router.router,
+            prefix=API_PREFIX,
+            responses=PROBLEM_RESPONSES,
+            dependencies=authorized,
+        )
     app.include_router(
         run_router(reader_for),
         prefix=f"{API_PREFIX}/books/{{book_id}}",
         responses=PROBLEM_RESPONSES,
+        dependencies=authorized,
+    )
+    document_security(app)
+
+    def protected_resource(request: Request) -> JSONResponse:
+        """資源のメタデータ（RFC 9728）：どの提供元のトークンを受け付けるか。鍵なしで読める。"""
+        base = str(request.base_url).rstrip("/")
+        body = {
+            "resource": f"{base}{API_PREFIX}",
+            "bearer_methods_supported": ["header"],
+            **verifier.metadata(),
+        }
+        return JSONResponse(body)
+
+    app.add_api_route(
+        PROTECTED_RESOURCE_PATH, protected_resource, methods=["GET"], include_in_schema=False
     )
 
     # ---- 画面 -------------------------------------------------------------------
@@ -159,7 +253,7 @@ def create_app(
             if context.code_outdated():
                 return HTMLResponse(f"{SERVER_OUTDATED}{RESTART_SERVER}")
             return HTMLResponse("画面がビルドされていません（web で npm run build）")
-        html = index_path.read_text(encoding="utf-8").replace(TOKEN_PLACEHOLDER, guard.token)
+        html = index_path.read_text(encoding="utf-8")
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 
     app.add_api_route("/", index, methods=["GET"], include_in_schema=False)

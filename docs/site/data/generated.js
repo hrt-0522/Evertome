@@ -2841,13 +2841,31 @@ window.TC_DOCS.generated = {
    "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。"
   },
   {
+   "method": "DELETE",
+   "path": "/api/v1/session",
+   "router": "session",
+   "function": "delete_session",
+   "protected": true,
+   "summary": "Delete Session",
+   "description": "画面のログアウト（セッションを消し、クッキーも消す）。"
+  },
+  {
    "method": "GET",
-   "path": "/api/v1/token",
-   "router": "books",
-   "function": "token",
+   "path": "/api/v1/session",
+   "router": "session",
+   "function": "get_session",
    "protected": false,
-   "summary": "Token",
-   "description": "画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、"
+   "summary": "Get Session",
+   "description": "今の要求がだれか（画面は、これで admin の操作を出すかを決める）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/session:local",
+   "router": "session",
+   "function": "create_local_session",
+   "protected": true,
+   "summary": "Create Local Session",
+   "description": "この Mac の上の画面のログイン：提供元を通さずにクッキーを受け取る。外からは 403。"
   }
  ],
  "reference": {
@@ -8637,6 +8655,58 @@ window.TC_DOCS.generated = {
       "title": "ServerInfo",
       "type": "object"
      },
+     "SessionInfo": {
+      "additionalProperties": false,
+      "description": "今の要求がだれか。",
+      "properties": {
+       "client_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "どの入口のクライアントか",
+        "title": "Client Id"
+       },
+       "kind": {
+        "description": "token：提供元のトークン、local：この Mac の上の画面",
+        "enum": [
+         "token",
+         "local"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "scopes": {
+        "items": {
+         "enum": [
+          "read",
+          "operate",
+          "admin"
+         ],
+         "type": "string"
+        },
+        "title": "Scopes",
+        "type": "array"
+       },
+       "subject": {
+        "description": "人（かクライアント）の ID。この Mac の画面は local-screen",
+        "title": "Subject",
+        "type": "string"
+       }
+      },
+      "required": [
+       "subject",
+       "client_id",
+       "scopes",
+       "kind"
+      ],
+      "title": "SessionInfo",
+      "type": "object"
+     },
      "SessionLog": {
       "additionalProperties": false,
       "properties": {
@@ -9183,6 +9253,19 @@ window.TC_DOCS.generated = {
       "title": "RevisionCounts",
       "type": "object"
      }
+    },
+    "securitySchemes": {
+     "bearer": {
+      "description": "ID 提供元が出したアクセストークン（Tauri・CLI・MCP）",
+      "scheme": "bearer",
+      "type": "http"
+     },
+     "session": {
+      "description": "画面のログインで受け取るクッキー（HttpOnly・SameSite=Strict）",
+      "in": "cookie",
+      "name": "textbook_session",
+      "type": "apiKey"
+     }
     }
    },
    "info": {
@@ -9226,7 +9309,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Clear Agent Login"
+      "security": [],
+      "summary": "Clear Agent Login",
+      "x-required-scope": "none"
      },
      "get": {
       "operationId": "get_agent_login",
@@ -9262,7 +9347,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Agent Login"
+      "security": [],
+      "summary": "Get Agent Login",
+      "x-required-scope": "none"
      },
      "put": {
       "description": "トークンを確かめて保存する。空白が入っている・API キーなら 400。",
@@ -9309,7 +9396,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Save Agent Login"
+      "security": [],
+      "summary": "Save Agent Login",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/agent-login:verify": {
@@ -9348,7 +9437,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Verify Agent Login"
+      "security": [],
+      "summary": "Verify Agent Login",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books": {
@@ -9423,7 +9514,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Books"
+      "security": [],
+      "summary": "List Books",
+      "x-required-scope": "none"
      },
      "post": {
       "description": "新しい本。slug は公開用の名前（英語）で、控えのリポジトリ book-<slug> も作る（#100）。\n\n控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。",
@@ -9470,7 +9563,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Create Book"
+      "security": [],
+      "summary": "Create Book",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}": {
@@ -9520,7 +9615,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Delete Book"
+      "security": [],
+      "summary": "Delete Book",
+      "x-required-scope": "none"
      },
      "get": {
       "operationId": "book_detail",
@@ -9567,7 +9664,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Book Detail"
+      "security": [],
+      "summary": "Book Detail",
+      "x-required-scope": "none"
      },
      "patch": {
       "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。",
@@ -9637,7 +9736,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Update Book"
+      "security": [],
+      "summary": "Update Book",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/backup": {
@@ -9687,7 +9788,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Backup"
+      "security": [],
+      "summary": "Get Backup",
+      "x-required-scope": "none"
      },
      "put": {
       "description": "控えを送る先を決め、すぐに送る（空なら送るのをやめる）。\n\n送れなかった理由は last_error に出る。",
@@ -9757,7 +9860,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Set Backup"
+      "security": [],
+      "summary": "Set Backup",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/backup:create-repository": {
@@ -9819,7 +9924,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Create Backup Repository"
+      "security": [],
+      "summary": "Create Backup Repository",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/backup:push": {
@@ -9869,7 +9976,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Push Backup"
+      "security": [],
+      "summary": "Push Backup",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/chat": {
@@ -9919,7 +10028,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Chat"
+      "security": [],
+      "summary": "Get Chat",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/chat/messages": {
@@ -9979,7 +10090,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Send Chat Message"
+      "security": [],
+      "summary": "Send Chat Message",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/chat/proposals/{proposal_id}:accept": {
@@ -10038,7 +10151,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Accept Chat Proposal"
+      "security": [],
+      "summary": "Accept Chat Proposal",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/documents": {
@@ -10088,7 +10203,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Documents"
+      "security": [],
+      "summary": "Documents",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/finish": {
@@ -10138,7 +10255,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Finish"
+      "security": [],
+      "summary": "Get Finish",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/intake": {
@@ -10188,7 +10307,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Intake"
+      "security": [],
+      "summary": "Get Intake",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/intake/change:assess": {
@@ -10251,7 +10372,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Assess Again"
+      "security": [],
+      "summary": "Assess Again",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/intake/change:decide": {
@@ -10311,7 +10434,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Decide"
+      "security": [],
+      "summary": "Decide",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/intake/draft": {
@@ -10383,7 +10508,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Edit Draft"
+      "security": [],
+      "summary": "Edit Draft",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/intake/resources/{name}": {
@@ -10445,7 +10572,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Remove Resource"
+      "security": [],
+      "summary": "Remove Resource",
+      "x-required-scope": "none"
      },
      "put": {
       "description": "資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。",
@@ -10517,7 +10646,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Place Resource"
+      "security": [],
+      "summary": "Place Resource",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/intake/turns": {
@@ -10590,7 +10721,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Answer"
+      "security": [],
+      "summary": "Answer",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/intake:commit": {
@@ -10652,7 +10785,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Commit"
+      "security": [],
+      "summary": "Commit",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/ledger/entries": {
@@ -10736,7 +10871,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Ledger Entries"
+      "security": [],
+      "summary": "List Ledger Entries",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/ledger/entries/{entry_id}": {
@@ -10794,7 +10931,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Ledger Entry"
+      "security": [],
+      "summary": "Get Ledger Entry",
+      "x-required-scope": "none"
      },
      "patch": {
       "description": "候補を承認する前に直す（広すぎる「使ってはいけない言い方」を削るなど）。決定は 400。",
@@ -10873,7 +11012,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Update Ledger Entry"
+      "security": [],
+      "summary": "Update Ledger Entry",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/ledger/entries/{entry_id}:approve": {
@@ -10954,7 +11095,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Approve Ledger Entry"
+      "security": [],
+      "summary": "Approve Ledger Entry",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/ledger/entries/{entry_id}:reject": {
@@ -11025,7 +11168,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Reject Ledger Entry"
+      "security": [],
+      "summary": "Reject Ledger Entry",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/ledger/entries/{entry_id}:replace-value": {
@@ -11106,7 +11251,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Replace Ledger Value"
+      "security": [],
+      "summary": "Replace Ledger Value",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/ledger:approve-all": {
@@ -11156,7 +11303,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Approve All Ledger Entries"
+      "security": [],
+      "summary": "Approve All Ledger Entries",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/ledger:triage": {
@@ -11206,7 +11355,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Triage Ledger"
+      "security": [],
+      "summary": "Triage Ledger",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/links": {
@@ -11256,7 +11407,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Book Links"
+      "security": [],
+      "summary": "Get Book Links",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/loop": {
@@ -11306,7 +11459,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Loop"
+      "security": [],
+      "summary": "Get Loop",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/loop:restart": {
@@ -11356,7 +11511,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Restart Loop"
+      "security": [],
+      "summary": "Restart Loop",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/loop:start": {
@@ -11416,7 +11573,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Start Loop"
+      "security": [],
+      "summary": "Start Loop",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/loop:stop": {
@@ -11465,7 +11624,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Stop Loop"
+      "security": [],
+      "summary": "Stop Loop",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/requirements": {
@@ -11549,7 +11710,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Requirements Versions"
+      "security": [],
+      "summary": "List Requirements Versions",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/requirements/{number}": {
@@ -11608,7 +11771,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Requirements Version"
+      "security": [],
+      "summary": "Get Requirements Version",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/revisions": {
@@ -11692,7 +11857,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Revisions"
+      "security": [],
+      "summary": "List Revisions",
+      "x-required-scope": "none"
      },
      "post": {
       "description": "画面で人が足す修正項目（はじめから採用）。知らないページ・選び方の誤りは 400。",
@@ -11750,7 +11917,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Add Revision"
+      "security": [],
+      "summary": "Add Revision",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/revisions/{item_id}": {
@@ -11808,7 +11977,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Revision"
+      "security": [],
+      "summary": "Get Revision",
+      "x-required-scope": "none"
      },
      "patch": {
       "description": "送った項目だけを変える：ページ・場所・頼み方を書き直し、状態を移す（採用・見送り・候補に戻す。\n要確認から採用でやり直す）。全部を確かめてから 1 回で書く。\n\n移れない状態・書き直せない状態・知らないページは 400、印が古ければ 412。",
@@ -11887,7 +12058,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Update Revision"
+      "security": [],
+      "summary": "Update Revision",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/revisions:import-checks": {
@@ -11937,7 +12110,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Import Check Revisions"
+      "security": [],
+      "summary": "Import Check Revisions",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/runs": {
@@ -12021,7 +12196,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Runs"
+      "security": [],
+      "summary": "List Runs",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/runs/{run_id}": {
@@ -12080,7 +12257,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Run Detail"
+      "security": [],
+      "summary": "Run Detail",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/runs/{run_id}/metrics": {
@@ -12139,7 +12318,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Run Metrics"
+      "security": [],
+      "summary": "Run Metrics",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}": {
@@ -12221,7 +12402,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Session Log"
+      "security": [],
+      "summary": "Session Log",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/runs/{run_id}/spans": {
@@ -12314,7 +12497,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Run Spans"
+      "security": [],
+      "summary": "Run Spans",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/settings": {
@@ -12363,7 +12548,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Book Settings"
+      "security": [],
+      "summary": "Get Book Settings",
+      "x-required-scope": "none"
      },
      "patch": {
       "description": "送った設定だけを変える（全部を確かめてから 1 回で書く）。\n\nコードの検証（verify_code。#68）は次の章の周から効く。取りに行ってよい場所（verify_domains。#91）、\n自動で直すか（auto_revise）、公開用の名前（publish_slug。#74。重なれば 409）。",
@@ -12433,7 +12620,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Update Book Settings"
+      "security": [],
+      "summary": "Update Book Settings",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}/versions": {
@@ -12517,7 +12706,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Versions"
+      "security": [],
+      "summary": "List Versions",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}:change-id": {
@@ -12589,7 +12780,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Change Book Id"
+      "security": [],
+      "summary": "Change Book Id",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/books/{book_id}:publish": {
@@ -12649,7 +12842,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Publish Book"
+      "security": [],
+      "summary": "Publish Book",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/events": {
@@ -12759,7 +12954,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Events"
+      "security": [],
+      "summary": "List Events",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/health": {
@@ -12798,7 +12995,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Health"
+      "security": [],
+      "summary": "Health",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/jobs": {
@@ -12916,7 +13115,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Jobs"
+      "security": [],
+      "summary": "List Jobs",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/jobs/{job_id}": {
@@ -12968,7 +13169,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Job"
+      "security": [],
+      "summary": "Get Job",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/jobs/{job_id}:cancel": {
@@ -13021,7 +13224,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Cancel Job"
+      "security": [],
+      "summary": "Cancel Job",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/links": {
@@ -13060,7 +13265,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Library Links"
+      "security": [],
+      "summary": "Get Library Links",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/publish-settings": {
@@ -13099,7 +13306,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Get Publish Settings"
+      "security": [],
+      "summary": "Get Publish Settings",
+      "x-required-scope": "none"
      },
      "put": {
       "description": "公開の設定を丸ごと置き換える。",
@@ -13160,7 +13369,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Save Publish Settings"
+      "security": [],
+      "summary": "Save Publish Settings",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/requirements": {
@@ -13235,7 +13446,9 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "List Book Requirements"
+      "security": [],
+      "summary": "List Book Requirements",
+      "x-required-scope": "none"
      }
     },
     "/api/v1/server": {
@@ -13274,23 +13487,53 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Server"
+      "security": [],
+      "summary": "Server",
+      "x-required-scope": "none"
      }
     },
-    "/api/v1/token": {
+    "/api/v1/session": {
+     "delete": {
+      "description": "画面のログアウト（セッションを消し、クッキーも消す）。",
+      "operationId": "delete_session",
+      "responses": {
+       "204": {
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Delete Session",
+      "x-required-scope": "none"
+     },
      "get": {
-      "description": "画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、\nブラウザの同一オリジンの決まりで、この答えを読めない（入口の鍵に替える。#151）。",
-      "operationId": "token",
+      "description": "今の要求がだれか（画面は、これで admin の操作を出すかを決める）。",
+      "operationId": "get_session",
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": {
-            "type": "string"
-           },
-           "title": "Response Token",
-           "type": "object"
+           "$ref": "#/components/schemas/SessionInfo"
           }
          }
         },
@@ -13317,16 +13560,55 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Token"
+      "security": [],
+      "summary": "Get Session",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/session:local": {
+     "post": {
+      "description": "この Mac の上の画面のログイン：提供元を通さずにクッキーを受け取る。外からは 403。",
+      "operationId": "create_local_session",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/SessionInfo"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Create Local Session",
+      "x-required-scope": "none"
      }
     }
    }
   },
-  "untyped": {
-   "GET /api/v1/token": [
-    "typed-json-response"
-   ]
-  }
+  "untyped": {}
  },
  "modules": [
   {
@@ -13340,6 +13622,14 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/adapters/__init__.py",
    "summary": "外部とのつながり（Claude Agent SDK・通知・作り物のセッション）。内側の約束を実装する。"
+  },
+  {
+   "path": "textbook_creator/adapters/auth/__init__.py",
+   "summary": "外の ID 提供元とのつながり（ADR 0044）。"
+  },
+  {
+   "path": "textbook_creator/adapters/auth/oidc.py",
+   "summary": "提供元（OpenID Connect）が出したアクセストークン（JWT）を確かめる（#151。ADR 0044）。"
   },
   {
    "path": "textbook_creator/adapters/claude/__init__.py",
@@ -13436,6 +13726,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/adapters/storage/__init__.py",
    "summary": ""
+  },
+  {
+   "path": "textbook_creator/adapters/storage/audit.py",
+   "summary": "書き換える操作の記録の置き場（books/.server/audit.jsonl。#151）。1 行 1 件の追記。"
   },
   {
    "path": "textbook_creator/adapters/storage/book_files.py",
@@ -13770,6 +14064,10 @@ window.TC_DOCS.generated = {
    "summary": "本 1 冊ぶんの、外から差し込むもの（保存の置き場、書き出し、要件定義とチャット欄の対話）。"
   },
   {
+   "path": "textbook_creator/application/sessions.py",
+   "summary": "画面のログインのセッション（#151。ADR 0044）。"
+  },
+  {
    "path": "textbook_creator/application/site/__init__.py",
    "summary": ""
   },
@@ -13808,6 +14106,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/domain/agent_login.py",
    "summary": "エージェントが使うログイン（アプリ専用）の規則。"
+  },
+  {
+   "path": "textbook_creator/domain/auth.py",
+   "summary": "だれの要求か（#151。ADR 0044・docs/design/api.md 5 節）。"
   },
   {
    "path": "textbook_creator/domain/book.py",
@@ -13942,6 +14244,10 @@ window.TC_DOCS.generated = {
    "summary": "実行を読む API（読むだけ）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/routers/session.py",
+   "summary": "画面のログイン（#151。ADR 0044）。型は schemas/session.py。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/versions.py",
    "summary": "本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先・作る・送る。"
   },
@@ -14002,12 +14308,16 @@ window.TC_DOCS.generated = {
    "summary": "実行（runs/ の 1 回分）の型：一覧・概要・スパン・集計・セッションの生ログ（#146）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/schemas/session.py",
+   "summary": "画面のログインの型（#151）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/schemas/versions.py",
    "summary": "本のバージョンの記録と、その控え（本ごとの非公開の GitHub リポジトリ）の型（#148）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/security.py",
-   "summary": "ほかのサイトからの偽の要求（CSRF）を止める。"
+   "summary": "だれの要求か（ID 提供元のアクセストークンか、画面のクッキー）と、その要求を受け付けてよいか"
   },
   {
    "path": "textbook_creator/entrypoints/api/version.py",
@@ -15096,6 +15406,9 @@ window.TC_DOCS.generated = {
     "publisher: SitePublisher",
     "login: AgentLogin",
     "backup_repositories: BackupRepositories",
+    "verifier: TokenVerifier",
+    "audit: AuditLog",
+    "sessions: Sessions",
     "jobs: JobRunner",
     "intake_jobs: JobLane",
     "chat_jobs: JobLane",
@@ -15149,15 +15462,16 @@ window.TC_DOCS.generated = {
    "kind": "class",
    "bases": [],
    "fields": [
-    "token",
-    "allowed_hosts",
-    "allowed_origins"
+    "port: int",
+    "extra_hosts: tuple[str, ...]"
    ],
    "methods": [
+    "hosts",
     "check_host(request)",
-    "check(request)"
+    "origin_allowed(origin)",
+    "is_local(request)"
    ],
-   "summary": ""
+   "summary": "受け付ける名前と送り元。port は画面のサーバーが待ち受けるポート。"
   },
   "Graph": {
    "module": "textbook_creator.workflow.model.graph",

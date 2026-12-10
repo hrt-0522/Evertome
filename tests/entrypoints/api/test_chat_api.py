@@ -4,6 +4,8 @@ import time
 
 from book_fixtures import write_two_chapter_book
 
+from .conftest import NO_KEY
+
 
 def wait_until_idle(client, base):
     for _ in range(100):
@@ -20,7 +22,9 @@ def test_chat_proposal_becomes_an_accepted_revision_item(client, library, header
     base = f"/api/v1/books/{book.id}"
 
     assert client.get(f"{base}/chat").json()["conversation"] == []
-    assert client.post(f"{base}/chat/messages", json={"text": "x"}).status_code == 403
+    assert (
+        client.post(f"{base}/chat/messages", json={"text": "x"}, headers=NO_KEY).status_code == 401
+    )
     empty = client.post(f"{base}/chat/messages", json={"text": " "}, headers=headers)
     assert empty.status_code == 422
     assert "何か書いてください" in empty.json()["detail"]
@@ -42,7 +46,7 @@ def test_chat_proposal_becomes_an_accepted_revision_item(client, library, header
     proposal = agent["proposals"][0]
 
     url = f"{base}/chat/proposals/{proposal['id']}:accept"
-    assert client.post(url).status_code == 403
+    assert client.post(url, headers=NO_KEY).status_code == 401
     accepted = client.post(url, headers=headers)
     assert accepted.status_code == 200, accepted.text
     item_id = accepted.json()["accepted"][proposal["id"]]

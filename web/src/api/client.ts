@@ -1,6 +1,7 @@
 import type { components } from "./schema";
 import type {
   BookIdChange,
+  SessionInfo,
   BookPage,
   BookSettings,
   BookSettingsUpdate,
@@ -46,21 +47,41 @@ import type {
   VersionPage,
 } from "./types";
 
-let tokenPromise: Promise<string> | null = null;
-const TOKEN_PROBLEM_HEADER = "X-Textbook-Token-Problem";
+// ---- ログイン（画面のクッキー。#151） ----------------------------------------------------
+// 画面は鍵の入ったクッキー（HttpOnly）で API を呼ぶ。クッキーがない・切れたとき（401）は、
+// まず「この Mac の上の画面」としてクッキーを受け取りに行き（POST /session:local）、
+// 外から開いていて受け取れなければ、鍵を入れる画面を出す（onUnauthenticated）。
 
-/** 操作に付けるトークン。画面に埋め込まれたものを使い、開発用サーバーのときだけ取りに行く。 */
-function pageToken(): Promise<string> {
-  if (!tokenPromise) {
-    const meta = document.querySelector<HTMLMetaElement>('meta[name="textbook-token"]');
-    const embedded = meta?.content ?? "";
-    tokenPromise = embedded && !embedded.startsWith("__") ? Promise.resolve(embedded) : fetchToken();
-  }
-  return tokenPromise;
+let sessionPromise: Promise<boolean> | null = null;
+const unauthenticatedListeners = new Set<() => void>();
+
+/** 鍵を入れる画面を出すための知らせを受け取る。 */
+export function onUnauthenticated(listener: () => void): () => void {
+  unauthenticatedListeners.add(listener);
+  return () => unauthenticatedListeners.delete(listener);
 }
 
-function fetchToken(): Promise<string> {
-  return getJson<{ token: string }>("/api/v1/token").then((value) => value.token);
+/** この Mac の上の画面なら、鍵なしでクッキーを受け取る。受け取れたら true。 */
+function ensureSession(): Promise<boolean> {
+  if (!sessionPromise) {
+    sessionPromise = fetch("/api/v1/session:local", { method: "POST" })
+      .then((response) => response.ok)
+      .catch(() => false)
+      .then((ok) => {
+        if (!ok) unauthenticatedListeners.forEach((listener) => listener());
+        // 次に 401 が来たら、もう一度試す（鍵を取り消された、期限が切れたなど）
+        window.setTimeout(() => (sessionPromise = null), 1000);
+        return ok;
+      });
+  }
+  return sessionPromise;
+}
+
+/** 401 なら、クッキーを受け取ってから 1 回だけ送り直す（断られた要求は何もしていない）。 */
+async function withSession(request: () => Promise<Response>): Promise<Response> {
+  const response = await request();
+  if (response.status !== 401) return response;
+  return (await ensureSession()) ? request() : response;
 }
 
 async function readError(response: Response): Promise<string> {
@@ -74,47 +95,39 @@ async function readError(response: Response): Promise<string> {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const response = await fetch(path);
+  const response = await withSession(() => fetch(path));
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as T;
 }
 
-/** 操作を送る。サーバーを起動し直してトークンが変わっていたら（mismatch）、
- *  今のトークンを取り直して 1 回だけ送り直す（断られた操作は何もしていないので、送り直してよい）。 */
+/** 操作を送る。クッキーがなければ受け取ってから 1 回だけ送り直す。 */
 async function send<T>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
   extraHeaders: Record<string, string> = {},
 ): Promise<T> {
-  const post = async () =>
+  const response = await withSession(() =>
     fetch(path, {
       method,
-      headers: { "Content-Type": "application/json", "X-Textbook-Token": await pageToken(), ...extraHeaders },
+      headers: { "Content-Type": "application/json", ...extraHeaders },
       body: body === undefined ? undefined : JSON.stringify(body),
-    });
-  let response = await post();
-  if (response.status === 403 && response.headers.get(TOKEN_PROBLEM_HEADER) === "mismatch") {
-    tokenPromise = fetchToken();
-    response = await post();
-  }
+    }),
+  );
   if (!response.ok) throw new Error(await readError(response));
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
 /** ファイルの中身をそのまま送る（multipart にしない）。名前は path の ?name= に入れる。 */
 async function sendFile<T>(path: string, file: Blob): Promise<T> {
-  const post = async () =>
+  const response = await withSession(() =>
     fetch(path, {
       method: "PUT",
-      headers: { "Content-Type": "application/octet-stream", "X-Textbook-Token": await pageToken() },
+      headers: { "Content-Type": "application/octet-stream" },
       body: file,
-    });
-  let response = await post();
-  if (response.status === 403 && response.headers.get(TOKEN_PROBLEM_HEADER) === "mismatch") {
-    tokenPromise = fetchToken();
-    response = await post();
-  }
+    }),
+  );
   if (!response.ok) throw new Error(await readError(response));
   return (await response.json()) as T;
 }
@@ -366,6 +379,9 @@ export const api = {
   metrics: (bookId: string, runId: string) => getJson<Metrics>(`${bookBase(bookId)}/runs/${enc(runId)}/metrics`),
   sessionLog: async (bookId: string, runId: string, logName: string, tail = 200) =>
     (await getJson<SessionLog>(`${bookBase(bookId)}/runs/${enc(runId)}/sessions/${enc(logName)}?tail=${tail}`)).entries,
+  /** 画面のログイン（クッキー）の終わりと中身。外からのログインは ID 提供元（#283） */
+  logout: () => send<void>("DELETE", "/api/v1/session"),
+  session: () => getJson<SessionInfo>("/api/v1/session"),
   /** 変化のイベント。after より後（なければ、今のいちばん新しい番号だけ） */
   events: (after?: number) => getJson<EventPage>(`/api/v1/events${after === undefined ? "" : `?after=${after}`}`),
   /** 変化のイベントを流し続ける口（SSE）。after より後から */

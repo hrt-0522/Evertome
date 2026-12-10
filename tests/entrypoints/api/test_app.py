@@ -1,7 +1,13 @@
 import time
 
-TOKEN = "test-token"
-HEADERS = {"X-Textbook-Token": TOKEN, "Origin": "http://127.0.0.1:8765"}
+from joserfc import jwt
+from joserfc.jwk import RSAKey
+
+from textbook_creator.entrypoints.api.security import RequestGuard
+
+from .conftest import AUDIENCE, AUTH, ISSUER, TOKEN, make_token
+
+HEADERS = {**AUTH, "Origin": "http://127.0.0.1:8765"}
 
 
 def wait_until(predicate, timeout=90.0):
@@ -118,26 +124,100 @@ def test_same_english_name_is_refused_but_same_title_is_not(client):
     assert client.post("/api/v1/books", json=blank, headers=HEADERS).status_code == 422
 
 
-def test_operations_need_the_page_token_and_origin(client, library):
+def test_operations_need_an_access_token_with_the_right_scope(client, library):
     created = client.post("/api/v1/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
     book_id = created.json()["book"]["id"]
-    missing = client.post(f"/api/v1/books/{book_id}/loop:start", json={})
-    assert missing.status_code == 403
-    assert missing.headers["X-Textbook-Token-Problem"] == "missing"
-    assert "付いていません" in missing.json()["detail"]
-    # サーバーを起動し直すと変わるトークン（古いトークン）は、違うと言って断る
-    stale = {"X-Textbook-Token": "old-token", "Origin": "http://127.0.0.1:8765"}
-    mismatched = client.post(f"/api/v1/books/{book_id}/loop:start", json={}, headers=stale)
-    assert mismatched.status_code == 403
-    assert mismatched.headers["X-Textbook-Token-Problem"] == "mismatch"
-    assert "今のサーバーのトークンと違います" in mismatched.json()["detail"]
-    assert client.get("/api/v1/token").json()["token"] == TOKEN
-    evil = {"X-Textbook-Token": TOKEN, "Origin": "https://evil.example"}
-    evil_start = client.post(f"/api/v1/books/{book_id}/loop:start", json={}, headers=evil)
-    assert evil_start.status_code == 403
-    assert client.post("/api/v1/books", json={"name": "x"}).status_code == 403
+    start = f"/api/v1/books/{book_id}/loop:start"
+    anonymous = {"Authorization": "", "Origin": "http://127.0.0.1:8765"}
+    missing = client.post(start, json={}, headers=anonymous)
+    assert missing.status_code == 401
+    assert missing.json()["code"] == "unauthenticated"
+    # MCP などのクライアントが提供元を探せるよう、資源のメタデータの場所を返す（RFC 9728）
+    challenge = missing.headers["WWW-Authenticate"]
+    assert challenge.startswith("Bearer resource_metadata=")
+    metadata = client.get("/.well-known/oauth-protected-resource", headers=anonymous).json()
+    assert metadata["authorization_servers"] == [ISSUER]
+    assert metadata["resource"].endswith("/api/v1")
+    assert client.get("/api/v1/books", headers=anonymous).status_code == 401
+    assert client.get("/api/v1/health", headers=anonymous).status_code == 200
+    assert client.get("/api/v1/token").status_code == 404
+
+    # 確かめられないトークンは 401（期限切れ・宛先違い・発行元違い・知らない鍵・形が違う）
+    other_key = RSAKey.generate_key(2048, parameters={"kid": "other"}, private=True)
+    forged = jwt.encode(
+        {"alg": "RS256", "kid": "other"},
+        {"iss": ISSUER, "aud": AUDIENCE, "sub": "x", "exp": int(time.time()) + 60},
+        other_key,
+    )
+    for bad in (
+        make_token(exp=int(time.time()) - 3600),
+        make_token(aud="https://other.test/api"),
+        make_token(iss="https://evil.test/"),
+        forged,
+        "not-a-jwt",
+    ):
+        refused = client.get("/api/v1/books", headers={"Authorization": f"Bearer {bad}"})
+        assert refused.status_code == 401, bad
+
+    # 読むだけのトークンでは、状態を変える操作も admin の操作もできない
+    reader = {"Authorization": f"Bearer {make_token(scopes=('read',))}"}
+    assert client.get("/api/v1/books", headers=reader).status_code == 200
+    refused = client.post(start, json={}, headers=reader)
+    assert (refused.status_code, refused.json()["code"]) == (403, "insufficient_scope")
+    assert client.delete(f"/api/v1/books/{book_id}", headers=reader).status_code == 403
+    # Auth0 の RBAC の permissions でも範囲が届く
+    operator = {"Authorization": f"Bearer {make_token(scopes=(), permissions=['read', 'operate'])}"}
+    assert client.get("/api/v1/session", headers=operator).json()["scopes"] == ["read", "operate"]
+    assert client.delete(f"/api/v1/books/{book_id}", headers=operator).status_code == 403
+
     assert client.post(f"/api/v1/books/{book_id}/loop:stop", headers=HEADERS).status_code == 200
     assert (library.books_dir / book_id / "runs" / "STOP").exists()
+    # 書き換える操作は、だれが（sub）どのクライアントでしたかと一緒に記録に残る
+    audit = (library.books_dir / ".server" / "audit.jsonl").read_text(encoding="utf-8")
+    assert '"subject": "auth0|tester"' in audit and "loop:stop" in audit
+
+
+def test_the_mac_screen_logs_in_with_a_cookie_and_checks_the_origin(client, monkeypatch):
+    anonymous = {"Authorization": ""}
+    # 外（この Mac の上ではない）からは、提供元を通さずにクッキーを受け取れない
+    local = client.post("/api/v1/session:local", headers=anonymous)
+    assert (local.status_code, local.json()["code"]) == (403, "not_local")
+
+    monkeypatch.setattr(RequestGuard, "is_local", lambda self, request: True)
+    login = client.post("/api/v1/session:local", headers=anonymous)
+    assert login.status_code == 200
+    cookie = login.headers["set-cookie"]
+    assert "HttpOnly" in cookie and "SameSite=strict" in cookie
+    session = client.get("/api/v1/session", headers=anonymous).json()
+    assert (session["kind"], session["scopes"]) == ("local", ["read", "operate", "admin"])
+    # クッキーで来た、状態を変える操作は、送り元が自分の画面でなければ断る
+    body = {"name": "本", "slug": "hon"}
+    evil = {**anonymous, "Origin": "https://evil.example"}
+    refused = client.post("/api/v1/books", json=body, headers=evil)
+    assert (refused.status_code, refused.json()["code"]) == (403, "foreign_origin")
+    assert client.post("/api/v1/books", json=body, headers=anonymous).status_code == 403
+    mine = {**anonymous, "Origin": "http://127.0.0.1:8765"}
+    assert client.post("/api/v1/books", json=body, headers=mine).status_code == 201
+    assert client.delete("/api/v1/session", headers=mine).status_code == 204
+    client.cookies.clear()
+    assert client.get("/api/v1/books", headers=anonymous).status_code == 401
+
+
+def test_only_direct_local_requests_count_as_the_mac_screen(client):
+    guard = client.app.state.api.guard
+
+    class Local:
+        client = type("Address", (), {"host": "127.0.0.1"})()
+        headers = {"host": "127.0.0.1:8765"}
+
+    assert guard.is_local(Local())
+    Local.headers = {"host": "127.0.0.1:8765", "x-forwarded-for": "100.64.0.2"}
+    assert not guard.is_local(Local())  # Tailscale serve などの中継を通った
+    Local.headers = {"host": "mac.tail.ts.net"}
+    assert not guard.is_local(Local())
+    Local.client = type("Address", (), {"host": "100.64.0.2"})()
+    Local.headers = {"host": "127.0.0.1:8765"}
+    assert not guard.is_local(Local())
 
 
 def test_other_host_names_are_refused(client):
@@ -150,16 +230,18 @@ def test_unknown_or_escaping_book_ids_are_404(client):
     assert client.get("/api/v1/books/..%2F..%2Fetc").status_code == 404
 
 
-def test_index_carries_the_token(client):
+def test_index_carries_no_secret(client):
     html = client.get("/").text
-    assert TOKEN in html or "ビルドされていません" in html
+    assert TOKEN not in html and "__TEXTBOOK_TOKEN__" not in html
 
 
 # 画面（web/src/api）が使う API。ルーターを分けたり足したりしても、ここから落ちていないこと
 SCREEN_OPERATIONS = {
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/server"),
-    ("GET", "/api/v1/token"),
+    ("GET", "/api/v1/session"),
+    ("POST", "/api/v1/session:local"),
+    ("DELETE", "/api/v1/session"),
     ("GET", "/api/v1/books"),
     ("POST", "/api/v1/books"),
     ("GET", "/api/v1/books/{book_id}"),
@@ -236,17 +318,22 @@ def test_every_screen_operation_is_served(client):
     assert operations(client) == SCREEN_OPERATIONS
 
 
-def test_every_state_changing_operation_needs_the_token(client):
-    """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
-    changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 35
-    for method, path in changing:
+def test_every_operation_needs_a_key(client):
+    """鍵なしで呼べる操作（生きているか・画面のログイン）のほかは、どのルーターのものでも、
+    鍵がなければ断る（本を引く前に）。"""
+    public = {("GET", "/api/v1/health"), ("POST", "/api/v1/session:local")}
+    guarded = sorted(operations(client) - public)
+    assert len(guarded) == len(SCREEN_OPERATIONS) - len(public)
+    for method, path in guarded:
         concrete = path.replace("{book_id}", "ない本")
         concrete = concrete.replace("{job_id}", "job-0000000000000000-00000000")
-        for name in ("item_id", "entry_id", "proposal_id"):
+        for name in ("item_id", "entry_id", "proposal_id", "run_id", "log_name", "number", "name"):
             concrete = concrete.replace("{" + name + "}", "x")
-        response = client.request(method, concrete, json={})
-        assert response.status_code == 403, (method, path, response.status_code)
+        if path.endswith("/events"):
+            continue  # SSE でなく JSON で答えるが、ほかと同じ依存関係を通る（下で確かめる）
+        response = client.request(method, concrete, json={}, headers={"Authorization": ""})
+        assert response.status_code == 401, (method, path, response.status_code)
+    assert client.get("/api/v1/events", headers={"Authorization": ""}).status_code == 401
 
 
 def test_startup_clears_thinking_markers_left_by_a_crashed_server(client, library):
@@ -269,7 +356,7 @@ def test_a_file_in_the_books_folder_does_not_break_the_list_or_startup(client, l
 
     client.post("/api/v1/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
     (library.books_dir / ".DS_Store").write_bytes(b"\x00")
-    with TestClient(client.app) as started:  # 起動（lifespan で本を一覧する）
+    with TestClient(client.app, headers=AUTH) as started:  # 起動（lifespan で本を一覧する）
         response = started.get("/api/v1/books")
     assert response.status_code == 200
     assert [summary["book"]["id"] for summary in response.json()["items"]] == ["hon"]

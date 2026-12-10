@@ -26,6 +26,7 @@ from textbook_creator.application.versioning import (
 )
 from textbook_creator.entrypoints.bootstrap import (
     book_app,
+    make_access,
     make_backup_repositories,
     make_login,
     make_publisher,
@@ -46,6 +47,12 @@ def main(argv: list[str] | None = None) -> int:
     serve_parser = commands.add_parser("serve", help="画面のサーバーを動かす")
     serve_parser.add_argument("--host", default="127.0.0.1")
     serve_parser.add_argument("--port", type=int, default=8765)
+    serve_parser.add_argument(
+        "--allow-host",
+        action="append",
+        default=[],
+        help="127.0.0.1・localhost のほかに受け付ける名前（Tailscale の名前など。何度でも）",
+    )
     launchd_parser = commands.add_parser("launchd", help="画面のサーバーを常駐させる設定")
     launchd_parser.add_argument("--write", action="store_true")
     commands.add_parser("books", help="本の一覧")
@@ -68,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
     if arguments.command == "serve":
-        return serve(arguments.host, arguments.port)
+        return serve(arguments.host, arguments.port, tuple(arguments.allow_host))
     if arguments.command == "launchd":
         return write_server_launchd(arguments.write)
     if arguments.command == "books":
@@ -139,7 +146,7 @@ def write_openapi(check: bool) -> int:
     return 0
 
 
-def serve(host: str, port: int) -> int:
+def serve(host: str, port: int, allowed_hosts: tuple[str, ...] = ()) -> int:
     import uvicorn
 
     from textbook_creator.entrypoints.api.app import create_app
@@ -149,11 +156,12 @@ def serve(host: str, port: int) -> int:
     app = create_app(
         library,
         make_supervisor(library),
-        guard=RequestGuard(port),
+        guard=RequestGuard(port, extra_hosts=allowed_hosts),
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=make_backup_repositories(),
+        **make_access(library.books_dir),
     )
     print(f"画面：http://{host}:{port}（本の置き場所：{library.books_dir}）")
     uvicorn.run(app, host=host, port=port, log_level="warning")

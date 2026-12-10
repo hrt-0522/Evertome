@@ -9,7 +9,7 @@ from fastapi import APIRouter, Response
 from textbook_creator.application import revisions
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.revisions import RevisionError
-from textbook_creator.entrypoints.api.deps import Context, protected
+from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.pagination import (
     DEFAULT_LIMIT,
@@ -54,7 +54,7 @@ def list_revisions(
     return RevisionPage.of({**view, "items": page, "next_cursor": next_cursor})
 
 
-@router.post("/books/{book_id}/revisions", dependencies=protected, status_code=201)
+@router.post("/books/{book_id}/revisions", status_code=201)
 def add_revision(
     ctx: Context, book_id: str, request: RevisionCreate, response: Response
 ) -> Revision:
@@ -84,7 +84,7 @@ def get_revision(ctx: Context, book_id: str, item_id: str, response: Response) -
     return found
 
 
-@router.patch("/books/{book_id}/revisions/{item_id}", dependencies=protected)
+@router.patch("/books/{book_id}/revisions/{item_id}")
 def update_revision(
     ctx: Context,
     book_id: str,
@@ -119,7 +119,7 @@ def update_revision(
     return updated
 
 
-@router.post("/books/{book_id}/revisions:import-checks", dependencies=protected)
+@router.post("/books/{book_id}/revisions:import-checks")
 def import_check_revisions(ctx: Context, book_id: str) -> ImportedRevisions:
     """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。
     前に同じ項目を作っていれば作り直さない。"""

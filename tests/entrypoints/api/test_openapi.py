@@ -88,7 +88,7 @@ def test_untyped_list_has_only_operations_that_are_still_untyped():
 def test_untyped_list_never_grows():
     """新しい操作は、はじめから型を付ける。一覧は増やさない（型を付けたら、この数も下げる）。"""
     ruleset = json.loads(SPECTRAL_PATH.read_text(encoding="utf-8"))
-    assert len(ruleset.get("overrides", [])) <= 16
+    assert len(ruleset.get("overrides", [])) <= 0
 
 
 def untyped_places(schema: dict, components: dict, where: str, seen: set[str]) -> list[str]:
@@ -165,7 +165,7 @@ def test_unknown_book_is_a_problem(client):
 
 def test_validation_error_is_a_problem(client):
     response = client.post(
-        "/api/v1/books", json={"simulate": True}, headers={"X-Textbook-Token": TOKEN}
+        "/api/v1/books", json={"simulate": True}, headers={"Authorization": f"Bearer {TOKEN}"}
     )
     assert response.status_code == 422
     body = response.json()
@@ -173,11 +173,11 @@ def test_validation_error_is_a_problem(client):
     assert body["errors"][0]["loc"][-1] == "name"
 
 
-def test_token_problem_keeps_its_header(client):
-    response = client.post("/api/v1/books", json={"name": "x"})
-    assert response.status_code == 403
-    assert response.json()["code"] == "forbidden"
-    assert response.headers["X-Textbook-Token-Problem"] == "missing"
+def test_missing_key_is_a_problem(client):
+    response = client.post("/api/v1/books", json={"name": "x"}, headers={"Authorization": ""})
+    assert response.status_code == 401
+    assert response.json()["code"] == "unauthenticated"
+    assert response.headers["WWW-Authenticate"].startswith("Bearer")
 
 
 def test_other_host_is_a_problem(client):

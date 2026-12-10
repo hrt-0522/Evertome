@@ -143,15 +143,5 @@
       },
       "resolved": false
     }
-  },
-  "overrides": [
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1token/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    }
-  ]
+  }
 }

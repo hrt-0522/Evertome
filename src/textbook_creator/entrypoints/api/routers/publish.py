@@ -11,7 +11,7 @@ from textbook_creator.application import publishing
 from textbook_creator.application.supervisor import BookBusyError, BookMissingError
 from textbook_creator.domain.publishing import PublishError, PublishFailedError
 from textbook_creator.domain.publishing import PublishSettings as DomainPublishSettings
-from textbook_creator.entrypoints.api.deps import Context, protected
+from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.problems import ApiProblem
 from textbook_creator.entrypoints.api.schemas.publishing import (
@@ -36,7 +36,7 @@ def get_publish_settings(ctx: Context, response: Response) -> PublishSettings:
     return settings_response(publishing.publish_settings_view(ctx.publisher), response)
 
 
-@router.put("/publish-settings", dependencies=protected)
+@router.put("/publish-settings")
 def save_publish_settings(
     ctx: Context, request: PublishSettingsUpdate, response: Response, if_match: IfMatch
 ) -> PublishSettings:
@@ -46,7 +46,7 @@ def save_publish_settings(
     return settings_response(data, response)
 
 
-@router.post("/books/{book_id}:publish", dependencies=protected)
+@router.post("/books/{book_id}:publish")
 def publish_book(ctx: Context, book_id: str, request: PublishRequest) -> PublishResult:
     """テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
 

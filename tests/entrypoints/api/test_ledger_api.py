@@ -6,6 +6,8 @@
 from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
 from textbook_creator.entrypoints.bootstrap import open_book
 
+from .conftest import NO_KEY
+
 
 def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:
     return LedgerCandidate(kind="用語", subject=subject, value=value, avoid=avoid, basis="")
@@ -49,7 +51,7 @@ def test_candidates_are_listed_and_approved_or_rejected_by_a_person(client, libr
     url = f"{base}/{entry['id']}"
 
     # 書き換えと承認は、トークンがなければ断る。If-Match がなければ 422
-    assert client.post(f"{url}:approve", json={}).status_code == 403
+    assert client.post(f"{url}:approve", json={}, headers=NO_KEY).status_code == 401
     assert client.post(f"{url}:approve", json={}, headers=headers).status_code == 422
 
     edited = client.patch(url, json={"avoid": []}, headers=with_etag(headers, entry))
@@ -91,7 +93,7 @@ def test_remaining_candidates_can_be_approved_together(client, library, headers)
         "仕上げ", [candidate("API", "API", ["エーピーアイ"])], status="candidate"
     )
     url = f"/api/v1/books/{book_id}/ledger:approve-all"
-    assert client.post(url).status_code == 403
+    assert client.post(url, headers=NO_KEY).status_code == 401
 
     result = client.post(url, headers=headers).json()
     # 決定と矛盾する候補（tool を「道具」にする）は承認せずに残す
@@ -147,7 +149,7 @@ def test_replace_a_decided_value(client, library, headers):
     entry_url = f"/api/v1/books/{book.id}/ledger/entries/L001"
     url = f"{entry_url}:replace-value"
     etag = client.get(entry_url).headers["ETag"]
-    assert client.post(url, json={"value": "長期メモリ"}).status_code == 403
+    assert client.post(url, json={"value": "長期メモリ"}, headers=NO_KEY).status_code == 401
     assert client.post(url, json={"value": " "}, headers=headers).status_code == 422
     response = client.post(url, json={"value": "長期メモリ"}, headers={**headers, "If-Match": etag})
     assert response.status_code == 200, response.text

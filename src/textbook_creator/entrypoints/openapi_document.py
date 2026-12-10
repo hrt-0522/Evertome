@@ -20,6 +20,7 @@ def openapi_document() -> dict[str, Any]:
     from textbook_creator.entrypoints.api.app import create_app
     from textbook_creator.entrypoints.api.security import RequestGuard
     from textbook_creator.entrypoints.bootstrap import (
+        make_access,
         make_backup_repositories,
         make_login,
         make_publisher,
@@ -32,11 +33,12 @@ def openapi_document() -> dict[str, Any]:
         app = create_app(
             library,
             make_supervisor(library),
-            RequestGuard(8765, "t"),
+            RequestGuard(8765),
             open_book=open_book,
             publisher=make_publisher(library.books_dir),
             agent_login=make_login(),
             backup_repositories=make_backup_repositories(),
+            **make_access(library.books_dir),
         )
         return app.openapi()
 

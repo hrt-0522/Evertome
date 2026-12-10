@@ -6,7 +6,9 @@ import logging
 import pytest
 from fastapi import HTTPException
 
+from textbook_creator.adapters.auth.oidc import NoTokenVerifier
 from textbook_creator.adapters.fake.backup import LocalBackupRepositories
+from textbook_creator.adapters.storage.audit import AuditFile
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.application.jobs import (
     JobBusyError,
@@ -113,6 +115,8 @@ def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):
         make_publisher(library.books_dir),
         make_login(),
         LocalBackupRepositories(tmp_path / "github"),
+        verifier=NoTokenVerifier(),
+        audit=AuditFile(tmp_path),
     )
     assert context.book_or_404("hon") == book
     with pytest.raises(HTTPException) as raised:

@@ -9,7 +9,7 @@
 ```text
 画面（ブラウザ）  デスクトップ（Tauri）  モバイル（Tauri）  CLI  MCP
         \               |                 |            |    /
-         └──────────── API（/api/v1）── 鍵と範囲を確かめる ──┘
+         └──────────── API（/api/v1）── トークンと範囲を確かめる ──┘
                         |            \
               application        ワーカー（見回り・ループ・エージェントのターン）
                         \            /
@@ -33,7 +33,7 @@
 | 同時に直す | 直せる資源は ETag を返す（ヘッダーと答えの `etag`。要件書の下書きは `draft_etag`）。application の `StaleError` は、どの操作でも 412 になる。PATCH・PUT と、読んだ中身を元に書き換える `:動詞`（`:change-id`・`intake:commit`・`backup:create-repository`・台帳の決めごとの `:approve`・`:reject`・`:replace-value`）は `If-Match` が必須（ループの開始・停止のような操作の指示や、選び直しを断る `change:decide` には付けない）（無ければ 422、古ければ 412 `precondition_failed`）。一覧全体に効く `:動詞`（`revisions:import-checks`・`ledger:approve-all`・`ledger:triage`）は要らない。印は資源ごと（本・設定は book.json、修正項目と決めごとは 1 項目ずつ）。設定は 1 回の PATCH でまとめて変え、1 つでも誤りがあれば何も変えない。PUT の例外はアプリのログインのトークン（`PUT /agent-login`）だけ。丸ごと置き換える秘密の値で、読んだ値をもとに直すものではないため | テスト・Schemathesis |
 | 送り直し | 利用枠を使う POST は `Idempotency-Key` を受け取り、二重に動かさない | テスト |
 | 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節）。仕事の資源ができるまで（#149）は、要件定義のターンと見積もり直しが `202` と今の状態を返し、終わりは状態の `busy` で見る | テスト |
-| ログイン | 入口ごとの鍵と範囲（5 節） | テスト |
+| ログイン | 外の ID 提供元のアクセストークンと範囲（5 節） | テスト |
 
 ## 3. 約束の正本と、呼び出し側のコード
 

@@ -963,7 +963,7 @@ window.TC_DOCS.detailed = {
      "from": "screen",
      "to": "api",
      "text": "POST intake/commit",
-     "explain": "画面の「作る」。トークンと Origin は RequestGuard が先に確かめる。"
+     "explain": "画面の「作る」。鍵（範囲）と Origin は deps.authorize が先に確かめる。"
     },
     {
      "from": "api",
