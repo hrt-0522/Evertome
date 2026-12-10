@@ -23,6 +23,7 @@
    - 取り込みがぶつかったとき、または main の新しい変更に .github/workflows/ の変更が入っているとき（自動マージの権限ではワークフローを書き換えられない。#166）は、`automerge` を外して PR にそう書く。手で main を取り込んで push し、ラベルを付け直す
    - 列が止まって見えるときは、Actions の「自動マージ」を手で動かす（workflow_dispatch）と、今の状態から進め直す
    - 自動でマージしたくない PR にはラベルを付けない。ラベルのない PR は、push するたびに重い検査まで全部動く
+   - 文書だけの PR（docs/ の下か .md だけ）は、重い検査の中身を tests/docs だけに縮める（scripts/ci_scope.py。#235。[testing.md](testing.md) の 4 節）
 
 Issue とのつながりは CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#116）。ブランチ名が 2 節の形でない、本文に `Closes #番号` がない、ブランチ名の番号を本文で閉じていない、その Issue がない・閉じている、のどれかなら CI が落ち、自動マージもされない。本文を直せば CI が動き直す。dependabot の PR は対象にしない。
 
