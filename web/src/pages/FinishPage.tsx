@@ -54,7 +54,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
 
       {report && (
         <>
-          <Finished completedAt={info?.state.completed_at} bookId={bookId} />
+          <Finished completedAt={info?.state.completed_at ?? undefined} bookId={bookId} />
 
           <Card title={`あなたが判断する指摘（${report.human.length} 件）`}>
             {report.human.length === 0 ? (

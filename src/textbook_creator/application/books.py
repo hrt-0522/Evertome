@@ -142,8 +142,7 @@ def reviews_markdown(paths: BookPaths) -> str | None:
 
 
 def plan_documents(services: BookServices) -> list[dict[str, Any]]:
-    root = services.paths.root
-    paths = BookPaths(root)
+    paths = services.paths
     store = services.plan
     documents = []
     design = store.latest_design()

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./client";
-import type { Metrics, RunDetail, Span } from "./types";
+import type { Metrics, RunDetail, Span, SpanPage } from "./types";
 
 export interface RunData {
   detail: RunDetail | null;
@@ -50,16 +50,13 @@ export function useRunData(bookId: string | null, runId: string | null): RunData
 
     (async () => {
       try {
-        const [initialDetail, initialSpans] = await Promise.all([
-          api.detail(bookId, runId),
-          api.spans(bookId, runId, 0),
-        ]);
+        const [initialDetail, initialSpans] = await Promise.all([api.detail(bookId, runId), api.spans(bookId, runId)]);
         if (cancelled) return;
         setDetail(initialDetail);
         setSpans(initialSpans.spans);
         refreshMetrics();
 
-        source = new EventSource(api.streamUrl(bookId, runId, initialSpans.offset));
+        source = new EventSource(api.streamUrl(bookId, runId, initialSpans.cursor));
         source.onopen = () => setConnected(true);
         source.onerror = () => setConnected(false);
         const patch = (key: keyof RunDetail) => (event: MessageEvent) => {
@@ -71,8 +68,8 @@ export function useRunData(bookId: string | null, runId: string | null): RunData
         source.addEventListener("live", patch("live"));
         source.addEventListener("domain", patch("domain"));
         source.addEventListener("spans", (event) => {
-          const payload = JSON.parse((event as MessageEvent).data) as { spans: Span[] };
-          setSpans((previous) => [...previous, ...payload.spans]);
+          const payload = JSON.parse((event as MessageEvent).data) as SpanPage;
+          setSpans((previous) => [...previous, ...payload.items]);
           refreshMetrics();
         });
       } catch (caught) {

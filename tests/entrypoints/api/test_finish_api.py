@@ -9,6 +9,46 @@ from textbook_creator.adapters.storage.progress import ProgressStore
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.book import ChapterProgress, Progress
 
+FINDING = {
+    "kind": "表記",
+    "pages": ["ch01"],
+    "location": "1.1",
+    "problem": "全角と半角が混ざる",
+    "fix": "半角にそろえる",
+    "review": "p1-text",
+}
+REPORT = {
+    "created_at": "2026-12-09T00:00:00+00:00",
+    "reviews": [
+        {
+            "name": "p1-text",
+            "title": "第 1 部（一貫性）",
+            "summary": "おおむね一貫している",
+            "findings": [FINDING],
+            "limitations": "",
+            "part_summary": ["ch01：用語を定義する"],
+            "ledger_candidates": [],
+        }
+    ],
+    "automatic": [{"番号": 0, **FINDING}],
+    "finisher": {
+        "summary": "直した",
+        "batches": [{"summary": "直した", "findings": [0]}],
+        "results": [{"finding": 0, "done": True, "note": "半角にした"}],
+    },
+    "human": [],
+    "human_items": [],
+    "check_items": [],
+    "ledger_candidates": 0,
+    "ledger": {"candidates": 0, "conflicts": 0},
+    "checks": {"summary": "1 ファイル", "problems": []},
+    "diff": "finish/changes.diff",
+    "needs_human_chapters": [],
+    "assumptions": ["読者は Python を書ける"],
+    "ledger_conflicts": "",
+    "limitations": [],
+}
+
 
 def make_book(library) -> str:
     book = library.create("仕上げの本")
@@ -33,11 +73,13 @@ def test_finish_shows_the_report_after_the_finish_run(client, library):
     assert client.get(base).json()["report"] is None
 
     paths = library.get(book_id).paths
-    write_json_atomic(paths.finish_report_path, {"reviews": []})
+    write_json_atomic(paths.finish_report_path, REPORT)
     write_json_atomic(paths.finish_state_path, {"status": "completed"})
     shown = client.get(base).json()
-    assert shown["report"] == {"reviews": []}
     assert shown["state"]["status"] == "completed"
+    assert shown["report"]["automatic"][0]["number"] == 0  # 記録の「番号」は number で返す
+    assert shown["report"]["finisher"]["results"][0]["done"] is True
+    assert shown["diff"] == ""
     assert client.get(f"/api/v1/books/{book_id}").json()["status"]["next_graph"] == "revise"
 
 

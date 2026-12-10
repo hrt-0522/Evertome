@@ -5,7 +5,7 @@
 ```text
 src/textbook_creator/
 ├── domain/
-│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダは読まない（読むのは adapters/storage/book_files.py。約束は ports.py の BookFiles。#241）
+│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダも book.json も読まない（読むのは adapters/storage/book_files.py。約束は ports.py の BookFiles。#241。取り込んだ本かどうか（site_frozen）は、本を開くとき entrypoints/bootstrap.py の open_book が book.json から渡す。application は BookPaths を作り直さず services.paths を使う。#242）
 │   ├── design.py        設計書の形と、その機械の検査
 │   ├── book.py          本・章とその状態、「人の判断待ち」
 │   ├── genre.py         ジャンルの設定の型（GenreProfile）
@@ -24,7 +24,7 @@ src/textbook_creator/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py
-└── entrypoints/         api/（routers/＝操作・schemas/＝送る中身と答えの型（資源ごと。dialog.py は要件定義とチャットで共通）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）
+└── entrypoints/         api/（routers/＝操作・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）
 ```
 
 ## 足すときに触る場所

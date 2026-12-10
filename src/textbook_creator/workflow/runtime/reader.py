@@ -17,6 +17,10 @@ class UnknownRunError(LookupError):
     pass
 
 
+class InvalidOffsetError(ValueError):
+    """スパンを読む位置が、行の頭ではない（前に返した位置ではない）。"""
+
+
 class RunReader:
     def __init__(self, runs_dir: Path) -> None:
         self.runs_dir = runs_dir.resolve()
@@ -40,7 +44,7 @@ class RunReader:
             if record is None:
                 continue
             runs.append({**record, "totals": self.totals(path)})
-        return sorted(runs, key=lambda run: run["started_at"], reverse=True)
+        return sorted(runs, key=lambda run: (run["started_at"], run["run_id"]), reverse=True)
 
     def totals(self, run_dir: Path) -> dict[str, Any]:
         """実行ごとの合計。spans.jsonl が伸びたときだけ計算し直す。"""
@@ -59,15 +63,35 @@ class RunReader:
 
     def spans(self, run_id: str, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
         """offset（バイト）から先のスパンと、次に読む位置。追記だけなので差分で読める。"""
+        records, next_offset, _ = self.span_page(run_id, offset)
+        return records, next_offset
+
+    def span_page(
+        self, run_id: str, offset: int = 0, limit: int | None = None
+    ) -> tuple[list[dict[str, Any]], int, bool]:
+        """offset から limit 個までのスパン、次に読む位置、書き終えたスパンがまだ残っているか。
+
+        offset は前に返した位置（行の頭）であること。行の途中なら InvalidOffsetError。
+        """
         path = self.run_dir(run_id) / "spans.jsonl"
         if not path.exists():
-            return [], 0
+            if offset > 0:
+                raise InvalidOffsetError(offset)
+            return [], 0, False
         with path.open("rb") as file:
+            if offset > 0:
+                file.seek(offset - 1)
+                if file.read(1) != b"\n":
+                    raise InvalidOffsetError(offset)
             file.seek(offset)
             data = file.read()
         complete = data[: data.rfind(b"\n") + 1]  # 書きかけの行は次回に回す
-        records = [json.loads(line) for line in complete.splitlines() if line.strip()]
-        return records, offset + len(complete)
+        lines = complete.splitlines(keepends=True)
+        has_more = limit is not None and len(lines) > limit
+        if has_more:
+            lines = lines[:limit]
+        records = [json.loads(line) for line in lines if line.strip()]
+        return records, offset + sum(len(line) for line in lines), has_more
 
     def session_log(self, run_id: str, log_name: str, tail: int = 300) -> list[Any]:
         if not re.match(r"^[A-Za-z0-9._-]+\.jsonl$", log_name):

@@ -14,14 +14,14 @@ const SEGMENTS = [
 export function TokenBars({ buckets, height }: { buckets: Record<string, Bucket>; height?: number }) {
   const data = Object.entries(buckets)
     .map(([name, bucket]) => {
-      const cacheRead = bucket["gen_ai.usage.cache_read.input_tokens"] ?? 0;
-      const cacheCreation = bucket["gen_ai.usage.cache_creation.input_tokens"] ?? 0;
+      const cacheRead = bucket.cache_read_tokens ?? 0;
+      const cacheCreation = bucket.cache_creation_tokens ?? 0;
       return {
         name,
-        input: Math.max(0, (bucket["gen_ai.usage.input_tokens"] ?? 0) - cacheRead - cacheCreation),
+        input: Math.max(0, (bucket.input_tokens ?? 0) - cacheRead - cacheCreation),
         cacheRead,
         cacheCreation,
-        output: bucket["gen_ai.usage.output_tokens"] ?? 0,
+        output: bucket.output_tokens ?? 0,
       };
     })
     .sort(

@@ -1,8 +1,6 @@
 """本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、
 書き出した本（site/）、設計書の文書。型は schemas/books.py（#144）。"""
 
-from typing import Any
-
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import FileResponse
 
@@ -17,7 +15,6 @@ from textbook_creator.application.supervisor import (
 )
 from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import (
-    RESTART_SERVER,
     ApiContext,
     Context,
     protected,
@@ -41,6 +38,7 @@ from textbook_creator.entrypoints.api.schemas.books import (
     LoopStatus,
     ServerInfo,
 )
+from textbook_creator.entrypoints.api.schemas.finish import PlanDocuments
 from textbook_creator.entrypoints.api.version import API_PREFIX, API_VERSION
 
 router = APIRouter()
@@ -71,13 +69,12 @@ def health() -> Health:
 
 @router.get("/server")
 def server(ctx: Context) -> ServerInfo:
-    """サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"""
+    """サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。"""
     return ServerInfo(
         api_version=API_VERSION,
         books_dir=str(ctx.catalog.books_dir),
         started_at=ctx.started_at,
         code_outdated=ctx.code_outdated(),
-        restart_command=RESTART_SERVER,
     )
 
 
@@ -291,5 +288,6 @@ def book_site(ctx: Context, book_id: str, file_path: str) -> FileResponse:
 
 
 @router.get("/books/{book_id}/documents")
-def documents(ctx: Context, book_id: str) -> list[dict[str, Any]]:
-    return books.plan_documents(ctx.services(ctx.book_or_404(book_id)))
+def documents(ctx: Context, book_id: str) -> PlanDocuments:
+    """計画の文書：設計書・決めきれなかったこと・計画レビュー（あるものだけ）。"""
+    return PlanDocuments.of({"items": books.plan_documents(ctx.services(ctx.book_or_404(book_id)))})

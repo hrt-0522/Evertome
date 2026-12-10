@@ -4,12 +4,20 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, JsonValue, RootModel
 
+# 型のパターンで空白とみなす文字（Python の str.isspace と同じもの）。\s は JavaScript と Python で
+# 範囲が違う（\x1c〜\x1f など）ので、入口がどちらで確かめても、サーバーの確かめと同じ結果になるよう
+# 書き出す。[{SPACES}] で空白、[^{SPACES}] で空白でない文字
+SPACES = r"\t\n\x0b\x0c\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000"
+
 
 class ApiModel(BaseModel):
     """API の型の土台。知らない項目は受け付けない
-    （送る側の書き間違い・答えの書き漏れを見つける）。"""
+    （送る側の書き間違い・答えの書き漏れを見つける）。
 
-    model_config = ConfigDict(extra="forbid")
+    答えには既定値のある項目も必ず入るので、答えの型では全部の項目を必須として約束する
+    （呼び出し側の型で「ないかもしれない」にならない）。"""
+
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
     @classmethod
     def of(cls, data: dict[str, Any]):
@@ -25,4 +33,6 @@ class JsonSchemaDocument(RootModel[dict[str, JsonValue]]):
 
 # 中身を自由な形のまま返してよい型（tests/entrypoints/api/test_openapi.py が、ほかの型に
 # 「何でも通る」ところがないかを確かめる）。足すときは、なぜ形を決められないかを型の説明に書く
-FREE_FORM_SCHEMAS = frozenset({"JsonSchemaDocument", "JsonValue", "RequirementsDocument"})
+FREE_FORM_SCHEMAS = frozenset(
+    {"JsonSchemaDocument", "JsonValue", "RequirementsDocument", "SessionLogEntry"}
+)
