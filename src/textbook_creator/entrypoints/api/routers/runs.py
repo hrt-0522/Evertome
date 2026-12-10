@@ -82,7 +82,6 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
     """実行を読む API。get_reader は RunReader を返す FastAPI の依存関係
     （ひとつの本なら固定、操作のサーバーなら本の ID から選ぶ）。型は schemas/runs.py（#146）。"""
     router = APIRouter()
-    Reader = Annotated[RunReader, Depends(get_reader)]
 
     def guard(reader: RunReader, run_id: str) -> None:
         try:
@@ -102,7 +101,11 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
         )
 
     @router.get("/runs")
-    def list_runs(reader: Reader, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT) -> RunPage:
+    def list_runs(
+        reader: Annotated[RunReader, Depends(get_reader)],
+        cursor: Cursor = None,
+        limit: Limit = DEFAULT_LIMIT,
+    ) -> RunPage:
         """実行の一覧（新しく始めた順）。"""
         page, next_cursor = paginate(
             reader.list_runs(),
@@ -114,14 +117,14 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
         return RunPage.of({"items": page, "next_cursor": next_cursor})
 
     @router.get("/runs/{run_id}")
-    def run_detail(reader: Reader, run_id: str) -> RunDetail:
+    def run_detail(reader: Annotated[RunReader, Depends(get_reader)], run_id: str) -> RunDetail:
         """実行の概要：記録・グラフと役・今の位置・開いているスパン・フェーズの表。"""
         guard(reader, run_id)
         return RunDetail.of(reader.detail(run_id))
 
     @router.get("/runs/{run_id}/spans")
     def run_spans(
-        reader: Reader,
+        reader: Annotated[RunReader, Depends(get_reader)],
         run_id: str,
         cursor: SpanCursor = None,
         limit: SpanLimit = SPAN_LIMIT_DEFAULT,
@@ -131,7 +134,7 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
         return span_page(reader, run_id, span_offset(cursor), limit)
 
     @router.get("/runs/{run_id}/metrics")
-    def run_metrics(reader: Reader, run_id: str) -> RunMetrics:
+    def run_metrics(reader: Annotated[RunReader, Depends(get_reader)], run_id: str) -> RunMetrics:
         """スパンから集計した数（時間・トークン・額・合格までの周の数など）。"""
         guard(reader, run_id)
         detail = reader.detail(run_id)
@@ -141,7 +144,7 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
 
     @router.get("/runs/{run_id}/sessions/{log_name}")
     def session_log(
-        reader: Reader,
+        reader: Annotated[RunReader, Depends(get_reader)],
         run_id: str,
         log_name: str,
         tail: Annotated[int, Query(ge=1, le=5000, description="終わりから何行")] = 300,
@@ -165,7 +168,10 @@ def run_router(get_reader: Callable[..., Any], poll_seconds: float = 1.0) -> API
         },
     )
     async def stream(
-        reader: Reader, run_id: str, request: Request, cursor: SpanCursor = None
+        reader: Annotated[RunReader, Depends(get_reader)],
+        run_id: str,
+        request: Request,
+        cursor: SpanCursor = None,
     ) -> StreamingResponse:
         """実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。"""
         guard(reader, run_id)
