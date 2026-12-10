@@ -149,7 +149,7 @@ async def test_resume_refuses_changed_graph_version(tmp_path, registry):
     (tmp_path / "STOP").touch()
     first = await runner.start("book")
     registry.graphs["chapter"] = dataclasses.replace(registry.graphs["chapter"], version="2")
-    with pytest.raises(ValueError, match="版が変わっています"):
+    with pytest.raises(ValueError, match="バージョンが変わっています"):
         await runner.resume(first.run_id)
 
 
@@ -207,7 +207,7 @@ def daemon_app(tmp_path, registry, fresh: frozenset[str]):
 
 
 def stopped_run_with_old_graph(tmp_path, registry):
-    """止めた実行を作り、そのあとコードの更新でグラフの版が変わったことにする。"""
+    """止めた実行を作り、そのあとコードの更新でグラフのバージョンが変わったことにする。"""
     import asyncio
     import dataclasses
 
@@ -236,5 +236,5 @@ def test_daemon_closes_the_run_and_notifies_when_restart_is_not_safe(tmp_path, r
     runner, old_run = stopped_run_with_old_graph(tmp_path, registry)
     run_daemon(daemon_app(tmp_path, registry, frozenset()), runner)
     old = json.loads((tmp_path / "runs" / old_run / "run.json").read_text())
-    assert old["status"] == "failed" and "版が変わっています" in old["error"]
+    assert old["status"] == "failed" and "バージョンが変わっています" in old["error"]
     assert "続きから動かせない" in runner.notifier.messages[-1][0]

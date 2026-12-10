@@ -283,7 +283,7 @@ def instance_attributes(cls: type) -> list[str]:
 def class_fields(cls: type) -> list[str]:
     """クラスの本体に書いた属性（名前と型の注釈を、ソースのとおりに）。
 
-    実行時の注釈は Python の版で形が変わる（3.14 は遅れて評価する）ので、ソースから読む。
+    実行時の注釈は Python のバージョンで形が変わる（3.14 は遅れて評価する）ので、ソースから読む。
     注釈がなければ、__init__ で self に置く属性。
     """
     source = inspect.cleandoc("\n" + inspect.getsource(cls))

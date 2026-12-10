@@ -12,7 +12,7 @@
 - 書き出し：ページの CSS と図の PNG
 - 本の一覧（BookCatalog）と、ループのプロセスを起こす口（LoopLauncher）
 - 本のサイトを公開用リポジトリに置く口（SitePublisher）
-- 本の版の記録と、その控え（BookVersioning。#86）
+- 本のバージョンの記録と、その控え（BookVersioning。#86）
 - エージェントが使うアプリ専用のログイン（AgentLogin）
 - 見に行ったリンクの記録（LinkVisitRepository。#168）
 """
@@ -134,8 +134,8 @@ class LedgerRepository(Protocol):
 class LinkVisitRepository(Protocol):
     """エージェントが見に行ったリンク（WebFetch・WebSearch）の記録。
 
-    元は実行の生ログ（版の記録に入らない）。読んだ生ログを覚えておき、増えた分だけ読んで
-    research/visits.jsonl（版の記録に入る）に足す。生ログが消えても、記録は残る。
+    元は実行の生ログ（バージョンの記録に入らない）。読んだ生ログを覚えておき、増えた分だけ読んで
+    research/visits.jsonl（バージョンの記録に入る）に足す。生ログが消えても、記録は残る。
     """
 
     def refresh(self) -> int: ...  # 生ログの増えた分を読んで記録に足す。足した件数を返す
@@ -172,7 +172,7 @@ class FinishRepository(Protocol):
 
 @dataclass(frozen=True)
 class RequirementsVersion:
-    """確定した要件書の版。"""
+    """確定した要件書のバージョン。"""
 
     number: int
     path: Path
@@ -206,7 +206,7 @@ class ConversationRepository(Protocol):
 
 @runtime_checkable
 class IntakeRepository(ConversationRepository, Protocol):
-    """要件定義：会話に加えて、下書きと確定した版。"""
+    """要件定義：会話に加えて、下書きと確定したバージョン。"""
 
     def draft(self) -> dict[str, Any]: ...
 
@@ -403,12 +403,12 @@ class SitePublisher(Protocol):
         ...
 
 
-# ---- 版の記録（#86） ----
+# ---- バージョンの記録（#86） ----
 
 
 @runtime_checkable
 class BookVersioning(Protocol):
-    """本 1 冊の版の記録（本のフォルダの git）と、その控え（非公開の GitHub リポジトリ）。
+    """本 1 冊のバージョンの記録（本のフォルダの git）と、その控え（非公開の GitHub リポジトリ）。
 
     画面のサーバーとループの両方が記録するので、記録のあいだはほかの書き手を待たせること。
     """

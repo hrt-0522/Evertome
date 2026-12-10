@@ -2,12 +2,12 @@
 
 #62（#47 の D1）。
 
-設計書がある本で要件書の新しい版を確定すると、すぐ計画に戻らず、見積もり役が前の版（設計書を
-作った版）と新しい版を比べて影響を見積もる。人が選ぶまで、Start は要件の変更がないときと同じ
-フェーズを動かす（修正のフェーズなら修正を続ける）。
+設計書がある本で要件書の新しいバージョンを確定すると、すぐ計画に戻らず、見積もり役が
+前のバージョン（設計書を作ったバージョン）と新しいバージョンを比べて影響を見積もる。
+人が選ぶまで、Start は要件の変更がないときと同じフェーズを動かす（修正のフェーズなら修正を続ける）。
 
-記録は requirements/changes/vNNN.json（NNN は新しい版の番号）。この仕組みより前に確定した版には
-記録がないので、今までどおり計画からやり直す。
+記録は requirements/changes/vNNN.json（NNN は新しいバージョンの番号）。この仕組みより前に
+確定したバージョンには記録がないので、今までどおり計画からやり直す。
 """
 
 import json
@@ -83,19 +83,19 @@ def latest_version(services: BookServices) -> int:
 
 
 def designed_version(services: BookServices) -> int | None:
-    """設計書を作った要件書の版。設計書がなければ None。"""
+    """設計書を作った要件書のバージョン。設計書がなければ None。"""
     design = services.plan.latest_design()
     return None if design is None else int(design.get("requirements_version", 0))
 
 
 def needs_assessment(services: BookServices) -> bool:
-    """設計書があり、それより新しい要件書の版があるか。"""
+    """設計書があり、それより新しい要件書のバージョンがあるか。"""
     designed = designed_version(services)
     return designed is not None and latest_version(services) > designed
 
 
 def latest_change(services: BookServices) -> dict[str, Any] | None:
-    """いちばん新しい版の変更の記録（まだ設計書に入っていない変更だけ）。"""
+    """いちばん新しいバージョンの変更の記録（まだ設計書に入っていない変更だけ）。"""
     if not needs_assessment(services):
         return None
     return read_json(record_path(services, latest_version(services)))
@@ -104,7 +104,7 @@ def latest_change(services: BookServices) -> dict[str, Any] | None:
 def replans(services: BookServices) -> bool:
     """要件の変更で、計画からやり直すか（next_graph が使う）。
 
-    記録がない（この仕組みより前に確定した版）か、人が計画からやり直すを選んだときだけ。
+    記録がない（この仕組みより前に確定したバージョン）か、人が計画からやり直すを選んだときだけ。
     """
     if not needs_assessment(services):
         return False
@@ -135,8 +135,8 @@ def assessment_prompt(services: BookServices, previous: int, version: int) -> st
     return "\n\n".join(
         [
             f"「{outline.get('title', '')}」の要件書が、"
-            f"版 {previous} から版 {version} に変わりました。"
-            "本はもう書き上がっています（設計書は版 "
+            f"バージョン {previous} からバージョン {version} に変わりました。"
+            "本はもう書き上がっています（設計書はバージョン "
             f"{previous} で作った）。変更が本のどこに効くかを見積もってください。人は見ていません。"
             "あなたの見積もりを見て、著者が「一部を直す」か「計画からやり直す」かを選びます。",
             "## 決まり\n\n"
@@ -151,9 +151,9 @@ def assessment_prompt(services: BookServices, previous: int, version: int) -> st
             "- 章を消す・部を組み替えるなど、書き直しと追加で表せないことは other に書く\n"
             "- ファイルは書き換えない（読むだけ）",
             f"## 変わった項目\n\n{'、'.join(changed) if changed else '（なし）'}",
-            f"## 版 {previous} の要件書（設計書を作った版）\n\n"
+            f"## バージョン {previous} の要件書（設計書を作ったバージョン）\n\n"
             + json.dumps(old, ensure_ascii=False, indent=1),
-            f"## 版 {version} の要件書（新しい版）\n\n"
+            f"## バージョン {version} の要件書（新しいバージョン）\n\n"
             + json.dumps(new, ensure_ascii=False, indent=1),
             f"## 今の構成（章の番号は並び順）\n\n{chapters}",
             "見積もりを JSON で返してください。",
@@ -175,9 +175,9 @@ def simulated_report(services: BookServices) -> ImpactReport:
 
 
 async def assess(services: BookServices, simulate: bool) -> dict[str, Any]:
-    """いちばん新しい版の影響を見積もり、記録を書く。失敗したら記録に残して例外を出す。"""
+    """いちばん新しいバージョンの影響を見積もり、記録を書く。失敗したら記録に残して例外を出す。"""
     if not needs_assessment(services):
-        raise ChangeError("設計書より新しい要件書の版がありません")
+        raise ChangeError("設計書より新しい要件書のバージョンがありません")
     version = latest_version(services)
     previous = designed_version(services) or 0
     path = record_path(services, version)
