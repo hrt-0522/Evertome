@@ -1,4 +1,4 @@
-"""本の版の記録（#86）の手順：区切りで記録する、画面に記録と控えの状態を出す、控えの先を決める。
+"""本のバージョンの記録（#86）の手順：区切りで記録する、画面に記録と控えの状態を出す、控えの先を決める。
 
 規則（記録に入れないもの・記録の 1 件・控えの状態）は domain/versioning.py、
 git での記録は adapters/versioning。
@@ -7,7 +7,7 @@ git での記録は adapters/versioning。
 
 区切り（どれも、そのときの本のフォルダの中身をまるごと記録する）：
 - ループを始める前と止まったあと（画面で直したことも、ここで残る）
-- 要件書の版の確定、設計書の版の確定
+- 要件書のバージョンの確定、設計書のバージョンの確定
 - 章の試行の結果（合格・不合格・要確認）、仕上げを終えたこと
 - 修正項目の結果（直した・見送り・要確認、章の書き直し）
 - テスト公開と公開（中身が同じでも、公開した時点として残す）
@@ -39,7 +39,7 @@ def record_version(
     try:
         return services.versioning.record(message, allow_empty=allow_empty, push=push)
     except Exception:
-        logger.exception("本の版を記録できませんでした：%s", message)
+        logger.exception("本のバージョンを記録できませんでした：%s", message)
         return None
 
 
@@ -60,7 +60,7 @@ def loop_stopped_message(graph: str) -> str:
 
 
 def requirements_message(version: int) -> str:
-    return f"要件書の版 {version} を確定する"
+    return f"要件書のバージョン {version} を確定する"
 
 
 def design_message(design_version: str) -> str:
@@ -117,7 +117,7 @@ def push_quietly(services: BookServices) -> None:
     try:
         services.versioning.push()
     except Exception:
-        logger.exception("本の版の控えを送れませんでした")
+        logger.exception("本のバージョンの控えを送れませんでした")
 
 
 def push_backup(services: BookServices) -> dict[str, Any]:

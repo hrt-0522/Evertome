@@ -24,7 +24,7 @@
 
 | 決まり | 中身 | 見張り |
 | --- | --- | --- |
-| 版 | 入口は `/api/v1` の下。v1 の中では足す変更だけ。壊す変更は v2 を作って並べ、v1 に `Deprecation`・`Sunset`（RFC 9745・8594）を付ける | oasdiff（CI） |
+| バージョン | 入口は `/api/v1` の下。v1 の中では足す変更だけ。壊す変更は v2 を作って並べ、v1 に `Deprecation`・`Sunset`（RFC 9745・8594）を付ける | oasdiff（CI） |
 | 資源と操作 | 名詞の URL。読む GET、作る POST、一部を変える PATCH、消す DELETE。CRUD に収まらない操作は `資源:動詞`（[AIP-136](https://google.aip.dev/136)） | レビュー |
 | operation_id | 関数の名前（snake_case）。重ねない。CLI のコマンド名と MCP の道具の名前の元 | Spectral・pytest |
 | 型 | 送る中身と答えの全部を Pydantic の型にする。`dict[str, Any]` を使わない。状態の名前は列挙型 | Spectral（typed-json-request・typed-json-response） |
@@ -79,7 +79,7 @@
 | 型・失敗の形・operation_id の書き漏れ | Spectral（[api/spectral.json](../../api/spectral.json)） | CI（api） |
 | openapi.json がコードとずれている | `tests/entrypoints/api/test_openapi.py` | CI（python） |
 | 実装が約束どおりの答えを返さない | Schemathesis を作り物の本で動かす | CI |
-| 前の版の呼び出し側を壊す変更 | oasdiff で main の openapi.json と比べる。v1 を固めるまでは、`api-breaking` のラベルを付けた PR だけ報告に留める | CI（api） |
+| 前のバージョンの呼び出し側を壊す変更 | oasdiff で main の openapi.json と比べる。v1 を固めるまでは、`api-breaking` のラベルを付けた PR だけ報告に留める | CI（api） |
 | 呼び出し側が古い型のまま | `npm run api:types` で作り直して差を見る。画面・CLI・MCP を型検査する | CI（web ほか） |
 | 入口ごとに本当に動くか | CLI と MCP から作り物の本で一通り動かす | CI |
 | 手で試したい・例を残したい | Bruno の要求の集まり（リポジトリに置く） | 手元 |
@@ -89,7 +89,7 @@
 | 中身 | 状態 |
 | --- | --- |
 | `/api/v1`・失敗の形・operation_id・openapi.json の書き出し・Spectral・oasdiff・TypeScript の型の自動生成 | できている（#143） |
-| 型を付ける | #144（本・進行・設定）・#145（要件定義・要件書）・#146（実行・仕上げ・章）・#147（修正項目・台帳・チャット）・#148（版の記録・公開・ログイン） |
+| 型を付ける | #144（本・進行・設定）・#145（要件定義・要件書）・#146（実行・仕上げ・章）・#147（修正項目・台帳・チャット）・#148（バージョンの記録・公開・ログイン） |
 | 仕事・イベント・鍵 | #149・#150・#151 |
 | CLI・MCP・デスクトップ・モバイル・Bruno | #152・#153・#154・#155・#156 |
 | Schemathesis | #144 で CI に入れ、型を付けた資源から順に加える |

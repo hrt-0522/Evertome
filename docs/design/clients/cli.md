@@ -35,9 +35,9 @@ API の全部の操作。鍵の範囲は既定で read・operate。admin の操�
 | 仕上げ・修正項目 | `textbook finish show <本>`・`revisions list`・`add`・`update <項目> --status adopted`・`import-checks` |
 | 台帳 | `textbook ledger list <本>`・`approve <決めごと>`・`approve-all`・`triage --wait`・`reject`・`replace-value` |
 | チャット | `textbook chat show <本>`・`send <本> "…" --wait`・`accept <案>` |
-| 版の記録・公開 | `textbook versions list <本>`・`backup set`・`backup push --wait`・`publish <本> --preview --wait` |
+| バージョンの記録・公開 | `textbook versions list <本>`・`backup set`・`backup push --wait`・`publish <本> --preview --wait` |
 | 仕事・イベント | `textbook jobs show <仕事>`・`jobs cancel`・`textbook watch [<本>]`（イベントを流して出す） |
-| つなぎ先 | `textbook login --server <URL>`（鍵を入れる）・`textbook logout`・`textbook server`（版を見る） |
+| つなぎ先 | `textbook login --server <URL>`（鍵を入れる）・`textbook logout`・`textbook server`（バージョンを見る） |
 
 - 出力は、人が読む表を既定にし、`--json` で API の答えをそのまま出す（スクリプト・エージェント向け）
 - 仕事を返す操作は、既定では仕事の ID を出してすぐ戻る。`--wait` で終わるまで待ち、結果を出す

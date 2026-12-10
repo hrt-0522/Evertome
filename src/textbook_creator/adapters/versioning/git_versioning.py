@@ -1,4 +1,4 @@
-"""本の版を、本のフォルダの git で記録する（domain/ports.py の BookVersioning。#86）。
+"""本のバージョンを、本のフォルダの git で記録する（domain/ports.py の BookVersioning。#86）。
 
 - 記録：books/<本>/.git。記録に入れないものは .gitignore に書く（domain/versioning.py）
 - 控え：git の origin（本人が画面で入れた、本ごとの非公開の GitHub リポジトリ）の main に送る。

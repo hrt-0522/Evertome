@@ -1,4 +1,4 @@
-"""本の版の記録（#86）の規則：記録に入れないもの、記録の 1 件、控えの状態。
+"""本のバージョンの記録（#86）の規則：記録に入れないもの、記録の 1 件、控えの状態。
 
 本ごとに git のリポジトリを作り（books/<本>/.git）、区切りのたびに道具が記録する。
 控えとして、本ごとの非公開の GitHub リポジトリにも送る。リポジトリは、本を作ったときに道具が
@@ -31,8 +31,8 @@ def gitignore_text() -> str:
     return "\n".join(lines) + "\n"
 
 
-# 版の記録がまだない本を、初めて記録するときの 1 件目（それまでの本をまとめて入れる）
-INITIAL_MESSAGE = "これまでの本を版の記録に入れる"
+# バージョンの記録がまだない本を、初めて記録するときの 1 件目（それまでの本をまとめて入れる）
+INITIAL_MESSAGE = "これまでの本をバージョンの記録に入れる"
 
 # 控えを送る先のブランチ
 BACKUP_BRANCH = "main"
@@ -48,7 +48,7 @@ BACKUP_REPOSITORY_PREFIX = "book-"
 
 
 class VersioningError(Exception):
-    """版の記録（git）が失敗した。メッセージに git の出力を含む。"""
+    """バージョンの記録（git）が失敗した。メッセージに git の出力を含む。"""
 
 
 class BackupRepositoryError(Exception):
