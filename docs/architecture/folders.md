@@ -5,7 +5,7 @@
 ```text
 src/textbook_creator/
 ├── domain/
-│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）
+│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダは読まない（読むのは adapters/storage/book_files.py。約束は ports.py の BookFiles。#241）
 │   ├── design.py        設計書の形と、その機械の検査
 │   ├── book.py          本・章とその状態、「人の判断待ち」
 │   ├── genre.py         ジャンルの設定の型（GenreProfile）

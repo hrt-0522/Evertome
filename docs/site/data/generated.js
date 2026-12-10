@@ -9123,6 +9123,10 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   {
+   "path": "textbook_creator/adapters/storage/book_files.py",
+   "summary": "本のフォルダの中のファイルを探す（ファイルの一覧と、図の更新時刻）。"
+  },
+  {
    "path": "textbook_creator/adapters/storage/conversations.py",
    "summary": "対話の置き場。要件定義（<本>/requirements/）と、右のチャット欄（<本>/chat/）で使う。"
   },
@@ -9799,13 +9803,11 @@ window.TC_DOCS.generated = {
     "part_path(part_id)",
     "review_path(round_number)",
     "issues_path",
-    "design_versions()",
     "manuscript_dir",
     "chapter_dir(chapter_id)",
     "draft_path(chapter_id)",
     "references_path(chapter_id)",
     "figures_dir",
-    "figure_sources(chapter_id)",
     "assets_dir",
     "code_dir",
     "site_dir",
@@ -9823,19 +9825,15 @@ window.TC_DOCS.generated = {
     "finish_dir",
     "finish_state_path",
     "finish_report_path",
-    "all_pages()",
     "chat_dir",
     "research_dir",
     "link_visits_path",
     "link_scan_path",
-    "session_logs()",
     "verify_dir",
     "revise_dir",
     "revision_items_path",
     "revision_rounds_dir(item_id)",
-    "page_materials(page_ids)",
-    "rounds_dir(chapter_id)",
-    "chapter_materials(chapter_id)"
+    "rounds_dir(chapter_id)"
    ],
    "summary": ""
   },
@@ -10134,6 +10132,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [
     "paths: BookPaths",
+    "files: BookFiles",
     "plan: PlanRepository",
     "progress: ProgressRepository",
     "chapter_rounds: ChapterRoundsRepository",
@@ -10366,6 +10365,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
+    "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
     "create(name, simulate, book_id)",

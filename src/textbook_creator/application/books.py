@@ -148,7 +148,7 @@ def plan_documents(services: BookServices) -> list[dict[str, Any]]:
     documents = []
     design = store.latest_design()
     if design is not None:
-        latest = paths.design_versions()[-1]
+        latest = services.files.design_versions()[-1]
         documents.append(
             {
                 "id": "design",
