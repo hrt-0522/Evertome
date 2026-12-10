@@ -27,6 +27,7 @@ from textbook_creator.adapters.notify import default_notifier
 from textbook_creator.adapters.process.launcher import ProcessLauncher
 from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
 from textbook_creator.adapters.storage.ledger import LedgerFile
@@ -89,6 +90,7 @@ def open_book(root: Path) -> BookServices:
     lock = FileStateLock.for_path(paths.state_lock_path)
     return BookServices(
         paths=paths,
+        files=BookFileStore(paths),
         plan=PlanStore(paths),
         progress=progress,
         chapter_rounds=ChapterRounds(paths),
