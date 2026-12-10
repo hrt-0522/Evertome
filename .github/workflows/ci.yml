@@ -222,4 +222,6 @@ jobs:
       pull-requests: write
       issues: write
       actions: write
+      # 呼ぶ側が渡さない権限は、呼ばれる側でも使えない（#243）
+      checks: read
     uses: ./.github/workflows/automerge.yml
