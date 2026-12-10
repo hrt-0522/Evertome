@@ -1,16 +1,19 @@
-# CI が通った PR を、人の操作なしでマージする（#76）。
+# automerge のラベルが付いた PR を、1 本ずつ順番に main と合わせて CI を通し、マージする（#76・#236）。
 #
-# GitHub の自動マージ（auto-merge）は branch protection が前提で、このリポジトリ（非公開・無料のプラン）
-# では使えないので、CI の終わりを受けて自分でマージする。
-# - 対象は automerge のラベルが付いた PR だけ（ラベルを外せば止まる）
-# - CI が確かめた commit が PR の今の先頭と同じで、main より遅れていないときだけマージする
-# - 遅れていれば、PR のブランチに main を取り込み、CI を workflow_dispatch で動かし直す（#159）。
-#   その CI が通ったら、CI の最後のジョブがこの流れを workflow_call で呼んでマージする（#174）。
-#   GITHUB_TOKEN で起こした run（dispatch した CI）の終わりでは workflow_run が起きないため。マージキューと同じ「main と合わせた結果を
-#   CI で確かめてからマージする」を、個人の非公開リポジトリでもできる形にしたもの（マージキューは
-#   組織のリポジトリでしか使えない）。GITHUB_TOKEN の push では CI が動かないので dispatch で動かす
-# - PR のコードは checkout しない（API だけを使う）
+# マージキューの代わり（マージキューは個人の非公開リポジトリでは使えない。GitHub の自動マージも
+# branch protection が前提で、無料のプランでは使えない）。
+# 決め方は scripts/automerge_queue.py：ラベルの付いた PR を番号の小さい順に並べ、先頭の 1 本だけを
+# 進める（main を取り込む → CI を dispatch → 通ればマージ → 次の先頭へ）。main の取り込みと重い CI は
+# 一度に 1 本だけ動く。並べて進めると、1 本マージするたびに待っている PR がすべてやり直し、n 本で
+# n×(n+1)/2 回 CI が動く（2026-12-09 に Actions の無料の分を使い切った。#236）。
 #
+# 動くきっかけ（どれから動いても、PR と CI の結果を読み直して同じ答えを出す）：
+# - PR や main への push の CI が終わったとき（workflow_run）
+# - dispatch した CI が終わったとき（ci.yml の最後のジョブから workflow_call。GITHUB_TOKEN で起こした
+#   run の終わりでは workflow_run が起きないため。#174）
+# - 手で動かしたとき（workflow_dispatch。止まって見えるときに列を進め直す）
+#
+# PR のコードは使わない（いつも main の scripts/automerge_queue.py を動かす）。
 # GITHUB_TOKEN でマージした push では、main の CI は動かない（GitHub の決まり）。
 # main より遅れていない PR だけをマージするので、main に入る中身は CI を通した commit と同じになる。
 name: 自動マージ
@@ -19,104 +22,44 @@ on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-  # dispatch した CI（ci.yml の automerge ジョブ）から呼ぶ（#174）
   workflow_call:
-    inputs:
-      head_sha:
-        description: CI が確かめた commit
-        type: string
-        required: true
-      head_branch:
-        description: PR のブランチ
-        type: string
-        required: true
+  workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
   # マージした PR の本文の Closes #番号 で Issue を閉じるのに要る。ないと GitHub は黙って閉じない（#105）
   issues: write
-  # 遅れた PR に main を取り込んだあと、CI を workflow_dispatch で動かす（#159）
+  # 先頭の PR の CI を workflow_dispatch で動かす（#159）
   actions: write
+  # 先頭の PR の CI の結果（check run）を読む（#243）
+  checks: read
 
 jobs:
-  merge:
-    # pull_request の CI の終わり（workflow_run）と、dispatch した CI からの呼び出し（workflow_call。#174）を受ける。
-    # 呼び出されたときの github.event_name は呼んだ側のもの（workflow_dispatch）になる
+  advance:
+    name: 列を進める
+    # workflow_call で呼ばれたときの github.event_name は呼んだ側のもの（workflow_dispatch）になる
     if: >-
       github.event_name == 'workflow_dispatch'
-      || (github.event.workflow_run.event == 'pull_request'
-          && github.event.workflow_run.conclusion == 'success'
-          && github.event.workflow_run.head_branch != 'main')
-    # 呼ばれる側ではジョブに置く（どちらの起こり方でも 1 つずつ順に動く）
+      || contains(fromJSON('["pull_request", "push"]'), github.event.workflow_run.event)
+    # 呼ばれる側ではジョブに置く（どのきっかけでも 1 つずつ順に動く）。待っているものは最新の 1 つに
+    # まとめられるが、毎回すべてを読み直すので、間の出来事を落としても答えは変わらない
     concurrency:
       group: automerge
       cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 確かめてマージする
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: 先頭の PR を進める
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          OWNER: ${{ github.repository_owner }}
-          HEAD_SHA: ${{ inputs.head_sha || github.event.workflow_run.head_sha }}
-          HEAD_BRANCH: ${{ inputs.head_branch || github.event.workflow_run.head_branch }}
-        run: |
-          set -euo pipefail
-
-          pr=$(gh api "repos/$REPO/pulls?state=open&head=$OWNER:$HEAD_BRANCH" --jq '.[0] // empty')
-          if [ -z "$pr" ]; then
-            echo "開いている PR がありません（$HEAD_BRANCH）"
-            exit 0
-          fi
-          number=$(jq -r .number <<<"$pr")
-          title=$(jq -r .title <<<"$pr")
-
-          if ! jq -e '.labels | map(.name) | index("automerge")' <<<"$pr" >/dev/null; then
-            echo "#$number には automerge のラベルがないので、マージしません"
-            exit 0
-          fi
-
-          current=$(jq -r .head.sha <<<"$pr")
-          if [ "$current" != "$HEAD_SHA" ]; then
-            echo "#$number は CI のあとに commit が足されました（CI：$HEAD_SHA、今：$current）。次の CI を待ちます"
-            exit 0
-          fi
-
-          behind=$(gh api "repos/$REPO/compare/main...$HEAD_SHA" --jq .behind_by)
-          if [ "$behind" != "0" ]; then
-            echo "#$number は main より $behind 個遅れています。main を取り込みます"
-            if ! answer=$(gh api -X PUT "repos/$REPO/pulls/$number/update-branch" -f expected_head_sha="$HEAD_SHA" 2>&1); then
-              echo "$answer"
-              # GITHUB_TOKEN は workflows の権限を持てないので、main の新しい変更に .github/workflows/ が
-              # 入っていると取り込めない（#166）。ぶつかったときと分けて、理由をそのまま書く
-              if grep -q "workflows. permission" <<<"$answer"; then
-                reason="main の新しい変更に .github/workflows/ の変更が入っているため、自動では取り込めません（GitHub の決まりで、自動マージの権限ではワークフローを書き換えられない）"
-              else
-                reason="自動で main を取り込めませんでした（ぶつかっている可能性があります）"
-              fi
-              gh api "repos/$REPO/issues/$number/comments" -f body="main より ${behind} 個遅れています。${reason}。手で main を取り込んで push してください（CI が通ればマージします）。" >/dev/null
-              exit 0
-            fi
-            # 取り込みは後ろで進むので、PR の先頭が変わるまで待つ
-            for _ in $(seq 1 30); do
-              updated=$(gh api "repos/$REPO/pulls/$number" --jq .head.sha)
-              [ "$updated" != "$HEAD_SHA" ] && break
-              sleep 5
-            done
-            if [ "$updated" = "$HEAD_SHA" ]; then
-              echo "#$number の取り込みが 150 秒で終わりませんでした"
-              exit 1
-            fi
-            gh api -X POST "repos/$REPO/actions/workflows/ci.yml/dispatches" -f ref="$HEAD_BRANCH" >/dev/null
-            echo "#$number に main を取り込み（$updated）、CI を動かし直しました。通ればマージします"
-            exit 0
-          fi
-
-          gh api -X PUT "repos/$REPO/pulls/$number/merge" \
-            -f merge_method=squash \
-            -f sha="$HEAD_SHA" \
-            -f commit_title="$title (#$number)" >/dev/null
-          gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_BRANCH" || echo "ブランチを消せませんでした（$HEAD_BRANCH）"
-          echo "#$number をマージしました"
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          # CI の最後のジョブから呼ばれたとき、その CI 自身を「動いている CI」に数えない
+          RUN_ID: ${{ github.event_name == 'workflow_dispatch' && github.run_id || '' }}
+        run: python3 scripts/automerge_queue.py
