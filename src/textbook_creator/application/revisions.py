@@ -156,13 +156,31 @@ def import_check_candidates(services: BookServices) -> list[RevisionItem]:
 
     もう出てこない誤りの項目（まだ直していないもの）は見送りにする（直ったか、決めごとが変わった）。
     """
-    store = services.revisions
     # 検査は全章の原稿と参考文献を読むので、ロックの外で行う（ページ・図は書き出さない）
-    found = check_candidates(services)
+    return add_check_items(services, check_candidates(services), decline_stale=True)
+
+
+def import_set_aside_chapters(services: BookServices) -> list[RevisionItem]:
+    """要確認で止まった章だけを「章を書き直す」項目として足す（見回りが呼ぶ。#265）。
+
+    機械の検査はすべて回さない。足すのは 1 章 1 回（前に足した項目があれば足さない）。
+    """
+    found = set_aside_candidates(services)
+    if not found:
+        return []
+    return add_check_items(services, found, decline_stale=False)
+
+
+def add_check_items(
+    services: BookServices, found: list[Candidate], decline_stale: bool
+) -> list[RevisionItem]:
+    """候補のうち、まだ項目にしていないものを足す（はじめから採用）。"""
+    store = services.revisions
     # 今ある項目と比べて足すまでを 1 つのロックで囲む
     # （画面とループが同時に取り込んでも、同じ項目を二重に足さない）
     with store.locked():
-        store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _, _ in found})
+        if decline_stale:
+            store.decline_stale_checks({(tuple(pages), problem) for pages, problem, _, _ in found})
         known = {
             (tuple(item.pages), item.problem) for item in store.items() if item.source == "check"
         }
