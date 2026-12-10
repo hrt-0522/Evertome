@@ -63,5 +63,5 @@ def test_the_answer_turn_passes_other_books_requirements(library):
     version_path = previous.root / "requirements" / "versions" / "v001.json"
     # 本の名前は一覧に出す名前（ここでは要件書の題）
     name = library.get(previous.id).name
-    assert f"- {name}（版 1、" in prompt and f"Read で読む場所 {version_path}" in prompt
+    assert f"- {name}（バージョン 1、" in prompt and f"Read で読む場所 {version_path}" in prompt
     assert options.add_dirs == [str(version_path.parent)]

@@ -29,7 +29,7 @@ def book_with_ledger(library):
     open_book(book.root).ledger.save(
         [
             entry("L001", "用語", "用語「記憶」", "外部記憶"),
-            entry("L002", "バージョン", "Python の版", "3.13"),
+            entry("L002", "バージョン", "Python のバージョン", "3.13"),
             entry("L003", "用語", "用語「道具」", "道具", status="rejected"),
         ]
     )
