@@ -33,7 +33,12 @@ from textbook_creator.adapters.storage.ledger import LedgerFile
 from textbook_creator.adapters.storage.link_visits import LinkVisitLog
 from textbook_creator.adapters.storage.lock import FileStateLock
 from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
+from textbook_creator.adapters.storage.progress import (
+    ChapterRounds,
+    FinishSnapshot,
+    ProgressStore,
+    RevisionRounds,
+)
 from textbook_creator.adapters.storage.resources import ResourceStore
 from textbook_creator.adapters.storage.revisions import RevisionFile
 from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
@@ -79,13 +84,14 @@ class BookRenderer:
 def open_book(root: Path) -> BookServices:
     """本のフォルダ 1 つぶんの保存の置き場と書き出しを組み立てる。"""
     paths = BookPaths(root)
-    progress = WriteStore(paths)
+    progress = ProgressStore(paths)
     # 台帳・修正項目・仕上げの状態は、同じ 1 つのロックで書き換える（同じ本ならプロセスの中で共有）
     lock = FileStateLock.for_path(paths.state_lock_path)
     return BookServices(
         paths=paths,
         plan=PlanStore(paths),
         progress=progress,
+        chapter_rounds=ChapterRounds(paths),
         intake=IntakeStore(paths.requirements_dir),
         resources=ResourceStore(paths.requirements_dir),
         chat=ChatStore(paths),

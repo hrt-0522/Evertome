@@ -1,5 +1,10 @@
+import type { components } from "./schema";
 import type {
   BookIdChange,
+  BookPage,
+  BookSettings,
+  BookSettingsUpdate,
+  BookTrashed,
   DomainDocument,
   IntakeState,
   Metrics,
@@ -60,11 +65,16 @@ async function getJson<T>(path: string): Promise<T> {
 
 /** 操作を送る。サーバーを起動し直してトークンが変わっていたら（mismatch）、
  *  今のトークンを取り直して 1 回だけ送り直す（断られた操作は何もしていないので、送り直してよい）。 */
-async function send<T>(method: "POST" | "PUT" | "DELETE", path: string, body?: unknown): Promise<T> {
+async function send<T>(
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
+  path: string,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<T> {
   const post = async () =>
     fetch(path, {
       method,
-      headers: { "Content-Type": "application/json", "X-Textbook-Token": await pageToken() },
+      headers: { "Content-Type": "application/json", "X-Textbook-Token": await pageToken(), ...extraHeaders },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   let response = await post();
@@ -96,12 +106,27 @@ async function sendFile<T>(path: string, file: Blob): Promise<T> {
 const enc = encodeURIComponent;
 const bookBase = (bookId: string) => `/api/v1/books/${enc(bookId)}`;
 
-export interface ServerHealth {
-  ok: boolean;
-  books_dir: string;
-  started_at: number;
-  code_outdated: boolean; // 道具を更新したあと、サーバーが古いコードのまま動いているか
-  restart_command: string;
+/** サーバーの様子（GET /server）。code_outdated：道具を更新したあと、サーバーが古いコードのまま動いているか */
+export type ServerHealth = components["schemas"]["ServerInfo"];
+
+/** 本の一覧を全部読む（一覧は区切って返るので、next_cursor がなくなるまで続けて読む） */
+async function allBooks(): Promise<BookSummary[]> {
+  const books: BookSummary[] = [];
+  let cursor: string | null = null;
+  do {
+    const query: string = cursor ? `?limit=200&cursor=${enc(cursor)}` : "?limit=200";
+    const page: BookPage = await getJson<BookPage>(`/api/v1/books${query}`);
+    books.push(...(page.items as BookSummary[]));
+    cursor = page.next_cursor;
+  } while (cursor);
+  return books;
+}
+
+/** 本の設定を直す。etag は画面が読んだときの印（ほかで直されていたら 412 で断られる）。
+ *  etag がなければ、今の設定を読んでから直す（トグルのように、値を丸ごと決める操作だけで使う）。 */
+async function updateSettings(bookId: string, changes: BookSettingsUpdate, etag?: string): Promise<BookSettings> {
+  const current = etag ?? (await getJson<BookSettings>(`${bookBase(bookId)}/settings`)).etag;
+  return send<BookSettings>("PATCH", `${bookBase(bookId)}/settings`, changes, { "If-Match": current });
 }
 
 /** 修正項目を足すときの中身。kind が rewrite なら、pages は章 1 つ。 */
@@ -114,17 +139,17 @@ export interface NewRevision {
 }
 
 export const api = {
-  health: () => getJson<ServerHealth>("/api/v1/health"),
-  books: () => getJson<BookSummary[]>("/api/v1/books"),
+  health: () => getJson<ServerHealth>("/api/v1/server"),
+  books: allBooks,
   book: (bookId: string) => getJson<BookSummary>(bookBase(bookId)),
   /** 新しい本。slug（公開用の名前）があれば、控えのリポジトリ book-<slug> も作る（#100）。 */
   createBook: (body: { name: string; slug?: string; simulate?: boolean }) =>
     send<NewBookSummary>("POST", "/api/v1/books", body),
   /** 本のフォルダを books/.trash/ に移す（消さない）。動いている本は断られる。 */
-  deleteBook: (bookId: string) => send<{ id: string; moved_to: string }>("DELETE", bookBase(bookId)),
-  start: (bookId: string, fresh = false) => send<BookStatus>("POST", `${bookBase(bookId)}/start`, { fresh }),
-  stop: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/stop`),
-  restart: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/restart`),
+  deleteBook: (bookId: string) => send<BookTrashed>("DELETE", bookBase(bookId)),
+  start: (bookId: string, fresh = false) => send<BookStatus>("POST", `${bookBase(bookId)}/loop:start`, { fresh }),
+  stop: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/loop:stop`),
+  restart: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/loop:restart`),
 
   documents: (bookId: string) => getJson<DomainDocument[]>(`${bookBase(bookId)}/documents`),
   intake: (bookId: string) => getJson<IntakeState>(`${bookBase(bookId)}/intake`),
@@ -151,13 +176,12 @@ export const api = {
     send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/${enc(itemId)}/status`, { status }),
   editRevision: (bookId: string, itemId: string, body: { pages?: string[]; location?: string; request?: string }) =>
     send<RevisionsState>("PUT", `${bookBase(bookId)}/revisions/${enc(itemId)}`, body),
-  renameBook: (bookId: string, name: string) => send<BookSummary>("POST", `${bookBase(bookId)}/name`, { name }),
+  /** 画面に出す名前を変える。etag は本を読んだときの印（summary.etag） */
+  renameBook: (bookId: string, name: string, etag: string) =>
+    send<BookSummary>("PATCH", bookBase(bookId), { name }, { "If-Match": etag }),
   changeBookId: (bookId: string, newId: string) =>
-    send<BookIdChange>("POST", `${bookBase(bookId)}/id`, { new_id: newId }),
-  setVerifyCode: (bookId: string, enabled: boolean) =>
-    send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-code`, { enabled }),
-  setVerifyDomains: (bookId: string, domains: string[]) =>
-    send<BookSummary>("POST", `${bookBase(bookId)}/settings/verify-domains`, { domains }),
+    send<BookIdChange>("POST", `${bookBase(bookId)}:change-id`, { new_id: newId }),
+  updateSettings,
   loginStatus: () => getJson<LoginStatus>("/api/v1/login"),
   saveLoginToken: (token: string) => send<LoginStatus>("POST", "/api/v1/login", { token }),
   clearLoginToken: () => send<LoginStatus>("DELETE", "/api/v1/login"),
@@ -165,8 +189,6 @@ export const api = {
   publishSettings: () => getJson<PublishSettings>("/api/v1/publish/settings"),
   savePublishSettings: (settings: PublishSettings) =>
     send<PublishSettings>("POST", "/api/v1/publish/settings", settings),
-  setPublishSlug: (bookId: string, slug: string) =>
-    send<BookSummary>("POST", `${bookBase(bookId)}/settings/publish-slug`, { slug }),
   publish: (bookId: string, target: PublishTarget) =>
     send<PublishResult>("POST", `${bookBase(bookId)}/publish`, { target }),
   versions: (bookId: string) => getJson<VersionHistory>(`${bookBase(bookId)}/versions`),
@@ -176,8 +198,6 @@ export const api = {
   /** GitHub に book-<公開用の名前> の非公開リポジトリを作り、控えの先にして送る（#100）。 */
   createBackupRepository: (bookId: string) =>
     send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup-repository`),
-  setAutoRevise: (bookId: string, enabled: boolean) =>
-    send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/auto`, { enabled }),
   chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),
   sendChat: (bookId: string, body: { text: string; answers: Record<string, unknown>; page: string }) =>
     send<ChatState>("POST", `${bookBase(bookId)}/chat/message`, body),

@@ -221,3 +221,31 @@ def test_change_id_refuses_a_bad_or_taken_id_without_moving(tmp_path):
     assert library.get("third") == moved
     with pytest.raises(FileExistsError):
         library.create("四冊目", book_id="third")
+
+
+def test_a_name_that_finds_the_moving_book_itself_is_not_taken(tmp_path):
+    """Mac の大文字と小文字を区別しないファイルシステムでは、books/devops を調べると自分自身の
+    books/DevOps が見つかる。移す本そのものなら重なりと見なさない（#217）。
+
+    ここでは、devops を DevOps と同じフォルダを指す別名（シンボリックリンク）にして再現する。
+    移すところ（2 段の名前の変更）は Mac で確かめる（Linux ではリンクの上に名前を変えられない）。
+    """
+    library = Library(tmp_path)
+    created = library.create("DevOps", book_id="hon")
+    created.root.rename(tmp_path / "DevOps")
+    other = library.create("別の本", book_id="other")
+    (tmp_path / "devops").symlink_to(tmp_path / "DevOps", target_is_directory=True)
+    book = library.get("DevOps")
+    assert book is not None
+
+    assert library.id_taken("devops")  # 新しい本や、ほかの本を移すときは使用中
+    assert library.id_taken("devops", moving=other.root)
+    assert not library.id_taken("devops", moving=book.root)  # 移す本そのもの
+    assert library.id_taken("other", moving=book.root)
+
+
+def test_change_id_leaves_no_staging_folder(tmp_path):
+    library = Library(tmp_path)
+    moved = library.change_id(library.create("本", book_id="hon"), "book-one")
+    assert [path.name for path in tmp_path.iterdir()] == ["book-one"]
+    assert moved.former_ids == ("hon",)

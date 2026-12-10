@@ -16,7 +16,12 @@ from textbook_creator.adapters.storage.finish import FinishFile
 from textbook_creator.adapters.storage.ledger import LedgerFile
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import FinishSnapshot, RevisionRounds, WriteStore
+from textbook_creator.adapters.storage.progress import (
+    ChapterRounds,
+    FinishSnapshot,
+    ProgressStore,
+    RevisionRounds,
+)
 from textbook_creator.adapters.storage.revisions import RevisionFile
 from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
 from textbook_creator.domain.layout import BookPaths
@@ -24,6 +29,7 @@ from textbook_creator.domain.ports import (
     AgentDialog,
     BookCatalog,
     BookVersioning,
+    ChapterRoundsRepository,
     ChatRepository,
     FinishRepository,
     IntakeRepository,
@@ -45,10 +51,18 @@ def paths(tmp_path) -> BookPaths:
     return BookPaths(tmp_path)
 
 
+def test_rounds_stores_do_not_carry_the_progress(paths):
+    # 写しと差分を使う修正・仕上げに、進み具合の読み書きを持たせない（#137）
+    for rounds in (ChapterRounds(paths), FinishSnapshot(paths), RevisionRounds(paths, ["ch01"])):
+        assert not isinstance(rounds, ProgressRepository)
+    assert not isinstance(ProgressStore(paths), RoundsRepository)
+
+
 def test_storage_adapters_keep_the_ports(paths):
     pairs = [
         (PlanStore(paths), PlanRepository),
-        (WriteStore(paths), ProgressRepository),
+        (ProgressStore(paths), ProgressRepository),
+        (ChapterRounds(paths), ChapterRoundsRepository),
         (FinishSnapshot(paths), RoundsRepository),
         (RevisionRounds(paths, ["ch01"]), RoundsRepository),
         (LedgerFile(paths), LedgerRepository),

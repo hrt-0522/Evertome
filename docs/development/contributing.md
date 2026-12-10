@@ -143,7 +143,7 @@ npm run build
 
 画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
 
-設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。
+設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。クラス図に出すクラスを足す・名前を変えたときは、`scripts/build_docs_data.py` のクラスの一覧（名前と、それがあるモジュール）も直す。
 
 API（`src/textbook_creator/entrypoints/api/`）を変えたら：
 
@@ -160,6 +160,8 @@ npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../a
 - 操作を足したら、当たる要件を [product/requirements.md](../product/requirements.md) の 3 節に書き、4 節の「API の操作から要件を引く」表に足す。表に載っていない操作は `tests/docs/test_requirements_api.py` が落とす（#226）
 - 新しい操作は、はじめから送る中身と答えに Pydantic の型を付ける。`dict[str, Any]` は使わない（Spectral が落とす）
 - 型を付けていない操作は `api/spectral.json` の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧に足さない
+- 型は `entrypoints/api/schemas/` に `ApiModel` を元にして書く。入れ子にも自由な形（`dict[str, Any]`・`JsonValue`）を置かない（pytest が落とす。例外は `schemas/common.py` の `FREE_FORM_SCHEMAS`）
+- 型を付けた操作は Schemathesis（`tests/entrypoints/api/test_contract.py`）が自動で叩く。落ちたら約束（型・パターン）か実装のどちらかを直す。外すのは本当にループを動かす操作だけ
 - 失敗は `ApiProblem(状態, code, detail)` で投げる（`entrypoints/api/problems.py`）。`code` は入口が分岐に使う
 - 前のバージョンの呼び出し側を壊す変更は、CI の oasdiff が落とす。v1 を固めるまで（#148 まで）は、画面を同じ PR で直したうえで `api-breaking` のラベルを付ける
 - 長い処理は仕事（202）にする。新しい入口のための近道（入口から application を直接呼ぶなど）を作らない
