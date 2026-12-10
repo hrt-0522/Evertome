@@ -8,8 +8,8 @@
 
 本を動かす操作（loop:start・loop:restart）はループのプロセスを起こすので、ここでは送らない
 （tests/entrypoints/api/test_app.py の流れのテストで確かめる）。
-実行の変化を流し続ける stream は、切れるまで答えが終わらないので送らない
-（tests/entrypoints/api/test_runs_api.py で確かめる）。
+変化のイベント（/events）は JSON で読む口だけを叩く。SSE で流す口は切れるまで答えが終わらない
+ので、tests/entrypoints/api/test_events_api.py で確かめる。
 
 外に出る操作は、送っても外に出ない形にしてから叩く（#148）：
 - git（控えを送る・公開）は GIT_ALLOW_PROTOCOL=file で手元のファイルの先だけにする。
@@ -46,7 +46,7 @@ HEADERS = {
     "Host": "testserver",
 }
 # 送らない操作（理由は上の説明）
-NOT_SENT = {"start_loop", "restart_loop", "stream"}
+NOT_SENT = {"start_loop", "restart_loop"}
 
 
 def typed_operation_ids() -> list[str]:

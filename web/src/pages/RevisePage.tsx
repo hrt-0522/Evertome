@@ -7,6 +7,7 @@ import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
+import { useReloadOn } from "../api/useEvents";
 
 const STATUS_ORDER: RevisionStatus[] = ["candidate", "accepted", "fixing", "needs_human", "fixed", "declined"];
 const STATUS_LABEL: Record<RevisionStatus, string> = {
@@ -115,14 +116,11 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 5000);
     // チャット欄で案を修正項目にしたら、すぐ読み直す
     window.addEventListener(REVISIONS_CHANGED, load);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener(REVISIONS_CHANGED, load);
-    };
+    return () => window.removeEventListener(REVISIONS_CHANGED, load);
   }, [load]);
+  useReloadOn({ bookId, types: ["revisions.updated", "book.updated", "loop.changed"] }, load);
 
   /** 操作を送り、返ってきた一覧に置き換える（失敗したら理由を出す）。 */
   const run = useCallback(

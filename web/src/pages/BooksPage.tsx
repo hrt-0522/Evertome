@@ -9,6 +9,7 @@ import { StatusBadge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { bookHref } from "../lib/router";
+import { useReloadOn } from "../api/useEvents";
 
 export function BooksPage() {
   const [books, setProjects] = useState<BookSummary[] | null>(null);
@@ -28,9 +29,8 @@ export function BooksPage() {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 5000);
-    return () => window.clearInterval(timer);
   }, [load]);
+  useReloadOn({ types: ["book.updated", "loop.changed", "run.updated", "versions.updated"] }, load);
 
   return (
     <div className="mx-auto max-w-6xl">

@@ -40,6 +40,7 @@ from textbook_creator.entrypoints.api.problems import (
 from textbook_creator.entrypoints.api.routers import (
     books,
     chat,
+    events,
     finish,
     intake,
     jobs,
@@ -100,9 +101,11 @@ def create_app(
             services.intake.busy_path.unlink(missing_ok=True)
             services.chat.busy_path.unlink(missing_ok=True)
             fail_interrupted(services)
-        task = asyncio.create_task(supervisor.run_forever()) if supervise else None
+        tasks = [asyncio.create_task(context.watcher.run_forever(poll_seconds))]
+        if supervise:
+            tasks.append(asyncio.create_task(supervisor.run_forever()))
         yield
-        if task is not None:
+        for task in tasks:
             task.cancel()
 
     app = FastAPI(
@@ -129,6 +132,7 @@ def create_app(
         books,
         intake,
         jobs,
+        events,
         finish,
         revisions,
         chat,
@@ -140,7 +144,7 @@ def create_app(
     ):
         app.include_router(router.router, prefix=API_PREFIX, responses=PROBLEM_RESPONSES)
     app.include_router(
-        run_router(reader_for, poll_seconds),
+        run_router(reader_for),
         prefix=f"{API_PREFIX}/books/{{book_id}}",
         responses=PROBLEM_RESPONSES,
     )
