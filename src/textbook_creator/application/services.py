@@ -17,6 +17,7 @@ from textbook_creator.domain.ports import (
     ChapterRoundsRepository,
     ChatRepository,
     IntakeRepository,
+    JobRepository,
     LinkVisitRepository,
     PlanRepository,
     ProgressRepository,
@@ -54,6 +55,8 @@ class BookServices:
     versioning: BookVersioning
     # 見に行ったリンクの記録（research/。#168）
     link_visits: LinkVisitRepository
+    # 仕事（長い処理）の記録（jobs/。#149）
+    jobs: JobRepository
 
 
 def services_of(node_context: NodeContext) -> BookServices:

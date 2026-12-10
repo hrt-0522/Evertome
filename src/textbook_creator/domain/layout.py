@@ -72,6 +72,11 @@ class BookPaths:
         return self.root / "requirements"
 
     @property
+    def jobs_dir(self) -> Path:
+        """仕事（長い処理）の記録（#149）。"""
+        return self.root / "jobs"
+
+    @property
     def runs_dir(self) -> Path:
         return self.root / "runs"
 

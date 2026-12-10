@@ -25,6 +25,7 @@ from typing import Any, Protocol, runtime_checkable
 from textbook_creator.domain.agent_login import LoginStatus
 from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
+from textbook_creator.domain.jobs import Job
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import Conflict, LedgerEntry
 from textbook_creator.domain.link_visits import LinkVisit
@@ -236,6 +237,17 @@ class IntakeRepository(ConversationRepository, Protocol):
     def latest(self) -> dict[str, Any] | None: ...
 
     def commit(self, draft: dict[str, Any]) -> RequirementsVersion: ...
+
+
+@runtime_checkable
+class JobRepository(Protocol):
+    """本の仕事の記録（jobs/<ID>.json。#149）。"""
+
+    def save(self, job: Job) -> None: ...
+
+    def get(self, job_id: str) -> Job | None: ...
+
+    def jobs(self) -> list[Job]: ...  # 新しく受け付けた順
 
 
 @runtime_checkable

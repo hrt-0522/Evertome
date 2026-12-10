@@ -1,4 +1,4 @@
-"""裏でターンを動かす表（jobs.py）と、ルーターが共通に使う部品（deps.py）。"""
+"""仕事を受け付けて裏で動かすもの（application/jobs.py。#149）と、ルーターが共通に使う部品（deps.py）。"""
 
 import asyncio
 import logging
@@ -8,8 +8,14 @@ from fastapi import HTTPException
 
 from textbook_creator.adapters.fake.backup import LocalBackupRepositories
 from textbook_creator.adapters.storage.library import Library
+from textbook_creator.application.jobs import (
+    JobBusyError,
+    JobFinishedError,
+    JobRunner,
+    fail_interrupted,
+)
+from textbook_creator.domain.jobs import INTERRUPTED, Job
 from textbook_creator.entrypoints.api.deps import ApiContext
-from textbook_creator.entrypoints.api.jobs import TurnJobs
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
     make_login,
@@ -19,44 +25,75 @@ from textbook_creator.entrypoints.bootstrap import (
 )
 
 
-def test_a_turn_is_busy_until_it_finishes():
-    jobs = TurnJobs("失敗：%s")
+def test_a_job_is_recorded_and_busy_until_it_finishes(tmp_path):
+    library = Library(tmp_path)
+    book = library.create("本", book_id="hon", simulate=True)
+    services = open_book(book.root)
+    runner = JobRunner()
+    lane = ("intake_turn", "requirements_assessment")
 
-    async def scenario() -> list[bool]:
+    async def scenario():
         release = asyncio.Event()
-        seen = [jobs.busy("本")]
-        await jobs.start("本", release.wait)
-        seen.append(jobs.busy("本"))
+        job = await runner.start(services, "intake_turn", release.wait, lane=lane)
+        seen = [services.jobs.get(job.id).state]
+        with pytest.raises(JobBusyError):  # 同じ列の仕事は 1 つずつ
+            await runner.start(services, "requirements_assessment", release.wait, lane=lane)
         release.set()
-        await jobs.tasks["本"]
-        seen.append(jobs.busy("本"))
-        return seen
+        await runner.tasks[job.id]
+        seen.append(services.jobs.get(job.id).state)
+        return job, seen
 
-    assert asyncio.run(scenario()) == [False, True, False]
-    assert jobs.error("本") is None
+    job, seen = asyncio.run(scenario())
+    assert seen == ["running", "succeeded"]
+    recorded = services.jobs.get(job.id)
+    assert recorded.started_at and recorded.finished_at and recorded.error is None
+    assert (book.root / "jobs" / f"{job.id}.json").exists()
 
 
-def test_a_failed_turn_keeps_its_error_until_the_next_turn(caplog):
-    jobs = TurnJobs("ターンに失敗しました：%s")
+def test_a_failed_job_keeps_its_error_and_a_resent_key_returns_the_same_job(tmp_path, caplog):
+    library = Library(tmp_path)
+    services = open_book(library.create("本", book_id="hon", simulate=True).root)
+    runner = JobRunner()
+    calls = []
 
     async def fail() -> None:
+        calls.append("fail")
         raise RuntimeError("壊れた")
 
-    async def succeed() -> None:
-        return None
-
-    async def scenario() -> list[str | None]:
-        await jobs.start("本", fail)
-        await jobs.tasks["本"]
-        errors = [jobs.error("本"), jobs.error("ほかの本")]
-        await jobs.start("本", succeed)  # 始めたときに、前の失敗を消す
-        errors.append(jobs.error("本"))
-        await jobs.tasks["本"]
-        return errors
+    async def scenario():
+        first = await runner.start(services, "chat_turn", fail, ("chat_turn",), "key-0001")
+        await asyncio.gather(*runner.tasks.values(), return_exceptions=True)
+        again = await runner.start(services, "chat_turn", fail, ("chat_turn",), "key-0001")
+        return first, again
 
     with caplog.at_level(logging.ERROR):
-        assert asyncio.run(scenario()) == ["壊れた", None, None]
-    assert "ターンに失敗しました：本" in caplog.text
+        first, again = asyncio.run(scenario())
+    assert again.id == first.id and calls == ["fail"]  # 送り直しでは二度動かさない
+    assert (services.jobs.get(first.id).state, services.jobs.get(first.id).error) == (
+        "failed",
+        "壊れた",
+    )
+    assert "仕事に失敗しました" in caplog.text
+
+
+def test_cancel_and_jobs_left_by_a_crashed_server(tmp_path):
+    library = Library(tmp_path)
+    services = open_book(library.create("本", book_id="hon", simulate=True).root)
+    runner = JobRunner()
+
+    async def scenario():
+        job = await runner.start(services, "intake_turn", asyncio.Event().wait, ("intake_turn",))
+        canceled = await runner.cancel(services, job.id)
+        with pytest.raises(JobFinishedError):
+            await runner.cancel(services, job.id)
+        return canceled
+
+    assert asyncio.run(scenario()).state == "canceled"
+    left = Job("job-0000000000000001-00000000", "chat_turn", "running", "2026-12-10T00:00:00")
+    services.jobs.save(left)
+    fail_interrupted(services)
+    assert services.jobs.get(left.id).state == "failed"
+    assert services.jobs.get(left.id).error == INTERRUPTED
 
 
 def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):

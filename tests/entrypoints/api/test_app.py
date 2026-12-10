@@ -36,6 +36,9 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
             f"{base}/intake/turns", json={"answers": answers, "text": text}, headers=HEADERS
         )
         assert response.status_code == 202, response.text
+        job_url = response.headers["Location"]  # 受け付けた仕事（#149）
+        assert response.json()["kind"] == "intake_turn"
+        wait_until(lambda: client.get(job_url).json()["state"] == "succeeded")
         return wait_until(
             lambda: (s := client.get(f"{base}/intake").json()) and not s["busy"] and s
         )
@@ -192,6 +195,9 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/books/{book_id}/requirements"),
     ("GET", "/api/v1/books/{book_id}/requirements/{number}"),
     ("GET", "/api/v1/requirements"),
+    ("GET", "/api/v1/jobs"),
+    ("GET", "/api/v1/jobs/{job_id}"),
+    ("POST", "/api/v1/jobs/{job_id}:cancel"),
     ("GET", "/api/v1/books/{book_id}/finish"),
     ("GET", "/api/v1/books/{book_id}/revisions"),
     ("POST", "/api/v1/books/{book_id}/revisions"),
@@ -232,9 +238,10 @@ def test_every_screen_operation_is_served(client):
 def test_every_state_changing_operation_needs_the_token(client):
     """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
     changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 35
+    assert len(changing) == 36
     for method, path in changing:
         concrete = path.replace("{book_id}", "ない本")
+        concrete = concrete.replace("{job_id}", "job-0000000000000000-00000000")
         for name in ("item_id", "entry_id", "proposal_id"):
             concrete = concrete.replace("{" + name + "}", "x")
         response = client.request(method, concrete, json={})

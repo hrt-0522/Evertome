@@ -30,6 +30,7 @@ from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
+from textbook_creator.adapters.storage.jobs import JobStore
 from textbook_creator.adapters.storage.ledger import LedgerFile
 from textbook_creator.adapters.storage.link_visits import LinkVisitLog
 from textbook_creator.adapters.storage.lock import FileStateLock
@@ -112,6 +113,7 @@ def open_book(root: Path) -> BookServices:
         dialog=ClaudeDialog(),
         versioning=GitBookVersioning(paths),
         link_visits=LinkVisitLog(paths),
+        jobs=JobStore(paths),
     )
 
 

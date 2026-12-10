@@ -76,7 +76,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
   const answer = async (answers: IntakeAnswers, text: string) => {
     setError(null);
     try {
-      setState(await api.answer(bookId, answers, text));
+      await api.answer(bookId, answers, text); // ターンは仕事として裏で動く。様子は状態の busy で見る
+      setState(await api.intake(bookId));
     } catch (caught) {
       setError(String(caught));
     }

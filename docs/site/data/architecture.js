@@ -34,7 +34,7 @@ window.TC_DOCS.architecture = {
   {"id": "api_guard", "column": "entry", "row": 0, "name": "RequestGuard", "sub": "Host・Origin・トークン", "code": ["src/textbook_creator/entrypoints/api/security.py", "src/textbook_creator/entrypoints/api/deps.py"], "description": "Host が 127.0.0.1・localhost でなければ 421。GET 以外の操作は、送り元（Origin）と画面に埋めたトークンを確かめ、違えば 403（CSRF を止める）。"},
   {"id": "api_books", "column": "entry", "row": 1, "name": "routers/books", "sub": "一覧・作る・Start・Stop・site/", "code": ["src/textbook_creator/entrypoints/api/routers/books.py"], "description": "本の一覧と詳細（見回りの状態を足す）、新しい本、Start・Restart・Stop、書き出した本（site/）の配信、成果物の一覧。"},
   {"id": "api_intake", "column": "entry", "row": 2, "name": "routers/intake", "sub": "対話・下書き・確定", "code": ["src/textbook_creator/entrypoints/api/routers/intake.py"], "description": "要件定義の状態、答えを送る（裏で 1 ターン動かす）、下書きの書き換え、要件書のバージョンの確定（計画の実行を始める）。"},
-  {"id": "api_jobs", "column": "entry", "row": 3, "name": "TurnJobs", "sub": "裏で動くターンの表", "code": ["src/textbook_creator/entrypoints/api/jobs.py"], "description": "要件定義とチャット欄のターンを asyncio のタスクで裏で動かし、要求はすぐ返す。本ごとに考え中か、最後の失敗を覚える（サーバーのプロセスの中だけ）。"},
+  {"id": "api_jobs", "column": "entry", "row": 3, "name": "JobRunner", "sub": "仕事（長い処理）", "code": ["src/textbook_creator/application/jobs.py", "src/textbook_creator/entrypoints/api/jobs.py"], "description": "要件定義とチャット欄のターン、見積もり、設計書の書き換えを仕事として受け付け、asyncio のタスクで裏で動かす（202 と Location: /api/v1/jobs/{id}）。記録は本の jobs/ に残し、列ごとに 1 つずつ動かす。サーバーが落ちたら途中の仕事は起動時に失敗にする（#149）。"},
   {"id": "api_finish", "column": "entry", "row": 4, "name": "routers/finish", "sub": "報告と差分", "code": ["src/textbook_creator/entrypoints/api/routers/finish.py"], "description": "仕上げの状態と報告と差分を返す（読むだけ）。"},
   {"id": "api_revise", "column": "entry", "row": 5, "name": "routers/revisions・ledger", "sub": "修正項目・台帳", "code": ["src/textbook_creator/entrypoints/api/routers/revisions.py", "src/textbook_creator/entrypoints/api/routers/ledger.py"], "description": "修正項目の追加・状態・書き換え・自動で直すか・機械の検査の取り込み。台帳の承認・まとめて承認・振り分け直し・却下・書き換え。"},
   {"id": "api_chat", "column": "entry", "row": 6, "name": "routers/chat", "sub": "発言・案を採用", "code": ["src/textbook_creator/entrypoints/api/routers/chat.py"], "description": "チャット欄の状態、発言を送る（裏で 1 ターン）、修正項目の案を採用の修正項目にする。"},
@@ -234,7 +234,7 @@ window.TC_DOCS.architecture = {
    "description": "「修正」のページでチャット欄に書く",
    "steps": [
     {"from": "screen_chat", "to": "api_chat", "title": "POST chat/message", "detail": "本文は { text, answers, page }。page は今開いている画面のページ。空なら 400、考え中なら 409。"},
-    {"from": "api_chat", "to": "api_jobs", "title": "ターンを裏で始める", "detail": "要件定義と同じ TurnJobs（表は別）。"},
+    {"from": "api_chat", "to": "api_jobs", "title": "ターンを裏で始める", "detail": "要件定義と同じ JobRunner（列は別）。"},
     {"from": "api_jobs", "to": "app_chat", "title": "ChatTurnRunner.send", "detail": "ページが「修正」なら修正の聞き取り役も兼ねる。それ以外のページで返った案は捨てる。"},
     {"from": "app_chat", "to": "ad_dialog", "title": "dialog（読む道具だけ）", "detail": "道具は Read・Glob・Grep。作業の場所は本のフォルダで、README と docs も読める。案の直すページは設計書にあるページだけ（enum）。"},
     {"from": "app_chat", "to": "fs_chat", "title": "答えと案を会話に残す", "detail": "案には c002-1 の形の ID を付ける。"},

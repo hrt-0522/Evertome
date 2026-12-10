@@ -2424,7 +2424,7 @@ window.TC_DOCS.generated = {
    "function": "assess_again",
    "protected": true,
    "summary": "Assess Again",
-   "description": "見積もりに失敗したとき、もう一度見積もる。"
+   "description": "見積もりに失敗したとき、もう一度見積もる（仕事を返す）。"
   },
   {
    "method": "POST",
@@ -2469,7 +2469,7 @@ window.TC_DOCS.generated = {
    "function": "answer",
    "protected": true,
    "summary": "Answer",
-   "description": "人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。"
+   "description": "人の番を送り、エージェントの次のターンを仕事として裏で始める（終わりは仕事で見る）。"
   },
   {
    "method": "POST",
@@ -2758,6 +2758,33 @@ window.TC_DOCS.generated = {
    "protected": false,
    "summary": "Health",
    "description": "生きているか（鍵なしで読める）。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/jobs",
+   "router": "jobs",
+   "function": "list_jobs",
+   "protected": false,
+   "summary": "List Jobs",
+   "description": "仕事（新しく受け付けた順）。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/jobs/{job_id}",
+   "router": "",
+   "function": "",
+   "protected": false,
+   "summary": "Get Job",
+   "description": ""
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/jobs/{job_id}:cancel",
+   "router": "",
+   "function": "",
+   "protected": true,
+   "summary": "Cancel Job",
+   "description": ""
   },
   {
    "method": "GET",
@@ -3686,13 +3713,25 @@ window.TC_DOCS.generated = {
        "change": {
         "$ref": "#/components/schemas/RequirementsChange"
        },
+       "job": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/JobInfo"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "始めた設計書の書き換え（一部を直すとき）"
+       },
        "status": {
         "$ref": "#/components/schemas/LoopStatus"
        }
       },
       "required": [
        "change",
-       "status"
+       "status",
+       "job"
       ],
       "title": "ChangeDecided",
       "type": "object"
@@ -3895,6 +3934,17 @@ window.TC_DOCS.generated = {
       "additionalProperties": false,
       "description": "確定した結果。設計書がなければ計画が始まり、あれば影響の見積もりが始まる。",
       "properties": {
+       "job": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/JobInfo"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "始めた影響の見積もり（設計書がある本のとき）"
+       },
        "status": {
         "$ref": "#/components/schemas/LoopStatus"
        },
@@ -3904,7 +3954,8 @@ window.TC_DOCS.generated = {
       },
       "required": [
        "version",
-       "status"
+       "status",
+       "job"
       ],
       "title": "CommittedRequirements",
       "type": "object"
@@ -5246,6 +5297,126 @@ window.TC_DOCS.generated = {
        "msg"
       ],
       "title": "InvalidField",
+      "type": "object"
+     },
+     "JobInfo": {
+      "additionalProperties": false,
+      "description": "受け付けた仕事。終わるまでは state が queued か running。",
+      "properties": {
+       "accepted_at": {
+        "title": "Accepted At",
+        "type": "string"
+       },
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "失敗・取り消しの理由",
+        "title": "Error"
+       },
+       "finished_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Finished At"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "kind": {
+        "enum": [
+         "intake_turn",
+         "requirements_assessment",
+         "requirements_update",
+         "chat_turn"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "result_url": {
+        "description": "終わったら読みに行く資源",
+        "title": "Result Url",
+        "type": "string"
+       },
+       "started_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Started At"
+       },
+       "state": {
+        "enum": [
+         "queued",
+         "running",
+         "succeeded",
+         "failed",
+         "canceled"
+        ],
+        "title": "State",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "kind",
+       "book_id",
+       "state",
+       "accepted_at",
+       "started_at",
+       "finished_at",
+       "error",
+       "result_url"
+      ],
+      "title": "JobInfo",
+      "type": "object"
+     },
+     "JobPage": {
+      "additionalProperties": false,
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/JobInfo"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor"
+      ],
+      "title": "JobPage",
       "type": "object"
      },
      "JsonSchemaDocument": {
@@ -8740,7 +8911,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/intake/change:assess": {
      "post": {
-      "description": "見積もりに失敗したとき、もう一度見積もる。",
+      "description": "見積もりに失敗したとき、もう一度見積もる（仕事を返す）。",
       "operationId": "assess_again",
       "parameters": [
        {
@@ -8751,6 +8922,19 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
+         "type": "string"
+        }
        }
       ],
       "responses": {
@@ -8758,7 +8942,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/IntakeState"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -9056,7 +9240,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/intake/turns": {
      "post": {
-      "description": "人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。",
+      "description": "人の番を送り、エージェントの次のターンを仕事として裏で始める（終わりは仕事で見る）。",
       "operationId": "answer",
       "parameters": [
        {
@@ -9065,6 +9249,19 @@ window.TC_DOCS.generated = {
         "required": true,
         "schema": {
          "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
          "type": "string"
         }
        }
@@ -9084,7 +9281,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/IntakeState"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -11136,6 +11333,229 @@ window.TC_DOCS.generated = {
       "summary": "Health"
      }
     },
+    "/api/v1/jobs": {
+     "get": {
+      "description": "仕事（新しく受け付けた順）。",
+      "operationId": "list_jobs",
+      "parameters": [
+       {
+        "description": "この本の仕事だけ",
+        "in": "query",
+        "name": "book_id",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この本の仕事だけ",
+         "title": "Book Id"
+        }
+       },
+       {
+        "description": "この状態の仕事だけ",
+        "in": "query",
+        "name": "state",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "failed",
+            "canceled"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この状態の仕事だけ",
+         "title": "State"
+        }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/JobPage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "List Jobs"
+     }
+    },
+    "/api/v1/jobs/{job_id}": {
+     "get": {
+      "operationId": "get_job",
+      "parameters": [
+       {
+        "description": "仕事の ID",
+        "in": "path",
+        "name": "job_id",
+        "required": true,
+        "schema": {
+         "description": "仕事の ID",
+         "pattern": "^job-[0-9a-f]{16}-[0-9a-f]{8}$",
+         "title": "Job Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/JobInfo"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Job"
+     }
+    },
+    "/api/v1/jobs/{job_id}:cancel": {
+     "post": {
+      "description": "動いている仕事を取り消す。終わった仕事は 409。",
+      "operationId": "cancel_job",
+      "parameters": [
+       {
+        "description": "仕事の ID",
+        "in": "path",
+        "name": "job_id",
+        "required": true,
+        "schema": {
+         "description": "仕事の ID",
+         "pattern": "^job-[0-9a-f]{16}-[0-9a-f]{8}$",
+         "title": "Job Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/JobInfo"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Cancel Job"
+     }
+    },
     "/api/v1/links": {
      "get": {
       "description": "すべての本をまたいだ一覧。URL ごとに、使った本を並べる。",
@@ -11613,6 +12033,10 @@ window.TC_DOCS.generated = {
    "summary": "仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）の読み書き。"
   },
   {
+   "path": "textbook_creator/adapters/storage/jobs.py",
+   "summary": "仕事の記録の置き場（books/<本>/jobs/<ID>.json。#149）。"
+  },
+  {
    "path": "textbook_creator/adapters/storage/ledger.py",
    "summary": "決めごと台帳の読み書き（write/ledger.json と、矛盾を残す write/conflicts.md）。"
   },
@@ -11719,6 +12143,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/application/etags.py",
    "summary": "直せる資源の印（HTTP の ETag の形）と、読んだあとにほかで直されたときの誤り（#144・#145）。"
+  },
+  {
+   "path": "textbook_creator/application/jobs.py",
+   "summary": "仕事を受け付けて裏で動かし、記録を本のフォルダに残す（#149）。"
   },
   {
    "path": "textbook_creator/application/ledger.py",
@@ -11965,6 +12393,10 @@ window.TC_DOCS.generated = {
    "summary": "設計書の形。計画エージェントは構造化した出力でこの形を返す。"
   },
   {
+   "path": "textbook_creator/domain/jobs.py",
+   "summary": "仕事（job）：受け付けてから裏で動く、数秒より長い処理の記録（#149）。"
+  },
+  {
    "path": "textbook_creator/domain/layout.py",
    "summary": "本のフォルダの中の置き場所（1 冊 1 フォルダ。books/<本>/）。"
   },
@@ -12022,7 +12454,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/jobs.py",
-   "summary": "要件定義とチャット欄のターンを、要求を待たせずに裏で動かす表。"
+   "summary": "本ごとの仕事の「列」（要件定義・チャット）。ルーターはこれで仕事を始め、動いているかを見る（#149）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/pagination.py",
@@ -12051,6 +12483,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/routers/intake.py",
    "summary": "要件定義：エージェントとの対話（裏で動かす）、下書きの書き換え、資料、確定、変更の見積もりと選択。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/routers/jobs.py",
+   "summary": "仕事（長い処理）を読む・取り消す（#149）。型は schemas/jobs.py。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/ledger.py",
@@ -12107,6 +12543,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/schemas/intake.py",
    "summary": "要件定義（対話・下書き・資料・確定・変更の見積もり）と、確定した要件書の型（#145）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/jobs.py",
+   "summary": "仕事（長い処理）の型（#149）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/publishing.py",
@@ -12294,6 +12734,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "meta_path",
     "requirements_dir",
+    "jobs_dir",
     "runs_dir",
     "state_lock_path",
     "stop_file",
@@ -12647,7 +13088,8 @@ window.TC_DOCS.generated = {
     "lock: StateLock",
     "dialog: AgentDialog",
     "versioning: BookVersioning",
-    "link_visits: LinkVisitRepository"
+    "link_visits: LinkVisitRepository",
+    "jobs: JobRepository"
    ],
    "methods": [],
    "summary": ""
@@ -13208,32 +13650,50 @@ window.TC_DOCS.generated = {
     "publisher: SitePublisher",
     "login: AgentLogin",
     "backup_repositories: BackupRepositories",
-    "intake_jobs: TurnJobs",
-    "chat_jobs: TurnJobs",
+    "jobs: JobRunner",
+    "intake_jobs: JobLane",
+    "chat_jobs: JobLane",
     "started_at: float"
    ],
    "methods": [
+    "services_by_id(book_id)",
     "code_outdated()",
     "services(book)",
     "book_or_404(book_id)"
    ],
    "summary": ""
   },
-  "TurnJobs": {
+  "JobLane": {
    "module": "textbook_creator.entrypoints.api.jobs",
    "kind": "class",
    "bases": [],
    "fields": [
-    "failure_message",
-    "tasks",
-    "errors"
+    "runner: JobRunner",
+    "kinds: tuple[JobKind, ...]",
+    "services_of: Callable[[str], BookServices]"
    ],
    "methods": [
     "busy(book_id)",
     "error(book_id)",
-    "async start(book_id, turn)"
+    "async start(book_id, work, kind, idempotency_key)"
    ],
    "summary": ""
+  },
+  "JobRunner": {
+   "module": "textbook_creator.application.jobs",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "tasks: dict[str, asyncio.Task]"
+   ],
+   "methods": [
+    "active(services, kinds)",
+    "latest(services, kinds)",
+    "async start(services, kind, work, lane, idempotency_key)",
+    "async run(services, job, work)",
+    "async cancel(services, job_id)"
+   ],
+   "summary": "サーバー 1 つぶんの、動いている仕事のタスク。"
   },
   "RequestGuard": {
    "module": "textbook_creator.entrypoints.api.security",

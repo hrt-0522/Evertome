@@ -90,7 +90,7 @@
 | 層 | entrypoints → application → domain・workflow → common の向き（[architecture/layers.md](layers.md)） | ― |
 | 入口 | 道具を操作する口。画面・デスクトップ・モバイル・CLI・MCP。どれも同じ API を通す（[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)） | `entrypoints/` |
 | 約束（ports） | 内側が外とつなぐ口の型。外とつなぐ部品（adapters）が実装する | `ports`・`adapters` |
-| 仕事（job） | 長く動く処理を表す API の資源（これから。#149） | `job` |
+| 仕事（job） | 長く動く処理を表す API の資源。受け付けたら 202 で返し、本の jobs/ に記録する（#149） | `job`・`Job`・`JobRunner` |
 | 分野の設定 | 分野ごとの違い（要件書の項目・検査役の観点・確かめる道具・出典の方針）をまとめたもの（これから。#133） | `GenreProfile` |
 | 同梱の使い方 | アプリに入れた利用者向けの手引き。docs/ とは別 | `manual/` |
 

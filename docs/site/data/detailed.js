@@ -496,7 +496,7 @@ window.TC_DOCS.detailed = {
      "show": "methods"
     },
     {
-     "name": "TurnJobs",
+     "name": "JobLane",
      "col": 1,
      "row": 1,
      "show": "both"
@@ -565,7 +565,7 @@ window.TC_DOCS.detailed = {
     },
     {
      "from": "ApiContext",
-     "to": "TurnJobs",
+     "to": "JobLane",
      "type": "has",
      "label": "intake_jobs・chat_jobs"
     },
@@ -1362,7 +1362,7 @@ window.TC_DOCS.detailed = {
     },
     {
      "id": "jobs",
-     "label": "TurnJobs",
+     "label": "JobLane（仕事の列）",
      "kind": "entry"
     },
     {

@@ -33,6 +33,7 @@ from textbook_creator.entrypoints.api.schemas.intake import (
     RequirementsVersionInfo,
     RequirementsVersionPage,
 )
+from textbook_creator.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
 
 router = APIRouter()
 
@@ -57,7 +58,7 @@ def intake_state(ctx: ApiContext, book: Book, response: Response | None = None) 
 
 def refuse_while_thinking(ctx: ApiContext, book: Book) -> None:
     if ctx.intake_jobs.busy(book.id):
-        raise ApiProblem(409, "intake_busy", THINKING)
+        raise ApiProblem(409, "job_busy", THINKING)
 
 
 def loop_status(ctx: ApiContext, book: Book, status: BookStatus | None = None) -> LoopStatus:
@@ -70,11 +71,22 @@ def get_intake(ctx: Context, book_id: str, response: Response) -> IntakeState:
     return intake_state(ctx, ctx.book_or_404(book_id), response)
 
 
+def accepted(job: JobInfo, response: Response) -> JobInfo:
+    """受け付けた仕事を返す（202 と Location: /api/v1/jobs/{id}）。"""
+    response.headers["Location"] = job.location
+    return job
+
+
 @router.post("/books/{book_id}/intake/turns", dependencies=protected, status_code=202)
-async def answer(ctx: Context, book_id: str, turn: IntakeTurn) -> IntakeState:
-    """人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。"""
+async def answer(
+    ctx: Context,
+    book_id: str,
+    turn: IntakeTurn,
+    response: Response,
+    idempotency_key: IdempotencyKey = "",
+) -> JobInfo:
+    """人の番を送り、エージェントの次のターンを仕事として裏で始める（終わりは仕事で見る）。"""
     book = ctx.book_or_404(book_id)
-    refuse_while_thinking(ctx, book)
     others = books.other_requirements(ctx.catalog, ctx.open_book, book)
 
     async def run_turn() -> None:
@@ -82,8 +94,8 @@ async def answer(ctx: Context, book_id: str, turn: IntakeTurn) -> IntakeState:
             turn.answers, turn.text
         )
 
-    await ctx.intake_jobs.start(book.id, run_turn)
-    return intake_state(ctx, book)
+    job = await ctx.intake_jobs.start(book.id, run_turn, "intake_turn", idempotency_key or None)
+    return accepted(JobInfo.of_job(job, book.id), response)
 
 
 @router.put(
@@ -155,31 +167,35 @@ async def commit(ctx: Context, book_id: str, if_match: IfMatch) -> CommittedRequ
         raise ApiProblem(409, "requirements_incomplete", str(error)) from error
     info = RequirementsVersionInfo(number=version["number"], committed_at=version["committed_at"])
     if requirements_change.needs_assessment(services):
-        await start_assessment(ctx, book)
-        return CommittedRequirements(version=info, status=loop_status(ctx, book))
+        job = await start_assessment(ctx, book)
+        return CommittedRequirements(version=info, status=loop_status(ctx, book), job=job)
     status = ctx.supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
-    return CommittedRequirements(version=info, status=loop_status(ctx, book, status))
+    return CommittedRequirements(version=info, status=loop_status(ctx, book, status), job=None)
 
 
-async def start_assessment(ctx: ApiContext, book: Book) -> None:
-    """影響の見積もりを裏で動かす（要件定義の対話と同じ表で、考え中を出す）。"""
+async def start_assessment(
+    ctx: ApiContext, book: Book, idempotency_key: str | None = None
+) -> JobInfo:
+    """影響の見積もりを仕事として裏で動かす（要件定義と同じ列に並べ、考え中を出す）。"""
 
     async def assess() -> None:
         await requirements_change.assess(ctx.services(book), book.simulate)
 
-    await ctx.intake_jobs.start(book.id, assess)
+    job = await ctx.intake_jobs.start(book.id, assess, "requirements_assessment", idempotency_key)
+    return JobInfo.of_job(job, book.id)
 
 
 @router.post("/books/{book_id}/intake/change:assess", dependencies=protected, status_code=202)
-async def assess_again(ctx: Context, book_id: str) -> IntakeState:
-    """見積もりに失敗したとき、もう一度見積もる。"""
+async def assess_again(
+    ctx: Context, book_id: str, response: Response, idempotency_key: IdempotencyKey = ""
+) -> JobInfo:
+    """見積もりに失敗したとき、もう一度見積もる（仕事を返す）。"""
     book = ctx.book_or_404(book_id)
     refuse_while_thinking(ctx, book)
     change = requirements_change.latest_change(ctx.services(book))
     if change is None or change.get("decision"):
         raise ApiProblem(409, "no_change_to_assess", "見積もり直す要件の変更がありません")
-    await start_assessment(ctx, book)
-    return intake_state(ctx, book)
+    return accepted(await start_assessment(ctx, book, idempotency_key or None), response)
 
 
 @router.post("/books/{book_id}/intake/change:decide", dependencies=protected)
@@ -187,7 +203,7 @@ async def decide(ctx: Context, book_id: str, request: ChangeDecisionRequest) -> 
     """人の選択。計画からやり直すなら、計画の新しい実行を始める。"""
     book = ctx.book_or_404(book_id)
     if ctx.intake_jobs.busy(book.id):
-        raise ApiProblem(409, "intake_busy", "見積もっている途中です")
+        raise ApiProblem(409, "job_busy", "見積もっている途中です")
     services = ctx.services(book)
     try:
         change = requirements_change.decide(services, request.decision)
@@ -196,7 +212,7 @@ async def decide(ctx: Context, book_id: str, request: ChangeDecisionRequest) -> 
     if change["decision"] == "whole":
         status = ctx.supervisor.start(book, fresh=True, graph=PLAN_GRAPH)
         return ChangeDecided(
-            change=RequirementsChange.of(change), status=loop_status(ctx, book, status)
+            change=RequirementsChange.of(change), status=loop_status(ctx, book, status), job=None
         )
 
     # 一部を直す：裏で設計書の該当部分を直し、終わったら本の状態から決まるフェーズを始める
@@ -205,8 +221,12 @@ async def decide(ctx: Context, book_id: str, request: ChangeDecisionRequest) -> 
         await partial_update.update(ctx.services(book), book.simulate)
         ctx.supervisor.start(book, fresh=True)
 
-    await ctx.intake_jobs.start(book.id, update)
-    return ChangeDecided(change=RequirementsChange.of(change), status=loop_status(ctx, book))
+    job = await ctx.intake_jobs.start(book.id, update, "requirements_update")
+    return ChangeDecided(
+        change=RequirementsChange.of(change),
+        status=loop_status(ctx, book),
+        job=JobInfo.of_job(job, book.id),
+    )
 
 
 @router.get("/books/{book_id}/requirements")

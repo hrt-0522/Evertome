@@ -11,18 +11,28 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 
+from textbook_creator.application.jobs import JobRunner
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.domain.book import Book
+from textbook_creator.domain.jobs import JobKind
 from textbook_creator.domain.ports import (
     AgentLogin,
     BackupRepositories,
     BookCatalog,
     SitePublisher,
 )
-from textbook_creator.entrypoints.api.jobs import TurnJobs
+from textbook_creator.entrypoints.api.jobs import JobLane
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.workflow.runtime.reader import RunReader, shared_reader
+
+# 同じ本で 1 つずつ動かす仕事の列（どれかが動いていれば、次の仕事は 409）
+INTAKE_LANE: tuple[JobKind, ...] = (
+    "intake_turn",
+    "requirements_assessment",
+    "requirements_update",
+)
+CHAT_LANE: tuple[JobKind, ...] = ("chat_turn",)
 
 # 画面のサーバーを起こし直すコマンド（launchd で常駐させているとき）
 RESTART_SERVER = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server"
@@ -44,14 +54,19 @@ class ApiContext:
     login: AgentLogin
     # 本の控えを送る非公開リポジトリを作る口（bootstrap.py の make_backup_repositories。#100）
     backup_repositories: BackupRepositories
-    intake_jobs: TurnJobs = field(
-        default_factory=lambda: TurnJobs("要件定義のターンに失敗しました：%s")
-    )
-    chat_jobs: TurnJobs = field(
-        default_factory=lambda: TurnJobs("チャットのターンに失敗しました：%s")
-    )
+    # 仕事（長い処理）を受け付けて裏で動かすもの（#149）。列ごとに、同じ本で 1 つずつ動かす
+    jobs: JobRunner = field(default_factory=JobRunner)
+    intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
+    chat_jobs: JobLane = field(init=False)  # チャット欄のターン
     # サーバーが起動した時刻。これよりコードが新しければ、古いコードで動いている
     started_at: float = field(default_factory=time.time)
+
+    def __post_init__(self) -> None:
+        self.intake_jobs = JobLane(self.jobs, INTAKE_LANE, self.services_by_id)
+        self.chat_jobs = JobLane(self.jobs, CHAT_LANE, self.services_by_id)
+
+    def services_by_id(self, book_id: str) -> BookServices:
+        return self.services(self.book_or_404(book_id))
 
     def code_outdated(self) -> bool:
         """道具を更新したあと、このサーバーが更新前の古いコードのまま動いているか。"""
