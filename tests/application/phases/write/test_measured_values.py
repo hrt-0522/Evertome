@@ -40,7 +40,7 @@ def test_placeholders_fail_the_check(text):
     "text",
     [
         "PyTorch: 2.x.x （環境によって変わる）",
-        "パッケージは claude-agent-sdk 0.2.189（0.x の版）",
+        "パッケージは claude-agent-sdk 0.2.189（0.x のバージョン）",
         "表示された https://xxxx.trycloudflare.com を控える",
         "x = torch.randn(4, 3)  # x.shape は (4, 3)",
         "max_tokens と index",

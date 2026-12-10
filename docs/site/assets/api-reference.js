@@ -241,7 +241,7 @@
 
   const untypedCount = Object.keys(untyped).length;
   const summaryBox = document.getElementById("api-summary");
-  summaryBox.appendChild(element("strong", "", `${operationCount} の操作・${Object.keys(schemas).length} の型（API の版 ${document_.info.version}）。`));
+  summaryBox.appendChild(element("strong", "", `${operationCount} の操作・${Object.keys(schemas).length} の型（API のバージョン ${document_.info.version}）。`));
   summaryBox.appendChild(
     document.createTextNode(
       untypedCount

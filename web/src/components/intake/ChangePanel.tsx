@@ -8,7 +8,7 @@ const BUTTON =
 const PRIMARY =
   "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
 
-/** 要件書の変更の影響（#62）。設計書がある本で新しい版を確定すると、見積もり役が影響を見積もる。
+/** 要件書の変更の影響（#62）。設計書がある本で新しいバージョンを確定すると、見積もり役が影響を見積もる。
  *  人が「一部を直す」か「計画からやり直す」かを選ぶまで、ループは計画に戻らない。 */
 export function ChangePanel({
   bookId,
@@ -44,7 +44,7 @@ export function ChangePanel({
       className="mx-auto max-w-3xl rounded-2xl bg-amber-400/[0.06] px-5 py-4 text-[13px] ring-1 ring-amber-400/25"
     >
       <h2 className="text-[14px] font-semibold text-amber-100">
-        要件の変更の影響（版 {change.previous} → 版 {change.version}）
+        要件の変更の影響（バージョン {change.previous} → バージョン {change.version}）
       </h2>
       {change.status === "assessing" && (
         <p className="mt-2 inline-flex items-center gap-2 text-slate-300">

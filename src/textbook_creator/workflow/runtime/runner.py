@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 
 
 class GraphVersionChanged(ValueError):
-    """続きから動かそうとした実行と、今のコードのグラフの版が違う（続きからは動かせない）。"""
+    """続きから動かそうとした実行と、今のコードのグラフのバージョンが違う（続きからは動かせない）。"""
 
 
 class AgentExecutor(Protocol):
@@ -150,7 +150,7 @@ class Runner:
             current_version = self.registry.graphs[name].version
             if saved_version != current_version:
                 raise GraphVersionChanged(
-                    f"グラフ {name} の版が変わっています（{saved_version} → "
+                    f"グラフ {name} のバージョンが変わっています（{saved_version} → "
                     f"{current_version}）。新しい実行として始めてください"
                 )
         self.preflight(record.graph)
