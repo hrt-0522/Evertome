@@ -64,7 +64,7 @@ class WriteStore:
         return read_json(rounds_dir / names[-1] / f"{name}.json") if names else None
 
     def set_aside_rounds(self, chapter_id: str, design_version: str) -> None:
-        """設計書が変わって書き直す章の、前の版の周の記録をよけておく（上書きしない）。"""
+        """設計書が変わって書き直す章の、前のバージョンの周の記録をよけておく（上書きしない）。"""
         rounds_dir = self.paths.rounds_dir(chapter_id)
         if rounds_dir.exists():
             target = rounds_dir.with_name(f"{chapter_id}@{design_version}")

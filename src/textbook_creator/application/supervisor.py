@@ -86,7 +86,7 @@ class BookStatus:
     latest_run: dict[str, Any] | None
     graph: str  # 見ているグラフ（最後に Start したもの）
     next_graph: str  # 次に Start したら始まるグラフ
-    design_version: str | None = None  # 確定したいちばん新しい設計書の版（v001 など）
+    design_version: str | None = None  # 確定したいちばん新しい設計書のバージョン（v001 など）
     # 動いているループが、起こしたあとに更新したコードより古いコードで動いているか
     code_outdated: bool = False
     restarting: bool = False  # 新しいコードで続きから動かすため、止めている途中

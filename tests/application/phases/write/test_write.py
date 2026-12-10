@@ -135,7 +135,7 @@ async def test_progress_is_kept_for_unchanged_chapters(book, run_plan):
     await run_plan(book)
     await run_write(book)
     paths = BookPaths(book)
-    # 設計書の版を作り直しても、中身の変わらない章の合格は残る
+    # 設計書のバージョンを作り直しても、中身の変わらない章の合格は残る
     design_path = paths.design_versions()[-1]
     design = json.loads(design_path.read_text(encoding="utf-8"))
     design["parts"][0]["chapters"][0]["sections"][0]["title"] = "変えた節"
@@ -144,7 +144,7 @@ async def test_progress_is_kept_for_unchanged_chapters(book, run_plan):
     progress = WriteStore(paths).progress()
     assert progress.design_version == "v002"
     assert report.outcome == "written"
-    # ch01 は書き直した（前の版の周の記録はよけてある）。ch02 はそのまま
+    # ch01 は書き直した（前のバージョンの周の記録はよけてある）。ch02 はそのまま
     assert writer_rounds(paths, "ch01") == ["1-1"]
     assert (paths.write_dir / "rounds" / "ch01@v001" / "1-1" / "writer.json").exists()
     assert writer_rounds(paths, "ch02") == ["1-1", "1-2"]
