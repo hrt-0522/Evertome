@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 
@@ -21,7 +22,7 @@ REQUIREMENTS = {
 
 def require_icons(paths: BookPaths, chapter_ids: list[str]) -> None:
     """設計書に「人が置く素材」を足す（計画が書いたことにする）。"""
-    design_path = paths.design_versions()[-1]
+    design_path = BookFileStore(paths).design_versions()[-1]
     design = json.loads(design_path.read_text(encoding="utf-8"))
     design["outline"]["required_assets"] = [
         {

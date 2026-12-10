@@ -17,6 +17,7 @@ import shutil
 from pathlib import Path
 from typing import Any
 
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.book import Progress
 from textbook_creator.domain.layout import BookPaths
@@ -81,7 +82,7 @@ class RoundsStore:
 
     def materials(self, chapter_id: str) -> list[Path]:
         """書く前の写しと差分の対象（章の原稿・図・コード）。修正フェーズは複数のページに広げる。"""
-        return self.paths.chapter_materials(chapter_id)
+        return BookFileStore(self.paths).chapter_materials(chapter_id)
 
     def snapshot(self, chapter_id: str, attempt: int, round_number: int) -> None:
         before_dir = self.round_dir(chapter_id, attempt, round_number) / "before"
@@ -151,7 +152,8 @@ class FinishSnapshot(RoundsStore):
         return self.paths.finish_dir
 
     def materials(self, chapter_id: str) -> list[Path]:
-        return self.paths.page_materials(self.paths.all_pages())
+        files = BookFileStore(self.paths)
+        return files.page_materials(files.all_pages())
 
 
 class RevisionRounds(RoundsStore):
@@ -165,4 +167,4 @@ class RevisionRounds(RoundsStore):
         return self.paths.revision_rounds_dir(chapter_id) / f"{attempt}-{round_number}"
 
     def materials(self, chapter_id: str) -> list[Path]:
-        return self.paths.page_materials(self.pages)
+        return BookFileStore(self.paths).page_materials(self.pages)

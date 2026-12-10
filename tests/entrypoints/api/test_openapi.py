@@ -11,6 +11,7 @@ Spectral（CI の api ジョブ）が型・失敗の形・operation_id の決ま
 import json
 import re
 
+from textbook_creator.entrypoints.api.schemas.common import FREE_FORM_SCHEMAS
 from textbook_creator.entrypoints.openapi_document import (
     OPENAPI_PATH,
     openapi_document,
@@ -85,9 +86,70 @@ def test_untyped_list_has_only_operations_that_are_still_untyped():
 
 
 def test_untyped_list_never_grows():
-    """新しい操作は、はじめから型を付ける。一覧は #143 の 56 件から増やさない。"""
+    """新しい操作は、はじめから型を付ける。一覧は増やさない（型を付けたら、この数も下げる）。"""
     ruleset = json.loads(SPECTRAL_PATH.read_text(encoding="utf-8"))
-    assert len(ruleset.get("overrides", [])) <= 56
+    assert len(ruleset.get("overrides", [])) <= 43
+
+
+def untyped_places(schema: dict, components: dict, where: str, seen: set[str]) -> list[str]:
+    """型の中で「何でも通る」ところ（{}、additionalProperties: true、項目のない object）。
+
+    自由な形と決めた型（schemas/common.py の FREE_FORM_SCHEMAS）の中は見ない。
+    """
+    if "$ref" in schema:
+        name = schema["$ref"].rsplit("/", 1)[-1]
+        if name in FREE_FORM_SCHEMAS or name in seen:
+            return []
+        seen.add(name)
+        return untyped_places(components[name], components, name, seen)
+    if not schema:
+        return [f"{where}：型がない"]
+    places = []
+    if schema.get("additionalProperties") is True:
+        places.append(f"{where}：additionalProperties が何でも通る")
+    if schema.get("type") == "object" and "properties" not in schema:
+        if not isinstance(schema.get("additionalProperties"), dict):
+            places.append(f"{where}：項目のない object")
+    for name, child in schema.get("properties", {}).items():
+        places += untyped_places(child, components, f"{where}.{name}", seen)
+    for key in ("items", "additionalProperties"):
+        if isinstance(schema.get(key), dict):
+            places += untyped_places(schema[key], components, f"{where}[]", seen)
+    for key in ("anyOf", "oneOf", "allOf"):
+        for child in schema.get(key, []):
+            places += untyped_places(child, components, where, seen)
+    return places
+
+
+def test_typed_operations_have_no_free_form_parts_inside():
+    """型を付けた操作は、中の項目まで型がある（dict[str, Any] を中に隠さない）。
+
+    Spectral は答えの外側が名前の付いた型かだけを見るので、中はここで確かめる。
+    """
+    document = json.loads(OPENAPI_PATH.read_text(encoding="utf-8"))
+    ruleset = json.loads(SPECTRAL_PATH.read_text(encoding="utf-8"))
+    untyped = {
+        pointer_to_operation(pointer)
+        for override in ruleset.get("overrides", [])
+        for pointer in override["files"]
+    }
+    components = document["components"]["schemas"]
+    problems = []
+    for path, item in document["paths"].items():
+        for method, operation in item.items():
+            if (path, method) in untyped:
+                continue
+            schemas = [
+                content["schema"]
+                for response in operation.get("responses", {}).values()
+                for content in response.get("content", {}).values()
+            ]
+            body = operation.get("requestBody", {}).get("content", {})
+            schemas += [content["schema"] for content in body.values()]
+            for schema in schemas:
+                for place in untyped_places(schema, components, f"{method.upper()} {path}", set()):
+                    problems.append(place)
+    assert not problems, "\n".join(sorted(set(problems)))
 
 
 def test_unknown_book_is_a_problem(client):

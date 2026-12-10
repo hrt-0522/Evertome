@@ -25,7 +25,7 @@ from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.versioning import record_version, revision_message
 from textbook_creator.common.files import digest, file_stamps, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ports import RoundsRepository
+from textbook_creator.domain.ports import BookFiles, RoundsRepository
 from textbook_creator.domain.revisions import RevisionItem
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
@@ -50,7 +50,8 @@ def rounds_of(node_context: NodeContext) -> RoundsRepository:
 
 
 def materials_digest(node_context: NodeContext) -> str:
-    return digest(file_stamps(paths_of(node_context).page_materials(node_context.context["pages"])))
+    files = services_of(node_context).files
+    return digest(file_stamps(files.page_materials(node_context.context["pages"])))
 
 
 def load_revisions(node_context: NodeContext) -> NodeResult:
@@ -223,7 +224,7 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
         outcome = f"{chapter_id} の書き直しを次の試行で続ける"
         record_version(services, revision_message(item.id, item.problem, outcome))
         return NodeResult("recorded", note=f"{item.id} → {outcome}（{reason[:160]}）")
-    restore_chapter(services.paths, chapter_id, base_attempt or attempt)
+    restore_chapter(services.paths, services.files, chapter_id, base_attempt or attempt)
     rebuild_pages(services)
     record_version(
         services,
@@ -234,7 +235,7 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
     )
 
 
-def restore_chapter(paths: BookPaths, chapter_id: str, attempt: int) -> None:
+def restore_chapter(paths: BookPaths, files: BookFiles, chapter_id: str, attempt: int) -> None:
     """章の材料（原稿・図・コード）を、試行の 1 周目の前の写しに戻す。"""
     before_dir = paths.rounds_dir(chapter_id) / f"{attempt}-1" / "before"
     if not before_dir.exists():
@@ -242,7 +243,7 @@ def restore_chapter(paths: BookPaths, chapter_id: str, attempt: int) -> None:
     originals = {
         path.relative_to(before_dir): path for path in before_dir.rglob("*") if path.is_file()
     }
-    for current in paths.chapter_materials(chapter_id):
+    for current in files.chapter_materials(chapter_id):
         for file in [current] if current.is_file() else current.rglob("*"):
             if file.is_file() and file.relative_to(paths.root) not in originals:
                 file.unlink()  # 書き直しで増えたファイル
@@ -257,7 +258,7 @@ def rebuild_pages(services: BookServices) -> None:
     rebuild_site(services)
 
 
-def restore_original(paths: BookPaths, item_id: str, pages: list[str]) -> None:
+def restore_original(paths: BookPaths, files: BookFiles, item_id: str, pages: list[str]) -> None:
     """直す前の写し（1 回目の試行の 1 周目）に、直すページを戻す。"""
     before_dir = paths.revision_rounds_dir(item_id) / "1-1" / "before"
     if not before_dir.exists():
@@ -265,7 +266,7 @@ def restore_original(paths: BookPaths, item_id: str, pages: list[str]) -> None:
     originals = {
         path.relative_to(before_dir): path for path in before_dir.rglob("*") if path.is_file()
     }
-    for current in paths.page_materials(pages):
+    for current in files.page_materials(pages):
         relative = current.relative_to(paths.root)
         if relative not in originals:
             current.unlink()  # 直しで増えたファイル
@@ -309,7 +310,7 @@ def record_unfixed(node_context: NodeContext) -> NodeResult:
         context["revision_id"], False, reason or "直らなかった", MAX_ATTEMPTS
     )
     if item.status == "needs_human":
-        restore_original(paths, item.id, item.pages)
+        restore_original(paths, services.files, item.id, item.pages)
         rebuild_pages(services)
     outcome = item.status_label if item.status == "needs_human" else "直らなかった（もう一度直す）"
     record_version(services, revision_message(item.id, item.problem, outcome))

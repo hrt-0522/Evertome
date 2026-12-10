@@ -60,7 +60,7 @@
 | FR-BK-02 | 作り物のセッションで試す本を作れる。利用枠を使わず、画面と流れだけを試す | 済 | `create_book` |
 | FR-BK-03 | 本の一覧で、本ごとの動いているか・最後に更新した時刻を見る | 済（控えと公開の状態を出すのは 未：#101） | `list_books` |
 | FR-BK-04 | 本のトップで、ループの様子・指示・最新の実行・最後の知らせ・フェーズごとの状態・人が置く素材を見る | 済 | `book_detail` |
-| FR-BK-05 | 本の名前（画面に出す名前）を変える。ID と URL は変わらない | 済 | `rename_book` |
+| FR-BK-05 | 本の名前（画面に出す名前）を変える。ID と URL は変わらない | 済 | `update_book` |
 | FR-BK-06 | 題から作った前のフォルダ名を、英語の ID に移す。前の URL でも開ける | 済 | `change_book_id` |
 | FR-BK-07 | 本を消す。フォルダは books/.trash/ に移し、戻せるようにする。動いている本は移せない | 済 | `delete_book` |
 
@@ -98,7 +98,7 @@
 | FR-WR-05 | 役の取り決め：執筆役は判定・進み具合・設計書を、検査役は原稿を書き換えられない。破ればその周は無効 | 済 | ループ |
 | FR-WR-06 | 章の合格で、その章の決めごとを台帳に決定として入れる。決定と矛盾するものは入れずに残す | 済 | ループ |
 | FR-WR-07 | 出典は主張を支える資料だけ。支える資料がなければ、出典を外して言い過ぎない形にする | 済 | ループ |
-| FR-WR-08 | 本ごとに切り替えて、コードの検証役が章のコードをサンドボックスで動かして確かめる。通信はパッケージの置き場と、本ごとに許したデータの置き場だけ | 済 | `set_verify_code`・`set_verify_domains` |
+| FR-WR-08 | 本ごとに切り替えて、コードの検証役が章のコードをサンドボックスで動かして確かめる。通信はパッケージの置き場と、本ごとに許したデータの置き場だけ | 済 | `get_book_settings`・`update_book_settings` |
 | FR-WR-09 | 全章のあとに表紙の本文（本書の構成と読み方・全体像の図・目次）を、章と同じ関門で書く | 済 | ループ |
 
 ### 3.5 仕上げ（FN）
@@ -122,7 +122,7 @@
 | FR-RV-06 | 採用した項目を、実行と同じ関門付きのループで 1 件ずつ直す。直る前からあった機械の検査の問題では落とさない | 済 | ループ |
 | FR-RV-07 | 上限まで直らない項目は要確認にし、直すページを直す前に戻す | 済 | ループ |
 | FR-RV-08 | 人は要確認と候補だけを見て、採用・見送り・やり直す・候補に戻す・直し方の書き直しを選ぶ | 済 | `set_revision_status`・`edit_revision` |
-| FR-RV-09 | 採用した項目があり何も動いていなければ、見回りが直すループを起こす（本ごとに切り替え。既定はオン） | 済 | `set_auto_revise` |
+| FR-RV-09 | 採用した項目があり何も動いていなければ、見回りが直すループを起こす（本ごとに切り替え。既定はオン） | 済 | `update_book_settings` |
 
 ### 3.7 決めごと台帳（LG）
 
@@ -146,9 +146,9 @@
 
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
-| FR-OP-01 | Start で本の状態から決まるフェーズを動かす。止めた・待っている実行は続きから | 済 | `start` |
-| FR-OP-02 | Stop はノードの切れ目で止める。止めても原稿と記録は消えない | 済 | `stop` |
-| FR-OP-03 | 道具を更新したあと、動いているループを新しいコードで続きから動かす。サーバーが古いコードで動いていれば知らせる | 済 | `restart`・`health` |
+| FR-OP-01 | Start で本の状態から決まるフェーズを動かす。止めた・待っている実行は続きから | 済 | `start_loop`・`get_loop` |
+| FR-OP-02 | Stop はノードの切れ目で止める。止めても原稿と記録は消えない | 済 | `stop_loop` |
+| FR-OP-03 | 道具を更新したあと、動いているループを新しいコードで続きから動かす。サーバーが古いコードで動いていれば知らせる | 済 | `restart_loop`・`server` |
 | FR-OP-04 | アプリ専用のログイン（サブスクリプションの長期トークン）を保存・確認・削除する。切れたらループは「ログイン待ち」で待つ | 済 | `login_status`・`save_login_token`・`verify_login`・`clear_login_token` |
 | FR-OP-05 | 入口ごとの鍵と範囲（read・operate・admin）でログインする。今は画面に埋めたトークン | 未：#151 | `token` |
 | FR-OP-06 | 長く動く処理を仕事（job）として受け付け、変化を 1 本のイベントの流れで届ける | 未：#149・#150 | ― |
@@ -169,7 +169,7 @@
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
 | FR-OU-01 | 本のサイト（HTML ＋ Tailwind、図は PNG）を書き出し、画面から開く | 済 | `/api/v1/books/{book_id}/site/`（静的なファイル） |
-| FR-OU-02 | 公開の設定（公開用リポジトリとサイトの URL）と、本ごとの公開用の名前を決める | 済 | `publish_settings`・`save_publish_settings`・`set_publish_slug` |
+| FR-OU-02 | 公開の設定（公開用リポジトリとサイトの URL）と、本ごとの公開用の名前を決める | 済 | `publish_settings`・`save_publish_settings`・`update_book_settings` |
 | FR-OU-03 | 押したときだけ、今の道具でページと CSS を組み直してテスト公開（preview）か公開（main）に出す。トップは Reading Room。検索には載せない。動いている本は出さない | 済 | `publish_book` |
 | FR-OU-04 | PDF に書き出す（索引を含む） | 未：#128 | ― |
 
@@ -196,27 +196,27 @@
 
 | 操作 | 要件 |
 | --- | --- |
-| `health` | FR-OP-03 |
+| `health`・`server` | FR-OP-03 |
 | `token` | FR-OP-05 |
 | `list_books`・`create_book` | FR-BK-03・FR-BK-01・FR-BK-02 |
 | `book_detail` | FR-BK-04・FR-PL-04 |
-| `rename_book`・`change_book_id`・`delete_book` | FR-BK-05・FR-BK-06・FR-BK-07 |
+| `update_book`・`change_book_id`・`delete_book` | FR-BK-05・FR-BK-06・FR-BK-07 |
 | `get_intake`・`answer`・`edit_draft` | FR-RQ-01〜FR-RQ-03・FR-RQ-05 |
 | `place_resource`・`remove_resource` | FR-RQ-04 |
 | `commit`・`assess_again`・`decide` | FR-RQ-06〜FR-RQ-08 |
 | `documents` | FR-PL-05 |
-| `set_verify_code`・`set_verify_domains` | FR-WR-08 |
+| `get_book_settings`・`update_book_settings` | FR-WR-08・FR-RV-09・FR-OU-02 |
 | `get_finish` | FR-FN-03 |
 | `get_revisions`・`add_revision`・`edit_revision`・`set_revision_status` | FR-RV-01〜FR-RV-03・FR-RV-08 |
-| `import_checks`・`set_auto_revise` | FR-RV-04・FR-RV-09 |
+| `import_checks` | FR-RV-04 |
 | `get_ledger`・`triage_ledger` | FR-LG-03・FR-LG-02 |
 | `approve_ledger_entry`・`approve_all_ledger_entries`・`reject_ledger_entry`・`edit_ledger_entry`・`replace_ledger_value` | FR-LG-04・FR-LG-05 |
 | `get_chat`・`chat_message`・`accept_chat_proposal` | FR-CH-01〜FR-CH-03 |
-| `start`・`stop`・`restart` | FR-OP-01〜FR-OP-03 |
+| `start_loop`・`get_loop`・`stop_loop`・`restart_loop` | FR-OP-01〜FR-OP-03 |
 | `login_status`・`save_login_token`・`verify_login`・`clear_login_token` | FR-OP-04 |
 | `list_runs`・`run_detail`・`stream`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |
 | `get_book_links`・`get_library_links` | FR-OB-05 |
-| `publish_settings`・`save_publish_settings`・`set_publish_slug`・`publish_book` | FR-OU-02・FR-OU-03 |
+| `publish_settings`・`save_publish_settings`・`publish_book` | FR-OU-02・FR-OU-03 |
 | `versions`・`set_backup`・`create_backup_repository`・`push` | FR-VH-01・FR-VH-02 |
 
 ## 5. 決めていないこと

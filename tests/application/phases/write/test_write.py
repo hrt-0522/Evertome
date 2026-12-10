@@ -6,6 +6,7 @@ from pathlib import Path
 
 from book_fixtures import require_icons
 
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.progress import ProgressStore
 from textbook_creator.application.app import PLAN_GRAPH, WRITE_GRAPH, next_graph, respond
 from textbook_creator.application.books import progress_summary
@@ -136,7 +137,7 @@ async def test_progress_is_kept_for_unchanged_chapters(book, run_plan):
     await run_write(book)
     paths = BookPaths(book)
     # 設計書のバージョンを作り直しても、中身の変わらない章の合格は残る
-    design_path = paths.design_versions()[-1]
+    design_path = BookFileStore(paths).design_versions()[-1]
     design = json.loads(design_path.read_text(encoding="utf-8"))
     design["parts"][0]["chapters"][0]["sections"][0]["title"] = "変えた節"
     write_json_atomic(paths.design_dir / "v002.json", {**design, "version": 2})

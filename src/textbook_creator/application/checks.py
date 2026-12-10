@@ -20,9 +20,9 @@ from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import CITATION, build_all_pages, read_references
 from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.domain.design import TOC_MARKER, cover_plan
-from textbook_creator.domain.layout import COVER_ID, BookPaths, stale_figures
+from textbook_creator.domain.layout import COVER_ID, BookPaths
 from textbook_creator.domain.ledger import LedgerEntry, avoid_hits
-from textbook_creator.domain.ports import Renderer
+from textbook_creator.domain.ports import BookFiles, Renderer
 
 # 使ってよい文字の大きさ（ページは 5 段階、図は 3 段階）
 PAGE_FONT_SIZES = {14, 17, 19, 22, 32}
@@ -213,9 +213,14 @@ def check_ledger(text: str, where: str, entries: list[LedgerEntry], problems: li
 
 
 def check_figures(
-    paths: BookPaths, chapter_id: str, plan: ChapterPlan, renderer: Renderer, problems: list[str]
+    paths: BookPaths,
+    files: BookFiles,
+    chapter_id: str,
+    plan: ChapterPlan,
+    renderer: Renderer,
+    problems: list[str],
 ) -> None:
-    sources = paths.figure_sources(chapter_id)
+    sources = files.figure_sources(chapter_id)
     for source in sources:
         if not FIGURE_NAME.fullmatch(source.name):
             problems.append(
@@ -229,10 +234,10 @@ def check_figures(
     names = {source.name for source in sources}
     problems += [
         problem
-        for problem in renderer.render_figures(paths, stale_figures(paths, every_figure))
+        for problem in renderer.render_figures(paths, files.stale_figures(every_figure))
         if any(name in problem for name in names) or "図の書き出しが" in problem
     ]
-    for source in stale_figures(paths, sources):
+    for source in files.stale_figures(sources):
         problems.append(f"図 {source.name} の PNG ができていない")
     planned = len(plan.detail.get("figures", []))
     if len(sources) < planned:
@@ -253,10 +258,14 @@ def check_figure_images(paths: BookPaths, source: Path, problems: list[str]) -> 
 
 
 def check_required_assets(
-    paths: BookPaths, design: dict[str, Any], chapter_id: str, problems: list[str]
+    paths: BookPaths,
+    files: BookFiles,
+    design: dict[str, Any],
+    chapter_id: str,
+    problems: list[str],
 ) -> None:
     """設計書がこの章で使うと決めた素材を、どれかの図が実際に使っているか（似たもので代えない）。"""
-    sources = paths.figure_sources(chapter_id)
+    sources = files.figure_sources(chapter_id)
     texts = [source.read_text(encoding="utf-8") for source in sources]
     for asset in required_assets(design):
         if chapter_id not in asset.chapters:
@@ -308,6 +317,7 @@ def manuscript_problems(paths: BookPaths, chapter_id: str, entries: list[LedgerE
 
 def check_chapter(
     paths: BookPaths,
+    files: BookFiles,
     design: dict[str, Any],
     chapter_id: str,
     entries: list[LedgerEntry],
@@ -326,14 +336,14 @@ def check_chapter(
     page_html, build_problems = build_site(paths, design, chapter_id)
     problems += build_problems
     problems += renderer.build_stylesheet(paths)
-    for source in paths.figure_sources(chapter_id):
+    for source in files.figure_sources(chapter_id):
         text = source.read_text(encoding="utf-8")
         check_markup(text, f"図 {source.name} ", FIGURE_FONT_SIZES, problems)
         check_ledger(visible_text(text), f"図 {source.name} ", entries, problems)
         check_placeholders(visible_text(text), f"図 {source.name} ", problems)
         check_figure_images(paths, source, problems)
-    check_required_assets(paths, design, chapter_id, problems)
-    check_figures(paths, chapter_id, plan, renderer, problems)
+    check_required_assets(paths, files, design, chapter_id, problems)
+    check_figures(paths, files, chapter_id, plan, renderer, problems)
     check_page(paths, page_html, plan, chapter_id, problems)
     check_code(paths, chapter_id, problems)
     if chapter_id == COVER_ID and TOC_MARKER not in paths.draft_path(chapter_id).read_text(
@@ -351,6 +361,7 @@ def machine_check(services: BookServices, chapter_id: str) -> list[str]:
         return ["確定した設計書がない"]
     return check_chapter(
         paths,
+        services.files,
         design,
         chapter_id,
         services.ledger.entries(),

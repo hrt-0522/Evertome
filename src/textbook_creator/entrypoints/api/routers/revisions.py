@@ -76,14 +76,6 @@ def edit_revision(
     )
 
 
-@router.post("/books/{book_id}/revisions/auto", dependencies=protected)
-def set_auto_revise(ctx: Context, book_id: str, enabled: Annotated[bool, Body(embed=True)]):
-    """採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。"""
-    services = ctx.services(ctx.book_or_404(book_id))
-    revisions.set_auto_revise(services, enabled)
-    return revisions.revisions_view(services)
-
-
 @router.post("/books/{book_id}/revisions/import-checks", dependencies=protected)
 def import_checks(ctx: Context, book_id: str) -> dict[str, Any]:
     """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"""
