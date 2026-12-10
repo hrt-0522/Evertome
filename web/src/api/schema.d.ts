@@ -4,6 +4,50 @@
  */
 
 export interface paths {
+    "/api/v1/agent-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agent Login */
+        get: operations["get_agent_login"];
+        /**
+         * Save Agent Login
+         * @description トークンを確かめて保存する。空白が入っている・API キーなら 400。
+         */
+        put: operations["save_agent_login"];
+        post?: never;
+        /** Clear Agent Login */
+        delete: operations["clear_agent_login"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-login:verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Agent Login
+         * @description 保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。
+         *
+         *     利用枠を少し使う。トークンがまだなければ 409。
+         */
+        post: operations["verify_agent_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books": {
         parameters: {
             query?: never;
@@ -53,6 +97,75 @@ export interface paths {
          * @description 画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。
          */
         patch: operations["update_book"];
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Backup
+         * @description 控えの先と、送った状態。
+         */
+        get: operations["get_backup"];
+        /**
+         * Set Backup
+         * @description 控えを送る先を決め、すぐに送る（空なら送るのをやめる）。
+         *
+         *     送れなかった理由は last_error に出る。
+         */
+        put: operations["set_backup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/backup:create-repository": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Backup Repository
+         * @description book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
+         *
+         *     控えの先を書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ 412）。
+         *     公開用の名前がまだなければ 400、リポジトリを作れなければ 502。
+         */
+        post: operations["create_backup_repository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/backup:push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Push Backup
+         * @description まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。
+         */
+        post: operations["push_backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/books/{book_id}/chat": {
@@ -526,26 +639,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/publish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Publish Book
-         * @description テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
-         */
-        post: operations["publish_book"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/books/{book_id}/requirements": {
         parameters: {
             query?: never;
@@ -810,74 +903,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Versions
-         * @description 新しい順の記録（50 件まで）と、控えの状態。
+         * List Versions
+         * @description 記録の一覧（新しい順）。
          */
-        get: operations["versions"];
+        get: operations["list_versions"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/versions/backup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set Backup
-         * @description 控えを送る先（空なら送らない）。決めたらすぐ送る。URL が規則に合わなければ 400。
-         */
-        post: operations["set_backup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/versions/backup-repository": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Backup Repository
-         * @description book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
-         *
-         *     公開用の名前がまだなければ 400、リポジトリを作れなければ 502。
-         */
-        post: operations["create_backup_repository"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/versions/push": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Push
-         * @description まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。
-         */
-        post: operations["push"];
         delete?: never;
         options?: never;
         head?: never;
@@ -902,6 +933,28 @@ export interface paths {
          *     規則に合わなければ 400、ほかの本と重なる・動いている本は 409、読んだあとに直されていれば 412。
          */
         post: operations["change_book_id"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}:publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Book
+         * @description テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
+         *
+         *     設定・公開用の名前・書き出した本がなければ 400、ループが動いていれば 409、git が失敗したら 502。
+         */
+        post: operations["publish_book"];
         delete?: never;
         options?: never;
         head?: never;
@@ -948,48 +1001,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Login Status */
-        get: operations["login_status"];
-        put?: never;
-        /** Save Login Token */
-        post: operations["save_login_token"];
-        /** Clear Login Token */
-        delete: operations["clear_login_token"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/login/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Verify Login
-         * @description 保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。
-         *
-         *     利用枠を少し使う。
-         */
-        post: operations["verify_login"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/publish/settings": {
+    "/api/v1/publish-settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -997,13 +1009,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Publish Settings
-         * @description 公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）。
+         * Get Publish Settings
+         * @description 公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（全部の本で共通）。
          */
-        get: operations["publish_settings"];
-        put?: never;
-        /** Save Publish Settings */
-        post: operations["save_publish_settings"];
+        get: operations["get_publish_settings"];
+        /**
+         * Save Publish Settings
+         * @description 公開の設定を丸ごと置き換える。
+         */
+        put: operations["save_publish_settings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1039,7 +1054,7 @@ export interface paths {
         };
         /**
          * Server
-         * @description サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。
+         * @description サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。
          */
         get: operations["server"];
         put?: never;
@@ -1108,6 +1123,56 @@ export interface components {
              */
             who: string;
         };
+        /** AgentLoginStatus */
+        AgentLoginStatus: {
+            /** Check Message */
+            check_message: string | null;
+            /**
+             * Check Ok
+             * @description 確かめた結果（利用枠の上限で分からなければ null）
+             */
+            check_ok: boolean | null;
+            /**
+             * Checked At
+             * @description 最後に確かめた時刻
+             */
+            checked_at: string | null;
+            /**
+             * Configured
+             * @description トークンを入れてあるか
+             */
+            configured: boolean;
+            /**
+             * Expires Hint
+             * @description 切れる時期の目安（入れた日から 1 年）
+             */
+            expires_hint: string | null;
+            /**
+             * Failed At
+             * @description 最後にログインで失敗した時刻
+             */
+            failed_at: string | null;
+            /** Failure Message */
+            failure_message: string | null;
+            /**
+             * Saved At
+             * @description トークンを入れた時刻
+             */
+            saved_at: string | null;
+            /** @description missing：未設定、failed：切れている・使えない、renew_soon：もうすぐ切れる、ok */
+            state: components["schemas"]["LoginState"];
+        };
+        /**
+         * AgentLoginToken
+         * @description 入れるトークン。書き方の誤り（空・途中の空白・API キー）は 422 で、理由を detail に書く。
+         */
+        AgentLoginToken: {
+            /**
+             * Token
+             * @description claude setup-token で作った長期トークン（API キーは受け付けない）
+             */
+            token: string;
+        };
         /**
          * AssetTask
          * @description 人が入手して置く素材と、置いたかどうか。
@@ -1134,28 +1199,48 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** Body_publish_book */
-        Body_publish_book: {
-            target: components["schemas"]["PublishTarget"];
-        };
-        /** Body_save_login_token */
-        Body_save_login_token: {
-            /** Token */
-            token: string;
-        };
-        /** Body_save_publish_settings */
-        Body_save_publish_settings: {
-            /** Repo Url */
-            repo_url: string;
+        /**
+         * BackupStatus
+         * @description 控えの状態。remote_url が空なら控えを送らない（記録は手元にだけ残る）。
+         */
+        BackupStatus: {
             /**
-             * Site Url
-             * @default
+             * Etag
+             * @description 今の控えの先の印。PUT の If-Match に付ける
              */
-            site_url: string;
+            etag: string;
+            /**
+             * Last Error
+             * @description 最後に送れなかった理由（送れたら空）
+             */
+            last_error: string | null;
+            /**
+             * Last Push At
+             * @description 最後に送った時刻
+             */
+            last_push_at: string | null;
+            /**
+             * Pushed Commit
+             * @description 最後に送った記録の commit
+             */
+            pushed_commit: string | null;
+            /**
+             * Remote Url
+             * @description 控えを送る先
+             */
+            remote_url: string;
+            /**
+             * Unpushed
+             * @description まだ送っていない記録の数
+             */
+            unpushed: number;
         };
-        /** Body_set_backup */
-        Body_set_backup: {
-            /** Remote Url */
+        /** BackupUpdate */
+        BackupUpdate: {
+            /**
+             * Remote Url
+             * @description 控えを送る先（https://github.com/<持ち主>/<名前>.git など）。空にすると送るのをやめる（記録は残る）
+             */
             remote_url: string;
         };
         /**
@@ -2270,6 +2355,12 @@ export interface components {
             /** Open Spans */
             open_spans: components["schemas"]["Span"][];
         };
+        /**
+         * LoginState
+         * @description ログインの状態の名前。
+         * @enum {string}
+         */
+        LoginState: "missing" | "failed" | "renew_soon" | "ok";
         /** LoopStart */
         LoopStart: {
             /**
@@ -2408,6 +2499,78 @@ export interface components {
              * @default about:blank
              */
             type: string;
+        };
+        /** PublishRequest */
+        PublishRequest: {
+            /** @description preview はテスト公開（preview ブランチ）、production は公開（main ブランチ） */
+            target: components["schemas"]["PublishTarget"];
+        };
+        /** PublishResult */
+        PublishResult: {
+            /**
+             * Branch
+             * @description 置いた公開用リポジトリのブランチ
+             */
+            branch: string;
+            /**
+             * Changed
+             * @description false なら、前と同じ中身で何もしていない
+             */
+            changed: boolean;
+            /**
+             * Commit
+             * @description ブランチの先頭の commit
+             */
+            commit: string | null;
+            target: components["schemas"]["PublishTarget"];
+            /**
+             * Target Label
+             * @description 画面に出す名前（テスト公開・公開）
+             */
+            target_label: string;
+            /**
+             * Url
+             * @description 公開した本の URL（サイトの URL がなければ null）
+             */
+            url: string | null;
+        };
+        /**
+         * PublishSettings
+         * @description 公開の設定（全部の本で共通）。
+         */
+        PublishSettings: {
+            /**
+             * Etag
+             * @description 今の設定の印。PUT の If-Match に付ける
+             */
+            etag: string;
+            /**
+             * Repo Url
+             * @description 公開用リポジトリの URL（空なら公開できない）
+             */
+            repo_url: string;
+            /**
+             * Site Url
+             * @description Cloudflare Pages のサイトの本番の URL（空でもよい）
+             */
+            site_url: string;
+        };
+        /**
+         * PublishSettingsUpdate
+         * @description 公開の設定を丸ごと置き換える。
+         */
+        PublishSettingsUpdate: {
+            /**
+             * Repo Url
+             * @description 公開用リポジトリの URL
+             */
+            repo_url: string;
+            /**
+             * Site Url
+             * @description サイトの本番の URL
+             * @default
+             */
+            site_url: string;
         };
         /**
          * PublishTarget
@@ -2852,14 +3015,9 @@ export interface components {
             books_dir: string;
             /**
              * Code Outdated
-             * @description 道具を更新したあと、サーバーが古いコードのまま動いているか
+             * @description 道具を更新したあと、サーバーが古いコードのまま動いているか（起こし直し方は動かしている場所で違うので、API では返さない）
              */
             code_outdated: boolean;
-            /**
-             * Restart Command
-             * @description サーバーを起こし直すコマンド
-             */
-            restart_command: string;
             /**
              * Started At
              * @description サーバーを起こした時刻（UNIX 時刻）
@@ -3012,6 +3170,50 @@ export interface components {
             seconds: number;
         };
         /**
+         * VersionEntry
+         * @description 記録の 1 件（本のフォルダの git の 1 コミット）。
+         */
+        VersionEntry: {
+            /**
+             * Commit
+             * @description 記録の commit
+             */
+            commit: string;
+            /**
+             * Files Changed
+             * @description 変わったファイルの数
+             */
+            files_changed: number;
+            /**
+             * Message
+             * @description 何の区切りで記録したか
+             */
+            message: string;
+            /**
+             * Recorded At
+             * @description 記録した時刻（ISO 8601）
+             */
+            recorded_at: string;
+            /**
+             * Short
+             * @description commit の頭 7 文字
+             */
+            short: string;
+        };
+        /**
+         * VersionPage
+         * @description 記録の一覧の 1 ページ（新しい順）。
+         */
+        VersionPage: {
+            /** Items */
+            items: components["schemas"]["VersionEntry"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次に cursor に渡す値
+             */
+            next_cursor: string | null;
+        };
+        /**
          * WritingProgress
          * @description 実行フェーズの進み具合。
          */
@@ -3047,6 +3249,162 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    save_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentLoginToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    clear_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    verify_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_books: {
         parameters: {
             query?: {
@@ -3237,6 +3595,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookSummary"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_backup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    set_backup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_backup_repository: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    push_backup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -4332,52 +4860,6 @@ export interface operations {
             };
         };
     };
-    publish_book: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Body_publish_book"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     list_requirements_versions: {
         parameters: {
             query?: {
@@ -5037,9 +5519,14 @@ export interface operations {
             };
         };
     };
-    versions: {
+    list_versions: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 book_id: string;
@@ -5054,139 +5541,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    set_backup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Body_set_backup"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    create_backup_repository: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    push: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["VersionPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5234,6 +5589,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookIdChange"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    publish_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishResult"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5332,7 +5731,7 @@ export interface operations {
             };
         };
     };
-    login_status: {
+    get_publish_settings: {
         parameters: {
             query?: never;
             header?: never;
@@ -5347,173 +5746,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    save_login_token: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Body_save_login_token"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    clear_login_token: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    verify_login: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    publish_settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublishSettings"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5539,13 +5772,16 @@ export interface operations {
     save_publish_settings: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Body_save_publish_settings"];
+                "application/json": components["schemas"]["PublishSettingsUpdate"];
             };
         };
         responses: {
@@ -5555,9 +5791,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublishSettings"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

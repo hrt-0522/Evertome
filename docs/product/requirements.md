@@ -149,7 +149,7 @@
 | FR-OP-01 | Start で本の状態から決まるフェーズを動かす。止めた・待っている実行は続きから | 済 | `start_loop`・`get_loop` |
 | FR-OP-02 | Stop はノードの切れ目で止める。止めても原稿と記録は消えない | 済 | `stop_loop` |
 | FR-OP-03 | 道具を更新したあと、動いているループを新しいコードで続きから動かす。サーバーが古いコードで動いていれば知らせる | 済 | `restart_loop`・`server` |
-| FR-OP-04 | アプリ専用のログイン（サブスクリプションの長期トークン）を保存・確認・削除する。切れたらループは「ログイン待ち」で待つ | 済 | `login_status`・`save_login_token`・`verify_login`・`clear_login_token` |
+| FR-OP-04 | アプリ専用のログイン（サブスクリプションの長期トークン）を保存・確認・削除する。切れたらループは「ログイン待ち」で待つ | 済 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` |
 | FR-OP-05 | 入口ごとの鍵と範囲（read・operate・admin）でログインする。今は画面に埋めたトークン | 未：#151 | `token` |
 | FR-OP-06 | 長く動く処理を仕事（job）として受け付け、変化を 1 本のイベントの流れで届ける | 未：#149・#150 | ― |
 | FR-OP-07 | 画面のほかに、デスクトップ・モバイル・CLI・MCP から同じ操作をする | 未：#152〜#155 | 全部 |
@@ -169,7 +169,7 @@
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
 | FR-OU-01 | 本のサイト（HTML ＋ Tailwind、図は PNG）を書き出し、画面から開く | 済 | `/api/v1/books/{book_id}/site/`（静的なファイル） |
-| FR-OU-02 | 公開の設定（公開用リポジトリとサイトの URL）と、本ごとの公開用の名前を決める | 済 | `publish_settings`・`save_publish_settings`・`update_book_settings` |
+| FR-OU-02 | 公開の設定（公開用リポジトリとサイトの URL）と、本ごとの公開用の名前を決める | 済 | `get_publish_settings`・`save_publish_settings`・`update_book_settings` |
 | FR-OU-03 | 押したときだけ、今の道具でページと CSS を組み直してテスト公開（preview）か公開（main）に出す。トップは Reading Room。検索には載せない。動いている本は出さない | 済 | `publish_book` |
 | FR-OU-04 | PDF に書き出す（索引を含む） | 未：#128 | ― |
 
@@ -177,8 +177,8 @@
 
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
-| FR-VH-01 | 区切り（ループの前後・要件書と設計書の確定・章の試行・仕上げ・修正項目の結果・公開）ごとに、本のフォルダを git で記録する。ループは止めない | 済 | `versions` |
-| FR-VH-02 | 本ごとの非公開リポジトリに控えを送る。新しい本では作るときに控えの先を作る。送れなければ次の区切りでまとめて送る | 済 | `set_backup`・`create_backup_repository`・`push` |
+| FR-VH-01 | 区切り（ループの前後・要件書と設計書の確定・章の試行・仕上げ・修正項目の結果・公開）ごとに、本のフォルダを git で記録する。ループは止めない | 済 | `list_versions` |
+| FR-VH-02 | 本ごとの非公開リポジトリに控えを送る。新しい本では作るときに控えの先を作る。送れなければ次の区切りでまとめて送る | 済 | `get_backup`・`set_backup`・`create_backup_repository`・`push_backup` |
 | FR-VH-03 | 前のバージョンに画面から戻す | 未（決めるのは #124） | ― |
 
 ### 3.13 まだ作っていない要件
@@ -215,11 +215,11 @@
 | `approve_ledger_entry`・`approve_all_ledger_entries`・`reject_ledger_entry`・`edit_ledger_entry`・`replace_ledger_value` | FR-LG-04・FR-LG-05 |
 | `get_chat`・`chat_message`・`accept_chat_proposal` | FR-CH-01〜FR-CH-03 |
 | `start_loop`・`get_loop`・`stop_loop`・`restart_loop` | FR-OP-01〜FR-OP-03 |
-| `login_status`・`save_login_token`・`verify_login`・`clear_login_token` | FR-OP-04 |
+| `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` | FR-OP-04 |
 | `list_runs`・`run_detail`・`stream`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |
 | `get_book_links`・`get_library_links` | FR-OB-05 |
-| `publish_settings`・`save_publish_settings`・`publish_book` | FR-OU-02・FR-OU-03 |
-| `versions`・`set_backup`・`create_backup_repository`・`push` | FR-VH-01・FR-VH-02 |
+| `get_publish_settings`・`save_publish_settings`・`publish_book` | FR-OU-02・FR-OU-03 |
+| `list_versions`・`get_backup`・`set_backup`・`create_backup_repository`・`push_backup` | FR-VH-01・FR-VH-02 |
 
 ## 5. 決めていないこと
 

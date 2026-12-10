@@ -24,8 +24,10 @@ from textbook_creator.domain.versioning import (
     BACKUP_BRANCH,
     INITIAL_MESSAGE,
     BackupStatus,
+    UnknownVersionError,
     VersionEntry,
     VersioningError,
+    check_commit,
     check_remote_url,
     gitignore_text,
 )
@@ -101,16 +103,33 @@ class GitBookVersioning:
         if paths:
             self.git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", *paths)
 
-    def entries(self, limit: int = 50) -> list[VersionEntry]:
+    def entries(self, limit: int = 50, after: str | None = None) -> list[VersionEntry]:
+        if after is not None:
+            check_commit(after)
         if self.head() is None:
+            if after is not None:
+                raise UnknownVersionError(f"この本の記録にありません：{after}")
             return []
-        return self.read_entries(limit)
+        if after is not None and not self.is_recorded(after):
+            raise UnknownVersionError(f"この本の記録にありません：{after}")
+        return self.read_entries(limit, after)
 
-    def read_entries(self, limit: int) -> list[VersionEntry]:
+    def is_recorded(self, commit: str) -> bool:
+        """commit が今の記録（HEAD から辿れるもの）に入っているか。"""
+        try:
+            self.git("merge-base", "--is-ancestor", commit, "HEAD")
+        except VersioningError:
+            return False
+        return True
+
+    def read_entries(self, limit: int, after: str | None = None) -> list[VersionEntry]:
+        # after があれば、その記録から辿り、その記録そのものは飛ばす（ひとつ古いものから）
+        start = ["--skip=1", after] if after is not None else []
         output = self.git(
             "log",
             f"--max-count={limit}",
             f"--format=%H{FIELD_SEPARATOR}%cI{FIELD_SEPARATOR}%s",
+            *start,
         )
         headers = [line.split(FIELD_SEPARATOR, 2) for line in output.splitlines() if line.strip()]
         counts = self.file_counts([commit for commit, _, _ in headers])

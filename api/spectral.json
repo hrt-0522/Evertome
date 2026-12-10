@@ -230,14 +230,6 @@
     },
     {
       "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1publish/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
         "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1revisions/get"
       ],
       "rules": {
@@ -276,86 +268,6 @@
       ],
       "rules": {
         "typed-json-request": "off",
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1backup/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1backup-repository/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1push/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login/delete"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login~1verify/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1publish~1settings/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1publish~1settings/post"
-      ],
-      "rules": {
         "typed-json-response": "off"
       }
     },

@@ -2247,6 +2247,42 @@ window.TC_DOCS.generated = {
  ],
  "api": [
   {
+   "method": "DELETE",
+   "path": "/api/v1/agent-login",
+   "router": "login",
+   "function": "clear_agent_login",
+   "protected": true,
+   "summary": "Clear Agent Login",
+   "description": ""
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/agent-login",
+   "router": "login",
+   "function": "get_agent_login",
+   "protected": false,
+   "summary": "Get Agent Login",
+   "description": ""
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/agent-login",
+   "router": "login",
+   "function": "save_agent_login",
+   "protected": true,
+   "summary": "Save Agent Login",
+   "description": "トークンを確かめて保存する。空白が入っている・API キーなら 400。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/agent-login:verify",
+   "router": "login",
+   "function": "verify_agent_login",
+   "protected": true,
+   "summary": "Verify Agent Login",
+   "description": "保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。"
+  },
+  {
    "method": "GET",
    "path": "/api/v1/books",
    "router": "books",
@@ -2290,6 +2326,42 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Update Book",
    "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/backup",
+   "router": "versions",
+   "function": "get_backup",
+   "protected": false,
+   "summary": "Get Backup",
+   "description": "控えの先と、送った状態。"
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/books/{book_id}/backup",
+   "router": "versions",
+   "function": "set_backup",
+   "protected": true,
+   "summary": "Set Backup",
+   "description": "控えを送る先を決め、すぐに送る（空なら送るのをやめる）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/backup:create-repository",
+   "router": "versions",
+   "function": "create_backup_repository",
+   "protected": true,
+   "summary": "Create Backup Repository",
+   "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/backup:push",
+   "router": "versions",
+   "function": "push_backup",
+   "protected": true,
+   "summary": "Push Backup",
+   "description": "まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。"
   },
   {
    "method": "GET",
@@ -2517,15 +2589,6 @@ window.TC_DOCS.generated = {
    "description": ""
   },
   {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/publish",
-   "router": "publish",
-   "function": "publish_book",
-   "protected": true,
-   "summary": "Publish Book",
-   "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
-  },
-  {
    "method": "GET",
    "path": "/api/v1/books/{book_id}/requirements",
    "router": "intake",
@@ -2664,37 +2727,10 @@ window.TC_DOCS.generated = {
    "method": "GET",
    "path": "/api/v1/books/{book_id}/versions",
    "router": "versions",
-   "function": "versions",
+   "function": "list_versions",
    "protected": false,
-   "summary": "Versions",
-   "description": "新しい順の記録（50 件まで）と、控えの状態。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/versions/backup",
-   "router": "versions",
-   "function": "set_backup",
-   "protected": true,
-   "summary": "Set Backup",
-   "description": "控えを送る先（空なら送らない）。決めたらすぐ送る。URL が規則に合わなければ 400。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/versions/backup-repository",
-   "router": "versions",
-   "function": "create_backup_repository",
-   "protected": true,
-   "summary": "Create Backup Repository",
-   "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/versions/push",
-   "router": "versions",
-   "function": "push",
-   "protected": true,
-   "summary": "Push",
-   "description": "まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。"
+   "summary": "List Versions",
+   "description": "記録の一覧（新しい順）。"
   },
   {
    "method": "POST",
@@ -2704,6 +2740,15 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Change Book Id",
    "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}:publish",
+   "router": "publish",
+   "function": "publish_book",
+   "protected": true,
+   "summary": "Publish Book",
+   "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
   },
   {
    "method": "GET",
@@ -2724,58 +2769,22 @@ window.TC_DOCS.generated = {
    "description": "すべての本をまたいだ一覧。URL ごとに、使った本を並べる。"
   },
   {
-   "method": "DELETE",
-   "path": "/api/v1/login",
-   "router": "login",
-   "function": "clear_login_token",
-   "protected": true,
-   "summary": "Clear Login Token",
-   "description": ""
-  },
-  {
    "method": "GET",
-   "path": "/api/v1/login",
-   "router": "login",
-   "function": "login_status",
-   "protected": false,
-   "summary": "Login Status",
-   "description": ""
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/login",
-   "router": "login",
-   "function": "save_login_token",
-   "protected": true,
-   "summary": "Save Login Token",
-   "description": ""
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/login/verify",
-   "router": "login",
-   "function": "verify_login",
-   "protected": true,
-   "summary": "Verify Login",
-   "description": "保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v1/publish/settings",
+   "path": "/api/v1/publish-settings",
    "router": "publish",
-   "function": "publish_settings",
+   "function": "get_publish_settings",
    "protected": false,
-   "summary": "Publish Settings",
-   "description": "公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）。"
+   "summary": "Get Publish Settings",
+   "description": "公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（全部の本で共通）。"
   },
   {
-   "method": "POST",
-   "path": "/api/v1/publish/settings",
+   "method": "PUT",
+   "path": "/api/v1/publish-settings",
    "router": "publish",
    "function": "save_publish_settings",
    "protected": true,
    "summary": "Save Publish Settings",
-   "description": ""
+   "description": "公開の設定を丸ごと置き換える。"
   },
   {
    "method": "GET",
@@ -2793,7 +2802,7 @@ window.TC_DOCS.generated = {
    "function": "server",
    "protected": false,
    "summary": "Server",
-   "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"
+   "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。"
   },
   {
    "method": "GET",
@@ -2879,6 +2888,133 @@ window.TC_DOCS.generated = {
       "title": "ActivityStep",
       "type": "object"
      },
+     "AgentLoginStatus": {
+      "additionalProperties": false,
+      "properties": {
+       "check_message": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Check Message"
+       },
+       "check_ok": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "確かめた結果（利用枠の上限で分からなければ null）",
+        "title": "Check Ok"
+       },
+       "checked_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後に確かめた時刻",
+        "title": "Checked At"
+       },
+       "configured": {
+        "description": "トークンを入れてあるか",
+        "title": "Configured",
+        "type": "boolean"
+       },
+       "expires_hint": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "切れる時期の目安（入れた日から 1 年）",
+        "title": "Expires Hint"
+       },
+       "failed_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後にログインで失敗した時刻",
+        "title": "Failed At"
+       },
+       "failure_message": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Failure Message"
+       },
+       "saved_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "トークンを入れた時刻",
+        "title": "Saved At"
+       },
+       "state": {
+        "$ref": "#/components/schemas/LoginState",
+        "description": "missing：未設定、failed：切れている・使えない、renew_soon：もうすぐ切れる、ok"
+       }
+      },
+      "required": [
+       "state",
+       "configured",
+       "saved_at",
+       "expires_hint",
+       "failed_at",
+       "failure_message",
+       "checked_at",
+       "check_ok",
+       "check_message"
+      ],
+      "title": "AgentLoginStatus",
+      "type": "object"
+     },
+     "AgentLoginToken": {
+      "additionalProperties": false,
+      "description": "入れるトークン。書き方の誤り（空・途中の空白・API キー）は 422 で、理由を detail に書く。",
+      "properties": {
+       "token": {
+        "description": "claude setup-token で作った長期トークン（API キーは受け付けない）",
+        "maxLength": 4096,
+        "pattern": "^[\\t\\n\\x0b\\x0c\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*(?!sk-ant-api)[^\\t\\n\\x0b\\x0c\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+[\\t\\n\\x0b\\x0c\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
+        "title": "Token",
+        "type": "string"
+       }
+      },
+      "required": [
+       "token"
+      ],
+      "title": "AgentLoginToken",
+      "type": "object"
+     },
      "AssetTask": {
       "additionalProperties": false,
       "description": "人が入手して置く素材と、置いたかどうか。",
@@ -2945,52 +3081,80 @@ window.TC_DOCS.generated = {
       "title": "AssetTask",
       "type": "object"
      },
-     "Body_publish_book": {
+     "BackupStatus": {
+      "additionalProperties": false,
+      "description": "控えの状態。remote_url が空なら控えを送らない（記録は手元にだけ残る）。",
       "properties": {
-       "target": {
-        "$ref": "#/components/schemas/PublishTarget"
-       }
-      },
-      "required": [
-       "target"
-      ],
-      "title": "Body_publish_book",
-      "type": "object"
-     },
-     "Body_save_login_token": {
-      "properties": {
-       "token": {
-        "title": "Token",
-        "type": "string"
-       }
-      },
-      "required": [
-       "token"
-      ],
-      "title": "Body_save_login_token",
-      "type": "object"
-     },
-     "Body_save_publish_settings": {
-      "properties": {
-       "repo_url": {
-        "title": "Repo Url",
+       "etag": {
+        "description": "今の控えの先の印。PUT の If-Match に付ける",
+        "title": "Etag",
         "type": "string"
        },
-       "site_url": {
-        "default": "",
-        "title": "Site Url",
+       "last_error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後に送れなかった理由（送れたら空）",
+        "title": "Last Error"
+       },
+       "last_push_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後に送った時刻",
+        "title": "Last Push At"
+       },
+       "pushed_commit": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後に送った記録の commit",
+        "title": "Pushed Commit"
+       },
+       "remote_url": {
+        "description": "控えを送る先",
+        "title": "Remote Url",
         "type": "string"
+       },
+       "unpushed": {
+        "description": "まだ送っていない記録の数",
+        "title": "Unpushed",
+        "type": "integer"
        }
       },
       "required": [
-       "repo_url"
+       "remote_url",
+       "pushed_commit",
+       "last_push_at",
+       "last_error",
+       "unpushed",
+       "etag"
       ],
-      "title": "Body_save_publish_settings",
+      "title": "BackupStatus",
       "type": "object"
      },
-     "Body_set_backup": {
+     "BackupUpdate": {
+      "additionalProperties": false,
       "properties": {
        "remote_url": {
+        "description": "控えを送る先（https://github.com/<持ち主>/<名前>.git など）。空にすると送るのをやめる（記録は残る）",
+        "maxLength": 2048,
+        "pattern": "^[\\t\\n\\x0b\\x0c\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*(?:(?:https://|git@|ssh://|file://)[^\\t\\n\\x0b\\x0c\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]+)?[\\t\\n\\x0b\\x0c\\r\\x1c-\\x20\\x85\\xa0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]*$",
         "title": "Remote Url",
         "type": "string"
        }
@@ -2998,7 +3162,7 @@ window.TC_DOCS.generated = {
       "required": [
        "remote_url"
       ],
-      "title": "Body_set_backup",
+      "title": "BackupUpdate",
       "type": "object"
      },
      "BookCreate": {
@@ -5545,6 +5709,17 @@ window.TC_DOCS.generated = {
       "title": "LiveSpans",
       "type": "object"
      },
+     "LoginState": {
+      "description": "ログインの状態の名前。",
+      "enum": [
+       "missing",
+       "failed",
+       "renew_soon",
+       "ok"
+      ],
+      "title": "LoginState",
+      "type": "string"
+     },
      "LoopStart": {
       "additionalProperties": false,
       "properties": {
@@ -5829,6 +6004,129 @@ window.TC_DOCS.generated = {
        "code"
       ],
       "title": "ProblemDetails",
+      "type": "object"
+     },
+     "PublishRequest": {
+      "additionalProperties": false,
+      "properties": {
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget",
+        "description": "preview はテスト公開（preview ブランチ）、production は公開（main ブランチ）"
+       }
+      },
+      "required": [
+       "target"
+      ],
+      "title": "PublishRequest",
+      "type": "object"
+     },
+     "PublishResult": {
+      "additionalProperties": false,
+      "properties": {
+       "branch": {
+        "description": "置いた公開用リポジトリのブランチ",
+        "title": "Branch",
+        "type": "string"
+       },
+       "changed": {
+        "description": "false なら、前と同じ中身で何もしていない",
+        "title": "Changed",
+        "type": "boolean"
+       },
+       "commit": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "ブランチの先頭の commit",
+        "title": "Commit"
+       },
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget"
+       },
+       "target_label": {
+        "description": "画面に出す名前（テスト公開・公開）",
+        "title": "Target Label",
+        "type": "string"
+       },
+       "url": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "公開した本の URL（サイトの URL がなければ null）",
+        "title": "Url"
+       }
+      },
+      "required": [
+       "target",
+       "target_label",
+       "branch",
+       "changed",
+       "commit",
+       "url"
+      ],
+      "title": "PublishResult",
+      "type": "object"
+     },
+     "PublishSettings": {
+      "additionalProperties": false,
+      "description": "公開の設定（全部の本で共通）。",
+      "properties": {
+       "etag": {
+        "description": "今の設定の印。PUT の If-Match に付ける",
+        "title": "Etag",
+        "type": "string"
+       },
+       "repo_url": {
+        "description": "公開用リポジトリの URL（空なら公開できない）",
+        "title": "Repo Url",
+        "type": "string"
+       },
+       "site_url": {
+        "description": "Cloudflare Pages のサイトの本番の URL（空でもよい）",
+        "title": "Site Url",
+        "type": "string"
+       }
+      },
+      "required": [
+       "repo_url",
+       "site_url",
+       "etag"
+      ],
+      "title": "PublishSettings",
+      "type": "object"
+     },
+     "PublishSettingsUpdate": {
+      "additionalProperties": false,
+      "description": "公開の設定を丸ごと置き換える。",
+      "properties": {
+       "repo_url": {
+        "description": "公開用リポジトリの URL",
+        "maxLength": 2048,
+        "title": "Repo Url",
+        "type": "string"
+       },
+       "site_url": {
+        "default": "",
+        "description": "サイトの本番の URL",
+        "maxLength": 2048,
+        "title": "Site Url",
+        "type": "string"
+       }
+      },
+      "required": [
+       "repo_url"
+      ],
+      "title": "PublishSettingsUpdate",
       "type": "object"
      },
      "PublishTarget": {
@@ -6943,14 +7241,9 @@ window.TC_DOCS.generated = {
         "type": "string"
        },
        "code_outdated": {
-        "description": "道具を更新したあと、サーバーが古いコードのまま動いているか",
+        "description": "道具を更新したあと、サーバーが古いコードのまま動いているか（起こし直し方は動かしている場所で違うので、API では返さない）",
         "title": "Code Outdated",
         "type": "boolean"
-       },
-       "restart_command": {
-        "description": "サーバーを起こし直すコマンド",
-        "title": "Restart Command",
-        "type": "string"
        },
        "started_at": {
         "description": "サーバーを起こした時刻（UNIX 時刻）",
@@ -6962,8 +7255,7 @@ window.TC_DOCS.generated = {
        "api_version",
        "books_dir",
        "started_at",
-       "code_outdated",
-       "restart_command"
+       "code_outdated"
       ],
       "title": "ServerInfo",
       "type": "object"
@@ -7315,6 +7607,77 @@ window.TC_DOCS.generated = {
       "title": "UsageBucket",
       "type": "object"
      },
+     "VersionEntry": {
+      "additionalProperties": false,
+      "description": "記録の 1 件（本のフォルダの git の 1 コミット）。",
+      "properties": {
+       "commit": {
+        "description": "記録の commit",
+        "title": "Commit",
+        "type": "string"
+       },
+       "files_changed": {
+        "description": "変わったファイルの数",
+        "title": "Files Changed",
+        "type": "integer"
+       },
+       "message": {
+        "description": "何の区切りで記録したか",
+        "title": "Message",
+        "type": "string"
+       },
+       "recorded_at": {
+        "description": "記録した時刻（ISO 8601）",
+        "title": "Recorded At",
+        "type": "string"
+       },
+       "short": {
+        "description": "commit の頭 7 文字",
+        "title": "Short",
+        "type": "string"
+       }
+      },
+      "required": [
+       "commit",
+       "short",
+       "recorded_at",
+       "message",
+       "files_changed"
+      ],
+      "title": "VersionEntry",
+      "type": "object"
+     },
+     "VersionPage": {
+      "additionalProperties": false,
+      "description": "記録の一覧の 1 ページ（新しい順）。",
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/VersionEntry"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "続きがあれば、次に cursor に渡す値",
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor"
+      ],
+      "title": "VersionPage",
+      "type": "object"
+     },
      "WritingProgress": {
       "additionalProperties": false,
       "description": "実行フェーズの進み具合。",
@@ -7372,6 +7735,166 @@ window.TC_DOCS.generated = {
    },
    "openapi": "3.1.0",
    "paths": {
+    "/api/v1/agent-login": {
+     "delete": {
+      "operationId": "clear_agent_login",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/AgentLoginStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Clear Agent Login"
+     },
+     "get": {
+      "operationId": "get_agent_login",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/AgentLoginStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Agent Login"
+     },
+     "put": {
+      "description": "トークンを確かめて保存する。空白が入っている・API キーなら 400。",
+      "operationId": "save_agent_login",
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/AgentLoginToken"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/AgentLoginStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Save Agent Login"
+     }
+    },
+    "/api/v1/agent-login:verify": {
+     "post": {
+      "description": "保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。\n\n利用枠を少し使う。トークンがまだなければ 409。",
+      "operationId": "verify_agent_login",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/AgentLoginStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Verify Agent Login"
+     }
+    },
     "/api/v1/books": {
      "get": {
       "description": "本の一覧（新しく作った順）。",
@@ -7659,6 +8182,238 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Update Book"
+     }
+    },
+    "/api/v1/books/{book_id}/backup": {
+     "get": {
+      "description": "控えの先と、送った状態。",
+      "operationId": "get_backup",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BackupStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Backup"
+     },
+     "put": {
+      "description": "控えを送る先を決め、すぐに送る（空なら送るのをやめる）。\n\n送れなかった理由は last_error に出る。",
+      "operationId": "set_backup",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/BackupUpdate"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BackupStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Set Backup"
+     }
+    },
+    "/api/v1/books/{book_id}/backup:create-repository": {
+     "post": {
+      "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。\n\n控えの先を書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ 412）。\n公開用の名前がまだなければ 400、リポジトリを作れなければ 502。",
+      "operationId": "create_backup_repository",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BackupStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Create Backup Repository"
+     }
+    },
+    "/api/v1/books/{book_id}/backup:push": {
+     "post": {
+      "description": "まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。",
+      "operationId": "push_backup",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BackupStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Push Backup"
      }
     },
     "/api/v1/books/{book_id}/chat": {
@@ -9111,68 +9866,6 @@ window.TC_DOCS.generated = {
       "summary": "Stop Loop"
      }
     },
-    "/api/v1/books/{book_id}/publish": {
-     "post": {
-      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。",
-      "operationId": "publish_book",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_publish_book"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Publish Book",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Publish Book"
-     }
-    },
     "/api/v1/books/{book_id}/requirements": {
      "get": {
       "description": "確定した要件書のバージョン（新しい順）。",
@@ -10190,8 +10883,8 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/versions": {
      "get": {
-      "description": "新しい順の記録（50 件まで）と、控えの状態。",
-      "operationId": "versions",
+      "description": "記録の一覧（新しい順）。",
+      "operationId": "list_versions",
       "parameters": [
        {
         "in": "path",
@@ -10201,6 +10894,40 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
        }
       ],
       "responses": {
@@ -10208,9 +10935,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Versions",
-           "type": "object"
+           "$ref": "#/components/schemas/VersionPage"
           }
          }
         },
@@ -10237,173 +10962,7 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Versions"
-     }
-    },
-    "/api/v1/books/{book_id}/versions/backup": {
-     "post": {
-      "description": "控えを送る先（空なら送らない）。決めたらすぐ送る。URL が規則に合わなければ 400。",
-      "operationId": "set_backup",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_set_backup"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Set Backup",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Set Backup"
-     }
-    },
-    "/api/v1/books/{book_id}/versions/backup-repository": {
-     "post": {
-      "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。\n\n公開用の名前がまだなければ 400、リポジトリを作れなければ 502。",
-      "operationId": "create_backup_repository",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Create Backup Repository",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Create Backup Repository"
-     }
-    },
-    "/api/v1/books/{book_id}/versions/push": {
-     "post": {
-      "description": "まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。",
-      "operationId": "push",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Push",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Push"
+      "summary": "List Versions"
      }
     },
     "/api/v1/books/{book_id}:change-id": {
@@ -10476,6 +11035,66 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Change Book Id"
+     }
+    },
+    "/api/v1/books/{book_id}:publish": {
+     "post": {
+      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\n設定・公開用の名前・書き出した本がなければ 400、ループが動いていれば 409、git が失敗したら 502。",
+      "operationId": "publish_book",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/PublishRequest"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/PublishResult"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Publish Book"
      }
     },
     "/api/v1/health": {
@@ -10556,55 +11175,16 @@ window.TC_DOCS.generated = {
       "summary": "Get Library Links"
      }
     },
-    "/api/v1/login": {
-     "delete": {
-      "operationId": "clear_login_token",
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Clear Login Token",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Clear Login Token"
-     },
+    "/api/v1/publish-settings": {
      "get": {
-      "operationId": "login_status",
+      "description": "公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（全部の本で共通）。",
+      "operationId": "get_publish_settings",
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Login Status",
-           "type": "object"
+           "$ref": "#/components/schemas/PublishSettings"
           }
          }
         },
@@ -10631,145 +11211,30 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Login Status"
+      "summary": "Get Publish Settings"
      },
-     "post": {
-      "operationId": "save_login_token",
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_save_login_token"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Save Login Token",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Save Login Token"
-     }
-    },
-    "/api/v1/login/verify": {
-     "post": {
-      "description": "保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。\n\n利用枠を少し使う。",
-      "operationId": "verify_login",
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Verify Login",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Verify Login"
-     }
-    },
-    "/api/v1/publish/settings": {
-     "get": {
-      "description": "公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）。",
-      "operationId": "publish_settings",
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Publish Settings",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Publish Settings"
-     },
-     "post": {
+     "put": {
+      "description": "公開の設定を丸ごと置き換える。",
       "operationId": "save_publish_settings",
+      "parameters": [
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
       "requestBody": {
        "content": {
         "application/json": {
          "schema": {
-          "$ref": "#/components/schemas/Body_save_publish_settings"
+          "$ref": "#/components/schemas/PublishSettingsUpdate"
          }
         }
        },
@@ -10780,9 +11245,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Save Publish Settings",
-           "type": "object"
+           "$ref": "#/components/schemas/PublishSettings"
           }
          }
         },
@@ -10889,7 +11352,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/server": {
      "get": {
-      "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。",
+      "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。",
       "operationId": "server",
       "responses": {
        "200": {
@@ -10972,9 +11435,6 @@ window.TC_DOCS.generated = {
    }
   },
   "untyped": {
-   "DELETE /api/v1/login": [
-    "typed-json-response"
-   ],
    "GET /api/v1/books/{book_id}/chat": [
     "typed-json-response"
    ],
@@ -10982,15 +11442,6 @@ window.TC_DOCS.generated = {
     "typed-json-response"
    ],
    "GET /api/v1/books/{book_id}/revisions": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/versions": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/login": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/publish/settings": [
     "typed-json-response"
    ],
    "GET /api/v1/token": [
@@ -11015,9 +11466,6 @@ window.TC_DOCS.generated = {
    "POST /api/v1/books/{book_id}/ledger/{entry_id}/reject": [
     "typed-json-response"
    ],
-   "POST /api/v1/books/{book_id}/publish": [
-    "typed-json-response"
-   ],
    "POST /api/v1/books/{book_id}/revisions": [
     "typed-json-request",
     "typed-json-response"
@@ -11027,24 +11475,6 @@ window.TC_DOCS.generated = {
    ],
    "POST /api/v1/books/{book_id}/revisions/{item_id}/status": [
     "typed-json-request",
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/versions/backup": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/versions/backup-repository": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/versions/push": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/login": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/login/verify": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/publish/settings": [
     "typed-json-response"
    ],
    "PUT /api/v1/books/{book_id}/ledger/{entry_id}": [
@@ -11636,7 +12066,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/publish.py",
-   "summary": "公開（#74）：公開の設定、本の公開用の名前、テスト公開と公開。"
+   "summary": "公開（#74）：公開の設定と、テスト公開・公開。型は schemas/publishing.py（#148）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/revisions.py",
@@ -11648,11 +12078,15 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/versions.py",
-   "summary": "本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先と送ること。"
+   "summary": "本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先・作る・送る。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/__init__.py",
    "summary": "API の送る中身と答えの型（OpenAPI の components になる）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/agent_login.py",
+   "summary": "アプリのログイン（エージェントが使う長期トークン）の型（#148）。トークンの値は返さない。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/books.py",
@@ -11675,8 +12109,16 @@ window.TC_DOCS.generated = {
    "summary": "要件定義（対話・下書き・資料・確定・変更の見積もり）と、確定した要件書の型（#145）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/schemas/publishing.py",
+   "summary": "公開の設定と、テスト公開・公開の型（#148）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/schemas/runs.py",
    "summary": "実行（runs/ の 1 回分）の型：一覧・概要・スパン・集計・セッションの生ログ（#146）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/versions.py",
+   "summary": "本のバージョンの記録と、その控え（本ごとの非公開の GitHub リポジトリ）の型（#148）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/security.py",

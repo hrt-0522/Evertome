@@ -4,6 +4,11 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict, JsonValue, RootModel
 
+# 型のパターンで空白とみなす文字（Python の str.isspace と同じもの）。\s は JavaScript と Python で
+# 範囲が違う（\x1c〜\x1f など）ので、入口がどちらで確かめても、サーバーの確かめと同じ結果になるよう
+# 書き出す。[{SPACES}] で空白、[^{SPACES}] で空白でない文字
+SPACES = r"\t\n\x0b\x0c\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000"
+
 
 class ApiModel(BaseModel):
     """API の型の土台。知らない項目は受け付けない

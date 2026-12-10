@@ -36,8 +36,8 @@ class ServerInfo(ApiModel):
     started_at: float = Field(description="サーバーを起こした時刻（UNIX 時刻）")
     code_outdated: bool = Field(
         description="道具を更新したあと、サーバーが古いコードのまま動いているか"
+        "（起こし直し方は動かしている場所で違うので、API では返さない）"
     )
-    restart_command: str = Field(description="サーバーを起こし直すコマンド")
 
 
 # ---- 本 ----

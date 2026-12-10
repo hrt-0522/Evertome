@@ -10,9 +10,16 @@
 （tests/entrypoints/api/test_app.py の流れのテストで確かめる）。
 実行の変化を流し続ける stream は、切れるまで答えが終わらないので送らない
 （tests/entrypoints/api/test_runs_api.py で確かめる）。
+
+外に出る操作は、送っても外に出ない形にしてから叩く（#148）：
+- git（控えを送る・公開）は GIT_ALLOW_PROTOCOL=file で手元のファイルの先だけにする。
+  作り出した URL が https:// でも、git はつなぎに行かずに失敗する（失敗は答えの中か 502）
+- 控えのリポジトリを作るのは、手元の bare リポジトリの偽物（conftest.py の backup）
+- ログインを確かめる（agent-login:verify）は、モデルに問い合わせない偽物にする
 """
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -21,6 +28,8 @@ from book_fixtures import REQUIREMENTS, write_two_chapter_book
 from hypothesis import HealthCheck, settings
 from support import FakeAgent
 
+from textbook_creator.adapters.claude.login import AppLogin
+from textbook_creator.domain.agent_login import LoginStatus
 from textbook_creator.entrypoints.api.version import API_PREFIX
 from textbook_creator.entrypoints.bootstrap import open_book
 from textbook_creator.workflow.model import NodeResult
@@ -65,8 +74,23 @@ def etag_source(path: str) -> str:
     return path.split(":", 1)[0]
 
 
+class OfflineLogin(AppLogin):
+    """確かめるときにモデルへ問い合わせない（利用枠を使わない）ログイン。"""
+
+    async def verify(self) -> LoginStatus:
+        data = self.read()
+        if data:
+            data["check"] = {"at": datetime.now(UTC).isoformat(), "ok": True, "message": "試験"}
+            self.write(data)
+        return self.status()
+
+
 @pytest.fixture
-def api_schema(client, library):
+def api_schema(client, library, monkeypatch, tmp_path):
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    client.app.state.api.login = OfflineLogin()
     book = library.create("約束を試す本", simulate=True, book_id=BOOK_ID)
     # 答えの中身を空でなくする：設計書・確定したバージョン・資料・選び終えた変更の見積もり。
     # 下書きは空のままにして、確定（intake:commit）が計画のループを起こさないようにする
