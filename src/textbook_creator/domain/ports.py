@@ -77,6 +77,25 @@ class PlanRepository(Protocol):
 
 
 @runtime_checkable
+class BookFiles(Protocol):
+    """本のフォルダの中のファイルを探す（#241）。BookPaths は場所を決めるだけで、ここが読む。"""
+
+    def design_versions(self) -> list[Path]: ...  # 確定した設計書。古い順
+
+    def figure_sources(self, chapter_id: str) -> list[Path]: ...  # その章の図の HTML
+
+    def all_pages(self) -> list[str]: ...  # 原稿のあるページの ID
+
+    def session_logs(self) -> list[Path]: ...  # エージェントのセッションの生ログすべて
+
+    def chapter_materials(self, chapter_id: str) -> list[Path]: ...  # 章の原稿・図・コード
+
+    def page_materials(self, page_ids: list[str]) -> list[Path]: ...  # いくつかのページの材料
+
+    def stale_figures(self, sources: list[Path]) -> list[Path]: ...  # PNG が古い・ない図
+
+
+@runtime_checkable
 class RoundsRepository(Protocol):
     """周ごとの記録と、書く前の写しと差分。実行・修正・仕上げで置き場所だけが違う。"""
 

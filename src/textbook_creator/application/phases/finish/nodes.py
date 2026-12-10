@@ -22,6 +22,7 @@ from textbook_creator.application.versioning import finish_message, record_versi
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import LedgerCandidate
+from textbook_creator.domain.ports import BookFiles
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 FINISH_DECIDED = "仕上げ"
@@ -45,12 +46,12 @@ def review_path(paths: BookPaths, name: str) -> Path:
     return reviews_dir(paths) / f"{name}.json"
 
 
-def groups_of(paths: BookPaths, design: dict[str, Any]) -> list[dict[str, Any]]:
+def groups_of(paths: BookPaths, files: BookFiles, design: dict[str, Any]) -> list[dict[str, Any]]:
     """読む単位：部ごと。付録と表紙は最後に 1 つにまとめる。"""
     groups = []
     for part in design["outline"]["parts"]:
         pages = [{"id": chapter["id"], "title": chapter["title"]} for chapter in part["chapters"]]
-        figures = [source.stem for page in pages for source in paths.figure_sources(page["id"])]
+        figures = [source.stem for page in pages for source in files.figure_sources(page["id"])]
         groups.append(
             {"id": part["id"], "title": part["title"], "pages": pages, "figures": figures}
         )
@@ -62,7 +63,7 @@ def groups_of(paths: BookPaths, design: dict[str, Any]) -> list[dict[str, Any]]:
         extra.insert(0, {"id": "index", "title": "表紙の本文"})
     if extra:
         # 表紙の本文の図（fig-00-…。#80）も、図のレビューで見る
-        figures = [source.stem for page in extra for source in paths.figure_sources(page["id"])]
+        figures = [source.stem for page in extra for source in files.figure_sources(page["id"])]
         groups.append(
             {"id": APPENDIX_GROUP, "title": "表紙と付録", "pages": extra, "figures": figures}
         )
@@ -83,7 +84,7 @@ def load_finish(node_context: NodeContext) -> NodeResult:
     if paths.finish_dir.exists():
         shutil.rmtree(paths.finish_dir)  # 前の仕上げの報告と状態は、新しい仕上げで置き換える
     services.finish_snapshot.snapshot("finish", 1, 1)
-    groups = groups_of(paths, design)
+    groups = groups_of(paths, services.files, design)
     return NodeResult(
         "ready",
         updates={
@@ -281,7 +282,7 @@ def finish_checks(node_context: NodeContext) -> NodeResult:
     services = services_of(node_context)
     paths = paths_of(node_context)
     _, summary = services.finish_snapshot.write_diff("finish", 1, 1)
-    problems = page_problems(services, paths.all_pages())
+    problems = page_problems(services, services.files.all_pages())
     write_json_atomic(paths.finish_dir / "checks.json", {"summary": summary, "problems": problems})
     return NodeResult(
         "ready",

@@ -170,7 +170,7 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      await api.setPublishSlug(book.id, draft);
+      await api.updateSettings(book.id, { publish_slug: draft });
       onChange();
     } catch (caught) {
       setError(errorText(caught));

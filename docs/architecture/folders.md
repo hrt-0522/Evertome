@@ -5,7 +5,7 @@
 ```text
 src/textbook_creator/
 ├── domain/
-│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）
+│   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダは読まない（読むのは adapters/storage/book_files.py。約束は ports.py の BookFiles。#241）
 │   ├── design.py        設計書の形と、その機械の検査
 │   ├── book.py          本・章とその状態、「人の判断待ち」
 │   ├── genre.py         ジャンルの設定の型（GenreProfile）
@@ -24,7 +24,7 @@ src/textbook_creator/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py
-└── entrypoints/         api/（problems.py＝誤りの形）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）
+└── entrypoints/         api/（routers/＝操作・schemas/＝送る中身と答えの型・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）
 ```
 
 ## 足すときに触る場所

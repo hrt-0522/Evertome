@@ -280,8 +280,8 @@ def prepare_round(node_context: NodeContext) -> NodeResult:
     )
 
 
-def materials_digest(paths: BookPaths, chapter_id: str) -> str:
-    return digest(file_stamps(paths.chapter_materials(chapter_id)))
+def materials_digest(node_context: NodeContext, chapter_id: str) -> str:
+    return digest(file_stamps(services_of(node_context).files.chapter_materials(chapter_id)))
 
 
 def run_machine_check(node_context: NodeContext) -> list[str]:
@@ -298,7 +298,7 @@ def prepare_review(node_context: NodeContext) -> NodeResult:
     problems = run_machine_check(node_context)
     return NodeResult(
         "ready",
-        updates={"materials_digest": materials_digest(paths_of(node_context), chapter_id)},
+        updates={"materials_digest": materials_digest(node_context, chapter_id)},
         attributes={"book.check.problems": len(problems)},
         note=f"{summary}。機械の検査：{'問題なし' if not problems else f'{len(problems)} 件'}",
     )
@@ -413,7 +413,7 @@ def gate(node_context: NodeContext) -> NodeResult:
             code_files(paths_of(node_context), chapter_id),
             node_context.project_root,
         )
-    if materials_digest(paths_of(node_context), chapter_id) != context.get("materials_digest"):
+    if materials_digest(node_context, chapter_id) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
     if not problems:
         return NodeResult("passed", updates={"gate_problems": []}, note="合格")

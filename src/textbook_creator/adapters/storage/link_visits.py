@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.lock import FileStateLock
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
@@ -60,7 +61,7 @@ class LinkVisitLog:
         with self.lock.hold():
             scanned: dict[str, int] = read_json(self.paths.link_scan_path) or {}
             changed = {}
-            for log in self.paths.session_logs():
+            for log in BookFileStore(self.paths).session_logs():
                 relative = log.relative_to(self.paths.root).as_posix()
                 size = log.stat().st_size
                 if scanned.get(relative) != size:

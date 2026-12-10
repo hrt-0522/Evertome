@@ -37,5 +37,5 @@ def test_add_a_data_domain_for_the_verifier(page, server, library):
     assert read_json(book.paths.meta_path)["verify_domains"] == ["www.aozora.gr.jp"]
     domains.fill("https://www.aozora.gr.jp/cards")
     page.get_by_role("button", name="保存", exact=True).click()
-    page.get_by_text("ドメインの書き方が正しくない").wait_for()
+    page.get_by_text("書き方が正しくありません").wait_for()
     assert read_json(book.paths.meta_path)["verify_domains"] == ["www.aozora.gr.jp"]
