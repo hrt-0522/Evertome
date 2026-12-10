@@ -6,7 +6,7 @@ from pathlib import Path
 
 from book_fixtures import require_icons
 
-from textbook_creator.adapters.storage.progress import WriteStore
+from textbook_creator.adapters.storage.progress import ProgressStore
 from textbook_creator.application.app import PLAN_GRAPH, WRITE_GRAPH, next_graph, respond
 from textbook_creator.application.books import progress_summary
 from textbook_creator.application.phases.write import simulated
@@ -44,7 +44,7 @@ async def test_write_all_chapters_after_the_plan(book, run_plan):
     assert (report.status, report.outcome) == ("completed", "written")
 
     paths = BookPaths(book)
-    progress = WriteStore(paths).progress()
+    progress = ProgressStore(paths).progress()
     assert [chapter.status for chapter in progress.chapters] == ["passed"] * 4
     # ch02 は初回の内容の検査で誤りが出るので、2 周目で合格する
     assert writer_rounds(paths, "ch02") == ["1-1", "1-2"]
@@ -103,7 +103,7 @@ async def test_failing_chapter_is_set_aside_and_others_continue(book, run_plan):
 
     report = await run_write(book, strict_reviewer)
     assert report.outcome == "set_aside"
-    progress = WriteStore(BookPaths(book)).progress()
+    progress = ProgressStore(BookPaths(book)).progress()
     chapter = progress.find("ch01")
     assert (chapter.status, chapter.attempts) == ("needs_human", 2)
     assert "内容の検査が合格にしていない" in chapter.note
@@ -125,7 +125,7 @@ async def test_writer_touching_the_design_invalidates_the_round(book, run_plan):
 
     report = await run_write(book, rogue_writer)
     assert report.outcome == "set_aside"
-    chapter = WriteStore(BookPaths(book)).progress().find("ch01")
+    chapter = ProgressStore(BookPaths(book)).progress().find("ch01")
     assert chapter.status == "needs_human"
     assert "取り決め違反" in chapter.note
 
@@ -141,7 +141,7 @@ async def test_progress_is_kept_for_unchanged_chapters(book, run_plan):
     design["parts"][0]["chapters"][0]["sections"][0]["title"] = "変えた節"
     write_json_atomic(paths.design_dir / "v002.json", {**design, "version": 2})
     report = await run_write(book)
-    progress = WriteStore(paths).progress()
+    progress = ProgressStore(paths).progress()
     assert progress.design_version == "v002"
     assert report.outcome == "written"
     # ch01 は書き直した（前のバージョンの周の記録はよけてある）。ch02 はそのまま
@@ -165,7 +165,7 @@ async def test_reopened_chapter_tells_the_writer_why_and_lists_assets(book, run_
     await run_plan(book)
     await run_write(book)
     paths = BookPaths(book)
-    store = WriteStore(paths)
+    store = ProgressStore(paths)
     progress = store.progress()
     chapter = progress.find("ch01")
     chapter.status, chapter.attempts, chapter.note = "todo", 0, "公式アイコンで描き直す"
@@ -198,7 +198,7 @@ async def test_chapters_wait_for_missing_assets_and_come_back_when_placed(book, 
     # 素材がないあいだ、ch02 は書かずに後回しにし、ほかの章を書く（似たもので代えない）
     report = await run_write(book)
     assert report.outcome == "set_aside"
-    progress = WriteStore(paths).progress()
+    progress = ProgressStore(paths).progress()
     chapter = progress.find("ch02")
     assert (chapter.status, chapter.attempts, chapter.waiting_for) == ("todo", 0, ["aws-icons"])
     assert chapter.status_label == "素材待ち" and progress.waiting_count() == 1
@@ -213,7 +213,7 @@ async def test_chapters_wait_for_missing_assets_and_come_back_when_placed(book, 
     assert asset_tasks(open_book(paths.root))[0]["placed_files"] == 1
     assert waiting_chapters_ready(open_book(paths.root)) == ["ch02"]
     await run_write(book)
-    chapter = WriteStore(paths).progress().find("ch02")
+    chapter = ProgressStore(paths).progress().find("ch02")
     assert chapter.waiting_for == [] and chapter.attempts > 0
     assert "どの図も使っていない" in chapter.note
 
@@ -279,7 +279,7 @@ async def test_a_cover_that_already_exists_is_not_rewritten(book, run_plan):
     paths.draft_path("index").write_text("<h2>0.1　手で書いた表紙</h2>", encoding="utf-8")
     report = await run_write(book)
     assert report.outcome == "written"
-    cover = WriteStore(paths).progress().cover
+    cover = ProgressStore(paths).progress().cover
     assert cover.status == "passed"
     assert "既にあった" in cover.note
     assert not paths.rounds_dir("index").exists()
@@ -302,7 +302,7 @@ async def test_a_failing_cover_is_set_aside(book, run_plan):
 
     report = await run_write(book, strict_on_cover)
     assert report.outcome == "set_aside"
-    progress = WriteStore(BookPaths(book)).progress()
+    progress = ProgressStore(BookPaths(book)).progress()
     assert (progress.cover.status, progress.cover.attempts) == ("needs_human", 2)
     assert [chapter.status for chapter in progress.chapters] == ["passed"] * 4
 

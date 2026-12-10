@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from textbook_creator.adapters.storage.progress import WriteStore
+from textbook_creator.adapters.storage.progress import ChapterRounds
 from textbook_creator.application.phases.write import nodes
 from textbook_creator.application.phases.write.graphs import CHAPTER
 from textbook_creator.application.phases.write.roles import make_roles
@@ -68,7 +68,7 @@ async def test_failed_run_fails_the_gate_and_the_next_round_passes(book, run_pla
     report = await run_write(book)
     assert (report.status, report.outcome) == ("completed", "written")
     paths = BookPaths(book)
-    store = WriteStore(paths)
+    store = ChapterRounds(paths)
     # 作り物の検証役は ch01 の 1 周目で失敗を返す → 関門で落ち、2 周目で通る
     first = store.round_file("ch01", 1, 1, "verify")
     second = store.round_file("ch01", 1, 2, "verify")
