@@ -29,7 +29,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | [product/stakeholders.md](product/stakeholders.md) |
 | 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [product/requirements.md](product/requirements.md) |
 | 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | まだ：#180 |
-| 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | まだ：#181（今は [ADR 0009](adr/0009-personal-use-subscription.md)・[0031](adr/0031-separate-app-login.md)・[0032](adr/0032-roadmap-split-services.md) などに散らばる） |
+| 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | [product/constraints.md](product/constraints.md) |
 | 製品と要件 | ロードマップ | 時点の見通し | ― | [product/roadmap/](product/roadmap/README.md) |
 | アーキテクチャ | 文脈と範囲 | 外とのつながり（Claude・GitHub・Cloudflare・Tailscale・Web の取得など） | arc42 3 節 | まだ：#182 |
 | アーキテクチャ | 解決の方針 | 全体の考え方を 1 枚で | arc42 4 節 | [design/overview.md](design/overview.md)（1 枚にまとめるのは まだ：#183） |
@@ -38,7 +38,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | アーキテクチャ | 配置 | どこで何が動くか（今の Mac と、将来の EC2） | arc42 7 節 | まだ：#184 |
 | アーキテクチャ | 横断の考え方 | ログイン・閉じ込め・誤りの扱い・止めない・モデルの選び方 | arc42 8 節 | [design/never-stop.md](design/never-stop.md)・[design/human-interaction.md](design/human-interaction.md)・[design/models.md](design/models.md)（1 枚にまとめるのは まだ：#185） |
 | アーキテクチャ | 決定の記録 | なぜそう決めたかと、どう変わってきたか | arc42 9 節 | [adr/](adr/README.md)・[history.md](history.md) |
-| アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | まだ：#186（今は [ロードマップ](product/roadmap/README.md) の批判の一部） |
+| アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | [architecture/risks.md](architecture/risks.md) |
 | アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | まだ：#187 |
 | 詳細設計 | データの形 | books/ と runs/ のファイルの形・バージョン・残す期間 | ― | [design/data.md](design/data.md) |
 | 詳細設計 | API | 資源と操作、誤りの形 | OpenAPI | [design/api.md](design/api.md)・[api/openapi.json](../api/openapi.json)・[site/api-reference.html](site/api-reference.html) |
