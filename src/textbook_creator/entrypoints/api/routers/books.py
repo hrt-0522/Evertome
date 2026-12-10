@@ -1,9 +1,7 @@
 """本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、
 書き出した本（site/）、設計書の文書。型は schemas/books.py（#144）。"""
 
-from typing import Annotated, Any
-
-from fastapi import APIRouter, Header, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import FileResponse
 
 from textbook_creator.application import book_ids, book_settings, books
@@ -17,11 +15,11 @@ from textbook_creator.application.supervisor import (
 )
 from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import (
-    RESTART_SERVER,
     ApiContext,
     Context,
     protected,
 )
+from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from textbook_creator.entrypoints.api.problems import ApiProblem
 from textbook_creator.entrypoints.api.schemas.books import (
@@ -40,18 +38,10 @@ from textbook_creator.entrypoints.api.schemas.books import (
     LoopStatus,
     ServerInfo,
 )
+from textbook_creator.entrypoints.api.schemas.finish import PlanDocuments
 from textbook_creator.entrypoints.api.version import API_PREFIX, API_VERSION
 
 router = APIRouter()
-
-IfMatch = Annotated[
-    str,
-    Header(
-        alias="If-Match",
-        min_length=1,
-        description="読んだときの etag（必ず付ける）。今の印と合わなければ 412",
-    ),
-]
 
 
 def summary_data(ctx: ApiContext, book: Book) -> dict:
@@ -79,13 +69,12 @@ def health() -> Health:
 
 @router.get("/server")
 def server(ctx: Context) -> ServerInfo:
-    """サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"""
+    """サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。"""
     return ServerInfo(
         api_version=API_VERSION,
         books_dir=str(ctx.catalog.books_dir),
         started_at=ctx.started_at,
         code_outdated=ctx.code_outdated(),
-        restart_command=RESTART_SERVER,
     )
 
 
@@ -159,14 +148,17 @@ def update_book(
 
 
 @router.post("/books/{book_id}:change-id", dependencies=protected)
-def change_book_id(ctx: Context, book_id: str, request: BookIdChangeRequest) -> BookIdChange:
+def change_book_id(
+    ctx: Context, book_id: str, request: BookIdChangeRequest, if_match: IfMatch
+) -> BookIdChange:
     """本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。
 
     題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・
     公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。
-    規則に合わなければ 400、ほかの本と重なる・動いている本は 409。
+    規則に合わなければ 400、ほかの本と重なる・動いている本は 409、読んだあとに直されていれば 412。
     """
     book = ctx.book_or_404(book_id)
+    book_settings.check_etag(ctx.services(book), if_match)
     try:
         moved = book_ids.change_book_id(ctx.catalog, ctx.supervisor, book, request.new_id)
     except ValueError as error:
@@ -296,5 +288,6 @@ def book_site(ctx: Context, book_id: str, file_path: str) -> FileResponse:
 
 
 @router.get("/books/{book_id}/documents")
-def documents(ctx: Context, book_id: str) -> list[dict[str, Any]]:
-    return books.plan_documents(ctx.services(ctx.book_or_404(book_id)))
+def documents(ctx: Context, book_id: str) -> PlanDocuments:
+    """計画の文書：設計書・決めきれなかったこと・計画レビュー（あるものだけ）。"""
+    return PlanDocuments.of({"items": books.plan_documents(ctx.services(ctx.book_or_404(book_id)))})

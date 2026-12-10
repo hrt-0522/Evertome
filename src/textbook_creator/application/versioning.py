@@ -21,10 +21,15 @@ git での記録は adapters/versioning。
 import logging
 from typing import Any
 
+from textbook_creator.application.etags import StaleError, etag_of_bytes
 from textbook_creator.application.link_visits import refresh_quietly
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.ports import BackupRepositories
-from textbook_creator.domain.versioning import VersionEntry, backup_repository_name
+from textbook_creator.domain.versioning import (
+    BackupStatus,
+    VersionEntry,
+    backup_repository_name,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -83,33 +88,75 @@ def publish_message(target_label: str, branch: str) -> str:
     return f"{target_label}する（公開用リポジトリの {branch}）"
 
 
-# ---- 画面 ----
+# ---- API（記録の一覧と控え） ----
 
 
-def history_view(services: BookServices, limit: int = 50) -> dict[str, Any]:
-    """画面に出す、新しい順の記録と控えの状態。"""
-    versioning = services.versioning
-    return {
-        "entries": [entry.to_json() for entry in versioning.entries(limit)],
-        "backup": versioning.backup_status().to_json(),
-    }
+class StaleBackupError(StaleError):
+    """渡された印が今の控えの先と合わない（読んだあとに、ほかで控えの先が変えられた）。"""
 
 
-def set_backup_remote(services: BookServices, url: str) -> dict[str, Any]:
-    """控えを送る先を決め、すぐに送る。URL が規則に合わなければ ValueError。"""
+def version_page(
+    services: BookServices, after: str | None, limit: int
+) -> tuple[list[VersionEntry], str | None]:
+    """新しい順の記録を limit 件と、続きがあれば次に after に渡す記録の commit。
+
+    after がこの本の記録になければ UnknownVersionError。
+    """
+    entries = services.versioning.entries(limit + 1, after)
+    if len(entries) > limit:
+        return entries[:limit], entries[limit - 1].commit
+    return entries, None
+
+
+def backup_etag(status: BackupStatus) -> str:
+    """控えの先の印（HTTP の ETag の形）。控えの先を変えるときに、読んだあとに
+    ほかで変えられていないかを確かめるのに使う。送った状態（unpushed など）は入れない。"""
+    return etag_of_bytes(status.remote_url.encode())
+
+
+def check_backup_etag(services: BookServices, expected_etag: str | None) -> None:
+    """渡された印が今の控えの先と合わなければ StaleBackupError（None なら確かめない）。"""
+    if expected_etag is not None and expected_etag != backup_etag(
+        services.versioning.backup_status()
+    ):
+        raise StaleBackupError(
+            "控えの先は、読んだあとにほかで変えられました。読み直してから変えてください"
+        )
+
+
+def backup_view(services: BookServices) -> dict[str, Any]:
+    """控えの状態と、その印。"""
+    status = services.versioning.backup_status()
+    return {**status.to_json(), "etag": backup_etag(status)}
+
+
+def set_backup_remote(
+    services: BookServices, url: str, expected_etag: str | None = None
+) -> dict[str, Any]:
+    """控えを送る先を決め、すぐに送る。
+
+    expected_etag を渡したら、今の印と合わなければ StaleBackupError（何も変えない）。
+    URL が規則に合わなければ ValueError。
+    """
+    check_backup_etag(services, expected_etag)
     services.versioning.set_remote(url)
-    return history_view(services)
+    return backup_view(services)
 
 
 def create_backup_repository(
-    services: BookServices, repositories: BackupRepositories, slug: str
+    services: BookServices,
+    repositories: BackupRepositories,
+    slug: str,
+    expected_etag: str | None = None,
 ) -> dict[str, Any]:
     """book-<公開用の名前> の非公開リポジトリを用意し、控えの先にしてすぐ送る（#100）。
 
-    作れなければ BackupRepositoryError（控えの先は変えない）。
+    expected_etag を渡したら、作る前に今の印と比べ、合わなければ StaleBackupError。
+    作れなければ BackupRepositoryError（どちらも控えの先は変えない）。
     """
+    check_backup_etag(services, expected_etag)
     url = repositories.ensure(backup_repository_name(slug))
-    return set_backup_remote(services, url)
+    return set_backup_remote(services, url, expected_etag)
 
 
 def push_quietly(services: BookServices) -> None:
@@ -123,4 +170,4 @@ def push_quietly(services: BookServices) -> None:
 def push_backup(services: BookServices) -> dict[str, Any]:
     """まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。"""
     services.versioning.push()
-    return history_view(services)
+    return backup_view(services)

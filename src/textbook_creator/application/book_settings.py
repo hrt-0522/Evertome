@@ -8,6 +8,7 @@ StaleBookError（ほかで直された）で断る。いくつかの設定を一
 from typing import Any
 
 from textbook_creator.application.books import book_etag, clean_domains
+from textbook_creator.application.etags import StaleError
 from textbook_creator.application.publishing import check_slug_free
 from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import read_json, write_json_atomic
@@ -15,7 +16,7 @@ from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import BookCatalog
 
 
-class StaleBookError(Exception):
+class StaleBookError(StaleError):
     """渡された印が今の book.json と合わない（読んだあとに、ほかで直された）。"""
 
 

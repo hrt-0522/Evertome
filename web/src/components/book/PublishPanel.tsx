@@ -58,10 +58,10 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
   );
 }
 
-/** 公開の設定（3 冊で共通）。入れてあれば畳んでおく。 */
+/** 公開の設定（全部の本で共通）。入れてあれば畳んでおく。 */
 function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSaved: (value: PublishSettings) => void }) {
   const [open, setOpen] = useState(!settings.repo_url);
-  const [draft, setDraft] = useState(settings);
+  const [draft, setDraft] = useState({ repo_url: settings.repo_url, site_url: settings.site_url });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,9 +69,10 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
     setBusy(true);
     setError(null);
     try {
-      const saved = await api.savePublishSettings(draft);
+      // ほかの画面で先に変えられていたら、412 で断られる（読み直してから入れ直す）
+      const saved = await api.savePublishSettings(draft, settings.etag);
       onSaved(saved);
-      setDraft(saved);
+      setDraft({ repo_url: saved.repo_url, site_url: saved.site_url });
       setOpen(!saved.repo_url);
     } catch (caught) {
       setError(errorText(caught));
@@ -106,7 +107,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
         void save();
       }}
     >
-      <div className="text-[13px] font-semibold text-slate-200">公開の設定（3 冊で共通）</div>
+      <div className="text-[13px] font-semibold text-slate-200">公開の設定（全部の本で共通）</div>
       <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
         <span className="w-40 shrink-0">公開用リポジトリの URL</span>
         <input
@@ -146,7 +147,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
             disabled={busy}
             className={QUIET_BUTTON}
             onClick={() => {
-              setDraft(settings);
+              setDraft({ repo_url: settings.repo_url, site_url: settings.site_url });
               setOpen(false);
               setError(null);
             }}

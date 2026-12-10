@@ -88,7 +88,7 @@ def test_untyped_list_has_only_operations_that_are_still_untyped():
 def test_untyped_list_never_grows():
     """新しい操作は、はじめから型を付ける。一覧は増やさない（型を付けたら、この数も下げる）。"""
     ruleset = json.loads(SPECTRAL_PATH.read_text(encoding="utf-8"))
-    assert len(ruleset.get("overrides", [])) <= 43
+    assert len(ruleset.get("overrides", [])) <= 16
 
 
 def untyped_places(schema: dict, components: dict, where: str, seen: set[str]) -> list[str]:

@@ -21,7 +21,7 @@ from textbook_creator.application.reports import CITATION_REVIEW, CODE_VERIFY, C
 from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import read_json
 from textbook_creator.domain.design import TOC_MARKER, page_number
-from textbook_creator.domain.layout import COVER_ID, BookPaths, figure_number
+from textbook_creator.domain.layout import COVER_ID, figure_number
 
 REFERENCE_KEY = "SIM-REF"
 
@@ -49,8 +49,7 @@ def figure_html(title: str) -> str:
 
 
 def write_chapter(services: BookServices, chapter_id: str) -> None:
-    root = services.paths.root
-    paths = BookPaths(root)
+    paths = services.paths
     design = services.plan.latest_design()
     assert design is not None
     plan = chapter_plan(design, chapter_id)

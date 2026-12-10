@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.application.services import services_of
 from textbook_creator.workflow import NodeContext
 
 ROUNDS_PER_ATTEMPT = 2  # 1 試行あたりの「書く → 検査」の周の数（教科書のループと同じ）
@@ -65,7 +65,7 @@ def screen_edits(node_context: NodeContext) -> list[Path]:
     エージェントには書かせない（守るファイルに入れてフックで止める）が、セッションの途中に
     人が書き換えることはあるので、セッションの前後で変わっていても取り決め違反にしない。
     """
-    paths = BookPaths(node_context.project_root)
+    paths = services_of(node_context).paths
     return [
         paths.meta_path,  # 「採用したら自動で直す」
         paths.revise_dir,  # 修正項目の採用・見送り・足す

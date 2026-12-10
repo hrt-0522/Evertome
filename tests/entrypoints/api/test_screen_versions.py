@@ -39,3 +39,25 @@ def test_backup_is_set_and_records_are_listed_on_the_outputs_page(page, server, 
     if path := os.environ.get("SCREENSHOT_VERSIONS"):
         page.get_by_text("バージョンの記録", exact=True).scroll_into_view_if_needed()
         page.screenshot(path=path, full_page=True)
+
+
+def test_older_records_are_read_page_by_page(page, server, library):
+    """記録は 1 ページ 50 件で区切って読み、それより古い記録は押したときに足す（#148）。"""
+    book = library.create("DevOps", simulate=True)
+    versioning = open_book(book.root).versioning
+    for number in range(52):
+        (book.root / "note.md").write_text(f"{number}", encoding="utf-8")
+        versioning.record(f"記録 {number:02d}")
+
+    page.goto(f"{server.url}/#/books/{book.id}/outputs")
+    records = page.get_by_role("list", name="バージョンの記録")
+    records.get_by_text("記録 51").wait_for()
+    page.get_by_role("button", name="もっと見る（50 件）").click()
+    records.get_by_text("記録 02").wait_for()
+    assert records.get_by_text("記録 01").count() == 0
+    page.get_by_role("button", name="さらに古い記録を読む").click()
+    records.get_by_text("これまでの本をバージョンの記録に入れる（記録 00）").wait_for()
+    records.get_by_text("記録 01", exact=True).wait_for()
+    assert page.get_by_role("button", name="さらに古い記録を読む").count() == 0
+    if path := os.environ.get("SCREENSHOT_VERSIONS_PAGED"):
+        page.screenshot(path=path, full_page=True)

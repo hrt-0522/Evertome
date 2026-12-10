@@ -1,6 +1,9 @@
-"""本のバージョンの記録の API（#86）。控えの先は、手元に作った bare リポジトリにする。"""
+"""本のバージョンの記録と控えの API（#86・#148）。控えの先は手元の bare リポジトリにする。"""
 
 import subprocess
+
+from textbook_creator.application.versioning import record_version
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def make_remote(tmp_path):
@@ -19,55 +22,106 @@ def remote_head(remote) -> str:
     ).stdout.strip()
 
 
+def put_backup(client, book_id, headers, remote_url, etag=None):
+    url = f"/api/v1/books/{book_id}/backup"
+    etag = etag or client.get(url).headers["ETag"]
+    return client.put(url, json={"remote_url": remote_url}, headers={**headers, "If-Match": etag})
+
+
 def test_a_new_book_has_no_record_yet(client, library):
     book = library.create("本", simulate=True)
-    body = client.get(f"/api/v1/books/{book.id}/versions").json()
-    assert body["entries"] == []
-    assert body["backup"]["remote_url"] == ""
+    assert client.get(f"/api/v1/books/{book.id}/versions").json() == {
+        "items": [],
+        "next_cursor": None,
+    }
+    backup = client.get(f"/api/v1/books/{book.id}/backup")
+    assert backup.json()["remote_url"] == ""
+    assert backup.headers["ETag"] == backup.json()["etag"]
+
+
+def test_records_are_read_page_by_page(client, library):
+    book = library.create("本", simulate=True)
+    services = open_book(book.root)
+    for number in range(5):
+        (book.root / "note.md").write_text(f"{number}", encoding="utf-8")
+        record_version(services, f"記録 {number}")
+    url = f"/api/v1/books/{book.id}/versions"
+
+    first = client.get(url, params={"limit": 2}).json()
+    assert [entry["message"] for entry in first["items"]] == ["記録 4", "記録 3"]
+    second = client.get(url, params={"limit": 2, "cursor": first["next_cursor"]}).json()
+    assert [entry["message"] for entry in second["items"]] == ["記録 2", "記録 1"]
+    last = client.get(url, params={"limit": 2, "cursor": second["next_cursor"]}).json()
+    assert [entry["message"] for entry in last["items"]] == [
+        "これまでの本をバージョンの記録に入れる（記録 0）"
+    ]
+    assert last["next_cursor"] is None
+
+
+def test_a_cursor_that_is_not_a_record_of_the_book_is_refused(client, library):
+    book = library.create("本", simulate=True)
+    unknown = ("0" * 40).encode().hex()
+    response = client.get(f"/api/v1/books/{book.id}/versions", params={"cursor": unknown})
+    assert response.status_code == 400
+    assert response.json()["code"] == "invalid_cursor"
+    # git のオプションに見える値も、git に渡す前に断る
+    option = b"--output=x".hex()
+    response = client.get(f"/api/v1/books/{book.id}/versions", params={"cursor": option})
+    assert response.status_code == 400
 
 
 def test_setting_the_backup_records_the_book_and_pushes_it(client, headers, library, tmp_path):
     book = library.create("本", simulate=True)
     remote = make_remote(tmp_path)
-    url = f"/api/v1/books/{book.id}/versions/backup"
-    assert client.post(url, json={"remote_url": f"file://{remote}"}).status_code == 403
+    url = f"/api/v1/books/{book.id}/backup"
+    etag = client.get(url).headers["ETag"]
+    refused = client.put(url, json={"remote_url": f"file://{remote}"}, headers={"If-Match": etag})
+    assert refused.status_code == 403
 
-    response = client.post(url, json={"remote_url": f"file://{remote}"}, headers=headers)
+    response = put_backup(client, book.id, headers, f"file://{remote}")
     assert response.status_code == 200, response.text
     body = response.json()
-    messages = [entry["message"] for entry in body["entries"]]
-    assert messages == ["これまでの本をバージョンの記録に入れる"]
-    assert body["backup"]["remote_url"] == f"file://{remote}"
-    assert body["backup"]["last_error"] is None and body["backup"]["unpushed"] == 0
-    assert remote_head(remote) == body["entries"][0]["commit"]
+    assert body["remote_url"] == f"file://{remote}"
+    assert body["last_error"] is None and body["unpushed"] == 0
+    assert response.headers["ETag"] == body["etag"] != etag
+    entries = client.get(f"/api/v1/books/{book.id}/versions").json()["items"]
+    assert [entry["message"] for entry in entries] == ["これまでの本をバージョンの記録に入れる"]
+    assert remote_head(remote) == entries[0]["commit"]
+
+
+def test_changing_the_backup_needs_the_current_etag(client, headers, library, tmp_path):
+    book = library.create("本", simulate=True)
+    url = f"/api/v1/books/{book.id}/backup"
+    stale = client.get(url).headers["ETag"]
+    put_backup(client, book.id, headers, f"file://{make_remote(tmp_path)}")
+
+    without = client.put(url, json={"remote_url": ""}, headers=headers)
+    assert without.status_code == 422
+    old = put_backup(client, book.id, headers, "", etag=stale)
+    assert old.status_code == 412
+    assert old.json()["code"] == "precondition_failed"
+    assert client.get(url).json()["remote_url"].startswith("file://")
 
 
 def test_a_backup_url_that_breaks_the_rule_is_refused(client, headers, library):
     book = library.create("本", simulate=True)
-    response = client.post(
-        f"/api/v1/books/{book.id}/versions/backup",
-        json={"remote_url": "not a url"},
-        headers=headers,
-    )
-    assert response.status_code == 400
-    assert "github.com" in response.json()["detail"]
+    response = put_backup(client, book.id, headers, "not a url")
+    assert response.status_code == 422
+    assert response.json()["code"] == "validation_failed"
 
 
 def test_push_retries_after_a_failure(client, headers, library, tmp_path):
     book = library.create("本", simulate=True)
     missing = tmp_path / "later.git"
-    body = client.post(
-        f"/api/v1/books/{book.id}/versions/backup",
-        json={"remote_url": f"file://{missing}"},
-        headers=headers,
-    ).json()
-    assert body["backup"]["last_error"]
-    assert body["backup"]["unpushed"] == 1
+    body = put_backup(client, book.id, headers, f"file://{missing}").json()
+    assert body["last_error"]
+    assert body["unpushed"] == 1
 
     subprocess.run(
         ["git", "init", "--bare", "--initial-branch=main", str(missing)],
         check=True,
         capture_output=True,
     )
-    pushed = client.post(f"/api/v1/books/{book.id}/versions/push", headers=headers).json()
-    assert pushed["backup"]["last_error"] is None and pushed["backup"]["unpushed"] == 0
+    assert client.post(f"/api/v1/books/{book.id}/backup:push").status_code == 403
+    pushed = client.post(f"/api/v1/books/{book.id}/backup:push", headers=headers).json()
+    assert pushed["last_error"] is None and pushed["unpushed"] == 0

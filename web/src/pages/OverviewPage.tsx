@@ -108,17 +108,11 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
         <StatCard
           icon={Cpu}
           label="入力"
-          value={formatTokens(totals?.["gen_ai.usage.input_tokens"])}
-          sub={`キャッシュ ${formatTokens(totals?.["gen_ai.usage.cache_read.input_tokens"])}`}
+          value={formatTokens(totals?.input_tokens)}
+          sub={`キャッシュ ${formatTokens(totals?.cache_read_tokens)}`}
           accent="cyan"
         />
-        <StatCard
-          icon={Layers}
-          label="出力"
-          value={formatTokens(totals?.["gen_ai.usage.output_tokens"])}
-          sub="トークン"
-          accent="lime"
-        />
+        <StatCard icon={Layers} label="出力" value={formatTokens(totals?.output_tokens)} sub="トークン" accent="lime" />
         <StatCard icon={Coins} label="額（参考）" value={formatUsd(totals?.cost_usd)} sub="API 換算" accent="amber" />
       </div>
 

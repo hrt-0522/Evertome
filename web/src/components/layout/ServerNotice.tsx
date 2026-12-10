@@ -4,6 +4,10 @@ import { api, type ServerHealth } from "../../api/client";
 
 const INTERVAL_MS = 10_000;
 
+// 起こし直すコマンド。API は返さない（動かしている場所で違うため。#148）ので、今の動かし方
+// （Mac の launchd。README の「サーバーを再起動する」）のものを画面が持つ
+const RESTART_COMMAND = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server";
+
 /** 道具を更新したあと、画面のサーバーが古いコードのまま動いていれば、起こし直すコマンドを出す。 */
 export function ServerNotice() {
   const [health, setHealth] = useState<ServerHealth | null>(null);
@@ -35,7 +39,7 @@ export function ServerNotice() {
           画面のサーバーが、道具を更新する前の古いコードで動いています。ターミナルで次のコマンドを実行して、サーバーを起こし直してください。そのあと、このページを読み込み直します。
         </div>
         <code className="mt-2 block overflow-x-auto rounded-md bg-black/40 px-2 py-1 font-mono text-[12px] whitespace-nowrap text-amber-50 select-all">
-          {health.restart_command}
+          {RESTART_COMMAND}
         </code>
       </div>
     </div>

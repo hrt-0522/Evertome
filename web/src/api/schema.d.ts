@@ -4,6 +4,50 @@
  */
 
 export interface paths {
+    "/api/v1/agent-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Agent Login */
+        get: operations["get_agent_login"];
+        /**
+         * Save Agent Login
+         * @description トークンを確かめて保存する。空白が入っている・API キーなら 400。
+         */
+        put: operations["save_agent_login"];
+        post?: never;
+        /** Clear Agent Login */
+        delete: operations["clear_agent_login"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agent-login:verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Agent Login
+         * @description 保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。
+         *
+         *     利用枠を少し使う。トークンがまだなければ 409。
+         */
+        post: operations["verify_agent_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books": {
         parameters: {
             query?: never;
@@ -53,6 +97,75 @@ export interface paths {
          * @description 画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。
          */
         patch: operations["update_book"];
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/backup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Backup
+         * @description 控えの先と、送った状態。
+         */
+        get: operations["get_backup"];
+        /**
+         * Set Backup
+         * @description 控えを送る先を決め、すぐに送る（空なら送るのをやめる）。
+         *
+         *     送れなかった理由は last_error に出る。
+         */
+        put: operations["set_backup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/backup:create-repository": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Backup Repository
+         * @description book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
+         *
+         *     控えの先を書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ 412）。
+         *     公開用の名前がまだなければ 400、リポジトリを作れなければ 502。
+         */
+        post: operations["create_backup_repository"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/backup:push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Push Backup
+         * @description まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。
+         */
+        post: operations["push_backup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/books/{book_id}/chat": {
@@ -119,7 +232,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Documents */
+        /**
+         * Documents
+         * @description 計画の文書：設計書・決めきれなかったこと・計画レビュー（あるものだけ）。
+         */
         get: operations["documents"];
         put?: never;
         post?: never;
@@ -136,7 +252,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Finish */
+        /**
+         * Get Finish
+         * @description 仕上げの状態と報告（まだ仕上げていなければ state は空、report は null）。
+         */
         get: operations["get_finish"];
         put?: never;
         post?: never;
@@ -153,7 +272,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Intake */
+        /**
+         * Get Intake
+         * @description 要件定義の今の状態。ETag は下書きの印。
+         */
         get: operations["get_intake"];
         put?: never;
         post?: never;
@@ -163,24 +285,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/intake/answer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Answer */
-        post: operations["answer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/intake/change/assess": {
+    "/api/v1/books/{book_id}/intake/change:assess": {
         parameters: {
             query?: never;
             header?: never;
@@ -200,7 +305,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/intake/change/decide": {
+    "/api/v1/books/{book_id}/intake/change:decide": {
         parameters: {
             query?: never;
             header?: never;
@@ -220,29 +325,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/intake/commit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Commit
-         * @description 要件書のバージョンを確定する。
-         *
-         *     設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。
-         *     設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。
-         */
-        post: operations["commit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/books/{book_id}/intake/draft": {
         parameters: {
             query?: never;
@@ -251,29 +333,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edit Draft */
+        /**
+         * Edit Draft
+         * @description 人が下書きを直す。分野の要件書の形にない項目は捨てる。
+         */
         put: operations["edit_draft"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/intake/resources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Place Resource
-         * @description 資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。
-         */
-        post: operations["place_resource"];
         delete?: never;
         options?: never;
         head?: never;
@@ -288,10 +353,57 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Place Resource
+         * @description 資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。
+         */
+        put: operations["place_resource"];
         post?: never;
         /** Remove Resource */
         delete: operations["remove_resource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/intake/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description 人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。
+         */
+        post: operations["answer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/intake:commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit
+         * @description 読んだときの下書きを、要件書の新しいバージョンとして確定する。
+         *
+         *     設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。
+         *     設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。
+         */
+        post: operations["commit"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -527,20 +639,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/books/{book_id}/publish": {
+    "/api/v1/books/{book_id}/requirements": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
         /**
-         * Publish Book
-         * @description テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
+         * List Requirements Versions
+         * @description 確定した要件書のバージョン（新しい順）。
          */
-        post: operations["publish_book"];
+        get: operations["list_requirements_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/requirements/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Requirements Version */
+        get: operations["get_requirements_version"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -629,7 +758,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Runs */
+        /**
+         * List Runs
+         * @description 実行の一覧（新しく始めた順）。
+         */
         get: operations["list_runs"];
         put?: never;
         post?: never;
@@ -646,7 +778,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run Detail */
+        /**
+         * Run Detail
+         * @description 実行の概要：記録・グラフと役・今の位置・開いているスパン・フェーズの表。
+         */
         get: operations["run_detail"];
         put?: never;
         post?: never;
@@ -663,7 +798,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run Metrics */
+        /**
+         * Run Metrics
+         * @description スパンから集計した数（時間・トークン・額・合格までの周の数など）。
+         */
         get: operations["run_metrics"];
         put?: never;
         post?: never;
@@ -680,7 +818,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Session Log */
+        /**
+         * Session Log
+         * @description エージェントのセッションの生ログ（スパンの graphloop.session_log が指すファイル）。
+         */
         get: operations["session_log"];
         put?: never;
         post?: never;
@@ -697,7 +838,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Run Spans */
+        /**
+         * Run Spans
+         * @description スパン（記録した順）。続きは next_cursor から読む（増えた分は stream でも届く）。
+         */
         get: operations["run_spans"];
         put?: never;
         post?: never;
@@ -714,7 +858,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Stream */
+        /**
+         * Stream
+         * @description 実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。
+         */
         get: operations["stream"];
         put?: never;
         post?: never;
@@ -756,74 +903,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Versions
-         * @description 新しい順の記録（50 件まで）と、控えの状態。
+         * List Versions
+         * @description 記録の一覧（新しい順）。
          */
-        get: operations["versions"];
+        get: operations["list_versions"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/versions/backup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Set Backup
-         * @description 控えを送る先（空なら送らない）。決めたらすぐ送る。URL が規則に合わなければ 400。
-         */
-        post: operations["set_backup"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/versions/backup-repository": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Backup Repository
-         * @description book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
-         *
-         *     公開用の名前がまだなければ 400、リポジトリを作れなければ 502。
-         */
-        post: operations["create_backup_repository"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/versions/push": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Push
-         * @description まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。
-         */
-        post: operations["push"];
         delete?: never;
         options?: never;
         head?: never;
@@ -845,9 +930,31 @@ export interface paths {
          *
          *     題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・
          *     公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。
-         *     規則に合わなければ 400、ほかの本と重なる・動いている本は 409。
+         *     規則に合わなければ 400、ほかの本と重なる・動いている本は 409、読んだあとに直されていれば 412。
          */
         post: operations["change_book_id"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}:publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Book
+         * @description テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
+         *
+         *     設定・公開用の名前・書き出した本がなければ 400、ループが動いていれば 409、git が失敗したら 502。
+         */
+        post: operations["publish_book"];
         delete?: never;
         options?: never;
         head?: never;
@@ -894,48 +1001,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/login": {
+    "/api/v1/publish-settings": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Login Status */
-        get: operations["login_status"];
-        put?: never;
-        /** Save Login Token */
-        post: operations["save_login_token"];
-        /** Clear Login Token */
-        delete: operations["clear_login_token"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/login/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
         /**
-         * Verify Login
-         * @description 保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。
-         *
-         *     利用枠を少し使う。
+         * Get Publish Settings
+         * @description 公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（全部の本で共通）。
          */
-        post: operations["verify_login"];
+        get: operations["get_publish_settings"];
+        /**
+         * Save Publish Settings
+         * @description 公開の設定を丸ごと置き換える。
+         */
+        put: operations["save_publish_settings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/publish/settings": {
+    "/api/v1/requirements": {
         parameters: {
             query?: never;
             header?: never;
@@ -943,13 +1033,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Publish Settings
-         * @description 公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）。
+         * List Book Requirements
+         * @description 確定した要件書がある本ごとの、いちばん新しいバージョン（作り物の本は除く）。
          */
-        get: operations["publish_settings"];
+        get: operations["list_book_requirements"];
         put?: never;
-        /** Save Publish Settings */
-        post: operations["save_publish_settings"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -965,7 +1054,7 @@ export interface paths {
         };
         /**
          * Server
-         * @description サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。
+         * @description サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。
          */
         get: operations["server"];
         put?: never;
@@ -1002,6 +1091,89 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * Activity
+         * @description 考えている最中のエージェントが、何をしているか（新しいものから数件）。
+         */
+        Activity: {
+            /**
+             * Count
+             * @description このターンで呼んだ道具の数
+             */
+            count: number;
+            /** Started At */
+            started_at: string | null;
+            /** Steps */
+            steps: components["schemas"]["ActivityStep"][];
+        };
+        /** ActivityStep */
+        ActivityStep: {
+            /**
+             * Time
+             * @description エージェントが道具を呼んだ時刻（ISO 8601）
+             */
+            time: string | null;
+            /**
+             * What
+             * @description 何をしたか（検索：… など）
+             */
+            what: string;
+            /**
+             * Who
+             * @description 呼んだ役（要件定義・調査 など）
+             */
+            who: string;
+        };
+        /** AgentLoginStatus */
+        AgentLoginStatus: {
+            /** Check Message */
+            check_message: string | null;
+            /**
+             * Check Ok
+             * @description 確かめた結果（利用枠の上限で分からなければ null）
+             */
+            check_ok: boolean | null;
+            /**
+             * Checked At
+             * @description 最後に確かめた時刻
+             */
+            checked_at: string | null;
+            /**
+             * Configured
+             * @description トークンを入れてあるか
+             */
+            configured: boolean;
+            /**
+             * Expires Hint
+             * @description 切れる時期の目安（入れた日から 1 年）
+             */
+            expires_hint: string | null;
+            /**
+             * Failed At
+             * @description 最後にログインで失敗した時刻
+             */
+            failed_at: string | null;
+            /** Failure Message */
+            failure_message: string | null;
+            /**
+             * Saved At
+             * @description トークンを入れた時刻
+             */
+            saved_at: string | null;
+            /** @description missing：未設定、failed：切れている・使えない、renew_soon：もうすぐ切れる、ok */
+            state: components["schemas"]["LoginState"];
+        };
+        /**
+         * AgentLoginToken
+         * @description 入れるトークン。書き方の誤り（空・途中の空白・API キー）は 422 で、理由を detail に書く。
+         */
+        AgentLoginToken: {
+            /**
+             * Token
+             * @description claude setup-token で作った長期トークン（API キーは受け付けない）
+             */
+            token: string;
+        };
+        /**
          * AssetTask
          * @description 人が入手して置く素材と、置いたかどうか。
          */
@@ -1027,28 +1199,48 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** Body_publish_book */
-        Body_publish_book: {
-            target: components["schemas"]["PublishTarget"];
-        };
-        /** Body_save_login_token */
-        Body_save_login_token: {
-            /** Token */
-            token: string;
-        };
-        /** Body_save_publish_settings */
-        Body_save_publish_settings: {
-            /** Repo Url */
-            repo_url: string;
+        /**
+         * BackupStatus
+         * @description 控えの状態。remote_url が空なら控えを送らない（記録は手元にだけ残る）。
+         */
+        BackupStatus: {
             /**
-             * Site Url
-             * @default
+             * Etag
+             * @description 今の控えの先の印。PUT の If-Match に付ける
              */
-            site_url: string;
+            etag: string;
+            /**
+             * Last Error
+             * @description 最後に送れなかった理由（送れたら空）
+             */
+            last_error: string | null;
+            /**
+             * Last Push At
+             * @description 最後に送った時刻
+             */
+            last_push_at: string | null;
+            /**
+             * Pushed Commit
+             * @description 最後に送った記録の commit
+             */
+            pushed_commit: string | null;
+            /**
+             * Remote Url
+             * @description 控えを送る先
+             */
+            remote_url: string;
+            /**
+             * Unpushed
+             * @description まだ送っていない記録の数
+             */
+            unpushed: number;
         };
-        /** Body_set_backup */
-        Body_set_backup: {
-            /** Remote Url */
+        /** BackupUpdate */
+        BackupUpdate: {
+            /**
+             * Remote Url
+             * @description 控えを送る先（https://github.com/<持ち主>/<名前>.git など）。空にすると送るのをやめる（記録は残る）
+             */
             remote_url: string;
         };
         /**
@@ -1141,6 +1333,27 @@ export interface components {
             next_cursor: string | null;
         };
         /**
+         * BookRequirements
+         * @description 本ごとの、確定した要件書のいちばん新しいバージョン。
+         */
+        BookRequirements: {
+            /** Book Id */
+            book_id: string;
+            /** Book Name */
+            book_name: string;
+            /** Committed At */
+            committed_at: string;
+            /** Number */
+            number: number;
+        };
+        /** BookRequirementsPage */
+        BookRequirementsPage: {
+            /** Items */
+            items: components["schemas"]["BookRequirements"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * BookSettings
          * @description 本ごとの切り替え（book.json）。
          */
@@ -1197,18 +1410,19 @@ export interface components {
             assets: components["schemas"]["AssetTask"][];
             book: components["schemas"]["BookInfo"];
             /** Error */
-            error?: string | null;
+            error: string | null;
             /**
              * Etag
              * @description 本（book.json）の今の印。PATCH の If-Match に付ける
              */
             etag: string;
-            finish: components["schemas"]["FinishBrief"] | null;
+            /** @description まだ仕上げていなければ null */
+            finish: components["schemas"]["FinishState"] | null;
             intake: components["schemas"]["IntakeSpecInfo"];
             revisions: components["schemas"]["RevisionSummary"] | null;
             settings: components["schemas"]["BookSettings"];
             /** @description 読めなかったときは error に理由 */
-            status?: components["schemas"]["LoopStatus"] | null;
+            status: components["schemas"]["LoopStatus"] | null;
             writing: components["schemas"]["WritingProgress"] | null;
         };
         /** BookTrashed */
@@ -1229,6 +1443,48 @@ export interface components {
              */
             name: string;
         };
+        /**
+         * ChangeApplied
+         * @description 一部を直した結果。
+         */
+        ChangeApplied: {
+            /**
+             * Added Chapters
+             * @description 足した章の ID
+             */
+            added_chapters: string[];
+            /** Design Version */
+            design_version: number;
+            /**
+             * Items
+             * @description 足した修正項目の ID
+             */
+            items: string[];
+            /**
+             * Renumber
+             * @description 番号をそろえる修正項目にしたページ
+             */
+            renumber: string[];
+            /**
+             * Rewrite
+             * @description 書き直す修正項目にした章の ID
+             */
+            rewrite: string[];
+        };
+        /** ChangeDecided */
+        ChangeDecided: {
+            change: components["schemas"]["RequirementsChange"];
+            status: components["schemas"]["LoopStatus"];
+        };
+        /** ChangeDecisionRequest */
+        ChangeDecisionRequest: {
+            /**
+             * Decision
+             * @description partial：設計書の一部を直して続ける、whole：計画からやり直す
+             * @enum {string}
+             */
+            decision: "partial" | "whole";
+        };
         /** ChapterCounts */
         ChapterCounts: {
             /** Needs Human */
@@ -1237,6 +1493,22 @@ export interface components {
             passed: number;
             /** Todo */
             todo: number;
+        };
+        /** ChapterNote */
+        ChapterNote: {
+            /** Id */
+            id: string;
+            /** Note */
+            note: string;
+            /** Title */
+            title: string;
+        };
+        /** ChapterRewrite */
+        ChapterRewrite: {
+            /** Chapter Id */
+            chapter_id: string;
+            /** Reason */
+            reason: string;
         };
         /** ChapterSummary */
         ChapterSummary: {
@@ -1274,6 +1546,27 @@ export interface components {
              */
             waiting_for: string[];
         };
+        /** Checkpoint */
+        Checkpoint: {
+            /** @description ノードの切れ目では null */
+            current: components["schemas"]["CurrentNode"] | null;
+            /** Edge Counts */
+            edge_counts: {
+                [key: string]: number;
+            };
+            /** Frames */
+            frames: components["schemas"]["Frame"][];
+            /** Step */
+            step: number;
+        };
+        /**
+         * CommittedRequirements
+         * @description 確定した結果。設計書がなければ計画が始まり、あれば影響の見積もりが始まる。
+         */
+        CommittedRequirements: {
+            status: components["schemas"]["LoopStatus"];
+            version: components["schemas"]["RequirementsVersionInfo"];
+        };
         /**
          * CoverSummary
          * @description 表紙の本文（章の数には入れない）。
@@ -1304,34 +1597,366 @@ export interface components {
             backup_error: string | null;
             book: components["schemas"]["BookInfo"];
             /** Error */
-            error?: string | null;
+            error: string | null;
             /**
              * Etag
              * @description 本（book.json）の今の印。PATCH の If-Match に付ける
              */
             etag: string;
-            finish: components["schemas"]["FinishBrief"] | null;
+            /** @description まだ仕上げていなければ null */
+            finish: components["schemas"]["FinishState"] | null;
             intake: components["schemas"]["IntakeSpecInfo"];
             revisions: components["schemas"]["RevisionSummary"] | null;
             settings: components["schemas"]["BookSettings"];
             /** @description 読めなかったときは error に理由 */
-            status?: components["schemas"]["LoopStatus"] | null;
+            status: components["schemas"]["LoopStatus"] | null;
             writing: components["schemas"]["WritingProgress"] | null;
         };
         /**
-         * FinishBrief
-         * @description 仕上げの状態（報告そのものは仕上げの資源で読む）。
+         * CurrentNode
+         * @description 実行中のノード。
          */
-        FinishBrief: {
+        CurrentNode: {
+            /** Graph */
+            graph: string;
+            /** Node */
+            node: string;
+            /** Span Id */
+            span_id: string;
+            /** Started At */
+            started_at: string;
+        };
+        /**
+         * DomainTable
+         * @description 本づくりのフェーズが出す、今の様子の表（章の一覧・修正項目など）。
+         */
+        DomainTable: {
+            /** Columns */
+            columns: string[];
+            /** Rows */
+            rows: (string | number | boolean | null)[][];
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /**
+         * FinishChecks
+         * @description 直したあとに全ページに通した機械の検査。
+         */
+        FinishChecks: {
+            /** Problems */
+            problems: string[];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+        };
+        /**
+         * FinishFinding
+         * @description レビューの指摘 1 件。
+         */
+        FinishFinding: {
+            /**
+             * Fix
+             * @description 直し方の案
+             */
+            fix: string;
+            /**
+             * Kind
+             * @description 表記・用語・言い回し・図は直す。食い違いは人が判断する
+             * @enum {string}
+             */
+            kind: "表記" | "用語" | "言い回し" | "図" | "食い違い";
+            /** Location */
+            location: string;
+            /**
+             * Number
+             * @description 直す指摘の通し番号（仕上げエージェントの結果の finding と対応）
+             */
+            number: number | null;
+            /**
+             * Pages
+             * @description 関わるページの ID
+             */
+            pages: string[];
+            /** Problem */
+            problem: string;
+            /**
+             * Review
+             * @description 指摘したレビューの名前
+             */
+            review: string | null;
+        };
+        /** FinishReport */
+        FinishReport: {
+            /**
+             * Assumptions
+             * @description 設計書の前提
+             */
+            assumptions: string[];
+            /**
+             * Automatic
+             * @description 仕上げエージェントが直す指摘
+             */
+            automatic: components["schemas"]["FinishFinding"][];
+            /**
+             * Check Items
+             * @description 機械の検査から作った修正項目の ID
+             */
+            check_items: string[];
+            checks: components["schemas"]["FinishChecks"];
+            /** Created At */
+            created_at: string;
+            /**
+             * Diff
+             * @description 差分のファイル（本のフォルダからの相対パス）
+             */
+            diff: string;
+            finisher: components["schemas"]["FinisherReport"];
+            /**
+             * Human
+             * @description 人が判断する指摘
+             */
+            human: components["schemas"]["FinishFinding"][];
+            /**
+             * Human Items
+             * @description 人が判断する指摘から作った修正項目の ID
+             */
+            human_items: string[];
+            ledger: components["schemas"]["LedgerTally"];
+            /**
+             * Ledger Candidates
+             * @description 台帳の候補の数
+             * @default 0
+             */
+            ledger_candidates: number;
+            /**
+             * Ledger Conflicts
+             * @description 決めごとの食い違いの記録（Markdown）
+             */
+            ledger_conflicts: string;
+            /**
+             * Limitations
+             * @description レビューが見られなかったこと
+             */
+            limitations: string[];
+            /**
+             * Needs Human Chapters
+             * @description 要確認のまま残った章
+             */
+            needs_human_chapters: components["schemas"]["ChapterNote"][];
+            /** Reviews */
+            reviews: components["schemas"]["FinishReview"][];
+        };
+        /**
+         * FinishReview
+         * @description レビュー 1 つの所見。
+         */
+        FinishReview: {
+            /** Findings */
+            findings: components["schemas"]["FinishFinding"][];
+            /** Ledger Candidates */
+            ledger_candidates: components["schemas"]["LedgerProposal"][];
+            /**
+             * Limitations
+             * @description 見られなかったこと
+             * @default
+             */
+            limitations: string;
+            /**
+             * Name
+             * @description 記録の名前（部の ID とレビューの種類）
+             */
+            name: string;
+            /**
+             * Part Summary
+             * @description 部ごとのレビューが読み取った、その部で言っていること
+             */
+            part_summary: string[];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * FinishState
+         * @description 仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
+         *     awaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。
+         */
+        FinishState: {
             /** Completed At */
-            completed_at?: string | null;
+            completed_at: string | null;
             /** Note */
-            note?: string | null;
+            note: string | null;
             /**
              * Status
-             * @description completed：仕上げのグラフが終わった（awaiting_human は前の作りの名残）
+             * @description まだ仕上げていなければ null
              */
-            status?: string | null;
+            status: ("completed" | "awaiting_human") | null;
+        };
+        /**
+         * FinishView
+         * @description 仕上げの状態と報告、仕上げエージェントが直した差分。
+         */
+        FinishView: {
+            /**
+             * Diff
+             * @description 仕上げエージェントが直した差分（unified diff）
+             */
+            diff: string;
+            /** @description まだ報告がなければ null */
+            report: components["schemas"]["FinishReport"] | null;
+            state: components["schemas"]["FinishState"];
+        };
+        /** FinisherBatch */
+        FinisherBatch: {
+            /**
+             * Findings
+             * @description 束にした指摘の番号
+             */
+            findings: number[];
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * FinisherReport
+         * @description 仕上げエージェントが直した結果。
+         */
+        FinisherReport: {
+            /** Batches */
+            batches: components["schemas"]["FinisherBatch"][];
+            /** Results */
+            results: components["schemas"]["FixResult"][];
+            /**
+             * Summary
+             * @default
+             */
+            summary: string;
+        };
+        /** FixResult */
+        FixResult: {
+            /** Done */
+            done: boolean;
+            /**
+             * Finding
+             * @description 指摘の番号
+             */
+            finding: number;
+            /**
+             * Note
+             * @description 何をどう直したか。直さなかったなら理由
+             */
+            note: string;
+        };
+        /**
+         * Frame
+         * @description グラフの入れ子 1 段。
+         */
+        Frame: {
+            /**
+             * Context
+             * @description 文脈（グラフごとに項目が違う。エンジンは中身を知らない）
+             */
+            context: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Graph */
+            graph: string;
+            /** Node */
+            node: string;
+        };
+        /**
+         * GraphCatalog
+         * @description 実行で使える全グラフと全役。
+         */
+        GraphCatalog: {
+            /**
+             * Entry
+             * @description 入口のグラフの名前
+             */
+            entry: string;
+            /** Graphs */
+            graphs: {
+                [key: string]: components["schemas"]["GraphDefinition"];
+            };
+            /** Roles */
+            roles: {
+                [key: string]: components["schemas"]["RoleDescription"];
+            };
+        };
+        /** GraphDefinition */
+        GraphDefinition: {
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /** Entry */
+            entry: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Version */
+            version: string;
+        };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Label */
+            label: string;
+            /**
+             * On
+             * @description 結果の札（* はどの札でも）
+             */
+            on: string;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            /**
+             * When
+             * @description 条件の名前（なければ常に通る）
+             */
+            when: string | null;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /**
+             * Exports
+             * @description 子グラフから親へ書き戻すキー
+             */
+            exports: string[];
+            /**
+             * Function
+             * @description function：関数の名前
+             */
+            function: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "agent" | "function" | "subgraph" | "end";
+            /** Label */
+            label: string;
+            /**
+             * Outcomes
+             * @description 返しうる結果の札
+             */
+            outcomes: string[];
+            /**
+             * Role
+             * @description agent：役の名前
+             */
+            role: string | null;
+            /**
+             * Subgraph
+             * @description subgraph：子グラフの名前
+             */
+            subgraph: string | null;
         };
         /**
          * Health
@@ -1342,6 +1967,91 @@ export interface components {
             ok: boolean;
         };
         /**
+         * IntakeEntry
+         * @description 要件定義の会話の 1 件。
+         */
+        IntakeEntry: {
+            /**
+             * Answers
+             * @description 質問の ID ごとの人の答え
+             */
+            answers: {
+                [key: string]: string | string[];
+            } | null;
+            /** @description このターンでエージェントが下書きに足した・直した項目 */
+            draft_patch: components["schemas"]["RequirementsDocument"] | null;
+            /**
+             * Edited
+             * @description 人が下書きを直接直した知らせ
+             */
+            edited: boolean | null;
+            /**
+             * Questions
+             * @description エージェントが聞いたこと
+             */
+            questions: components["schemas"]["Question"][] | null;
+            /**
+             * Ready
+             * @description エージェントから見て確定できる状態か
+             */
+            ready: boolean | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "agent" | "user" | "system";
+            /** Text */
+            text: string | null;
+            /** Time */
+            time: string;
+            /**
+             * Version
+             * @description 確定したバージョンの番号（確定の知らせ）
+             */
+            version: number | null;
+        };
+        /**
+         * IntakeResource
+         * @description 人が置いた資料と、エージェントが読めるか（#71）。
+         */
+        IntakeResource: {
+            /**
+             * Empty Pages
+             * @description 文字を取り出せなかったページの数（PDF）
+             */
+            empty_pages: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pdf" | "text" | "image" | "other";
+            /** Kind Label */
+            kind_label: string;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Pages */
+            pages: number | null;
+            /**
+             * Read Path
+             * @description エージェントが読む、読める形にしたファイル
+             */
+            read_path: string | null;
+            /** Readable */
+            readable: boolean;
+            /**
+             * Size
+             * @description バイト数
+             */
+            size: number;
+            /**
+             * Summary
+             * @description 画面に出す一言
+             */
+            summary: string;
+        };
+        /**
          * IntakeSpecInfo
          * @description 要件書の項目の形（要件定義の画面がフォームを作るのに使う）。
          */
@@ -1349,6 +2059,68 @@ export interface components {
             schema: components["schemas"]["JsonSchemaDocument"];
             /** Title */
             title: string;
+        };
+        /**
+         * IntakeState
+         * @description 要件定義の今の状態。
+         */
+        IntakeState: {
+            activity: components["schemas"]["Activity"] | null;
+            /**
+             * Busy
+             * @description エージェントが考えている途中か
+             */
+            busy: boolean;
+            /** Can Commit */
+            can_commit: boolean;
+            change: components["schemas"]["RequirementsChange"] | null;
+            /** @description いちばん新しいバージョンの中身 */
+            committed: components["schemas"]["RequirementsDocument"] | null;
+            /** Conversation */
+            conversation: components["schemas"]["IntakeEntry"][];
+            draft: components["schemas"]["RequirementsDocument"];
+            /**
+             * Draft Etag
+             * @description 下書きの印。直す・確定するときに If-Match に入れる
+             */
+            draft_etag: string;
+            /**
+             * Error
+             * @description 直前のターンで起きた誤り
+             */
+            error: string | null;
+            /**
+             * Pending Questions
+             * @description まだ答えていない質問
+             */
+            pending_questions: components["schemas"]["Question"][];
+            /**
+             * Problems
+             * @description 確定を止めている検査の結果
+             */
+            problems: string[];
+            /** Resources */
+            resources: components["schemas"]["IntakeResource"][];
+            /**
+             * Versions
+             * @description 確定したバージョン（古い順）
+             */
+            versions: components["schemas"]["RequirementsVersionInfo"][];
+        };
+        /**
+         * IntakeTurn
+         * @description 人の番：質問への答えと、自由に書いた文。
+         */
+        IntakeTurn: {
+            /** Answers */
+            answers?: {
+                [key: string]: string | string[];
+            };
+            /**
+             * Text
+             * @default
+             */
+            text: string;
         };
         /**
          * InvalidField
@@ -1402,6 +2174,43 @@ export interface components {
             wait_reason: string | null;
             /** Wait Until */
             wait_until: string | null;
+        };
+        /**
+         * LedgerProposal
+         * @description レビューが見つけた、台帳に載せるべき決めごと。
+         */
+        LedgerProposal: {
+            /** Avoid */
+            avoid: string[];
+            /** Basis */
+            basis: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "用語" | "定義" | "数値" | "バージョン" | "名前" | "命名の規則" | "表記";
+            /** Subject */
+            subject: string;
+            /** Value */
+            value: string;
+        };
+        /** LedgerTally */
+        LedgerTally: {
+            /**
+             * Added
+             * @description 台帳に直接足していたころの数
+             */
+            added: number | null;
+            /**
+             * Candidates
+             * @description 台帳の候補に足した数
+             */
+            candidates: number | null;
+            /**
+             * Conflicts
+             * @description 台帳と食い違った数
+             */
+            conflicts: number | null;
         };
         /**
          * LinkSummary
@@ -1538,6 +2347,20 @@ export interface components {
             };
             totals: components["schemas"]["LinkTotals"];
         };
+        /**
+         * LiveSpans
+         * @description 開いているスパン（live.json）。
+         */
+        LiveSpans: {
+            /** Open Spans */
+            open_spans: components["schemas"]["Span"][];
+        };
+        /**
+         * LoginState
+         * @description ログインの状態の名前。
+         * @enum {string}
+         */
+        LoginState: "missing" | "failed" | "renew_soon" | "ok";
         /** LoopStart */
         LoopStart: {
             /**
@@ -1589,6 +2412,19 @@ export interface components {
             /** Restarting */
             restarting: boolean;
         };
+        /** NewChapter */
+        NewChapter: {
+            /** After */
+            after: string;
+            /** Part Id */
+            part_id: string;
+            /** Reason */
+            reason: string;
+            /** Scope */
+            scope: string;
+            /** Title */
+            title: string;
+        };
         /**
          * OutcomeCounts
          * @description WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。
@@ -1620,6 +2456,29 @@ export interface components {
              */
             "\u8EE2\u9001": number;
         };
+        /** PlanDocument */
+        PlanDocument: {
+            /**
+             * Id
+             * @description design：設計書、issues：決めきれなかったこと、reviews：計画レビュー
+             * @enum {string}
+             */
+            id: "design" | "issues" | "reviews";
+            /** Markdown */
+            markdown: string;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string | null;
+        };
+        /**
+         * PlanDocuments
+         * @description 計画の文書（あるものだけ。多くて 3 つなので区切らない）。
+         */
+        PlanDocuments: {
+            /** Items */
+            items: components["schemas"]["PlanDocument"][];
+        };
         /**
          * ProblemDetails
          * @description 失敗の形（RFC 9457 に code と errors を足したもの）。
@@ -1641,11 +2500,193 @@ export interface components {
              */
             type: string;
         };
+        /** PublishRequest */
+        PublishRequest: {
+            /** @description preview はテスト公開（preview ブランチ）、production は公開（main ブランチ） */
+            target: components["schemas"]["PublishTarget"];
+        };
+        /** PublishResult */
+        PublishResult: {
+            /**
+             * Branch
+             * @description 置いた公開用リポジトリのブランチ
+             */
+            branch: string;
+            /**
+             * Changed
+             * @description false なら、前と同じ中身で何もしていない
+             */
+            changed: boolean;
+            /**
+             * Commit
+             * @description ブランチの先頭の commit
+             */
+            commit: string | null;
+            target: components["schemas"]["PublishTarget"];
+            /**
+             * Target Label
+             * @description 画面に出す名前（テスト公開・公開）
+             */
+            target_label: string;
+            /**
+             * Url
+             * @description 公開した本の URL（サイトの URL がなければ null）
+             */
+            url: string | null;
+        };
+        /**
+         * PublishSettings
+         * @description 公開の設定（全部の本で共通）。
+         */
+        PublishSettings: {
+            /**
+             * Etag
+             * @description 今の設定の印。PUT の If-Match に付ける
+             */
+            etag: string;
+            /**
+             * Repo Url
+             * @description 公開用リポジトリの URL（空なら公開できない）
+             */
+            repo_url: string;
+            /**
+             * Site Url
+             * @description Cloudflare Pages のサイトの本番の URL（空でもよい）
+             */
+            site_url: string;
+        };
+        /**
+         * PublishSettingsUpdate
+         * @description 公開の設定を丸ごと置き換える。
+         */
+        PublishSettingsUpdate: {
+            /**
+             * Repo Url
+             * @description 公開用リポジトリの URL
+             */
+            repo_url: string;
+            /**
+             * Site Url
+             * @description サイトの本番の URL
+             * @default
+             */
+            site_url: string;
+        };
         /**
          * PublishTarget
          * @enum {string}
          */
         PublishTarget: "preview" | "production";
+        /**
+         * Question
+         * @description エージェントが人に聞くこと。
+         */
+        Question: {
+            /**
+             * Allow Other
+             * @description 選択肢にない答えを書けるか
+             */
+            allow_other: boolean;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @description single：1 つ選ぶ、multiple：いくつも選ぶ、text：書く
+             * @enum {string}
+             */
+            kind: "single" | "multiple" | "text";
+            /** Options */
+            options: string[];
+            /** Text */
+            text: string;
+        };
+        /**
+         * RequirementsChange
+         * @description 設計書より新しい要件書のバージョンの、影響の見積もりと人の選択（#62）。
+         */
+        RequirementsChange: {
+            /** Applied At */
+            applied_at: string | null;
+            /** Assessed At */
+            assessed_at: string | null;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Decision
+             * @description 人の選択（まだなら空）
+             */
+            decision: ("partial" | "whole") | "";
+            /** Design Version */
+            design_version: number | null;
+            /** Error */
+            error: string | null;
+            /** New Chapters */
+            new_chapters: components["schemas"]["NewChapter"][] | null;
+            /**
+             * Other
+             * @description 自動ではやらないこと
+             */
+            other: string[] | null;
+            /**
+             * Previous
+             * @description 設計書が元にしたバージョン（なければ 0）
+             */
+            previous: number;
+            /** Reason */
+            reason: string | null;
+            /** Rewrite */
+            rewrite: components["schemas"]["ChapterRewrite"][] | null;
+            /**
+             * Scope
+             * @description 見積もり役のおすすめ
+             */
+            scope: ("partial" | "whole") | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "assessing" | "assessed" | "failed" | "applying" | "apply_failed" | "applied";
+            summary: components["schemas"]["ChangeApplied"] | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * RequirementsDocument
+         * @description 要件書の中身（下書きと確定したバージョン）。
+         *
+         *     項目の形は分野の設定が決める（GET /books/{book_id} の intake.schema にある JSON Schema）ので、
+         *     API の型では決めない。サーバーは、その JSON Schema にない項目を捨てる。
+         */
+        RequirementsDocument: {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** RequirementsVersionContent */
+        RequirementsVersionContent: {
+            /** Committed At */
+            committed_at: string;
+            /** Number */
+            number: number;
+            requirements: components["schemas"]["RequirementsDocument"];
+        };
+        /**
+         * RequirementsVersionInfo
+         * @description 確定した要件書のバージョン。
+         */
+        RequirementsVersionInfo: {
+            /** Committed At */
+            committed_at: string;
+            /** Number */
+            number: number;
+        };
+        /** RequirementsVersionPage */
+        RequirementsVersionPage: {
+            /** Items */
+            items: components["schemas"]["RequirementsVersionInfo"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** RevisionCounts */
         RevisionCounts: {
             /** Accepted */
@@ -1676,6 +2717,288 @@ export interface components {
             yours: number;
         };
         /**
+         * RoleDescription
+         * @description エージェントの役（関数は名前だけ）。
+         */
+        RoleDescription: {
+            /** Allowed Tools */
+            allowed_tools: string[];
+            /** Description */
+            description: string;
+            /** Max Budget Usd */
+            max_budget_usd: number | null;
+            /** Max Turns */
+            max_turns: number | null;
+            /** Model */
+            model: string | null;
+            /** Name */
+            name: string;
+            /** Output Handler */
+            output_handler: string | null;
+            /**
+             * Output Schema
+             * @description 構造化した出力の型の名前
+             */
+            output_schema: string | null;
+            /** Permission Mode */
+            permission_mode: string;
+            /** Prompt */
+            prompt: string | null;
+            /** Protected Paths */
+            protected_paths: string | null;
+            /** Required Skills */
+            required_skills: string[];
+            sandbox: components["schemas"]["RoleSandbox"] | null;
+            /** Setting Sources */
+            setting_sources: string[];
+            /** Shared Paths */
+            shared_paths: string | null;
+            /** Skills */
+            skills: string[];
+        };
+        /**
+         * RoleSandbox
+         * @description Bash を閉じ込めて動かす設定（コードを動かす役だけ）。
+         */
+        RoleSandbox: {
+            /** Allowed Domains */
+            allowed_domains: string[];
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Extra Domains
+             * @description 文脈によって通信先を足す関数の名前（前のバージョンの記録にはない）
+             */
+            extra_domains: string | null;
+        };
+        /**
+         * RunDetail
+         * @description 実行の概要。stream の run・checkpoint・live・domain のイベントは、それぞれの項目の形。
+         */
+        RunDetail: {
+            checkpoint: components["schemas"]["Checkpoint"] | null;
+            domain: components["schemas"]["DomainTable"] | null;
+            graph: components["schemas"]["GraphCatalog"] | null;
+            live: components["schemas"]["LiveSpans"] | null;
+            run: components["schemas"]["RunRecord"];
+        };
+        /** RunListItem */
+        RunListItem: {
+            /** Ended At */
+            ended_at: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Graph
+             * @description 入口のグラフの名前
+             */
+            graph: string;
+            /** Graph Version */
+            graph_version: string;
+            /**
+             * Outcome
+             * @description 入口のグラフが終わったノードの名前
+             */
+            outcome: string | null;
+            /**
+             * Resumed At
+             * @description 再開した時刻
+             */
+            resumed_at: string[];
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
+            totals: components["schemas"]["RunTotals"];
+            /** Updated At */
+            updated_at: string;
+            /** Wait Reason */
+            wait_reason: string | null;
+            /**
+             * Wait Until
+             * @description 利用枠が戻る時刻（待っているとき）
+             */
+            wait_until: string | null;
+        };
+        /**
+         * RunMetrics
+         * @description spans.jsonl から集計した数（記録は別に持たない）。
+         */
+        RunMetrics: {
+            /**
+             * By Context
+             * @description 文脈の項目（章の ID など）の名前 → 値ごと
+             */
+            by_context: {
+                [key: string]: {
+                    [key: string]: components["schemas"]["UsageBucket"];
+                };
+            };
+            /**
+             * By Node
+             * @description 「グラフ:ノード」ごと
+             */
+            by_node: {
+                [key: string]: components["schemas"]["UsageBucket"];
+            };
+            /**
+             * By Role
+             * @description 役の名前ごと
+             */
+            by_role: {
+                [key: string]: components["schemas"]["UsageBucket"];
+            };
+            /**
+             * Edges
+             * @description エッジ（「元→先」）ごとの通った回数
+             */
+            edges: {
+                [key: string]: number;
+            };
+            /**
+             * Outcomes
+             * @description 「グラフ:ノード」→ 結果の札ごとの回数
+             */
+            outcomes: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * Skills
+             * @description 役の名前ごと
+             */
+            skills: {
+                [key: string]: components["schemas"]["SkillUse"];
+            };
+            /**
+             * Tools
+             * @description 道具の名前ごと
+             */
+            tools: {
+                [key: string]: components["schemas"]["UsageBucket"];
+            };
+            totals: components["schemas"]["RunTotals"];
+            /**
+             * Waits
+             * @description 利用枠の種類ごとの待ち時間（秒）
+             */
+            waits: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * RunPage
+         * @description 実行の一覧の 1 ページ（新しく始めた順）。
+         */
+        RunPage: {
+            /** Items */
+            items: components["schemas"]["RunListItem"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次に cursor に渡す値
+             */
+            next_cursor: string | null;
+        };
+        /**
+         * RunRecord
+         * @description 実行 1 回の記録（run.json）。
+         */
+        RunRecord: {
+            /** Ended At */
+            ended_at: string | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Graph
+             * @description 入口のグラフの名前
+             */
+            graph: string;
+            /** Graph Version */
+            graph_version: string;
+            /**
+             * Outcome
+             * @description 入口のグラフが終わったノードの名前
+             */
+            outcome: string | null;
+            /**
+             * Resumed At
+             * @description 再開した時刻
+             */
+            resumed_at: string[];
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
+            /** Updated At */
+            updated_at: string;
+            /** Wait Reason */
+            wait_reason: string | null;
+            /**
+             * Wait Until
+             * @description 利用枠が戻る時刻（待っているとき）
+             */
+            wait_until: string | null;
+        };
+        /**
+         * RunTotals
+         * @description 実行全体の合計（トークンと額はエージェントのスパンだけを数える）。
+         */
+        RunTotals: {
+            /**
+             * Cache Creation Tokens
+             * @description 入力のうちキャッシュに書いた分
+             */
+            cache_creation_tokens: number;
+            /**
+             * Cache Read Tokens
+             * @description 入力のうちキャッシュから読んだ分
+             */
+            cache_read_tokens: number;
+            /**
+             * Cost Usd
+             * @description API に換算した額（ドル）
+             */
+            cost_usd: number;
+            /**
+             * Count
+             * @description スパンの数
+             */
+            count: number;
+            /**
+             * Errors
+             * @description 失敗・拒否で終わったスパンの数
+             */
+            errors: number;
+            /**
+             * Input Tokens
+             * @description 入力トークン（キャッシュの分を含む）
+             */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Seconds
+             * @description かかった時間の合計（秒）
+             */
+            seconds: number;
+            /**
+             * Wait Seconds
+             * @description 利用枠の待ちにかかった時間（秒）
+             */
+            wait_seconds: number;
+        };
+        /**
          * ServerInfo
          * @description サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。
          */
@@ -1692,19 +3015,203 @@ export interface components {
             books_dir: string;
             /**
              * Code Outdated
-             * @description 道具を更新したあと、サーバーが古いコードのまま動いているか
+             * @description 道具を更新したあと、サーバーが古いコードのまま動いているか（起こし直し方は動かしている場所で違うので、API では返さない）
              */
             code_outdated: boolean;
-            /**
-             * Restart Command
-             * @description サーバーを起こし直すコマンド
-             */
-            restart_command: string;
             /**
              * Started At
              * @description サーバーを起こした時刻（UNIX 時刻）
              */
             started_at: number;
+        };
+        /** SessionLog */
+        SessionLog: {
+            /**
+             * Entries
+             * @description 終わりから tail 行
+             */
+            entries: components["schemas"]["SessionLogEntry"][];
+        };
+        /**
+         * SessionLogEntry
+         * @description セッションのログの 1 行（Claude Agent SDK のメッセージそのもの）。
+         *
+         *     形は SDK が決めるので、ここでは決めない（自由な形）。
+         */
+        SessionLogEntry: {
+            [key: string]: components["schemas"]["JsonValue"];
+        };
+        /** SkillUse */
+        SkillUse: {
+            /**
+             * Configured
+             * @description 役に設定したスキル
+             */
+            configured: string[];
+            /**
+             * Loaded
+             * @description セッションが読み込んだスキル
+             */
+            loaded: string[];
+            /**
+             * Used
+             * @description 実際に使ったスキル
+             */
+            used: string[];
+        };
+        /**
+         * Span
+         * @description トレースの 1 区間（ノード・エージェント・道具・待ち）。
+         */
+        Span: {
+            /**
+             * Attributes
+             * @description graphloop.* と gen_ai.* の属性
+             */
+            attributes: {
+                [key: string]: string | number | boolean | string[] | number[] | number[] | boolean[] | null;
+            };
+            /**
+             * End Time
+             * @description まだ開いていれば null
+             */
+            end_time: string | null;
+            /** Events */
+            events: components["schemas"]["SpanEvent"][];
+            /** Name */
+            name: string;
+            /** Parent Span Id */
+            parent_span_id: string | null;
+            /** Span Id */
+            span_id: string;
+            /** Start Time */
+            start_time: string;
+            /**
+             * Status
+             * @description まだ開いていれば null
+             */
+            status: ("ok" | "error" | "interrupted" | "denied") | null;
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** SpanEvent */
+        SpanEvent: {
+            /** Attributes */
+            attributes: {
+                [key: string]: string | number | boolean | string[] | number[] | number[] | boolean[] | null;
+            };
+            /** Name */
+            name: string;
+            /** Time */
+            time: string;
+        };
+        /**
+         * SpanPage
+         * @description スパンの 1 ページ（記録した順）。
+         *
+         *     スパンは追記だけで増え続けるので、next_cursor はいつも返す（続きを読む位置）。
+         *     今ある分を読み切ったかは has_more で分かる。
+         */
+        SpanPage: {
+            /**
+             * Has More
+             * @description 今あるスパンがまだ残っているか
+             */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["Span"][];
+            /**
+             * Next Cursor
+             * @description 次に cursor に渡す値（ここまで読んだ位置）
+             */
+            next_cursor: string;
+        };
+        /**
+         * UsageBucket
+         * @description スパンをまとめた数（エージェント・ノード・道具ごとなど）。
+         */
+        UsageBucket: {
+            /**
+             * Cache Creation Tokens
+             * @description 入力のうちキャッシュに書いた分
+             */
+            cache_creation_tokens: number;
+            /**
+             * Cache Read Tokens
+             * @description 入力のうちキャッシュから読んだ分
+             */
+            cache_read_tokens: number;
+            /**
+             * Cost Usd
+             * @description API に換算した額（ドル）
+             */
+            cost_usd: number;
+            /**
+             * Count
+             * @description スパンの数
+             */
+            count: number;
+            /**
+             * Errors
+             * @description 失敗・拒否で終わったスパンの数
+             */
+            errors: number;
+            /**
+             * Input Tokens
+             * @description 入力トークン（キャッシュの分を含む）
+             */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /**
+             * Seconds
+             * @description かかった時間の合計（秒）
+             */
+            seconds: number;
+        };
+        /**
+         * VersionEntry
+         * @description 記録の 1 件（本のフォルダの git の 1 コミット）。
+         */
+        VersionEntry: {
+            /**
+             * Commit
+             * @description 記録の commit
+             */
+            commit: string;
+            /**
+             * Files Changed
+             * @description 変わったファイルの数
+             */
+            files_changed: number;
+            /**
+             * Message
+             * @description 何の区切りで記録したか
+             */
+            message: string;
+            /**
+             * Recorded At
+             * @description 記録した時刻（ISO 8601）
+             */
+            recorded_at: string;
+            /**
+             * Short
+             * @description commit の頭 7 文字
+             */
+            short: string;
+        };
+        /**
+         * VersionPage
+         * @description 記録の一覧の 1 ページ（新しい順）。
+         */
+        VersionPage: {
+            /** Items */
+            items: components["schemas"]["VersionEntry"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次に cursor に渡す値
+             */
+            next_cursor: string | null;
         };
         /**
          * WritingProgress
@@ -1742,6 +3249,162 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    get_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    save_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentLoginToken"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    clear_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    verify_agent_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentLoginStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_books: {
         parameters: {
             query?: {
@@ -1954,6 +3617,176 @@ export interface operations {
             };
         };
     };
+    get_backup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    set_backup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_backup_repository: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    push_backup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     get_chat: {
         parameters: {
             query?: never;
@@ -2102,9 +3935,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["PlanDocuments"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2144,9 +3975,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["FinishView"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2186,55 +4015,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    answer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["IntakeState"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2269,14 +4050,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["IntakeState"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2310,9 +4089,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["ChangeDecisionRequest"];
             };
         };
         responses: {
@@ -2322,47 +4099,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    commit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ChangeDecided"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2388,7 +4125,10 @@ export interface operations {
     edit_draft: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
             path: {
                 book_id: string;
             };
@@ -2396,9 +4136,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["RequirementsDocument"];
             };
         };
         responses: {
@@ -2408,7 +4146,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["IntakeState"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2433,16 +4171,20 @@ export interface operations {
     };
     place_resource: {
         parameters: {
-            query: {
-                name: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 book_id: string;
+                /** @description 資料の名前 */
+                name: string;
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2450,9 +4192,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["IntakeState"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -2481,6 +4221,7 @@ export interface operations {
             header?: never;
             path: {
                 book_id: string;
+                /** @description 資料の名前 */
                 name: string;
             };
             cookie?: never;
@@ -2493,9 +4234,94 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["IntakeState"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeTurn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeState"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    commit: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommittedRequirements"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3034,20 +4860,21 @@ export interface operations {
             };
         };
     };
-    publish_book: {
+    list_requirements_versions: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 book_id: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Body_publish_book"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -3055,9 +4882,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RequirementsVersionPage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_requirements_version: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequirementsVersionContent"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3306,7 +5172,12 @@ export interface operations {
     };
     list_runs: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 book_id: string;
@@ -3321,9 +5192,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["RunPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3364,9 +5233,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunDetail"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3407,9 +5274,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RunMetrics"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3435,6 +5300,7 @@ export interface operations {
     session_log: {
         parameters: {
             query?: {
+                /** @description 終わりから何行 */
                 tail?: number;
             };
             header?: never;
@@ -3453,7 +5319,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown[];
+                    "application/json": components["schemas"]["SessionLog"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3479,7 +5345,10 @@ export interface operations {
     run_spans: {
         parameters: {
             query?: {
-                offset?: number;
+                /** @description 前のページ（か stream の spans）の next_cursor。なければ最初から */
+                cursor?: string | null;
+                /** @description 1 ページのスパンの数 */
+                limit?: number;
             };
             header?: never;
             path: {
@@ -3496,9 +5365,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SpanPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3524,7 +5391,8 @@ export interface operations {
     stream: {
         parameters: {
             query?: {
-                offset?: number;
+                /** @description 前のページ（か stream の spans）の next_cursor。なければ最初から */
+                cursor?: string | null;
             };
             header?: never;
             path: {
@@ -3535,13 +5403,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description イベントの名前と中身：hello（{run_id}）、run（RunRecord）、checkpoint（Checkpoint）、live（LiveSpans）、domain（DomainTable）、spans（SpanPage。next_cursor は次に読む位置）。ファイルが変わったときだけ送る */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "text/event-stream": string;
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3651,9 +5519,14 @@ export interface operations {
             };
         };
     };
-    versions: {
+    list_versions: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 book_id: string;
@@ -3668,139 +5541,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    set_backup: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Body_set_backup"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    create_backup_repository: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    push: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["VersionPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3826,7 +5567,10 @@ export interface operations {
     change_book_id: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
             path: {
                 book_id: string;
             };
@@ -3845,6 +5589,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookIdChange"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    publish_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishResult"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -3943,7 +5731,7 @@ export interface operations {
             };
         };
     };
-    login_status: {
+    get_publish_settings: {
         parameters: {
             query?: never;
             header?: never;
@@ -3958,173 +5746,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    save_login_token: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Body_save_login_token"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    clear_login_token: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    verify_login: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    publish_settings: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublishSettings"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -4150,13 +5772,16 @@ export interface operations {
     save_publish_settings: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
+                "If-Match": string;
+            };
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Body_save_publish_settings"];
+                "application/json": components["schemas"]["PublishSettingsUpdate"];
             };
         };
         responses: {
@@ -4166,9 +5791,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublishSettings"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_book_requirements: {
+        parameters: {
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookRequirementsPage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

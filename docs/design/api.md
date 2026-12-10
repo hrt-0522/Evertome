@@ -27,12 +27,12 @@
 | バージョン | 入口は `/api/v1` の下。v1 の中では足す変更だけ。壊す変更は v2 を作って並べ、v1 に `Deprecation`・`Sunset`（RFC 9745・8594）を付ける | oasdiff（CI） |
 | 資源と操作 | 名詞の URL。読む GET、作る POST、一部を変える PATCH、消す DELETE。CRUD に収まらない操作は `資源:動詞`（[AIP-136](https://google.aip.dev/136)） | レビュー |
 | operation_id | 関数の名前（snake_case）。重ねない。CLI のコマンド名と MCP の道具の名前の元 | Spectral・pytest |
-| 型 | 送る中身と答えの全部を Pydantic の型にする（`schemas/`、知らない項目は断る）。`dict[str, Any]` を使わない。中に入れ子の自由な形も置かない（JSON Schema そのものを返す `JsonSchemaDocument` だけ例外）。状態の名前は列挙型。書き方の決まり（名前・英語の名前・ドメイン）は型のパターンに書き、合わない値は 422 `validation_failed`（`errors` に場所、`detail` に人向けの一言） | Spectral（typed-json-request・typed-json-response）・pytest（入れ子の検査） |
+| 型 | 送る中身と答えの全部を Pydantic の型にする（`schemas/`、知らない項目は断る）。`dict[str, Any]` を使わない。中に入れ子の自由な形も置かない（例外は、形を外が決めるもの：JSON Schema そのものの `JsonSchemaDocument`、形を分野の設定が決める要件書の中身 `RequirementsDocument`、Claude Agent SDK のメッセージそのものを返す `SessionLogEntry`、グラフごとに項目が違う実行の文脈 `Frame.context`）。状態の名前は列挙型。答えには既定値のある項目も必ず入れ、答えの型では全部の項目を必須として約束する（`json_schema_serialization_defaults_required`）。ファイルに残した記録（実行・仕上げの報告）を返す型は、前のバージョンの記録も読めるよう、あとから足した項目に既定値を置く。書き方の決まり（名前・英語の名前・ドメイン・控えの先の URL・ログインのトークン）は型のパターンに書き、合わない値は 422 `validation_failed`（`errors` に場所、`detail` に人向けの一言）。パターンの空白は `\s` でなく `schemas/common.py` の `SPACES` で書く（`\s` は JavaScript と Python で範囲が違う） | Spectral（typed-json-request・typed-json-response）・pytest（入れ子の検査） |
 | 失敗 | Problem Details（[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)）に `code` を足す。`application/problem+json`。入口は `code` で分岐し、`detail` を人に見せる | Spectral（problem-responses）・pytest |
-| 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50） | Schemathesis |
-| 同時に直す | 直せる資源は ETag を返す（ヘッダーと答えの `etag`）。PATCH・PUT と `:動詞` の書き換えは `If-Match` が必須（無ければ 422、古ければ 412 `precondition_failed`）。設定は 1 回の PATCH でまとめて変え、1 つでも誤りがあれば何も変えない | テスト・Schemathesis |
+| 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50）。追記だけで増えるスパン（`/runs/{run_id}/spans`）だけは、読んだ位置を cursor にし、`next_cursor` をいつも返して今ある分を読み切ったかを `has_more` で示す（limit は 1〜5000、既定 1000）。stream はその cursor から続きを送る | Schemathesis |
+| 同時に直す | 直せる資源は ETag を返す（ヘッダーと答えの `etag`。要件書の下書きは `draft_etag`）。application の `StaleError` は、どの操作でも 412 になる。PATCH・PUT と、読んだ中身を元に書き換える `:動詞`（`:change-id`・`intake:commit`・`backup:create-repository`）は `If-Match` が必須（ループの開始・停止のような操作の指示や、選び直しを断る `change:decide` には付けない）（無ければ 422、古ければ 412 `precondition_failed`）。設定は 1 回の PATCH でまとめて変え、1 つでも誤りがあれば何も変えない。PUT の例外はアプリのログインのトークン（`PUT /agent-login`）だけ。丸ごと置き換える秘密の値で、読んだ値をもとに直すものではないため | テスト・Schemathesis |
 | 送り直し | 利用枠を使う POST は `Idempotency-Key` を受け取り、二重に動かさない | テスト |
-| 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節） | テスト |
+| 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節）。仕事の資源ができるまで（#149）は、要件定義のターンと見積もり直しが `202` と今の状態を返し、終わりは状態の `busy` で見る | テスト |
 | ログイン | 入口ごとの鍵と範囲（5 節） | テスト |
 
 ## 3. 約束の正本と、呼び出し側のコード
@@ -58,6 +58,7 @@
 - Tauri・CLI・MCP は `Authorization: Bearer`。画面は鍵を一度入れると HttpOnly・SameSite=Strict のクッキーを受け取り、送り元（Origin）を確かめる
 - 受け付ける名前・送り元・待ち受ける場所は設定で決める。既定は 127.0.0.1 だけ。外からは Tailscale で開く
 - 書き換える操作は、どの鍵が・いつ・どの本に・何をしたかを記録する
+- 入口の鍵と、エージェントが使うアプリのログイン（`/agent-login`。claude setup-token の長期トークン）は別のもの。資源の名前で分けてある
 - 大きな規模では、鍵を発行する役を OpenID Connect に替える。範囲の名前はそのまま使う。ネットワーク越しの MCP は OAuth 2.1
 
 ## 6. 入口
@@ -89,9 +90,9 @@
 | 中身 | 状態 |
 | --- | --- |
 | `/api/v1`・失敗の形・operation_id・openapi.json の書き出し・Spectral・oasdiff・TypeScript の型の自動生成 | できている（#143） |
-| 型を付ける | #144（本・進行・設定）はできている。残りは #145（要件定義・要件書）・#146（実行・仕上げ・章）・#147（修正項目・台帳・チャット）・#148（バージョンの記録・公開・ログイン） |
+| 型を付ける | #144（本・進行・設定）・#145（要件定義・要件書）・#148（バージョンの記録と控え・公開・アプリのログイン・サーバーの様子）はできている。残りは #146（実行・仕上げ・章）・#147（修正項目・台帳・チャット） |
 | 仕事・イベント・鍵 | #149・#150・#151 |
 | CLI・MCP・デスクトップ・モバイル・Bruno | #152・#153・#154・#155・#156 |
-| Schemathesis | #144 で CI に入れた。型を付けた操作は自動で対象になる（ループを動かす `loop:start`・`loop:restart` だけ外す） |
+| Schemathesis | #144 で CI に入れた。型を付けた操作は自動で対象になる（ループを動かす `loop:start`・`loop:restart` だけ外す）。外に出る操作（控えを送る・公開・ログインを確かめる）は、git を手元のファイルの先だけにし（`GIT_ALLOW_PROTOCOL=file`）、ログインの確認を偽物にして叩く（#148） |
 
 大きな規模で届かない点（API とワーカーが同じプロセス、状態が本のフォルダのファイル、使う人の区別がない、利用枠を全部の入口で共有、操作と実行のトレースがつながらない）は、[architecture/](../architecture/layers.md) とロードマップの「どこでも動く形」の段で扱う。

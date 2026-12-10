@@ -35,11 +35,9 @@ export function BucketTable({
               <td className="px-3 text-right tabular-nums">{formatDuration(bucket.seconds)}</td>
               {!timeOnly && (
                 <>
-                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket["gen_ai.usage.input_tokens"])}</td>
-                  <td className="px-3 text-right tabular-nums">
-                    {formatTokens(bucket["gen_ai.usage.cache_read.input_tokens"])}
-                  </td>
-                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket["gen_ai.usage.output_tokens"])}</td>
+                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket.input_tokens)}</td>
+                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket.cache_read_tokens)}</td>
+                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket.output_tokens)}</td>
                   <td className="px-3 text-right tabular-nums">{formatUsd(bucket.cost_usd)}</td>
                 </>
               )}

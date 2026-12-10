@@ -35,7 +35,7 @@ APPENDIX_GROUP = "appendices"
 
 
 def paths_of(node_context: NodeContext) -> BookPaths:
-    return BookPaths(node_context.project_root)
+    return services_of(node_context).paths
 
 
 def reviews_dir(paths: BookPaths) -> Path:
@@ -367,8 +367,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
 
 
 def domain_view(services: BookServices) -> dict[str, Any] | None:
-    root = services.paths.root
-    paths = BookPaths(root)
+    paths = services.paths
     state = services.finish.state()
     report = read_json(paths.finish_report_path)
     if not state or report is None:
