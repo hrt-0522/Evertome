@@ -444,8 +444,12 @@ class BookVersioning(Protocol):
         """
         ...
 
-    def entries(self, limit: int = 50) -> list[VersionEntry]:
-        """新しい順の記録。記録がまだなければ空。"""
+    def entries(self, limit: int = 50, after: str | None = None) -> list[VersionEntry]:
+        """新しい順の記録。記録がまだなければ空。
+
+        after（記録の commit）を渡せば、その記録より古いものから返す（一覧を区切って読む）。
+        after がこの本の記録になければ UnknownVersionError。
+        """
         ...
 
     def backup_status(self) -> BackupStatus: ...

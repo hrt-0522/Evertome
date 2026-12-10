@@ -60,7 +60,7 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     assert committed.json()["version"]["number"] == 1
     # 要件書の確定は、本のバージョンの記録に残る
     # （#86。記録がまだない本なので、それまでの本と一緒に）
-    first = client.get(f"{base}/versions").json()["entries"][-1]
+    first = client.get(f"{base}/versions").json()["items"][-1]
     assert first["message"] == (
         "これまでの本をバージョンの記録に入れる（要件書のバージョン 1 を確定する）"
     )
@@ -166,17 +166,18 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/books/{book_id}/settings"),
     ("PATCH", "/api/v1/books/{book_id}/settings"),
     ("GET", "/api/v1/books/{book_id}/loop"),
-    ("POST", "/api/v1/books/{book_id}/publish"),
-    ("GET", "/api/v1/publish/settings"),
+    ("POST", "/api/v1/books/{book_id}:publish"),
+    ("GET", "/api/v1/publish-settings"),
+    ("PUT", "/api/v1/publish-settings"),
     ("GET", "/api/v1/books/{book_id}/versions"),
-    ("POST", "/api/v1/books/{book_id}/versions/backup"),
-    ("POST", "/api/v1/books/{book_id}/versions/backup-repository"),
-    ("POST", "/api/v1/books/{book_id}/versions/push"),
-    ("POST", "/api/v1/publish/settings"),
-    ("GET", "/api/v1/login"),
-    ("POST", "/api/v1/login"),
-    ("DELETE", "/api/v1/login"),
-    ("POST", "/api/v1/login/verify"),
+    ("GET", "/api/v1/books/{book_id}/backup"),
+    ("PUT", "/api/v1/books/{book_id}/backup"),
+    ("POST", "/api/v1/books/{book_id}/backup:create-repository"),
+    ("POST", "/api/v1/books/{book_id}/backup:push"),
+    ("GET", "/api/v1/agent-login"),
+    ("PUT", "/api/v1/agent-login"),
+    ("DELETE", "/api/v1/agent-login"),
+    ("POST", "/api/v1/agent-login:verify"),
     ("POST", "/api/v1/books/{book_id}/loop:restart"),
     ("POST", "/api/v1/books/{book_id}/loop:stop"),
     ("GET", "/api/v1/books/{book_id}/documents"),

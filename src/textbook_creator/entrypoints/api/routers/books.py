@@ -17,7 +17,6 @@ from textbook_creator.application.supervisor import (
 )
 from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import (
-    RESTART_SERVER,
     ApiContext,
     Context,
     protected,
@@ -71,13 +70,12 @@ def health() -> Health:
 
 @router.get("/server")
 def server(ctx: Context) -> ServerInfo:
-    """サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"""
+    """サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。"""
     return ServerInfo(
         api_version=API_VERSION,
         books_dir=str(ctx.catalog.books_dir),
         started_at=ctx.started_at,
         code_outdated=ctx.code_outdated(),
-        restart_command=RESTART_SERVER,
     )
 
 
