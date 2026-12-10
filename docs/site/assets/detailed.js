@@ -217,7 +217,7 @@
       parts.aside.appendChild(html("p", "hint", "ノードを押すと、返す札・役・モデル・道具がここに出ます。"));
       const drawn = diagrams.renderPhaseGraph(parts.stage, graph, generated.roles, showNode, showErrors);
       const hidden = showErrors ? "" : `（試し直しのノード ${drawn.hiddenCount} 個を隠しています）`;
-      parts.description.textContent = `入口：${graph.entry}。版 ${graph.version}。ノード ${graph.nodes.length}・エッジ ${graph.edges.length}${hidden}。今のコードから取り出して描いています。`;
+      parts.description.textContent = `入口：${graph.entry}。バージョン ${graph.version}。ノード ${graph.nodes.length}・エッジ ${graph.edges.length}${hidden}。今のコードから取り出して描いています。`;
     }
     const pick = subTabs(panel, items, draw);
     parts.key.after(toggle);

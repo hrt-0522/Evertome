@@ -19,7 +19,11 @@ def fetch_call(tool_id: str, url: str, at: str) -> str:
             "type": "AssistantMessage",
             "received_at": at,
             "content": [
-                {"id": tool_id, "name": "WebFetch", "input": {"url": url, "prompt": "版を確かめる"}}
+                {
+                    "id": tool_id,
+                    "name": "WebFetch",
+                    "input": {"url": url, "prompt": "バージョンを確かめる"},
+                }
             ],
         }
     )

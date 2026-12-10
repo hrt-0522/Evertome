@@ -2,7 +2,7 @@
 
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.adapters.storage.progress import WriteStore
+from textbook_creator.adapters.storage.progress import ProgressStore
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.book import ChapterProgress, Progress
 
@@ -41,7 +41,7 @@ REPORT = {
 def finished_book(library):
     book = library.create("仕上げた本", simulate=True)
     write_two_chapter_book(book.root)
-    WriteStore(book.paths).save_progress(
+    ProgressStore(book.paths).save_progress(
         Progress(
             design_version="v001",
             chapters=[

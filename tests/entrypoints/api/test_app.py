@@ -56,9 +56,12 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     committed = client.post(f"{base}/intake/commit", headers=HEADERS)
     assert committed.status_code == 200, committed.text
     assert committed.json()["version"]["number"] == 1
-    # 要件書の確定は、本の版の記録に残る（#86。記録がまだない本なので、それまでの本と一緒に）
+    # 要件書の確定は、本のバージョンの記録に残る
+    # （#86。記録がまだない本なので、それまでの本と一緒に）
     first = client.get(f"{base}/versions").json()["entries"][-1]
-    assert first["message"] == "これまでの本を版の記録に入れる（要件書の版 1 を確定する）"
+    assert first["message"] == (
+        "これまでの本をバージョンの記録に入れる（要件書のバージョン 1 を確定する）"
+    )
 
     run = wait_until(
         lambda: (

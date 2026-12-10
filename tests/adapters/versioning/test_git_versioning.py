@@ -1,4 +1,4 @@
-"""本の版を本のフォルダの git で記録する（adapters/versioning/git_versioning.py。#86）。
+"""本のバージョンを本のフォルダの git で記録する（adapters/versioning/git_versioning.py。#86）。
 
 本物の git と、手元に作った bare リポジトリ（GitHub の代わり）で確かめる。
 """
