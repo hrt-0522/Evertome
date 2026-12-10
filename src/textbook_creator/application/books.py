@@ -212,7 +212,7 @@ def intake(
 def other_requirements(
     catalog: BookCatalog, open_book: Callable[[Path], BookServices], book: Book
 ) -> list[OtherRequirements]:
-    """ほかの本（作り物の本は除く）の、確定した要件書の最新の版。並びは本の一覧と同じ。"""
+    """ほかの本（作り物の本は除く）の、確定した要件書の最新のバージョン。並びは本の一覧と同じ。"""
     found = []
     for other in catalog.books():
         if other.id == book.id or other.simulate:
@@ -227,7 +227,10 @@ def other_requirements(
 
 
 def commit_requirements(services: BookServices, simulate: bool) -> dict[str, Any]:
-    """要件書の版を確定し、本の版の記録に残す（#86）。検査を通っていなければ ValueError。"""
+    """要件書のバージョンを確定し、本のバージョンの記録に残す（#86）。
+
+    検査を通っていなければ ValueError。
+    """
     version = intake(services, simulate).commit()
     record_version(services, requirements_message(version["number"]))
     return version

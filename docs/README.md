@@ -10,7 +10,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | --- | --- | --- |
 | 今を表す | [product/vision.md](product/vision.md)、[design/](design/overview.md)、[architecture/](architecture/layers.md)、[development/](development/contributing.md) | コードを変えた PR で一緒に直し、いつも最新にする（CI の「文書の鮮度」が確かめる。対応は [development/contributing.md](development/contributing.md) 0.1 節）。経緯や「いつ決めたか」は書かず、ADR に任せる |
 | 記録 | [adr/](adr/README.md)、[history.md](history.md) | 書き足すだけ。決めたことが変わったら新しい ADR を足し、前の ADR は「置き換えられた」にして残す |
-| 時点の見通し | [product/roadmap/](product/roadmap/README.md)（日付の名前のファイル）、[site/](site/index.html) の v2 の構想 | ある日付の時点で見た先の話。あとから書き換えない。新しい見通しは新しいファイルにし、一覧に「いまの版」と、前の版がどうなったか（達成・取りやめ）を書く |
+| 時点の見通し | [product/roadmap/](product/roadmap/README.md)（日付の名前のファイル）、[site/basic-design-v2.html](site/basic-design-v2.html)（構想の基本設計） | ある日付の時点で見た先の話。あとから書き換えない。新しい見通しは新しいファイルにし、一覧に「いまのバージョン」と、前のバージョンがどうなったか（達成・取りやめ）を書く |
 | 進み具合 | [GitHub Issue](https://github.com/hrt-0522/textbook-creator/issues) | 残タスクは Issue だけで持つ（docs/todo.md はやめた）。14 日動きのない Issue には毎日の見回りが「見直し」の印を付ける（自動では閉じない）。決めることはラベル question、コードの構成は architecture |
 
 ## 揃える文書（目次）
@@ -26,8 +26,8 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 区分 | 文書 | 書くこと | 型 | 場所 |
 | --- | --- | --- | --- | --- |
 | 製品と要件 | 製品の目的 | 何を作り、何をやらないか | arc42 1 節 | [product/vision.md](product/vision.md) |
-| 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | まだ：#178 |
-| 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [site/requirements-v2.html](site/requirements-v2.html)・[site/requirements.html](site/requirements.html)（Markdown の正本は まだ：#179） |
+| 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | [product/stakeholders.md](product/stakeholders.md) |
+| 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [product/requirements.md](product/requirements.md) |
 | 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | まだ：#180 |
 | 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | まだ：#181（今は [ADR 0009](adr/0009-personal-use-subscription.md)・[0031](adr/0031-separate-app-login.md)・[0032](adr/0032-roadmap-split-services.md) などに散らばる） |
 | 製品と要件 | ロードマップ | 時点の見通し | ― | [product/roadmap/](product/roadmap/README.md) |
@@ -40,18 +40,18 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | アーキテクチャ | 決定の記録 | なぜそう決めたかと、どう変わってきたか | arc42 9 節 | [adr/](adr/README.md)・[history.md](history.md) |
 | アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | まだ：#186（今は [ロードマップ](product/roadmap/README.md) の批判の一部） |
 | アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | まだ：#187 |
-| 詳細設計 | データの形 | books/ と runs/ のファイルの形・版・残す期間 | ― | [design/data.md](design/data.md) |
+| 詳細設計 | データの形 | books/ と runs/ のファイルの形・バージョン・残す期間 | ― | [design/data.md](design/data.md) |
 | 詳細設計 | API | 資源と操作、誤りの形 | OpenAPI | [design/api.md](design/api.md)・[api/openapi.json](../api/openapi.json)・[site/api-reference.html](site/api-reference.html) |
 | 詳細設計 | 入口ごと | 画面・デスクトップ・モバイル・CLI・MCP | ― | [design/clients/](design/clients/README.md) |
 | 詳細設計 | 画面 | 画面と操作 | ― | [design/ui.md](design/ui.md)（観測・評価の画面に合わせるのは まだ：#189） |
 | 詳細設計 | 観測の設計 | トレース・メトリクス・ログの出し方と置き場 | OpenTelemetry | [design/observability.md](design/observability.md) |
 | 詳細設計 | 評価の設計 | ループの中の関門と、外からの採点 | ― | [design/evaluation.md](design/evaluation.md) |
 | 詳細設計 | セキュリティ | 脅威・鍵と秘密・閉じ込め・外からの入口 | 脅威モデル | まだ：#192 |
-| 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/contributing.md](development/contributing.md) の 0 節と 5 節（まとめるのは まだ：#193） |
+| 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/testing.md](development/testing.md) |
 | 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | まだ：#194 |
 | 運用 | 監視の目標 | 何を見て、どうなったら知らせるか | SLO | まだ：#195 |
 | 運用 | 障害の振り返り | 起きたこと・原因・直したこと | ポストモーテム | まだ：#196 |
-| 運用 | リリースと版 | 版の付け方と変更の記録 | ― | [development/contributing.md](development/contributing.md) の 1 節・[history.md](history.md)（まだ：#197） |
+| 運用 | リリースとバージョン | バージョンの付け方と変更の記録 | ― | [development/contributing.md](development/contributing.md) の 1 節・[history.md](history.md)（まだ：#197） |
 | 利用者向け | 使い方 | アプリに同梱する手引き | ― | [src/textbook_creator/manual/](../src/textbook_creator/manual/index.md) |
 | 利用者向け | README | 入れ方・動かし方 | ― | [README.md](../README.md) |
 | 開発 | 開発の決まり | Issue・ブランチ・コミット・PR | ― | [development/contributing.md](development/contributing.md) |

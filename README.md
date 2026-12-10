@@ -106,7 +106,8 @@ open http://127.0.0.1:8765
 
 | ファイル | 中身 |
 |---|---|
-| [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：要件定義書・基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
+| [docs/product/requirements.md](docs/product/requirements.md) | 機能の要件（できることの全部と、それを満たす API の操作） |
+| [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
 | [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
 | [docs/README.md](docs/README.md) | 開発の文書の目次と、鮮度の決まり（今を表すもの・記録・時点の見通し・進み具合） |
 | [docs/design/](docs/design/overview.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面 |
@@ -155,7 +156,7 @@ textbook_creator/
 ├── web/               画面のソース（React + TypeScript + Tailwind）
 ├── tests/             src と同じ分け方のテスト
 ├── docs/              開発の文書（設計・コードの構成・開発の約束・ADR・経緯）と、site/（人が見る HTML の設計資料）。アプリからは読まない
-├── books/             このアプリで作った本（1 冊 1 フォルダ。消した本は books/.trash/。道具の git には入れず、本ごとの git で版を記録する）
+├── books/             このアプリで作った本（1 冊 1 フォルダ。消した本は books/.trash/。道具の git には入れず、本ごとの git でバージョンを記録する）
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
@@ -167,7 +168,7 @@ textbook_creator/
 | フォルダ | 中身 |
 |---|---|
 | `book.json` | 本の名前・作った日・作り物で動かすか |
-| `requirements/` | 要件定義（会話、下書き、確定した版、生ログ） |
+| `requirements/` | 要件定義（会話、下書き、確定したバージョン、生ログ） |
 | `design/` | 設計書（v001.json …）、決めきれなかったこと、計画レビュー |
 | `manuscript/<章>/` | 原稿（draft.html：本文の HTML の断片、references.tsv：参考文献） |
 | `figures/` | 図の元の HTML |
@@ -179,7 +180,7 @@ textbook_creator/
 | `revise/` | 修正項目と、直すループの周ごとの記録 |
 | `chat/` | 右のチャット欄の会話とセッションの生ログ |
 | `runs/` | ループの実行の記録（トレース、チェックポイント、loop.log）と、Start・Stop の状態 |
-| `.git/`・`.gitignore` | 版の記録（区切りのたびに道具が記録する。#86） |
+| `.git/`・`.gitignore` | バージョンの記録（区切りのたびに道具が記録する。#86） |
 
 フォルダを開くのは、うまく動かないときに記録を確かめるときくらいです。
 

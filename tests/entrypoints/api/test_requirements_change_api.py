@@ -21,7 +21,7 @@ def wait_until(predicate, timeout=30.0):
 def test_commit_assesses_then_replans_only_when_chosen(client, library, headers):
     book = library.create("変える本", simulate=True)
     write_two_chapter_book(book.root)
-    open_book(book.root).intake.commit(REQUIREMENTS)  # 設計書は版 1 で作った
+    open_book(book.root).intake.commit(REQUIREMENTS)  # 設計書はバージョン 1 で作った
     base = f"/api/v1/books/{book.id}"
 
     draft = {**REQUIREMENTS, "in_scope": ["ループ", "道具", "評価", "MCP"]}

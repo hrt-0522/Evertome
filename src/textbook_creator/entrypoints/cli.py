@@ -107,7 +107,7 @@ def loop(arguments: argparse.Namespace) -> int:
         runner.preflight(app.entry_graph)
         print("検査を通りました")
         return 0
-    # ループの前後で本の版を記録する（画面で直したことも、ここで残る。#86）
+    # ループの前後で本のバージョンを記録する（画面で直したことも、ここで残る。#86）
     services = open_book(app.project_root.resolve())
     record_version(services, loop_started_message(app.entry_graph))
     try:
@@ -168,6 +168,7 @@ def write_server_launchd(write: bool) -> int:
         [os.path.normpath(Path(sys.executable).absolute()), "-m", "textbook_creator", "serve"],
         REPOSITORY,
         log_directory,
+        "server",
         current_path_env(),
         keep_alive_always=True,
     )

@@ -74,7 +74,7 @@ class DomainApp:
     initial_context: Callable[[], dict[str, Any]] = dict
     # 作り物のセッションで動かすとき、構造化した出力を返す役の出力を作る
     simulation_responder: SimulationResponder | None = None
-    # コードを更新してグラフの版が変わったとき、新しい実行で始め直してよいグラフ
+    # コードを更新してグラフのバージョンが変わったとき、新しい実行で始め直してよいグラフ
     # （進み具合を実行の外に持っていて、始め直しても終えた仕事を繰り返さないもの）
     fresh_on_version_change: frozenset[str] = frozenset()
 
@@ -90,7 +90,7 @@ def print_report(report: RunReport) -> int:
 def restart_after_version_change(
     app: DomainApp, runner: Runner, run_id: str, reason: str
 ) -> RunReport | None:
-    """版が変わって続きから動かせない実行を閉じ、始め直してよいグラフなら新しい実行を始める。
+    """バージョンが変わって続きから動かせない実行を閉じ、始め直してよいグラフなら新しい実行を始める。
 
     閉じないと、見回りが同じ実行を続きから動かそうとして失敗し続ける。
     """
