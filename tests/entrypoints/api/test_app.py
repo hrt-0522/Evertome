@@ -20,11 +20,12 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
         json={"name": "DevOps 入門", "slug": "devops", "simulate": True},
         headers=HEADERS,
     )
-    assert created.status_code == 200, created.text
+    assert created.status_code == 201, created.text
     book_id = created.json()["book"]["id"]
+    assert created.headers["Location"] == f"/api/v1/books/{book_id}"
     assert book_id == "devops"  # フォルダ名は題ではなく英語の名前（#207）
     assert (library.books_dir / book_id / "book.json").exists()
-    assert client.get("/api/v1/books").json()[0]["status"]["desired"] == "idle"
+    assert client.get("/api/v1/books").json()["items"][0]["status"]["desired"] == "idle"
 
     base = f"/api/v1/books/{book_id}"
     state = client.get(f"{base}/intake").json()
@@ -79,7 +80,7 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     status = wait_until(lambda: (s := client.get(base).json()["status"]) and not s["alive"] and s)
     assert (status["graph"], status["next_graph"]) == ("plan", "write")
     assert status["next_graph_label"] == "実行"
-    started = client.post(f"{base}/start", json={}, headers=HEADERS)
+    started = client.post(f"{base}/loop:start", json={}, headers=HEADERS)
     assert started.json()["graph"] == "write"
     run = wait_until(
         lambda: (
@@ -106,31 +107,32 @@ def test_same_english_name_is_refused_but_same_title_is_not(client):
     first = {"name": "本", "slug": "first"}
     same_title = {"name": "本", "slug": "second"}
     same_name = {"name": "別の本", "slug": "first", "simulate": True}
-    assert client.post("/api/v1/books", json=first, headers=HEADERS).status_code == 200
-    assert client.post("/api/v1/books", json=same_title, headers=HEADERS).status_code == 200
+    assert client.post("/api/v1/books", json=first, headers=HEADERS).status_code == 201
+    assert client.post("/api/v1/books", json=same_title, headers=HEADERS).status_code == 201
     assert client.post("/api/v1/books", json=same_name, headers=HEADERS).status_code == 409
     blank = {"name": " ", "slug": "blank"}
-    assert client.post("/api/v1/books", json=blank, headers=HEADERS).status_code == 400
+    assert client.post("/api/v1/books", json=blank, headers=HEADERS).status_code == 422
 
 
 def test_operations_need_the_page_token_and_origin(client, library):
     created = client.post("/api/v1/books", json={"name": "本", "slug": "hon"}, headers=HEADERS)
     book_id = created.json()["book"]["id"]
-    missing = client.post(f"/api/v1/books/{book_id}/start")
+    missing = client.post(f"/api/v1/books/{book_id}/loop:start", json={})
     assert missing.status_code == 403
     assert missing.headers["X-Textbook-Token-Problem"] == "missing"
     assert "付いていません" in missing.json()["detail"]
     # サーバーを起動し直すと変わるトークン（古いトークン）は、違うと言って断る
     stale = {"X-Textbook-Token": "old-token", "Origin": "http://127.0.0.1:8765"}
-    mismatched = client.post(f"/api/v1/books/{book_id}/start", headers=stale)
+    mismatched = client.post(f"/api/v1/books/{book_id}/loop:start", json={}, headers=stale)
     assert mismatched.status_code == 403
     assert mismatched.headers["X-Textbook-Token-Problem"] == "mismatch"
     assert "今のサーバーのトークンと違います" in mismatched.json()["detail"]
     assert client.get("/api/v1/token").json()["token"] == TOKEN
     evil = {"X-Textbook-Token": TOKEN, "Origin": "https://evil.example"}
-    assert client.post(f"/api/v1/books/{book_id}/start", headers=evil).status_code == 403
+    evil_start = client.post(f"/api/v1/books/{book_id}/loop:start", json={}, headers=evil)
+    assert evil_start.status_code == 403
     assert client.post("/api/v1/books", json={"name": "x"}).status_code == 403
-    assert client.post(f"/api/v1/books/{book_id}/stop", headers=HEADERS).status_code == 200
+    assert client.post(f"/api/v1/books/{book_id}/loop:stop", headers=HEADERS).status_code == 200
     assert (library.books_dir / book_id / "runs" / "STOP").exists()
 
 
@@ -152,16 +154,17 @@ def test_index_carries_the_token(client):
 # 画面（web/src/api）が使う API。ルーターを分けたり足したりしても、ここから落ちていないこと
 SCREEN_OPERATIONS = {
     ("GET", "/api/v1/health"),
+    ("GET", "/api/v1/server"),
     ("GET", "/api/v1/token"),
     ("GET", "/api/v1/books"),
     ("POST", "/api/v1/books"),
     ("GET", "/api/v1/books/{book_id}"),
     ("DELETE", "/api/v1/books/{book_id}"),
-    ("POST", "/api/v1/books/{book_id}/start"),
-    ("POST", "/api/v1/books/{book_id}/name"),
-    ("POST", "/api/v1/books/{book_id}/settings/verify-code"),
-    ("POST", "/api/v1/books/{book_id}/settings/verify-domains"),
-    ("POST", "/api/v1/books/{book_id}/settings/publish-slug"),
+    ("POST", "/api/v1/books/{book_id}/loop:start"),
+    ("PATCH", "/api/v1/books/{book_id}"),
+    ("GET", "/api/v1/books/{book_id}/settings"),
+    ("PATCH", "/api/v1/books/{book_id}/settings"),
+    ("GET", "/api/v1/books/{book_id}/loop"),
     ("POST", "/api/v1/books/{book_id}/publish"),
     ("GET", "/api/v1/publish/settings"),
     ("GET", "/api/v1/books/{book_id}/versions"),
@@ -173,8 +176,8 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/v1/login"),
     ("DELETE", "/api/v1/login"),
     ("POST", "/api/v1/login/verify"),
-    ("POST", "/api/v1/books/{book_id}/restart"),
-    ("POST", "/api/v1/books/{book_id}/stop"),
+    ("POST", "/api/v1/books/{book_id}/loop:restart"),
+    ("POST", "/api/v1/books/{book_id}/loop:stop"),
     ("GET", "/api/v1/books/{book_id}/documents"),
     ("GET", "/api/v1/books/{book_id}/intake"),
     ("POST", "/api/v1/books/{book_id}/intake/answer"),
@@ -189,12 +192,11 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/v1/books/{book_id}/revisions"),
     ("POST", "/api/v1/books/{book_id}/revisions/{item_id}/status"),
     ("PUT", "/api/v1/books/{book_id}/revisions/{item_id}"),
-    ("POST", "/api/v1/books/{book_id}/revisions/auto"),
     ("POST", "/api/v1/books/{book_id}/revisions/import-checks"),
     ("GET", "/api/v1/books/{book_id}/chat"),
     ("POST", "/api/v1/books/{book_id}/chat/message"),
     ("POST", "/api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept"),
-    ("POST", "/api/v1/books/{book_id}/id"),
+    ("POST", "/api/v1/books/{book_id}:change-id"),
     ("GET", "/api/v1/books/{book_id}/ledger"),
     ("GET", "/api/v1/books/{book_id}/links"),
     ("GET", "/api/v1/links"),
@@ -225,7 +227,7 @@ def test_every_screen_operation_is_served(client):
 def test_every_state_changing_operation_needs_the_token(client):
     """GET 以外の操作は、どのルーターのものでも、トークンがなければ断る（本を引く前に）。"""
     changing = sorted(op for op in operations(client) if op[0] != "GET")
-    assert len(changing) == 38
+    assert len(changing) == 35
     for method, path in changing:
         concrete = path.replace("{book_id}", "ない本")
         for name in ("item_id", "entry_id", "proposal_id"):
@@ -257,4 +259,4 @@ def test_a_file_in_the_books_folder_does_not_break_the_list_or_startup(client, l
     with TestClient(client.app) as started:  # 起動（lifespan で本を一覧する）
         response = started.get("/api/v1/books")
     assert response.status_code == 200
-    assert [summary["book"]["id"] for summary in response.json()] == ["hon"]
+    assert [summary["book"]["id"] for summary in response.json()["items"]] == ["hon"]
