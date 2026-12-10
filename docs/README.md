@@ -38,7 +38,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | アーキテクチャ | 配置 | どこで何が動くか（今の Mac と、将来の EC2） | arc42 7 節 | まだ：#184 |
 | アーキテクチャ | 横断の考え方 | ログイン・閉じ込め・誤りの扱い・止めない・モデルの選び方 | arc42 8 節 | [design/never-stop.md](design/never-stop.md)・[design/human-interaction.md](design/human-interaction.md)・[design/models.md](design/models.md)（1 枚にまとめるのは まだ：#185） |
 | アーキテクチャ | 決定の記録 | なぜそう決めたかと、どう変わってきたか | arc42 9 節 | [adr/](adr/README.md)・[history.md](history.md) |
-| アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | まだ：#186（今は [ロードマップ](product/roadmap/README.md) の批判の一部） |
+| アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | [architecture/risks.md](architecture/risks.md) |
 | アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | まだ：#187 |
 | 詳細設計 | データの形 | books/ と runs/ のファイルの形・バージョン・残す期間 | ― | [design/data.md](design/data.md) |
 | 詳細設計 | API | 資源と操作、誤りの形 | OpenAPI | [design/api.md](design/api.md)・[api/openapi.json](../api/openapi.json)・[site/api-reference.html](site/api-reference.html) |
