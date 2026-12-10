@@ -249,3 +249,25 @@ def test_change_id_leaves_no_staging_folder(tmp_path):
     moved = library.change_id(library.create("本", book_id="hon"), "book-one")
     assert [path.name for path in tmp_path.iterdir()] == ["book-one"]
     assert moved.former_ids == ("hon",)
+
+
+def test_get_with_an_id_that_differs_only_in_case_finds_the_real_id(tmp_path, monkeypatch):
+    """Mac の大文字と小文字を区別しないファイルシステムでは、books/DevOps を開くと books/devops が
+    開く。名前が大文字・小文字まで同じフォルダだけをその本とし、違えば前の ID から探す（#254）。
+
+    ここでは、DevOps を devops と同じフォルダを指す別名にし、books/ の中の名前の一覧には
+    本当のフォルダ名と本だけが出る（Mac と同じ）ようにして再現する。
+    """
+    library = Library(tmp_path)
+    moved = library.change_id(library.create("DevOps", book_id="hon"), "devops")
+    meta = json.loads(moved.paths.meta_path.read_text(encoding="utf-8"))
+    moved.paths.meta_path.write_text(json.dumps({**meta, "former_ids": ["DevOps"]}))
+    (tmp_path / "DevOps").symlink_to(tmp_path / "devops", target_is_directory=True)
+    (tmp_path / "LLM-INTRO").symlink_to(tmp_path / "devops", target_is_directory=True)
+    real = library.get("devops")
+    monkeypatch.setattr(library, "folder_names", lambda: {"devops"})
+    monkeypatch.setattr(library, "books", lambda: [real])
+
+    assert library.get("devops").id == "devops"
+    assert library.get("DevOps").id == "devops"  # 前の ID から、本当の ID の本
+    assert library.get("LLM-INTRO") is None  # 前の ID でもない

@@ -18,7 +18,6 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from textbook_creator.common.files import now_iso
 from textbook_creator.domain.layout import COVER_ID
 
 Source = Literal["human", "chat", "feedback", "check", "finish"]
@@ -144,9 +143,9 @@ def pick_item(items: list[RevisionItem], item_id: str) -> RevisionItem:
     raise KeyError(item_id)
 
 
-def touch(item: RevisionItem, event: str, note: str = "") -> None:
-    """更新した時刻と、履歴の 1 行を足す。"""
-    item.updated_at = now_iso()
+def touch(item: RevisionItem, event: str, note: str = "", *, now: str) -> None:
+    """更新した時刻と、履歴の 1 行を足す。時刻は呼ぶ側が渡す（domain は時計を読まない。#240）。"""
+    item.updated_at = now
     item.history.append(HistoryEntry(time=item.updated_at, event=event, note=note.strip()))
 
 
@@ -174,6 +173,8 @@ def new_item(
     location: str = "",
     quoted: bool = False,
     kind: Kind = "fix",
+    *,
+    now: str,
 ) -> RevisionItem:
     """新しい項目（items にはまだ足さない）。"""
     pages = [page.strip() for page in pages if page.strip()]
@@ -183,7 +184,6 @@ def new_item(
         raise RevisionError(REWRITE_PAGES)
     if not problem.strip():
         raise RevisionError("何が問題かを書いてください")
-    now = now_iso()
     # 人が足したもの・機械で確かめられる誤りは、はじめから採用。
     # 人の判断が要るもの（読者の文・仕上げの食い違い）は候補
     status: Status = "accepted" if source in ("human", "chat", "check") else "candidate"
@@ -203,7 +203,9 @@ def new_item(
     )
 
 
-def set_status_by_human(item: RevisionItem, status: str, note: str = "") -> RevisionItem:
+def set_status_by_human(
+    item: RevisionItem, status: str, note: str = "", *, now: str
+) -> RevisionItem:
     """人の操作で状態を変える（採用・見送り・候補に戻す・やり直す）。"""
     if status not in ALLOWED_BY_HUMAN.get(item.status, set()):
         raise RevisionError(
@@ -212,7 +214,7 @@ def set_status_by_human(item: RevisionItem, status: str, note: str = "") -> Revi
     if item.status == "needs_human" and status == "accepted":
         item.attempts = 0  # 人がもう一度直すと決めた：試行の上限を数え直す（履歴は残る）
     item.status = status  # type: ignore[assignment]
-    touch(item, STATUS_LABELS[status], note)
+    touch(item, STATUS_LABELS[status], note, now=now)
     return item
 
 
@@ -221,6 +223,8 @@ def edit_item(
     pages: list[str] | None = None,
     location: str | None = None,
     request: str | None = None,
+    *,
+    now: str,
 ) -> RevisionItem:
     """中身を書き直す。読者の書いた問題（problem）は書き換えず、頼み方（request）で直す。"""
     if item.status not in EDITABLE:
@@ -236,7 +240,7 @@ def edit_item(
         item.location = location.strip()
     if request is not None:
         item.request = request.strip()
-    touch(item, "書き直し")
+    touch(item, "書き直し", now=now)
     return item
 
 
@@ -254,7 +258,9 @@ def unjudged(items: list[RevisionItem]) -> list[RevisionItem]:
     ]
 
 
-def apply_judgment(item: RevisionItem, decision: str, request: str, reason: str) -> RevisionItem:
+def apply_judgment(
+    item: RevisionItem, decision: str, request: str, reason: str, *, now: str
+) -> RevisionItem:
     """振り分け役の判断を付ける（候補の項目だけに使う）。
 
     fix は採用、duplicate・not_a_problem は見送り。人に聞く判断はない（#52）。
@@ -267,15 +273,15 @@ def apply_judgment(item: RevisionItem, decision: str, request: str, reason: str)
         item.status = "accepted"
         if request.strip():
             item.request = request.strip()
-        touch(item, "採用", f"振り分け役が決めた：{reason}")
+        touch(item, "採用", f"振り分け役が決めた：{reason}", now=now)
     else:
         item.status = "declined"
-        touch(item, "見送り", f"振り分け役：{reason}")
+        touch(item, "見送り", f"振り分け役：{reason}", now=now)
     return item
 
 
 def decline_stale_checks(
-    items: list[RevisionItem], current: set[tuple[tuple[str, ...], str]]
+    items: list[RevisionItem], current: set[tuple[tuple[str, ...], str]], *, now: str
 ) -> list[str]:
     """機械の検査でもう出てこない誤りの項目（まだ直していないもの）を見送りにする。"""
     declined = []
@@ -286,7 +292,12 @@ def decline_stale_checks(
             and (tuple(item.pages), item.problem) not in current
         ):
             item.status = "declined"
-            touch(item, "見送り", "機械の検査でもう出てこない（直ったか、決めごとが変わった）")
+            touch(
+                item,
+                "見送り",
+                "機械の検査でもう出てこない（直ったか、決めごとが変わった）",
+                now=now,
+            )
             declined.append(item.id)
     return declined
 
@@ -297,27 +308,31 @@ def next_accepted(items: list[RevisionItem]) -> RevisionItem | None:
     return min(accepted, key=lambda item: item.id) if accepted else None
 
 
-def release_stale_fixing(items: list[RevisionItem]) -> list[str]:
+def release_stale_fixing(items: list[RevisionItem], *, now: str) -> list[str]:
     """前の実行が途中で終わり「直し中」のまま残った項目を、採用に戻す。"""
     released = []
     for item in items:
         if item.status == "fixing":
             item.status = "accepted"
-            touch(item, "採用", "前の実行が途中で終わったので、もう一度直す")
+            touch(item, "採用", "前の実行が途中で終わったので、もう一度直す", now=now)
             released.append(item.id)
     return released
 
 
-def start_fixing(item: RevisionItem, rewrite_attempt: int | None = None) -> RevisionItem:
+def start_fixing(
+    item: RevisionItem, rewrite_attempt: int | None = None, *, now: str
+) -> RevisionItem:
     """直し始める。章を書き直す項目は、その章の試行の番号を渡す（最初の 1 回だけ覚える）。"""
     item.status = "fixing"
     if rewrite_attempt is not None and item.rewrite_base_attempt is None:
         item.rewrite_base_attempt = rewrite_attempt
-    touch(item, "直し中", f"{item.attempts + 1} 回目の試行")
+    touch(item, "直し中", f"{item.attempts + 1} 回目の試行", now=now)
     return item
 
 
-def finish_attempt(item: RevisionItem, fixed: bool, note: str, max_attempts: int) -> RevisionItem:
+def finish_attempt(
+    item: RevisionItem, fixed: bool, note: str, max_attempts: int, *, now: str
+) -> RevisionItem:
     """試行の結果を付ける。直らず上限に達したら要確認、まだなら採用に戻して次の試行を待つ。"""
     item.attempts += 1
     if fixed:
@@ -328,7 +343,7 @@ def finish_attempt(item: RevisionItem, fixed: bool, note: str, max_attempts: int
         item.status = "accepted"
     if item.status != "accepted":
         item.rewrite_base_attempt = None  # 書き直しの続きは、ここで終わり
-    touch(item, STATUS_LABELS[item.status], note)
+    touch(item, STATUS_LABELS[item.status], note, now=now)
     return item
 
 

@@ -68,6 +68,13 @@ def headers() -> dict[str, str]:
     return {"X-Textbook-Token": TOKEN, "Origin": "http://127.0.0.1:8765"}
 
 
+def patch_settings(client: TestClient, book_id: str, headers: dict[str, str], **changes):
+    """本の設定を、今の etag を付けて直す（PATCH /books/{b}/settings。#144）。"""
+    url = f"/api/v1/books/{book_id}/settings"
+    etag = client.get(url).headers["ETag"]
+    return client.patch(url, json=changes, headers={**headers, "If-Match": etag})
+
+
 # ---- ビルドした画面を、本物のサーバーと Chromium で動かす ----------------------------
 
 
