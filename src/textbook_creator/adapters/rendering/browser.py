@@ -1,6 +1,6 @@
 """ページの CSS と図の PNG を作る（決まった手順なので、プログラムで行う）。
 
-- CSS：Tailwind の単体の CLI（pytailwindcss が版を固定して入れる）で、theme/ から作る。
+- CSS：Tailwind の単体の CLI（pytailwindcss がバージョンを固定して入れる）で、theme/ から作る。
   書体（Noto Sans JP）も theme/ に同梱していて、CSS と一緒に site/assets/fonts/ に写す
 - 図：figures/*.html を、ヘッドレスの Chromium（Playwright）で 1280×720 の PNG にする。
   ブラウザが固まってループが止まらないよう、別のプロセスで動かし、時間で打ち切る

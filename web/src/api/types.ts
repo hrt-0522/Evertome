@@ -184,7 +184,7 @@ export interface PublishResult {
   url: string | null; // サイトの URL の設定がなければ null
 }
 
-/** 本の版の記録の 1 件（本のフォルダの git の 1 コミット。#86） */
+/** 本のバージョンの記録の 1 件（本のフォルダの git の 1 コミット。#86） */
 export interface VersionEntry {
   commit: string;
   short: string;
@@ -228,7 +228,7 @@ export interface BookStatus {
   graph_label: string;
   next_graph: string; // 次に Start したら始まるグラフ
   next_graph_label: string;
-  design_version: string | null; // 確定したいちばん新しい設計書の版
+  design_version: string | null; // 確定したいちばん新しい設計書のバージョン
   code_outdated: boolean; // 動いているループが、更新前の古いコードで動いているか
   restarting: boolean; // 新しいコードで続きから動かすため、止めている途中
   message: string;
@@ -407,7 +407,7 @@ export interface IntakeState {
   error: string | null;
   activity: IntakeActivity | null;
   committed: Record<string, unknown> | null;
-  change?: RequirementsChange | null; // 設計書より新しい要件書の版の、影響の見積もり（#62）
+  change?: RequirementsChange | null; // 設計書より新しい要件書のバージョンの、影響の見積もり（#62）
   resources: IntakeResource[]; // 人が置いた資料（requirements/resources/。#71）
 }
 

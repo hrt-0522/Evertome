@@ -13,7 +13,7 @@ def test_fetches_and_searches_are_picked_with_role_chapter_and_result(tmp_path):
         fetch_call("toolu_1", "https://docs.example.org/a", "2026-11-22T18:28:47.340+00:00")
         + line({"type": "SystemMessage", "subtype": "init"})
         + fetch_call("toolu_2", "https://down.example.org", "2026-11-22T18:29:00.000+00:00")
-        + reply("toolu_1", "- 版：2.15")
+        + reply("toolu_1", "- バージョン：2.15")
         + reply("toolu_2", "getaddrinfo ENOTFOUND down.example.org", is_error=True)
         + search_call("toolu_3", "pytorch 2.15 release", "2026-11-22T18:30:00.000+00:00")
         + reply("toolu_3", [{"type": "text", "text": "Links: …"}]),
@@ -25,13 +25,13 @@ def test_fetches_and_searches_are_picked_with_role_chapter_and_result(tmp_path):
         "WebFetch",
         "https://docs.example.org/a",
         "取れた",
-        "- 版：2.15",
+        "- バージョン：2.15",
     )
     assert (first.phase, first.role, first.place, first.prompt) == (
         "write",
         "writer",
         "ch01",
-        "版を確かめる",
+        "バージョンを確かめる",
     )
     assert first.session == f"runs/{RUN}/sessions/writer-aaa.jsonl"
     assert (second.outcome, second.detail) == ("失敗", "getaddrinfo ENOTFOUND down.example.org")

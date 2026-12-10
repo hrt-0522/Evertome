@@ -377,9 +377,11 @@ def test_figures_can_use_book_assets_inside_the_book(tmp_path):
     (icons / "Arch_Compute" / "64" / "Arch_AWS-Lambda_64.svg").write_text(
         "<svg/>", encoding="utf-8"
     )
-    (icons / "README.md").write_text("AWS の公式アイコン（2026-07-31 版）", encoding="utf-8")
+    (icons / "README.md").write_text(
+        "AWS の公式アイコン（2026-07-31 バージョン）", encoding="utf-8"
+    )
     summary = assets_summary(paths)
-    assert "assets/aws-icons/（ファイル 2 個）" in summary and "2026-07-31 版" in summary
+    assert "assets/aws-icons/（ファイル 2 個）" in summary and "2026-07-31 バージョン" in summary
 
     lambda_icon = (
         '<img src="../assets/aws-icons/Arch_Compute/64/Arch_AWS-Lambda_64.svg" alt="Lambda">'

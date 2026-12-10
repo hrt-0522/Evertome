@@ -53,7 +53,7 @@ export function RequirementsDocument({
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-[12px] text-slate-500">
-            {title}　版 {version}
+            {title}　バージョン {version}
             {committedAt && `（${formatDateTime(committedAt)} に確定）`}
           </div>
           <h2 className="mt-0.5 text-[20px] leading-snug font-semibold text-slate-50">{headline}</h2>
@@ -68,7 +68,7 @@ export function RequirementsDocument({
       </header>
       {pendingChanges && (
         <div className="mb-5 rounded-lg bg-amber-400/10 px-3 py-2 text-[12px] text-amber-100 ring-1 ring-amber-400/25">
-          対話で変えた、まだ確定していない内容があります。「変える」から確かめて、新しい版を作れます。
+          対話で変えた、まだ確定していない内容があります。「変える」から確かめて、新しいバージョンを作れます。
         </div>
       )}
       <dl className="space-y-5">

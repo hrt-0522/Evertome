@@ -8,10 +8,10 @@
 
 ```mermaid
 flowchart LR
-    agents["エージェント（執筆・確かめ役・計画・要件定義・チャット）"] -->|"WebFetch・WebSearch"| raw["生ログ<br>runs/*/sessions/*.jsonl ほか<br>（版の記録に入らない）"]
+    agents["エージェント（執筆・確かめ役・計画・要件定義・チャット）"] -->|"WebFetch・WebSearch"| raw["生ログ<br>runs/*/sessions/*.jsonl ほか<br>（バージョンの記録に入らない）"]
     spans["トレース<br>runs/*/spans.jsonl"] -->|"役・章"| collect
     raw -->|"増えた分だけ"| collect["集める（プログラム）<br>adapters/storage/link_visits.py"]
-    collect --> visits["research/visits.jsonl<br>（版の記録に入る）"]
+    collect --> visits["research/visits.jsonl<br>（バージョンの記録に入る）"]
     visits --> view["URL ごとにまとめる（プログラム）<br>references.tsv と照らす"]
     refs["manuscript/*/references.tsv"] --> view
     view --> screen["画面：参照したリンク"]
@@ -26,7 +26,7 @@ flowchart LR
 | `visits.jsonl` | 道具の呼び出し 1 回で 1 行。道具・URL か検索語・時刻・フェーズ・役・場所（章・部・修正項目の ID）・結果・HTTP の状態コード・文字数・返事の頭（200 字）・WebFetch に渡した問い（200 字）・生ログの場所・呼び出しの ID |
 | `scanned.json` | 読んだ生ログと、読んだときの大きさ |
 
-- 生ログは版の記録に入らない（domain/versioning.py）。だから要るところだけをここに抜き出して残す。生ログが消えても記録は消さない。
+- 生ログはバージョンの記録に入らない（domain/versioning.py）。だから要るところだけをここに抜き出して残す。生ログが消えても記録は消さない。
 - 大きさが変わった生ログ（動いている実行のもの）だけを読み直す。同じ呼び出しは ID で二重に数えない。
 - 画面のサーバーとループが同時に読み直しても取りこぼさないよう、`research/.visits.lock` で囲む。
 - ページの写しは残さない（取得の結果は、聞いた問いに合わせた要約で、使い回すと正確さが落ちる。著作物の写しを持たない）。
@@ -43,7 +43,7 @@ flowchart LR
 
 ## 更新するとき
 
-- 版を記録する区切りの前（application/versioning.py の record_version）。区切りごとに、そのときまでの記録が版に入る。
+- バージョンを記録する区切りの前（application/versioning.py の record_version）。区切りごとに、そのときまでの記録がバージョンに入る。
 - 画面で「参照したリンク」を開いたとき（`GET /api/v1/books/{本}/links`）。本をまたいだ一覧（`GET /api/v1/links`）は、本ごとの記録を合わせて URL ごとにまとめる。
 
 ## 画面

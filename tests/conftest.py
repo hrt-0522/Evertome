@@ -16,7 +16,10 @@ def clock() -> FakeClock:
 
 @pytest.fixture(autouse=True)
 def isolated_git_config(monkeypatch, tmp_path_factory):
-    """本の版の記録（#86）は本物の git を使う。手元の git の設定（署名など）に左右されない。"""
+    """本のバージョンの記録（#86）は本物の git を使う。
+
+    手元の git の設定（署名など）に左右されない。
+    """
     config = tmp_path_factory.mktemp("git") / "gitconfig"
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")

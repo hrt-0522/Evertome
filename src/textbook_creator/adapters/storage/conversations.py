@@ -5,7 +5,7 @@
 - BUSY：エージェントが考えている最中の印
 要件定義だけが持つもの：
 - draft.json：要件書の下書き
-- versions/v001.json …：確定した版（変えると新しい版が増える）
+- versions/v001.json …：確定したバージョン（変えると新しいバージョンが増える）
 """
 
 import json
@@ -80,7 +80,7 @@ class ConversationStore:
 
 
 class IntakeStore(ConversationStore):
-    """要件定義の置き場（会話に加えて、下書きと確定した版）。"""
+    """要件定義の置き場（会話に加えて、下書きと確定したバージョン）。"""
 
     agent_label = "要件定義"
 
@@ -121,7 +121,7 @@ class IntakeStore(ConversationStore):
             path,
             {"version": number, "committed_at": committed_at, "requirements": draft},
         )
-        self.append("system", text=f"要件書の版 {number} を確定しました", version=number)
+        self.append("system", text=f"要件書のバージョン {number} を確定しました", version=number)
         return RequirementsVersion(number, path, committed_at)
 
 

@@ -75,7 +75,7 @@ REWRITE_CONTINUES = (
 
 def previous_results(node_context: NodeContext) -> dict[str, Any]:
     """前の周（同じ試行）か、前の試行の最後の周の指摘。"""
-    store = services_of(node_context).progress
+    store = services_of(node_context).chapter_rounds
     chapter_id, attempt, round_number = position(node_context)
     rewrite_reason = node_context.context.get("rewrite_reason")
     if rewrite_reason and round_number <= 1:
@@ -97,7 +97,7 @@ def previous_results(node_context: NodeContext) -> dict[str, Any]:
             "gate_problems": node_context.context.get("gate_problems", []),
             "verify": store.round_file(chapter_id, attempt, round_number - 1, "verify"),
         }
-    progress = store.progress()
+    progress = services_of(node_context).progress.progress()
     note = progress.find(chapter_id).note if progress else ""
     if attempt > 1:
         return {
@@ -134,7 +134,7 @@ def handle_writer(node_context: NodeContext, output: Any) -> NodeResult:
     except ValidationError as error:
         return invalid_output(error)
     chapter_id, attempt, round_number = position(node_context)
-    services_of(node_context).progress.save_round_file(
+    services_of(node_context).chapter_rounds.save_round_file(
         chapter_id, attempt, round_number, "writer", report.model_dump()
     )
     return NodeResult(
@@ -166,7 +166,7 @@ def recheck_of(node_context: NodeContext, name: str) -> dict[str, Any] | None:
     chapter_id, attempt, round_number = position(node_context)
     if round_number <= 1:
         return None
-    store = services_of(node_context).progress
+    store = services_of(node_context).chapter_rounds
     previous = store.round_file(chapter_id, attempt, round_number - 1, name)
     if previous is None:
         return None
@@ -180,7 +180,7 @@ def recheck_of(node_context: NodeContext, name: str) -> dict[str, Any] | None:
 def content_prompt(node_context: NodeContext) -> str:
     chapter_id, attempt, round_number = position(node_context)
     design = design_of(node_context)
-    store = services_of(node_context).progress
+    store = services_of(node_context).chapter_rounds
     return prompts.content_review_prompt(
         node_context.context["requirements"],
         design,
@@ -209,7 +209,7 @@ def make_review_handler(name: str, label: str):
         except ValidationError as error:
             return invalid_output(error)
         chapter_id, attempt, round_number = position(node_context)
-        services_of(node_context).progress.save_round_file(
+        services_of(node_context).chapter_rounds.save_round_file(
             chapter_id,
             attempt,
             round_number,
@@ -271,7 +271,7 @@ def handle_verify(node_context: NodeContext, output: Any) -> NodeResult:
     chapter_id, attempt, round_number = position(node_context)
     failed = [run for run in report.runs if run.exit_code != 0]
     passed = not failed and not report.problems
-    services_of(node_context).progress.save_round_file(
+    services_of(node_context).chapter_rounds.save_round_file(
         chapter_id,
         attempt,
         round_number,

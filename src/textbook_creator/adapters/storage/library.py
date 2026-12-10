@@ -56,9 +56,18 @@ class Library:
             return book
         return next((other for other in self.books() if book_id in other.former_ids), None)
 
-    def id_taken(self, book_id: str) -> bool:
-        """ID が、本の今の ID か前の ID として使われているか（フォルダがあるだけでも使用中）。"""
-        return (self.books_dir / book_id).exists() or self.get(book_id) is not None
+    def id_taken(self, book_id: str, moving: Path | None = None) -> bool:
+        """ID が、本の今の ID か前の ID として使われているか（フォルダがあるだけでも使用中）。
+
+        moving は移そうとしている本のフォルダ。見つかったのがそのフォルダ自身なら、使用中と
+        見なさない（Mac の大文字と小文字を区別しないファイルシステムで、DevOps を devops に
+        移すとき、books/devops を調べると自分が見つかるため。#217）。
+        """
+        path = self.books_dir / book_id
+        if path.exists() and not (moving is not None and path.samefile(moving)):
+            return True
+        found = self.get(book_id)
+        return found is not None and not (moving is not None and found.root.samefile(moving))
 
     @staticmethod
     def load(root: Path) -> Book | None:
@@ -133,10 +142,13 @@ class Library:
             raise ValueError(f"この本の置き場の本ではありません：{book.root}")
         if new_id == root.name:
             return book
-        if self.id_taken(new_id):
+        if self.id_taken(new_id, moving=root):
             raise FileExistsError(f"同じ英語の名前の本がもうあります：{new_id}")
         target = self.books_dir / new_id
-        root.rename(target)
+        # 一時的な名前を経由して 2 段で移す（大文字と小文字だけが違う名前でも確実に。#217）
+        staging = self.books_dir / f".moving-{root.name}-{uuid.uuid4().hex[:8]}"
+        root.rename(staging)
+        staging.rename(target)
         meta = read_json(BookPaths(target).meta_path) or {}
         former_ids = [*meta.get(FORMER_IDS, []), root.name]
         write_json_atomic(BookPaths(target).meta_path, {**meta, FORMER_IDS: former_ids})
