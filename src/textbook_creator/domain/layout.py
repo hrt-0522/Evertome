@@ -1,5 +1,8 @@
 """本のフォルダの中の置き場所（1 冊 1 フォルダ。books/<本>/）。
 
+ここは場所を決めるだけで、フォルダを読まない。ファイルの一覧や図の更新時刻を見るのは
+adapters/storage/book_files.py（約束は domain/ports.py の BookFiles。#241）。
+
 <本>/
   book.json          本の名前・作った日・作り物で動かすか
   requirements/      要件定義（会話、下書き、versions/ の確定したバージョン、sessions/ の生ログ）
@@ -101,9 +104,6 @@ class BookPaths:
     def issues_path(self) -> Path:
         return self.design_dir / "issues.md"
 
-    def design_versions(self) -> list[Path]:
-        return sorted(self.design_dir.glob("v[0-9][0-9][0-9].json"))
-
     # ---- 実行フェーズ ----
 
     @property
@@ -122,9 +122,6 @@ class BookPaths:
     @property
     def figures_dir(self) -> Path:
         return self.root / "figures"
-
-    def figure_sources(self, chapter_id: str) -> list[Path]:
-        return sorted(self.figures_dir.glob(f"fig-{figure_number(chapter_id)}-*.html"))
 
     @property
     def assets_dir(self) -> Path:
@@ -200,12 +197,6 @@ class BookPaths:
     def finish_report_path(self) -> Path:
         return self.finish_dir / "report.json"
 
-    def all_pages(self) -> list[str]:
-        """原稿のあるページ（章・付録・表紙）の ID。"""
-        if not self.manuscript_dir.exists():
-            return []
-        return sorted(path.name for path in self.manuscript_dir.iterdir() if path.is_dir())
-
     # ---- チャット欄 ----
 
     @property
@@ -225,16 +216,6 @@ class BookPaths:
     @property
     def link_scan_path(self) -> Path:
         return self.research_dir / "scanned.json"
-
-    def session_logs(self) -> list[Path]:
-        """エージェントのセッションの生ログすべて（実行・要件定義・チャット欄）。"""
-        return sorted(
-            [
-                *self.runs_dir.glob("*/sessions/*.jsonl"),
-                *(self.requirements_dir / "sessions").glob("*.jsonl"),
-                *(self.chat_dir / "sessions").glob("*.jsonl"),
-            ]
-        )
 
     # ---- コードの検証（#68） ----
 
@@ -256,26 +237,8 @@ class BookPaths:
     def revision_rounds_dir(self, item_id: str) -> Path:
         return self.revise_dir / "rounds" / item_id
 
-    def page_materials(self, page_ids: list[str]) -> list[Path]:
-        """いくつかのページ（章・付録・表紙）の原稿・図・コード。重なりは除く。"""
-        seen: dict[Path, None] = {}
-        for page_id in page_ids:
-            for path in self.chapter_materials(page_id):
-                seen.setdefault(path, None)
-        return list(seen)
-
     def rounds_dir(self, chapter_id: str) -> Path:
         return self.write_dir / "rounds" / chapter_id
-
-    def chapter_materials(self, chapter_id: str) -> list[Path]:
-        """その章の原稿・図・コード（検査役が見るもの。検査のあとに変わっていないかも見る）。"""
-        chapter_dir = self.chapter_dir(chapter_id)
-        paths = sorted(path for path in chapter_dir.rglob("*") if path.is_file())
-        paths += self.figure_sources(chapter_id)
-        chapter_code_dir = self.code_dir / chapter_id
-        if chapter_code_dir.exists():
-            paths += sorted(path for path in chapter_code_dir.rglob("*") if path.is_file())
-        return paths
 
 
 # ---- 図の PNG（機械の検査と書き出しの両方が使う） ----
@@ -283,16 +246,3 @@ class BookPaths:
 
 def figure_png(paths: BookPaths, source: Path) -> Path:
     return paths.images_dir / f"{source.stem}.png"
-
-
-def stale_figures(paths: BookPaths, sources: list[Path]) -> list[Path]:
-    """PNG がない、または HTML か CSS のほうが新しい図。"""
-    stylesheet = paths.stylesheet_path
-    stylesheet_time = stylesheet.stat().st_mtime if stylesheet.exists() else 0.0
-    stale = []
-    for source in sources:
-        png = figure_png(paths, source)
-        newest_input = max(source.stat().st_mtime, stylesheet_time)
-        if not png.exists() or png.stat().st_mtime < newest_input:
-            stale.append(source)
-    return stale

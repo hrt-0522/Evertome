@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.layout import BookPaths
@@ -49,7 +50,7 @@ class PlanStore:
         要件の変更で「一部を直す」とき（#64）。前のバージョンの「決めきれなかったこと」を引き継ぐ。
         計画からやり直すときに前のバージョンを土台にできるよう、作業場も新しいバージョンに合わせる。
         """
-        versions = self.paths.design_versions()
+        versions = BookFileStore(self.paths).design_versions()
         previous = read_json(versions[-1]) if versions else {}
         number = int(versions[-1].stem[1:]) + 1 if versions else 1
         design = {
@@ -70,7 +71,7 @@ class PlanStore:
         """設計書のバージョンを確定する。実行フェーズはこのバージョンだけを読む。"""
         outline = self.outline()
         assert outline is not None
-        versions = self.paths.design_versions()
+        versions = BookFileStore(self.paths).design_versions()
         number = int(versions[-1].stem[1:]) + 1 if versions else 1
         path = self.paths.design_dir / f"v{number:03d}.json"
         write_json_atomic(
@@ -104,5 +105,5 @@ class PlanStore:
         self.paths.issues_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     def latest_design(self) -> dict[str, Any] | None:
-        versions = self.paths.design_versions()
+        versions = BookFileStore(self.paths).design_versions()
         return json.loads(versions[-1].read_text(encoding="utf-8")) if versions else None

@@ -11,6 +11,7 @@ from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.process.launcher import ProcessLauncher
 from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
 from textbook_creator.adapters.storage.ledger import LedgerFile
@@ -28,6 +29,7 @@ from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentDialog,
     BookCatalog,
+    BookFiles,
     BookVersioning,
     ChapterRoundsRepository,
     ChatRepository,
@@ -61,6 +63,7 @@ def test_rounds_stores_do_not_carry_the_progress(paths):
 def test_storage_adapters_keep_the_ports(paths):
     pairs = [
         (PlanStore(paths), PlanRepository),
+        (BookFileStore(paths), BookFiles),
         (ProgressStore(paths), ProgressRepository),
         (ChapterRounds(paths), ChapterRoundsRepository),
         (FinishSnapshot(paths), RoundsRepository),
