@@ -126,7 +126,7 @@ flowchart TB
 | Mac 専用の部品 | 内側に約束を置き、adapters に Mac 用と Linux 用を作って、bootstrap で OS を見て選ぶ（launchd → systemd、caffeinate は要らない、通知は Linux では出さない） | ロードマップ 5.1 節 |
 | 基盤の置き方 | 3 つの基盤を分けたまま置く。まず同じマシンの中で、プロセスを分けるのは最後 | [ADR 0037](../adr/0037-otlp-and-contracts-first.md) |
 | 入口 | 画面・デスクトップ・モバイル・CLI・MCP は、どれも同じ `/api/v1` を通す。MCP はサーバーの `/mcp`（Streamable HTTP） | [ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)、[design/clients/](../design/clients/README.md) |
-| 費用と GPU | EC2 は月 1 万円ほどを目安。GPU はクラウドで使うときだけ立てて消す | ADR 0040（#214） |
+| 費用と GPU | EC2 は月 1 万円ほどを目安。GPU はクラウドで使うときだけ立てて消す | [ADR 0040](../adr/0040-separate-experiments-with-api-key.md)、ロードマップ 6.1 節 |
 
 ## 未決事項と推奨
 
