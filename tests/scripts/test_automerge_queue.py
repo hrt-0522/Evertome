@@ -124,6 +124,8 @@ class FakeGitHub:
         if path.startswith("compare/"):
             return {"behind_by": self.behind[path.split("...")[1]]}
         if path.endswith("/merge"):
+            number = int(path.split("/")[1])
+            self.pulls = [entry for entry in self.pulls if entry["number"] != number]
             for entry in self.behind:
                 self.behind[entry] += 1
             return {}
@@ -201,3 +203,37 @@ def test_the_ci_job_that_calls_automerge_passes_the_same_permissions():
     # 呼ぶ側が渡さない権限は、呼ばれる側でも使えない
     blocks = permission_blocks(".github/workflows/ci.yml")
     assert any(NEEDED_PERMISSIONS.items() <= block.items() for block in blocks)
+
+
+def status(number, state, behind_by=0, heavy_running=False):
+    entry = queue.queued_pull_requests([pull(number)])[0]
+    return queue.QueueStatus(entry, state, behind_by, heavy_running)
+
+
+def chosen(statuses):
+    choice = queue.choose(statuses)
+    return choice and (choice[0], choice[1].number)
+
+
+def test_a_ready_pull_request_is_merged_before_the_head_is_worked_on():
+    # 番号の小さい PR が列に戻ってきても、CI を通し終えた PR を先にマージする（やり直しを出さない）
+    assert chosen([status(212, "missing"), status(216, "passed")]) == ("merge", 216)
+
+
+def test_no_second_heavy_ci_starts_while_one_is_running():
+    # 2026-12-10：#216 の CI 中に #212 が列に戻り、重い CI が 2 本並んだ
+    statuses = [status(212, "missing"), status(216, "running", heavy_running=True)]
+    assert chosen(statuses) == ("wait", 216)
+
+
+def test_otherwise_the_head_is_worked_on_in_order():
+    statuses = [
+        status(1, "failed", behind_by=2),
+        status(2, "missing", behind_by=1),
+        status(3, "missing"),
+    ]
+    assert chosen(statuses) == ("update", 2)
+
+
+def test_nothing_to_do_when_every_pull_request_failed():
+    assert queue.choose([status(1, "failed"), status(2, "failed")]) is None
