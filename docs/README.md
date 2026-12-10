@@ -36,7 +36,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | アーキテクチャ | 構成要素 | 層・モジュールと、層をまたぐ約束 | arc42 5 節 | [architecture/layers.md](architecture/layers.md)・[architecture/folders.md](architecture/folders.md)・[architecture/contracts.md](architecture/contracts.md)・[architecture/migration.md](architecture/migration.md)・[design/workflow-engine.md](design/workflow-engine.md) |
 | アーキテクチャ | 実行時の振る舞い | 主な場面での動き | arc42 6 節 | [design/overview.md](design/overview.md)・[design/phases/](design/phases/requirements.md)・[design/chat.md](design/chat.md)・[design/decision-ledger.md](design/decision-ledger.md)・[design/link-visits.md](design/link-visits.md)・[design/book-site.md](design/book-site.md)・[site/detailed-design.html](site/detailed-design.html) |
 | アーキテクチャ | 配置 | どこで何が動くか（今の Mac と、将来の EC2） | arc42 7 節 | [architecture/deployment.md](architecture/deployment.md) |
-| アーキテクチャ | 横断の考え方 | ログイン・閉じ込め・誤りの扱い・止めない・モデルの選び方 | arc42 8 節 | [design/never-stop.md](design/never-stop.md)・[design/human-interaction.md](design/human-interaction.md)・[design/models.md](design/models.md)（1 枚にまとめるのは まだ：#185） |
+| アーキテクチャ | 横断の考え方 | ログイン・閉じ込め・誤りの扱い・止めない・モデルの選び方 | arc42 8 節 | [architecture/crosscutting.md](architecture/crosscutting.md)（詳しくは [design/never-stop.md](design/never-stop.md)・[design/human-interaction.md](design/human-interaction.md)・[design/models.md](design/models.md) など） |
 | アーキテクチャ | 決定の記録 | なぜそう決めたかと、どう変わってきたか | arc42 9 節 | [adr/](adr/README.md)・[history.md](history.md) |
 | アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | [architecture/risks.md](architecture/risks.md) |
 | アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | まだ：#187 |
