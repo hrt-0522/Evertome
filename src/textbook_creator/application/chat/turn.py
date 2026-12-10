@@ -14,6 +14,7 @@ from textbook_creator.application.chat.context import (
 from textbook_creator.application.chat.model import ITEM_ACTIONS, ChatTurn, Proposal, chat_schema
 from textbook_creator.application.chat.prompts import INSTRUCTIONS
 from textbook_creator.application.chat.simulated import simulated_turn
+from textbook_creator.application.dialog import Question
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.revisions import revision_pages
 from textbook_creator.application.services import BookServices
@@ -37,6 +38,48 @@ class ChatError(ValueError):
     """人の操作（案を修正項目にする）が行えない。"""
 
 
+class ProposalMissingError(ChatError):
+    """その ID の案が会話にない。"""
+
+
+class ProposalAlreadyAcceptedError(ChatError):
+    """その案はもう修正項目にしてある。"""
+
+
+def answer_value(value: Any) -> str | list[str]:
+    """聞き返しへの答え：文字か、文字の並び（いくつも選ぶ問い）。"""
+    if isinstance(value, list):
+        return [str(part) for part in value]
+    return str(value)
+
+
+def conversation_entry(entry: dict[str, Any]) -> dict[str, Any]:
+    """会話の記録の 1 行を、画面と API に返す形にそろえる。
+
+    記録には、前のバージョンが書いた形（案に種類がない、ページがない など）も残っているので、
+    知っている項目だけを、決まった形に直して返す。
+    """
+    page = entry.get("page")
+    return {
+        "role": entry["role"],
+        "time": str(entry.get("time", "")),
+        "text": str(entry.get("text") or ""),
+        "page": page if page in PAGE_LABELS else None,
+        "questions": [
+            Question.from_json(question).to_json() for question in entry.get("questions") or []
+        ],
+        "answers": {
+            str(key): answer_value(value) for key, value in (entry.get("answers") or {}).items()
+        },
+        "proposals": [
+            {"id": str(proposal.get("id", "")), **Proposal.from_json(proposal).to_json()}
+            for proposal in entry.get("proposals") or []
+        ],
+        "proposal": entry.get("proposal"),
+        "item": entry.get("item"),
+    }
+
+
 class ChatTurnRunner:
     def __init__(
         self,
@@ -54,9 +97,12 @@ class ChatTurnRunner:
     def state(self) -> dict[str, Any]:
         busy = self.store.busy_path.exists()
         return {
-            "conversation": self.store.conversation(),
+            "conversation": [conversation_entry(entry) for entry in self.store.conversation()],
             "accepted": self.store.accepted_proposals(),
-            "pending_questions": self.store.pending_questions(),
+            "pending_questions": [
+                Question.from_json(question).to_json()
+                for question in self.store.pending_questions()
+            ],
             "busy": busy,
             "activity": self.store.activity() if busy else None,
         }
@@ -114,11 +160,11 @@ class ChatTurnRunner:
     def accept(self, proposal_id: str) -> dict[str, Any]:
         """案のとおりにする（あなたが押したので、新しい修正項目ははじめから採用）。"""
         if proposal_id in self.store.accepted_proposals():
-            raise ChatError(f"{proposal_id} はもう押してあります")
+            raise ProposalAlreadyAcceptedError(f"{proposal_id} はもう押してあります")
         try:
             proposal = Proposal.from_json(self.store.find_proposal(proposal_id))
         except KeyError as error:
-            raise ChatError(f"案 {proposal_id} がありません") from error
+            raise ProposalMissingError(f"案 {proposal_id} がありません") from error
         try:
             item_id, text = self.carry_out(proposal)
         except (KeyError, RevisionError) as error:

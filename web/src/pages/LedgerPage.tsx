@@ -59,7 +59,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
     async (entry: LedgerEntry, value: string, avoid: string[], done: () => void) => {
       setBusy(true);
       try {
-        const result = await api.replaceLedgerValue(bookId, entry.id, { value, avoid });
+        const result = await api.replaceLedgerValue(bookId, entry, { value, avoid });
         setState(result);
         setError(null);
         setNotice(

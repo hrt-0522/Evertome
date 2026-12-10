@@ -32,7 +32,7 @@ API の全部の操作。鍵の範囲は既定で read・operate。admin の操�
 | 要件定義 | `textbook intake show <本>`・`answer <本> --file 答え.md --wait`・`draft edit`・`resources add <ファイル>`・`commit` |
 | 要件書・設計書・章 | `textbook requirements list <本>`・`documents show`・`chapters list`・`chapters check <本> <章> --wait` |
 | 実行 | `textbook runs list <本>`・`show <実行>`・`spans`・`metrics`・`logs` |
-| 仕上げ・修正項目 | `textbook finish show <本>`・`revisions list`・`add`・`update <項目> --status adopted`・`import-checks` |
+| 仕上げ・修正項目 | `textbook finish show <本>`・`revisions list`・`add`・`update <項目> --status accepted`・`import-checks` |
 | 台帳 | `textbook ledger list <本>`・`approve <決めごと>`・`approve-all`・`triage --wait`・`reject`・`replace-value` |
 | チャット | `textbook chat show <本>`・`send <本> "…" --wait`・`accept <案>` |
 | バージョンの記録・公開 | `textbook versions list <本>`・`backup set`・`backup push --wait`・`publish <本> --preview --wait` |

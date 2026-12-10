@@ -2,7 +2,7 @@
 
 この文書は、今の設計を表す。コードを変えた PR で一緒に直す。なぜそう決めたかは [adr/](../adr/README.md) にある。
 
-2026-11-10 に作った（book/chat/、API は /api/books/<本>/chat、画面は components/layout/ChatPanel.tsx）。
+2026-11-10 に作った（book/chat/、API は /api/v1/books/<本>/chat（会話を見る）・chat/messages（送る）・chat/proposals/<案>:accept（案を反映する）。型は entrypoints/api/schemas/chat.py、画面は components/layout/ChatPanel.tsx）。
 
 使い方の説明と修正の聞き取りを、1 つのチャット欄にまとめる（2026-11-09 本人の決定。部品も直す場所も 1 か所にして、メンテナンスを増やさない）。
 

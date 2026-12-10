@@ -20,12 +20,16 @@ import type {
   FinishInfo,
   ChatState,
   LedgerBulkResult,
+  LedgerEntry,
+  LedgerEntryPage,
   LedgerReplaceResult,
   LedgerState,
   LinksState,
   LoginStatus,
+  RevisionItem,
   BackupStatus,
   RevisionKind,
+  RevisionPage,
   RevisionsState,
   RevisionStatus,
   PublishResult,
@@ -133,6 +137,67 @@ async function allBooks(): Promise<BookSummary[]> {
   return books;
 }
 
+/** 区切って返る一覧を、next_cursor がなくなるまで続けて読む。
+ *  数などの一覧全体の値は、最後のページのものを使う。 */
+async function readAllPages<Page extends { items: unknown[]; next_cursor: string | null }>(
+  path: string,
+): Promise<Page> {
+  const items: unknown[] = [];
+  let cursor: string | null = null;
+  let page: Page;
+  do {
+    const query: string = cursor ? `?limit=200&cursor=${enc(cursor)}` : "?limit=200";
+    page = await getJson<Page>(`${path}${query}`);
+    items.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return { ...page, items, next_cursor: null };
+}
+
+/** 修正の画面の形：全部の修正項目と数・選べるページ、自動で直すか（本の設定） */
+async function revisionsState(bookId: string): Promise<RevisionsState> {
+  const [page, settings] = await Promise.all([
+    readAllPages<RevisionPage>(`${bookBase(bookId)}/revisions`),
+    getJson<BookSettings>(`${bookBase(bookId)}/settings`),
+  ]);
+  return { items: page.items, counts: page.counts, pages: page.pages, auto_revise: settings.auto_revise };
+}
+
+/** 修正項目を直す（中身と状態）。item は画面が読んだときの項目（etag で、ほかで直されていないかを確かめる）。
+ *  答えは、直したあとの修正の画面の形。 */
+async function updateRevision(
+  bookId: string,
+  item: RevisionItem,
+  changes: { status?: RevisionStatus; pages?: string[]; location?: string; request?: string },
+): Promise<RevisionsState> {
+  await send<RevisionItem>("PATCH", `${bookBase(bookId)}/revisions/${enc(item.id)}`, changes, {
+    "If-Match": item.etag,
+  });
+  return revisionsState(bookId);
+}
+
+/** 台帳の画面の形：全部の決めごとと数 */
+async function ledgerState(bookId: string): Promise<LedgerState> {
+  const page = await readAllPages<LedgerEntryPage>(`${bookBase(bookId)}/ledger/entries`);
+  return { entries: page.items, counts: page.counts };
+}
+
+const ledgerEntryPath = (bookId: string, entry: LedgerEntry) => `${bookBase(bookId)}/ledger/entries/${enc(entry.id)}`;
+
+/** 決めごとを 1 つ変えて、変えたあとの台帳を返す。entry は画面が読んだときの決めごと（etag を If-Match に入れる）。 */
+async function changeLedgerEntry<Result extends object>(
+  bookId: string,
+  entry: LedgerEntry,
+  method: "PATCH" | "POST",
+  suffix: string,
+  body: unknown,
+): Promise<LedgerState & Result> {
+  const result = await send<Result>(method, `${ledgerEntryPath(bookId, entry)}${suffix}`, body, {
+    "If-Match": entry.etag,
+  });
+  return { ...result, ...(await ledgerState(bookId)) };
+}
+
 /** 実行の一覧を全部読む（新しく始めた順。区切って返るので、next_cursor がなくなるまで続けて読む） */
 async function allRuns(bookId: string): Promise<RunListItem[]> {
   const runs: RunListItem[] = [];
@@ -165,6 +230,9 @@ async function updateSettings(bookId: string, changes: BookSettingsUpdate, etag?
   const current = etag ?? (await getJson<BookSettings>(`${bookBase(bookId)}/settings`)).etag;
   return send<BookSettings>("PATCH", `${bookBase(bookId)}/settings`, changes, { "If-Match": current });
 }
+
+/** チャットに送る中身（発言か、聞き返しへの答え） */
+export type ChatMessage = components["schemas"]["ChatMessageCreate"];
 
 /** 修正項目を足すときの中身。kind が rewrite なら、pages は章 1 つ。 */
 export interface NewRevision {
@@ -213,19 +281,22 @@ export const api = {
 
   finish: (bookId: string) => getJson<FinishInfo>(`${bookBase(bookId)}/finish`),
 
-  revisions: (bookId: string) => getJson<RevisionsState>(`${bookBase(bookId)}/revisions`),
-  addRevision: (bookId: string, body: NewRevision) =>
-    send<RevisionsState>("POST", `${bookBase(bookId)}/revisions`, body),
-  setRevisionStatus: (bookId: string, itemId: string, status: RevisionStatus) =>
-    send<RevisionsState>("POST", `${bookBase(bookId)}/revisions/${enc(itemId)}/status`, { status }),
-  editRevision: (bookId: string, itemId: string, body: { pages?: string[]; location?: string; request?: string }) =>
-    send<RevisionsState>("PUT", `${bookBase(bookId)}/revisions/${enc(itemId)}`, body),
+  revisions: revisionsState,
+  addRevision: async (bookId: string, body: NewRevision) => {
+    await send<RevisionItem>("POST", `${bookBase(bookId)}/revisions`, body);
+    return revisionsState(bookId);
+  },
+  setRevisionStatus: (bookId: string, item: RevisionItem, status: RevisionStatus) =>
+    updateRevision(bookId, item, { status }),
+  editRevision: (bookId: string, item: RevisionItem, body: { pages?: string[]; location?: string; request?: string }) =>
+    updateRevision(bookId, item, body),
   /** 画面に出す名前を変える。etag は本を読んだときの印（summary.etag） */
   renameBook: (bookId: string, name: string, etag: string) =>
     send<BookSummary>("PATCH", bookBase(bookId), { name }, { "If-Match": etag }),
   /** 本の ID を移す。etag は読んだときの本の印（ほかで直されていれば 412） */
   changeBookId: (bookId: string, newId: string, etag: string) =>
     send<BookIdChange>("POST", `${bookBase(bookId)}:change-id`, { new_id: newId }, { "If-Match": etag }),
+  bookSettings: (bookId: string) => getJson<BookSettings>(`${bookBase(bookId)}/settings`),
   updateSettings,
   loginStatus: () => getJson<LoginStatus>("/api/v1/agent-login"),
   saveLoginToken: (token: string) => send<LoginStatus>("PUT", "/api/v1/agent-login", { token }),
@@ -249,25 +320,44 @@ export const api = {
   createBackupRepository: (bookId: string, etag: string) =>
     send<BackupStatus>("POST", `${bookBase(bookId)}/backup:create-repository`, undefined, { "If-Match": etag }),
   chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),
-  sendChat: (bookId: string, body: { text: string; answers: Record<string, unknown>; page: string }) =>
-    send<ChatState>("POST", `${bookBase(bookId)}/chat/message`, body),
+  /** 発言（または聞き返しへの答え）を送る。答えはエージェントが裏で考えるので、chat を読み直して待つ */
+  sendChat: (bookId: string, body: ChatMessage) => send<ChatState>("POST", `${bookBase(bookId)}/chat/messages`, body),
   acceptChatProposal: (bookId: string, proposalId: string) =>
-    send<ChatState>("POST", `${bookBase(bookId)}/chat/proposals/${enc(proposalId)}/accept`),
-  ledger: (bookId: string) => getJson<LedgerState>(`${bookBase(bookId)}/ledger`),
+    send<ChatState>("POST", `${bookBase(bookId)}/chat/proposals/${enc(proposalId)}:accept`),
+  ledger: ledgerState,
   links: (bookId: string) => getJson<LinksState>(`${bookBase(bookId)}/links`),
   libraryLinks: () => getJson<LinksState>("/api/v1/links"),
-  approveLedgerEntry: (bookId: string, entryId: string, replace = false) =>
-    send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/approve${replace ? "?replace=true" : ""}`),
-  approveAllLedgerEntries: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/approve-all`),
-  triageLedger: (bookId: string) => send<LedgerBulkResult>("POST", `${bookBase(bookId)}/ledger/triage`),
-  rejectLedgerEntry: (bookId: string, entryId: string) =>
-    send<LedgerState>("POST", `${bookBase(bookId)}/ledger/${enc(entryId)}/reject`),
-  replaceLedgerValue: (bookId: string, entryId: string, body: { value: string; avoid?: string[] }) =>
-    send<LedgerReplaceResult>("PUT", `${bookBase(bookId)}/ledger/${enc(entryId)}/replace`, body),
-  editLedgerEntry: (bookId: string, entryId: string, body: { subject?: string; value?: string; avoid?: string[] }) =>
-    send<LedgerState>("PUT", `${bookBase(bookId)}/ledger/${enc(entryId)}`, body),
-  importCheckRevisions: (bookId: string) =>
-    send<RevisionsState & { added: number }>("POST", `${bookBase(bookId)}/revisions/import-checks`),
+  approveLedgerEntry: (bookId: string, entry: LedgerEntry, replace = false) =>
+    changeLedgerEntry<{ revisions_added: number }>(bookId, entry, "POST", ":approve", { replace }),
+  approveAllLedgerEntries: async (bookId: string): Promise<LedgerBulkResult> => {
+    const result = await send<components["schemas"]["LedgerBulkApproval"]>(
+      "POST",
+      `${bookBase(bookId)}/ledger:approve-all`,
+    );
+    return { ...result, ...(await ledgerState(bookId)) };
+  },
+  triageLedger: async (bookId: string): Promise<LedgerBulkResult> => {
+    const result = await send<components["schemas"]["LedgerTriage"]>("POST", `${bookBase(bookId)}/ledger:triage`);
+    return { ...result, ...(await ledgerState(bookId)) };
+  },
+  rejectLedgerEntry: (bookId: string, entry: LedgerEntry) =>
+    changeLedgerEntry(bookId, entry, "POST", ":reject", undefined),
+  replaceLedgerValue: (
+    bookId: string,
+    entry: LedgerEntry,
+    body: { value: string; avoid?: string[] },
+  ): Promise<LedgerReplaceResult> =>
+    changeLedgerEntry<{ revisions_added: number }>(bookId, entry, "POST", ":replace-value", body),
+  editLedgerEntry: (bookId: string, entry: LedgerEntry, body: { subject?: string; value?: string; avoid?: string[] }) =>
+    changeLedgerEntry(bookId, entry, "PATCH", "", body),
+  /** 機械の検査の誤りを、採用の修正項目として足す。added は足した数 */
+  importCheckRevisions: async (bookId: string): Promise<RevisionsState & { added: number }> => {
+    const result = await send<components["schemas"]["ImportedRevisions"]>(
+      "POST",
+      `${bookBase(bookId)}/revisions:import-checks`,
+    );
+    return { ...(await revisionsState(bookId)), added: result.added };
+  },
 
   runs: allRuns,
   detail: (bookId: string, runId: string) => getJson<RunDetail>(`${bookBase(bookId)}/runs/${enc(runId)}`),

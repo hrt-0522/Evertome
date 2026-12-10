@@ -16,7 +16,7 @@
   1 つの章に 1 回だけ作る。書き直しても要確認になった・人が見送ったら、作り直さない
 
 画面とチャット欄が使う、修正項目のまとめ（revision_summary）と直せるページの一覧（revision_pages）、
-画面の修正項目の手順（人が足す・書き換える、自動で直すかの切り替え）もここに置く。
+画面の修正項目の手順（人が足す・直す）もここに置く。
 """
 
 from collections import defaultdict
@@ -27,13 +27,22 @@ from textbook_creator.application.checks import (
     manuscript_problems,
     visible_text,
 )
+from textbook_creator.application.etags import check_item_etag, item_etag
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import read_references
-from textbook_creator.common.files import read_json, write_json_atomic
+from textbook_creator.common.files import now_iso, read_json
 from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
-from textbook_creator.domain.revisions import Kind, RevisionError, RevisionItem, can_rewrite
+from textbook_creator.domain.revisions import (
+    Kind,
+    RevisionError,
+    RevisionItem,
+    can_rewrite,
+    edit_item,
+    pick_item,
+    set_status_by_human,
+)
 
 Candidate = tuple[list[str], str, str, Kind]
 
@@ -253,15 +262,18 @@ def revision_pages(services: BookServices) -> list[dict[str, str]]:
     return pages
 
 
+def revision_json(item: RevisionItem) -> dict[str, Any]:
+    """画面と API に返す修正項目：中身、画面に出す名前、人が移せる状態、印（ETag）。"""
+    return {**item.to_json(), "etag": item_etag(item)}
+
+
 def revisions_view(services: BookServices) -> dict[str, Any]:
-    """修正項目の画面：項目、数、選べるページ、自動で直すか（book.json の auto_revise）。"""
+    """修正項目の一覧：項目（古い順）、状態ごとの数、選べるページ。"""
     store = services.revisions
-    meta = read_json(services.paths.meta_path) or {}
     return {
-        "items": [item.to_json() for item in store.items()],
+        "items": [revision_json(item) for item in store.items()],
         "counts": store.counts(),
         "pages": revision_pages(services),
-        "auto_revise": bool(meta.get("auto_revise", True)),
     }
 
 
@@ -286,21 +298,35 @@ def add_human_revision(
     )
 
 
-def edit_revision(
+def update_revision(
     services: BookServices,
     item_id: str,
-    pages: list[str] | None,
-    location: str | None,
-    request: str | None,
+    expected_etag: str,
+    *,
+    status: str | None = None,
+    note: str = "",
+    pages: list[str] | None = None,
+    location: str | None = None,
+    request: str | None = None,
 ) -> RevisionItem:
-    """画面で修正項目を書き換える。None のものは変えない。知らないページは RevisionError。"""
+    """人が修正項目を直す：中身（ページ・場所・頼み方）と状態。None のものは変えない。
+
+    読んだときの印が今と違えば StaleItemError、知らないページや移れない状態は RevisionError、
+    項目がなければ KeyError。全部を確かめてから 1 回で書く（途中までだけ変わることはない）。
+    中身を先に書き直し、そのあとで状態を移す（書き直せるかは、今の状態で決まる）。
+    """
     known = {page["id"] for page in revision_pages(services)}
     if pages is not None and any(page not in known for page in pages):
         raise RevisionError("知らないページがあります")
-    return services.revisions.edit(item_id, pages=pages, location=location, request=request)
-
-
-def set_auto_revise(services: BookServices, enabled: bool) -> None:
-    """採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。"""
-    meta = read_json(services.paths.meta_path) or {}
-    write_json_atomic(services.paths.meta_path, {**meta, "auto_revise": enabled})
+    store = services.revisions
+    with store.locked():
+        items = store.items()
+        item = pick_item(items, item_id)
+        check_item_etag(item, expected_etag, "修正項目")
+        now = now_iso()
+        if pages is not None or location is not None or request is not None:
+            edit_item(item, pages=pages, location=location, request=request, now=now)
+        if status is not None:
+            set_status_by_human(item, status, note, now=now)
+        store.save(items)
+        return item

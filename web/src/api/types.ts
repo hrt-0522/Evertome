@@ -69,38 +69,21 @@ export type FinishFinding = RunSchemas["FinishFinding"];
 export type FinishReport = RunSchemas["FinishReport"];
 export type FinishInfo = RunSchemas["FinishView"];
 
-/** 修正項目の状態。候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける。 */
-export type RevisionStatus = "candidate" | "accepted" | "fixing" | "fixed" | "needs_human" | "declined";
-export type RevisionSource = "human" | "chat" | "feedback" | "check" | "finish";
+/** 修正項目の状態。候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける。
+ *  型は api/openapi.json から作ったもの（手で書かない。#147） */
+export type RevisionItem = components["schemas"]["Revision"];
+export type RevisionStatus = RevisionItem["status"];
+export type RevisionSource = RevisionItem["source"];
+export type RevisionKind = RevisionItem["kind"];
+export type RevisionPage = components["schemas"]["RevisionPage"];
 
-export type RevisionKind = "fix" | "rewrite";
-
-export interface RevisionItem {
-  id: string;
-  source: RevisionSource;
-  source_label: string;
-  status: RevisionStatus;
-  status_label: string;
-  kind: RevisionKind; // fix：直す。rewrite：章を 1 つ、執筆役が書き直す
-  pages: string[];
-  location: string;
-  problem: string;
-  request: string;
-  quoted: boolean; // problem が読者の書いた文そのままか
-  created_at: string;
-  updated_at: string;
-  history: { time: string; event: string; note: string }[];
-  editable: boolean;
-  next_statuses: RevisionStatus[]; // 人が移せる状態
-  judged: boolean; // 振り分け役が見たか（読者と仕上げから届いた候補だけが使う）
-  ask: string; // 2026-11-18 より前の振り分け役が、あなたに決めてほしいとしたこと（今は書かない。次の振り分けで消える）
-}
-
+/** 修正の画面の形（画面が組み立てる）：全部の修正項目（一覧を続けて読んだもの）、数、選べるページ、
+ *  採用した項目を見回りが自動で直すか（本の設定の auto_revise） */
 export interface RevisionsState {
   items: RevisionItem[];
-  counts: Record<RevisionStatus, number>;
-  pages: { id: string; label: string }[]; // 選べるページ（表紙・章・付録）
-  auto_revise: boolean; // 採用した項目を、見回りが自動で直すか
+  counts: RevisionPage["counts"];
+  pages: RevisionPage["pages"];
+  auto_revise: boolean;
 }
 
 export interface JsonSchema {
@@ -127,69 +110,30 @@ export type ChangeDecided = components["schemas"]["ChangeDecided"];
 /** 仕事（長い処理。#149） */
 export type JobInfo = components["schemas"]["JobInfo"];
 
-// 決めごと台帳（全フェーズで 1 つ）。decided だけを機械の検査と役が守る。
-export type LedgerStatus = "decided" | "candidate" | "rejected";
-export interface LedgerEntry {
-  id: string;
-  kind: string;
-  subject: string;
-  value: string;
-  avoid: string[];
-  basis: string;
-  decided_in: string;
-  status: LedgerStatus;
-  note: string; // 自動の振り分けのメモ（人に聞く理由、却下の理由）
-  conflicts?: { id: string; subject: string; value: string; reason: string }[]; // 候補と矛盾する決定
-}
+// 決めごと台帳（全フェーズで 1 つ）。decided だけを機械の検査と役が守る。型は api/openapi.json から作ったもの（#147）
+export type LedgerEntry = components["schemas"]["LedgerEntry"];
+export type LedgerStatus = LedgerEntry["status"];
+export type LedgerEntryPage = components["schemas"]["LedgerEntryPage"];
+/** 台帳の画面の形（画面が組み立てる）：全部の決めごと（一覧を続けて読んだもの）と数 */
 export interface LedgerState {
   entries: LedgerEntry[];
-  counts: Record<LedgerStatus, number>;
+  counts: LedgerEntryPage["counts"];
 }
 /** 決定の値を差し替えた結果（#58）。本文をそろえる修正項目（採用）を足した数を付ける */
-export interface LedgerReplaceResult extends LedgerState {
-  revisions_added: number;
-}
-export interface LedgerBulkResult extends LedgerState {
+export type LedgerReplaceResult = LedgerState & { revisions_added: number };
+export type LedgerBulkResult = LedgerState & {
   revisions_added: number; // 承認した決めごとに合わせて本文を直す修正項目（採用済み）
   approved?: number; // まとめて承認
   held?: number; // まとめて承認で、決定と矛盾して残した候補
   summary?: string; // 振り分け直す
-}
+};
 
-// 右のチャット欄。「修正」のページでは、修正項目の案（proposals）を返す。
+// 右のチャット欄。「修正」のページでは、修正項目の案（proposals）を返す。型は api/openapi.json から作ったもの（#147）
+export type ChatState = components["schemas"]["ChatState"];
+export type ChatEntry = ChatState["conversation"][number];
+export type ChatProposal = ChatEntry["proposals"][number];
 /** チャットの案の種類（#56）。fix・rewrite は新しい修正項目、retry・decline は今ある修正項目への案 */
-export type ChatProposalKind = "fix" | "rewrite" | "retry" | "decline";
-
-export interface ChatProposal {
-  id: string;
-  kind?: ChatProposalKind; // 2026-11-18 より前の案にはない（fix）
-  item_id?: string; // retry・decline のとき：対象の修正項目
-  pages: string[];
-  location: string;
-  problem: string;
-  request: string;
-}
-
-export interface ChatEntry {
-  role: "agent" | "user" | "system";
-  time: string;
-  text?: string;
-  page?: string;
-  questions?: IntakeQuestion[];
-  answers?: Record<string, unknown>;
-  proposals?: ChatProposal[];
-  proposal?: string;
-  item?: string;
-}
-
-export interface ChatState {
-  conversation: ChatEntry[];
-  accepted: Record<string, string>; // 案の ID → 修正項目の ID
-  pending_questions: IntakeQuestion[];
-  busy: boolean;
-  error: string | null;
-  activity: IntakeActivity | null;
-}
+export type ChatProposalKind = ChatProposal["kind"];
 
 /** 見に行ったリンク（#168）。型は api/openapi.json から作ったもの（手で書かない） */
 export type LinkSummary = components["schemas"]["LinkSummary"];
