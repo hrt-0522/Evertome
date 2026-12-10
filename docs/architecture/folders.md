@@ -20,7 +20,7 @@ src/textbook_creator/
 ├── application/
 │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   ├── update/          feedback.py・recheck.py・batch.py
-│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて裏で動かす。#149）・chat/
+│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて裏で動かす。#149）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・chat/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py

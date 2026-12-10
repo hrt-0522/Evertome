@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./client";
-import type { Metrics, RunDetail, Span, SpanPage } from "./types";
+import type { Metrics, RunDetail, Span } from "./types";
+import { useEvents, useEventsConnected } from "./useEvents";
 
 export interface RunData {
   detail: RunDetail | null;
@@ -11,14 +12,14 @@ export interface RunData {
 }
 
 /**
- * 実行 1 つの中身を読み、Server-Sent Events で変化を受け取り続ける。
- * スパンは追記だけなので、前回の位置から先だけを受け取ってつなげる。
+ * 実行 1 つの中身を読み、変化の知らせ（/api/v1/events）が来たら読み直す。
+ * スパンは追記だけなので、前回の位置から先だけを読んでつなげる。
  */
 export function useRunData(bookId: string | null, runId: string | null): RunData {
   const [detail, setDetail] = useState<RunDetail | null>(null);
   const [spans, setSpans] = useState<Span[]>([]);
   const [metrics, setMetrics] = useState<Metrics | null>(null);
-  const [connected, setConnected] = useState(false);
+  const connected = useEventsConnected();
   const [error, setError] = useState<string | null>(null);
   const metricsTimer = useRef<number | null>(null);
 
@@ -33,57 +34,71 @@ export function useRunData(bookId: string | null, runId: string | null): RunData
     setError(null);
   }
 
+  // 読んだスパンの続きの位置（増えた知らせが来たら、ここから先だけを読む）
+  const spanCursor = useRef("");
+  const loaded = useRef(false);
+
   useEffect(() => {
     if (!bookId || !runId) return;
-    let source: EventSource | null = null;
     let cancelled = false;
-
-    const refreshMetrics = () => {
-      if (metricsTimer.current) window.clearTimeout(metricsTimer.current);
-      metricsTimer.current = window.setTimeout(() => {
-        api
-          .metrics(bookId, runId)
-          .then((value) => !cancelled && setMetrics(value))
-          .catch(() => {});
-      }, 800);
-    };
-
+    loaded.current = false;
     (async () => {
       try {
         const [initialDetail, initialSpans] = await Promise.all([api.detail(bookId, runId), api.spans(bookId, runId)]);
         if (cancelled) return;
         setDetail(initialDetail);
         setSpans(initialSpans.spans);
-        refreshMetrics();
-
-        source = new EventSource(api.streamUrl(bookId, runId, initialSpans.cursor));
-        source.onopen = () => setConnected(true);
-        source.onerror = () => setConnected(false);
-        const patch = (key: keyof RunDetail) => (event: MessageEvent) => {
-          const value = JSON.parse(event.data);
-          setDetail((previous) => (previous ? { ...previous, [key]: value } : previous));
-        };
-        source.addEventListener("run", patch("run"));
-        source.addEventListener("checkpoint", patch("checkpoint"));
-        source.addEventListener("live", patch("live"));
-        source.addEventListener("domain", patch("domain"));
-        source.addEventListener("spans", (event) => {
-          const payload = JSON.parse((event as MessageEvent).data) as SpanPage;
-          setSpans((previous) => [...previous, ...payload.items]);
-          refreshMetrics();
-        });
+        spanCursor.current = initialSpans.cursor;
+        loaded.current = true;
+        refreshMetrics(bookId, runId);
       } catch (caught) {
         if (!cancelled) setError(String(caught));
       }
     })();
-
     return () => {
       cancelled = true;
-      source?.close();
-      setConnected(false);
       if (metricsTimer.current) window.clearTimeout(metricsTimer.current);
     };
+    // refreshMetrics は ref だけを使う
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId, runId]);
+
+  function refreshMetrics(book: string, run: string) {
+    if (metricsTimer.current) window.clearTimeout(metricsTimer.current);
+    metricsTimer.current = window.setTimeout(() => {
+      api
+        .metrics(book, run)
+        .then(setMetrics)
+        .catch(() => {});
+    }, 800);
+  }
+
+  // 実行の知らせ：状態が変わったら概要を、スパンが増えたら続きだけを読む（resync なら両方）
+  const reading = useRef(false);
+  useEvents({ bookId, types: ["run.updated", "run.spans_appended"] }, (event) => {
+    if (!bookId || !runId || !loaded.current) return;
+    if (event && event.data.run_id !== runId) return;
+    if (!event || event.type === "run.updated") {
+      api
+        .detail(bookId, runId)
+        .then(setDetail)
+        .catch(() => {});
+    }
+    if ((!event || event.type === "run.spans_appended") && !reading.current) {
+      reading.current = true;
+      api
+        .spans(bookId, runId, spanCursor.current)
+        .then((page) => {
+          spanCursor.current = page.cursor;
+          if (page.spans.length) setSpans((previous) => [...previous, ...page.spans]);
+          refreshMetrics(bookId, runId);
+        })
+        .catch(() => {})
+        .finally(() => {
+          reading.current = false;
+        });
+    }
+  });
 
   return { detail, spans, metrics, connected, error };
 }

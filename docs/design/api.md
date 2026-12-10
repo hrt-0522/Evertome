@@ -29,7 +29,7 @@
 | operation_id | 関数の名前（snake_case）。重ねない。CLI のコマンド名と MCP の道具の名前の元 | Spectral・pytest |
 | 型 | 送る中身と答えの全部を Pydantic の型にする（`schemas/`、知らない項目は断る）。`dict[str, Any]` を使わない。中に入れ子の自由な形も置かない（例外は、形を外が決めるもの：JSON Schema そのものの `JsonSchemaDocument`、形を分野の設定が決める要件書の中身 `RequirementsDocument`、Claude Agent SDK のメッセージそのものを返す `SessionLogEntry`、グラフごとに項目が違う実行の文脈 `Frame.context`）。状態の名前は列挙型。答えには既定値のある項目も必ず入れ、答えの型では全部の項目を必須として約束する（`json_schema_serialization_defaults_required`）。ファイルに残した記録（実行・仕上げの報告）を返す型は、前のバージョンの記録も読めるよう、あとから足した項目に既定値を置く。書き方の決まり（名前・英語の名前・ドメイン・控えの先の URL・ログインのトークン）は型のパターンに書き、合わない値は 422 `validation_failed`（`errors` に場所、`detail` に人向けの一言）。パターンの空白は `\s` でなく `schemas/common.py` の `SPACES` で書く（`\s` は JavaScript と Python で範囲が違う） | Spectral（typed-json-request・typed-json-response）・pytest（入れ子の検査） |
 | 失敗 | Problem Details（[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)）に `code` を足す。`application/problem+json`。入口は `code` で分岐し、`detail` を人に見せる | Spectral（problem-responses）・pytest |
-| 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50）。追記だけで増えるスパン（`/runs/{run_id}/spans`）だけは、読んだ位置を cursor にし、`next_cursor` をいつも返して今ある分を読み切ったかを `has_more` で示す（limit は 1〜5000、既定 1000）。stream はその cursor から続きを送る | Schemathesis |
+| 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50）。追記だけで増えるスパン（`/runs/{run_id}/spans`）だけは、読んだ位置を cursor にし、`next_cursor` をいつも返して今ある分を読み切ったかを `has_more` で示す（limit は 1〜5000、既定 1000）。増えたことは `/events` の `run.spans_appended` で知らせ、受けた側は持っている cursor から続きを読む | Schemathesis |
 | 同時に直す | 直せる資源は ETag を返す（ヘッダーと答えの `etag`。要件書の下書きは `draft_etag`）。application の `StaleError` は、どの操作でも 412 になる。PATCH・PUT と、読んだ中身を元に書き換える `:動詞`（`:change-id`・`intake:commit`・`backup:create-repository`・台帳の決めごとの `:approve`・`:reject`・`:replace-value`）は `If-Match` が必須（ループの開始・停止のような操作の指示や、選び直しを断る `change:decide` には付けない）（無ければ 422、古ければ 412 `precondition_failed`）。一覧全体に効く `:動詞`（`revisions:import-checks`・`ledger:approve-all`・`ledger:triage`）は要らない。印は資源ごと（本・設定は book.json、修正項目と決めごとは 1 項目ずつ）。設定は 1 回の PATCH でまとめて変え、1 つでも誤りがあれば何も変えない。PUT の例外はアプリのログインのトークン（`PUT /agent-login`）だけ。丸ごと置き換える秘密の値で、読んだ値をもとに直すものではないため | テスト・Schemathesis |
 | 送り直し | 利用枠を使う POST は `Idempotency-Key` を受け取り、二重に動かさない | テスト |
 | 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節）。仕事の資源ができるまで（#149）は、要件定義のターンと見積もり直しが `202` と今の状態を返し、終わりは状態の `busy` で見る | テスト |
@@ -53,6 +53,10 @@
 - 今の到達点（#149）：要件定義のターン・見積もり・設計書の書き換えが仕事。チャットのターンも仕事として記録するが、答えの形はまだ変えていない。ほかの処理は #269、ワーカーのプロセスに移すのは #270
 - ループは仕事にしない。何日も動き、待ちと再開を繰り返すので、「進行」（`/books/{b}/loop`）と「実行」（`/books/{b}/runs`）の資源で表す
 - イベントは `GET /api/v1/events?book_id=` の SSE 1 本。通し番号・種類・本の ID・小さな中身を送り、受けた側は GET で読み直す。切れたら `Last-Event-ID` で続きから。15 秒ごとに空の知らせを送る
+- 種類：`book.updated`（増えた・消えたも）・`loop.changed`・`run.updated`・`run.spans_appended`・`job.updated`・`intake.updated`・`chat.updated`・`revisions.updated`・`ledger.updated`・`versions.updated`・`notification.created`・`server.updated`。中身は `EventMessage`（`data` に実行や仕事の ID）
+- 同じ `GET /events` は、Accept が `text/event-stream` でなければ JSON（`EventPage`）で答える。`after` より後のイベントを返し、流しっぱなしにできない CLI・MCP が使う。入口は、まず JSON で `last_event_id` を受け取り、資源を読んでから、その番号を `after` にして SSE でつなぐ（読んだあとの変化を取りこぼさない）
+- 番号は起動した時刻（ミリ秒）から数える。サーバーは新しい方から 2000 件を覚えておき、それより前から続けようとした入口（起こし直したあとも）には `resync`（全部を読み直す）を返す
+- イベントの元は、本のフォルダの変化（`application/events.py` の ChangeWatcher が 1 秒ごとに印を見る。印は `adapters/storage/changes.py`）。ループは別のプロセスでファイルに書くので、書いた側から知らせてもらうのではなく置き場を見る。ワーカーを分けても（#270）同じ仕組みで届く。大きな規模では、書いた側が知らせを出す列（送信箱とメッセージの仲立ち）に替え、入口への形（`EventMessage`）はそのまま使う
 
 ## 5. ログインと守り
 

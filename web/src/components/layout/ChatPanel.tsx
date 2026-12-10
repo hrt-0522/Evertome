@@ -8,6 +8,7 @@ import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionF
 import { AgentMessage } from "../ui/AgentMessage";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
 import type { Section } from "./AppShell";
+import { useReloadOn } from "../../api/useEvents";
 
 const OPEN_KEY = "textbook-creator.chat.open";
 const CHAT_WIDTH: PaneWidthRule = {
@@ -123,13 +124,9 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
     load();
   }, [load]);
 
-  // 考えている間だけ読み直す
   const busy = state?.busy ?? false;
-  useEffect(() => {
-    if (!busy) return;
-    const timer = window.setInterval(load, 1000);
-    return () => window.clearInterval(timer);
-  }, [busy, load]);
+  // 会話・考えている様子・仕事が変わったら読み直す
+  useReloadOn({ bookId, types: ["chat.updated", "job.updated"] }, load);
 
   const count = state?.conversation.length ?? 0;
   useEffect(() => {

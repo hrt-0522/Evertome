@@ -852,29 +852,11 @@ export interface paths {
         };
         /**
          * Run Spans
-         * @description スパン（記録した順）。続きは next_cursor から読む（増えた分は stream でも届く）。
+         * @description スパン（記録した順）。続きは next_cursor から読む。
+         *
+         *     増えたことは /events の run.spans_appended で届く。
          */
         get: operations["run_spans"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/books/{book_id}/runs/{run_id}/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Stream
-         * @description 実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。
-         */
-        get: operations["stream"];
         put?: never;
         post?: never;
         delete?: never;
@@ -967,6 +949,29 @@ export interface paths {
          *     設定・公開用の名前・書き出した本がなければ 400、ループが動いていれば 409、git が失敗したら 502。
          */
         post: operations["publish_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description 変化のイベント。受けた側は、知らせが来た資源を GET で読み直す。
+         *
+         *     つなぐ前に JSON で last_event_id を受け取り、資源を読んでから、その番号を after にして
+         *     SSE でつなぐと、読んだあとの変化を取りこぼさない。
+         */
+        get: operations["list_events"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1839,6 +1844,79 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /**
+         * EventData
+         * @description イベントの小さな中身。種類によって使う項目が違い、使わない項目は null。
+         */
+        EventData: {
+            /**
+             * Changed
+             * @description server.updated：変わったもの（code_outdated・login）
+             */
+            changed: string[] | null;
+            /**
+             * Created
+             * @description book.updated：本が増えた
+             */
+            created: boolean | null;
+            /**
+             * Deleted
+             * @description book.updated：本が消えた
+             */
+            deleted: boolean | null;
+            /**
+             * Job Id
+             * @description job.updated の仕事
+             */
+            job_id: string | null;
+            /**
+             * Run Id
+             * @description run.updated・run.spans_appended の実行
+             */
+            run_id: string | null;
+        };
+        /**
+         * EventMessage
+         * @description 変化のイベント。何が変わったかだけを運ぶ。受けた側は、その資源を GET で読み直す。
+         */
+        EventMessage: {
+            /**
+             * Book Id
+             * @description どの本か（サーバー全体のことなら null）
+             */
+            book_id: string | null;
+            data: components["schemas"]["EventData"];
+            /**
+             * Id
+             * @description 通し番号（大きいほど新しい。起こし直しても前より大きい）
+             */
+            id: number;
+            /** Time */
+            time: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "book.updated" | "loop.changed" | "run.updated" | "run.spans_appended" | "job.updated" | "intake.updated" | "chat.updated" | "revisions.updated" | "ledger.updated" | "versions.updated" | "notification.created" | "server.updated";
+        };
+        /**
+         * EventPage
+         * @description after より後のイベント（古い順）。
+         */
+        EventPage: {
+            /** Items */
+            items: components["schemas"]["EventMessage"][];
+            /**
+             * Last Event Id
+             * @description いちばん新しいイベントの番号。次はこれを after に渡す
+             */
+            last_event_id: number;
+            /**
+             * Resync
+             * @description after が覚えている範囲より前（か知らない番号）。全部を GET で読み直してから、last_event_id の続きを受け取る
+             */
+            resync: boolean;
         };
         /**
          * FinishChecks
@@ -6030,7 +6108,7 @@ export interface operations {
     run_spans: {
         parameters: {
             query?: {
-                /** @description 前のページ（か stream の spans）の next_cursor。なければ最初から */
+                /** @description 前のページの next_cursor。なければ最初から */
                 cursor?: string | null;
                 /** @description 1 ページのスパンの数 */
                 limit?: number;
@@ -6051,50 +6129,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpanPage"];
-                };
-            };
-            /** @description 要求の誤り（Problem Details） */
-            "4XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description サーバーの失敗（Problem Details） */
-            "5XX": {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    stream: {
-        parameters: {
-            query?: {
-                /** @description 前のページ（か stream の spans）の next_cursor。なければ最初から */
-                cursor?: string | null;
-            };
-            header?: never;
-            path: {
-                run_id: string;
-                book_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description イベントの名前と中身：hello（{run_id}）、run（RunRecord）、checkpoint（Checkpoint）、live（LiveSpans）、domain（DomainTable）、spans（SpanPage。next_cursor は次に読む位置）。ファイルが変わったときだけ送る */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": string;
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -6318,6 +6352,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishResult"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_events: {
+        parameters: {
+            query?: {
+                /** @description この本のイベントと、サーバー全体のイベントだけ */
+                book_id?: string | null;
+                /** @description この番号より後から。ないとき、JSON は今の番号だけを返し、SSE はこれから先を流す */
+                after?: string | null;
+                /** @description 返す数 */
+                limit?: number;
+            };
+            header?: {
+                /** @description 最後に受けたイベントの番号。続きから送る（覚えている範囲より前なら resync） */
+                "Last-Event-ID"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accept: text/event-stream のとき、Server-Sent Events で流し続ける。1 件は `id: 番号`・`event: 種類`・`data: EventMessage の JSON`。覚えている範囲より前から続けようとしたときは `event: resync`（全部を読み直す）を先に送る。15 秒ごとに空の知らせ（`: keepalive`）を送る */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventPage"];
+                    "text/event-stream": string;
                 };
             };
             /** @description 要求の誤り（Problem Details） */

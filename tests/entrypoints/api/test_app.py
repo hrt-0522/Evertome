@@ -223,7 +223,7 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/books/{book_id}/runs/{run_id}/spans"),
     ("GET", "/api/v1/books/{book_id}/runs/{run_id}/metrics"),
     ("GET", "/api/v1/books/{book_id}/runs/{run_id}/sessions/{log_name}"),
-    ("GET", "/api/v1/books/{book_id}/runs/{run_id}/stream"),
+    ("GET", "/api/v1/events"),
 }
 
 

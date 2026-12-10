@@ -11,6 +11,7 @@ from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
 
+from textbook_creator.application.events import ChangeWatcher, EventLog
 from textbook_creator.application.jobs import JobRunner
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
@@ -58,12 +59,25 @@ class ApiContext:
     jobs: JobRunner = field(default_factory=JobRunner)
     intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
     chat_jobs: JobLane = field(init=False)  # チャット欄のターン
+    # 変化のイベント（#150）。見回り役が本のフォルダの変化を見て、イベントの列に出す
+    events: EventLog = field(default_factory=EventLog)
+    watcher: ChangeWatcher = field(init=False)
     # サーバーが起動した時刻。これよりコードが新しければ、古いコードで動いている
     started_at: float = field(default_factory=time.time)
 
     def __post_init__(self) -> None:
         self.intake_jobs = JobLane(self.jobs, INTAKE_LANE, self.services_by_id)
         self.chat_jobs = JobLane(self.jobs, CHAT_LANE, self.services_by_id)
+        self.watcher = ChangeWatcher(
+            self.events,
+            self.catalog,
+            probe_for=lambda book: self.services(book).changes,
+            server_state=self.server_state,
+        )
+
+    def server_state(self) -> dict[str, object]:
+        """server.updated を出すかを決める、サーバーの様子（古いコードか・アプリのログイン）。"""
+        return {"code_outdated": self.code_outdated(), "login": self.login.status()}
 
     def services_by_id(self, book_id: str) -> BookServices:
         return self.services(self.book_or_404(book_id))

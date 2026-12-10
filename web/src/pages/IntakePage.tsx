@@ -19,6 +19,7 @@ import { Card } from "../components/ui/Card";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatClock, formatDateTime } from "../lib/format";
 import { bookHref } from "../lib/router";
+import { useReloadOn } from "../api/useEvents";
 
 /**
  * 要件定義：左でエージェントと対話し、右で要件書の下書きを見る・直す。
@@ -56,12 +57,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
 
   useEffect(load, [load]);
 
-  // エージェントが考えているあいだは読み直し続ける
-  useEffect(() => {
-    if (!state?.busy) return;
-    const timer = window.setInterval(load, 1200);
-    return () => window.clearInterval(timer);
-  }, [state?.busy, load]);
+  // 会話・考えている様子・仕事が変わったら読み直す
+  useReloadOn({ bookId, types: ["intake.updated", "job.updated"] }, load);
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });

@@ -1,8 +1,7 @@
 import { TriangleAlert } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api, type ServerHealth } from "../../api/client";
-
-const INTERVAL_MS = 10_000;
+import { useReloadOn } from "../../api/useEvents";
 
 // 起こし直すコマンド。API は返さない（動かしている場所で違うため。#148）ので、今の動かし方
 // （Mac の launchd。README の「サーバーを再起動する」）のものを画面が持つ
@@ -12,20 +11,18 @@ const RESTART_COMMAND = "launchctl kickstart -k gui/$(id -u)/local.textbook-crea
 export function ServerNotice() {
   const [health, setHealth] = useState<ServerHealth | null>(null);
 
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
+  const load = useCallback(
+    () =>
       api
         .health()
-        .then((value) => alive && setHealth(value))
-        .catch(() => undefined); // つながらないときは、左下の「接続していない」で分かる
-    load();
-    const timer = window.setInterval(load, INTERVAL_MS);
-    return () => {
-      alive = false;
-      window.clearInterval(timer);
-    };
-  }, []);
+        .then(setHealth)
+        .catch(() => undefined), // つながらないときは、左下の「接続していない」で分かる
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+  useReloadOn({ types: ["server.updated"] }, load);
 
   if (!health?.code_outdated) return null;
   return (

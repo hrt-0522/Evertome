@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { LoginStatus } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
+import { useReloadOn } from "../../api/useEvents";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -41,10 +42,9 @@ export function LoginPanel() {
 
   useEffect(() => {
     load();
-    // ループがログインで失敗したら、画面にも出す
-    const timer = window.setInterval(load, 15000);
-    return () => window.clearInterval(timer);
   }, [load]);
+  // ループがログインで失敗したら、画面にも出す
+  useReloadOn({ types: ["server.updated"] }, load);
 
   const run = async (kind: "save" | "verify" | "clear", action: () => Promise<LoginStatus>) => {
     setBusy(kind);

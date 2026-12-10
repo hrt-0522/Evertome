@@ -8,6 +8,7 @@ import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime, formatDuration, formatTokens, formatUsd, secondsBetween } from "../lib/format";
 import { runHref } from "../lib/router";
+import { useReloadOn } from "../api/useEvents";
 
 const LIVE = new Set(["running", "waiting"]);
 
@@ -28,9 +29,8 @@ export function RunsPage({ bookId }: { bookId: string }) {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 5000);
-    return () => window.clearInterval(timer);
   }, [load]);
+  useReloadOn({ bookId, types: ["run.updated", "loop.changed"] }, load);
 
   return (
     <div className="mx-auto max-w-6xl">

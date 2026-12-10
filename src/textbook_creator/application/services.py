@@ -14,6 +14,7 @@ from textbook_creator.domain.ports import (
     AgentDialog,
     BookFiles,
     BookVersioning,
+    ChangeProbe,
     ChapterRoundsRepository,
     ChatRepository,
     IntakeRepository,
@@ -57,6 +58,8 @@ class BookServices:
     link_visits: LinkVisitRepository
     # 仕事（長い処理）の記録（jobs/。#149）
     jobs: JobRepository
+    # 変化を見分ける印（イベントの流れの元。#150）
+    changes: ChangeProbe
 
 
 def services_of(node_context: NodeContext) -> BookServices:
