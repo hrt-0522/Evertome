@@ -15,7 +15,7 @@ import { bookHref } from "../lib/router";
 
 /**
  * 要件定義：左でエージェントと対話し、右で要件書の下書きを見る・直す。
- * 検査を通ったら「作る」で要件書の版を確定し、ループ（計画フェーズ）が始まる。
+ * 検査を通ったら「作る」で要件書のバージョンを確定し、ループ（計画フェーズ）が始まる。
  */
 const DRAFT_WIDTH: PaneWidthRule = {
   storageKey: "textbook-creator.intake.draft.width",
@@ -79,7 +79,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
     if (
       committed &&
       !window.confirm(
-        "新しい版を作ります。設計書がある本では、影響を見積もってから、一部を直すか計画からやり直すかを選びます。よいですか。",
+        "新しいバージョンを作ります。設計書がある本では、影響を見積もってから、一部を直すか計画からやり直すかを選びます。よいですか。",
       )
     ) {
       return;
@@ -90,8 +90,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
       const result = await api.commit(bookId);
       setNotice(
         result.status.graph === "plan"
-          ? `要件書の版 ${result.version.number} を作りました。ループが始まります。`
-          : `要件書の版 ${result.version.number} を作りました。影響を見積もっています。`,
+          ? `要件書のバージョン ${result.version.number} を作りました。ループが始まります。`
+          : `要件書のバージョン ${result.version.number} を作りました。影響を見積もっています。`,
       );
       setEditing(false);
       load();
@@ -155,18 +155,18 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
           <p className="text-[13px] text-slate-500">
             エージェントの質問に答えていくと、右の{spec.title}ができていきます。
             {committed &&
-              ` 確定した版：${state.versions.length}（最新 ${formatDateTime(state.versions.at(-1)?.committed_at)}）`}
+              ` 確定したバージョン：${state.versions.length}（最新 ${formatDateTime(state.versions.at(-1)?.committed_at)}）`}
           </p>
         </div>
         <button
           type="button"
           onClick={commit}
           disabled={!state.can_commit || busy || committing || unchanged}
-          title={unchanged ? "確定した版から変わっていません" : undefined}
+          title={unchanged ? "確定したバージョンから変わっていません" : undefined}
           className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-400 px-5 py-2.5 text-[14px] font-bold text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.25)] hover:brightness-110 disabled:cursor-not-allowed disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 disabled:shadow-none"
         >
           {committing ? <Loader2 size={16} className="animate-spin" /> : <Hammer size={16} />}
-          {committed ? "この内容で新しい版を作る" : "作る"}
+          {committed ? "この内容で新しいバージョンを作る" : "作る"}
         </button>
       </div>
       {notice && <Notice text={notice} bookId={bookId} />}

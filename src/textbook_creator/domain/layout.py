@@ -2,12 +2,12 @@
 
 <本>/
   book.json          本の名前・作った日・作り物で動かすか
-  requirements/      要件定義（会話、下書き、versions/ の確定した版、sessions/ の生ログ）
+  requirements/      要件定義（会話、下書き、versions/ の確定したバージョン、sessions/ の生ログ）
   design/            計画フェーズの成果物
     outline.json     本の構成（部・章・用語・決まり）
     parts/<部>.json  部ごとの細分化（章の中の節・図・コード・合格の条件）
     reviews/         計画レビューの判定（周ごと）
-    v001.json …      確定した設計書（版）
+    v001.json …      確定した設計書（バージョン）
     issues.md        決めきれなかったこと（止めずに仮定して進めた記録）
   manuscript/<章>/   実行フェーズの原稿（draft.html：本文の HTML の断片、
                      references.tsv：参考文献）。manuscript/index/ は表紙の本文（#80）
@@ -33,7 +33,8 @@
   research/          見に行ったリンクの記録（#168。プログラムが生ログから作る）
     visits.jsonl     WebFetch・WebSearch の呼び出し 1 回で 1 行（いつ・どの役・どの章・結果）
     scanned.json     読んだ生ログとその大きさ（増えた分だけ読むための目印）
-  .git/・.gitignore  版の記録（区切りのたびに道具が記録する。入れないものは domain/versioning.py）
+  .git/・.gitignore  バージョンの記録（区切りのたびに道具が記録する。
+                     入れないものは domain/versioning.py）
   runs/              ループの実行の記録（トレース、チェックポイント、ログ）
     STOP             置くと、ノードの切れ目で止まる
     control.json     画面の Start・Stop の状態

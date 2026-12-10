@@ -1,4 +1,4 @@
-"""要件定義：エージェントとの対話（裏で動かす）、要件書の下書きの書き換え、版の確定。"""
+"""要件定義：エージェントとの対話（裏で動かす）、要件書の下書きの書き換え、バージョンの確定。"""
 
 from typing import Annotated, Any
 
@@ -16,7 +16,7 @@ def intake_state(ctx: ApiContext, book: Book) -> dict[str, Any]:
     state = books.intake(ctx.services(book), book.simulate).start().to_json()
     state["busy"] = ctx.intake_jobs.busy(book.id) or state.get("busy", False)
     state["error"] = ctx.intake_jobs.error(book.id)
-    # 要件の変更の影響（設計書がある本で、新しい版を確定したとき。#62）
+    # 要件の変更の影響（設計書がある本で、新しいバージョンを確定したとき。#62）
     state["change"] = requirements_change.latest_change(ctx.services(book))
     return state
 
@@ -78,7 +78,7 @@ def edit_draft(ctx: Context, book_id: str, draft: Annotated[dict[str, Any], Body
 
 @router.post("/books/{book_id}/intake/commit", dependencies=protected)
 async def commit(ctx: Context, book_id: str):
-    """要件書の版を確定する。
+    """要件書のバージョンを確定する。
 
     設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。
     設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。
