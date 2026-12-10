@@ -8,7 +8,6 @@
 
 import json
 import re
-from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.loops import SimulatedRequest
@@ -19,7 +18,6 @@ from textbook_creator.application.phases.finish.schemas import (
     PART_REVIEW,
 )
 from textbook_creator.application.services import BookServices
-from textbook_creator.domain.layout import BookPaths
 
 
 def chapters_in(prompt: str) -> list[str]:
@@ -81,7 +79,7 @@ def cross_review(options: SimulatedRequest, prompt: str, services: BookServices)
 
 
 def finisher(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
-    paths = BookPaths(Path(options.cwd or "."))
+    paths = services.paths
     block = prompt.split("```json\n", 1)[1].split("\n```", 1)[0]
     findings = json.loads(block)
     results = []

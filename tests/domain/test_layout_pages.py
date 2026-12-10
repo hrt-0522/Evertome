@@ -36,5 +36,19 @@ def test_book_paths_only_decide_places():
         ".exists(",
         ".is_file(",
         ".is_dir(",
+        "read_json",
+        "read_text(",
     ):
         assert reading not in source, reading
+
+
+def test_where_to_build_is_decided_when_the_book_is_opened(tmp_path):
+    """取り込んだ本（site_frozen）の書き出し先は、本を開くときに決める（#242）。"""
+    from textbook_creator.common.files import write_json_atomic
+    from textbook_creator.entrypoints.bootstrap import open_book
+
+    write_json_atomic(BookPaths(tmp_path).meta_path, {"name": "本", "site_frozen": True})
+    paths = open_book(tmp_path).paths
+    assert paths.site_frozen
+    assert paths.build_dir == paths.write_dir / "site_preview"
+    assert BookPaths(tmp_path).build_dir == paths.site_dir  # 開かずに作ると、ふだんの本と同じ

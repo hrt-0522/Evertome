@@ -10,7 +10,6 @@
 """
 
 import re
-from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.loops import SimulatedRequest
@@ -30,7 +29,7 @@ KEY_IN_PROBLEM = re.compile(r"出典のキー (\S+) が")
 def item_in(
     options: SimulatedRequest, prompt: str, services: BookServices
 ) -> tuple[BookPaths, RevisionItem]:
-    paths = BookPaths(Path(options.cwd or "."))
+    paths = services.paths
     match = re.search(r"修正項目：(r\d{4})", prompt)
     assert match, "指示に修正項目の ID がない"
     return paths, services.revisions.find(match.group(1))

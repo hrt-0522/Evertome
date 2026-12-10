@@ -26,7 +26,7 @@ VIOLATION_NOTE = "役割の取り決め違反で無効（執筆が判定や設�
 
 
 def paths_of(node_context: NodeContext) -> BookPaths:
-    return BookPaths(node_context.project_root)
+    return services_of(node_context).paths
 
 
 def store_of(node_context: NodeContext) -> ProgressRepository:

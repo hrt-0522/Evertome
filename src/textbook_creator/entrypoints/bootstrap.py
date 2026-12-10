@@ -83,8 +83,13 @@ class BookRenderer:
 
 
 def open_book(root: Path) -> BookServices:
-    """本のフォルダ 1 つぶんの保存の置き場と書き出しを組み立てる。"""
-    paths = BookPaths(root)
+    """本のフォルダ 1 つぶんの保存の置き場と書き出しを組み立てる。
+
+    book.json の site_frozen（書き出しの置き場が変わる）は、ここで 1 回だけ読んで BookPaths に渡す。
+    application は BookPaths を作り直さず services.paths を使う（#242）。
+    """
+    meta = read_json(BookPaths(root).meta_path) or {}
+    paths = BookPaths(root, site_frozen=bool(meta.get("site_frozen")))
     progress = ProgressStore(paths)
     # 台帳・修正項目・仕上げの状態は、同じ 1 つのロックで書き換える（同じ本ならプロセスの中で共有）
     lock = FileStateLock.for_path(paths.state_lock_path)
