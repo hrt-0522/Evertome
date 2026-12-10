@@ -21,12 +21,13 @@
 | 6 | 画面 | ビルドした画面を本物のサーバーと Chromium で動かし、人の操作の流れを通す | tests/entrypoints/api/test_screen_*.py | Playwright（`needs_chromium`） | Python ジョブ（Chromium を入れる） |
 | 7 | 同時に動くこと | 画面のサーバーとループが同じファイルを同時に書いても更新が消えないか | tests/application/test_concurrent_writes.py・tests/process_workers.py | multiprocessing | Python ジョブ |
 | 8 | API の約束 | api/openapi.json がコードと合うか、型を付けていない操作の一覧に済んだものが残っていないか、失敗が Problem Details か | tests/entrypoints/api/test_openapi.py | pytest | Python ジョブ |
-| 9 | API の約束（外から） | 型・失敗の形・operation_id の決まり、前のバージョンの呼び出し側を壊していないか、画面の型が約束と合うか | api/spectral.json・.github/workflows/ci.yml | Spectral・oasdiff・openapi-typescript | API ジョブ・画面ジョブ |
-| 10 | 層の向き・型 | 層の向き（entrypoints → application → domain・workflow → common）、内側が adapters と外部のライブラリを直接使わないこと、ports と adapters の型の一致 | pyproject.toml の `[tool.importlinter]`・`[tool.pyright]` | import-linter・pyright | Python ジョブ |
-| 11 | 画面のソース | 型・書き方・整形、ビルドした画面がソースと合うか | web/ | tsc・oxlint・prettier | 画面ジョブ |
-| 12 | 文書 | 揃える文書の表に抜けがないか、設計資料のサイトがコードとずれていないか、同梱の使い方のリンク | tests/docs/ | pytest（サイトは Chromium も） | Python ジョブ |
-| 13 | 開発の決まりの道具 | PR の決まり・文書の鮮度・Issue の見回りのスクリプト | tests/scripts/ | pytest | Python ジョブ |
-| 14 | PR の決まり・文書の鮮度 | ブランチ名と `Closes #番号`、コードと一緒に文書を直したか | scripts/check_pr_rules.py・scripts/check_docs_freshness.py | Python | それぞれのジョブ |
+| 9 | API の約束（叩いて確かめる） | 型を付けた操作に、約束から作った要求（境目の値・おかしな値を含む）を送り、5xx にならない・答えの状態の番号と中身が約束どおりかを確かめる。外に出る操作は外に出ない形にしてから叩く | tests/entrypoints/api/test_contract.py | Schemathesis | Python ジョブ |
+| 10 | API の約束（外から） | 型・失敗の形・operation_id の決まり、前のバージョンの呼び出し側を壊していないか、画面の型が約束と合うか | api/spectral.json・.github/workflows/ci.yml | Spectral・oasdiff・openapi-typescript | API ジョブ・画面ジョブ |
+| 11 | 層の向き・型 | 層の向き（entrypoints → application → domain・workflow → common）、内側が adapters と外部のライブラリを直接使わないこと、ports と adapters の型の一致 | pyproject.toml の `[tool.importlinter]`・`[tool.pyright]` | import-linter・pyright | Python ジョブ |
+| 12 | 画面のソース | 型・書き方・整形、ビルドした画面がソースと合うか | web/ | tsc・oxlint・prettier | 画面ジョブ |
+| 13 | 文書 | 揃える文書の表に抜けがないか、設計資料のサイトがコードとずれていないか、同梱の使い方のリンク | tests/docs/ | pytest（サイトは Chromium も） | Python ジョブ |
+| 14 | 開発の決まりの道具 | PR の決まり・文書の鮮度・Issue の見回りのスクリプト | tests/scripts/ | pytest | Python ジョブ |
+| 15 | PR の決まり・文書の鮮度 | ブランチ名と `Closes #番号`、コードと一緒に文書を直したか | scripts/check_pr_rules.py・scripts/check_docs_freshness.py | Python | それぞれのジョブ |
 
 置き場の決まり：tests/ の下は src/textbook_creator/ と同じ形にする（tests/application/phases/write/ は src/textbook_creator/application/phases/write/ を確かめる）。共通の作り物は tests/support.py・book_fixtures.py・pdf_fixtures.py・link_log_fixtures.py に置く。
 
@@ -38,7 +39,7 @@
 | エンジン（workflow） | 単体。本のことを持ち込まない（作り物のノードで書く） |
 | 使い方の場面（application） | 使い方の場面。エージェントの答えは作り物のセッションの responder で決める |
 | 外とつなぐ部品（adapters） | 部品のテスト。本物を手元で動かせるもの（ファイル・git）は本物で |
-| API の操作 | API のテスト。操作を足したら `uv run textbook openapi` で約束を書き出し直す（8・9 が食い違いを止める） |
+| API の操作 | API のテスト。操作を足したら `uv run textbook openapi` で約束を書き出し直す（8〜10 が食い違いを止める）。型を付けた操作は 9 が自動で叩く |
 | 画面の操作の流れ | 画面のテスト（Playwright）。部品の見た目だけの変更は書かなくてよい |
 | 文書だけ | 要らない（tests/docs が表とリンクを確かめる） |
 
@@ -70,6 +71,5 @@ CI では Chromium を入れるので、`needs_chromium` の付いたテスト�
 | # | 何を | 推奨 |
 | --- | --- | --- |
 | 1 | 本物のエージェントで確かめる場（指示・役を変えたとき） | 評価の設計（[design/evaluation.md](../design/evaluation.md)）の外からの採点に乗せ、CI とは別に手で起こす。チャット欄は #126 |
-| 2 | 外から API を叩くテスト（約束から入力を作って投げる） | Schemathesis を Python ジョブに足し、型を付け終えた操作から順に通す（型付けは #144〜#148）。手で試す要求の集まりは #156（Bruno） |
-| 3 | 画面（web/）の部品の単体テスト | 今は型と画面のテスト（6）で足りている。画面の中に計算が増えたら Vitest を足す |
-| 4 | テストが通った範囲（カバレッジ）を測るか | 測って数字を見るだけにし、下限で落とすのは決めない（数字合わせのテストを生まないため） |
+| 2 | 画面（web/）の部品の単体テスト | 今は型と画面のテスト（2 節の 6）で足りている。画面の中に計算が増えたら Vitest を足す |
+| 3 | テストが通った範囲（カバレッジ）を測るか | 測って数字を見るだけにし、下限で落とすのは決めない（数字合わせのテストを生まないため） |
