@@ -51,7 +51,7 @@ from textbook_creator.entrypoints.api.routers import (
 from textbook_creator.entrypoints.api.routers.runs import run_router
 from textbook_creator.entrypoints.api.security import RequestGuard
 
-API_PREFIX = "/api/v1"  # 大きな版。壊す変更は v2 を作って並べる（docs/design/api.md 2 節）
+API_PREFIX = "/api/v1"  # 大きなバージョン。壊す変更は v2 を作って並べる（docs/design/api.md 2 節）
 API_VERSION = "1.0.0"  # OpenAPI の info.version。足す変更で小さい番号を上げる
 STATIC_DIR = Path(__file__).parent / "static"  # 画面（web/ をビルドしたもの）
 TOKEN_PLACEHOLDER = "__TEXTBOOK_TOKEN__"

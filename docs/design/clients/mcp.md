@@ -25,12 +25,12 @@ API の全部の操作を出す。鍵の範囲は既定で read・operate。admi
 | URI | 中身 |
 | --- | --- |
 | `textbook://books`・`textbook://books/{b}` | 本の一覧・1 冊（進行・章・待っているもの） |
-| `textbook://books/{b}/requirements`・`…/requirements/{版}` | 要件書の版 |
+| `textbook://books/{b}/requirements`・`…/requirements/{バージョン}` | 要件書のバージョン |
 | `textbook://books/{b}/documents/{文書}` | 設計書 |
 | `textbook://books/{b}/chapters`・`…/chapters/{章}` | 章の進み具合と原稿 |
 | `textbook://books/{b}/finish-report` | 仕上げの報告 |
 | `textbook://books/{b}/revisions`・`…/ledger`・`…/chat` | 修正項目・台帳・会話 |
-| `textbook://books/{b}/versions`・`…/notifications` | 版の記録・知らせ |
+| `textbook://books/{b}/versions`・`…/notifications` | バージョンの記録・知らせ |
 | `textbook://books/{b}/runs`・`…/runs/{実行}` | 実行の一覧と詳細 |
 | `textbook://jobs/{仕事}` | 仕事の様子 |
 

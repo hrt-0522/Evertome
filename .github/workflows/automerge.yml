@@ -32,6 +32,8 @@ permissions:
   issues: write
   # 先頭の PR の CI を workflow_dispatch で動かす（#159）
   actions: write
+  # 先頭の PR の CI の結果（check run）を読む（#243）
+  checks: read
 
 jobs:
   advance:

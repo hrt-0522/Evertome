@@ -935,13 +935,13 @@ window.TC_DOCS.detailed = {
     {
      "from": "intake",
      "to": "files",
-     "text": "requirements/versions/ に版を書く",
+     "text": "requirements/versions/ にバージョンを書く",
      "explain": "下書きが要件書の形（必須の項目・矛盾）に通ったときだけ。通らなければ ValueError → 400。"
     },
     {
      "from": "intake",
      "to": "api",
-     "text": "版",
+     "text": "バージョン",
      "kind": "return"
     },
     {
@@ -1651,7 +1651,7 @@ window.TC_DOCS.detailed = {
     {
      "from": "revise",
      "to": "plan",
-     "label": "要件書の新しい版",
+     "label": "要件書の新しいバージョン",
      "actor": "human",
      "curve": 90
     },

@@ -144,7 +144,7 @@ jobs:
           go-version: stable
           cache: false
 
-      # 前の版の呼び出し側を壊す変更を止める。v1 を固める前（#144〜#148 で画面も同じ PR で直すあいだ）は、
+      # 前のバージョンの呼び出し側を壊す変更を止める。v1 を固める前（#144〜#148 で画面も同じ PR で直すあいだ）は、
       # api-breaking のラベルを付けた PR だけ、壊す変更を報告に留める
       - name: 壊す変更（oasdiff）
         if: github.event_name == 'pull_request'
@@ -222,4 +222,6 @@ jobs:
       pull-requests: write
       issues: write
       actions: write
+      # 呼ぶ側が渡さない権限は、呼ばれる側でも使えない（#243）
+      checks: read
     uses: ./.github/workflows/automerge.yml
