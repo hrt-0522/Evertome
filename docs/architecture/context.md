@@ -74,7 +74,7 @@ flowchart LR
 | Tailscale | 外から画面を開く（EC2 に移したあと） | [ADR 0032](../adr/0032-roadmap-split-services.md)、ロードマップ 6.1 節 |
 | AWS Systems Manager Parameter Store | サブスクリプションの長期トークンと GitHub のトークンを置く（EC2） | ロードマップ 5.1 節・6.1 節 |
 | MCP の利用者（Claude Code など） | `/mcp`（Streamable HTTP）から本を作る操作をすべて行う | [ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)、[design/clients/](../design/clients/README.md) |
-| 実験用の API キー（Anthropic・他社） | 実験用の本だけで使う。本番はサブスクリプションのまま | ADR 0040 |
+| 実験用の API キー（Anthropic・他社） | 実験用の本だけで使う。本番はサブスクリプションのまま | [ADR 0040](../adr/0040-separate-experiments-with-api-key.md) |
 | 読者のフィードバックと参考文献の確かめ直し | 月 1 回のバッチで取り込む | [product/vision.md](../product/vision.md)、[migration.md](migration.md) の PR 6 |
 
 ## 決まり
