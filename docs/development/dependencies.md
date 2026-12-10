@@ -52,8 +52,9 @@ cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | recharts | グラフ（数字） | MIT |
 | react-markdown・remark-gfm | Markdown の表示 | MIT |
 | lucide-react | アイコン | ISC |
+| @fontsource-variable/inter・jetbrains-mono・noto-sans-jp | 画面の書体 | OFL-1.1 |
 
-間接の依存を含め、本番に入るものは MIT・ISC・BSD-3-Clause だけです（package-lock.json で数えた）。
+間接の依存を含め、本番に入るものは MIT・ISC・BSD-3-Clause と、書体の OFL-1.1 だけです（package-lock.json で数えた）。
 
 ### 3.2 開発だけで使うもの（devDependencies）
 
@@ -64,7 +65,7 @@ vite・@vitejs/plugin-react・tailwindcss・@tailwindcss/vite・prettier・prett
 | もの | 使い道 | 条件と注意 |
 | --- | --- | --- |
 | Noto Sans JP（可変ウェイト） | 本のサイトの書体。adapters/rendering/theme/fonts/ に同梱し、site/assets/fonts/ に写す | SIL Open Font License 1.1（同梱の LICENSE）。本と一緒に配ってよい。書体だけを売るのは不可 |
-| Inter・JetBrains Mono・Noto Sans JP（Google Fonts） | 画面の書体。index.html から Google Fonts を読む | SIL Open Font License 1.1。開くたびに Google のサーバーへつなぐ（外から見えない画面でも） |
+| Inter・JetBrains Mono・Noto Sans JP（可変ウェイト） | 画面の書体。@fontsource-variable の 3 つを web/ の依存に入れ、ビルドした画面に同梱する（外のサーバーにはつながない。#275） | SIL Open Font License 1.1 |
 | Claude Code 本体 | claude-agent-sdk が同梱し、エージェントを動かす | オープンソースではなく、Anthropic の利用条件に従う。サブスクのログインは個人の利用だけ（[ADR 0009](../adr/0009-personal-use-subscription.md)）。配る版では各自の API キー（[ADR 0031](../adr/0031-separate-app-login.md)） |
 | Chromium | Playwright が落として使う | BSD-3-Clause ほか（Chromium のライセンス一式）。本には入らない |
 | git | 本のバージョンの記録・控え・公開 | GPL-2.0。別のプログラムとして呼ぶだけ |
@@ -76,5 +77,4 @@ vite・@vitejs/plugin-react・tailwindcss・@tailwindcss/vite・prettier・prett
 
 | # | 何を | 推奨 |
 | --- | --- | --- |
-| 1 | 画面の書体を Google Fonts から読むか、同梱するか | 同梱する（本のサイトと同じ形）。外につながずに開け、開いたことが外に漏れない |
-| 2 | 一覧の確かめを CI に入れるか | 入れる。許すライセンスの一覧（MIT・BSD・Apache-2.0・ISC・PSF・MPL-2.0 など）から外れたら落とす |
+| 1 | 一覧の確かめを CI に入れるか | 入れる。許すライセンスの一覧（MIT・BSD・Apache-2.0・ISC・PSF・MPL-2.0 など）から外れたら落とす |
