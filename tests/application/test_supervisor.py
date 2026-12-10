@@ -219,3 +219,26 @@ def test_the_loop_command_accepts_every_graph_the_supervisor_starts(tmp_path):
     for graph in PHASE_LABELS:
         command = loop_command(book, "check", graph)
         assert main(command[command.index("loop") :]) == 0
+
+
+def test_chapters_set_aside_are_picked_up_by_the_patrol(tmp_path):
+    """要確認で止まった章は、見回りが「章を書き直す」項目にして修正のループを起こす（#265）。"""
+    from textbook_creator.adapters.storage.progress import ProgressStore
+
+    library, book = finished_book(tmp_path)
+    supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
+    idle = {"desired": "idle"}
+    assert not supervisor.revisions_waiting(book, idle)  # 要確認の章もない
+    store = ProgressStore(book.paths)
+    progress = store.progress()
+    assert progress is not None
+    progress.chapters[0].status = "needs_human"
+    store.save_progress(progress)
+
+    assert supervisor.revisions_waiting(book, idle)
+    items = open_book(book.paths.root).revisions.items()
+    assert [(item.pages, item.kind, item.status) for item in items] == [
+        (["ch01"], "rewrite", "accepted")
+    ]
+    open_book(book.paths.root).revisions.set_status(items[0].id, "declined")
+    assert not supervisor.revisions_waiting(book, idle)  # 1 章 1 回。見送ったら足し直さない
