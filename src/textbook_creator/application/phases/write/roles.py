@@ -49,7 +49,7 @@ from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 
 def paths_of(node_context: NodeContext) -> BookPaths:
-    return BookPaths(node_context.project_root)
+    return services_of(node_context).paths
 
 
 def design_of(node_context: NodeContext) -> dict[str, Any]:

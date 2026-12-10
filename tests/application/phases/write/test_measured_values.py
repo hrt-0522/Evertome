@@ -11,6 +11,7 @@ from textbook_creator.application.phases.write.roles import book_domains, make_r
 from textbook_creator.application.prompts import code_rules
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
+from textbook_creator.entrypoints.bootstrap import open_book
 from textbook_creator.workflow import NodeContext
 
 
@@ -59,6 +60,7 @@ def context_for(root: Path, round_number: int = 1) -> NodeContext:
         project_root=root,
         run_dir=root / "runs",
         span=None,  # type: ignore[arg-type]
+        services=open_book(root),
     )
 
 

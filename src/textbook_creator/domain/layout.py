@@ -46,8 +46,6 @@ adapters/storage/book_files.py（約束は domain/ports.py の BookFiles。#241�
 from dataclasses import dataclass
 from pathlib import Path
 
-from textbook_creator.common.files import read_json
-
 # 表紙の本文のページ ID（manuscript/index/。目次のページ site/index.html に載せる。#80）
 COVER_ID = "index"
 
@@ -60,6 +58,10 @@ def figure_number(page_id: str) -> str:
 @dataclass(frozen=True)
 class BookPaths:
     root: Path
+    # 成果物（site/）を書き出しで変えない本か（book.json の site_frozen）。ほかの道具で作った本を
+    # 取り込んだとき、その道具が作った site/ をそのまま成果物として残す。book.json を読むのは
+    # 本を開く側（entrypoints/bootstrap.py の open_book と本の一覧）。ここでは読まない（#242）
+    site_frozen: bool = False
 
     @property
     def meta_path(self) -> Path:
@@ -134,14 +136,6 @@ class BookPaths:
     @property
     def site_dir(self) -> Path:
         return self.root / "site"
-
-    @property
-    def site_frozen(self) -> bool:
-        """成果物（site/）を書き出しで変えない本か（book.json の site_frozen）。
-
-        ほかの道具で作った本を取り込んだとき、その道具が作った site/ をそのまま成果物として残す。
-        """
-        return bool((read_json(self.meta_path) or {}).get("site_frozen"))
 
     @property
     def build_dir(self) -> Path:

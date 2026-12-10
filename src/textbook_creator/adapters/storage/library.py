@@ -99,6 +99,7 @@ class Library:
             created_at=meta.get("created_at", ""),
             publish_slug=meta.get("publish_slug", ""),
             former_ids=tuple(meta.get(FORMER_IDS, [])),
+            site_frozen=bool(meta.get("site_frozen")),
         )
 
     def create(self, name: str, simulate: bool = False, book_id: str = "") -> Book:
