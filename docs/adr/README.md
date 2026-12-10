@@ -55,3 +55,4 @@
 | [0038](0038-split-gate-and-external-grading.md) | 2026-12-09 | 評価を「ループの中の関門」と「外からの採点」に分ける | 採用 |
 | [0039](0039-english-book-id-separate-from-title.md) | 2026-12-09 | 本のフォルダ名（ID）を英語の識別子にし、題と分ける | 採用 |
 | [0040](0040-separate-experiments-with-api-key.md) | 2026-12-10 | 本番と実験を分け、実験は API キーで動かす | 採用 |
+| [0041](0041-serial-automerge-queue.md) | 2026-12-10 | 自動マージは並べずに、1 本ずつ順番に進める | 採用 |

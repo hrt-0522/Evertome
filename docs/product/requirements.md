@@ -3,7 +3,7 @@
 この文書は、Textbook Creator ができることの全部を表す正本。今を表す文書なので、できることが変わったらコードと同じ PR で直す。なぜそう決めたかは [adr/](../adr/README.md) にある。
 
 - 何を作り、何をやらないか：[vision.md](vision.md)
-- 誰が使うか：利用者と関係者（まだ：#178）
+- 誰が使うか：[stakeholders.md](stakeholders.md)
 - 品質の要件（止めない・守り・正しさ・見える化・保守性）：まだ：#180
 - 選べないこと：[constraints.md](constraints.md)
 - まだ作っていない構想（資格対策本・ワークスペース・分野の設定）：[roadmap/2026-11-20.md](roadmap/2026-11-20.md)
