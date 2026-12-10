@@ -13,6 +13,7 @@ from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentDialog,
     BookVersioning,
+    ChapterRoundsRepository,
     ChatRepository,
     IntakeRepository,
     LinkVisitRepository,
@@ -30,8 +31,9 @@ from textbook_creator.workflow.model.results import NodeContext
 class BookServices:
     paths: BookPaths
     plan: PlanRepository  # 設計書（design/）
-    progress: ProgressRepository  # 実行の進み具合と周の記録（write/）
-    intake: IntakeRepository  # 要件定義の会話・下書き・版（requirements/）
+    progress: ProgressRepository  # 実行の章の進み具合（write/progress.json）
+    chapter_rounds: ChapterRoundsRepository  # 実行の章ごとの周の記録と写し・差分（write/rounds/）
+    intake: IntakeRepository  # 要件定義の会話・下書き・バージョン（requirements/）
     resources: ResourceRepository  # 要件定義の資料（requirements/resources/。#71）
     chat: ChatRepository  # チャット欄の会話（chat/）
     ledger: Ledger  # 決めごと台帳
@@ -46,7 +48,7 @@ class BookServices:
     lock: StateLock
     # 要件定義とチャット欄の対話の 1 ターンを動かす口（グラフの役は workflow の実行器が動かす）
     dialog: AgentDialog
-    # 本の版の記録と、その控え（本のフォルダの git と、非公開の GitHub リポジトリ。#86）
+    # 本のバージョンの記録と、その控え（本のフォルダの git と、非公開の GitHub リポジトリ。#86）
     versioning: BookVersioning
     # 見に行ったリンクの記録（research/。#168）
     link_visits: LinkVisitRepository

@@ -3,7 +3,13 @@ import json
 from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.application.phases.plan import simulated
 from textbook_creator.application.phases.plan.nodes import MAX_ROUNDS
-from textbook_creator.domain.design import Outline, PartDetail, check_outline, check_part
+from textbook_creator.domain.design import (
+    Outline,
+    PartDetail,
+    check_outline,
+    check_part,
+    parts_needing_detail,
+)
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.entrypoints.bootstrap import open_book
 
@@ -64,8 +70,43 @@ async def test_outline_errors_restart_from_the_outline(book, run_plan):
     assert report.outcome == "planned"
     calls = agent_calls(book)
     assert calls.count("planner_outline") == 2
-    # 構成を直したら、部の細分化はすべてやり直す
-    assert calls.count("planner_detail") == 4
+    # 構成を直しても部の中身が変わらなければ、細分化はやり直さない（#130）
+    assert calls.count("planner_detail") == 2
+
+
+async def test_revised_outline_redoes_only_the_changed_part(book, run_plan):
+    reviews = iter(
+        [
+            {
+                "errors": [
+                    {"target": "outline", "location": "p2", "problem": "狭い", "fix": "広げる"}
+                ],
+                "summary": "構成",
+            },
+            {"errors": [], "summary": "通った"},
+        ]
+    )
+    outlines = 0
+
+    def responder(options, prompt, services):
+        nonlocal outlines
+        title = options.output_format["schema"]["title"]
+        if title == "PlanReview":
+            return next(reviews)
+        if title == "Outline":
+            outlines += 1
+            data = simulated.respond(options, prompt, services)
+            if outlines == 2:
+                data["parts"][1]["goal"] = "小さな仕組みを作り、運用まで回せる"
+            return data
+        return simulated.respond(options, prompt, services)
+
+    report = await run_plan(book, responder)
+
+    assert report.outcome == "planned"
+    calls = agent_calls(book)
+    assert calls.count("planner_detail") == 3
+    assert calls[calls.index("planner_outline", 1) + 1 :].count("planner_detail") == 1
 
 
 async def test_review_that_never_passes_is_recorded_and_does_not_stop(book, run_plan):
@@ -169,3 +210,39 @@ async def test_design_is_readable_as_documents(book, run_plan):
     assert "設計書 v001" in design
     assert "### ch04" in design and "**合格の条件**" in design
     assert "1 周目：誤り 1 件" in documents["reviews"]["markdown"]
+
+
+def test_parts_needing_detail_is_every_part_without_a_previous_outline():
+    assert parts_needing_detail(None, outline(), set()) == ["p1", "p2"]
+
+
+def test_unchanged_outline_needs_no_detail_except_flagged_parts():
+    assert parts_needing_detail(outline(), outline(summary="別の流れ"), set()) == []
+    assert parts_needing_detail(outline(), outline(), {"p2", "outline"}) == ["p2"]
+
+
+def test_changed_part_needs_detail_again():
+    revised = outline()
+    revised.parts[0].chapters[0].scope = "範囲を広げた"
+    assert parts_needing_detail(outline(), revised, set()) == ["p1"]
+
+
+def test_moved_chapter_numbers_redo_the_later_parts():
+    revised = outline()
+    moved = revised.parts[1].chapters.pop(0)
+    revised.parts[0].chapters.append(moved)
+    assert parts_needing_detail(outline(), revised, set()) == ["p1", "p2"]
+
+
+def test_new_chapter_in_an_earlier_part_shifts_the_numbers_of_later_parts():
+    revised = outline()
+    added = revised.parts[0].chapters[0].model_copy(update={"id": "ch05"})
+    revised.parts[0].chapters.insert(0, added)
+    assert parts_needing_detail(outline(), revised, set()) == ["p1", "p2"]
+
+
+def test_book_wide_rules_redo_every_part():
+    assert parts_needing_detail(outline(), outline(conventions=["コードは Go"]), set()) == [
+        "p1",
+        "p2",
+    ]

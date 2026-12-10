@@ -77,7 +77,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
               本は作りましたが、控えのリポジトリを作れませんでした：{backupError.message}
             </div>
             <p className="text-[12px] text-slate-400">
-              直したあと、成果物のページの「版の記録」から「控えのリポジトリを作る」でもう一度作れます。
+              直したあと、成果物のページの「バージョンの記録」から「控えのリポジトリを作る」でもう一度作れます。
             </p>
             <div className="flex justify-end">
               <button

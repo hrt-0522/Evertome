@@ -5,7 +5,7 @@
 
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.adapters.storage.progress import WriteStore
+from textbook_creator.adapters.storage.progress import ProgressStore
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.book import ChapterProgress, Progress
 
@@ -13,7 +13,7 @@ from textbook_creator.domain.book import ChapterProgress, Progress
 def make_book(library) -> str:
     book = library.create("仕上げの本")
     write_two_chapter_book(book.root)
-    WriteStore(book.paths).save_progress(
+    ProgressStore(book.paths).save_progress(
         Progress(
             design_version="v001",
             chapters=[
@@ -52,4 +52,4 @@ def test_complete_and_reopen_are_gone(client, library, headers):
         f"{base}/reopen", json={"chapters": ["ch02"], "reason": "x"}, headers=headers
     )
     assert gone.status_code in (404, 405)
-    assert WriteStore(library.get(book_id).paths).progress().find("ch02").status == "passed"
+    assert ProgressStore(library.get(book_id).paths).progress().find("ch02").status == "passed"

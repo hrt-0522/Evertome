@@ -124,6 +124,8 @@ class FakeGitHub:
         if path.startswith("compare/"):
             return {"behind_by": self.behind[path.split("...")[1]]}
         if path.endswith("/merge"):
+            number = int(path.split("/")[1])
+            self.pulls = [entry for entry in self.pulls if entry["number"] != number]
             for entry in self.behind:
                 self.behind[entry] += 1
             return {}
@@ -160,3 +162,78 @@ def test_advance_skips_a_failed_pull_request_and_runs_ci_for_the_next():
     queue.advance(github, own_run_id="")
     writes = [call for call in github.calls if call[0] != "GET"]
     assert writes == [("POST", "actions/workflows/ci.yml/dispatches")]
+
+
+def permission_blocks(path):
+    """ワークフローの permissions: の中身を、出てくる順に返す（字下げで読む）。"""
+    lines = (REPOSITORY / path).read_text().splitlines()
+    blocks = []
+    for index, line in enumerate(lines):
+        if line.strip() != "permissions:":
+            continue
+        indent = len(line) - len(line.lstrip())
+        block = {}
+        for inner in lines[index + 1 :]:
+            if inner.strip().startswith("#") or not inner.strip():
+                continue
+            if len(inner) - len(inner.lstrip()) <= indent:
+                break
+            key, _, value = inner.strip().partition(":")
+            block[key] = value.strip()
+        blocks.append(block)
+    return blocks
+
+
+# 列を進めるのに要る権限。ないと API が 403 を返し、列が止まる（#243）
+NEEDED_PERMISSIONS = {
+    "contents": "write",
+    "pull-requests": "write",
+    "issues": "write",
+    "actions": "write",
+    "checks": "read",
+}
+
+
+def test_the_automerge_workflow_can_read_and_write_what_the_queue_uses():
+    (block,) = permission_blocks(".github/workflows/automerge.yml")
+    assert NEEDED_PERMISSIONS.items() <= block.items()
+
+
+def test_the_ci_job_that_calls_automerge_passes_the_same_permissions():
+    # 呼ぶ側が渡さない権限は、呼ばれる側でも使えない
+    blocks = permission_blocks(".github/workflows/ci.yml")
+    assert any(NEEDED_PERMISSIONS.items() <= block.items() for block in blocks)
+
+
+def status(number, state, behind_by=0, heavy_running=False):
+    entry = queue.queued_pull_requests([pull(number)])[0]
+    return queue.QueueStatus(entry, state, behind_by, heavy_running)
+
+
+def chosen(statuses):
+    choice = queue.choose(statuses)
+    return choice and (choice[0], choice[1].number)
+
+
+def test_a_ready_pull_request_is_merged_before_the_head_is_worked_on():
+    # 番号の小さい PR が列に戻ってきても、CI を通し終えた PR を先にマージする（やり直しを出さない）
+    assert chosen([status(212, "missing"), status(216, "passed")]) == ("merge", 216)
+
+
+def test_no_second_heavy_ci_starts_while_one_is_running():
+    # 2026-12-10：#216 の CI 中に #212 が列に戻り、重い CI が 2 本並んだ
+    statuses = [status(212, "missing"), status(216, "running", heavy_running=True)]
+    assert chosen(statuses) == ("wait", 216)
+
+
+def test_otherwise_the_head_is_worked_on_in_order():
+    statuses = [
+        status(1, "failed", behind_by=2),
+        status(2, "missing", behind_by=1),
+        status(3, "missing"),
+    ]
+    assert chosen(statuses) == ("update", 2)
+
+
+def test_nothing_to_do_when_every_pull_request_failed():
+    assert queue.choose([status(1, "failed"), status(2, "failed")]) is None

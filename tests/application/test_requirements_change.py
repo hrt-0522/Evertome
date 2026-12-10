@@ -14,7 +14,7 @@ from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def changed_book(tmp_path):
-    """設計書を版 1 で作り、要件書の版 2 を確定した本。"""
+    """設計書をバージョン 1 で作り、要件書のバージョン 2 を確定した本。"""
     paths = write_two_chapter_book(tmp_path)
     services = open_book(paths.root)
     services.intake.commit(REQUIREMENTS)
@@ -39,7 +39,7 @@ def fake_session(output, calls, status="ok"):
 def test_a_change_without_a_record_still_replans(tmp_path):
     paths = changed_book(tmp_path)
     assert requirements_change.needs_assessment(open_book(paths.root))
-    assert next_graph(open_book(paths.root)) == PLAN_GRAPH  # この PR より前に確定した版
+    assert next_graph(open_book(paths.root)) == PLAN_GRAPH  # この PR より前に確定したバージョン
 
 
 async def test_assessed_change_waits_for_the_human_then_replans(tmp_path):
@@ -72,7 +72,7 @@ async def test_assessor_reads_only_and_sees_both_versions(tmp_path):
 
     prompt, options = calls[0]
     assert options.allowed_tools == ["Read", "Glob", "Grep"]
-    assert "MCP" in prompt and "版 1" in prompt and "版 2" in prompt
+    assert "MCP" in prompt and "バージョン 1" in prompt and "バージョン 2" in prompt
     assert "ch02（第 2 章、部 p1）" in prompt
     change = requirements_change.latest_change(services)
     assert change["rewrite"] == [{"chapter_id": "ch02", "reason": "道具の章で MCP を扱う"}]

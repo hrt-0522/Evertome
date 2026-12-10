@@ -84,7 +84,7 @@
             <thead><tr><th>場所</th><th>中身</th><th>書くもの</th><th>読むもの</th></tr></thead>
             <tbody>
               <tr><td><code>book.json</code></td><td>名前・作った日・作り物か（simulate）・自動で直すか（auto_revise）</td><td>本を作る・画面の切り替え</td><td>すべて</td></tr>
-              <tr><td><code>requirements/</code></td><td>要件定義の会話・下書き・確定した版（versions/）・生ログ</td><td>要件定義のターン</td><td>計画・チャット欄</td></tr>
+              <tr><td><code>requirements/</code></td><td>要件定義の会話・下書き・確定したバージョン（versions/）・生ログ</td><td>要件定義のターン</td><td>計画・チャット欄</td></tr>
               <tr><td><code>design/</code></td><td>構成（outline.json）・部の細分化（parts/）・計画レビュー（reviews/）・確定した設計書（v001.json …）・決めきれなかったこと（issues.md）</td><td>計画だけ</td><td>実行・仕上げ・修正・画面</td></tr>
               <tr><td><code>manuscript/&lt;章&gt;/</code></td><td>本文の断片（draft.html）と参考文献（references.tsv）</td><td>執筆・仕上げ・直す役</td><td>検査役・機械の検査・ページを組む</td></tr>
               <tr><td><code>figures/</code>・<code>code/</code>・<code>assets/</code></td><td>図の元の HTML（1280×720）、章のコード、人が置く素材</td><td>執筆（素材は人だけ）</td><td>書き出し・検査</td></tr>
@@ -156,7 +156,7 @@
             <tr><td>章・修正項目が上限まで不合格</td><td>要確認にして脇に置き、ほかを進める（修正項目は直す前の原稿に戻す）</td></tr>
             <tr><td>関数のノードの例外・定義の誤り</td><td>実行は failed。見回りは自動で起こし直さず、通知して人に任せる</td></tr>
             <tr><td>Stop</td><td>STOP を置き、ノードの切れ目（待ちのあいだも）で止まる。実行は stopped。次の Start で続きから</td></tr>
-            <tr><td>道具（コード）の更新</td><td>動いているループが古いコードなら画面に出す。「新しいコードで続きから」でノードの切れ目で止め、起こし直す。グラフの版が変わっていれば新しい実行にする</td></tr>
+            <tr><td>道具（コード）の更新</td><td>動いているループが古いコードなら画面に出す。「新しいコードで続きから」でノードの切れ目で止め、起こし直す。グラフのバージョンが変わっていれば新しい実行にする</td></tr>
           </tbody>
         </table>
       </section>

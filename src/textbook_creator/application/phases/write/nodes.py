@@ -19,7 +19,7 @@ from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progres
 from textbook_creator.domain.design import cover_plan
 from textbook_creator.domain.layout import COVER_ID, BookPaths
 from textbook_creator.domain.ledger import initial_entries
-from textbook_creator.domain.ports import ProgressRepository
+from textbook_creator.domain.ports import ChapterRoundsRepository, ProgressRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 VIOLATION_NOTE = "役割の取り決め違反で無効（執筆が判定や設計書を、または検査役が原稿を書き換えた）"
@@ -33,6 +33,10 @@ def store_of(node_context: NodeContext) -> ProgressRepository:
     return services_of(node_context).progress
 
 
+def rounds_of(node_context: NodeContext) -> ChapterRoundsRepository:
+    return services_of(node_context).chapter_rounds
+
+
 IMPORTED_COVER_NOTE = (
     "既にあった表紙の本文を使う（書き直すなら、修正項目の「章を書き直す」で表紙を選ぶ）"
 )
@@ -41,7 +45,7 @@ IMPORTED_COVER_NOTE = (
 def imported_cover(paths: BookPaths) -> bool:
     """表紙の本文が、この道具の試行を通らずに置かれているか（取り込んだ本。#80）。"""
     rounds = paths.rounds_dir(COVER_ID)
-    # 設計書が変わって書き直すとき、前の周の記録は index@<版> によける（set_aside_rounds）
+    # 設計書が変わって書き直すとき、前の周の記録は index@<バージョン> によける（set_aside_rounds）
     tried = rounds.exists() or any(rounds.parent.glob(f"{COVER_ID}@*"))
     return paths.draft_path(COVER_ID).exists() and not tried
 
@@ -114,7 +118,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
             kept |= {COVER_ID} if progress.cover.attempts else set()
             for chapter in [*old.chapters, old.cover]:
                 if chapter.id not in kept and chapter.attempts:
-                    store.set_aside_rounds(chapter.id, old.design_version)
+                    services.chapter_rounds.set_aside_rounds(chapter.id, old.design_version)
         store.save_progress(progress)
     ledger = services.ledger
     if not paths.ledger_path.exists():
@@ -180,7 +184,7 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
 
 def last_writer_report(node_context: NodeContext) -> WriterReport | None:
     context = node_context.context
-    data = store_of(node_context).round_file(
+    data = rounds_of(node_context).round_file(
         context["chapter_id"], int(context["attempt"]), int(context["round"]), "writer"
     )
     return WriterReport.model_validate(data) if data else None
@@ -270,7 +274,7 @@ def prepare_round(node_context: NodeContext) -> NodeResult:
     """周を 1 進め、書く前の原稿を写す（再検査の差分の元）。"""
     context = node_context.context
     round_number = int(context.get("round", 0)) + 1
-    store_of(node_context).snapshot(context["chapter_id"], int(context["attempt"]), round_number)
+    rounds_of(node_context).snapshot(context["chapter_id"], int(context["attempt"]), round_number)
     return NodeResult(
         "ready", updates={"round": round_number, "error_streak": 0}, note=f"{round_number} 周目"
     )
@@ -288,7 +292,7 @@ def prepare_review(node_context: NodeContext) -> NodeResult:
     """書く役の変更の差分を作り（再検査の範囲）、ページと図を書き出す（検査役が見る）。"""
     context = node_context.context
     chapter_id = context["chapter_id"]
-    _, summary = store_of(node_context).write_diff(
+    _, summary = rounds_of(node_context).write_diff(
         chapter_id, int(context["attempt"]), int(context["round"])
     )
     problems = run_machine_check(node_context)
@@ -395,17 +399,17 @@ def gate(node_context: NodeContext) -> NodeResult:
         int(context["attempt"]),
         int(context["round"]),
     )
-    store = store_of(node_context)
+    rounds = rounds_of(node_context)
     problems = run_machine_check(node_context)
     for name, label in (("content", "内容の検査"), ("citations", "出典の検査")):
-        review = store.round_file(chapter_id, attempt, round_number, name)
+        review = rounds.round_file(chapter_id, attempt, round_number, name)
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
             problems.append(f"{label}が合格にしていない（誤り {len(review.get('errors', []))} 件）")
     if context.get("verify_planned"):
         problems += verify_problems(
-            store.round_file(chapter_id, attempt, round_number, "verify"),
+            rounds.round_file(chapter_id, attempt, round_number, "verify"),
             code_files(paths_of(node_context), chapter_id),
             node_context.project_root,
         )

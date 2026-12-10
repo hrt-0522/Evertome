@@ -1,4 +1,4 @@
-"""本の版の記録の API（#86）。控えの先は、手元に作った bare リポジトリにする。"""
+"""本のバージョンの記録の API（#86）。控えの先は、手元に作った bare リポジトリにする。"""
 
 import subprocess
 
@@ -35,7 +35,8 @@ def test_setting_the_backup_records_the_book_and_pushes_it(client, headers, libr
     response = client.post(url, json={"remote_url": f"file://{remote}"}, headers=headers)
     assert response.status_code == 200, response.text
     body = response.json()
-    assert [entry["message"] for entry in body["entries"]] == ["これまでの本を版の記録に入れる"]
+    messages = [entry["message"] for entry in body["entries"]]
+    assert messages == ["これまでの本をバージョンの記録に入れる"]
     assert body["backup"]["remote_url"] == f"file://{remote}"
     assert body["backup"]["last_error"] is None and body["backup"]["unpushed"] == 0
     assert remote_head(remote) == body["entries"][0]["commit"]

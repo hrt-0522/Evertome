@@ -146,14 +146,14 @@ def finished_book(tmp_path):
     """設計書と原稿があり、全章を書き終えた本（修正の自動起動の判断を試す）。"""
     from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
-    from textbook_creator.adapters.storage.progress import WriteStore
+    from textbook_creator.adapters.storage.progress import ProgressStore
     from textbook_creator.domain.book import ChapterProgress, Progress
 
     library = Library(tmp_path / "books")
     book = library.create("本", simulate=True)
     open_book(book.root).intake.commit(REQUIREMENTS)
     write_two_chapter_book(book.root)
-    WriteStore(book.paths).save_progress(
+    ProgressStore(book.paths).save_progress(
         Progress(
             design_version="v001",
             chapters=[
