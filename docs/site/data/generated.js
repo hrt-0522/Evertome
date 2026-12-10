@@ -2703,16 +2703,7 @@ window.TC_DOCS.generated = {
    "function": "run_spans",
    "protected": false,
    "summary": "Run Spans",
-   "description": "スパン（記録した順）。続きは next_cursor から読む（増えた分は stream でも届く）。"
-  },
-  {
-   "method": "GET",
-   "path": "/api/v1/books/{book_id}/runs/{run_id}/stream",
-   "router": "runs",
-   "function": "stream",
-   "protected": false,
-   "summary": "Stream",
-   "description": "実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。"
+   "description": "スパン（記録した順）。続きは next_cursor から読む。"
   },
   {
    "method": "GET",
@@ -2758,6 +2749,15 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Publish Book",
    "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/events",
+   "router": "events",
+   "function": "list_events",
+   "protected": false,
+   "summary": "List Events",
+   "description": "変化のイベント。受けた側は、知らせが来た資源を GET で読み直す。"
   },
   {
    "method": "GET",
@@ -4506,6 +4506,171 @@ window.TC_DOCS.generated = {
        "rows"
       ],
       "title": "DomainTable",
+      "type": "object"
+     },
+     "EventData": {
+      "additionalProperties": false,
+      "description": "イベントの小さな中身。種類によって使う項目が違い、使わない項目は null。",
+      "properties": {
+       "changed": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "server.updated：変わったもの（code_outdated・login）",
+        "title": "Changed"
+       },
+       "created": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "book.updated：本が増えた",
+        "title": "Created"
+       },
+       "deleted": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "book.updated：本が消えた",
+        "title": "Deleted"
+       },
+       "job_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "job.updated の仕事",
+        "title": "Job Id"
+       },
+       "run_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "run.updated・run.spans_appended の実行",
+        "title": "Run Id"
+       }
+      },
+      "required": [
+       "run_id",
+       "job_id",
+       "created",
+       "deleted",
+       "changed"
+      ],
+      "title": "EventData",
+      "type": "object"
+     },
+     "EventMessage": {
+      "additionalProperties": false,
+      "description": "変化のイベント。何が変わったかだけを運ぶ。受けた側は、その資源を GET で読み直す。",
+      "properties": {
+       "book_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "どの本か（サーバー全体のことなら null）",
+        "title": "Book Id"
+       },
+       "data": {
+        "$ref": "#/components/schemas/EventData"
+       },
+       "id": {
+        "description": "通し番号（大きいほど新しい。起こし直しても前より大きい）",
+        "title": "Id",
+        "type": "integer"
+       },
+       "time": {
+        "title": "Time",
+        "type": "string"
+       },
+       "type": {
+        "enum": [
+         "book.updated",
+         "loop.changed",
+         "run.updated",
+         "run.spans_appended",
+         "job.updated",
+         "intake.updated",
+         "chat.updated",
+         "revisions.updated",
+         "ledger.updated",
+         "versions.updated",
+         "notification.created",
+         "server.updated"
+        ],
+        "title": "Type",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "type",
+       "book_id",
+       "data",
+       "time"
+      ],
+      "title": "EventMessage",
+      "type": "object"
+     },
+     "EventPage": {
+      "additionalProperties": false,
+      "description": "after より後のイベント（古い順）。",
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/EventMessage"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "last_event_id": {
+        "description": "いちばん新しいイベントの番号。次はこれを after に渡す",
+        "title": "Last Event Id",
+        "type": "integer"
+       },
+       "resync": {
+        "description": "after が覚えている範囲より前（か知らない番号）。全部を GET で読み直してから、last_event_id の続きを受け取る",
+        "title": "Resync",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "items",
+       "last_event_id",
+       "resync"
+      ],
+      "title": "EventPage",
       "type": "object"
      },
      "FinishChecks": {
@@ -12061,7 +12226,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/runs/{run_id}/spans": {
      "get": {
-      "description": "スパン（記録した順）。続きは next_cursor から読む（増えた分は stream でも届く）。",
+      "description": "スパン（記録した順）。続きは next_cursor から読む。\n\n増えたことは /events の run.spans_appended で届く。",
       "operationId": "run_spans",
       "parameters": [
        {
@@ -12083,7 +12248,7 @@ window.TC_DOCS.generated = {
         }
        },
        {
-        "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
+        "description": "前のページの next_cursor。なければ最初から",
         "in": "query",
         "name": "cursor",
         "required": false,
@@ -12098,7 +12263,7 @@ window.TC_DOCS.generated = {
            "type": "null"
           }
          ],
-         "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
+         "description": "前のページの next_cursor。なければ最初から",
          "title": "Cursor"
         }
        },
@@ -12150,85 +12315,6 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Run Spans"
-     }
-    },
-    "/api/v1/books/{book_id}/runs/{run_id}/stream": {
-     "get": {
-      "description": "実行の変化を Server-Sent Events で受け取る（docs/design/api.md 4 節）。",
-      "operationId": "stream",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "run_id",
-        "required": true,
-        "schema": {
-         "title": "Run Id",
-         "type": "string"
-        }
-       },
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       },
-       {
-        "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
-        "in": "query",
-        "name": "cursor",
-        "required": false,
-        "schema": {
-         "anyOf": [
-          {
-           "maxLength": 64,
-           "pattern": "^([0-9a-f]{2})*$",
-           "type": "string"
-          },
-          {
-           "type": "null"
-          }
-         ],
-         "description": "前のページ（か stream の spans）の next_cursor。なければ最初から",
-         "title": "Cursor"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "text/event-stream": {
-          "schema": {
-           "type": "string"
-          }
-         }
-        },
-        "description": "イベントの名前と中身：hello（{run_id}）、run（RunRecord）、checkpoint（Checkpoint）、live（LiveSpans）、domain（DomainTable）、spans（SpanPage。next_cursor は次に読む位置）。ファイルが変わったときだけ送る"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Stream"
      }
     },
     "/api/v1/books/{book_id}/settings": {
@@ -12564,6 +12650,116 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Publish Book"
+     }
+    },
+    "/api/v1/events": {
+     "get": {
+      "description": "変化のイベント。受けた側は、知らせが来た資源を GET で読み直す。\n\nつなぐ前に JSON で last_event_id を受け取り、資源を読んでから、その番号を after にして\nSSE でつなぐと、読んだあとの変化を取りこぼさない。",
+      "operationId": "list_events",
+      "parameters": [
+       {
+        "description": "この本のイベントと、サーバー全体のイベントだけ",
+        "in": "query",
+        "name": "book_id",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この本のイベントと、サーバー全体のイベントだけ",
+         "title": "Book Id"
+        }
+       },
+       {
+        "description": "この番号より後から。ないとき、JSON は今の番号だけを返し、SSE はこれから先を流す",
+        "in": "query",
+        "name": "after",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "pattern": "^[0-9]{1,20}$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この番号より後から。ないとき、JSON は今の番号だけを返し、SSE はこれから先を流す",
+         "title": "After"
+        }
+       },
+       {
+        "description": "返す数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 100,
+         "description": "返す数",
+         "maximum": 1000,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       },
+       {
+        "description": "最後に受けたイベントの番号。続きから送る（覚えている範囲より前なら resync）",
+        "in": "header",
+        "name": "Last-Event-ID",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "最後に受けたイベントの番号。続きから送る（覚えている範囲より前なら resync）",
+         "pattern": "^(?:[0-9]{1,20})?$",
+         "title": "Last-Event-Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/EventPage"
+          }
+         },
+         "text/event-stream": {
+          "schema": {
+           "type": "string"
+          }
+         }
+        },
+        "description": "Accept: text/event-stream のとき、Server-Sent Events で流し続ける。1 件は `id: 番号`・`event: 種類`・`data: EventMessage の JSON`。覚えている範囲より前から続けようとしたときは `event: resync`（全部を読み直す）を先に送る。15 秒ごとに空の知らせ（`: keepalive`）を送る"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "List Events"
      }
     },
     "/api/v1/health": {
@@ -13246,6 +13442,10 @@ window.TC_DOCS.generated = {
    "summary": "本のフォルダの中のファイルを探す（ファイルの一覧と、図の更新時刻）。"
   },
   {
+   "path": "textbook_creator/adapters/storage/changes.py",
+   "summary": "本のフォルダの変化を見分ける印を集める（#150。約束は domain/ports.py の ChangeProbe）。"
+  },
+  {
    "path": "textbook_creator/adapters/storage/conversations.py",
    "summary": "対話の置き場。要件定義（<本>/requirements/）と、右のチャット欄（<本>/chat/）で使う。"
   },
@@ -13364,6 +13564,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/application/etags.py",
    "summary": "直せる資源の印（HTTP の ETag の形）と、読んだあとにほかで直されたときの誤り（#144・#145）。"
+  },
+  {
+   "path": "textbook_creator/application/events.py",
+   "summary": "変化をイベントとして全部の入口に届ける（#150。docs/design/api.md 4 節）。"
   },
   {
    "path": "textbook_creator/application/jobs.py",
@@ -13698,6 +13902,10 @@ window.TC_DOCS.generated = {
    "summary": "右のチャット欄。型は schemas/chat.py（#147）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/routers/events.py",
+   "summary": "変化のイベント（#150。docs/design/api.md 4 節）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/finish.py",
    "summary": "仕上げ：報告と、仕上げエージェントが直した差分を読む。型は schemas/finish.py（#146）。"
   },
@@ -13760,6 +13968,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/schemas/dialog.py",
    "summary": "エージェントとの対話の型（要件定義とチャット欄で共通。#145）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/events.py",
+   "summary": "変化のイベントの型（#150。docs/design/api.md 4 節）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/finish.py",
@@ -14322,7 +14534,8 @@ window.TC_DOCS.generated = {
     "dialog: AgentDialog",
     "versioning: BookVersioning",
     "link_visits: LinkVisitRepository",
-    "jobs: JobRepository"
+    "jobs: JobRepository",
+    "changes: ChangeProbe"
    ],
    "methods": [],
    "summary": ""
@@ -14886,9 +15099,12 @@ window.TC_DOCS.generated = {
     "jobs: JobRunner",
     "intake_jobs: JobLane",
     "chat_jobs: JobLane",
+    "events: EventLog",
+    "watcher: ChangeWatcher",
     "started_at: float"
    ],
    "methods": [
+    "server_state()",
     "services_by_id(book_id)",
     "code_outdated()",
     "services(book)",

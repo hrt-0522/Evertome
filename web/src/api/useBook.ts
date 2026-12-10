@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./client";
 import type { BookSummary } from "./types";
+import { useReloadOn } from "./useEvents";
 
-/** 本の状態（Start・Stop の状態、いちばん新しい実行）を数秒ごとに読み直す。 */
-export function useBook(bookId: string | null, intervalMs = 3000) {
+/** 本の状態（Start・Stop の状態、いちばん新しい実行）。変化の知らせが来たら読み直す。 */
+export function useBook(bookId: string | null) {
   const [summary, setSummary] = useState<BookSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -27,9 +28,14 @@ export function useBook(bookId: string | null, intervalMs = 3000) {
 
   useEffect(() => {
     reload();
-    const timer = window.setInterval(reload, intervalMs);
-    return () => window.clearInterval(timer);
-  }, [reload, intervalMs]);
+  }, [reload]);
+  useReloadOn(
+    {
+      bookId,
+      types: ["book.updated", "loop.changed", "run.updated", "intake.updated", "revisions.updated", "ledger.updated"],
+    },
+    reload,
+  );
 
   return { summary, error, reload };
 }

@@ -8,6 +8,7 @@ import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { bookHref } from "../lib/router";
+import { useReloadOn } from "../api/useEvents";
 
 /** 仕上げ：報告を読む。人には返さないので、ここで決めることはない（#41）。
  *  仕上げのグラフは、部ごとの一貫性レビューと図のレビュー → 全体を照らすレビュー → 仕上げエージェント
@@ -30,9 +31,8 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 5000);
-    return () => window.clearInterval(timer);
   }, [load]);
+  useReloadOn({ bookId, types: ["book.updated", "run.updated", "loop.changed"] }, load);
 
   const report = info?.report;
 

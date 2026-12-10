@@ -151,7 +151,7 @@
 | FR-OP-03 | 道具を更新したあと、動いているループを新しいコードで続きから動かす。サーバーが古いコードで動いていれば知らせる | 済 | `restart_loop`・`server` |
 | FR-OP-04 | アプリ専用のログイン（サブスクリプションの長期トークン）を保存・確認・削除する。切れたらループは「ログイン待ち」で待つ | 済 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` |
 | FR-OP-05 | 入口ごとの鍵と範囲（read・operate・admin）でログインする。今は画面に埋めたトークン | 未：#151 | `token` |
-| FR-OP-06 | 長く動く処理を仕事（job）として受け付け、変化を 1 本のイベントの流れで届ける | 一部（要件定義のターン・見積もり・設計書の書き換えが仕事。残りは #269・#270、イベントは #150） | `list_jobs`・`get_job`・`cancel_job` |
+| FR-OP-06 | 長く動く処理を仕事（job）として受け付け、変化を 1 本のイベントの流れで届ける | 一部（要件定義のターン・見積もり・設計書の書き換えが仕事。残りは #269・#270） | `list_jobs`・`get_job`・`cancel_job`・`list_events` |
 | FR-OP-07 | 画面のほかに、デスクトップ・モバイル・CLI・MCP から同じ操作をする | 未：#152〜#155 | 全部 |
 
 ### 3.10 実行の様子と記録（OB）
@@ -159,7 +159,7 @@
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
 | FR-OB-01 | 実行の一覧（状態・フェーズ・時刻・セッション・トークン・API 換算の額）を見る | 済 | `list_runs` |
-| FR-OB-02 | 実行の概要・グラフの上の今の位置・最近の出来事を、変わったところだけ受け取りながら見る | 済 | `run_detail`・`stream` |
+| FR-OB-02 | 実行の概要・グラフの上の今の位置・最近の出来事を、変わったところだけ受け取りながら見る | 済 | `run_detail`・`list_events` |
 | FR-OB-03 | トレース（スパン）とセッションの生ログを見る | 済 | `run_spans`・`session_log` |
 | FR-OB-04 | メトリクス（時間・トークン・合格までの周の数）を見る | 済 | `run_metrics` |
 | FR-OB-05 | エージェントが見に行った URL と検索語を、本ごとと本をまたいで一覧で見る。引用した資料に見に行った記録がないものも出す | 済 | `get_book_links`・`get_library_links` |
@@ -198,7 +198,7 @@
 | --- | --- |
 | `health`・`server` | FR-OP-03 |
 | `token` | FR-OP-05 |
-| `list_jobs`・`get_job`・`cancel_job` | FR-OP-06 |
+| `list_jobs`・`get_job`・`cancel_job`・`list_events` | FR-OP-06 |
 | `list_books`・`create_book` | FR-BK-03・FR-BK-01・FR-BK-02 |
 | `book_detail` | FR-BK-04・FR-PL-04 |
 | `update_book`・`change_book_id`・`delete_book` | FR-BK-05・FR-BK-06・FR-BK-07 |
@@ -217,7 +217,7 @@
 | `get_chat`・`send_chat_message`・`accept_chat_proposal` | FR-CH-01〜FR-CH-03 |
 | `start_loop`・`get_loop`・`stop_loop`・`restart_loop` | FR-OP-01〜FR-OP-03 |
 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` | FR-OP-04 |
-| `list_runs`・`run_detail`・`stream`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |
+| `list_runs`・`run_detail`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |
 | `get_book_links`・`get_library_links` | FR-OB-05 |
 | `get_publish_settings`・`save_publish_settings`・`publish_book` | FR-OU-02・FR-OU-03 |
 | `list_versions`・`get_backup`・`set_backup`・`create_backup_repository`・`push_backup` | FR-VH-01・FR-VH-02 |

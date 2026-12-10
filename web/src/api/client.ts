@@ -6,6 +6,7 @@ import type {
   BookSettingsUpdate,
   BookTrashed,
   DomainDocument,
+  EventPage,
   ChangeDecided,
   CommittedRequirements,
   IntakeAnswers,
@@ -211,10 +212,10 @@ async function allRuns(bookId: string): Promise<RunListItem[]> {
   return runs;
 }
 
-/** 今あるスパンを全部読み、続きを読む位置（stream に渡す cursor）と一緒に返す */
-async function allSpans(bookId: string, runId: string): Promise<{ spans: Span[]; cursor: string }> {
+/** スパンを from（前に返した cursor。なければ最初）から全部読み、続きを読む位置と一緒に返す */
+async function allSpans(bookId: string, runId: string, from = ""): Promise<{ spans: Span[]; cursor: string }> {
   const spans: Span[] = [];
-  let cursor = "";
+  let cursor = from;
   for (;;) {
     const query = cursor ? `?limit=5000&cursor=${enc(cursor)}` : "?limit=5000";
     const page = await getJson<SpanPage>(`${bookBase(bookId)}/runs/${enc(runId)}/spans${query}`);
@@ -365,7 +366,8 @@ export const api = {
   metrics: (bookId: string, runId: string) => getJson<Metrics>(`${bookBase(bookId)}/runs/${enc(runId)}/metrics`),
   sessionLog: async (bookId: string, runId: string, logName: string, tail = 200) =>
     (await getJson<SessionLog>(`${bookBase(bookId)}/runs/${enc(runId)}/sessions/${enc(logName)}?tail=${tail}`)).entries,
-  /** 実行の変化（SSE）。cursor は spans が返した、続きを読む位置 */
-  streamUrl: (bookId: string, runId: string, cursor: string) =>
-    `${bookBase(bookId)}/runs/${enc(runId)}/stream${cursor ? `?cursor=${enc(cursor)}` : ""}`,
+  /** 変化のイベント。after より後（なければ、今のいちばん新しい番号だけ） */
+  events: (after?: number) => getJson<EventPage>(`/api/v1/events${after === undefined ? "" : `?after=${after}`}`),
+  /** 変化のイベントを流し続ける口（SSE）。after より後から */
+  eventStreamUrl: (after: number) => `/api/v1/events?after=${after}`,
 };

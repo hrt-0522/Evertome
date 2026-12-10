@@ -28,6 +28,7 @@ from textbook_creator.adapters.process.launcher import ProcessLauncher
 from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.book_files import BookFileStore
+from textbook_creator.adapters.storage.changes import BookChangeProbe
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
 from textbook_creator.adapters.storage.jobs import JobStore
@@ -114,6 +115,7 @@ def open_book(root: Path) -> BookServices:
         versioning=GitBookVersioning(paths),
         link_visits=LinkVisitLog(paths),
         jobs=JobStore(paths),
+        changes=BookChangeProbe(paths),
     )
 
 

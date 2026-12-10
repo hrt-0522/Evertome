@@ -38,7 +38,8 @@ window.TC_DOCS.architecture = {
   {"id": "api_finish", "column": "entry", "row": 4, "name": "routers/finish", "sub": "報告と差分", "code": ["src/textbook_creator/entrypoints/api/routers/finish.py"], "description": "仕上げの状態と報告と差分を返す（読むだけ）。"},
   {"id": "api_revise", "column": "entry", "row": 5, "name": "routers/revisions・ledger", "sub": "修正項目・台帳", "code": ["src/textbook_creator/entrypoints/api/routers/revisions.py", "src/textbook_creator/entrypoints/api/routers/ledger.py"], "description": "修正項目の追加・状態・書き換え・自動で直すか・機械の検査の取り込み。台帳の承認・まとめて承認・振り分け直し・却下・書き換え。"},
   {"id": "api_chat", "column": "entry", "row": 6, "name": "routers/chat", "sub": "発言・案を採用", "code": ["src/textbook_creator/entrypoints/api/routers/chat.py"], "description": "チャット欄の状態、発言を送る（裏で 1 ターン）、修正項目の案を採用の修正項目にする。"},
-  {"id": "api_runs", "column": "entry", "row": 7, "name": "routers/runs", "sub": "実行を読む・SSE", "code": ["src/textbook_creator/entrypoints/api/routers/runs.py"], "description": "runs/ を読むだけの API。実行の一覧・詳細・スパン・メトリクス・セッションのログ・変わったファイルを流す stream。"},
+  {"id": "api_runs", "column": "entry", "row": 7, "name": "routers/runs", "sub": "実行を読む", "code": ["src/textbook_creator/entrypoints/api/routers/runs.py"], "description": "runs/ を読むだけの API。実行の一覧・詳細・スパン（読んだ位置の cursor から続きを読む）・メトリクス・セッションのログ。"},
+  {"id": "api_events", "column": "entry", "row": 8, "name": "routers/events", "sub": "変化のイベント・SSE", "code": ["src/textbook_creator/entrypoints/api/routers/events.py", "src/textbook_creator/application/events.py", "src/textbook_creator/adapters/storage/changes.py"], "description": "GET /api/v1/events。ChangeWatcher が 1 秒ごとに本のフォルダの印（更新時刻と大きさ）を見回り、変わったところを通し番号付きのイベントにして、つないでいる入口に Server-Sent Events で送る。JSON で after より後を読むこともできる（#150）。"},
   {"id": "bootstrap", "column": "entry", "row": 9, "name": "bootstrap・cli", "sub": "open_book・make_supervisor", "code": ["src/textbook_creator/entrypoints/bootstrap.py", "src/textbook_creator/entrypoints/cli.py"], "description": "adapters を内側の約束に差し込む唯一の場所。open_book が本 1 冊ぶんの BookServices を、make_supervisor が見回りを組み立てる。cli は textbook コマンド（serve・loop・chapter・launchd）。"},
 
   {"id": "app_supervisor", "column": "application", "row": 0, "name": "Supervisor", "sub": "見回り：起こす・止める", "code": ["src/textbook_creator/application/supervisor.py"], "description": "本ごとに「動かしたいか」（control.json）を持ち、5 秒ごとに見回る。動かしたいのにループがいなければ起こし（新しい実行か続きか）、素材が置かれた・採用した修正項目がある本は自動で起こす。"},
@@ -249,9 +250,9 @@ window.TC_DOCS.architecture = {
    "steps": [
     {"from": "wf_runner", "to": "wf_tracer", "title": "ノード・ツール・待ちをスパンにする", "detail": "OpenTelemetry の GenAI の名前に寄せた属性（モデル、トークン、ツール）を付ける。"},
     {"from": "wf_tracer", "to": "fs_runs", "title": "spans.jsonl に足し、live.json を書く", "detail": "終わったスパンは 1 行ずつ追記、開いているスパンは live.json に置き換えで書く。"},
-    {"from": "screen_runs", "to": "api_runs", "title": "GET runs/{id}/stream?offset=…", "detail": "EventSource で開く。読み込み済みのスパンの位置（offset）を渡す。"},
-    {"from": "api_runs", "to": "fs_runs", "title": "変わったファイルだけ送る", "detail": "1 秒ごとに run.json・graph.json・checkpoint.json・live.json・domain.json・spans.jsonl の更新時刻と大きさを比べ、変わったものと新しいスパンを Server-Sent Events で送る。"},
-    {"from": "api_runs", "to": "screen_runs", "title": "グラフの今の位置とトレースを描き直す", "detail": "ブラウザを閉じれば切れる。読むだけなので、実行には影響しない。"}
+    {"from": "screen_runs", "to": "api_events", "title": "GET /api/v1/events?after=…", "detail": "画面全体で 1 本の EventSource を開く（web/src/api/useEvents.ts）。先に JSON で今の番号を受け取り、その続きから流してもらう。"},
+    {"from": "api_events", "to": "fs_runs", "title": "変わったところを見つける", "detail": "1 秒ごとに、新しい 3 つの実行の run.json・graph.json・checkpoint.json・live.json・domain.json・spans.jsonl の更新時刻と大きさを比べ、run.updated・run.spans_appended を出す。"},
+    {"from": "screen_runs", "to": "api_runs", "title": "知らせの来たものだけ読み直す", "detail": "run.updated なら概要を、run.spans_appended なら持っている cursor から先のスパンだけを読む。ブラウザを閉じれば切れる。読むだけなので、実行には影響しない。"}
    ]
   }
  ]

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { BackupStatus, Book, VersionEntry } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
+import { useReloadOn } from "../../api/useEvents";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -45,9 +46,8 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, 15000);
-    return () => window.clearInterval(timer);
   }, [load]);
+  useReloadOn({ bookId: book.id, types: ["versions.updated"] }, load);
 
   const loadOlder = async () => {
     if (!nextCursor) return;

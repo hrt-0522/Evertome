@@ -250,6 +250,21 @@ class JobRepository(Protocol):
     def jobs(self) -> list[Job]: ...  # 新しく受け付けた順
 
 
+# ファイルが変わったかを見分ける印（更新時刻と大きさ。いくつかのファイルをまとめたものは、その並び）
+Fingerprint = tuple[int, ...]
+
+
+@runtime_checkable
+class ChangeProbe(Protocol):
+    """本のフォルダの変化を見分ける印を集める（#150。イベントの流れの元）。
+
+    鍵は「何が変わったか」。book・loop・intake・chat・revisions・ledger・versions・
+    notifications と、run/<実行>・spans/<実行>・job/<仕事>。印が変われば、その鍵のイベントを出す。
+    """
+
+    def fingerprints(self) -> dict[str, Fingerprint]: ...
+
+
 @runtime_checkable
 class ResourceRepository(Protocol):
     """要件定義の資料の置き場（requirements/resources/）。置いたら、エージェントが読める形にする（#71）。"""
