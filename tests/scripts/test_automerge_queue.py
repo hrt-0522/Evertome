@@ -160,3 +160,44 @@ def test_advance_skips_a_failed_pull_request_and_runs_ci_for_the_next():
     queue.advance(github, own_run_id="")
     writes = [call for call in github.calls if call[0] != "GET"]
     assert writes == [("POST", "actions/workflows/ci.yml/dispatches")]
+
+
+def permission_blocks(path):
+    """ワークフローの permissions: の中身を、出てくる順に返す（字下げで読む）。"""
+    lines = (REPOSITORY / path).read_text().splitlines()
+    blocks = []
+    for index, line in enumerate(lines):
+        if line.strip() != "permissions:":
+            continue
+        indent = len(line) - len(line.lstrip())
+        block = {}
+        for inner in lines[index + 1 :]:
+            if inner.strip().startswith("#") or not inner.strip():
+                continue
+            if len(inner) - len(inner.lstrip()) <= indent:
+                break
+            key, _, value = inner.strip().partition(":")
+            block[key] = value.strip()
+        blocks.append(block)
+    return blocks
+
+
+# 列を進めるのに要る権限。ないと API が 403 を返し、列が止まる（#243）
+NEEDED_PERMISSIONS = {
+    "contents": "write",
+    "pull-requests": "write",
+    "issues": "write",
+    "actions": "write",
+    "checks": "read",
+}
+
+
+def test_the_automerge_workflow_can_read_and_write_what_the_queue_uses():
+    (block,) = permission_blocks(".github/workflows/automerge.yml")
+    assert NEEDED_PERMISSIONS.items() <= block.items()
+
+
+def test_the_ci_job_that_calls_automerge_passes_the_same_permissions():
+    # 呼ぶ側が渡さない権限は、呼ばれる側でも使えない
+    blocks = permission_blocks(".github/workflows/ci.yml")
+    assert any(NEEDED_PERMISSIONS.items() <= block.items() for block in blocks)
