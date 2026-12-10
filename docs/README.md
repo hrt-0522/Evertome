@@ -31,7 +31,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | まだ：#180 |
 | 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | [product/constraints.md](product/constraints.md) |
 | 製品と要件 | ロードマップ | 時点の見通し | ― | [product/roadmap/](product/roadmap/README.md) |
-| アーキテクチャ | 文脈と範囲 | 外とのつながり（Claude・GitHub・Cloudflare・Tailscale・Web の取得など） | arc42 3 節 | まだ：#182 |
+| アーキテクチャ | 文脈と範囲 | 外とのつながり（Claude・GitHub・Cloudflare・Tailscale・Web の取得など） | arc42 3 節 | [architecture/context.md](architecture/context.md) |
 | アーキテクチャ | 解決の方針 | 全体の考え方を 1 枚で | arc42 4 節 | [design/overview.md](design/overview.md)（1 枚にまとめるのは まだ：#183） |
 | アーキテクチャ | 構成要素 | 層・モジュールと、層をまたぐ約束 | arc42 5 節 | [architecture/layers.md](architecture/layers.md)・[architecture/folders.md](architecture/folders.md)・[architecture/contracts.md](architecture/contracts.md)・[architecture/migration.md](architecture/migration.md)・[design/workflow-engine.md](design/workflow-engine.md) |
 | アーキテクチャ | 実行時の振る舞い | 主な場面での動き | arc42 6 節 | [design/phases/](design/phases/requirements.md)・[design/chat.md](design/chat.md)・[design/decision-ledger.md](design/decision-ledger.md)・[design/link-visits.md](design/link-visits.md)・[design/book-site.md](design/book-site.md)・[site/detailed-design.html](site/detailed-design.html) |
