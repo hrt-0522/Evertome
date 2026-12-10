@@ -1,6 +1,6 @@
 # 依存とライセンス
 
-Textbook Creator が使っている部品・書体・外のサービスと、そのライセンスと注意点です。バージョンの正本は uv.lock（Python）と web/package-lock.json（画面）で、ここには主なものだけを載せます。
+Textbook Creator が使っている部品・書体・外のサービスと、そのライセンスと注意点です。道具そのものは MIT ライセンスです（[LICENSE](../../LICENSE)、[ADR 0043](../adr/0043-mit-license.md)）。バージョンの正本は uv.lock（Python）と web/package-lock.json（画面）で、ここには主なものだけを載せます。
 
 ## 1. 一覧の作り方
 
@@ -76,6 +76,5 @@ vite・@vitejs/plugin-react・tailwindcss・@tailwindcss/vite・prettier・prett
 
 | # | 何を | 推奨 |
 | --- | --- | --- |
-| 1 | この道具そのもののライセンス（pyproject.toml に書いていない） | 配る前に決める。依存が全部ゆるいライセンスなので、MIT か Apache-2.0 を選べる |
-| 2 | 画面の書体を Google Fonts から読むか、同梱するか | 同梱する（本のサイトと同じ形）。外につながずに開け、開いたことが外に漏れない |
-| 3 | 一覧の確かめを CI に入れるか | 入れる。許すライセンスの一覧（MIT・BSD・Apache-2.0・ISC・PSF・MPL-2.0 など）から外れたら落とす |
+| 1 | 画面の書体を Google Fonts から読むか、同梱するか | 同梱する（本のサイトと同じ形）。外につながずに開け、開いたことが外に漏れない |
+| 2 | 一覧の確かめを CI に入れるか | 入れる。許すライセンスの一覧（MIT・BSD・Apache-2.0・ISC・PSF・MPL-2.0 など）から外れたら落とす |
