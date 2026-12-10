@@ -1,7 +1,14 @@
 import { ArrowLeft, Bot, Hammer, Loader2, Sparkles, User } from "lucide-react";
 import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
-import type { IntakeActivity, IntakeEntry, IntakeQuestion, IntakeState, BookSummary } from "../api/types";
+import type {
+  IntakeActivity,
+  IntakeAnswers,
+  IntakeEntry,
+  IntakeQuestion,
+  IntakeState,
+  BookSummary,
+} from "../api/types";
 import { ChangePanel } from "../components/intake/ChangePanel";
 import { DraftPanel } from "../components/intake/DraftPanel";
 import { RequirementsDocument } from "../components/intake/RequirementsDocument";
@@ -66,7 +73,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
   const committed = state.versions.length > 0;
   const busy = state.busy;
 
-  const answer = async (answers: Record<string, unknown>, text: string) => {
+  const answer = async (answers: IntakeAnswers, text: string) => {
     setError(null);
     try {
       setState(await api.answer(bookId, answers, text));
@@ -87,7 +94,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
     setCommitting(true);
     setError(null);
     try {
-      const result = await api.commit(bookId);
+      const result = await api.commit(bookId, state.draft_etag);
       setNotice(
         result.status.graph === "plan"
           ? `要件書のバージョン ${result.version.number} を作りました。ループが始まります。`
@@ -208,7 +215,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
               draft={state.draft}
               problems={state.problems}
               disabled={busy}
-              onSave={async (draft) => setState(await api.editDraft(bookId, draft))}
+              onSave={async (draft) => setState(await api.editDraft(bookId, draft, state.draft_etag))}
             />
           </Card>
         </div>

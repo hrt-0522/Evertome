@@ -45,7 +45,9 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <BookTitle bookId={book.id} name={book.name} root={book.root} etag={summary.etag} onChange={reload} />
-      {!ENGLISH_NAME_PATTERN.test(book.id) && <BookIdMigration bookId={book.id} suggestion={book.publish_slug} />}
+      {!ENGLISH_NAME_PATTERN.test(book.id) && (
+        <BookIdMigration bookId={book.id} suggestion={book.publish_slug} etag={summary.etag} />
+      )}
       <ControlBar summary={summary} onChange={reload} />
       <VerifyCodeToggle
         bookId={book.id}
@@ -307,7 +309,7 @@ function BookTitle(props: { bookId: string; name: string; root: string; etag: st
  * フォルダ名が英語の名前の決まりに合わない本にだけ出す。本ごとの git・控えのリポジトリ・公開用の名前は
  * そのままで、前の ID の URL でも開ける。移したら新しい URL に移る。
  */
-function BookIdMigration({ bookId, suggestion }: { bookId: string; suggestion: string }) {
+function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggestion: string; etag: string }) {
   const [draft, setDraft] = useState(suggestion);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -318,7 +320,7 @@ function BookIdMigration({ bookId, suggestion }: { bookId: string; suggestion: s
     setBusy(true);
     setError(null);
     try {
-      const moved = await api.changeBookId(bookId, text);
+      const moved = await api.changeBookId(bookId, text, etag);
       window.location.hash = bookHref(moved.id).replace(/^#/, "");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));

@@ -2343,20 +2343,11 @@ window.TC_DOCS.generated = {
    "function": "get_intake",
    "protected": false,
    "summary": "Get Intake",
-   "description": ""
+   "description": "要件定義の今の状態。ETag は下書きの印。"
   },
   {
    "method": "POST",
-   "path": "/api/v1/books/{book_id}/intake/answer",
-   "router": "intake",
-   "function": "answer",
-   "protected": true,
-   "summary": "Answer",
-   "description": ""
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/intake/change/assess",
+   "path": "/api/v1/books/{book_id}/intake/change:assess",
    "router": "intake",
    "function": "assess_again",
    "protected": true,
@@ -2365,21 +2356,12 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
-   "path": "/api/v1/books/{book_id}/intake/change/decide",
+   "path": "/api/v1/books/{book_id}/intake/change:decide",
    "router": "intake",
    "function": "decide",
    "protected": true,
    "summary": "Decide",
    "description": "人の選択。計画からやり直すなら、計画の新しい実行を始める。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/intake/commit",
-   "router": "intake",
-   "function": "commit",
-   "protected": true,
-   "summary": "Commit",
-   "description": "要件書のバージョンを確定する。"
   },
   {
    "method": "PUT",
@@ -2388,16 +2370,7 @@ window.TC_DOCS.generated = {
    "function": "edit_draft",
    "protected": true,
    "summary": "Edit Draft",
-   "description": ""
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/intake/resources",
-   "router": "intake",
-   "function": "place_resource",
-   "protected": true,
-   "summary": "Place Resource",
-   "description": "資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。"
+   "description": "人が下書きを直す。分野の要件書の形にない項目は捨てる。"
   },
   {
    "method": "DELETE",
@@ -2407,6 +2380,33 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Remove Resource",
    "description": ""
+  },
+  {
+   "method": "PUT",
+   "path": "/api/v1/books/{book_id}/intake/resources/{name}",
+   "router": "intake",
+   "function": "place_resource",
+   "protected": true,
+   "summary": "Place Resource",
+   "description": "資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/intake/turns",
+   "router": "intake",
+   "function": "answer",
+   "protected": true,
+   "summary": "Answer",
+   "description": "人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/intake:commit",
+   "router": "intake",
+   "function": "commit",
+   "protected": true,
+   "summary": "Commit",
+   "description": "読んだときの下書きを、要件書の新しいバージョンとして確定する。"
   },
   {
    "method": "GET",
@@ -2524,6 +2524,24 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Publish Book",
    "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/requirements",
+   "router": "intake",
+   "function": "list_requirements_versions",
+   "protected": false,
+   "summary": "List Requirements Versions",
+   "description": "確定した要件書のバージョン（新しい順）。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/requirements/{number}",
+   "router": "intake",
+   "function": "get_requirements_version",
+   "protected": false,
+   "summary": "Get Requirements Version",
+   "description": ""
   },
   {
    "method": "GET",
@@ -2761,6 +2779,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/requirements",
+   "router": "intake",
+   "function": "list_book_requirements",
+   "protected": false,
+   "summary": "List Book Requirements",
+   "description": "確定した要件書がある本ごとの、いちばん新しいバージョン（作り物の本は除く）。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/server",
    "router": "books",
    "function": "server",
@@ -2782,6 +2809,76 @@ window.TC_DOCS.generated = {
   "openapi": {
    "components": {
     "schemas": {
+     "Activity": {
+      "additionalProperties": false,
+      "description": "考えている最中のエージェントが、何をしているか（新しいものから数件）。",
+      "properties": {
+       "count": {
+        "description": "このターンで呼んだ道具の数",
+        "title": "Count",
+        "type": "integer"
+       },
+       "started_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Started At"
+       },
+       "steps": {
+        "items": {
+         "$ref": "#/components/schemas/ActivityStep"
+        },
+        "title": "Steps",
+        "type": "array"
+       }
+      },
+      "required": [
+       "started_at",
+       "steps",
+       "count"
+      ],
+      "title": "Activity",
+      "type": "object"
+     },
+     "ActivityStep": {
+      "additionalProperties": false,
+      "properties": {
+       "time": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "エージェントが道具を呼んだ時刻（ISO 8601）",
+        "title": "Time"
+       },
+       "what": {
+        "description": "何をしたか（検索：… など）",
+        "title": "What",
+        "type": "string"
+       },
+       "who": {
+        "description": "呼んだ役（要件定義・調査 など）",
+        "title": "Who",
+        "type": "string"
+       }
+      },
+      "required": [
+       "time",
+       "who",
+       "what"
+      ],
+      "title": "ActivityStep",
+      "type": "object"
+     },
      "AssetTask": {
       "additionalProperties": false,
       "description": "人が入手して置く素材と、置いたかどうか。",
@@ -3076,6 +3173,65 @@ window.TC_DOCS.generated = {
       "title": "BookPage",
       "type": "object"
      },
+     "BookRequirements": {
+      "additionalProperties": false,
+      "description": "本ごとの、確定した要件書のいちばん新しいバージョン。",
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_name": {
+        "title": "Book Name",
+        "type": "string"
+       },
+       "committed_at": {
+        "title": "Committed At",
+        "type": "string"
+       },
+       "number": {
+        "title": "Number",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "book_id",
+       "book_name",
+       "number",
+       "committed_at"
+      ],
+      "title": "BookRequirements",
+      "type": "object"
+     },
+     "BookRequirementsPage": {
+      "additionalProperties": false,
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/BookRequirements"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor"
+      ],
+      "title": "BookRequirementsPage",
+      "type": "object"
+     },
      "BookSettings": {
       "additionalProperties": false,
       "description": "本ごとの切り替え（book.json）。",
@@ -3306,6 +3462,93 @@ window.TC_DOCS.generated = {
       "title": "BookUpdate",
       "type": "object"
      },
+     "ChangeApplied": {
+      "additionalProperties": false,
+      "description": "一部を直した結果。",
+      "properties": {
+       "added_chapters": {
+        "description": "足した章の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Added Chapters",
+        "type": "array"
+       },
+       "design_version": {
+        "title": "Design Version",
+        "type": "integer"
+       },
+       "items": {
+        "description": "足した修正項目の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "renumber": {
+        "description": "番号をそろえる修正項目にしたページ",
+        "items": {
+         "type": "string"
+        },
+        "title": "Renumber",
+        "type": "array"
+       },
+       "rewrite": {
+        "description": "書き直す修正項目にした章の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Rewrite",
+        "type": "array"
+       }
+      },
+      "required": [
+       "design_version",
+       "added_chapters",
+       "rewrite",
+       "renumber",
+       "items"
+      ],
+      "title": "ChangeApplied",
+      "type": "object"
+     },
+     "ChangeDecided": {
+      "additionalProperties": false,
+      "properties": {
+       "change": {
+        "$ref": "#/components/schemas/RequirementsChange"
+       },
+       "status": {
+        "$ref": "#/components/schemas/LoopStatus"
+       }
+      },
+      "required": [
+       "change",
+       "status"
+      ],
+      "title": "ChangeDecided",
+      "type": "object"
+     },
+     "ChangeDecisionRequest": {
+      "additionalProperties": false,
+      "properties": {
+       "decision": {
+        "description": "partial：設計書の一部を直して続ける、whole：計画からやり直す",
+        "enum": [
+         "partial",
+         "whole"
+        ],
+        "title": "Decision",
+        "type": "string"
+       }
+      },
+      "required": [
+       "decision"
+      ],
+      "title": "ChangeDecisionRequest",
+      "type": "object"
+     },
      "ChapterCounts": {
       "additionalProperties": false,
       "properties": {
@@ -3328,6 +3571,25 @@ window.TC_DOCS.generated = {
        "needs_human"
       ],
       "title": "ChapterCounts",
+      "type": "object"
+     },
+     "ChapterRewrite": {
+      "additionalProperties": false,
+      "properties": {
+       "chapter_id": {
+        "title": "Chapter Id",
+        "type": "string"
+       },
+       "reason": {
+        "title": "Reason",
+        "type": "string"
+       }
+      },
+      "required": [
+       "chapter_id",
+       "reason"
+      ],
+      "title": "ChapterRewrite",
       "type": "object"
      },
      "ChapterSummary": {
@@ -3394,6 +3656,24 @@ window.TC_DOCS.generated = {
        "page"
       ],
       "title": "ChapterSummary",
+      "type": "object"
+     },
+     "CommittedRequirements": {
+      "additionalProperties": false,
+      "description": "確定した結果。設計書がなければ計画が始まり、あれば影響の見積もりが始まる。",
+      "properties": {
+       "status": {
+        "$ref": "#/components/schemas/LoopStatus"
+       },
+       "version": {
+        "$ref": "#/components/schemas/RequirementsVersionInfo"
+       }
+      },
+      "required": [
+       "version",
+       "status"
+      ],
+      "title": "CommittedRequirements",
       "type": "object"
      },
      "CoverSummary": {
@@ -3596,6 +3876,213 @@ window.TC_DOCS.generated = {
       "title": "Health",
       "type": "object"
      },
+     "IntakeEntry": {
+      "additionalProperties": false,
+      "description": "要件定義の会話の 1 件。",
+      "properties": {
+       "answers": {
+        "anyOf": [
+         {
+          "additionalProperties": {
+           "anyOf": [
+            {
+             "type": "string"
+            },
+            {
+             "items": {
+              "type": "string"
+             },
+             "type": "array"
+            }
+           ]
+          },
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "質問の ID ごとの人の答え",
+        "title": "Answers"
+       },
+       "draft_patch": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RequirementsDocument"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "このターンでエージェントが下書きに足した・直した項目"
+       },
+       "edited": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "人が下書きを直接直した知らせ",
+        "title": "Edited"
+       },
+       "questions": {
+        "anyOf": [
+         {
+          "items": {
+           "$ref": "#/components/schemas/Question"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "エージェントが聞いたこと",
+        "title": "Questions"
+       },
+       "ready": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "エージェントから見て確定できる状態か",
+        "title": "Ready"
+       },
+       "role": {
+        "enum": [
+         "agent",
+         "user",
+         "system"
+        ],
+        "title": "Role",
+        "type": "string"
+       },
+       "text": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Text"
+       },
+       "time": {
+        "title": "Time",
+        "type": "string"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "確定したバージョンの番号（確定の知らせ）",
+        "title": "Version"
+       }
+      },
+      "required": [
+       "role",
+       "time"
+      ],
+      "title": "IntakeEntry",
+      "type": "object"
+     },
+     "IntakeResource": {
+      "additionalProperties": false,
+      "description": "人が置いた資料と、エージェントが読めるか（#71）。",
+      "properties": {
+       "empty_pages": {
+        "description": "文字を取り出せなかったページの数（PDF）",
+        "title": "Empty Pages",
+        "type": "integer"
+       },
+       "kind": {
+        "enum": [
+         "pdf",
+         "text",
+         "image",
+         "other"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "kind_label": {
+        "title": "Kind Label",
+        "type": "string"
+       },
+       "name": {
+        "title": "Name",
+        "type": "string"
+       },
+       "note": {
+        "title": "Note",
+        "type": "string"
+       },
+       "pages": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Pages"
+       },
+       "read_path": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "エージェントが読む、読める形にしたファイル",
+        "title": "Read Path"
+       },
+       "readable": {
+        "title": "Readable",
+        "type": "boolean"
+       },
+       "size": {
+        "description": "バイト数",
+        "title": "Size",
+        "type": "integer"
+       },
+       "summary": {
+        "description": "画面に出す一言",
+        "title": "Summary",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name",
+       "size",
+       "kind",
+       "kind_label",
+       "readable",
+       "read_path",
+       "pages",
+       "empty_pages",
+       "note",
+       "summary"
+      ],
+      "title": "IntakeResource",
+      "type": "object"
+     },
      "IntakeSpecInfo": {
       "additionalProperties": false,
       "description": "要件書の項目の形（要件定義の画面がフォームを作るのに使う）。",
@@ -3613,6 +4100,157 @@ window.TC_DOCS.generated = {
        "schema"
       ],
       "title": "IntakeSpecInfo",
+      "type": "object"
+     },
+     "IntakeState": {
+      "additionalProperties": false,
+      "description": "要件定義の今の状態。",
+      "properties": {
+       "activity": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Activity"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "busy": {
+        "description": "エージェントが考えている途中か",
+        "title": "Busy",
+        "type": "boolean"
+       },
+       "can_commit": {
+        "title": "Can Commit",
+        "type": "boolean"
+       },
+       "change": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RequirementsChange"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "committed": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RequirementsDocument"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "いちばん新しいバージョンの中身"
+       },
+       "conversation": {
+        "items": {
+         "$ref": "#/components/schemas/IntakeEntry"
+        },
+        "title": "Conversation",
+        "type": "array"
+       },
+       "draft": {
+        "$ref": "#/components/schemas/RequirementsDocument"
+       },
+       "draft_etag": {
+        "description": "下書きの印。直す・確定するときに If-Match に入れる",
+        "title": "Draft Etag",
+        "type": "string"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "直前のターンで起きた誤り",
+        "title": "Error"
+       },
+       "pending_questions": {
+        "description": "まだ答えていない質問",
+        "items": {
+         "$ref": "#/components/schemas/Question"
+        },
+        "title": "Pending Questions",
+        "type": "array"
+       },
+       "problems": {
+        "description": "確定を止めている検査の結果",
+        "items": {
+         "type": "string"
+        },
+        "title": "Problems",
+        "type": "array"
+       },
+       "resources": {
+        "items": {
+         "$ref": "#/components/schemas/IntakeResource"
+        },
+        "title": "Resources",
+        "type": "array"
+       },
+       "versions": {
+        "description": "確定したバージョン（古い順）",
+        "items": {
+         "$ref": "#/components/schemas/RequirementsVersionInfo"
+        },
+        "title": "Versions",
+        "type": "array"
+       }
+      },
+      "required": [
+       "conversation",
+       "draft",
+       "draft_etag",
+       "problems",
+       "can_commit",
+       "versions",
+       "pending_questions",
+       "busy",
+       "error",
+       "activity",
+       "committed",
+       "change",
+       "resources"
+      ],
+      "title": "IntakeState",
+      "type": "object"
+     },
+     "IntakeTurn": {
+      "additionalProperties": false,
+      "description": "人の番：質問への答えと、自由に書いた文。",
+      "properties": {
+       "answers": {
+        "additionalProperties": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "items": {
+            "type": "string"
+           },
+           "type": "array"
+          }
+         ]
+        },
+        "title": "Answers",
+        "type": "object"
+       },
+       "text": {
+        "default": "",
+        "title": "Text",
+        "type": "string"
+       }
+      },
+      "title": "IntakeTurn",
       "type": "object"
      },
      "InvalidField": {
@@ -4116,6 +4754,40 @@ window.TC_DOCS.generated = {
       "title": "LoopStatus",
       "type": "object"
      },
+     "NewChapter": {
+      "additionalProperties": false,
+      "properties": {
+       "after": {
+        "title": "After",
+        "type": "string"
+       },
+       "part_id": {
+        "title": "Part Id",
+        "type": "string"
+       },
+       "reason": {
+        "title": "Reason",
+        "type": "string"
+       },
+       "scope": {
+        "title": "Scope",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "title",
+       "part_id",
+       "after",
+       "scope",
+       "reason"
+      ],
+      "title": "NewChapter",
+      "type": "object"
+     },
      "OutcomeCounts": {
       "description": "WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。",
       "properties": {
@@ -4203,6 +4875,331 @@ window.TC_DOCS.generated = {
       ],
       "title": "PublishTarget",
       "type": "string"
+     },
+     "Question": {
+      "additionalProperties": false,
+      "description": "エージェントが人に聞くこと。",
+      "properties": {
+       "allow_other": {
+        "description": "選択肢にない答えを書けるか",
+        "title": "Allow Other",
+        "type": "boolean"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "kind": {
+        "description": "single：1 つ選ぶ、multiple：いくつも選ぶ、text：書く",
+        "enum": [
+         "single",
+         "multiple",
+         "text"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "options": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Options",
+        "type": "array"
+       },
+       "text": {
+        "title": "Text",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "text",
+       "kind",
+       "options",
+       "allow_other"
+      ],
+      "title": "Question",
+      "type": "object"
+     },
+     "RequirementsChange": {
+      "additionalProperties": false,
+      "description": "設計書より新しい要件書のバージョンの、影響の見積もりと人の選択（#62）。",
+      "properties": {
+       "applied_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Applied At"
+       },
+       "assessed_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Assessed At"
+       },
+       "decided_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Decided At"
+       },
+       "decision": {
+        "anyOf": [
+         {
+          "enum": [
+           "partial",
+           "whole"
+          ],
+          "type": "string"
+         },
+         {
+          "const": "",
+          "type": "string"
+         }
+        ],
+        "description": "人の選択（まだなら空）",
+        "title": "Decision"
+       },
+       "design_version": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Design Version"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Error"
+       },
+       "new_chapters": {
+        "anyOf": [
+         {
+          "items": {
+           "$ref": "#/components/schemas/NewChapter"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "New Chapters"
+       },
+       "other": {
+        "anyOf": [
+         {
+          "items": {
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "自動ではやらないこと",
+        "title": "Other"
+       },
+       "previous": {
+        "description": "設計書が元にしたバージョン（なければ 0）",
+        "title": "Previous",
+        "type": "integer"
+       },
+       "reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Reason"
+       },
+       "rewrite": {
+        "anyOf": [
+         {
+          "items": {
+           "$ref": "#/components/schemas/ChapterRewrite"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Rewrite"
+       },
+       "scope": {
+        "anyOf": [
+         {
+          "enum": [
+           "partial",
+           "whole"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "見積もり役のおすすめ",
+        "title": "Scope"
+       },
+       "started_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Started At"
+       },
+       "status": {
+        "enum": [
+         "assessing",
+         "assessed",
+         "failed",
+         "applying",
+         "apply_failed",
+         "applied"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "summary": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/ChangeApplied"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "version": {
+        "title": "Version",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "version",
+       "previous",
+       "status",
+       "decision"
+      ],
+      "title": "RequirementsChange",
+      "type": "object"
+     },
+     "RequirementsDocument": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/JsonValue"
+      },
+      "description": "要件書の中身（下書きと確定したバージョン）。\n\n項目の形は分野の設定が決める（GET /books/{book_id} の intake.schema にある JSON Schema）ので、\nAPI の型では決めない。サーバーは、その JSON Schema にない項目を捨てる。",
+      "title": "RequirementsDocument",
+      "type": "object"
+     },
+     "RequirementsVersionContent": {
+      "additionalProperties": false,
+      "properties": {
+       "committed_at": {
+        "title": "Committed At",
+        "type": "string"
+       },
+       "number": {
+        "minimum": 1.0,
+        "title": "Number",
+        "type": "integer"
+       },
+       "requirements": {
+        "$ref": "#/components/schemas/RequirementsDocument"
+       }
+      },
+      "required": [
+       "number",
+       "committed_at",
+       "requirements"
+      ],
+      "title": "RequirementsVersionContent",
+      "type": "object"
+     },
+     "RequirementsVersionInfo": {
+      "additionalProperties": false,
+      "description": "確定した要件書のバージョン。",
+      "properties": {
+       "committed_at": {
+        "title": "Committed At",
+        "type": "string"
+       },
+       "number": {
+        "minimum": 1.0,
+        "title": "Number",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "number",
+       "committed_at"
+      ],
+      "title": "RequirementsVersionInfo",
+      "type": "object"
+     },
+     "RequirementsVersionPage": {
+      "additionalProperties": false,
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/RequirementsVersionInfo"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor"
+      ],
+      "title": "RequirementsVersionPage",
+      "type": "object"
      },
      "RevisionCounts": {
       "additionalProperties": false,
@@ -4933,6 +5930,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/intake": {
      "get": {
+      "description": "要件定義の今の状態。ETag は下書きの印。",
       "operationId": "get_intake",
       "parameters": [
        {
@@ -4950,9 +5948,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Get Intake",
-           "type": "object"
+           "$ref": "#/components/schemas/IntakeState"
           }
          }
         },
@@ -4982,66 +5978,7 @@ window.TC_DOCS.generated = {
       "summary": "Get Intake"
      }
     },
-    "/api/v1/books/{book_id}/intake/answer": {
-     "post": {
-      "operationId": "answer",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {}
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Answer"
-     }
-    },
-    "/api/v1/books/{book_id}/intake/change/assess": {
+    "/api/v1/books/{book_id}/intake/change:assess": {
      "post": {
       "description": "見積もりに失敗したとき、もう一度見積もる。",
       "operationId": "assess_again",
@@ -5057,13 +5994,11 @@ window.TC_DOCS.generated = {
        }
       ],
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Assess Again",
-           "type": "object"
+           "$ref": "#/components/schemas/IntakeState"
           }
          }
         },
@@ -5093,7 +6028,7 @@ window.TC_DOCS.generated = {
       "summary": "Assess Again"
      }
     },
-    "/api/v1/books/{book_id}/intake/change/decide": {
+    "/api/v1/books/{book_id}/intake/change:decide": {
      "post": {
       "description": "人の選択。計画からやり直すなら、計画の新しい実行を始める。",
       "operationId": "decide",
@@ -5112,9 +6047,7 @@ window.TC_DOCS.generated = {
        "content": {
         "application/json": {
          "schema": {
-          "additionalProperties": true,
-          "title": "Payload",
-          "type": "object"
+          "$ref": "#/components/schemas/ChangeDecisionRequest"
          }
         }
        },
@@ -5124,7 +6057,9 @@ window.TC_DOCS.generated = {
        "200": {
         "content": {
          "application/json": {
-          "schema": {}
+          "schema": {
+           "$ref": "#/components/schemas/ChangeDecided"
+          }
          }
         },
         "description": "Successful Response"
@@ -5153,56 +6088,9 @@ window.TC_DOCS.generated = {
       "summary": "Decide"
      }
     },
-    "/api/v1/books/{book_id}/intake/commit": {
-     "post": {
-      "description": "要件書のバージョンを確定する。\n\n設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。\n設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。",
-      "operationId": "commit",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {}
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Commit"
-     }
-    },
     "/api/v1/books/{book_id}/intake/draft": {
      "put": {
+      "description": "人が下書きを直す。分野の要件書の形にない項目は捨てる。",
       "operationId": "edit_draft",
       "parameters": [
        {
@@ -5213,15 +6101,25 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
        }
       ],
       "requestBody": {
        "content": {
         "application/json": {
          "schema": {
-          "additionalProperties": true,
-          "title": "Draft",
-          "type": "object"
+          "$ref": "#/components/schemas/RequirementsDocument"
          }
         }
        },
@@ -5231,7 +6129,9 @@ window.TC_DOCS.generated = {
        "200": {
         "content": {
          "application/json": {
-          "schema": {}
+          "schema": {
+           "$ref": "#/components/schemas/IntakeState"
+          }
          }
         },
         "description": "Successful Response"
@@ -5260,8 +6160,68 @@ window.TC_DOCS.generated = {
       "summary": "Edit Draft"
      }
     },
-    "/api/v1/books/{book_id}/intake/resources": {
-     "post": {
+    "/api/v1/books/{book_id}/intake/resources/{name}": {
+     "delete": {
+      "operationId": "remove_resource",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "資料の名前",
+        "in": "path",
+        "name": "name",
+        "required": true,
+        "schema": {
+         "description": "資料の名前",
+         "maxLength": 255,
+         "pattern": "^[^/\\\\\\x00-\\x1f\\x7f]+$",
+         "title": "Name",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/IntakeState"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Remove Resource"
+     },
+     "put": {
       "description": "資料を置く（#71）。中身はそのまま送る（multipart にしない）。同じ名前なら置き換える。",
       "operationId": "place_resource",
       "parameters": [
@@ -5275,23 +6235,36 @@ window.TC_DOCS.generated = {
         }
        },
        {
-        "in": "query",
+        "description": "資料の名前",
+        "in": "path",
         "name": "name",
         "required": true,
         "schema": {
+         "description": "資料の名前",
+         "maxLength": 255,
+         "pattern": "^[^/\\\\\\x00-\\x1f\\x7f]+$",
          "title": "Name",
          "type": "string"
         }
        }
       ],
+      "requestBody": {
+       "content": {
+        "application/octet-stream": {
+         "schema": {
+          "format": "binary",
+          "type": "string"
+         }
+        }
+       },
+       "required": true
+      },
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Place Resource",
-           "type": "object"
+           "$ref": "#/components/schemas/IntakeState"
           }
          }
         },
@@ -5321,9 +6294,10 @@ window.TC_DOCS.generated = {
       "summary": "Place Resource"
      }
     },
-    "/api/v1/books/{book_id}/intake/resources/{name}": {
-     "delete": {
-      "operationId": "remove_resource",
+    "/api/v1/books/{book_id}/intake/turns": {
+     "post": {
+      "description": "人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。",
+      "operationId": "answer",
       "parameters": [
        {
         "in": "path",
@@ -5333,25 +6307,24 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
-       },
-       {
-        "in": "path",
-        "name": "name",
-        "required": true,
-        "schema": {
-         "title": "Name",
-         "type": "string"
-        }
        }
       ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/IntakeTurn"
+         }
+        }
+       },
+       "required": true
+      },
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Remove Resource",
-           "type": "object"
+           "$ref": "#/components/schemas/IntakeState"
           }
          }
         },
@@ -5378,7 +6351,69 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Remove Resource"
+      "summary": "Answer"
+     }
+    },
+    "/api/v1/books/{book_id}/intake:commit": {
+     "post": {
+      "description": "読んだときの下書きを、要件書の新しいバージョンとして確定する。\n\n設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。\n設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。",
+      "operationId": "commit",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/CommittedRequirements"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Commit"
      }
     },
     "/api/v1/books/{book_id}/ledger": {
@@ -6131,6 +7166,149 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Publish Book"
+     }
+    },
+    "/api/v1/books/{book_id}/requirements": {
+     "get": {
+      "description": "確定した要件書のバージョン（新しい順）。",
+      "operationId": "list_requirements_versions",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/RequirementsVersionPage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "List Requirements Versions"
+     }
+    },
+    "/api/v1/books/{book_id}/requirements/{number}": {
+     "get": {
+      "operationId": "get_requirements_version",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "number",
+        "required": true,
+        "schema": {
+         "minimum": 1,
+         "title": "Number",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/RequirementsVersionContent"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Requirements Version"
      }
     },
     "/api/v1/books/{book_id}/revisions": {
@@ -7158,7 +8336,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}:change-id": {
      "post": {
-      "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。\n\n題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・\n公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。\n規則に合わなければ 400、ほかの本と重なる・動いている本は 409。",
+      "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。\n\n題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・\n公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。\n規則に合わなければ 400、ほかの本と重なる・動いている本は 409、読んだあとに直されていれば 412。",
       "operationId": "change_book_id",
       "parameters": [
        {
@@ -7167,6 +8345,18 @@ window.TC_DOCS.generated = {
         "required": true,
         "schema": {
          "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
          "type": "string"
         }
        }
@@ -7550,6 +8740,81 @@ window.TC_DOCS.generated = {
       "summary": "Save Publish Settings"
      }
     },
+    "/api/v1/requirements": {
+     "get": {
+      "description": "確定した要件書がある本ごとの、いちばん新しいバージョン（作り物の本は除く）。",
+      "operationId": "list_book_requirements",
+      "parameters": [
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BookRequirementsPage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "List Book Requirements"
+     }
+    },
     "/api/v1/server": {
      "get": {
       "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。",
@@ -7635,9 +8900,6 @@ window.TC_DOCS.generated = {
    }
   },
   "untyped": {
-   "DELETE /api/v1/books/{book_id}/intake/resources/{name}": [
-    "typed-json-response"
-   ],
    "DELETE /api/v1/login": [
     "typed-json-response"
    ],
@@ -7648,9 +8910,6 @@ window.TC_DOCS.generated = {
     "typed-json-response"
    ],
    "GET /api/v1/books/{book_id}/finish": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}/intake": [
     "typed-json-response"
    ],
    "GET /api/v1/books/{book_id}/ledger": [
@@ -7696,23 +8955,6 @@ window.TC_DOCS.generated = {
    "POST /api/v1/books/{book_id}/chat/proposals/{proposal_id}/accept": [
     "typed-json-response"
    ],
-   "POST /api/v1/books/{book_id}/intake/answer": [
-    "typed-json-request",
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/intake/change/assess": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/intake/change/decide": [
-    "typed-json-request",
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/intake/commit": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/intake/resources": [
-    "typed-json-response"
-   ],
    "POST /api/v1/books/{book_id}/ledger/approve-all": [
     "typed-json-response"
    ],
@@ -7755,10 +8997,6 @@ window.TC_DOCS.generated = {
     "typed-json-response"
    ],
    "POST /api/v1/publish/settings": [
-    "typed-json-response"
-   ],
-   "PUT /api/v1/books/{book_id}/intake/draft": [
-    "typed-json-request",
     "typed-json-response"
    ],
    "PUT /api/v1/books/{book_id}/ledger/{entry_id}": [
@@ -8001,6 +9239,10 @@ window.TC_DOCS.generated = {
    "summary": "対話の質問の形（要件定義とチャット欄で共通）。"
   },
   {
+   "path": "textbook_creator/application/etags.py",
+   "summary": "直せる資源の印（HTTP の ETag の形）と、読んだあとにほかで直されたときの誤り（#144・#145）。"
+  },
+  {
    "path": "textbook_creator/application/ledger.py",
    "summary": "台帳の候補の自動の振り分け（docs/design/decision-ledger.md）。"
   },
@@ -8181,6 +9423,10 @@ window.TC_DOCS.generated = {
    "summary": "要件書の変更の影響を見積もり、人が「一部を直す」か「計画からやり直す」かを選ぶ。"
   },
   {
+   "path": "textbook_creator/application/requirements_documents.py",
+   "summary": "要件書の下書きと確定したバージョンを、入口から読み書きする（#145）。"
+  },
+  {
    "path": "textbook_creator/application/retries.py",
    "summary": "エージェントのセッションのエラーが続いたときの試し直し（実行・仕上げ・修正で共通）。"
   },
@@ -8293,6 +9539,10 @@ window.TC_DOCS.generated = {
    "summary": "ルーターが共通に使うもの：サーバー 1 つぶんの部品（ApiContext）と、FastAPI の依存関係。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/headers.py",
+   "summary": "操作が受け取るヘッダーの型。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/jobs.py",
    "summary": "要件定義とチャット欄のターンを、要求を待たせずに裏で動かす表。"
   },
@@ -8322,7 +9572,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/intake.py",
-   "summary": "要件定義：エージェントとの対話（裏で動かす）、要件書の下書きの書き換え、バージョンの確定。"
+   "summary": "要件定義：エージェントとの対話（裏で動かす）、下書きの書き換え、資料、確定、変更の見積もりと選択。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/ledger.py",
@@ -8363,6 +9613,14 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/schemas/common.py",
    "summary": "資源をまたいで使う型。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/dialog.py",
+   "summary": "エージェントとの対話の型（要件定義とチャット欄で共通。#145）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/intake.py",
+   "summary": "要件定義（対話・下書き・資料・確定・変更の見積もり）と、確定した要件書の型（#145）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/security.py",
