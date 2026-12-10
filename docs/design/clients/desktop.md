@@ -26,10 +26,10 @@
 
 ## 4. ログインと鍵
 
-- 鍵は `textbook-server keys create --client desktop` か、admin の鍵を持つ画面で発行し、つなぎ先の設定に貼る
-- 鍵は OS のキーチェーン（macOS の Keychain、Windows の資格情報マネージャー、Linux の Secret Service）にしまう。Rust の keyring クレートを Tauri のコマンドから呼ぶ。画面側（JavaScript）は鍵を読めない
-- 要求は Rust 側で `Authorization: Bearer` を付けて送る（画面のコードに鍵を渡さない）
-- 鍵が取り消された・期限が切れた（`unauthenticated`）ときは、つなぎ先の設定を開く
+- つなぎ先を入れると、OS のブラウザで提供元にログインし（認可コード＋PKCE、RFC 8252）、アプリに戻る。戻り先はアプリ専用の URL の形か、ループバックの一時のポート
+- トークンは OS のキーチェーン（macOS の Keychain、Windows の資格情報マネージャー、Linux の Secret Service）にしまう。Rust の keyring クレートを Tauri のコマンドから呼ぶ。画面側（JavaScript）はトークンを読めない
+- 要求は Rust 側で `Authorization: Bearer` を付けて送る（画面のコードにトークンを渡さない）
+- ログインが切れた（`unauthenticated`）ときは、リフレッシュトークンで取り直し、それも切れていればログインを出す
 
 ## 5. つなぎ方
 

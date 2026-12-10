@@ -61,9 +61,9 @@ API の全部の操作を出す。鍵の範囲は既定で read・operate。admi
 
 ## 4. ログインと鍵
 
-- 入口の鍵を `--client mcp`（範囲 read・operate）で発行し、つなぐ側の MCP の設定に入れる
-- MCP の層は、受け取った鍵をそのまま API に渡す。API の記録には「MCP の鍵で」誰が何をしたかが残る。MCP の層は自分の鍵を持たない
-- 認証の形は未決（9 節）
+- MCP の仕様の認可（OAuth 2.1）で守る。トークンがない要求には 401 と、資源のメタデータ（`/.well-known/oauth-protected-resource`、RFC 9728）の場所を返し、MCP のクライアント（Claude Code など）が、そこに書いた提供元でログインする
+- MCP の層は、受け取ったトークンをそのまま API に渡す。API の記録には、だれが（`sub`）MCP のクライアントで何をしたかが残る。MCP の層は自分の資格情報を持たない
+- 範囲は既定で read と operate。admin は、admin の範囲を持つトークンのときだけ道具の一覧に出す
 
 ## 5. つなぎ方
 
@@ -72,11 +72,12 @@ API の全部の操作を出す。鍵の範囲は既定で read・operate。admi
 - Claude Code からは次のように登録する
 
 ```sh
-claude mcp add --transport http textbook https://<機械>.<tailnet>.ts.net/mcp \
-  --header "Authorization: Bearer <鍵>"
+claude mcp add --transport http textbook https://<機械>.<tailnet>.ts.net/mcp
 ```
 
-- claude.ai やスマホの Claude アプリの「コネクタ」は、Anthropic のサーバーからつなぎに来る。Tailscale の中にあるサーバーには届かないので、今の形では使えない。使うには、インターネットに出して OAuth を入れる必要がある（9 節）
+つなぐと、Claude Code が提供元のログインを開く（OAuth 2.1）。
+
+- claude.ai やスマホの Claude アプリの「コネクタ」は、Anthropic のサーバーからつなぎに来る。Tailscale の中にあるサーバーには届かないので、今の形では使えない。使うには、インターネットに出す必要がある（認可は OAuth 2.1 のままでよい。9 節）
 
 ## 6. 切れたとき・失敗したとき
 
@@ -113,4 +114,4 @@ src/textbook_creator/entrypoints/mcp/
 
 | 何を | 推奨 | 理由 |
 | --- | --- | --- |
-| MCP の認証 | 今は入口の鍵を `Authorization: Bearer` で渡す。claude.ai やスマホの Claude アプリからもつなぎたくなったら、インターネットに出すのと一緒に OAuth 2.1（MCP の仕様の認可の形）に替える | Tailscale の中だけで使う間は、鍵で十分守れて作りが小さい。OAuth は、インターネットに出すときに初めて要る。鍵の範囲の名前（read・operate・admin）は OAuth のスコープにそのまま使える |
+| claude.ai やスマホの Claude アプリのコネクタからつなぐか | つなぎたくなったら、サーバーをインターネットに出す（認可は OAuth 2.1 のまま） | コネクタは Anthropic のサーバーから来るので、Tailscale の中には届かない。認可の作りは今のもので足りる |
