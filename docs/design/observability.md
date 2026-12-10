@@ -104,6 +104,11 @@ OpenTelemetry は終わったスパンしか送らない。`live.json`（開い�
 | `textbook.gate.verdicts` | カウンター | 回 | 関門の判定の数 | 判定（合格・不合格・要確認）・不合格の理由・検査役 |
 | `textbook.chapter.rounds_to_pass` | ヒストグラム | 周 | 章が合格までに使った周の数（1 なら 1 周目の合格） | `textbook.book.id`・`textbook.config.version` |
 | `textbook.chapter.set_aside` | カウンター | 章 | 上限まで不合格で脇に置いた章 | 同上 |
+| `textbook.loop.unplanned_down.duration` | カウンター | 秒 | 「動かしたい」本で、ループが動いておらず設計どおりの待ちでもなかった時間（[監視の目標](../operations/slo.md)） | `textbook.book.id` |
+| `textbook.loop.respawn.duration` | ヒストグラム | 秒 | ループのプロセスが落ちてから、続きから動き出すまで | `textbook.book.id` |
+| `textbook.run.outcomes` | カウンター | 回 | 終わった実行の数 | `graphloop.graph`・状態（完了・失敗・止めた） |
+| `textbook.backup.lag` | ヒストグラム | 秒 | 本を記録してから控えのリポジトリに届くまで | `textbook.book.id` |
+| `textbook.tool.outdated.duration` | カウンター | 秒 | main より古いコードでサーバーやループが動いていた時間 | `service.version` |
 
 すべてにバージョンの印（約束 1）のうち `textbook.book.id`・`textbook.config.version`・`service.version` を付ける。章の ID のように値の種類が多いものはメトリクスに付けず、トレースで見る。
 
