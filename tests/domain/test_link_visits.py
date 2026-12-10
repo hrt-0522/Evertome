@@ -26,7 +26,10 @@ def visit(target: str, at: str, outcome="取れた", role="writer", place="ch01"
 
 
 def test_results_are_told_apart_from_the_tool_reply_only():
-    assert classify_result(False, "- 版：2.15\n- 定義：…") == ("取れた", "- 版：2.15 - 定義：…")
+    assert classify_result(False, "- バージョン：2.15\n- 定義：…") == (
+        "取れた",
+        "- バージョン：2.15 - 定義：…",
+    )
     assert classify_result(True, "getaddrinfo ENOTFOUND example.org") == (
         "失敗",
         "getaddrinfo ENOTFOUND example.org",
@@ -127,4 +130,4 @@ def test_the_http_status_in_the_reply_header_is_kept_and_errors_count_as_failure
     )
     assert fetch_header(missing) == (404, 120)
     assert classify_result(False, missing)[0] == "失敗"
-    assert fetch_header("- 版：2.15") == (None, None)
+    assert fetch_header("- バージョン：2.15") == (None, None)

@@ -92,7 +92,7 @@ export function LinksPage({ bookId }: { bookId: string }) {
           <p className="mt-1 text-[13px] text-slate-400">
             エージェントが本を作るなかで実際に見に行った
             URL（WebFetch）と検索語（WebSearch）の一覧です。実行の生ログから プログラムが集め、本のフォルダの
-            research/visits.jsonl に残します（版の記録に入ります）。取れたか・失敗したか、
+            research/visits.jsonl に残します（バージョンの記録に入ります）。取れたか・失敗したか、
             どの章のどの役が見に行ったかで、Web 上の文書を読めているかを確かめられます。
           </p>
         </div>

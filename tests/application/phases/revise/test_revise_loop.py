@@ -61,11 +61,11 @@ async def test_accepted_item_is_fixed_and_rounds_are_recorded(book, run_plan):
     }
     assert f"修正項目 {item.id}" in paths.page_path("ch01").read_text(encoding="utf-8")
     assert not has_accepted_revisions(open_book(book))  # 直したら、もう直す項目はない
-    # 区切りごとに本の版を記録する（#86）：設計書の確定、章の合格、修正項目を直したこと
+    # 区切りごとに本のバージョンを記録する（#86）：設計書の確定、章の合格、修正項目を直したこと
     messages = [entry.message for entry in open_book(book).versioning.entries()]
     assert messages[0] == f"修正項目 {item.id}：直した：1.1 の説明が短い"
     # 計画のときは記録がまだなかったので、それまでの本と一緒に 1 件目になる
-    assert messages[-1] == "これまでの本を版の記録に入れる（設計書 v001 を確定する）"
+    assert messages[-1] == "これまでの本をバージョンの記録に入れる（設計書 v001 を確定する）"
     assert any(message.startswith("ch01（") and "合格" in message for message in messages)
     # 直す役が返した決めごとは、台帳の候補になって自動で振り分けられる
     # （原稿とぶつからないものは、人に聞かずに決定になる）

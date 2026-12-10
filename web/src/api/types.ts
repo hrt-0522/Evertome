@@ -141,16 +141,22 @@ export interface Metrics {
 
 // ---- 画面のサーバー（本、Start/Stop、要件定義） ----
 
-export type Desired = "running" | "stopped" | "idle";
-
-export interface Book {
-  id: string;
-  name: string;
-  root: string;
-  simulate: boolean;
-  created_at: string;
-  publish_slug: string; // 公開用の名前（公開したサイトの URL のフォルダ名。#74）
-}
+// 本・本の設定・進行の型は api/openapi.json から作ったもの（手で書かない。#144）
+type Schemas = components["schemas"];
+export type Desired = Schemas["LoopStatus"]["desired"];
+export type Book = Schemas["BookInfo"];
+export type BookStatus = Schemas["LoopStatus"];
+export type BookSettings = Schemas["BookSettings"];
+export type BookSettingsUpdate = Schemas["BookSettingsUpdate"];
+export type ChapterStatus = Schemas["ChapterSummary"]["status"];
+export type ChapterProgress = Schemas["ChapterSummary"];
+export type Writing = Schemas["WritingProgress"];
+export type AssetTask = Schemas["AssetTask"];
+export type BookPage = Schemas["BookPage"];
+export type BookTrashed = Schemas["BookTrashed"];
+/** 本 1 冊のまとめ。intake.schema は JSON Schema の文書（API では自由な形）なので、画面はその形として読む */
+export type BookSummary = Omit<Schemas["BookSummary"], "intake"> & { intake: { title: string; schema: JsonSchema } };
+export type NewBookSummary = BookSummary & { backup_error: string | null };
 
 /** 公開の設定（3 冊で共通。#74）。repo_url は公開用リポジトリ、site_url は Cloudflare Pages の本番の URL。 */
 /** アプリのログイン（エージェントが使う長期トークン）。トークンの値そのものは返らない。 */
@@ -184,7 +190,7 @@ export interface PublishResult {
   url: string | null; // サイトの URL の設定がなければ null
 }
 
-/** 本の版の記録の 1 件（本のフォルダの git の 1 コミット。#86） */
+/** 本のバージョンの記録の 1 件（本のフォルダの git の 1 コミット。#86） */
 export interface VersionEntry {
   commit: string;
   short: string;
@@ -212,72 +218,6 @@ export interface DomainDocument {
   title: string;
   markdown: string;
   updated_at: string | null;
-}
-
-export interface BookStatus {
-  desired: Desired;
-  alive: boolean;
-  pid: number | null;
-  latest_run:
-    | (Pick<
-        RunRecord,
-        "run_id" | "graph" | "status" | "started_at" | "updated_at" | "wait_until" | "wait_reason" | "outcome" | "error"
-      > & { graph_label?: string; outcome_label?: string })
-    | null;
-  graph: string; // 見ているグラフ（最後に Start したもの）
-  graph_label: string;
-  next_graph: string; // 次に Start したら始まるグラフ
-  next_graph_label: string;
-  design_version: string | null; // 確定したいちばん新しい設計書の版
-  code_outdated: boolean; // 動いているループが、更新前の古いコードで動いているか
-  restarting: boolean; // 新しいコードで続きから動かすため、止めている途中
-  message: string;
-}
-
-export type ChapterStatus = "todo" | "passed" | "needs_human";
-
-export interface ChapterProgress {
-  id: string;
-  title: string;
-  part_id: string;
-  status: ChapterStatus;
-  status_label: string;
-  attempts: number;
-  note: string;
-  waiting_for: string[]; // まだ置かれていない素材の ID（あるあいだは書かずに後回し）
-  page: boolean; // 書き出したページがあるか
-}
-
-/** 実行フェーズの進み具合（実行をまだ始めていなければ null）。 */
-export interface Writing {
-  design_version: string;
-  counts: Record<ChapterStatus, number>;
-  waiting: number; // 素材待ちの章（これからに含まれる）
-  chapters: ChapterProgress[];
-  // 表紙の本文（#80）。written は原稿（manuscript/index/draft.html）があるか
-  cover: { status: ChapterStatus; status_label: string; attempts: number; note: string; written: boolean };
-  site: boolean;
-  conflicts: boolean;
-}
-
-export interface BookSummary {
-  book: Book;
-  intake: { title: string; schema: JsonSchema };
-  status?: BookStatus;
-  writing: Writing | null;
-  assets: AssetTask[];
-  // 修正項目（まだなければ null）。yours はあなたの判断待ち、unjudged は振り分け役がまだ見ていない候補
-  revisions: { counts: Record<RevisionStatus, number>; yours: number; unjudged: number } | null;
-  finish: { state: FinishState; report: FinishReport | null } | null; // 仕上げ（まだなければ null）
-  // 本ごとの切り替え。verify_code：章のコードを検証役がサンドボックスで動かして確かめる（#68）
-  // verify_domains：検証役が取りに行ってよいデータの置き場（#91）
-  settings?: { verify_code: boolean; verify_domains?: string[] };
-  error?: string;
-}
-
-/** 新しい本（#100）。控えのリポジトリを作れなかったら、その理由。 */
-export interface NewBookSummary extends BookSummary {
-  backup_error: string | null;
 }
 
 /** 仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
@@ -352,20 +292,6 @@ export interface RevisionsState {
   auto_revise: boolean; // 採用した項目を、見回りが自動で直すか
 }
 
-/** 設計書が求める、人が入手して置く素材（画面の「あなたがやること」）。 */
-export interface AssetTask {
-  id: string;
-  title: string;
-  purpose: string;
-  source: string;
-  steps: string[];
-  files: string; // 置いたかを確かめるファイルの形（glob）
-  chapters: string[];
-  folder: string; // 置く場所
-  placed: boolean;
-  placed_files: number;
-}
-
 export interface JsonSchema {
   type?: string;
   title?: string;
@@ -407,7 +333,7 @@ export interface IntakeState {
   error: string | null;
   activity: IntakeActivity | null;
   committed: Record<string, unknown> | null;
-  change?: RequirementsChange | null; // 設計書より新しい要件書の版の、影響の見積もり（#62）
+  change?: RequirementsChange | null; // 設計書より新しい要件書のバージョンの、影響の見積もり（#62）
   resources: IntakeResource[]; // 人が置いた資料（requirements/resources/。#71）
 }
 

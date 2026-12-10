@@ -5,6 +5,7 @@ Markdown にしたもの）、仕上げの確認。
 （約束は domain/ports.py の BookCatalog）。
 """
 
+import hashlib
 import json
 import re
 from collections.abc import Callable, Sequence
@@ -212,7 +213,7 @@ def intake(
 def other_requirements(
     catalog: BookCatalog, open_book: Callable[[Path], BookServices], book: Book
 ) -> list[OtherRequirements]:
-    """ほかの本（作り物の本は除く）の、確定した要件書の最新の版。並びは本の一覧と同じ。"""
+    """ほかの本（作り物の本は除く）の、確定した要件書の最新のバージョン。並びは本の一覧と同じ。"""
     found = []
     for other in catalog.books():
         if other.id == book.id or other.simulate:
@@ -227,7 +228,10 @@ def other_requirements(
 
 
 def commit_requirements(services: BookServices, simulate: bool) -> dict[str, Any]:
-    """要件書の版を確定し、本の版の記録に残す（#86）。検査を通っていなければ ValueError。"""
+    """要件書のバージョンを確定し、本のバージョンの記録に残す（#86）。
+
+    検査を通っていなければ ValueError。
+    """
     version = intake(services, simulate).commit()
     record_version(services, requirements_message(version["number"]))
     return version
@@ -278,17 +282,33 @@ def book_summary(services: BookServices, book: Book) -> dict[str, Any]:
         "writing": progress_summary(services),
         "assets": asset_tasks(services),
         "revisions": revision_summary(services),
-        "finish": services.finish.summary(),
+        "finish": services.finish.state() or None,
         "settings": book_settings(services),
+        "etag": book_etag(services.paths),
     }
 
 
+def book_etag(paths: BookPaths) -> str:
+    """book.json の今の印（HTTP の ETag の形。引用符で囲む）。直すときに、読んだあとに
+    ほかで直されていないかを確かめるのに使う（application/book_settings.py。#144）。"""
+    content = paths.meta_path.read_bytes() if paths.meta_path.exists() else b""
+    return '"' + hashlib.sha256(content).hexdigest()[:20] + '"'
+
+
 def book_settings(services: BookServices) -> dict[str, Any]:
-    """本ごとの切り替え（book.json）。verify_code：章のコードを検証役が動かして確かめるか（#68）。"""
+    """本ごとの切り替え（book.json）と、その印。
+
+    verify_code：章のコードを検証役が動かして確かめるか（#68）。verify_domains：検証役が取りに
+    行ってよいデータの置き場（#91）。auto_revise：採用した修正項目を自動で直すか。
+    publish_slug：公開用の名前（#74）。
+    """
     meta = read_json(services.paths.meta_path) or {}
     return {
         "verify_code": bool(meta.get("verify_code", False)),
         "verify_domains": list(meta.get("verify_domains", [])),
+        "auto_revise": bool(meta.get("auto_revise", True)),
+        "publish_slug": str(meta.get("publish_slug", "")),
+        "etag": book_etag(services.paths),
     }
 
 
@@ -301,12 +321,8 @@ def set_verify_code(services: BookServices, enabled: bool) -> None:
 DOMAIN = re.compile(r"(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+")
 
 
-def set_verify_domains(services: BookServices, domains: list[str]) -> list[str]:
-    """検証役が取りに行ってよいデータの置き場（ドメイン）を決める（#91）。
-
-    学習データの配布元など。パッケージの置き場はいつも許すので、ここには書かない。
-    正しくない書き方があれば ValueError（何も変えない）。
-    """
+def clean_domains(domains: list[str]) -> list[str]:
+    """ドメインの一覧を整える。正しくない書き方があれば ValueError。"""
     cleaned = list(dict.fromkeys(domain.strip().lower() for domain in domains if domain.strip()))
     wrong = [domain for domain in cleaned if not DOMAIN.fullmatch(domain)]
     if wrong:
@@ -315,6 +331,16 @@ def set_verify_domains(services: BookServices, domains: list[str]) -> list[str]:
             + "、".join(wrong)
             + "（例：www.aozora.gr.jp。https:// やパスは付けない）"
         )
+    return cleaned
+
+
+def set_verify_domains(services: BookServices, domains: list[str]) -> list[str]:
+    """検証役が取りに行ってよいデータの置き場（ドメイン）を決める（#91）。
+
+    学習データの配布元など。パッケージの置き場はいつも許すので、ここには書かない。
+    正しくない書き方があれば ValueError（何も変えない）。
+    """
+    cleaned = clean_domains(domains)
     meta = read_json(services.paths.meta_path) or {}
     write_json_atomic(services.paths.meta_path, {**meta, "verify_domains": cleaned})
     return cleaned

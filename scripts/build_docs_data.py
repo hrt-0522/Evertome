@@ -41,6 +41,7 @@ DIAGRAM_CLASSES = {
     "Renderer": "textbook_creator.domain.ports",
     "PlanRepository": "textbook_creator.domain.ports",
     "RoundsRepository": "textbook_creator.domain.ports",
+    "ChapterRoundsRepository": "textbook_creator.domain.ports",
     "ProgressRepository": "textbook_creator.domain.ports",
     "LedgerRepository": "textbook_creator.domain.ports",
     "RevisionRepository": "textbook_creator.domain.ports",
@@ -70,7 +71,9 @@ DIAGRAM_CLASSES = {
     "RevisionFile": "textbook_creator.adapters.storage.revisions",
     "FinishFile": "textbook_creator.adapters.storage.finish",
     "PlanStore": "textbook_creator.adapters.storage.plan",
-    "WriteStore": "textbook_creator.adapters.storage.progress",
+    "ProgressStore": "textbook_creator.adapters.storage.progress",
+    "RoundsStore": "textbook_creator.adapters.storage.progress",
+    "ChapterRounds": "textbook_creator.adapters.storage.progress",
     "FinishSnapshot": "textbook_creator.adapters.storage.progress",
     "RevisionRounds": "textbook_creator.adapters.storage.progress",
     "ConversationStore": "textbook_creator.adapters.storage.conversations",
@@ -280,7 +283,7 @@ def instance_attributes(cls: type) -> list[str]:
 def class_fields(cls: type) -> list[str]:
     """クラスの本体に書いた属性（名前と型の注釈を、ソースのとおりに）。
 
-    実行時の注釈は Python の版で形が変わる（3.14 は遅れて評価する）ので、ソースから読む。
+    実行時の注釈は Python のバージョンで形が変わる（3.14 は遅れて評価する）ので、ソースから読む。
     注釈がなければ、__init__ で self に置く属性。
     """
     source = inspect.cleandoc("\n" + inspect.getsource(cls))

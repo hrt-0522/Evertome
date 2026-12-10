@@ -19,6 +19,7 @@
    - ラベルの付いた PR は、push しても重い検査（Python・API・画面）を動かさない。動くのは軽い検査（PR の決まり・文書の鮮度）だけ。重い検査は列の先頭になってから 1 回だけ動く。だから出す前の確かめ（4 節）は手元で必ず済ませる。並べて出した PR がそれぞれ検査を動かすと、1 本マージするたびに全部やり直しになり、n 本で n×(n+1)/2 回 CI が動く（2026-12-09 に Actions の無料の分を使い切った）
    - PR を作ってからラベルを付けるまでのあいだに始まった重い検査は、ラベルを付けると取り消される。作ったらすぐにラベルを付ける
    - CI が落ちた PR は飛ばして次へ進む。直して push し直すと、列の順番（番号の順）に戻る
+   - CI を通し終えて main より遅れていない PR は、番号に関係なく先にマージする。重い CI がどれかで動いているあいだは、ほかの PR の CI を動かさない（番号の小さい PR が列に戻ってきても、重い CI は 1 本だけ。#250）
    - 取り込みがぶつかったとき、または main の新しい変更に .github/workflows/ の変更が入っているとき（自動マージの権限ではワークフローを書き換えられない。#166）は、`automerge` を外して PR にそう書く。手で main を取り込んで push し、ラベルを付け直す
    - 列が止まって見えるときは、Actions の「自動マージ」を手で動かす（workflow_dispatch）と、今の状態から進め直す
    - 自動でマージしたくない PR にはラベルを付けない。ラベルのない PR は、push するたびに重い検査まで全部動く
@@ -88,9 +89,9 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 books/ の保存の形や、コマンドの使い方のように、今ある本や使い方が動かなくなる変更は、type の後に `!` を付け、フッターに `BREAKING CHANGE:` と移行の仕方を書く。
 
 ```text
-feat(adapters)!: books/ の book.json に形の版を持たせる
+feat(adapters)!: books/ の book.json に形のバージョンを持たせる
 
-BREAKING CHANGE: 古い本は初めて開いたときに版 1 として読み、版 2 に書き換える
+BREAKING CHANGE: 古い本は初めて開いたときにバージョン 1 として読み、バージョン 2 に書き換える
 ```
 
 ### 1.4 例
@@ -142,7 +143,7 @@ npm run build
 
 画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
 
-設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。
+設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。クラス図に出すクラスを足す・名前を変えたときは、`scripts/build_docs_data.py` のクラスの一覧（名前と、それがあるモジュール）も直す。
 
 API（`src/textbook_creator/entrypoints/api/`）を変えたら：
 
@@ -159,6 +160,8 @@ npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../a
 - 操作を足したら、当たる要件を [product/requirements.md](../product/requirements.md) の 3 節に書き、4 節の「API の操作から要件を引く」表に足す。表に載っていない操作は `tests/docs/test_requirements_api.py` が落とす（#226）
 - 新しい操作は、はじめから送る中身と答えに Pydantic の型を付ける。`dict[str, Any]` は使わない（Spectral が落とす）
 - 型を付けていない操作は `api/spectral.json` の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧に足さない
+- 型は `entrypoints/api/schemas/` に `ApiModel` を元にして書く。入れ子にも自由な形（`dict[str, Any]`・`JsonValue`）を置かない（pytest が落とす。例外は `schemas/common.py` の `FREE_FORM_SCHEMAS`）
+- 型を付けた操作は Schemathesis（`tests/entrypoints/api/test_contract.py`）が自動で叩く。落ちたら約束（型・パターン）か実装のどちらかを直す。外すのは本当にループを動かす操作だけ
 - 失敗は `ApiProblem(状態, code, detail)` で投げる（`entrypoints/api/problems.py`）。`code` は入口が分岐に使う
-- 前の版の呼び出し側を壊す変更は、CI の oasdiff が落とす。v1 を固めるまで（#148 まで）は、画面を同じ PR で直したうえで `api-breaking` のラベルを付ける
+- 前のバージョンの呼び出し側を壊す変更は、CI の oasdiff が落とす。v1 を固めるまで（#148 まで）は、画面を同じ PR で直したうえで `api-breaking` のラベルを付ける
 - 長い処理は仕事（202）にする。新しい入口のための近道（入口から application を直接呼ぶなど）を作らない

@@ -173,7 +173,7 @@ def record_rewritten(node_context: NodeContext) -> NodeResult:
     context = node_context.context
     chapter_id, attempt = context["chapter_id"], int(context["attempt"])
     item_id = context["revision_id"]
-    data = services.progress.round_file(chapter_id, attempt, int(context["round"]), "writer")
+    data = services.chapter_rounds.round_file(chapter_id, attempt, int(context["round"]), "writer")
     candidates = WriterReport.model_validate(data).ledger_candidates if data else []
     with services.lock.hold():
         progress = services.progress.progress()

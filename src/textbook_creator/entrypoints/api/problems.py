@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
@@ -32,6 +32,14 @@ CODE_BY_STATUS = {
 }
 
 
+class InvalidField(BaseModel):
+    """送った中身のうち、約束と合わなかったところ（422 の errors）。"""
+
+    loc: list[str | int] = Field(description="合わなかった場所（body・query と、その中の項目名）")
+    msg: str
+    type: str | None = None
+
+
 class ProblemDetails(BaseModel):
     """失敗の形（RFC 9457 に code と errors を足したもの）。"""
 
@@ -40,7 +48,7 @@ class ProblemDetails(BaseModel):
     status: int
     detail: str
     code: str
-    errors: list[dict[str, Any]] | None = None
+    errors: list[InvalidField] | None = None
 
 
 class ApiProblem(HTTPException):
@@ -86,7 +94,7 @@ def problem_response(
     detail: str,
     code: str | None = None,
     headers: dict[str, str] | None = None,
-    errors: list[dict[str, Any]] | None = None,
+    errors: list[InvalidField] | None = None,
 ) -> JSONResponse:
     problem = ProblemDetails(
         title=title_for(status),
@@ -101,6 +109,26 @@ def problem_response(
         headers=headers,
         media_type=PROBLEM_MEDIA_TYPE,
     )
+
+
+INVALID_FIELD_REASONS = {
+    "string_pattern_mismatch": "書き方が正しくありません",
+    "string_too_short": "短すぎます",
+    "string_too_long": "長すぎます",
+    "missing": "ありません",
+    "extra_forbidden": "知らない項目です",
+}
+WHERE_PARTS = {"body", "query", "path", "header"}
+
+
+def describe_invalid_field(item: InvalidField) -> str:
+    """人に見せる一言にする（例：verify_domains の 1 つ目：書き方が正しくありません）。"""
+    names = [part for part in item.loc if part not in WHERE_PARTS]
+    place = ""
+    for part in names:
+        place += f" の {part + 1} つ目" if isinstance(part, int) else ("." if place else "") + part
+    reason = INVALID_FIELD_REASONS.get(item.type or "", item.msg.removeprefix("Value error, "))
+    return f"{place or '中身'}：{reason}"
 
 
 def install_problem_handlers(app: FastAPI) -> None:
@@ -126,7 +154,12 @@ def install_problem_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def validation_problem(request: Request, error: RequestValidationError) -> JSONResponse:
         errors = [
-            {"loc": list(item.get("loc", ())), "msg": item.get("msg", ""), "type": item.get("type")}
+            InvalidField(
+                loc=list(item.get("loc", ())), msg=item.get("msg", ""), type=item.get("type")
+            )
             for item in error.errors()
         ]
-        return problem_response(422, "送った中身が API の約束と合いません", errors=errors)
+        described = "、".join(describe_invalid_field(item) for item in errors[:3])
+        return problem_response(
+            422, f"送った中身が API の約束と合いません（{described}）", errors=errors
+        )
