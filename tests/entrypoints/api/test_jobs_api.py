@@ -53,7 +53,7 @@ def test_a_finished_job_cannot_be_canceled_but_a_left_one_can(client, library, h
     assert (refused.status_code, refused.json()["code"]) == (409, "job_finished")
     # 新しいチャットの仕事は、動いている仕事が終わるまで断る
     busy = client.post(
-        "/api/v1/books/hon/chat/message", json={"text": "やあ", "page": "index"}, headers=headers
+        "/api/v1/books/hon/chat/messages", json={"text": "やあ", "page": "book"}, headers=headers
     )
     assert busy.status_code == 409, busy.text
     canceled = client.post(f"/api/v1/jobs/{left.id}:cancel", headers=headers)

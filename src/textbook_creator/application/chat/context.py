@@ -9,7 +9,7 @@
 
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from textbook_creator.application.app import PHASE_LABELS, next_graph
 from textbook_creator.application.revisions import revision_pages, revision_summary
@@ -31,8 +31,21 @@ DOCUMENTS = {
 }
 
 
-# 画面のページ（右のチャット欄を開いているところ）
-PAGE_LABELS = {
+# 画面のページ（右のチャット欄を開いているところ。web の AppShell の Section と同じ）
+ChatPage = Literal[
+    "books",
+    "book",
+    "intake",
+    "docs",
+    "runs",
+    "run",
+    "outputs",
+    "finish",
+    "revise",
+    "ledger",
+    "links",
+]
+PAGE_LABELS: dict[str, str] = {  # 鍵は ChatPage と同じ（テストが確かめる）
     "books": "本の一覧",
     "book": "状態と操作（本のトップ）",
     "intake": "要件定義",
@@ -42,6 +55,8 @@ PAGE_LABELS = {
     "outputs": "成果物",
     "finish": "仕上げ",
     "revise": "修正",
+    "ledger": "決めごと台帳",
+    "links": "参照したリンク",
 }
 
 

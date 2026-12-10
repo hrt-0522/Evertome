@@ -25,9 +25,12 @@
 """
 
 from collections import defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from textbook_creator.application.checks import visible_text
+from textbook_creator.application.etags import check_item_etag, item_etag
 from textbook_creator.application.revisions import chapter_ids, import_check_candidates
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.layout import BookPaths
@@ -173,38 +176,65 @@ def triage_candidates(services: BookServices) -> TriageReport:
 # ---- 画面の台帳 ----
 
 
-def ledger_view(services: BookServices) -> dict[str, Any]:
-    """台帳の画面：項目と数。候補には、矛盾する決定を付ける（画面で「取り消して承認する」を出す）。"""
-    ledger = services.ledger
-    decided = [entry for entry in ledger.all_entries() if entry.status == "decided"]
-
-    def view(entry: LedgerEntry) -> dict[str, Any]:
-        data = entry.model_dump()
-        if entry.status == "candidate":
-            data["conflicts"] = [
-                {
-                    "id": conflict.existing.id,
-                    "subject": conflict.existing.subject,
-                    "value": conflict.existing.value,
-                    "reason": conflict.reason,
-                }
-                for conflict in all_conflicts(entry, decided)
-            ]
-        return data
-
+def ledger_entry_json(entry: LedgerEntry, decided: list[LedgerEntry]) -> dict[str, Any]:
+    """画面と API に返す決めごと：中身、印（ETag）、矛盾する決定（候補だけ。画面で
+    「取り消して承認する」を出す）。"""
+    conflicts = all_conflicts(entry, decided) if entry.status == "candidate" else []
     return {
-        "entries": [view(entry) for entry in ledger.all_entries()],
+        **entry.model_dump(),
+        "etag": item_etag(entry),
+        "conflicts": [
+            {
+                "id": conflict.existing.id,
+                "subject": conflict.existing.subject,
+                "value": conflict.existing.value,
+                "reason": conflict.reason,
+            }
+            for conflict in conflicts
+        ],
+    }
+
+
+def ledger_view(services: BookServices) -> dict[str, Any]:
+    """台帳の一覧：決めごと（番号の順）と状態ごとの数。"""
+    ledger = services.ledger
+    entries = ledger.all_entries()
+    decided = [entry for entry in entries if entry.status == "decided"]
+    return {
+        "entries": [ledger_entry_json(entry, decided) for entry in entries],
         "counts": ledger.counts(),
     }
 
 
-def approve_and_import(services: BookServices, entry_id: str, replace: bool = False) -> None:
+def find_entry_json(services: BookServices, entry_id: str) -> dict[str, Any]:
+    """決めごとを 1 つ（なければ KeyError）。"""
+    entries, entry = services.ledger.find(entry_id)
+    return ledger_entry_json(entry, [item for item in entries if item.status == "decided"])
+
+
+@contextmanager
+def unchanged_entry(services: BookServices, entry_id: str, expected_etag: str) -> Iterator[None]:
+    """読んだときの印が今の決めごとと合うかを確かめ、中の操作が終わるまで台帳を握る
+    （確かめたあとに、振り分けやほかの入口が書き換えることはない）。
+
+    なければ KeyError、合わなければ StaleItemError（どちらも何も変えていない）。
+    """
+    with services.ledger.locked():
+        _, entry = services.ledger.find(entry_id)
+        check_item_etag(entry, expected_etag, "決めごと")
+        yield
+
+
+def approve_and_import(
+    services: BookServices, entry_id: str, replace: bool = False
+) -> tuple[LedgerEntry, int]:
     """承認して、本文がその決めごとに反していれば、直す修正項目（採用）を足す。
 
     replace なら、矛盾する決定を取り消して（却下にして）承認する。
+    返すのは（承認した決めごと、足した修正項目の数）。
     """
-    services.ledger.approve(entry_id, replace=replace)
-    import_check_candidates(services)
+    entry = services.ledger.approve(entry_id, replace=replace)
+    return entry, len(import_check_candidates(services))
 
 
 def approve_all_candidates(services: BookServices) -> tuple[int, int, int]:

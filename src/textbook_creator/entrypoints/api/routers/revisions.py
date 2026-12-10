@@ -1,84 +1,130 @@
-"""修正項目：一覧、人が足す・状態を変える・書き換える、自動で直すかの切り替え、機械の検査の取り込み。"""
+"""修正項目：一覧・1 つを見る、人が足す・直す（中身と状態）、機械の検査の取り込み。
+型は schemas/revisions.py（#147）。
 
-from collections.abc import Callable
-from typing import Annotated, Any
+自動で直すか（auto_revise）は本の設定（PATCH /books/{id}/settings）で変える。
+"""
 
-from fastapi import APIRouter, Body, HTTPException
+from fastapi import APIRouter, Response
 
 from textbook_creator.application import revisions
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.revisions import RevisionError
 from textbook_creator.entrypoints.api.deps import Context, protected
+from textbook_creator.entrypoints.api.headers import IfMatch
+from textbook_creator.entrypoints.api.pagination import (
+    DEFAULT_LIMIT,
+    Cursor,
+    Limit,
+    id_key,
+    paginate,
+)
+from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.schemas.revisions import (
+    ImportedRevisions,
+    Revision,
+    RevisionCreate,
+    RevisionPage,
+    RevisionUpdate,
+)
+from textbook_creator.entrypoints.api.version import API_PREFIX
 
 router = APIRouter()
 
 
-def revision_or_error(services: BookServices, operation: Callable[[], object]) -> dict[str, Any]:
+def missing_revision(item_id: str) -> ApiProblem:
+    return ApiProblem(404, "revision_missing", f"修正項目がありません：{item_id}")
+
+
+def find_revision(services: BookServices, item_id: str) -> Revision:
     try:
-        operation()
+        return Revision.of(revisions.revision_json(services.revisions.find(item_id)))
     except KeyError as error:
-        raise HTTPException(404, f"修正項目がありません：{error}") from error
-    except RevisionError as error:
-        raise HTTPException(400, str(error)) from error
-    return revisions.revisions_view(services)
+        raise missing_revision(item_id) from error
 
 
 @router.get("/books/{book_id}/revisions")
-def get_revisions(ctx: Context, book_id: str) -> dict[str, Any]:
-    return revisions.revisions_view(ctx.services(ctx.book_or_404(book_id)))
+def list_revisions(
+    ctx: Context, book_id: str, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT
+) -> RevisionPage:
+    """修正項目の一覧（古い順）。数（counts）と選べるページ（pages）は、区切りによらず本の全部。"""
+    view = revisions.revisions_view(ctx.services(ctx.book_or_404(book_id)))
+    page, next_cursor = paginate(
+        view["items"], key=lambda item: id_key(item["id"]), cursor=cursor, limit=limit
+    )
+    return RevisionPage.of({**view, "items": page, "next_cursor": next_cursor})
 
 
-@router.post("/books/{book_id}/revisions", dependencies=protected)
-def add_revision(ctx: Context, book_id: str, payload: Annotated[dict[str, Any], Body()]):
-    """画面で人が足す修正項目（はじめから採用）。"""
+@router.post("/books/{book_id}/revisions", dependencies=protected, status_code=201)
+def add_revision(
+    ctx: Context, book_id: str, request: RevisionCreate, response: Response
+) -> Revision:
+    """画面で人が足す修正項目（はじめから採用）。知らないページ・選び方の誤りは 400。"""
     services = ctx.services(ctx.book_or_404(book_id))
-    return revision_or_error(
-        services,
-        lambda: revisions.add_human_revision(
+    try:
+        item = revisions.add_human_revision(
             services,
-            [str(page) for page in payload.get("pages") or []],
-            str(payload.get("problem", "")),
-            request=str(payload.get("request", "")),
-            location=str(payload.get("location", "")),
-            kind="rewrite" if payload.get("kind") == "rewrite" else "fix",
-        ),
-    )
+            request.pages,
+            request.problem,
+            request=request.request,
+            location=request.location,
+            kind=request.kind,
+        )
+    except RevisionError as error:
+        raise ApiProblem(400, "invalid_revision", str(error)) from error
+    created = Revision.of(revisions.revision_json(item))
+    response.headers["Location"] = f"{API_PREFIX}/books/{book_id}/revisions/{created.id}"
+    response.headers["ETag"] = created.etag
+    return created
 
 
-@router.post("/books/{book_id}/revisions/{item_id}/status", dependencies=protected)
-def set_revision_status(
-    ctx: Context, book_id: str, item_id: str, payload: Annotated[dict[str, Any], Body()]
-):
+@router.get("/books/{book_id}/revisions/{item_id}")
+def get_revision(ctx: Context, book_id: str, item_id: str, response: Response) -> Revision:
+    found = find_revision(ctx.services(ctx.book_or_404(book_id)), item_id)
+    response.headers["ETag"] = found.etag
+    return found
+
+
+@router.patch("/books/{book_id}/revisions/{item_id}", dependencies=protected)
+def update_revision(
+    ctx: Context,
+    book_id: str,
+    item_id: str,
+    request: RevisionUpdate,
+    response: Response,
+    if_match: IfMatch,
+) -> Revision:
+    """送った項目だけを変える：ページ・場所・頼み方を書き直し、状態を移す（採用・見送り・候補に戻す。
+    要確認から採用でやり直す）。全部を確かめてから 1 回で書く。
+
+    移れない状態・書き直せない状態・知らないページは 400、印が古ければ 412。
+    """
     services = ctx.services(ctx.book_or_404(book_id))
-    return revision_or_error(
-        services,
-        lambda: services.revisions.set_status(
-            item_id, str(payload.get("status", "")), str(payload.get("note", ""))
-        ),
-    )
-
-
-@router.put("/books/{book_id}/revisions/{item_id}", dependencies=protected)
-def edit_revision(
-    ctx: Context, book_id: str, item_id: str, payload: Annotated[dict[str, Any], Body()]
-):
-    services = ctx.services(ctx.book_or_404(book_id))
-    pages = payload.get("pages")
-    return revision_or_error(
-        services,
-        lambda: revisions.edit_revision(
+    try:
+        item = revisions.update_revision(
             services,
             item_id,
-            pages=[str(page) for page in pages] if pages is not None else None,
-            location=payload.get("location"),
-            request=payload.get("request"),
-        ),
-    )
+            if_match,
+            status=request.status,
+            note=request.note,
+            pages=request.pages,
+            location=request.location,
+            request=request.request,
+        )
+    except KeyError as error:
+        raise missing_revision(item_id) from error
+    except RevisionError as error:
+        raise ApiProblem(400, "invalid_revision", str(error)) from error
+    updated = Revision.of(revisions.revision_json(item))
+    response.headers["ETag"] = updated.etag
+    return updated
 
 
-@router.post("/books/{book_id}/revisions/import-checks", dependencies=protected)
-def import_checks(ctx: Context, book_id: str) -> dict[str, Any]:
-    """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。"""
+@router.post("/books/{book_id}/revisions:import-checks", dependencies=protected)
+def import_check_revisions(ctx: Context, book_id: str) -> ImportedRevisions:
+    """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。
+    前に同じ項目を作っていれば作り直さない。"""
     services = ctx.services(ctx.book_or_404(book_id))
     added = revisions.import_check_candidates(services)
-    return {"added": len(added), **revisions.revisions_view(services)}
+    return ImportedRevisions(
+        added=len(added), items=[Revision.of(revisions.revision_json(item)) for item in added]
+    )

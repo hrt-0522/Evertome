@@ -3,12 +3,11 @@
 HTTP を通した確かめは tests/entrypoints/api にある。ここは HTTP なしで、手順そのものを確かめる。
 """
 
-import json
-
 import pytest
 from book_fixtures import write_two_chapter_book
 
 from textbook_creator.application import books, ledger, revisions
+from textbook_creator.application.etags import StaleItemError, item_etag
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.book import Book, ChapterProgress, Progress
 from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
@@ -112,27 +111,49 @@ def test_add_human_revision_adds_an_accepted_item(services):
     assert (item.request, item.location) == ("頼み", "1.1")
 
 
-def test_edit_revision_checks_pages_before_looking_for_the_item(services):
+def test_update_revision_checks_pages_before_looking_for_the_item(services):
     with pytest.raises(RevisionError, match="知らないページがあります"):
-        revisions.edit_revision(services, "r9999", ["ch09"], None, None)
+        revisions.update_revision(services, "r9999", '"x"', pages=["ch09"])
     with pytest.raises(KeyError):
-        revisions.edit_revision(services, "r9999", ["ch01"], None, None)
+        revisions.update_revision(services, "r9999", '"x"', pages=["ch01"])
 
 
-def test_edit_revision_keeps_what_is_not_given(services):
+def test_update_revision_keeps_what_is_not_given(services):
     item = revisions.add_human_revision(services, ["ch01"], "問題", "頼み", "1.1")
-    edited = revisions.edit_revision(services, item.id, None, None, "新しい頼み")
+    edited = revisions.update_revision(services, item.id, item_etag(item), request="新しい頼み")
     assert (edited.pages, edited.location, edited.request) == (["ch01"], "1.1", "新しい頼み")
 
 
-def test_auto_revise_is_on_by_default_and_saved_in_book_json(services):
-    assert revisions.revisions_view(services)["auto_revise"] is True
-    revisions.set_auto_revise(services, False)
-    meta = json.loads(services.paths.meta_path.read_text(encoding="utf-8"))
-    assert meta == {"name": "本", "simulate": True, "auto_revise": False}  # ほかの値は残す
+def test_update_revision_refuses_a_stale_etag_and_changes_nothing(services):
+    item = revisions.add_human_revision(services, ["ch01"], "問題", "頼み", "1.1")
+    stale = item_etag(item)
+    revisions.update_revision(services, item.id, stale, request="先に直した")
+    with pytest.raises(StaleItemError):
+        revisions.update_revision(services, item.id, stale, status="declined")
+    assert services.revisions.find(item.id).status == "accepted"
+
+
+def test_update_revision_edits_then_moves_the_status_or_nothing(services):
+    item = revisions.add_human_revision(services, ["ch01"], "問題", "頼み", "1.1")
+    moved = revisions.update_revision(
+        services, item.id, item_etag(item), request="直し方", status="declined", note="不要"
+    )
+    assert (moved.request, moved.status) == ("直し方", "declined")
+    assert [entry.event for entry in moved.history][-2:] == ["書き直し", "見送り"]
+    # 移れない状態なら、中身も書き直さない
+    with pytest.raises(RevisionError):
+        revisions.update_revision(
+            services, item.id, item_etag(moved), request="別の直し方", status="accepted"
+        )
+    assert services.revisions.find(item.id).request == "直し方"
+
+
+def test_revisions_view_lists_items_counts_and_pages(services):
+    revisions.add_human_revision(services, ["ch01"], "問題", "頼み", "1.1")
     view = revisions.revisions_view(services)
-    assert view["auto_revise"] is False
     assert [page["id"] for page in view["pages"]] == ["index", "ch01", "ch02", "appA"]
+    assert view["counts"]["accepted"] == 1
+    assert view["items"][0]["etag"] == item_etag(services.revisions.find("r0001"))
 
 
 # ---- 決めごと台帳 ----
@@ -161,7 +182,7 @@ def test_ledger_view_adds_conflicting_decisions_only_to_candidates(services):
     ledger_with_a_conflict(services)
     view = ledger.ledger_view(services)
     by_value = {entry["value"]: entry for entry in view["entries"]}
-    assert "conflicts" not in by_value["ツール"]
+    assert by_value["ツール"]["conflicts"] == []
     assert by_value["1 つ目"]["conflicts"] == []
     assert [conflict["id"] for conflict in by_value["道具"]["conflicts"]] == ["L001"]
     assert view["counts"] == {"decided": 1, "candidate": 2, "rejected": 0}
@@ -189,9 +210,22 @@ def test_approve_and_import_imports_the_checks_after_approving(services, monkeyp
 
     monkeypatch.setattr(ledger, "import_check_candidates", record)
     entry_id = next(entry.id for entry in services.ledger.candidates() if entry.value == "道具")
-    ledger.approve_and_import(services, entry_id, replace=True)
+    entry, added = ledger.approve_and_import(services, entry_id, replace=True)
+    assert (entry.status, added) == ("decided", 0)
     # 取り込むのは承認したあと（矛盾する決定は取り消されている）
     assert statuses == [{"ツール": "rejected", "1 つ目": "candidate", "道具": "decided"}]
+
+
+def test_unchanged_entry_refuses_a_stale_etag(services):
+    ledger_with_a_conflict(services)
+    entry = next(entry for entry in services.ledger.candidates() if entry.value == "1 つ目")
+    with ledger.unchanged_entry(services, entry.id, item_etag(entry)):
+        services.ledger.edit(entry.id, avoid=["一つめ"])
+    stale = item_etag(entry)
+    with pytest.raises(StaleItemError), ledger.unchanged_entry(services, entry.id, stale):
+        pytest.fail("古い印では中を動かさない")
+    with pytest.raises(KeyError), ledger.unchanged_entry(services, "L999", item_etag(entry)):
+        pytest.fail("ない項目では中を動かさない")
 
 
 def test_triage_and_import_returns_the_report_and_the_number_added(services, monkeypatch):

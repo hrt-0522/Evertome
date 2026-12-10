@@ -114,14 +114,14 @@
 
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
-| FR-RV-01 | 入口（人・チャット・機械の検査・仕上げ・読者）からの指摘を、修正項目として 1 か所に並べる | 一部（読者の入口は 未：#129） | `get_revisions` |
+| FR-RV-01 | 入口（人・チャット・機械の検査・仕上げ・読者）からの指摘を、修正項目として 1 か所に並べる | 一部（読者の入口は 未：#129） | `list_revisions`・`get_revision` |
 | FR-RV-02 | 人が修正項目を足す（直すページ・場所・問題・直し方）。足した項目は採用になる | 済 | `add_revision` |
 | FR-RV-03 | 章をまるごと書き直す項目を足せる（章か表紙を 1 つ。執筆役が書き直す） | 済 | `add_revision` |
-| FR-RV-04 | 機械の検査の誤りは採用で足し、もう出てこない誤りの項目は見送りにする。直すループの始めと、人が押したときに取り込む | 済 | `import_checks` |
+| FR-RV-04 | 機械の検査の誤りは採用で足し、もう出てこない誤りの項目は見送りにする。直すループの始めと、人が押したときに取り込む | 済 | `import_check_revisions` |
 | FR-RV-05 | 仕上げと読者からの候補は、振り分け役が原稿と照らして 直す・重複・問題なし に分ける。著者には聞かない | 済 | ループ |
 | FR-RV-06 | 採用した項目を、実行と同じ関門付きのループで 1 件ずつ直す。直る前からあった機械の検査の問題では落とさない | 済 | ループ |
 | FR-RV-07 | 上限まで直らない項目は要確認にし、直すページを直す前に戻す | 済 | ループ |
-| FR-RV-08 | 人は要確認と候補だけを見て、採用・見送り・やり直す・候補に戻す・直し方の書き直しを選ぶ | 済 | `set_revision_status`・`edit_revision` |
+| FR-RV-08 | 人は要確認と候補だけを見て、採用・見送り・やり直す・候補に戻す・直し方の書き直しを選ぶ | 済 | `update_revision` |
 | FR-RV-09 | 採用した項目があり何も動いていなければ、見回りが直すループを起こす（本ごとに切り替え。既定はオン） | 済 | `update_book_settings` |
 
 ### 3.7 決めごと台帳（LG）
@@ -130,17 +130,17 @@
 | --- | --- | --- | --- |
 | FR-LG-01 | 台帳は全フェーズで 1 つ。計画と章の合格は決定、仕上げと修正は候補で入れる | 済 | ループ |
 | FR-LG-02 | 候補は原稿での回数と決定との矛盾で自動で振り分け、人には聞かない。前に残った候補は振り分け直せる | 済 | `triage_ledger` |
-| FR-LG-03 | 決定を種類ごとに見て、値で探す。却下も見られる | 済 | `get_ledger` |
-| FR-LG-04 | 候補を承認・まとめて承認・却下・書き換えできる。承認したら、本文のずれを直す修正項目を足す | 済 | `approve_ledger_entry`・`approve_all_ledger_entries`・`reject_ledger_entry`・`edit_ledger_entry` |
+| FR-LG-03 | 決定を種類ごとに見て、値で探す。却下も見られる | 済 | `list_ledger_entries`・`get_ledger_entry` |
+| FR-LG-04 | 候補を承認・まとめて承認・却下・書き換えできる。承認したら、本文のずれを直す修正項目を足す | 済 | `approve_ledger_entry`・`approve_all_ledger_entries`・`reject_ledger_entry`・`update_ledger_entry` |
 | FR-LG-05 | 決定の値を差し替えると、前の値を使ってはいけない言い方にし、本文をそろえる修正項目を採用で足す | 済 | `replace_ledger_value` |
 
 ### 3.8 チャット（CH）
 
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
-| FR-CH-01 | どのページでも、開いている本について使い方と状態を聞ける。答えるのは同梱の使い方と本のフォルダだけを読むエージェント | 済 | `get_chat`・`chat_message` |
+| FR-CH-01 | どのページでも、開いている本について使い方と状態を聞ける。答えるのは同梱の使い方と本のフォルダだけを読むエージェント | 済 | `get_chat`・`send_chat_message` |
 | FR-CH-02 | 修正のページでは、案（修正項目にする・章の書き直しにする・やり直す・見送る）を出し、人が押すと反映する。エージェントは原稿を直さない | 済 | `accept_chat_proposal` |
-| FR-CH-03 | 要確認の項目を「チャットで相談する」で送ると、経過を読んで直らなかった理由を確かめ、案を出す | 済 | `chat_message` |
+| FR-CH-03 | 要確認の項目を「チャットで相談する」で送ると、経過を読んで直らなかった理由を確かめ、案を出す | 済 | `send_chat_message` |
 
 ### 3.9 動かす・止める（OP）
 
@@ -210,11 +210,11 @@
 | `documents` | FR-PL-05 |
 | `get_book_settings`・`update_book_settings` | FR-WR-08・FR-RV-09・FR-OU-02 |
 | `get_finish` | FR-FN-03 |
-| `get_revisions`・`add_revision`・`edit_revision`・`set_revision_status` | FR-RV-01〜FR-RV-03・FR-RV-08 |
-| `import_checks` | FR-RV-04 |
-| `get_ledger`・`triage_ledger` | FR-LG-03・FR-LG-02 |
-| `approve_ledger_entry`・`approve_all_ledger_entries`・`reject_ledger_entry`・`edit_ledger_entry`・`replace_ledger_value` | FR-LG-04・FR-LG-05 |
-| `get_chat`・`chat_message`・`accept_chat_proposal` | FR-CH-01〜FR-CH-03 |
+| `list_revisions`・`get_revision`・`add_revision`・`update_revision` | FR-RV-01〜FR-RV-03・FR-RV-08 |
+| `import_check_revisions` | FR-RV-04 |
+| `list_ledger_entries`・`get_ledger_entry`・`triage_ledger` | FR-LG-03・FR-LG-02 |
+| `approve_ledger_entry`・`approve_all_ledger_entries`・`reject_ledger_entry`・`update_ledger_entry`・`replace_ledger_value` | FR-LG-04・FR-LG-05 |
+| `get_chat`・`send_chat_message`・`accept_chat_proposal` | FR-CH-01〜FR-CH-03 |
 | `start_loop`・`get_loop`・`stop_loop`・`restart_loop` | FR-OP-01〜FR-OP-03 |
 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` | FR-OP-04 |
 | `list_runs`・`run_detail`・`stream`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |

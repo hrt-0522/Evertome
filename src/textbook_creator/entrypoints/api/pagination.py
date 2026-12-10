@@ -56,3 +56,9 @@ def paginate[T](
     page = list(items[start : start + limit])
     has_more = start + limit < len(items)
     return page, encode_cursor(key(page[-1])) if has_more and page else None
+
+
+def id_key(item_id: str) -> str:
+    """番号の付いた ID（r0001・L001 など）を、番号の順に並ぶ鍵にする
+    （桁が増えても r9999 → r10000 の順になるよう、前を 0 で埋める）。"""
+    return item_id.rjust(32, "0")

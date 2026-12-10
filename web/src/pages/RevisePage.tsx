@@ -285,8 +285,8 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
             item={item}
             labels={labels}
             busy={busy}
-            onStatus={(status) => run(() => api.setRevisionStatus(bookId, item.id, status))}
-            onEditRequest={(request) => run(() => api.editRevision(bookId, item.id, { request }))}
+            onStatus={(status) => run(() => api.setRevisionStatus(bookId, item, status))}
+            onEditRequest={(request) => run(() => api.editRevision(bookId, item, { request }))}
             onAsk={() => insertIntoChat(chatPromptFor(item, labels))}
           />
         ))}
