@@ -1,0 +1,162 @@
+"""自動マージの列の決め方（scripts/automerge_queue.py。#236）。"""
+
+import importlib.util
+from pathlib import Path
+
+REPOSITORY = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location(
+    "automerge_queue", REPOSITORY / "scripts" / "automerge_queue.py"
+)
+assert spec and spec.loader
+queue = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(queue)
+
+
+def pull(number, labels=("automerge",), draft=False, base="main"):
+    return {
+        "number": number,
+        "title": f"PR {number}",
+        "head": {"ref": f"docs/{number}-x", "sha": f"sha{number}"},
+        "base": {"ref": base},
+        "draft": draft,
+        "labels": [{"name": name} for name in labels],
+    }
+
+
+def check(name, conclusion: str | None = "success", status="completed", run_id=1):
+    return {"id": run_id, "name": name, "status": status, "conclusion": conclusion}
+
+
+def all_passed(run_id=1):
+    return [check(name, run_id=run_id) for name in queue.REQUIRED_CHECKS]
+
+
+def test_the_queue_is_labelled_ready_pull_requests_oldest_first():
+    pulls = [
+        pull(12),
+        pull(3),
+        pull(7, labels=()),
+        pull(5, draft=True),
+        pull(9, base="release"),
+        pull(4, labels=("question", "automerge")),
+    ]
+    assert [entry.number for entry in queue.queued_pull_requests(pulls)] == [3, 4, 12]
+
+
+def test_all_required_checks_passing_is_passed():
+    assert queue.check_state(all_passed(), ci_running=False) == "passed"
+
+
+def test_a_running_ci_run_is_running_even_before_check_runs_exist():
+    assert queue.check_state([], ci_running=True) == "running"
+
+
+def test_light_checks_only_is_missing():
+    # ラベルの付いた PR の CI は重いジョブを飛ばす
+    runs = [check(queue.REQUIRED_CHECKS[0]), check(queue.REQUIRED_CHECKS[1])]
+    runs += [check(name, conclusion="skipped") for name in queue.REQUIRED_CHECKS[2:]]
+    assert queue.check_state(runs, ci_running=False) == "missing"
+
+
+def test_a_later_skipped_run_does_not_hide_an_earlier_pass():
+    runs = all_passed(run_id=1)
+    runs += [check(name, conclusion="skipped", run_id=2) for name in queue.REQUIRED_CHECKS[2:]]
+    assert queue.check_state(runs, ci_running=False) == "passed"
+
+
+def test_the_latest_run_of_each_check_decides():
+    runs = all_passed(run_id=1) + [check("Python（テスト・ruff）", conclusion="failure", run_id=2)]
+    assert queue.check_state(runs, ci_running=False) == "failed"
+    runs.append(check("Python（テスト・ruff）", run_id=3))
+    assert queue.check_state(runs, ci_running=False) == "passed"
+
+
+def test_a_cancelled_run_counts_as_not_run():
+    runs = all_passed()[:-1] + [check(queue.REQUIRED_CHECKS[-1], conclusion="cancelled")]
+    assert queue.check_state(runs, ci_running=False) == "missing"
+
+
+def test_an_in_progress_check_is_running():
+    runs = all_passed()[:-1] + [
+        check(queue.REQUIRED_CHECKS[-1], conclusion=None, status="in_progress")
+    ]
+    assert queue.check_state(runs, ci_running=False) == "running"
+
+
+def test_other_check_names_are_ignored():
+    runs = all_passed() + [check("merge", conclusion="failure", run_id=9)]
+    assert queue.check_state(runs, ci_running=False) == "passed"
+
+
+def test_a_failed_pull_request_is_skipped_even_when_behind():
+    assert queue.next_action("failed", behind_by=3) == "skip"
+
+
+def test_a_behind_pull_request_takes_in_main_first():
+    assert queue.next_action("passed", behind_by=1) == "update"
+    assert queue.next_action("running", behind_by=1) == "update"
+    assert queue.next_action("missing", behind_by=1) == "update"
+
+
+def test_an_up_to_date_pull_request_waits_merges_or_runs_ci():
+    assert queue.next_action("running", behind_by=0) == "wait"
+    assert queue.next_action("passed", behind_by=0) == "merge"
+    assert queue.next_action("missing", behind_by=0) == "dispatch"
+
+
+class FakeGitHub:
+    """API の代わり。PR ごとの CI の状態と遅れを持ち、呼ばれた操作を記録する。"""
+
+    def __init__(self, pulls, checks, behind):
+        self.pulls = pulls
+        self.checks = checks
+        self.behind = behind
+        self.calls = []
+
+    def request(self, method, path, body=None):
+        self.calls.append((method, path))
+        if path.startswith("pulls?"):
+            return self.pulls
+        if path.startswith("commits/"):
+            return {"check_runs": self.checks[path.split("/")[1]]}
+        if path.startswith("actions/workflows/ci.yml/runs"):
+            return {"workflow_runs": []}
+        if path.startswith("compare/"):
+            return {"behind_by": self.behind[path.split("...")[1]]}
+        if path.endswith("/merge"):
+            for entry in self.behind:
+                self.behind[entry] += 1
+            return {}
+        if path.startswith("pulls/") and path.endswith("/update-branch"):
+            return {}
+        if method == "GET" and path.startswith("pulls/"):
+            return {"head": {"sha": "updated"}}
+        return None
+
+
+def test_advance_merges_the_head_then_takes_in_main_for_the_next_one_only():
+    github = FakeGitHub(
+        pulls=[pull(2), pull(1), pull(3)],
+        checks={"sha1": all_passed(), "sha2": all_passed(), "sha3": all_passed()},
+        behind={"sha1": 0, "sha2": 0, "sha3": 0},
+    )
+    queue.advance(github, own_run_id="")
+    writes = [call for call in github.calls if call[0] != "GET"]
+    assert writes == [
+        ("PUT", "pulls/1/merge"),
+        ("DELETE", "git/refs/heads/docs/1-x"),
+        ("PUT", "pulls/2/update-branch"),
+        ("POST", "actions/workflows/ci.yml/dispatches"),
+    ]
+
+
+def test_advance_skips_a_failed_pull_request_and_runs_ci_for_the_next():
+    failed = all_passed()[:-1] + [check(queue.REQUIRED_CHECKS[-1], conclusion="failure")]
+    github = FakeGitHub(
+        pulls=[pull(1), pull(2)],
+        checks={"sha1": failed, "sha2": [check(queue.REQUIRED_CHECKS[0])]},
+        behind={"sha1": 2, "sha2": 0},
+    )
+    queue.advance(github, own_run_id="")
+    writes = [call for call in github.calls if call[0] != "GET"]
+    assert writes == [("POST", "actions/workflows/ci.yml/dispatches")]
