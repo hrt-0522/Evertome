@@ -56,6 +56,8 @@ CI（.github/workflows/ci.yml）は PR と main への push で、次のジョ�
 | API の約束 | Spectral、oasdiff（壊す変更） |
 | 画面 | `npm ci`、API の型の食い違い、`npm run check`、ビルドした画面とソースの食い違い |
 
+**文書だけの PR**（変えたファイルが全部 docs/ の下か .md）では、Python のジョブは `pytest -q tests/docs` だけを回し、API と画面のジョブは中身を飛ばして成功で終える（scripts/ci_scope.py。#235）。.github/ を変えた PR と main への push では、いつも全部を回す。
+
 CI では Chromium を入れるので、`needs_chromium` の付いたテストは飛ばされません。手元で Chromium がないときだけ飛ばされます（`uv run playwright install chromium` で入れる）。
 
 ## 5. 回さないもの
