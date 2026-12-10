@@ -128,8 +128,8 @@ async def test_the_agent_gets_other_books_requirements_and_can_read_only_their_v
     prompt, options = session.calls[-1]
     assert "## ほかの本の確定した要件書" in prompt
     day = version.committed_at[:10]
-    assert f"- 前の資格本（版 1、{day} に確定）：Read で読む場所 {version.path}" in prompt
-    # 読めるのは版の置き場だけ（ほかの本のフォルダ全体ではない）
+    assert f"- 前の資格本（バージョン 1、{day} に確定）：Read で読む場所 {version.path}" in prompt
+    # 読めるのはバージョンの置き場だけ（ほかの本のフォルダ全体ではない）
     assert options.add_dirs == [str(other_dir / "versions")]
     # 推測で埋めず、項目ごとに人に確かめる
     assert "そのまま使う／この本に合わせて直す" in options.system_prompt

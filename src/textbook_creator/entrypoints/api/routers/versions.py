@@ -1,4 +1,4 @@
-"""本の版の記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先と送ること。
+"""本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先と送ること。
 
 控えのリポジトリは、本を作ったときに作る。作れなかった本と前からある本は、ここから作る（#100）。
 
@@ -29,7 +29,7 @@ def versions(ctx: Context, book_id: str) -> dict[str, Any]:
     try:
         return versioning.history_view(ctx.services(book))
     except VersioningError as error:
-        raise HTTPException(502, f"版の記録を読めませんでした：{error}") from error
+        raise HTTPException(502, f"バージョンの記録を読めませんでした：{error}") from error
 
 
 @router.post("/books/{book_id}/versions/backup", dependencies=protected)
