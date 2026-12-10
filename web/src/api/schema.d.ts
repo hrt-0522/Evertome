@@ -296,7 +296,7 @@ export interface paths {
         put?: never;
         /**
          * Assess Again
-         * @description 見積もりに失敗したとき、もう一度見積もる。
+         * @description 見積もりに失敗したとき、もう一度見積もる（仕事を返す）。
          */
         post: operations["assess_again"];
         delete?: never;
@@ -377,7 +377,7 @@ export interface paths {
         put?: never;
         /**
          * Answer
-         * @description 人の番を送り、エージェントの次のターンを裏で始める（終わりは GET intake の busy で見る）。
+         * @description 人の番を送り、エージェントの次のターンを仕事として裏で始める（終わりは仕事で見る）。
          */
         post: operations["answer"];
         delete?: never;
@@ -981,6 +981,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description 仕事（新しく受け付けた順）。
+         */
+        get: operations["list_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Job */
+        get: operations["get_job"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs/{job_id}:cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Job
+         * @description 動いている仕事を取り消す。終わった仕事は 409。
+         */
+        post: operations["cancel_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/links": {
         parameters: {
             query?: never;
@@ -1474,6 +1531,8 @@ export interface components {
         /** ChangeDecided */
         ChangeDecided: {
             change: components["schemas"]["RequirementsChange"];
+            /** @description 始めた設計書の書き換え（一部を直すとき） */
+            job: components["schemas"]["JobInfo"] | null;
             status: components["schemas"]["LoopStatus"];
         };
         /** ChangeDecisionRequest */
@@ -1564,6 +1623,8 @@ export interface components {
          * @description 確定した結果。設計書がなければ計画が始まり、あれば影響の見積もりが始まる。
          */
         CommittedRequirements: {
+            /** @description 始めた影響の見積もり（設計書がある本のとき） */
+            job: components["schemas"]["JobInfo"] | null;
             status: components["schemas"]["LoopStatus"];
             version: components["schemas"]["RequirementsVersionInfo"];
         };
@@ -2136,6 +2197,49 @@ export interface components {
             msg: string;
             /** Type */
             type?: string | null;
+        };
+        /**
+         * JobInfo
+         * @description 受け付けた仕事。終わるまでは state が queued か running。
+         */
+        JobInfo: {
+            /** Accepted At */
+            accepted_at: string;
+            /** Book Id */
+            book_id: string;
+            /**
+             * Error
+             * @description 失敗・取り消しの理由
+             */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "intake_turn" | "requirements_assessment" | "requirements_update" | "chat_turn";
+            /**
+             * Result Url
+             * @description 終わったら読みに行く資源
+             */
+            result_url: string;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "succeeded" | "failed" | "canceled";
+        };
+        /** JobPage */
+        JobPage: {
+            /** Items */
+            items: components["schemas"]["JobInfo"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * JsonSchemaDocument
@@ -4041,7 +4145,10 @@ export interface operations {
     assess_again: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -4055,7 +4162,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IntakeState"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -4260,7 +4367,10 @@ export interface operations {
     answer: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -4278,7 +4388,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["IntakeState"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5671,6 +5781,135 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_jobs: {
+        parameters: {
+            query?: {
+                /** @description この本の仕事だけ */
+                book_id?: string | null;
+                /** @description この状態の仕事だけ */
+                state?: ("queued" | "running" | "succeeded" | "failed" | "canceled") | null;
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobPage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 仕事の ID */
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancel_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 仕事の ID */
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

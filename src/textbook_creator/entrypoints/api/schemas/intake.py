@@ -8,6 +8,7 @@ from textbook_creator.domain.resources import ResourceKind
 from textbook_creator.entrypoints.api.schemas.books import LoopStatus
 from textbook_creator.entrypoints.api.schemas.common import ApiModel
 from textbook_creator.entrypoints.api.schemas.dialog import Activity, AnswerValue, Question, Speaker
+from textbook_creator.entrypoints.api.schemas.jobs import JobInfo
 
 ChangeStatus = Literal["assessing", "assessed", "failed", "applying", "apply_failed", "applied"]
 ChangeDecision = Literal["partial", "whole"]
@@ -132,6 +133,7 @@ class CommittedRequirements(ApiModel):
 
     version: RequirementsVersionInfo
     status: LoopStatus
+    job: JobInfo | None = Field(description="始めた影響の見積もり（設計書がある本のとき）")
 
 
 class ChangeDecisionRequest(ApiModel):
@@ -143,6 +145,7 @@ class ChangeDecisionRequest(ApiModel):
 class ChangeDecided(ApiModel):
     change: RequirementsChange
     status: LoopStatus
+    job: JobInfo | None = Field(description="始めた設計書の書き換え（一部を直すとき）")
 
 
 class RequirementsVersionPage(ApiModel):

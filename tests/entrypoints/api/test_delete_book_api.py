@@ -1,6 +1,7 @@
 """本を消す操作（DELETE /api/v1/books/{book_id}）。本のフォルダは books/.trash/ に移る。"""
 
-import asyncio
+from textbook_creator.domain.jobs import Job
+from textbook_creator.entrypoints.bootstrap import open_book
 
 
 def test_delete_moves_the_book_to_the_trash_and_leaves_other_books(client, library, headers):
@@ -43,19 +44,11 @@ def test_delete_refuses_a_book_told_to_run(client, library, headers):
 
 def test_delete_refuses_while_the_chat_agent_is_thinking(client, library, headers):
     book = library.create("本", simulate=True)
-    jobs = client.app.state.api.chat_jobs
-
-    async def thinking() -> None:
-        await asyncio.sleep(3600)
-
-    loop = asyncio.new_event_loop()
-    try:
-        jobs.tasks[book.id] = loop.create_task(thinking())
-        response = client.delete(f"/api/v1/books/{book.id}", headers=headers)
-    finally:
-        jobs.tasks[book.id].cancel()
-        loop.run_until_complete(asyncio.sleep(0))
-        loop.close()
+    # 動いているチャットの仕事の記録（#149。考え中かは仕事の記録で見る）
+    open_book(book.root).jobs.save(
+        Job("job-0000000000000001-00000000", "chat_turn", "running", "2026-12-10T00:00:00")
+    )
+    response = client.delete(f"/api/v1/books/{book.id}", headers=headers)
     assert response.status_code == 409
     assert "チャットのエージェントが考えている途中です" in response.json()["detail"]
     assert book.root.exists()

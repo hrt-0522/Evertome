@@ -13,6 +13,7 @@ from typing import Any
 # 記録に入れないもの（本のフォルダからの場所）。どれも作り直せるか、読み返さない生ログ
 IGNORED_PATHS: tuple[tuple[str, str], ...] = (
     ("/runs/", "ループの実行の記録（トレース・チェックポイント・ログ）"),
+    ("/jobs/", "仕事（長い処理）の記録"),
     ("/site/", "書き出した本（原稿・図・コードから作り直せる）"),
     ("/write/site_preview/", "取り込んだ本の書き出しと機械の検査"),
     ("/requirements/sessions/", "要件定義のセッションの生ログ"),

@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from textbook_creator.application.etags import StaleError
+from textbook_creator.application.jobs import JobBusyError
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
@@ -151,6 +152,14 @@ def install_problem_handlers(app: FastAPI) -> None:
             detail,
             getattr(error, "code", None),
             dict(error.headers) if error.headers else None,
+        )
+
+    @app.exception_handler(JobBusyError)
+    async def job_busy_problem(request: Request, error: JobBusyError) -> JSONResponse:
+        return problem_response(
+            409,
+            f"前の仕事がまだ動いています（{error.job.id}）。終わってから送ってください",
+            "job_busy",
         )
 
     @app.exception_handler(StaleError)

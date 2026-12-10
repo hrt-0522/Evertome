@@ -30,6 +30,7 @@ from support import FakeAgent
 
 from textbook_creator.adapters.claude.login import AppLogin
 from textbook_creator.domain.agent_login import LoginStatus
+from textbook_creator.domain.jobs import Job
 from textbook_creator.entrypoints.api.version import API_PREFIX
 from textbook_creator.entrypoints.bootstrap import open_book
 from textbook_creator.workflow.model import NodeResult
@@ -102,6 +103,10 @@ def api_schema(client, library, monkeypatch, tmp_path):
         f"{API_PREFIX}/books/{BOOK_ID}/intake/resources/notes.md",
         content="# メモ".encode(),
         headers=HEADERS,
+    )
+    # 仕事の記録（読む・一覧・取り消しの答えを確かめる。終わった仕事なので取り消しは 409）
+    services.jobs.save(
+        Job("job-0000000000000001-00000000", "intake_turn", "succeeded", "2026-12-10T00:00:00")
     )
     changes = book.paths.requirements_dir / "changes"
     changes.mkdir(parents=True, exist_ok=True)

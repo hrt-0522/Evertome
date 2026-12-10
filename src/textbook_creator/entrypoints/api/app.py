@@ -17,6 +17,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 
+from textbook_creator.application.jobs import fail_interrupted
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.domain.ports import (
@@ -41,6 +42,7 @@ from textbook_creator.entrypoints.api.routers import (
     chat,
     finish,
     intake,
+    jobs,
     ledger,
     links,
     login,
@@ -92,9 +94,12 @@ def create_app(
     async def lifespan(app: FastAPI):
         # 前にサーバーが落ちたとき、考えている途中の印が残っていれば消す
         # （要件定義とチャット欄の対話は、このサーバーの中でしか動かない）
+        # 仕事も同じで、途中だったものは失敗にする（#149）
         for book in library.books():
-            context.services(book).intake.busy_path.unlink(missing_ok=True)
-            context.services(book).chat.busy_path.unlink(missing_ok=True)
+            services = context.services(book)
+            services.intake.busy_path.unlink(missing_ok=True)
+            services.chat.busy_path.unlink(missing_ok=True)
+            fail_interrupted(services)
         task = asyncio.create_task(supervisor.run_forever()) if supervise else None
         yield
         if task is not None:
@@ -120,7 +125,19 @@ def create_app(
             return problem_response(421, "この名前では受け付けません")
         return await call_next(request)
 
-    for router in (books, intake, finish, revisions, chat, ledger, links, login, publish, versions):
+    for router in (
+        books,
+        intake,
+        jobs,
+        finish,
+        revisions,
+        chat,
+        ledger,
+        links,
+        login,
+        publish,
+        versions,
+    ):
         app.include_router(router.router, prefix=API_PREFIX, responses=PROBLEM_RESPONSES)
     app.include_router(
         run_router(reader_for, poll_seconds),

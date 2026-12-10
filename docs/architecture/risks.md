@@ -23,7 +23,7 @@
 | # | 借りているもの | なぜ借りたか | いつ返すか | Issue |
 | --- | --- | --- | --- | --- |
 | D1 | API に型の付いていない操作がある（api/spectral.json の overrides） | 画面を先に動かすため | 入口を増やす前（API v1 を固めるまで） | [#144](https://github.com/hrt-0522/textbook-creator/issues/144)〜[#148](https://github.com/hrt-0522/textbook-creator/issues/148) |
-| D2 | 長い処理が「仕事（job）」の資源にそろっていない | 処理ごとに作ってきたため | 同上 | [#149](https://github.com/hrt-0522/textbook-creator/issues/149) |
+| D2 | 長い処理が「仕事（job）」の資源にそろいきっていない（要件定義の 3 つだけ。動く場所も API のプロセスの中） | 処理ごとに作ってきたため | 同上 | [#269](https://github.com/hrt-0522/textbook-creator/issues/269)・[#270](https://github.com/hrt-0522/textbook-creator/issues/270) |
 | D3 | 画面が 5 秒ごとに問い合わせて変化を知る | 作りが簡単なため | 同上 | [#150](https://github.com/hrt-0522/textbook-creator/issues/150) |
 | D4 | 記録が自前の spans.jsonl だけで、メトリクスを画面を開くたびに全部読んで集計する | 1 冊ずつ見るなら足りたため | 観測の段（[design/observability.md](../design/observability.md) の移り方） | まだ Issue なし：観測の移り方の段で起票する |
 | D5 | 分野の設定がなく、技術書の決めごとが共通の仕組みに混ざっている | 最初の分野を先に通すため | 評価の物差しを作る前後 | [#133](https://github.com/hrt-0522/textbook-creator/issues/133) |

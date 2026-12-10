@@ -10,6 +10,7 @@ import type {
   CommittedRequirements,
   IntakeAnswers,
   IntakeState,
+  JobInfo,
   RequirementsDocument,
   Metrics,
   BookStatus,
@@ -190,8 +191,9 @@ export const api = {
   documents: async (bookId: string): Promise<DomainDocument[]> =>
     (await getJson<PlanDocuments>(`${bookBase(bookId)}/documents`)).items,
   intake: (bookId: string) => getJson<IntakeState>(`${bookBase(bookId)}/intake`),
+  /** 人の番を送る。エージェントのターンは仕事（job）として裏で動く（#149） */
   answer: (bookId: string, answers: IntakeAnswers, text: string) =>
-    send<IntakeState>("POST", `${bookBase(bookId)}/intake/turns`, { answers, text }),
+    send<JobInfo>("POST", `${bookBase(bookId)}/intake/turns`, { answers, text }),
   /** 下書きを直す。etag は読んだときの draft_etag（ほかで書き換わっていれば 412） */
   editDraft: (bookId: string, draft: RequirementsDocument, etag: string) =>
     send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft, { "If-Match": etag }),
@@ -202,7 +204,10 @@ export const api = {
     sendFile<IntakeState>(`${bookBase(bookId)}/intake/resources/${enc(file.name)}`, file),
   removeResource: (bookId: string, name: string) =>
     send<IntakeState>("DELETE", `${bookBase(bookId)}/intake/resources/${enc(name)}`),
-  assessChange: (bookId: string) => send<IntakeState>("POST", `${bookBase(bookId)}/intake/change:assess`),
+  assessChange: (bookId: string) => send<JobInfo>("POST", `${bookBase(bookId)}/intake/change:assess`),
+  /** 仕事（長い処理）の様子（#149） */
+  job: (jobId: string) => getJson<JobInfo>(`/api/v1/jobs/${enc(jobId)}`),
+  cancelJob: (jobId: string) => send<JobInfo>("POST", `/api/v1/jobs/${enc(jobId)}:cancel`),
   decideChange: (bookId: string, decision: "partial" | "whole") =>
     send<ChangeDecided>("POST", `${bookBase(bookId)}/intake/change:decide`, { decision }),
 

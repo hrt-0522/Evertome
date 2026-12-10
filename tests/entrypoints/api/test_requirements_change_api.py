@@ -76,6 +76,8 @@ def test_assess_again_after_a_failure(client, library, headers):
     base = f"/api/v1/books/{book.id}"
     again = client.post(f"{base}/intake/change:assess", headers=headers)
     assert again.status_code == 202, again.text
+    assert again.json()["kind"] == "requirements_assessment"
+    assert again.headers["Location"] == f"/api/v1/jobs/{again.json()['id']}"
     wait_until(
         lambda: (
             (client.get(f"{base}/intake").json().get("change") or {}).get("status") == "assessed"

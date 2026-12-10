@@ -1,39 +1,42 @@
-"""要件定義とチャット欄のターンを、要求を待たせずに裏で動かす表。
+"""本ごとの仕事の「列」（要件定義・チャット）。ルーターはこれで仕事を始め、動いているかを見る（#149）。
 
-サーバーのプロセスの中だけの状態（考え中のタスクと、最後の失敗）なので、ファイルには残さない。
+仕事そのもの（受け付け・記録・取り消し）は application/jobs.py の JobRunner。列は、どの種類の仕事を
+同じ本で 1 つずつ動かすかを決める。
 """
 
-import asyncio
-import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
+from dataclasses import dataclass
 
-logger = logging.getLogger(__name__)
+from textbook_creator.application.jobs import JobRunner, Work
+from textbook_creator.application.services import BookServices
+from textbook_creator.domain.jobs import Job, JobKind
 
 
-class TurnJobs:
-    def __init__(self, failure_message: str) -> None:
-        self.failure_message = failure_message  # 失敗したときにログに書く文（%s に本の ID）
-        self.tasks: dict[str, asyncio.Task] = {}
-        self.errors: dict[str, str] = {}
+@dataclass
+class JobLane:
+    runner: JobRunner
+    kinds: tuple[JobKind, ...]  # この列に並ぶ仕事の種類（どれかが動いていれば、次は断る）
+    services_of: Callable[[str], BookServices]
 
     def busy(self, book_id: str) -> bool:
-        """その本のターンが、まだ考えている途中か。"""
-        job = self.tasks.get(book_id)
-        return bool(job and not job.done())
+        return self.runner.active(self.services_of(book_id), self.kinds) is not None
 
     def error(self, book_id: str) -> str | None:
-        return self.errors.get(book_id)
+        """この列の最後の仕事が失敗していれば、その理由（次の仕事を始めると消える）。"""
+        latest = self.runner.latest(self.services_of(book_id), self.kinds)
+        return latest.error if latest is not None and latest.state == "failed" else None
 
-    async def start(self, book_id: str, turn: Callable[[], Awaitable[None]]) -> None:
-        """前の失敗を消して、ターンを裏で始める。失敗したら、理由を覚えておく。"""
-        self.errors.pop(book_id, None)
-
-        async def run() -> None:
-            try:
-                await turn()
-            except Exception as error:
-                logger.exception(self.failure_message, book_id)
-                self.errors[book_id] = str(error)
-
-        self.tasks[book_id] = asyncio.create_task(run())
-        await asyncio.sleep(0)
+    async def start(
+        self,
+        book_id: str,
+        work: Work,
+        kind: JobKind | None = None,
+        idempotency_key: str | None = None,
+    ) -> Job:
+        return await self.runner.start(
+            self.services_of(book_id),
+            kind or self.kinds[0],
+            work,
+            lane=self.kinds,
+            idempotency_key=idempotency_key,
+        )

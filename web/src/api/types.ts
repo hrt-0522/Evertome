@@ -124,6 +124,8 @@ export type RequirementsDocument = components["schemas"]["RequirementsDocument"]
 export type RequirementsChange = components["schemas"]["RequirementsChange"];
 export type CommittedRequirements = components["schemas"]["CommittedRequirements"];
 export type ChangeDecided = components["schemas"]["ChangeDecided"];
+/** 仕事（長い処理。#149） */
+export type JobInfo = components["schemas"]["JobInfo"];
 
 // 決めごと台帳（全フェーズで 1 つ）。decided だけを機械の検査と役が守る。
 export type LedgerStatus = "decided" | "candidate" | "rejected";
