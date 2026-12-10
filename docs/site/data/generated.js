@@ -9108,6 +9108,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
+    "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
     "create(name, simulate, book_id)",
