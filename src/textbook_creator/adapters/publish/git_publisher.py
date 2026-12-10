@@ -18,6 +18,7 @@ from pathlib import Path
 from textbook_creator.adapters.publish.top_page import (
     HEADERS_FILE,
     ROBOTS_TXT,
+    TOP_CSS,
     PublishedBook,
     top_page,
 )
@@ -113,7 +114,9 @@ class GitSitePublisher:
     def write_top_files(
         self, slug: str, title: str, book_changed: bool, metadata: PublishMetadata
     ) -> None:
-        """本の一覧（catalog.json）を直し、トップの目次・robots.txt・_headers を書き出す。
+        """本の一覧（catalog.json）を直し、トップのファイルを書き出す。
+
+        トップのファイル：目次（index.html・top.css）・robots.txt・_headers。
 
         公開した日時は、本の中身が変わったときだけ書き換える（同じ中身なら commit しないため）。
         """
@@ -139,6 +142,7 @@ class GitSitePublisher:
             encoding="utf-8",
         )
         (self.repo_dir / "index.html").write_text(top_page(books), encoding="utf-8")
+        (self.repo_dir / "top.css").write_text(TOP_CSS, encoding="utf-8")
         (self.repo_dir / "robots.txt").write_text(ROBOTS_TXT, encoding="utf-8")
         (self.repo_dir / "_headers").write_text(HEADERS_FILE, encoding="utf-8")
 

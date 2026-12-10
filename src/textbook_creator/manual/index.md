@@ -361,9 +361,10 @@ PDF は、まだ作っていません（画面には予定として出ていま�
 |---|---|
 | `<公開用の名前>/` | 本の `site/` の写し |
 | `index.html` | Reading Room：公開した本を、確定した要件書の紹介（説明・対象者・読んだあとにできること）と並べたページ。公開するたびに作り直す |
+| `top.css` | Reading Room のページの見た目 |
 | `catalog.json` | 公開した本の一覧と紹介（Reading Room はここから作る。紹介は、その本を公開したときの確定した要件書から取る） |
 | `robots.txt` | 検索に載せない |
-| `_headers` | Cloudflare Pages が返す応答ヘッダー：検索に載せない（`X-Robots-Tag`）、ほかのサイトの枠に入れさせない（`X-Frame-Options`）、ファイルの種類を推測させない（`X-Content-Type-Options`）、移動先に元のページを教えない（`Referrer-Policy`） |
+| `_headers` | Cloudflare Pages が返す応答ヘッダー：検索に載せない（`X-Robots-Tag`）、ほかのサイトの枠に入れさせない（`X-Frame-Options`）、ファイルの種類を推測させない（`X-Content-Type-Options`）、移動先に元のページを教えない（`Referrer-Policy`）、ページが読み込めるのを同じサイトのファイルだけにする（`Content-Security-Policy`。外のサイトの画像や、ページに埋め込んだスクリプト・装飾は動かない） |
 
 大量のアクセスで落とす攻撃（DDoS）には、Cloudflare が設定なしで備えています。手元の写しは `books/.publish/repo/`、設定は `books/.publish/settings.json` にあります。写しは毎回リモートの最新に合わせ直すので、手で触りません。
 
