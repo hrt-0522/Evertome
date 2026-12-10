@@ -15,9 +15,11 @@ from pathlib import Path
 
 import pytest
 import schemathesis
+from book_fixtures import REQUIREMENTS, write_two_chapter_book
 from hypothesis import HealthCheck, settings
 
 from textbook_creator.entrypoints.api.version import API_PREFIX
+from textbook_creator.entrypoints.bootstrap import open_book
 
 from .conftest import TOKEN
 
@@ -51,9 +53,47 @@ def typed_operation_ids() -> list[str]:
     )
 
 
+def etag_source(path: str) -> str:
+    """If-Match に入れる印を読む場所。要件書の下書きと確定は、要件定義の状態の印。"""
+    if "/intake" in path:
+        return path.split("/intake", 1)[0] + "/intake"
+    return path.split(":", 1)[0]
+
+
 @pytest.fixture
 def api_schema(client, library):
-    library.create("約束を試す本", simulate=True, book_id=BOOK_ID)
+    book = library.create("約束を試す本", simulate=True, book_id=BOOK_ID)
+    # 答えの中身を空でなくする：設計書・確定したバージョン・資料・選び終えた変更の見積もり。
+    # 下書きは空のままにして、確定（intake:commit）が計画のループを起こさないようにする
+    write_two_chapter_book(book.root)  # 設計書はバージョン 1 から作った
+    services = open_book(book.root)
+    services.intake.commit(REQUIREMENTS)
+    services.intake.commit({**REQUIREMENTS, "volume": "5 部 15 章"})
+    client.put(
+        f"{API_PREFIX}/books/{BOOK_ID}/intake/resources/notes.md",
+        content="# メモ".encode(),
+        headers=HEADERS,
+    )
+    changes = book.paths.requirements_dir / "changes"
+    changes.mkdir(parents=True, exist_ok=True)
+    (changes / "v002.json").write_text(
+        json.dumps(
+            {
+                "version": 2,
+                "previous": 1,
+                "status": "assessed",
+                "started_at": "2026-12-09T00:00:00+09:00",
+                "decision": "whole",  # 選び終えているので、:decide はループを起こさずに断る
+                "scope": "partial",
+                "reason": "章が増えた",
+                "rewrite": [{"chapter_id": "ch01", "reason": "前提が変わった"}],
+                "new_chapters": [],
+                "other": [],
+            },
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     loaded = schemathesis.openapi.from_asgi(f"{API_PREFIX}/openapi.json", client.app)
     return loaded
 
@@ -75,6 +115,6 @@ def test_typed_operations_keep_the_contract(case, client):
         # etag を付けた要求は、今の etag に差し替える
         # （付けない要求は、そのまま送って断られるかを見る。
         # 古い etag で断る 412 は test_book_settings_api.py で確かめる）
-        current = client.get(case.formatted_path).headers.get("ETag", '"none"')
+        current = client.get(etag_source(case.formatted_path)).headers.get("ETag", '"none"')
         case.headers["If-Match"] = current
     case.call_and_validate(headers=HEADERS)

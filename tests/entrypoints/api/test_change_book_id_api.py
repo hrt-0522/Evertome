@@ -19,12 +19,22 @@ def legacy_book(library, folder: str, **meta):
     return library.get(folder)
 
 
+def move(client, folder: str, new_id: str, headers):
+    """読んだときの本の印（ETag）を If-Match に付けて移す。"""
+    etag = client.get(f"/api/v1/books/{folder}").headers.get("ETag", '"none"')
+    return client.post(
+        f"/api/v1/books/{folder}:change-id",
+        json={"new_id": new_id},
+        headers={**headers, "If-Match": etag},
+    )
+
+
 def test_change_book_id_moves_the_folder_and_the_old_url_still_opens(client, library, headers):
     book = legacy_book(library, "LLM_入門")
     url = "/api/v1/books/LLM_入門:change-id"
     assert client.post(url, json={"new_id": "llm-intro"}).status_code == 403
 
-    response = client.post(url, json={"new_id": "llm-intro"}, headers=headers)
+    response = move(client, "LLM_入門", "llm-intro", headers)
 
     assert response.status_code == 200, response.text
     assert response.json() == {
@@ -44,11 +54,7 @@ def test_change_book_id_moves_the_folder_and_the_old_url_still_opens(client, lib
 
 def test_change_book_id_keeps_an_existing_publish_slug(client, library, headers):
     legacy_book(library, "AI_Agent_System_Textbook", publish_slug="ai-agent-textbook")
-    response = client.post(
-        "/api/v1/books/AI_Agent_System_Textbook:change-id",
-        json={"new_id": "ai-agent-system-textbook"},
-        headers=headers,
-    )
+    response = move(client, "AI_Agent_System_Textbook", "ai-agent-system-textbook", headers)
     assert response.status_code == 200, response.text
     assert response.json()["publish_slug"] == "ai-agent-textbook"
 
@@ -59,13 +65,17 @@ def test_change_book_id_refuses_a_bad_or_taken_id_without_moving(client, library
     legacy_book(library, "AI_ML_入門", publish_slug="ai-ml-intro")
     url = "/api/v1/books/LLM_入門:change-id"
 
-    bad = client.post(url, json={"new_id": "LLM_入門"}, headers=headers)
+    bad = move(client, "LLM_入門", "LLM_入門", headers)
     assert (bad.status_code, bad.json()["code"]) == (422, "validation_failed")
     for taken in ("devops", "ai-ml-intro"):  # ほかの本の ID・公開用の名前
-        response = client.post(url, json={"new_id": taken}, headers=headers)
+        response = move(client, "LLM_入門", taken, headers)
         assert (response.status_code, response.json()["code"]) == (409, "book_id_taken")
-    missing = client.post("/api/v1/books/ない本:change-id", json={"new_id": "x"}, headers=headers)
+    missing = move(client, "ない本", "x", headers)
     assert missing.status_code == 404
+    unsigned = client.post(url, json={"new_id": "llm-intro"}, headers=headers)
+    assert (unsigned.status_code, unsigned.json()["code"]) == (422, "validation_failed")
+    stale = client.post(url, json={"new_id": "llm-intro"}, headers={**headers, "If-Match": '"old"'})
+    assert (stale.status_code, stale.json()["code"]) == (412, "precondition_failed")
     assert book.root.exists()
 
 
@@ -75,9 +85,7 @@ def test_change_book_id_refuses_a_running_book(client, library, headers):
     (book.paths.runs_dir / "control.json").write_text(
         json.dumps({"desired": "running", "graph": "write"}), encoding="utf-8"
     )
-    response = client.post(
-        "/api/v1/books/LLM_入門:change-id", json={"new_id": "llm-intro"}, headers=headers
-    )
+    response = move(client, "LLM_入門", "llm-intro", headers)
     assert (response.status_code, response.json()["code"]) == (409, "book_busy")
     assert "止まってから移して" in response.json()["detail"]
     assert book.root.exists()

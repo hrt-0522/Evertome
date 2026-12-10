@@ -25,4 +25,4 @@ class JsonSchemaDocument(RootModel[dict[str, JsonValue]]):
 
 # 中身を自由な形のまま返してよい型（tests/entrypoints/api/test_openapi.py が、ほかの型に
 # 「何でも通る」ところがないかを確かめる）。足すときは、なぜ形を決められないかを型の説明に書く
-FREE_FORM_SCHEMAS = frozenset({"JsonSchemaDocument", "JsonValue"})
+FREE_FORM_SCHEMAS = frozenset({"JsonSchemaDocument", "JsonValue", "RequirementsDocument"})
