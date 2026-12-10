@@ -74,9 +74,27 @@ window.TC_DOCS.detailed = {
      "show": "name"
     },
     {
-     "name": "WriteStore",
+     "name": "ChapterRoundsRepository",
+     "col": 1,
+     "row": 3,
+     "show": "methods"
+    },
+    {
+     "name": "ProgressStore",
      "col": 2,
      "row": 3,
+     "show": "name"
+    },
+    {
+     "name": "RoundsStore",
+     "col": 1,
+     "row": 4,
+     "show": "name"
+    },
+    {
+     "name": "ChapterRounds",
+     "col": 0,
+     "row": 5,
      "show": "name"
     },
     {
@@ -100,13 +118,13 @@ window.TC_DOCS.detailed = {
     {
      "name": "FinishSnapshot",
      "col": 1,
-     "row": 4,
+     "row": 5,
      "show": "name"
     },
     {
      "name": "RevisionRounds",
      "col": 2,
-     "row": 4,
+     "row": 5,
      "show": "name"
     }
    ],
@@ -122,6 +140,12 @@ window.TC_DOCS.detailed = {
      "to": "ProgressRepository",
      "type": "has",
      "label": "progress"
+    },
+    {
+     "from": "BookServices",
+     "to": "ChapterRoundsRepository",
+     "type": "has",
+     "label": "chapter_rounds"
     },
     {
      "from": "BookServices",
@@ -172,7 +196,7 @@ window.TC_DOCS.detailed = {
      "label": "progress"
     },
     {
-     "from": "ProgressRepository",
+     "from": "ChapterRoundsRepository",
      "to": "RoundsRepository",
      "type": "extends"
     },
@@ -182,9 +206,24 @@ window.TC_DOCS.detailed = {
      "type": "implements"
     },
     {
-     "from": "WriteStore",
+     "from": "ProgressStore",
      "to": "ProgressRepository",
      "type": "implements"
+    },
+    {
+     "from": "RoundsStore",
+     "to": "RoundsRepository",
+     "type": "implements"
+    },
+    {
+     "from": "ChapterRounds",
+     "to": "ChapterRoundsRepository",
+     "type": "implements"
+    },
+    {
+     "from": "ChapterRounds",
+     "to": "RoundsStore",
+     "type": "extends"
     },
     {
      "from": "LedgerFile",
@@ -203,12 +242,12 @@ window.TC_DOCS.detailed = {
     },
     {
      "from": "FinishSnapshot",
-     "to": "WriteStore",
+     "to": "RoundsStore",
      "type": "extends"
     },
     {
      "from": "RevisionRounds",
-     "to": "WriteStore",
+     "to": "RoundsStore",
      "type": "extends"
     }
    ]

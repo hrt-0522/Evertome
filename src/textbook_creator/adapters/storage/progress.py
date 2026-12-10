@@ -1,10 +1,14 @@
-"""実行フェーズのファイルの読み書き（進み具合・周ごとの記録・書く前の写しと差分）。
+"""実行フェーズのファイルの読み書き。
+
+- ProgressStore：章の進み具合（write/progress.json）
+- RoundsStore とその子：周ごとの記録と、書く前の写しと差分。置き場所だけが違う
+  （実行の章：ChapterRounds、修正項目：RevisionRounds、仕上げ：FinishSnapshot）
+
+進み具合と周の記録は別のもの（#137）。写しと差分を使う修正・仕上げが、進み具合の読み書きを
+持たないように分けている。
 
 進み具合を書き換えるのはループのコードだけにする。エージェントには書かせない
 （「終わった」と自己申告で書き換えられないようにするため）。
-
-書く前の写しと差分の取り方は、修正フェーズ（RevisionRounds：revise/rounds/<項目>/）と
-仕上げ（FinishSnapshot：finish/before/）でも同じものを使う。
 """
 
 import difflib
@@ -22,11 +26,11 @@ def round_name(attempt: int, round_number: int) -> str:
     return f"{attempt}-{round_number}"
 
 
-class WriteStore:
+class ProgressStore:
+    """章の進み具合（write/progress.json）。"""
+
     def __init__(self, paths: BookPaths) -> None:
         self.paths = paths
-
-    # ---- 進み具合 ----
 
     def progress(self) -> Progress | None:
         data = read_json(self.paths.progress_path)
@@ -34,6 +38,16 @@ class WriteStore:
 
     def save_progress(self, progress: Progress) -> None:
         write_json_atomic(self.paths.progress_path, progress.model_dump())
+
+
+class RoundsStore:
+    """周ごとの記録と、書く前の写しと差分。置き場所（round_dir）と対象（materials）は子が決める。
+
+    ここでは実行の章の置き場所（write/rounds/<章>/<試行>-<周>/）と、章の原稿・図・コードを使う。
+    """
+
+    def __init__(self, paths: BookPaths) -> None:
+        self.paths = paths
 
     # ---- 周ごとの記録 ----
 
@@ -62,14 +76,6 @@ class WriteStore:
             key=lambda text: tuple(int(part) for part in text.split("-")),
         )
         return read_json(rounds_dir / names[-1] / f"{name}.json") if names else None
-
-    def set_aside_rounds(self, chapter_id: str, design_version: str) -> None:
-        """設計書が変わって書き直す章の、前のバージョンの周の記録をよけておく（上書きしない）。"""
-        rounds_dir = self.paths.rounds_dir(chapter_id)
-        if rounds_dir.exists():
-            target = rounds_dir.with_name(f"{chapter_id}@{design_version}")
-            shutil.rmtree(target, ignore_errors=True)
-            rounds_dir.rename(target)
 
     # ---- 書く前の写しと差分（再検査の範囲） ----
 
@@ -117,6 +123,18 @@ class WriteStore:
         return diff_path, summary
 
 
+class ChapterRounds(RoundsStore):
+    """実行フェーズの章ごとの周の記録（write/rounds/<章>/）。"""
+
+    def set_aside_rounds(self, chapter_id: str, design_version: str) -> None:
+        """設計書が変わって書き直す章の、前のバージョンの周の記録をよけておく（上書きしない）。"""
+        rounds_dir = self.paths.rounds_dir(chapter_id)
+        if rounds_dir.exists():
+            target = rounds_dir.with_name(f"{chapter_id}@{design_version}")
+            shutil.rmtree(target, ignore_errors=True)
+            rounds_dir.rename(target)
+
+
 def read_lines(path: Path | None) -> list[str]:
     if path is None:
         return []
@@ -126,7 +144,7 @@ def read_lines(path: Path | None) -> list[str]:
         return [hashlib.sha256(path.read_bytes()).hexdigest() + "\n"]
 
 
-class FinishSnapshot(WriteStore):
+class FinishSnapshot(RoundsStore):
     """仕上げエージェントが直す前の写しと差分（finish/before、finish/changes.diff）。全ページにわたる。"""
 
     def round_dir(self, chapter_id: str, attempt: int, round_number: int) -> Path:
@@ -136,7 +154,7 @@ class FinishSnapshot(WriteStore):
         return self.paths.page_materials(self.paths.all_pages())
 
 
-class RevisionRounds(WriteStore):
+class RevisionRounds(RoundsStore):
     """修正項目ごとの周の記録（revise/rounds/<項目>/）。写しと差分は、直すページすべてにわたる。"""
 
     def __init__(self, paths: BookPaths, pages: list[str]) -> None:

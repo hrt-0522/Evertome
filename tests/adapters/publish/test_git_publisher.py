@@ -87,6 +87,7 @@ def test_first_publish_to_an_empty_repository_makes_the_branch(publisher, remote
         "catalog.json",
         "robots.txt",
         "_headers",
+        "top.css",
     }
     assert show(remote, "main", "devops/chapters/ch01.html") == "第1章"
     # 検索に載せない・ほかのサイトの枠に入れさせない
@@ -94,6 +95,31 @@ def test_first_publish_to_an_empty_repository_makes_the_branch(publisher, remote
     headers = show(remote, "main", "_headers")
     for header in ("X-Robots-Tag: noindex", "X-Frame-Options: DENY", "nosniff"):
         assert header in headers
+
+
+def test_pages_may_load_only_files_of_the_site(publisher, remote, tmp_path):
+    """CSP：読み込めるのは同じサイトのファイルだけ。埋め込みのスクリプトと装飾は止める（#122）。"""
+    site = make_site(tmp_path / "site", {"index.html": "目次"})
+    publisher.publish(site, "devops", "DevOps", "main")
+    headers = show(remote, "main", "_headers")
+    policy = next(
+        line.split(":", 1)[1].strip()
+        for line in headers.splitlines()
+        if line.strip().startswith("Content-Security-Policy:")
+    )
+    directives = dict(
+        (part.split()[0], part.split()[1:]) for part in policy.split(";") if part.strip()
+    )
+    assert directives["default-src"] == ["'self'"]
+    for name in ("script-src", "style-src", "img-src", "font-src"):
+        assert directives[name] == ["'self'"]
+    assert directives["object-src"] == ["'none'"]
+    assert directives["frame-ancestors"] == ["'none'"]
+    assert "unsafe-inline" not in policy
+    # トップの目次も、埋め込みの装飾を使わずに top.css を読む
+    top = show(remote, "main", "index.html")
+    assert "<style" not in top and 'href="top.css"' in top
+    assert "article" in show(remote, "main", "top.css")
 
 
 def test_publishing_the_same_site_again_does_not_commit(publisher, remote, tmp_path):

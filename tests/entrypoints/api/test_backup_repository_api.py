@@ -16,7 +16,7 @@ def test_a_new_book_gets_its_backup_repository(client, headers, backup_root):
     response = client.post(
         "/api/v1/books", json={"name": "DevOps 入門", "slug": "devops"}, headers=headers
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     body = response.json()
     assert body["book"]["publish_slug"] == "devops"
     assert body["backup_error"] is None
@@ -30,14 +30,14 @@ def test_a_new_book_gets_its_backup_repository(client, headers, backup_root):
 
 def test_a_real_book_needs_its_english_name(client, headers, library):
     response = client.post("/api/v1/books", json={"name": "DevOps 入門"}, headers=headers)
-    assert response.status_code == 400
+    assert response.status_code == 422
     assert "英小文字" in response.json()["detail"]
     assert library.books() == []
 
 
 def test_a_name_another_book_uses_is_refused_before_making_the_folder(client, headers, library):
     first = client.post("/api/v1/books", json={"name": "一冊目", "slug": "devops"}, headers=headers)
-    assert first.status_code == 200, first.text
+    assert first.status_code == 201, first.text
     second = client.post(
         "/api/v1/books", json={"name": "二冊目", "slug": "devops"}, headers=headers
     )
@@ -49,7 +49,7 @@ def test_a_simulated_book_makes_no_repository(client, headers, backup_root):
     response = client.post(
         "/api/v1/books", json={"name": "試し", "simulate": True}, headers=headers
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     assert response.json()["backup_error"] is None
     assert not backup_root.exists() or not any(backup_root.iterdir())
 
@@ -57,7 +57,7 @@ def test_a_simulated_book_makes_no_repository(client, headers, backup_root):
 def test_the_book_is_made_even_when_the_repository_is_not(client, headers, library, backup):
     backup.failure = "gh にログインしていません"
     response = client.post("/api/v1/books", json={"name": "本", "slug": "hon"}, headers=headers)
-    assert response.status_code == 200, response.text
+    assert response.status_code == 201, response.text
     assert "gh にログインしていません" in response.json()["backup_error"]
     assert [book.publish_slug for book in library.books()] == ["hon"]
 

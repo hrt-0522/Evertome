@@ -17,7 +17,6 @@ from textbook_creator.domain.publishing import (
     PublishTarget,
 )
 from textbook_creator.entrypoints.api.deps import Context, protected
-from textbook_creator.entrypoints.api.routers.books import summary
 
 router = APIRouter()
 
@@ -37,21 +36,6 @@ def save_publish_settings(
     settings = PublishSettings(repo_url=repo_url.strip(), site_url=site_url.strip())
     ctx.publisher.save_settings(settings)
     return settings.to_json()
-
-
-@router.post("/books/{book_id}/settings/publish-slug", dependencies=protected)
-def set_publish_slug(
-    ctx: Context, book_id: str, slug: Annotated[str, Body(embed=True)]
-) -> dict[str, Any]:
-    """公開用の名前（公開したサイトの URL のフォルダ名）。規則に合わなければ 400、重なれば 409。"""
-    book = ctx.book_or_404(book_id)
-    try:
-        updated = publishing.set_publish_slug(ctx.catalog, book, slug)
-    except ValueError as error:
-        raise HTTPException(400, str(error)) from error
-    except publishing.SlugTakenError as error:
-        raise HTTPException(409, str(error)) from error
-    return summary(ctx, updated)
 
 
 @router.post("/books/{book_id}/publish", dependencies=protected)

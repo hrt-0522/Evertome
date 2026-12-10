@@ -2253,7 +2253,7 @@ window.TC_DOCS.generated = {
    "function": "list_books",
    "protected": false,
    "summary": "List Books",
-   "description": ""
+   "description": "本の一覧（新しく作った順）。"
   },
   {
    "method": "POST",
@@ -2281,6 +2281,15 @@ window.TC_DOCS.generated = {
    "protected": false,
    "summary": "Book Detail",
    "description": ""
+  },
+  {
+   "method": "PATCH",
+   "path": "/api/v1/books/{book_id}",
+   "router": "books",
+   "function": "update_book",
+   "protected": true,
+   "summary": "Update Book",
+   "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。"
   },
   {
    "method": "GET",
@@ -2326,15 +2335,6 @@ window.TC_DOCS.generated = {
    "protected": false,
    "summary": "Get Finish",
    "description": ""
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/id",
-   "router": "books",
-   "function": "change_book_id",
-   "protected": true,
-   "summary": "Change Book Id",
-   "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。"
   },
   {
    "method": "GET",
@@ -2481,13 +2481,40 @@ window.TC_DOCS.generated = {
    "description": "本 1 冊の、見に行ったリンク（URL か検索語ごと。新しく見に行った順）と、結果・役ごとの数。"
   },
   {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/name",
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/loop",
    "router": "books",
-   "function": "rename_book",
+   "function": "get_loop",
+   "protected": false,
+   "summary": "Get Loop",
+   "description": "動かしたいか・動いているか・見ているフェーズと次のフェーズ。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/loop:restart",
+   "router": "books",
+   "function": "restart_loop",
    "protected": true,
-   "summary": "Rename Book",
-   "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。"
+   "summary": "Restart Loop",
+   "description": "道具を更新したあと、動いているループを新しいコードで続きから動かす。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/loop:start",
+   "router": "books",
+   "function": "start_loop",
+   "protected": true,
+   "summary": "Start Loop",
+   "description": "ループを動かす。fresh なら最初から（続きからなら {} を送る）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}/loop:stop",
+   "router": "books",
+   "function": "stop_loop",
+   "protected": true,
+   "summary": "Stop Loop",
+   "description": ""
   },
   {
    "method": "POST",
@@ -2497,15 +2524,6 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Publish Book",
    "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/restart",
-   "router": "books",
-   "function": "restart",
-   "protected": true,
-   "summary": "Restart",
-   "description": "道具を更新したあと、動いているループを新しいコードで続きから動かす。"
   },
   {
    "method": "GET",
@@ -2524,15 +2542,6 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Add Revision",
    "description": "画面で人が足す修正項目（はじめから採用）。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/revisions/auto",
-   "router": "revisions",
-   "function": "set_auto_revise",
-   "protected": true,
-   "summary": "Set Auto Revise",
-   "description": "採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。"
   },
   {
    "method": "POST",
@@ -2616,49 +2625,22 @@ window.TC_DOCS.generated = {
    "description": ""
   },
   {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/settings/publish-slug",
-   "router": "publish",
-   "function": "set_publish_slug",
-   "protected": true,
-   "summary": "Set Publish Slug",
-   "description": "公開用の名前（公開したサイトの URL のフォルダ名）。規則に合わなければ 400、重なれば 409。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/settings/verify-code",
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/settings",
    "router": "books",
-   "function": "set_verify_code",
-   "protected": true,
-   "summary": "Set Verify Code",
-   "description": "章のコードを検証役が動かして確かめるか（book.json の verify_code。#68）。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/settings/verify-domains",
-   "router": "books",
-   "function": "set_verify_domains",
-   "protected": true,
-   "summary": "Set Verify Domains",
-   "description": "検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。"
-  },
-  {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/start",
-   "router": "books",
-   "function": "start",
-   "protected": true,
-   "summary": "Start",
+   "function": "get_book_settings",
+   "protected": false,
+   "summary": "Get Book Settings",
    "description": ""
   },
   {
-   "method": "POST",
-   "path": "/api/v1/books/{book_id}/stop",
+   "method": "PATCH",
+   "path": "/api/v1/books/{book_id}/settings",
    "router": "books",
-   "function": "stop",
+   "function": "update_book_settings",
    "protected": true,
-   "summary": "Stop",
-   "description": ""
+   "summary": "Update Book Settings",
+   "description": "送った設定だけを変える（全部を確かめてから 1 回で書く）。"
   },
   {
    "method": "GET",
@@ -2697,13 +2679,22 @@ window.TC_DOCS.generated = {
    "description": "まだ送っていない記録を控えに送る（失敗は控えの状態に出る）。"
   },
   {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}:change-id",
+   "router": "books",
+   "function": "change_book_id",
+   "protected": true,
+   "summary": "Change Book Id",
+   "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。"
+  },
+  {
    "method": "GET",
    "path": "/api/v1/health",
    "router": "books",
    "function": "health",
    "protected": false,
    "summary": "Health",
-   "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"
+   "description": "生きているか（鍵なしで読める）。"
   },
   {
    "method": "GET",
@@ -2770,6 +2761,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/server",
+   "router": "books",
+   "function": "server",
+   "protected": false,
+   "summary": "Server",
+   "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/token",
    "router": "books",
    "function": "token",
@@ -2782,27 +2782,70 @@ window.TC_DOCS.generated = {
   "openapi": {
    "components": {
     "schemas": {
-     "Body_create_book": {
+     "AssetTask": {
+      "additionalProperties": false,
+      "description": "人が入手して置く素材と、置いたかどうか。",
       "properties": {
-       "name": {
-        "title": "Name",
+       "chapters": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Chapters",
+        "type": "array"
+       },
+       "files": {
+        "title": "Files",
         "type": "string"
        },
-       "simulate": {
-        "default": false,
-        "title": "Simulate",
+       "folder": {
+        "title": "Folder",
+        "type": "string"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "placed": {
+        "title": "Placed",
         "type": "boolean"
        },
-       "slug": {
-        "default": "",
-        "title": "Slug",
+       "placed_files": {
+        "title": "Placed Files",
+        "type": "integer"
+       },
+       "purpose": {
+        "title": "Purpose",
+        "type": "string"
+       },
+       "source": {
+        "title": "Source",
+        "type": "string"
+       },
+       "steps": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Steps",
+        "type": "array"
+       },
+       "title": {
+        "title": "Title",
         "type": "string"
        }
       },
       "required": [
-       "name"
+       "id",
+       "title",
+       "purpose",
+       "source",
+       "steps",
+       "files",
+       "chapters",
+       "folder",
+       "placed",
+       "placed_files"
       ],
-      "title": "Body_create_book",
+      "title": "AssetTask",
       "type": "object"
      },
      "Body_publish_book": {
@@ -2815,19 +2858,6 @@ window.TC_DOCS.generated = {
        "target"
       ],
       "title": "Body_publish_book",
-      "type": "object"
-     },
-     "Body_rename_book": {
-      "properties": {
-       "name": {
-        "title": "Name",
-        "type": "string"
-       }
-      },
-      "required": [
-       "name"
-      ],
-      "title": "Body_rename_book",
       "type": "object"
      },
      "Body_save_login_token": {
@@ -2861,19 +2891,6 @@ window.TC_DOCS.generated = {
       "title": "Body_save_publish_settings",
       "type": "object"
      },
-     "Body_set_auto_revise": {
-      "properties": {
-       "enabled": {
-        "title": "Enabled",
-        "type": "boolean"
-       }
-      },
-      "required": [
-       "enabled"
-      ],
-      "title": "Body_set_auto_revise",
-      "type": "object"
-     },
      "Body_set_backup": {
       "properties": {
        "remote_url": {
@@ -2887,60 +2904,61 @@ window.TC_DOCS.generated = {
       "title": "Body_set_backup",
       "type": "object"
      },
-     "Body_set_publish_slug": {
+     "BookCreate": {
+      "additionalProperties": false,
+      "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
+      "if": {
+       "not": {
+        "properties": {
+         "simulate": {
+          "const": true
+         }
+        },
+        "required": [
+         "simulate"
+        ]
+       }
+      },
       "properties": {
+       "name": {
+        "description": "本の名前",
+        "maxLength": 200,
+        "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]",
+        "title": "Name",
+        "type": "string"
+       },
+       "simulate": {
+        "default": false,
+        "description": "作り物のセッションで動かす",
+        "title": "Simulate",
+        "type": "boolean"
+       },
        "slug": {
+        "default": "",
+        "description": "英語の名前",
+        "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)?$",
         "title": "Slug",
         "type": "string"
        }
       },
       "required": [
-       "slug"
+       "name"
       ],
-      "title": "Body_set_publish_slug",
-      "type": "object"
-     },
-     "Body_set_verify_code": {
-      "properties": {
-       "enabled": {
-        "title": "Enabled",
-        "type": "boolean"
-       }
+      "then": {
+       "properties": {
+        "slug": {
+         "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+        }
+       },
+       "required": [
+        "slug"
+       ]
       },
-      "required": [
-       "enabled"
-      ],
-      "title": "Body_set_verify_code",
-      "type": "object"
-     },
-     "Body_set_verify_domains": {
-      "properties": {
-       "domains": {
-        "items": {
-         "type": "string"
-        },
-        "title": "Domains",
-        "type": "array"
-       }
-      },
-      "required": [
-       "domains"
-      ],
-      "title": "Body_set_verify_domains",
-      "type": "object"
-     },
-     "Body_start": {
-      "properties": {
-       "fresh": {
-        "default": false,
-        "title": "Fresh",
-        "type": "boolean"
-       }
-      },
-      "title": "Body_start",
+      "title": "BookCreate",
       "type": "object"
      },
      "BookIdChange": {
+      "additionalProperties": false,
       "description": "ID を移したあとの本。former_ids は前の ID（古い URL でも開ける）。",
       "properties": {
        "former_ids": {
@@ -2968,9 +2986,11 @@ window.TC_DOCS.generated = {
       "type": "object"
      },
      "BookIdChangeRequest": {
+      "additionalProperties": false,
       "description": "本の ID を移す先（英語の名前。英小文字・数字・ハイフン）。",
       "properties": {
        "new_id": {
+        "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
         "title": "New Id",
         "type": "string"
        }
@@ -2979,6 +2999,784 @@ window.TC_DOCS.generated = {
        "new_id"
       ],
       "title": "BookIdChangeRequest",
+      "type": "object"
+     },
+     "BookInfo": {
+      "additionalProperties": false,
+      "properties": {
+       "created_at": {
+        "title": "Created At",
+        "type": "string"
+       },
+       "id": {
+        "description": "本の ID（books/ の下のフォルダ名）",
+        "title": "Id",
+        "type": "string"
+       },
+       "name": {
+        "description": "画面に出す名前",
+        "title": "Name",
+        "type": "string"
+       },
+       "publish_slug": {
+        "description": "公開用の名前（空なら未設定）",
+        "title": "Publish Slug",
+        "type": "string"
+       },
+       "root": {
+        "description": "本のフォルダ",
+        "title": "Root",
+        "type": "string"
+       },
+       "simulate": {
+        "description": "作り物のセッションで動かす本か",
+        "title": "Simulate",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "root",
+       "simulate",
+       "created_at",
+       "publish_slug"
+      ],
+      "title": "BookInfo",
+      "type": "object"
+     },
+     "BookPage": {
+      "additionalProperties": false,
+      "description": "本の一覧の 1 ページ。",
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/BookSummary"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "続きがあれば、次に cursor に渡す値",
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor"
+      ],
+      "title": "BookPage",
+      "type": "object"
+     },
+     "BookSettings": {
+      "additionalProperties": false,
+      "description": "本ごとの切り替え（book.json）。",
+      "properties": {
+       "auto_revise": {
+        "description": "採用した修正項目を、見回りが自動で直すか",
+        "title": "Auto Revise",
+        "type": "boolean"
+       },
+       "etag": {
+        "description": "今の設定の印。PATCH の If-Match に付ける",
+        "title": "Etag",
+        "type": "string"
+       },
+       "publish_slug": {
+        "description": "公開用の名前（公開したサイトの URL のフォルダ名）",
+        "title": "Publish Slug",
+        "type": "string"
+       },
+       "verify_code": {
+        "description": "章のコードを検証役が動かして確かめるか",
+        "title": "Verify Code",
+        "type": "boolean"
+       },
+       "verify_domains": {
+        "description": "検証役が取りに行ってよいデータの置き場",
+        "items": {
+         "type": "string"
+        },
+        "title": "Verify Domains",
+        "type": "array"
+       }
+      },
+      "required": [
+       "verify_code",
+       "verify_domains",
+       "auto_revise",
+       "publish_slug",
+       "etag"
+      ],
+      "title": "BookSettings",
+      "type": "object"
+     },
+     "BookSettingsUpdate": {
+      "additionalProperties": false,
+      "description": "変える設定だけを送る。",
+      "properties": {
+       "auto_revise": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Auto Revise"
+       },
+       "publish_slug": {
+        "anyOf": [
+         {
+          "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$",
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Publish Slug"
+       },
+       "verify_code": {
+        "anyOf": [
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Verify Code"
+       },
+       "verify_domains": {
+        "anyOf": [
+         {
+          "items": {
+           "maxLength": 253,
+           "pattern": "^\\s*(\\*\\.)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+\\s*$",
+           "type": "string"
+          },
+          "type": "array"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "ドメインだけ（https:// やパスは付けない）",
+        "title": "Verify Domains"
+       }
+      },
+      "title": "BookSettingsUpdate",
+      "type": "object"
+     },
+     "BookSummary": {
+      "additionalProperties": false,
+      "description": "本 1 冊のまとめ（本の一覧と本の画面に出す）。",
+      "properties": {
+       "assets": {
+        "items": {
+         "$ref": "#/components/schemas/AssetTask"
+        },
+        "title": "Assets",
+        "type": "array"
+       },
+       "book": {
+        "$ref": "#/components/schemas/BookInfo"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Error"
+       },
+       "etag": {
+        "description": "本（book.json）の今の印。PATCH の If-Match に付ける",
+        "title": "Etag",
+        "type": "string"
+       },
+       "finish": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/FinishBrief"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "intake": {
+        "$ref": "#/components/schemas/IntakeSpecInfo"
+       },
+       "revisions": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RevisionSummary"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "settings": {
+        "$ref": "#/components/schemas/BookSettings"
+       },
+       "status": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LoopStatus"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "読めなかったときは error に理由"
+       },
+       "writing": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/WritingProgress"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "book",
+       "intake",
+       "writing",
+       "assets",
+       "revisions",
+       "finish",
+       "settings",
+       "etag"
+      ],
+      "title": "BookSummary",
+      "type": "object"
+     },
+     "BookTrashed": {
+      "additionalProperties": false,
+      "properties": {
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "moved_to": {
+        "description": "移した先（books/ からの相対パス）",
+        "title": "Moved To",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "moved_to"
+      ],
+      "title": "BookTrashed",
+      "type": "object"
+     },
+     "BookUpdate": {
+      "additionalProperties": false,
+      "properties": {
+       "name": {
+        "description": "画面に出す名前",
+        "maxLength": 200,
+        "pattern": "[^\\s\\x00-\\x1f\\x7f-\\x9f]",
+        "title": "Name",
+        "type": "string"
+       }
+      },
+      "required": [
+       "name"
+      ],
+      "title": "BookUpdate",
+      "type": "object"
+     },
+     "ChapterCounts": {
+      "additionalProperties": false,
+      "properties": {
+       "needs_human": {
+        "title": "Needs Human",
+        "type": "integer"
+       },
+       "passed": {
+        "title": "Passed",
+        "type": "integer"
+       },
+       "todo": {
+        "title": "Todo",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "todo",
+       "passed",
+       "needs_human"
+      ],
+      "title": "ChapterCounts",
+      "type": "object"
+     },
+     "ChapterSummary": {
+      "additionalProperties": false,
+      "properties": {
+       "attempts": {
+        "description": "終えた試行の数",
+        "title": "Attempts",
+        "type": "integer"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "note": {
+        "description": "最後の結果",
+        "title": "Note",
+        "type": "string"
+       },
+       "page": {
+        "description": "ページを書き出したか",
+        "title": "Page",
+        "type": "boolean"
+       },
+       "part_id": {
+        "title": "Part Id",
+        "type": "string"
+       },
+       "status": {
+        "enum": [
+         "todo",
+         "passed",
+         "needs_human"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "status_label": {
+        "title": "Status Label",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       },
+       "waiting_for": {
+        "description": "まだ置かれていない素材の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Waiting For",
+        "type": "array"
+       }
+      },
+      "required": [
+       "id",
+       "title",
+       "part_id",
+       "status",
+       "status_label",
+       "attempts",
+       "note",
+       "waiting_for",
+       "page"
+      ],
+      "title": "ChapterSummary",
+      "type": "object"
+     },
+     "CoverSummary": {
+      "additionalProperties": false,
+      "description": "表紙の本文（章の数には入れない）。",
+      "properties": {
+       "attempts": {
+        "title": "Attempts",
+        "type": "integer"
+       },
+       "note": {
+        "title": "Note",
+        "type": "string"
+       },
+       "status": {
+        "enum": [
+         "todo",
+         "passed",
+         "needs_human"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "status_label": {
+        "title": "Status Label",
+        "type": "string"
+       },
+       "written": {
+        "title": "Written",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "status",
+       "status_label",
+       "attempts",
+       "note",
+       "written"
+      ],
+      "title": "CoverSummary",
+      "type": "object"
+     },
+     "CreatedBook": {
+      "additionalProperties": false,
+      "properties": {
+       "assets": {
+        "items": {
+         "$ref": "#/components/schemas/AssetTask"
+        },
+        "title": "Assets",
+        "type": "array"
+       },
+       "backup_error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "控えのリポジトリを作れなかった理由",
+        "title": "Backup Error"
+       },
+       "book": {
+        "$ref": "#/components/schemas/BookInfo"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Error"
+       },
+       "etag": {
+        "description": "本（book.json）の今の印。PATCH の If-Match に付ける",
+        "title": "Etag",
+        "type": "string"
+       },
+       "finish": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/FinishBrief"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "intake": {
+        "$ref": "#/components/schemas/IntakeSpecInfo"
+       },
+       "revisions": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RevisionSummary"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "settings": {
+        "$ref": "#/components/schemas/BookSettings"
+       },
+       "status": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LoopStatus"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "読めなかったときは error に理由"
+       },
+       "writing": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/WritingProgress"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "book",
+       "intake",
+       "writing",
+       "assets",
+       "revisions",
+       "finish",
+       "settings",
+       "etag",
+       "backup_error"
+      ],
+      "title": "CreatedBook",
+      "type": "object"
+     },
+     "FinishBrief": {
+      "additionalProperties": false,
+      "description": "仕上げの状態（報告そのものは仕上げの資源で読む）。",
+      "properties": {
+       "completed_at": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Completed At"
+       },
+       "note": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Note"
+       },
+       "status": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "completed：仕上げのグラフが終わった（awaiting_human は前の作りの名残）",
+        "title": "Status"
+       }
+      },
+      "title": "FinishBrief",
+      "type": "object"
+     },
+     "Health": {
+      "additionalProperties": false,
+      "description": "生きているか（鍵なしで読める）。",
+      "properties": {
+       "ok": {
+        "title": "Ok",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "ok"
+      ],
+      "title": "Health",
+      "type": "object"
+     },
+     "IntakeSpecInfo": {
+      "additionalProperties": false,
+      "description": "要件書の項目の形（要件定義の画面がフォームを作るのに使う）。",
+      "properties": {
+       "schema": {
+        "$ref": "#/components/schemas/JsonSchemaDocument"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "title",
+       "schema"
+      ],
+      "title": "IntakeSpecInfo",
+      "type": "object"
+     },
+     "InvalidField": {
+      "description": "送った中身のうち、約束と合わなかったところ（422 の errors）。",
+      "properties": {
+       "loc": {
+        "description": "合わなかった場所（body・query と、その中の項目名）",
+        "items": {
+         "anyOf": [
+          {
+           "type": "string"
+          },
+          {
+           "type": "integer"
+          }
+         ]
+        },
+        "title": "Loc",
+        "type": "array"
+       },
+       "msg": {
+        "title": "Msg",
+        "type": "string"
+       },
+       "type": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Type"
+       }
+      },
+      "required": [
+       "loc",
+       "msg"
+      ],
+      "title": "InvalidField",
+      "type": "object"
+     },
+     "JsonSchemaDocument": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/JsonValue"
+      },
+      "description": "JSON Schema の文書そのもの（要件書の項目の形など）。\n\n中身は JSON Schema の決まりに従う、自由な形。",
+      "title": "JsonSchemaDocument",
+      "type": "object"
+     },
+     "JsonValue": {},
+     "LatestRun": {
+      "additionalProperties": false,
+      "properties": {
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Error"
+       },
+       "graph": {
+        "title": "Graph",
+        "type": "string"
+       },
+       "graph_label": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Graph Label"
+       },
+       "outcome": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Outcome"
+       },
+       "outcome_label": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Outcome Label"
+       },
+       "run_id": {
+        "title": "Run Id",
+        "type": "string"
+       },
+       "started_at": {
+        "title": "Started At",
+        "type": "string"
+       },
+       "status": {
+        "enum": [
+         "running",
+         "waiting",
+         "completed",
+         "stopped",
+         "paused",
+         "failed"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "updated_at": {
+        "title": "Updated At",
+        "type": "string"
+       },
+       "wait_reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Wait Reason"
+       },
+       "wait_until": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Wait Until"
+       }
+      },
+      "required": [
+       "run_id",
+       "graph",
+       "status",
+       "started_at",
+       "updated_at",
+       "wait_until",
+       "wait_reason",
+       "outcome",
+       "graph_label",
+       "outcome_label",
+       "error"
+      ],
+      "title": "LatestRun",
       "type": "object"
      },
      "LinkSummary": {
@@ -3206,6 +4004,118 @@ window.TC_DOCS.generated = {
       "title": "LinksView",
       "type": "object"
      },
+     "LoopStart": {
+      "additionalProperties": false,
+      "properties": {
+       "fresh": {
+        "default": false,
+        "description": "最初から動かす",
+        "title": "Fresh",
+        "type": "boolean"
+       }
+      },
+      "title": "LoopStart",
+      "type": "object"
+     },
+     "LoopStatus": {
+      "additionalProperties": false,
+      "description": "本の進行（ループ）。",
+      "properties": {
+       "alive": {
+        "description": "ループのプロセスが動いているか",
+        "title": "Alive",
+        "type": "boolean"
+       },
+       "code_outdated": {
+        "title": "Code Outdated",
+        "type": "boolean"
+       },
+       "design_version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Design Version"
+       },
+       "desired": {
+        "description": "動かしたいか（running・stopped・idle）",
+        "enum": [
+         "running",
+         "stopped",
+         "idle"
+        ],
+        "title": "Desired",
+        "type": "string"
+       },
+       "graph": {
+        "description": "見ているフェーズ",
+        "title": "Graph",
+        "type": "string"
+       },
+       "graph_label": {
+        "title": "Graph Label",
+        "type": "string"
+       },
+       "latest_run": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LatestRun"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "message": {
+        "title": "Message",
+        "type": "string"
+       },
+       "next_graph": {
+        "description": "次に Start したら始まるフェーズ",
+        "title": "Next Graph",
+        "type": "string"
+       },
+       "next_graph_label": {
+        "title": "Next Graph Label",
+        "type": "string"
+       },
+       "pid": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Pid"
+       },
+       "restarting": {
+        "title": "Restarting",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "desired",
+       "alive",
+       "pid",
+       "latest_run",
+       "graph",
+       "graph_label",
+       "next_graph",
+       "next_graph_label",
+       "design_version",
+       "code_outdated",
+       "restarting",
+       "message"
+      ],
+      "title": "LoopStatus",
+      "type": "object"
+     },
      "OutcomeCounts": {
       "description": "WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。",
       "properties": {
@@ -3253,8 +4163,7 @@ window.TC_DOCS.generated = {
         "anyOf": [
          {
           "items": {
-           "additionalProperties": true,
-           "type": "object"
+           "$ref": "#/components/schemas/InvalidField"
           },
           "type": "array"
          },
@@ -3294,6 +4203,159 @@ window.TC_DOCS.generated = {
       ],
       "title": "PublishTarget",
       "type": "string"
+     },
+     "RevisionCounts": {
+      "additionalProperties": false,
+      "properties": {
+       "accepted": {
+        "title": "Accepted",
+        "type": "integer"
+       },
+       "candidate": {
+        "title": "Candidate",
+        "type": "integer"
+       },
+       "declined": {
+        "title": "Declined",
+        "type": "integer"
+       },
+       "fixed": {
+        "title": "Fixed",
+        "type": "integer"
+       },
+       "fixing": {
+        "title": "Fixing",
+        "type": "integer"
+       },
+       "needs_human": {
+        "title": "Needs Human",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "candidate",
+       "accepted",
+       "fixing",
+       "fixed",
+       "needs_human",
+       "declined"
+      ],
+      "title": "RevisionCounts",
+      "type": "object"
+     },
+     "RevisionSummary": {
+      "additionalProperties": false,
+      "properties": {
+       "counts": {
+        "$ref": "#/components/schemas/RevisionCounts"
+       },
+       "unjudged": {
+        "description": "振り分け役がまだ見ていない候補",
+        "title": "Unjudged",
+        "type": "integer"
+       },
+       "yours": {
+        "description": "あなたの判断待ち",
+        "title": "Yours",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "counts",
+       "unjudged",
+       "yours"
+      ],
+      "title": "RevisionSummary",
+      "type": "object"
+     },
+     "ServerInfo": {
+      "additionalProperties": false,
+      "description": "サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。",
+      "properties": {
+       "api_version": {
+        "description": "API のバージョン（/api/v1 の中の小さなバージョン）",
+        "title": "Api Version",
+        "type": "string"
+       },
+       "books_dir": {
+        "description": "本を置くフォルダ",
+        "title": "Books Dir",
+        "type": "string"
+       },
+       "code_outdated": {
+        "description": "道具を更新したあと、サーバーが古いコードのまま動いているか",
+        "title": "Code Outdated",
+        "type": "boolean"
+       },
+       "restart_command": {
+        "description": "サーバーを起こし直すコマンド",
+        "title": "Restart Command",
+        "type": "string"
+       },
+       "started_at": {
+        "description": "サーバーを起こした時刻（UNIX 時刻）",
+        "title": "Started At",
+        "type": "number"
+       }
+      },
+      "required": [
+       "api_version",
+       "books_dir",
+       "started_at",
+       "code_outdated",
+       "restart_command"
+      ],
+      "title": "ServerInfo",
+      "type": "object"
+     },
+     "WritingProgress": {
+      "additionalProperties": false,
+      "description": "実行フェーズの進み具合。",
+      "properties": {
+       "chapters": {
+        "items": {
+         "$ref": "#/components/schemas/ChapterSummary"
+        },
+        "title": "Chapters",
+        "type": "array"
+       },
+       "conflicts": {
+        "description": "決めごとの食い違いの記録があるか",
+        "title": "Conflicts",
+        "type": "boolean"
+       },
+       "counts": {
+        "$ref": "#/components/schemas/ChapterCounts"
+       },
+       "cover": {
+        "$ref": "#/components/schemas/CoverSummary"
+       },
+       "design_version": {
+        "title": "Design Version",
+        "type": "string"
+       },
+       "site": {
+        "description": "本のサイトを書き出したか",
+        "title": "Site",
+        "type": "boolean"
+       },
+       "waiting": {
+        "description": "素材待ちの章の数",
+        "title": "Waiting",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "design_version",
+       "counts",
+       "waiting",
+       "chapters",
+       "cover",
+       "site",
+       "conflicts"
+      ],
+      "title": "WritingProgress",
+      "type": "object"
      }
     }
    },
@@ -3305,18 +4367,50 @@ window.TC_DOCS.generated = {
    "paths": {
     "/api/v1/books": {
      "get": {
+      "description": "本の一覧（新しく作った順）。",
       "operationId": "list_books",
+      "parameters": [
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       }
+      ],
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "items": {
-            "additionalProperties": true,
-            "type": "object"
-           },
-           "title": "Response List Books",
-           "type": "array"
+           "$ref": "#/components/schemas/BookPage"
           }
          }
         },
@@ -3352,20 +4446,18 @@ window.TC_DOCS.generated = {
        "content": {
         "application/json": {
          "schema": {
-          "$ref": "#/components/schemas/Body_create_book"
+          "$ref": "#/components/schemas/BookCreate"
          }
         }
        },
        "required": true
       },
       "responses": {
-       "200": {
+       "201": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Create Book",
-           "type": "object"
+           "$ref": "#/components/schemas/CreatedBook"
           }
          }
         },
@@ -3415,11 +4507,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": {
-            "type": "string"
-           },
-           "title": "Response Delete Book",
-           "type": "object"
+           "$ref": "#/components/schemas/BookTrashed"
           }
          }
         },
@@ -3466,9 +4554,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Book Detail",
-           "type": "object"
+           "$ref": "#/components/schemas/BookSummary"
           }
          }
         },
@@ -3496,6 +4582,76 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Book Detail"
+     },
+     "patch": {
+      "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。",
+      "operationId": "update_book",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/BookUpdate"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BookSummary"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Update Book"
      }
     },
     "/api/v1/books/{book_id}/chat": {
@@ -3773,66 +4929,6 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Get Finish"
-     }
-    },
-    "/api/v1/books/{book_id}/id": {
-     "post": {
-      "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。\n\n題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・\n公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。\n規則に合わなければ 400、ほかの本と重なる・動いている本は 409。",
-      "operationId": "change_book_id",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/BookIdChangeRequest"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "$ref": "#/components/schemas/BookIdChange"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Change Book Id"
      }
     },
     "/api/v1/books/{book_id}/intake": {
@@ -4766,10 +5862,10 @@ window.TC_DOCS.generated = {
       "summary": "Get Book Links"
      }
     },
-    "/api/v1/books/{book_id}/name": {
-     "post": {
-      "description": "画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。",
-      "operationId": "rename_book",
+    "/api/v1/books/{book_id}/loop": {
+     "get": {
+      "description": "動かしたいか・動いているか・見ているフェーズと次のフェーズ。",
+      "operationId": "get_loop",
       "parameters": [
        {
         "in": "path",
@@ -4781,24 +5877,12 @@ window.TC_DOCS.generated = {
         }
        }
       ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_rename_book"
-         }
-        }
-       },
-       "required": true
-      },
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Rename Book",
-           "type": "object"
+           "$ref": "#/components/schemas/LoopStatus"
           }
          }
         },
@@ -4825,7 +5909,166 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Rename Book"
+      "summary": "Get Loop"
+     }
+    },
+    "/api/v1/books/{book_id}/loop:restart": {
+     "post": {
+      "description": "道具を更新したあと、動いているループを新しいコードで続きから動かす。",
+      "operationId": "restart_loop",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LoopStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Restart Loop"
+     }
+    },
+    "/api/v1/books/{book_id}/loop:start": {
+     "post": {
+      "description": "ループを動かす。fresh なら最初から（続きからなら {} を送る）。",
+      "operationId": "start_loop",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/LoopStart"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LoopStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Start Loop"
+     }
+    },
+    "/api/v1/books/{book_id}/loop:stop": {
+     "post": {
+      "operationId": "stop_loop",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/LoopStatus"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Stop Loop"
      }
     },
     "/api/v1/books/{book_id}/publish": {
@@ -4888,54 +6131,6 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Publish Book"
-     }
-    },
-    "/api/v1/books/{book_id}/restart": {
-     "post": {
-      "description": "道具を更新したあと、動いているループを新しいコードで続きから動かす。",
-      "operationId": "restart",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {}
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Restart"
      }
     },
     "/api/v1/books/{book_id}/revisions": {
@@ -5045,64 +6240,6 @@ window.TC_DOCS.generated = {
        }
       },
       "summary": "Add Revision"
-     }
-    },
-    "/api/v1/books/{book_id}/revisions/auto": {
-     "post": {
-      "description": "採用した修正項目を、見回りが自動で直すか（book.json の auto_revise）。",
-      "operationId": "set_auto_revise",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_set_auto_revise"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {}
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Set Auto Revise"
      }
     },
     "/api/v1/books/{book_id}/revisions/import-checks": {
@@ -5682,10 +6819,9 @@ window.TC_DOCS.generated = {
       "summary": "Stream"
      }
     },
-    "/api/v1/books/{book_id}/settings/publish-slug": {
-     "post": {
-      "description": "公開用の名前（公開したサイトの URL のフォルダ名）。規則に合わなければ 400、重なれば 409。",
-      "operationId": "set_publish_slug",
+    "/api/v1/books/{book_id}/settings": {
+     "get": {
+      "operationId": "get_book_settings",
       "parameters": [
        {
         "in": "path",
@@ -5697,11 +6833,71 @@ window.TC_DOCS.generated = {
         }
        }
       ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BookSettings"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Get Book Settings"
+     },
+     "patch": {
+      "description": "送った設定だけを変える（全部を確かめてから 1 回で書く）。\n\nコードの検証（verify_code。#68）は次の章の周から効く。取りに行ってよい場所（verify_domains。#91）、\n自動で直すか（auto_revise）、公開用の名前（publish_slug。#74。重なれば 409）。",
+      "operationId": "update_book_settings",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+        "in": "header",
+        "name": "If-Match",
+        "required": true,
+        "schema": {
+         "description": "読んだときの etag（必ず付ける）。今の印と合わなければ 412",
+         "minLength": 1,
+         "title": "If-Match",
+         "type": "string"
+        }
+       }
+      ],
       "requestBody": {
        "content": {
         "application/json": {
          "schema": {
-          "$ref": "#/components/schemas/Body_set_publish_slug"
+          "$ref": "#/components/schemas/BookSettingsUpdate"
          }
         }
        },
@@ -5712,9 +6908,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Set Publish Slug",
-           "type": "object"
+           "$ref": "#/components/schemas/BookSettings"
           }
          }
         },
@@ -5741,234 +6935,7 @@ window.TC_DOCS.generated = {
         "description": "サーバーの失敗（Problem Details）"
        }
       },
-      "summary": "Set Publish Slug"
-     }
-    },
-    "/api/v1/books/{book_id}/settings/verify-code": {
-     "post": {
-      "description": "章のコードを検証役が動かして確かめるか（book.json の verify_code。#68）。",
-      "operationId": "set_verify_code",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_set_verify_code"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Set Verify Code",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Set Verify Code"
-     }
-    },
-    "/api/v1/books/{book_id}/settings/verify-domains": {
-     "post": {
-      "description": "検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。",
-      "operationId": "set_verify_domains",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_set_verify_domains"
-         }
-        }
-       },
-       "required": true
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {
-           "additionalProperties": true,
-           "title": "Response Set Verify Domains",
-           "type": "object"
-          }
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Set Verify Domains"
-     }
-    },
-    "/api/v1/books/{book_id}/start": {
-     "post": {
-      "operationId": "start",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "requestBody": {
-       "content": {
-        "application/json": {
-         "schema": {
-          "$ref": "#/components/schemas/Body_start"
-         }
-        }
-       }
-      },
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {}
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Start"
-     }
-    },
-    "/api/v1/books/{book_id}/stop": {
-     "post": {
-      "operationId": "stop",
-      "parameters": [
-       {
-        "in": "path",
-        "name": "book_id",
-        "required": true,
-        "schema": {
-         "title": "Book Id",
-         "type": "string"
-        }
-       }
-      ],
-      "responses": {
-       "200": {
-        "content": {
-         "application/json": {
-          "schema": {}
-         }
-        },
-        "description": "Successful Response"
-       },
-       "4XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "要求の誤り（Problem Details）"
-       },
-       "5XX": {
-        "content": {
-         "application/problem+json": {
-          "schema": {
-           "$ref": "#/components/schemas/ProblemDetails"
-          }
-         }
-        },
-        "description": "サーバーの失敗（Problem Details）"
-       }
-      },
-      "summary": "Stop"
+      "summary": "Update Book Settings"
      }
     },
     "/api/v1/books/{book_id}/versions": {
@@ -6189,18 +7156,76 @@ window.TC_DOCS.generated = {
       "summary": "Push"
      }
     },
+    "/api/v1/books/{book_id}:change-id": {
+     "post": {
+      "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。\n\n題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・\n公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。\n規則に合わなければ 400、ほかの本と重なる・動いている本は 409。",
+      "operationId": "change_book_id",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/BookIdChangeRequest"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/BookIdChange"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Change Book Id"
+     }
+    },
     "/api/v1/health": {
      "get": {
-      "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。",
+      "description": "生きているか（鍵なしで読める）。",
       "operationId": "health",
       "responses": {
        "200": {
         "content": {
          "application/json": {
           "schema": {
-           "additionalProperties": true,
-           "title": "Response Health",
-           "type": "object"
+           "$ref": "#/components/schemas/Health"
           }
          }
         },
@@ -6525,9 +7550,48 @@ window.TC_DOCS.generated = {
       "summary": "Save Publish Settings"
      }
     },
+    "/api/v1/server": {
+     "get": {
+      "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すコマンドを出す。",
+      "operationId": "server",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ServerInfo"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "summary": "Server"
+     }
+    },
     "/api/v1/token": {
      "get": {
-      "description": "画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、\nブラウザの同一オリジンの決まりで、この答えを読めない。",
+      "description": "画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、\nブラウザの同一オリジンの決まりで、この答えを読めない（入口の鍵に替える。#151）。",
       "operationId": "token",
       "responses": {
        "200": {
@@ -6571,19 +7635,10 @@ window.TC_DOCS.generated = {
    }
   },
   "untyped": {
-   "DELETE /api/v1/books/{book_id}": [
-    "typed-json-response"
-   ],
    "DELETE /api/v1/books/{book_id}/intake/resources/{name}": [
     "typed-json-response"
    ],
    "DELETE /api/v1/login": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books": [
-    "typed-json-response"
-   ],
-   "GET /api/v1/books/{book_id}": [
     "typed-json-response"
    ],
    "GET /api/v1/books/{book_id}/chat": [
@@ -6625,9 +7680,6 @@ window.TC_DOCS.generated = {
    "GET /api/v1/books/{book_id}/versions": [
     "typed-json-response"
    ],
-   "GET /api/v1/health": [
-    "typed-json-response"
-   ],
    "GET /api/v1/login": [
     "typed-json-response"
    ],
@@ -6635,9 +7687,6 @@ window.TC_DOCS.generated = {
     "typed-json-response"
    ],
    "GET /api/v1/token": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books": [
     "typed-json-response"
    ],
    "POST /api/v1/books/{book_id}/chat/message": [
@@ -6676,20 +7725,11 @@ window.TC_DOCS.generated = {
    "POST /api/v1/books/{book_id}/ledger/{entry_id}/reject": [
     "typed-json-response"
    ],
-   "POST /api/v1/books/{book_id}/name": [
-    "typed-json-response"
-   ],
    "POST /api/v1/books/{book_id}/publish": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/restart": [
     "typed-json-response"
    ],
    "POST /api/v1/books/{book_id}/revisions": [
     "typed-json-request",
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/revisions/auto": [
     "typed-json-response"
    ],
    "POST /api/v1/books/{book_id}/revisions/import-checks": [
@@ -6697,21 +7737,6 @@ window.TC_DOCS.generated = {
    ],
    "POST /api/v1/books/{book_id}/revisions/{item_id}/status": [
     "typed-json-request",
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/settings/publish-slug": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/settings/verify-code": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/settings/verify-domains": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/start": [
-    "typed-json-response"
-   ],
-   "POST /api/v1/books/{book_id}/stop": [
     "typed-json-response"
    ],
    "POST /api/v1/books/{book_id}/versions/backup": [
@@ -6889,7 +7914,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/adapters/storage/progress.py",
-   "summary": "実行フェーズのファイルの読み書き（進み具合・周ごとの記録・書く前の写しと差分）。"
+   "summary": "実行フェーズのファイルの読み書き。"
   },
   {
    "path": "textbook_creator/adapters/storage/resources.py",
@@ -6930,6 +7955,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/application/book_ids.py",
    "summary": "本の ID（books/ の下のフォルダ名）を英語の識別子に移す（#207）。"
+  },
+  {
+   "path": "textbook_creator/application/book_settings.py",
+   "summary": "本の名前と本ごとの設定（book.json）を、同時に直したときに上書きしない形で読み書きする（#144）。"
   },
   {
    "path": "textbook_creator/application/books.py",
@@ -7264,6 +8293,10 @@ window.TC_DOCS.generated = {
    "summary": "要件定義とチャット欄のターンを、要求を待たせずに裏で動かす表。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/pagination.py",
+   "summary": "一覧を ?cursor=&limit= で区切る（docs/design/api.md 2 節）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/problems.py",
    "summary": "失敗の返し方：すべての失敗を Problem Details（RFC 9457）の形にそろえる。"
   },
@@ -7273,7 +8306,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/books.py",
-   "summary": "本：一覧と新しい本、本を消す、Start・Restart・Stop、書き出した本（site/）、成果物、サーバーの状態。"
+   "summary": "本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/chat.py",
@@ -7316,8 +8349,24 @@ window.TC_DOCS.generated = {
    "summary": "本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先と送ること。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/schemas/__init__.py",
+   "summary": "API の送る中身と答えの型（OpenAPI の components になる）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/books.py",
+   "summary": "本・本の設定・進行（ループ）・サーバーの様子の型（#144）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/common.py",
+   "summary": "資源をまたいで使う型。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/security.py",
    "summary": "ほかのサイトからの偽の要求（CSRF）を止める。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/version.py",
+   "summary": "API のバージョンと、入口の URL の前に付ける道（docs/design/api.md 2 節）。"
   },
   {
    "path": "textbook_creator/entrypoints/bootstrap.py",
@@ -7635,7 +8684,7 @@ window.TC_DOCS.generated = {
    ],
    "summary": "周ごとの記録と、書く前の写しと差分。実行・修正・仕上げで置き場所だけが違う。"
   },
-  "ProgressRepository": {
+  "ChapterRoundsRepository": {
    "module": "textbook_creator.domain.ports",
    "kind": "protocol",
    "bases": [
@@ -7643,11 +8692,20 @@ window.TC_DOCS.generated = {
    ],
    "fields": [],
    "methods": [
-    "progress()",
-    "save_progress(progress)",
     "set_aside_rounds(chapter_id, design_version)"
    ],
-   "summary": "実行フェーズの置き場：章の進み具合と、章ごとの周の記録。"
+   "summary": "実行フェーズの章ごとの周の記録と、書く前の写しと差分（write/rounds/<章>/）。"
+  },
+  "ProgressRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "progress()",
+    "save_progress(progress)"
+   ],
+   "summary": "実行フェーズの章の進み具合（write/progress.json）。周の記録と写しは持たない（#137）。"
   },
   "LedgerRepository": {
    "module": "textbook_creator.domain.ports",
@@ -7820,6 +8878,7 @@ window.TC_DOCS.generated = {
     "paths: BookPaths",
     "plan: PlanRepository",
     "progress: ProgressRepository",
+    "chapter_rounds: ChapterRoundsRepository",
     "intake: IntakeRepository",
     "resources: ResourceRepository",
     "chat: ChatRepository",
@@ -8152,7 +9211,7 @@ window.TC_DOCS.generated = {
    ],
    "summary": ""
   },
-  "WriteStore": {
+  "ProgressStore": {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [],
@@ -8161,23 +9220,45 @@ window.TC_DOCS.generated = {
    ],
    "methods": [
     "progress()",
-    "save_progress(progress)",
+    "save_progress(progress)"
+   ],
+   "summary": "章の進み具合（write/progress.json）。"
+  },
+  "RoundsStore": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
     "round_dir(chapter_id, attempt, round_number)",
     "save_round_file(chapter_id, attempt, round_number, name, data)",
     "round_file(chapter_id, attempt, round_number, name)",
     "latest_round_file(chapter_id, name)",
-    "set_aside_rounds(chapter_id, design_version)",
     "materials(chapter_id)",
     "snapshot(chapter_id, attempt, round_number)",
     "write_diff(chapter_id, attempt, round_number)"
    ],
-   "summary": ""
+   "summary": "周ごとの記録と、書く前の写しと差分。置き場所（round_dir）と対象（materials）は子が決める。"
+  },
+  "ChapterRounds": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [
+    "RoundsStore"
+   ],
+   "fields": [],
+   "methods": [
+    "set_aside_rounds(chapter_id, design_version)"
+   ],
+   "summary": "実行フェーズの章ごとの周の記録（write/rounds/<章>/）。"
   },
   "FinishSnapshot": {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [
-    "WriteStore"
+    "RoundsStore"
    ],
    "fields": [],
    "methods": [
@@ -8190,7 +9271,7 @@ window.TC_DOCS.generated = {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [
-    "WriteStore"
+    "RoundsStore"
    ],
    "fields": [
     "pages"

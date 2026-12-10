@@ -15,7 +15,9 @@ def test_delete_moves_the_book_to_the_trash_and_leaves_other_books(client, libra
     assert body["moved_to"].startswith(".trash/delete-me-")
     assert (library.books_dir / body["moved_to"] / "book.json").exists()
     assert not book.root.exists()
-    assert [listed["book"]["id"] for listed in client.get("/api/v1/books").json()] == [other.id]
+    assert [listed["book"]["id"] for listed in client.get("/api/v1/books").json()["items"]] == [
+        other.id
+    ]
     assert client.get(f"/api/v1/books/{book.id}").status_code == 404
 
 
