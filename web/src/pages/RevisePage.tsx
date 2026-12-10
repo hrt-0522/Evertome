@@ -173,7 +173,12 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
                 type="checkbox"
                 checked={state.auto_revise}
                 disabled={busy}
-                onChange={(event) => run(() => api.setAutoRevise(bookId, event.target.checked))}
+                onChange={(event) =>
+                  run(async () => {
+                    await api.updateSettings(bookId, { auto_revise: event.target.checked });
+                    return api.revisions(bookId);
+                  })
+                }
                 className="accent-cyan-400"
               />
               採用したら自動で直す

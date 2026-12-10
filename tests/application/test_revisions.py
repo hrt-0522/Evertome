@@ -169,3 +169,57 @@ def test_placeholders_become_rewrites_only_when_the_code_is_verified(tmp_path):
     placeholder = next(item for item in added if "値の伏せ字" in item.problem)
     assert placeholder.kind == "rewrite" and placeholder.pages == ["ch01"]
     assert placeholder.status == "accepted" and "verify/" in placeholder.request
+
+
+def test_chapters_set_aside_become_rewrite_items_once(tmp_path):
+    """要確認で止まった章は、残った指摘を添えて「章を書き直す」項目にする（#127）。"""
+    from textbook_creator.adapters.storage.progress import ChapterRounds, ProgressStore
+    from textbook_creator.domain.book import ChapterProgress, Progress
+
+    paths = write_two_chapter_book(tmp_path)
+    ProgressStore(paths).save_progress(
+        Progress(
+            design_version="v001",
+            chapters=[
+                ChapterProgress(
+                    id="ch01",
+                    title="一",
+                    part_id="p1",
+                    plan_digest="x",
+                    status="needs_human",
+                    attempts=2,
+                    note="内容の検査が合格にしていない（誤り 1 件）",
+                ),
+                ChapterProgress(id="ch02", title="二", part_id="p1", plan_digest="x"),
+            ],
+        )
+    )
+    ChapterRounds(paths).save_round_file(
+        "ch01",
+        2,
+        2,
+        "content",
+        {
+            "passed": False,
+            "errors": [
+                {
+                    "location": "1.2 節",
+                    "problem": "第6章への参照がリンクになっていない",
+                    "fix": "リンクにする",
+                }
+            ],
+        },
+    )
+
+    added = import_check_candidates(open_book(paths.root))
+    rewrite = next(item for item in added if item.kind == "rewrite")
+    assert rewrite.pages == ["ch01"] and rewrite.status == "accepted"
+    assert "内容の検査が合格にしていない" in rewrite.request
+    assert "第6章への参照がリンクになっていない" in rewrite.request
+    assert not any(item.kind == "rewrite" and item.pages == ["ch02"] for item in added)
+
+    # 書き直しても要確認のまま・人が見送った、どちらでも同じ章に項目を作り直さない
+    open_book(paths.root).revisions.set_status(rewrite.id, "declined")
+    assert not any(
+        item.kind == "rewrite" for item in import_check_candidates(open_book(paths.root))
+    )

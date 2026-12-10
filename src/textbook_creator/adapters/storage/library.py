@@ -48,13 +48,25 @@ class Library:
         )
 
     def get(self, book_id: str) -> Book | None:
-        """ID で本を探す。なければ、ID を移した本の前の ID からも探す。"""
+        """ID で本を探す。なければ、ID を移した本の前の ID からも探す。
+
+        フォルダ名が大文字・小文字まで同じときだけ、そのフォルダの本とする。Mac の大文字と小文字を
+        区別しないファイルシステムでは、books/DevOps を開くと books/devops が開き、id が DevOps
+        になってしまうため（#254）。
+        """
         if "/" in book_id or book_id.startswith("."):
             return None
-        book = self.load(self.books_dir / book_id)
-        if book is not None:
-            return book
+        if book_id in self.folder_names():
+            book = self.load(self.books_dir / book_id)
+            if book is not None:
+                return book
         return next((other for other in self.books() if book_id in other.former_ids), None)
+
+    def folder_names(self) -> set[str]:
+        """books/ の中の名前（ファイルシステムに書かれたとおりの大文字・小文字）。"""
+        if not self.books_dir.is_dir():
+            return set()
+        return set(os.listdir(self.books_dir))
 
     def id_taken(self, book_id: str, moving: Path | None = None) -> bool:
         """ID が、本の今の ID か前の ID として使われているか（フォルダがあるだけでも使用中）。

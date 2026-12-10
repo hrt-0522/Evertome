@@ -68,13 +68,3 @@ def test_revision_operations_need_the_token(client, library, headers):
     response = client.post(base, json={"pages": ["ch01"], "problem": "x"})
     assert response.status_code == 403
     assert client.get(base).json()["items"] == []
-
-
-def test_auto_revise_can_be_turned_off_per_book(client, library, headers):
-    book_id = make_book(library)
-    base = f"/api/v1/books/{book_id}/revisions"
-    assert client.get(base).json()["auto_revise"] is True
-    turned_off = client.post(f"{base}/auto", json={"enabled": False}, headers=headers)
-    assert turned_off.json()["auto_revise"] is False
-    meta = library.get(book_id).paths.meta_path.read_text(encoding="utf-8")
-    assert '"auto_revise": false' in meta and '"name"' in meta  # ほかの項目は残る

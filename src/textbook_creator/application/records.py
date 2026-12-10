@@ -190,7 +190,9 @@ class Revisions:
     ) -> RevisionItem:
         with self.lock.hold():
             items = self.items()
-            item = new_item(items, source, pages, problem, request, location, quoted, kind)
+            item = new_item(
+                items, source, pages, problem, request, location, quoted, kind, now=now_iso()
+            )
             self.save([*items, item])
             return item
 
@@ -198,7 +200,7 @@ class Revisions:
         """人の操作で状態を変える（採用・見送り・候補に戻す・やり直す）。"""
         with self.lock.hold():
             items = self.items()
-            item = set_status_by_human(pick_item(items, item_id), status, note)
+            item = set_status_by_human(pick_item(items, item_id), status, note, now=now_iso())
             self.save(items)
             return item
 
@@ -212,7 +214,7 @@ class Revisions:
         """中身を書き直す。読者の書いた問題（problem）は書き換えず、頼み方（request）で直す。"""
         with self.lock.hold():
             items = self.items()
-            item = edit_item(pick_item(items, item_id), pages, location, request)
+            item = edit_item(pick_item(items, item_id), pages, location, request, now=now_iso())
             self.save(items)
             return item
 
@@ -230,7 +232,7 @@ class Revisions:
             item = pick_item(items, item_id)
             if item.status != "candidate":
                 return item  # 振り分けている間に、人が先に決めた
-            apply_judgment(item, decision, request, reason)
+            apply_judgment(item, decision, request, reason, now=now_iso())
             self.save(items)
             return item
 
@@ -238,7 +240,7 @@ class Revisions:
         """機械の検査でもう出てこない誤りの項目（まだ直していないもの）を見送りにする。"""
         with self.lock.hold():
             items = self.items()
-            declined = decline_stale_checks(items, current)
+            declined = decline_stale_checks(items, current, now=now_iso())
             if declined:
                 self.save(items)
             return declined
@@ -251,7 +253,7 @@ class Revisions:
         """前の実行が途中で終わり「直し中」のまま残った項目を、採用に戻す。"""
         with self.lock.hold():
             items = self.items()
-            released = release_stale_fixing(items)
+            released = release_stale_fixing(items, now=now_iso())
             if released:
                 self.save(items)
             return released
@@ -259,7 +261,7 @@ class Revisions:
     def start_fixing(self, item_id: str, rewrite_attempt: int | None = None) -> RevisionItem:
         with self.lock.hold():
             items = self.items()
-            item = start_fixing(pick_item(items, item_id), rewrite_attempt)
+            item = start_fixing(pick_item(items, item_id), rewrite_attempt, now=now_iso())
             self.save(items)
             return item
 
@@ -267,7 +269,9 @@ class Revisions:
         """試行の結果を付ける。直らず上限に達したら要確認、まだなら採用に戻して次の試行を待つ。"""
         with self.lock.hold():
             items = self.items()
-            item = finish_attempt(pick_item(items, item_id), fixed, note, max_attempts)
+            item = finish_attempt(
+                pick_item(items, item_id), fixed, note, max_attempts, now=now_iso()
+            )
             self.save(items)
             return item
 

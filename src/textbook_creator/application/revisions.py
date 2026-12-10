@@ -11,6 +11,9 @@
 - 値の伏せ字は、コードを動かさないと直せない。コードの検証が入っている本では「章を書き直す」
   項目にして、検証役つきの章の試行で埋める。入っていない本では項目にしない（直す役は値を
   持たないので、出力例や表を消して片づけてしまう。#91）
+- 要確認で止まった章（試行の上限まで合格しなかった章）は「章を書き直す」項目にして、最後の周の
+  検査の指摘を添えて直すループに直させる（#127。人が項目を足さなくても合格まで進める）。
+  1 つの章に 1 回だけ作る。書き直しても要確認になった・人が見送ったら、作り直さない
 
 画面とチャット欄が使う、修正項目のまとめ（revision_summary）と直せるページの一覧（revision_pages）、
 画面の修正項目の手順（人が足す・書き換える、自動で直すかの切り替え）もここに置く。
@@ -30,7 +33,7 @@ from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
-from textbook_creator.domain.revisions import Kind, RevisionError, RevisionItem
+from textbook_creator.domain.revisions import Kind, RevisionError, RevisionItem, can_rewrite
 
 Candidate = tuple[list[str], str, str, Kind]
 
@@ -50,6 +53,18 @@ PLACEHOLDER_REQUEST = (
     "章を書き直し、コードの検証役が動かした出力（verify/<章>/）の値で、伏せ字の出力例・表・図を埋める。"
     "値を作らない。出力例・表・図を消したり、言葉の説明に置き換えたりして片づけない"
 )
+
+
+SET_ASIDE_PROBLEM = "要確認で止まった章：残った指摘を直して合格させる"
+
+
+SET_ASIDE_REQUEST = (
+    "前の試行で直りきらなかった指摘を直す。指摘を直すときに、ほかのところ（リンク・参考文献の列・"
+    "出典・前後の段落との食い違い）を崩さない"
+)
+
+
+SET_ASIDE_ERRORS = 6  # 添える指摘の数の上限（検査ごとではなく全部で）
 
 
 KEY_CONFLICT_REQUEST = (
@@ -100,11 +115,40 @@ def check_candidates(services: BookServices) -> list[Candidate]:
                     candidates.append(([chapter_id], problem, PLACEHOLDER_REQUEST, "rewrite"))
                 continue  # 検証が切の本では、直す役に消させない
             candidates.append(([chapter_id], problem, "", "fix"))
+    candidates += set_aside_candidates(services)
     candidates += ledger_candidates(paths, design, entries)
     for key, pages in sorted(citation_key_conflicts(paths).items()):
         problem = f"出典のキー {key} が、ページによって別の URL を指している（{'、'.join(pages)}）"
         candidates.append((pages, problem, KEY_CONFLICT_REQUEST, "fix"))
     return candidates
+
+
+def set_aside_candidates(services: BookServices) -> list[Candidate]:
+    """要確認で止まった章を「章を書き直す」候補にする。頼み方に、止まった理由と最後の指摘を書く。"""
+    progress = services.progress.progress()
+    if progress is None:
+        return []
+    candidates: list[Candidate] = []
+    for chapter in [*progress.chapters, progress.cover]:
+        if chapter.status != "needs_human" or not can_rewrite(chapter.id):
+            continue
+        lines = [SET_ASIDE_REQUEST, f"止まった理由：{chapter.note}"]
+        lines += [f"- {error}" for error in last_review_errors(services, chapter.id)]
+        candidates.append(([chapter.id], SET_ASIDE_PROBLEM, "\n".join(lines), "rewrite"))
+    return candidates
+
+
+def last_review_errors(services: BookServices, chapter_id: str) -> list[str]:
+    """章のいちばん新しい周の、合格しなかった検査の指摘（場所：問題 → 直し方）。"""
+    errors: list[str] = []
+    for name in ("content", "citations"):
+        review = services.chapter_rounds.latest_round_file(chapter_id, name) or {}
+        if review.get("passed", True):
+            continue
+        for error in review.get("errors", []):
+            fix = f" → {error['fix']}" if error.get("fix") else ""
+            errors.append(f"{error.get('location', '')}：{error.get('problem', '')}{fix}")
+    return errors[:SET_ASIDE_ERRORS]
 
 
 def import_check_candidates(services: BookServices) -> list[RevisionItem]:
