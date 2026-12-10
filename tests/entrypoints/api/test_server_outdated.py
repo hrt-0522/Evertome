@@ -20,7 +20,7 @@ from textbook_creator.entrypoints.bootstrap import (
     open_book,
 )
 
-from .conftest import TOKEN
+from .conftest import AUTH, fake_access
 
 
 def make_client(library, static_dir=None) -> TestClient:
@@ -28,15 +28,16 @@ def make_client(library, static_dir=None) -> TestClient:
     app = create_app(
         library,
         make_supervisor(library),
-        RequestGuard(8765, TOKEN, extra_hosts=("testserver",)),
+        RequestGuard(8765, extra_hosts=("testserver",)),
         supervise=False,
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
+        **fake_access(library.books_dir),
         **options,
     )
-    return TestClient(app)
+    return TestClient(app, headers=AUTH)
 
 
 def test_server_says_the_code_is_current_right_after_start(client):

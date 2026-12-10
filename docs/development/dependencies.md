@@ -28,6 +28,7 @@ cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | pydantic | API の型、ファイルの形 | MIT |
 | playwright | 図と画面のスクリーンショット、画面のテスト | Apache-2.0。動かすときに Chromium を落とす（4 節） |
 | pypdf | 要件の資料（PDF）を読む | BSD-3-Clause |
+| authlib（joserfc） | ID 提供元のアクセストークン（JWT）の署名・発行元・宛先・期限を確かめる（adapters/auth/oidc.py。ADR 0044） | BSD-3-Clause |
 | pytailwindcss | 本のサイトの CSS を作る Tailwind CSS の CLI（v3.4.17）を落として動かす | MIT（Tailwind CSS も MIT） |
 
 入れた環境の全体（間接の依存を含む）は MIT・BSD・Apache-2.0・PSF-2.0 だけで、例外は certifi（MPL-2.0。手を入れずに使うだけなので配布に差し支えない）です。

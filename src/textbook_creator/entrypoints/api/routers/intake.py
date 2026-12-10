@@ -14,7 +14,7 @@ from textbook_creator.application import (
 from textbook_creator.application.app import PLAN_GRAPH
 from textbook_creator.application.supervisor import BookStatus
 from textbook_creator.domain.book import Book
-from textbook_creator.entrypoints.api.deps import ApiContext, Context, protected
+from textbook_creator.entrypoints.api.deps import ApiContext, Context
 from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from textbook_creator.entrypoints.api.problems import ApiProblem
@@ -77,7 +77,7 @@ def accepted(job: JobInfo, response: Response) -> JobInfo:
     return job
 
 
-@router.post("/books/{book_id}/intake/turns", dependencies=protected, status_code=202)
+@router.post("/books/{book_id}/intake/turns", status_code=202)
 async def answer(
     ctx: Context,
     book_id: str,
@@ -100,7 +100,6 @@ async def answer(
 
 @router.put(
     "/books/{book_id}/intake/resources/{name}",
-    dependencies=protected,
     openapi_extra={
         "requestBody": {
             "required": True,
@@ -123,7 +122,7 @@ async def place_resource(
     return intake_state(ctx, book)
 
 
-@router.delete("/books/{book_id}/intake/resources/{name}", dependencies=protected)
+@router.delete("/books/{book_id}/intake/resources/{name}")
 def remove_resource(ctx: Context, book_id: str, name: RESOURCE_NAME) -> IntakeState:
     book = ctx.book_or_404(book_id)
     try:
@@ -135,7 +134,7 @@ def remove_resource(ctx: Context, book_id: str, name: RESOURCE_NAME) -> IntakeSt
     return intake_state(ctx, book)
 
 
-@router.put("/books/{book_id}/intake/draft", dependencies=protected)
+@router.put("/books/{book_id}/intake/draft")
 def edit_draft(
     ctx: Context,
     book_id: str,
@@ -151,7 +150,7 @@ def edit_draft(
     return intake_state(ctx, book, response)
 
 
-@router.post("/books/{book_id}/intake:commit", dependencies=protected)
+@router.post("/books/{book_id}/intake:commit")
 async def commit(ctx: Context, book_id: str, if_match: IfMatch) -> CommittedRequirements:
     """読んだときの下書きを、要件書の新しいバージョンとして確定する。
 
@@ -185,7 +184,7 @@ async def start_assessment(
     return JobInfo.of_job(job, book.id)
 
 
-@router.post("/books/{book_id}/intake/change:assess", dependencies=protected, status_code=202)
+@router.post("/books/{book_id}/intake/change:assess", status_code=202)
 async def assess_again(
     ctx: Context, book_id: str, response: Response, idempotency_key: IdempotencyKey = ""
 ) -> JobInfo:
@@ -198,7 +197,7 @@ async def assess_again(
     return accepted(await start_assessment(ctx, book, idempotency_key or None), response)
 
 
-@router.post("/books/{book_id}/intake/change:decide", dependencies=protected)
+@router.post("/books/{book_id}/intake/change:decide")
 async def decide(ctx: Context, book_id: str, request: ChangeDecisionRequest) -> ChangeDecided:
     """人の選択。計画からやり直すなら、計画の新しい実行を始める。"""
     book = ctx.book_or_404(book_id)

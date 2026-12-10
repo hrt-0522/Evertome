@@ -14,7 +14,7 @@ MCP は API を呼ぶだけの薄い入口で、判断はエージェントと�
 
 ## 2. できる操作の範囲
 
-API の全部の操作を出す。鍵の範囲は既定で read・operate。admin の操作（ログイン、鍵、本を消す、公開、控えのリポジトリを作る）は、admin の範囲を持つ鍵でつないだときだけ道具の一覧に出る。範囲の外の道具は一覧に出さず、呼ばれても API が 403 で断る。
+API の全部の操作を出す。トークンの範囲は既定で read・operate。admin の操作（ログイン、本を消す、公開、控えのリポジトリを作る）は、admin の範囲を持つトークンでつないだときだけ道具の一覧に出る。範囲の外の道具は一覧に出さず、呼ばれても API が 403 で断る。
 
 ## 3. 一覧（資源・道具・プロンプト）
 
@@ -52,7 +52,6 @@ API の全部の操作を出す。鍵の範囲は既定で read・operate。admi
 | `runs` | spans・metrics・session_log（大きいので区切って読む） | read |
 | `jobs` | get・cancel・wait（終わるか時間切れまで待つ） | read・operate |
 | `agent_login` | status・save・clear・verify | admin |
-| `api_keys` | list・create・revoke | admin |
 
 - 道具の入力と出力の型は、openapi.json の型から作る（手で書かない）
 - 道具の説明には「いつ使うか」と「何が起きるか（利用枠を使う、取り消せない など）」を書く。取り消せない操作には MCP の注記（destructiveHint）を付ける

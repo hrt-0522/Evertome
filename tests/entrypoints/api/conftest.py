@@ -15,9 +15,14 @@ import pytest
 import uvicorn
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from joserfc import jwt
+from joserfc.jwk import KeySet, RSAKey
 
+from textbook_creator.adapters.auth.oidc import OidcTokenVerifier
 from textbook_creator.adapters.fake.backup import LocalBackupRepositories
+from textbook_creator.adapters.storage.audit import AuditFile
 from textbook_creator.adapters.storage.library import Library
+from textbook_creator.domain.auth import SCOPES
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
@@ -27,7 +32,42 @@ from textbook_creator.entrypoints.bootstrap import (
     open_book,
 )
 
-TOKEN = "test-token"
+# テストの ID 提供元（ADR 0044）。テスト用の署名の鍵で JWT を作り、JWKS もここから渡す（外に出ない）
+SIGNING_KEY = RSAKey.generate_key(2048, parameters={"kid": "test-key"}, private=True)
+ISSUER = "https://idp.test/"
+AUDIENCE = "https://textbook.test/api/v1"
+
+
+def make_token(scopes: tuple[str, ...] = SCOPES, **claims) -> str:
+    """テストの提供元が出したアクセストークン（範囲は既定で全部）。"""
+    now = int(time.time())
+    payload = {
+        "iss": ISSUER,
+        "aud": AUDIENCE,
+        "sub": "auth0|tester",
+        "azp": "test-cli",
+        "iat": now,
+        "exp": now + 3600,
+        "scope": " ".join(scopes),
+        **claims,
+    }
+    return jwt.encode({"alg": "RS256", "kid": "test-key"}, payload, SIGNING_KEY)
+
+
+def fake_verifier() -> OidcTokenVerifier:
+    public = KeySet([SIGNING_KEY]).as_dict(private=False)
+    return OidcTokenVerifier(ISSUER, AUDIENCE, "https://idp.test/jwks", fetch=lambda url: public)
+
+
+def fake_access(books_dir: Path) -> dict:
+    """create_app に渡す、テストの提供元と監査の記録。"""
+    return {"verifier": fake_verifier(), "audit": AuditFile(books_dir)}
+
+
+TOKEN = make_token()
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+# 鍵を付けない要求（client の既定のトークンを打ち消す）
+NO_KEY = {"Authorization": ""}
 
 
 @pytest.fixture
@@ -51,21 +91,22 @@ def client(library, backup) -> TestClient:
     app = create_app(
         library,
         make_supervisor(library),
-        RequestGuard(8765, TOKEN, extra_hosts=("testserver",)),
+        RequestGuard(8765, extra_hosts=("testserver",)),
         poll_seconds=0.05,
         supervise=False,
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=backup,
+        **fake_access(library.books_dir),
     )
-    return TestClient(app)
+    return TestClient(app, headers=AUTH)
 
 
 @pytest.fixture
 def headers() -> dict[str, str]:
-    """状態を変える操作に付ける、送り元とトークン。"""
-    return {"X-Textbook-Token": TOKEN, "Origin": "http://127.0.0.1:8765"}
+    """状態を変える操作に付ける、鍵と送り元。"""
+    return {**AUTH, "Origin": "http://127.0.0.1:8765"}
 
 
 def patch_settings(client: TestClient, book_id: str, headers: dict[str, str], **changes):
@@ -115,6 +156,7 @@ def server(library, backup) -> Iterator[ScreenServer]:
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=backup,
+        **fake_access(library.books_dir),
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     running = uvicorn.Server(config)

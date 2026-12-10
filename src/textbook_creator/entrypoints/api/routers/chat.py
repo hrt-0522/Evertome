@@ -13,7 +13,7 @@ from textbook_creator.application.chat.turn import (
 )
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.revisions import RevisionError
-from textbook_creator.entrypoints.api.deps import ApiContext, Context, protected
+from textbook_creator.entrypoints.api.deps import ApiContext, Context
 from textbook_creator.entrypoints.api.problems import ApiProblem
 from textbook_creator.entrypoints.api.schemas.chat import ChatMessageCreate, ChatState
 
@@ -37,7 +37,7 @@ def get_chat(ctx: Context, book_id: str) -> ChatState:
     return chat_state(ctx, ctx.book_or_404(book_id))
 
 
-@router.post("/books/{book_id}/chat/messages", dependencies=protected, status_code=202)
+@router.post("/books/{book_id}/chat/messages", status_code=202)
 async def send_chat_message(ctx: Context, book_id: str, request: ChatMessageCreate) -> ChatState:
     """発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。
     答えは GET /chat で読む。考えている途中なら 409。"""
@@ -52,7 +52,7 @@ async def send_chat_message(ctx: Context, book_id: str, request: ChatMessageCrea
     return chat_state(ctx, book)
 
 
-@router.post("/books/{book_id}/chat/proposals/{proposal_id}:accept", dependencies=protected)
+@router.post("/books/{book_id}/chat/proposals/{proposal_id}:accept")
 def accept_chat_proposal(ctx: Context, book_id: str, proposal_id: str) -> ChatState:
     """修正項目の案を、採用の修正項目にする（やり直し・見送りの案は、今ある修正項目を変える）。
 

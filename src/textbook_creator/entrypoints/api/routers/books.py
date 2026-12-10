@@ -17,7 +17,6 @@ from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import (
     ApiContext,
     Context,
-    protected,
 )
 from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
@@ -78,13 +77,6 @@ def server(ctx: Context) -> ServerInfo:
     )
 
 
-@router.get("/token")
-def token(ctx: Context) -> dict[str, str]:
-    """画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、
-    ブラウザの同一オリジンの決まりで、この答えを読めない（入口の鍵に替える。#151）。"""
-    return {"token": ctx.guard.token}
-
-
 @router.get("/books")
 def list_books(ctx: Context, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT) -> BookPage:
     """本の一覧（新しく作った順）。"""
@@ -98,7 +90,7 @@ def list_books(ctx: Context, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT
     return BookPage(items=[summary(ctx, book) for book in page], next_cursor=next_cursor)
 
 
-@router.post("/books", dependencies=protected, status_code=201)
+@router.post("/books", status_code=201)
 def create_book(ctx: Context, request: BookCreate, response: Response) -> CreatedBook:
     """新しい本。slug は公開用の名前（英語）で、控えのリポジトリ book-<slug> も作る（#100）。
 
@@ -128,7 +120,7 @@ def book_detail(ctx: Context, book_id: str, response: Response) -> BookSummary:
     return found
 
 
-@router.patch("/books/{book_id}", dependencies=protected)
+@router.patch("/books/{book_id}")
 def update_book(
     ctx: Context, book_id: str, request: BookUpdate, response: Response, if_match: IfMatch
 ) -> BookSummary:
@@ -147,7 +139,7 @@ def update_book(
     return updated
 
 
-@router.post("/books/{book_id}:change-id", dependencies=protected)
+@router.post("/books/{book_id}:change-id")
 def change_book_id(
     ctx: Context, book_id: str, request: BookIdChangeRequest, if_match: IfMatch
 ) -> BookIdChange:
@@ -174,7 +166,7 @@ def change_book_id(
     )
 
 
-@router.delete("/books/{book_id}", dependencies=protected)
+@router.delete("/books/{book_id}")
 def delete_book(ctx: Context, book_id: str) -> BookTrashed:
     """本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。"""
     book = ctx.book_or_404(book_id)
@@ -202,7 +194,7 @@ def get_book_settings(ctx: Context, book_id: str, response: Response) -> BookSet
     return settings
 
 
-@router.patch("/books/{book_id}/settings", dependencies=protected)
+@router.patch("/books/{book_id}/settings")
 def update_book_settings(
     ctx: Context,
     book_id: str,
@@ -248,7 +240,7 @@ def get_loop(ctx: Context, book_id: str) -> LoopStatus:
         raise missing_book(error) from error
 
 
-@router.post("/books/{book_id}/loop:start", dependencies=protected)
+@router.post("/books/{book_id}/loop:start")
 def start_loop(ctx: Context, book_id: str, request: LoopStart) -> LoopStatus:
     """ループを動かす。fresh なら最初から（続きからなら {} を送る）。"""
     fresh = request.fresh
@@ -258,7 +250,7 @@ def start_loop(ctx: Context, book_id: str, request: LoopStart) -> LoopStatus:
         raise missing_book(error) from error
 
 
-@router.post("/books/{book_id}/loop:restart", dependencies=protected)
+@router.post("/books/{book_id}/loop:restart")
 def restart_loop(ctx: Context, book_id: str) -> LoopStatus:
     """道具を更新したあと、動いているループを新しいコードで続きから動かす。"""
     try:
@@ -267,7 +259,7 @@ def restart_loop(ctx: Context, book_id: str) -> LoopStatus:
         raise missing_book(error) from error
 
 
-@router.post("/books/{book_id}/loop:stop", dependencies=protected)
+@router.post("/books/{book_id}/loop:stop")
 def stop_loop(ctx: Context, book_id: str) -> LoopStatus:
     try:
         return LoopStatus.of(ctx.supervisor.stop(ctx.book_or_404(book_id)).to_json())

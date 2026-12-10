@@ -2,7 +2,7 @@
 
 from textbook_creator.common.files import read_json
 
-from .conftest import patch_settings
+from .conftest import NO_KEY, patch_settings
 
 
 def test_settings_have_defaults_and_an_etag(client, library):
@@ -23,7 +23,7 @@ def test_settings_have_defaults_and_an_etag(client, library):
 def test_verify_code_can_be_turned_on(client, library, headers):
     book = library.create("検証する本", simulate=True)
     url = f"/api/v1/books/{book.id}/settings"
-    assert client.patch(url, json={"verify_code": True}).status_code == 403
+    assert client.patch(url, json={"verify_code": True}, headers=NO_KEY).status_code == 401
     response = patch_settings(client, book.id, headers, verify_code=True)
     assert response.status_code == 200, response.text
     assert response.json()["verify_code"] is True

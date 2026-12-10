@@ -6,7 +6,7 @@ import pytest
 
 from textbook_creator.common.files import read_json
 
-from .conftest import patch_settings
+from .conftest import NO_KEY, patch_settings
 
 SETTINGS = "/api/v1/publish-settings"
 
@@ -63,7 +63,7 @@ def test_settings_are_read_and_saved(client, headers, library):
     assert read.json() == {"repo_url": "", "site_url": "", "etag": read.headers["ETag"]}
     body = {"repo_url": "https://github.com/me/site.git", "site_url": "https://x.pages.dev"}
     etag = read.headers["ETag"]
-    assert client.put(SETTINGS, json=body, headers={"If-Match": etag}).status_code == 403
+    assert client.put(SETTINGS, json=body, headers={**NO_KEY, "If-Match": etag}).status_code == 401
     response = client.put(SETTINGS, json=body, headers={**headers, "If-Match": etag})
     assert response.status_code == 200, response.text
     assert response.headers["ETag"] == response.json()["etag"] != etag
@@ -88,7 +88,7 @@ def test_preview_then_production_push_to_their_own_branches(client, headers, lib
     save_settings(client, headers, str(remote), "https://x.pages.dev")
     patch_settings(client, book.id, headers, publish_slug="devops")
     url = f"/api/v1/books/{book.id}:publish"
-    assert client.post(url, json={"target": "preview"}).status_code == 403
+    assert client.post(url, json={"target": "preview"}, headers=NO_KEY).status_code == 401
 
     preview = client.post(url, json={"target": "preview"}, headers=headers)
     assert preview.status_code == 200, preview.text

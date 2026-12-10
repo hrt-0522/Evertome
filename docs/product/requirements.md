@@ -150,7 +150,7 @@
 | FR-OP-02 | Stop はノードの切れ目で止める。止めても原稿と記録は消えない | 済 | `stop_loop` |
 | FR-OP-03 | 道具を更新したあと、動いているループを新しいコードで続きから動かす。サーバーが古いコードで動いていれば知らせる | 済 | `restart_loop`・`server` |
 | FR-OP-04 | アプリ専用のログイン（サブスクリプションの長期トークン）を保存・確認・削除する。切れたらループは「ログイン待ち」で待つ | 済 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` |
-| FR-OP-05 | 入口ごとの鍵と範囲（read・operate・admin）でログインする。今は画面に埋めたトークン | 未：#151 | `token` |
+| FR-OP-05 | 外の ID 提供元のアクセストークンと範囲（read・operate・admin）でログインする。画面はクッキー（この Mac の画面は提供元を通さない）、書き換える操作の監査の記録。外から開いた画面のログインは #283 | 一部（#151） | `get_session`・`create_local_session`・`delete_session` |
 | FR-OP-06 | 長く動く処理を仕事（job）として受け付け、変化を 1 本のイベントの流れで届ける | 一部（要件定義のターン・見積もり・設計書の書き換えが仕事。残りは #269・#270） | `list_jobs`・`get_job`・`cancel_job`・`list_events` |
 | FR-OP-07 | 画面のほかに、デスクトップ・モバイル・CLI・MCP から同じ操作をする | 未：#152〜#155 | 全部 |
 
@@ -197,7 +197,7 @@
 | 操作 | 要件 |
 | --- | --- |
 | `health`・`server` | FR-OP-03 |
-| `token` | FR-OP-05 |
+| `get_session`・`create_local_session`・`delete_session` | FR-OP-05 |
 | `list_jobs`・`get_job`・`cancel_job`・`list_events` | FR-OP-06 |
 | `list_books`・`create_book` | FR-BK-03・FR-BK-01・FR-BK-02 |
 | `book_detail` | FR-BK-04・FR-PL-04 |

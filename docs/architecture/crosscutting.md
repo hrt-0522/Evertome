@@ -12,7 +12,7 @@
 | エージェントとプログラムの線引き | 推論が要る仕事だけをエージェントに。合否・次に動かすもの・進み具合はプログラム。エージェントの出力は構造化した形で受け、プログラムで確かめる | [solution-strategy.md](solution-strategy.md)、[ADR 0014](../adr/0014-deterministic-in-code.md) |
 | 人との関わり | 人はループの外から、判断が要るものだけに関わる。人に返すものは「あなたの確認待ち」にまとめる | [design/human-interaction.md](../design/human-interaction.md)、[ADR 0001](../adr/0001-human-on-the-loop.md)・[0025](../adr/0025-return-only-what-needs-a-human.md) |
 | ログインと秘密 | エージェントはアプリ専用の設定の置き場所と、サブスクリプションの長期トークンで動く。トークンはアプリのフォルダ（0700）の `login.json`（0600）。`ANTHROPIC_API_KEY` は空にして渡す。実験だけは API キーを使う（これから） | [ADR 0031](../adr/0031-separate-app-login.md)、[ADR 0040](../adr/0040-separate-experiments-with-api-key.md)、[context.md](context.md) |
-| 入口の守り | 画面は `127.0.0.1` だけで待ち受け、送り元（Origin）・名前（Host）・起動ごとのトークンを確かめる。これから：入口ごとの鍵と範囲（read・operate・admin）、操作の記録 | `entrypoints/api/security.py`、[design/api.md](../design/api.md) 5 節、[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md) |
+| 入口の守り | 入口ごとの鍵と範囲（read・operate・admin）。画面はクッキー（この Mac の画面は鍵なし）で、送り元（Origin）と名前（Host）も確かめる。書き換える操作は監査の記録に残す。既定は `127.0.0.1` だけで待ち受ける | `entrypoints/api/security.py`、[design/api.md](../design/api.md) 5 節、[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md) |
 | 閉じ込め | エージェントが使える道具は役ごとに決める。コード例を動かす検証役は Claude Code の閉じ込めの中で、通信先を決めたものだけにし、閉じ込めが使えなければ動かさない | [ADR 0026](../adr/0026-code-verifier-in-sandbox.md)、`application/agents.py` |
 | エージェントが読めるもの | アプリのエージェントは本のフォルダと同梱の使い方だけを読む。開発用の文書やリポジトリは読ませない | [ADR 0033](../adr/0033-bundle-manual-separate-from-dev-docs.md) |
 | 書き込みと同時の書き換え | 状態のファイルは一時ファイルに書いてから置き換える。画面のサーバーとループが同じ本を書き換えるところは、本ごとのロックで囲む。進み具合を書くのはコードだけ | [contracts.md](contracts.md) |
@@ -46,6 +46,6 @@
 
 | 未決 | 推奨 |
 | --- | --- |
-| 入口ごとの鍵と操作の記録（今は起動ごとのトークンだけ） | [design/api.md](../design/api.md) の計画どおり、Tailscale で外から開く前に入れる。外から開けるようにする PR の条件にする |
+| 監査の記録を見る画面・API がない（ファイルに残すだけ） | 鍵ごとの使われ方を見たくなったときに足す |
 | 秘密を読む約束（ファイルと Parameter Store） | 「秘密を読む」約束を内側に置き、ファイル用と Parameter Store 用の adapters を作る（ロードマップ 5.1 節）。EC2 の段の最初に入れる |
 | 誤りの種類ごとの数を見るか | 観測の基盤でメトリクスにする（[design/observability.md](../design/observability.md)）。待ちの時間・試し直しの回数・脇に置いた章の数を、品質と費用の画面に並べる |

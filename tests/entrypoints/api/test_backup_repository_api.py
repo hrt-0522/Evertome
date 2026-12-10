@@ -5,6 +5,8 @@ GitHub の代わりに、手元のフォルダに bare リポジトリを作る�
 
 import subprocess
 
+from .conftest import NO_KEY
+
 
 def remote_head(remote) -> str:
     return subprocess.run(
@@ -72,7 +74,7 @@ def test_an_existing_book_can_make_its_repository_later(client, headers, library
     assert missing_slug.json()["code"] == "publish_slug_missing"
 
     library.set_publish_slug(book, "old-book")
-    assert client.post(url, headers=etag).status_code == 403
+    assert client.post(url, headers={**NO_KEY, **etag}).status_code == 401
     assert client.post(url, headers=headers).status_code == 422  # If-Match がない
     response = client.post(url, headers={**headers, **etag})
     assert response.status_code == 200, response.text

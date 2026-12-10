@@ -31,7 +31,7 @@ window.TC_DOCS.architecture = {
   {"id": "screen_revise", "column": "screen", "row": 5, "name": "修正・決めごと台帳", "sub": "RevisePage", "code": ["web/src/pages/RevisePage.tsx"], "description": "修正項目の一覧（候補・採用・直し中・要確認・直した・見送り）と、台帳の候補の承認・却下・書き換え。"},
   {"id": "screen_chat", "column": "screen", "row": 6, "name": "チャット欄", "sub": "ChatPanel（どのページでも）", "code": ["web/src/components/layout/ChatPanel.tsx"], "description": "使い方の説明役。「修正」のページでは修正項目の案も出す。送ったあとは 1 秒ごとに読み直す。"},
 
-  {"id": "api_guard", "column": "entry", "row": 0, "name": "RequestGuard", "sub": "Host・Origin・トークン", "code": ["src/textbook_creator/entrypoints/api/security.py", "src/textbook_creator/entrypoints/api/deps.py"], "description": "Host が 127.0.0.1・localhost でなければ 421。GET 以外の操作は、送り元（Origin）と画面に埋めたトークンを確かめ、違えば 403（CSRF を止める）。"},
+  {"id": "api_guard", "column": "entry", "row": 0, "name": "RequestGuard", "sub": "Host・トークン・範囲", "code": ["src/textbook_creator/entrypoints/api/security.py", "src/textbook_creator/entrypoints/api/deps.py", "src/textbook_creator/adapters/auth/oidc.py"], "description": "Host が受け付ける名前でなければ 421。全部の操作で、ID 提供元のアクセストークン（Bearer）か画面のクッキーを確かめ、なければ 401、範囲（read・operate・admin）が足りなければ 403。クッキーで来た書き換えは送り元（Origin）も確かめる。書き換えは監査の記録に残す（#151）。"},
   {"id": "api_books", "column": "entry", "row": 1, "name": "routers/books", "sub": "一覧・作る・Start・Stop・site/", "code": ["src/textbook_creator/entrypoints/api/routers/books.py"], "description": "本の一覧と詳細（見回りの状態を足す）、新しい本、Start・Restart・Stop、書き出した本（site/）の配信、成果物の一覧。"},
   {"id": "api_intake", "column": "entry", "row": 2, "name": "routers/intake", "sub": "対話・下書き・確定", "code": ["src/textbook_creator/entrypoints/api/routers/intake.py"], "description": "要件定義の状態、答えを送る（裏で 1 ターン動かす）、下書きの書き換え、要件書のバージョンの確定（計画の実行を始める）。"},
   {"id": "api_jobs", "column": "entry", "row": 3, "name": "JobRunner", "sub": "仕事（長い処理）", "code": ["src/textbook_creator/application/jobs.py", "src/textbook_creator/entrypoints/api/jobs.py"], "description": "要件定義とチャット欄のターン、見積もり、設計書の書き換えを仕事として受け付け、asyncio のタスクで裏で動かす（202 と Location: /api/v1/jobs/{id}）。記録は本の jobs/ に残し、列ごとに 1 つずつ動かす。サーバーが落ちたら途中の仕事は起動時に失敗にする（#149）。"},
@@ -88,8 +88,8 @@ window.TC_DOCS.architecture = {
    "description": "本の一覧で題を入れて「作る」を押す",
    "steps": [
     {"from": "author", "to": "screen_books", "title": "題を入れて「作る」", "detail": "題と、作り物のセッションで試すか（simulate）を選ぶ。"},
-    {"from": "screen_books", "to": "api_guard", "title": "POST /api/books", "detail": "本文は { name, simulate }。ヘッダーに画面のトークンと Origin を付ける。"},
-    {"from": "api_guard", "to": "api_books", "title": "送り元とトークンを確かめる", "detail": "Host・Origin・トークンが合えば create_book に渡す。違えば 403。"},
+    {"from": "screen_books", "to": "api_guard", "title": "POST /api/books", "detail": "本文は { name, slug }。画面のクッキーと Origin が付く。"},
+    {"from": "api_guard", "to": "api_books", "title": "トークンと範囲を確かめる", "detail": "Host・クッキーかトークン（operate の範囲）・Origin が合えば create_book に渡す。どちらもなければ 401、範囲や送り元が違えば 403。"},
     {"from": "api_books", "to": "ad_library", "title": "catalog.create(name, simulate)", "detail": "BookCatalog の約束で呼ぶ。題が空なら 400、同じフォルダがあれば 409。"},
     {"from": "ad_library", "to": "fs_meta", "title": "book.json を書く", "detail": "題からフォルダ名を作り（パスに使えない文字だけ置き換える）、{ name, simulate, created_at } を書く。"},
     {"from": "api_books", "to": "app_supervisor", "title": "見回りの状態を足して返す", "detail": "book_summary（本・要件書の形・進み具合・素材・修正項目・仕上げ）に Supervisor.status を足す。"}
@@ -100,7 +100,7 @@ window.TC_DOCS.architecture = {
    "title": "要件定義の 1 ターン",
    "description": "要件定義の画面で、エージェントの質問に答える",
    "steps": [
-    {"from": "screen_intake", "to": "api_intake", "title": "POST intake/answer", "detail": "本文は { answers（質問 ID ごとの答え）, text（自由に書いた文） }。トークンの確かめは RequestGuard。"},
+    {"from": "screen_intake", "to": "api_intake", "title": "POST intake/answer", "detail": "本文は { answers（質問 ID ごとの答え）, text（自由に書いた文） }。鍵の確かめは deps.authorize。"},
     {"from": "api_intake", "to": "api_jobs", "title": "ターンを裏で始める", "detail": "考え中なら 409。前の失敗を消し、asyncio のタスクを作って、すぐに今の状態を返す（busy=true）。"},
     {"from": "api_jobs", "to": "app_intake", "title": "IntakeTurnRunner.answer", "detail": "open_book で組み立てた BookServices の intake と dialog を使う。"},
     {"from": "app_intake", "to": "fs_requirements", "title": "答えと考え中の印を書く", "detail": "conversation.jsonl に user の行を足し、busy の印を置く（サーバーが落ちて残った印は起動時に消す）。"},
@@ -179,7 +179,7 @@ window.TC_DOCS.architecture = {
    "title": "Stop で止める",
    "description": "本のトップで Stop を押す",
    "steps": [
-    {"from": "screen_books", "to": "api_books", "title": "POST /api/books/{id}/stop", "detail": "トークンと Origin が要る。"},
+    {"from": "screen_books", "to": "api_books", "title": "POST /api/books/{id}/stop", "detail": "operate の範囲の鍵が要る（画面はクッキーと Origin）。"},
     {"from": "api_books", "to": "app_supervisor", "title": "stop(book)", "detail": "止める印を置き、control.json を desired=stopped にする。見回りはもう起こさない。"},
     {"from": "app_supervisor", "to": "fs_runs", "title": "runs/STOP を置く", "detail": "ループのプロセスには直接触らない（シグナルを送らない）。"},
     {"from": "wf_runner", "to": "wf_control", "title": "ノードの切れ目で STOP を見る", "detail": "今のノード（エージェントのセッション）は最後まで動かし、終わってから止まる。"},

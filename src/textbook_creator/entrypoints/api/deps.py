@@ -10,21 +10,33 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
+from fastapi.routing import APIRoute
 
 from textbook_creator.application.events import ChangeWatcher, EventLog
 from textbook_creator.application.jobs import JobRunner
 from textbook_creator.application.services import BookServices
+from textbook_creator.application.sessions import Sessions
 from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.domain.auth import InvalidTokenError, Principal
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.jobs import JobKind
 from textbook_creator.domain.ports import (
     AgentLogin,
+    AuditLog,
     BackupRepositories,
     BookCatalog,
     SitePublisher,
+    TokenVerifier,
 )
 from textbook_creator.entrypoints.api.jobs import JobLane
-from textbook_creator.entrypoints.api.security import RequestGuard
+from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.security import (
+    PROTECTED_RESOURCE_PATH,
+    SAFE_METHODS,
+    SESSION_COOKIE,
+    RequestGuard,
+    required_scope,
+)
 from textbook_creator.workflow.runtime.reader import RunReader, shared_reader
 
 # 同じ本で 1 つずつ動かす仕事の列（どれかが動いていれば、次の仕事は 409）
@@ -55,6 +67,11 @@ class ApiContext:
     login: AgentLogin
     # 本の控えを送る非公開リポジトリを作る口（bootstrap.py の make_backup_repositories。#100）
     backup_repositories: BackupRepositories
+    # アクセストークンを確かめる口（#151。ADR 0044）と、書き換える操作の記録
+    verifier: TokenVerifier
+    audit: AuditLog
+    # 画面のログインのセッション（クッキーの ID → だれか）
+    sessions: Sessions = field(default_factory=Sessions)
     # 仕事（長い処理）を受け付けて裏で動かすもの（#149）。列ごとに、同じ本で 1 つずつ動かす
     jobs: JobRunner = field(default_factory=JobRunner)
     intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
@@ -104,13 +121,63 @@ def api_context(request: Request) -> ApiContext:
 Context = Annotated[ApiContext, Depends(api_context)]
 
 
-def check(request: Request) -> None:
-    """状態を変える操作と、利用枠を使う操作を守る（送り元とトークン）。"""
-    api_context(request).guard.check(request)
+def authenticate(ctx: ApiContext, request: Request) -> tuple[Principal | None, bool]:
+    """だれの要求かと、それがクッキーで来たか。Authorization が付いていて確かめられなければ 401。"""
+    authorization = request.headers.get("authorization", "")
+    if authorization:
+        scheme, _, token = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not token.strip():
+            raise unauthenticated(
+                request, "Authorization は Bearer のアクセストークンで送ってください"
+            )
+        try:
+            return ctx.verifier.verify(token.strip()), False
+        except InvalidTokenError as error:
+            raise unauthenticated(
+                request, f"アクセストークンを確かめられません：{error}"
+            ) from error
+    session_id = request.cookies.get(SESSION_COOKIE, "")
+    return (ctx.sessions.get(session_id) if session_id else None), True
 
 
-# 状態を変える操作に付ける依存関係
-protected = [Depends(check)]
+def unauthenticated(request: Request, detail: str) -> ApiProblem:
+    """401。MCP などのクライアントが提供元を探せるよう、資源のメタデータの場所を付ける
+    （RFC 9728）。"""
+    metadata = str(request.base_url).rstrip("/") + PROTECTED_RESOURCE_PATH
+    challenge = f'Bearer resource_metadata="{metadata}"'
+    return ApiProblem(401, "unauthenticated", detail, {"WWW-Authenticate": challenge})
+
+
+def authorize(request: Request) -> None:
+    """だれの要求かを確かめ、操作に要る範囲を持っているかを見る（全部の操作に付ける）。"""
+    ctx = api_context(request)
+    route = request.scope.get("route")
+    scope = required_scope(route) if isinstance(route, APIRoute) else "read"
+    principal, by_cookie = authenticate(ctx, request)
+    request.state.principal = principal
+    if scope is None:
+        return
+    if principal is None:
+        raise unauthenticated(
+            request, "ログインしていません（Authorization: Bearer か、画面のログイン）"
+        )
+    if by_cookie and request.method not in SAFE_METHODS:
+        origin = request.headers.get("origin", "")
+        if not ctx.guard.origin_allowed(origin):
+            raise ApiProblem(403, "foreign_origin", "ほかのサイトからの操作は受け付けません")
+    if not principal.allows(scope):
+        raise ApiProblem(403, "insufficient_scope", f"{scope} の範囲がありません")
+
+
+def current_principal(request: Request) -> Principal:
+    principal = getattr(request.state, "principal", None)
+    if principal is None:
+        raise unauthenticated(request, "ログインしていません")
+    return principal
+
+
+# 全部の操作に付ける依存関係（app.py がルーターを組み込むときに付ける）
+authorized = [Depends(authorize)]
 
 
 def reader_for(book_id: str, request: Request) -> RunReader:

@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from textbook_creator.domain.agent_login import LoginStatus
+from textbook_creator.domain.auth import Principal
 from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.jobs import Job
@@ -504,6 +505,24 @@ class BackupRepositories(Protocol):
 
 
 # ---- エージェントのログイン ----
+
+
+@runtime_checkable
+class TokenVerifier(Protocol):
+    """アクセストークンを確かめる口（#151。ADR 0044）。確かめられなければ InvalidTokenError。"""
+
+    def verify(self, token: str) -> Principal: ...
+
+    def metadata(self) -> dict[str, Any]:
+        """資源のメタデータ（RFC 9728）に載せる、提供元のこと（未設定なら空）。"""
+        ...
+
+
+@runtime_checkable
+class AuditLog(Protocol):
+    """書き換える操作の記録（だれが・いつ・何をしたか。#151）。"""
+
+    def append(self, record: dict[str, Any]) -> None: ...
 
 
 @runtime_checkable
