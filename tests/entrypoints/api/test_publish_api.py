@@ -8,6 +8,8 @@ from textbook_creator.common.files import read_json
 
 from .conftest import patch_settings
 
+SETTINGS = "/api/v1/publish-settings"
+
 
 @pytest.fixture(autouse=True)
 def git_identity(monkeypatch, tmp_path):
@@ -46,25 +48,46 @@ def git_files(remote, branch):
     ).stdout.split()
 
 
+def save_settings(client, headers, repo_url, site_url=""):
+    """公開の設定を、今の etag を付けて置き換える。"""
+    etag = client.get(SETTINGS).headers["ETag"]
+    return client.put(
+        SETTINGS,
+        json={"repo_url": repo_url, "site_url": site_url},
+        headers={**headers, "If-Match": etag},
+    )
+
+
 def test_settings_are_read_and_saved(client, headers, library):
-    assert client.get("/api/v1/publish/settings").json() == {"repo_url": "", "site_url": ""}
+    read = client.get(SETTINGS)
+    assert read.json() == {"repo_url": "", "site_url": "", "etag": read.headers["ETag"]}
     body = {"repo_url": "https://github.com/me/site.git", "site_url": "https://x.pages.dev"}
-    assert client.post("/api/v1/publish/settings", json=body).status_code == 403
-    response = client.post("/api/v1/publish/settings", json=body, headers=headers)
+    etag = read.headers["ETag"]
+    assert client.put(SETTINGS, json=body, headers={"If-Match": etag}).status_code == 403
+    response = client.put(SETTINGS, json=body, headers={**headers, "If-Match": etag})
     assert response.status_code == 200, response.text
-    assert client.get("/api/v1/publish/settings").json() == body
+    assert response.headers["ETag"] == response.json()["etag"] != etag
+    saved = client.get(SETTINGS).json()
+    assert {key: saved[key] for key in body} == body
     assert read_json(library.books_dir / ".publish" / "settings.json") == body
+
+
+def test_settings_need_the_current_etag(client, headers):
+    stale = client.get(SETTINGS).headers["ETag"]
+    save_settings(client, headers, "https://github.com/me/site.git")
+    body = {"repo_url": "https://github.com/me/other.git"}
+    assert client.put(SETTINGS, json=body, headers=headers).status_code == 422
+    old = client.put(SETTINGS, json=body, headers={**headers, "If-Match": stale})
+    assert old.status_code == 412
+    assert old.json()["code"] == "precondition_failed"
+    assert client.get(SETTINGS).json()["repo_url"] == "https://github.com/me/site.git"
 
 
 def test_preview_then_production_push_to_their_own_branches(client, headers, library, remote):
     book = book_with_site(library)
-    client.post(
-        "/api/v1/publish/settings",
-        json={"repo_url": str(remote), "site_url": "https://x.pages.dev"},
-        headers=headers,
-    )
+    save_settings(client, headers, str(remote), "https://x.pages.dev")
     patch_settings(client, book.id, headers, publish_slug="devops")
-    url = f"/api/v1/books/{book.id}/publish"
+    url = f"/api/v1/books/{book.id}:publish"
     assert client.post(url, json={"target": "preview"}).status_code == 403
 
     preview = client.post(url, json={"target": "preview"}, headers=headers)
@@ -86,16 +109,13 @@ def test_preview_then_production_push_to_their_own_branches(client, headers, lib
 
 def test_publish_refuses_without_settings_slug_or_while_running(client, headers, library):
     book = book_with_site(library)
-    url = f"/api/v1/books/{book.id}/publish"
+    url = f"/api/v1/books/{book.id}:publish"
     no_settings = client.post(url, json={"target": "production"}, headers=headers)
     assert no_settings.status_code == 400
+    assert no_settings.json()["code"] == "publish_not_ready"
     assert "リポジトリの URL" in no_settings.json()["detail"]
 
-    client.post(
-        "/api/v1/publish/settings",
-        json={"repo_url": "https://example.com/r.git", "site_url": ""},
-        headers=headers,
-    )
+    save_settings(client, headers, "https://example.com/r.git", "")
     no_slug = client.post(url, json={"target": "production"}, headers=headers)
     assert no_slug.status_code == 400
     assert "公開用の名前" in no_slug.json()["detail"]
@@ -104,6 +124,7 @@ def test_publish_refuses_without_settings_slug_or_while_running(client, headers,
     client.app.state.api.supervisor.save_state(book, desired="running")
     running = client.post(url, json={"target": "production"}, headers=headers)
     assert running.status_code == 409
+    assert running.json()["code"] == "book_busy"
 
     unknown = client.post(url, json={"target": "staging"}, headers=headers)
     assert unknown.status_code == 422
@@ -111,14 +132,11 @@ def test_publish_refuses_without_settings_slug_or_while_running(client, headers,
 
 def test_a_git_failure_is_reported_as_it_is(client, headers, library, tmp_path):
     book = book_with_site(library)
-    client.post(
-        "/api/v1/publish/settings",
-        json={"repo_url": str(tmp_path / "ない.git"), "site_url": ""},
-        headers=headers,
-    )
+    save_settings(client, headers, str(tmp_path / "ない.git"), "")
     patch_settings(client, book.id, headers, publish_slug="devops")
     response = client.post(
-        f"/api/v1/books/{book.id}/publish", json={"target": "production"}, headers=headers
+        f"/api/v1/books/{book.id}:publish", json={"target": "production"}, headers=headers
     )
     assert response.status_code == 502
+    assert response.json()["code"] == "publish_failed"
     assert "git clone" in response.json()["detail"]

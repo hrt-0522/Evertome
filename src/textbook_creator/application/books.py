@@ -5,7 +5,6 @@ Markdown にしたもの）、仕上げの確認。
 （約束は domain/ports.py の BookCatalog）。
 """
 
-import hashlib
 import json
 import re
 from collections.abc import Callable, Sequence
@@ -14,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.assets import asset_tasks
+from textbook_creator.application.etags import etag_of_bytes
 from textbook_creator.application.phases.requirements.spec import SPEC
 from textbook_creator.application.phases.requirements.turn import (
     IntakeTurnRunner,
@@ -291,7 +291,7 @@ def book_etag(paths: BookPaths) -> str:
     """book.json の今の印（HTTP の ETag の形。引用符で囲む）。直すときに、読んだあとに
     ほかで直されていないかを確かめるのに使う（application/book_settings.py。#144）。"""
     content = paths.meta_path.read_bytes() if paths.meta_path.exists() else b""
-    return '"' + hashlib.sha256(content).hexdigest()[:20] + '"'
+    return etag_of_bytes(content)
 
 
 def book_settings(services: BookServices) -> dict[str, Any]:

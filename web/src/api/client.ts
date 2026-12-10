@@ -6,7 +6,11 @@ import type {
   BookSettingsUpdate,
   BookTrashed,
   DomainDocument,
+  ChangeDecided,
+  CommittedRequirements,
+  IntakeAnswers,
   IntakeState,
+  RequirementsDocument,
   Metrics,
   BookStatus,
   BookSummary,
@@ -19,15 +23,17 @@ import type {
   LedgerState,
   LinksState,
   LoginStatus,
+  BackupStatus,
   RevisionKind,
   RevisionsState,
   RevisionStatus,
   PublishResult,
   PublishSettings,
+  PublishSettingsUpdate,
   PublishTarget,
   RunRecord,
   Span,
-  VersionHistory,
+  VersionPage,
 } from "./types";
 
 let tokenPromise: Promise<string> | null = null;
@@ -90,7 +96,7 @@ async function send<T>(
 async function sendFile<T>(path: string, file: Blob): Promise<T> {
   const post = async () =>
     fetch(path, {
-      method: "POST",
+      method: "PUT",
       headers: { "Content-Type": "application/octet-stream", "X-Textbook-Token": await pageToken() },
       body: file,
     });
@@ -153,19 +159,21 @@ export const api = {
 
   documents: (bookId: string) => getJson<DomainDocument[]>(`${bookBase(bookId)}/documents`),
   intake: (bookId: string) => getJson<IntakeState>(`${bookBase(bookId)}/intake`),
-  answer: (bookId: string, answers: Record<string, unknown>, text: string) =>
-    send<IntakeState>("POST", `${bookBase(bookId)}/intake/answer`, { answers, text }),
-  editDraft: (bookId: string, draft: Record<string, unknown>) =>
-    send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft),
-  commit: (bookId: string) =>
-    send<{ version: { number: number }; status: BookStatus }>("POST", `${bookBase(bookId)}/intake/commit`),
+  answer: (bookId: string, answers: IntakeAnswers, text: string) =>
+    send<IntakeState>("POST", `${bookBase(bookId)}/intake/turns`, { answers, text }),
+  /** 下書きを直す。etag は読んだときの draft_etag（ほかで書き換わっていれば 412） */
+  editDraft: (bookId: string, draft: RequirementsDocument, etag: string) =>
+    send<IntakeState>("PUT", `${bookBase(bookId)}/intake/draft`, draft, { "If-Match": etag }),
+  /** 読んだときの下書き（etag）のまま、要件書の新しいバージョンを確定する */
+  commit: (bookId: string, etag: string) =>
+    send<CommittedRequirements>("POST", `${bookBase(bookId)}/intake:commit`, undefined, { "If-Match": etag }),
   placeResource: (bookId: string, file: File) =>
-    sendFile<IntakeState>(`${bookBase(bookId)}/intake/resources?name=${enc(file.name)}`, file),
+    sendFile<IntakeState>(`${bookBase(bookId)}/intake/resources/${enc(file.name)}`, file),
   removeResource: (bookId: string, name: string) =>
     send<IntakeState>("DELETE", `${bookBase(bookId)}/intake/resources/${enc(name)}`),
-  assessChange: (bookId: string) => send<IntakeState>("POST", `${bookBase(bookId)}/intake/change/assess`),
+  assessChange: (bookId: string) => send<IntakeState>("POST", `${bookBase(bookId)}/intake/change:assess`),
   decideChange: (bookId: string, decision: "partial" | "whole") =>
-    send<{ status: BookStatus }>("POST", `${bookBase(bookId)}/intake/change/decide`, { decision }),
+    send<ChangeDecided>("POST", `${bookBase(bookId)}/intake/change:decide`, { decision }),
 
   finish: (bookId: string) => getJson<FinishInfo>(`${bookBase(bookId)}/finish`),
 
@@ -179,25 +187,31 @@ export const api = {
   /** 画面に出す名前を変える。etag は本を読んだときの印（summary.etag） */
   renameBook: (bookId: string, name: string, etag: string) =>
     send<BookSummary>("PATCH", bookBase(bookId), { name }, { "If-Match": etag }),
-  changeBookId: (bookId: string, newId: string) =>
-    send<BookIdChange>("POST", `${bookBase(bookId)}:change-id`, { new_id: newId }),
+  /** 本の ID を移す。etag は読んだときの本の印（ほかで直されていれば 412） */
+  changeBookId: (bookId: string, newId: string, etag: string) =>
+    send<BookIdChange>("POST", `${bookBase(bookId)}:change-id`, { new_id: newId }, { "If-Match": etag }),
   updateSettings,
-  loginStatus: () => getJson<LoginStatus>("/api/v1/login"),
-  saveLoginToken: (token: string) => send<LoginStatus>("POST", "/api/v1/login", { token }),
-  clearLoginToken: () => send<LoginStatus>("DELETE", "/api/v1/login"),
-  verifyLogin: () => send<LoginStatus>("POST", "/api/v1/login/verify"),
-  publishSettings: () => getJson<PublishSettings>("/api/v1/publish/settings"),
-  savePublishSettings: (settings: PublishSettings) =>
-    send<PublishSettings>("POST", "/api/v1/publish/settings", settings),
+  loginStatus: () => getJson<LoginStatus>("/api/v1/agent-login"),
+  saveLoginToken: (token: string) => send<LoginStatus>("PUT", "/api/v1/agent-login", { token }),
+  clearLoginToken: () => send<LoginStatus>("DELETE", "/api/v1/agent-login"),
+  verifyLogin: () => send<LoginStatus>("POST", "/api/v1/agent-login:verify"),
+  publishSettings: () => getJson<PublishSettings>("/api/v1/publish-settings"),
+  /** 公開の設定を置き換える。etag は読んだときの印（ほかで変えられていたら 412 で断られる） */
+  savePublishSettings: (settings: PublishSettingsUpdate, etag: string) =>
+    send<PublishSettings>("PUT", "/api/v1/publish-settings", settings, { "If-Match": etag }),
   publish: (bookId: string, target: PublishTarget) =>
-    send<PublishResult>("POST", `${bookBase(bookId)}/publish`, { target }),
-  versions: (bookId: string) => getJson<VersionHistory>(`${bookBase(bookId)}/versions`),
-  setBackupRemote: (bookId: string, remoteUrl: string) =>
-    send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup`, { remote_url: remoteUrl }),
-  pushBackup: (bookId: string) => send<VersionHistory>("POST", `${bookBase(bookId)}/versions/push`),
+    send<PublishResult>("POST", `${bookBase(bookId)}:publish`, { target }),
+  /** バージョンの記録（新しい順）。cursor は前のページの next_cursor */
+  versions: (bookId: string, cursor?: string) =>
+    getJson<VersionPage>(`${bookBase(bookId)}/versions${cursor ? `?cursor=${enc(cursor)}` : ""}`),
+  backup: (bookId: string) => getJson<BackupStatus>(`${bookBase(bookId)}/backup`),
+  /** 控えの先を決めてすぐ送る。etag は控えを読んだときの印 */
+  setBackupRemote: (bookId: string, remoteUrl: string, etag: string) =>
+    send<BackupStatus>("PUT", `${bookBase(bookId)}/backup`, { remote_url: remoteUrl }, { "If-Match": etag }),
+  pushBackup: (bookId: string) => send<BackupStatus>("POST", `${bookBase(bookId)}/backup:push`),
   /** GitHub に book-<公開用の名前> の非公開リポジトリを作り、控えの先にして送る（#100）。 */
-  createBackupRepository: (bookId: string) =>
-    send<VersionHistory>("POST", `${bookBase(bookId)}/versions/backup-repository`),
+  createBackupRepository: (bookId: string, etag: string) =>
+    send<BackupStatus>("POST", `${bookBase(bookId)}/backup:create-repository`, undefined, { "If-Match": etag }),
   chat: (bookId: string) => getJson<ChatState>(`${bookBase(bookId)}/chat`),
   sendChat: (bookId: string, body: { text: string; answers: Record<string, unknown>; page: string }) =>
     send<ChatState>("POST", `${bookBase(bookId)}/chat/message`, body),

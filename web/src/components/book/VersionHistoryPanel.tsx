@@ -1,7 +1,7 @@
 import { History } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { Book, VersionHistory } from "../../api/types";
+import type { BackupStatus, Book, VersionEntry } from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
@@ -11,28 +11,37 @@ const INPUT =
 const QUIET_BUTTON =
   "rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50";
 
-// 画面に出す記録の数（API は 50 件まで返す）
+// 画面に出す記録の数（API は 1 ページ 50 件で返す）
 const SHOWN_AT_FIRST = 8;
 
 /**
  * バージョンの記録（#86）：本のフォルダの git に、区切りのたびに道具が記録する。
  * 控えとして、本ごとの非公開の GitHub リポジトリにも送る。リポジトリは本を作ったときに道具が作る。
  * 作れなかった本や前からある本は、ここで作るか URL を入れる（#100）。
+ * 記録は区切って読む（最初のページを 15 秒ごとに読み直し、古い記録は「さらに古い記録」で足す。#148）。
  */
 export function VersionHistoryPanel({ book }: { book: Book }) {
-  const [history, setHistory] = useState<VersionHistory | null>(null);
+  const [entries, setEntries] = useState<VersionEntry[] | null>(null);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [olderLoaded, setOlderLoaded] = useState(false);
+  const [backup, setBackup] = useState<BackupStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
 
   const load = useCallback(() => {
-    api
-      .versions(book.id)
-      .then((value) => {
-        setHistory(value);
+    Promise.all([api.backup(book.id), olderLoaded ? null : api.versions(book.id)])
+      .then(([backupValue, page]) => {
+        setBackup(backupValue);
+        // 古い記録まで読んだあとは、一覧を最初のページに戻さない（控えの状態だけ読み直す）
+        if (page) {
+          setEntries(page.items);
+          setNextCursor(page.next_cursor);
+        }
         setError(null);
       })
       .catch((caught) => setError(errorText(caught)));
-  }, [book.id]);
+  }, [book.id, olderLoaded]);
 
   useEffect(() => {
     load();
@@ -40,8 +49,29 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
     return () => window.clearInterval(timer);
   }, [load]);
 
-  const entries = history?.entries ?? [];
-  const shown = showAll ? entries : entries.slice(0, SHOWN_AT_FIRST);
+  const loadOlder = async () => {
+    if (!nextCursor) return;
+    setLoadingOlder(true);
+    try {
+      const page = await api.versions(book.id, nextCursor);
+      setEntries((current) => [...(current ?? []), ...page.items]);
+      setNextCursor(page.next_cursor);
+      setOlderLoaded(true);
+      setShowAll(true);
+    } catch (caught) {
+      setError(errorText(caught));
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
+
+  const changeBackup = (value: BackupStatus) => {
+    setBackup(value);
+    load(); // 控えの先を決めると記録が始まるので、一覧も読み直す
+  };
+
+  const list = entries ?? [];
+  const shown = showAll ? list : list.slice(0, SHOWN_AT_FIRST);
   return (
     <div className="glass space-y-4 rounded-2xl p-5">
       <div className="flex items-center gap-3">
@@ -56,8 +86,8 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
         </div>
       </div>
       {error && <p className="text-[12px] text-rose-400">{error}</p>}
-      {history && <BackupForm book={book} history={history} onChange={setHistory} />}
-      {history && entries.length === 0 && (
+      {backup && <BackupForm book={book} backup={backup} onChange={changeBackup} />}
+      {entries && list.length === 0 && (
         <p className="text-[12.5px] text-slate-500">
           まだ記録はありません。ループを動かすか、控えの先を入れると記録が始まります。
         </p>
@@ -76,12 +106,19 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
           ))}
         </ol>
       )}
-      {entries.length > SHOWN_AT_FIRST && (
-        <button type="button" className={QUIET_BUTTON} onClick={() => setShowAll(!showAll)}>
-          {showAll ? "新しい記録だけにする" : `もっと見る（${entries.length} 件まで）`}
-        </button>
-      )}
-      {entries.length > 0 && (
+      <div className="flex gap-2">
+        {list.length > SHOWN_AT_FIRST && !olderLoaded && (
+          <button type="button" className={QUIET_BUTTON} onClick={() => setShowAll(!showAll)}>
+            {showAll ? "新しい記録だけにする" : `もっと見る（${list.length} 件）`}
+          </button>
+        )}
+        {showAll && nextCursor && (
+          <button type="button" disabled={loadingOlder} className={QUIET_BUTTON} onClick={() => void loadOlder()}>
+            {loadingOlder ? "読んでいます…" : "さらに古い記録を読む"}
+          </button>
+        )}
+      </div>
+      {list.length > 0 && (
         <p className="text-[11.5px] text-slate-500">
           差分は、控えのリポジトリの GitHub で見られます（本のフォルダで <span className="font-mono">git log -p</span>{" "}
           でも見られます）。
@@ -94,14 +131,13 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
 /** 控えの先（本ごとの非公開の GitHub リポジトリ）と、送った状態。 */
 function BackupForm({
   book,
-  history,
+  backup,
   onChange,
 }: {
   book: Book;
-  history: VersionHistory;
-  onChange: (value: VersionHistory) => void;
+  backup: BackupStatus;
+  onChange: (value: BackupStatus) => void;
 }) {
-  const backup = history.backup;
   const [open, setOpen] = useState(!backup.remote_url);
   const [draft, setDraft] = useState(backup.remote_url);
   const [busy, setBusy] = useState<"save" | "push" | "create" | null>(null);
@@ -113,13 +149,13 @@ function BackupForm({
     try {
       const value =
         kind === "save"
-          ? await api.setBackupRemote(book.id, draft)
+          ? await api.setBackupRemote(book.id, draft, backup.etag)
           : kind === "create"
-            ? await api.createBackupRepository(book.id)
+            ? await api.createBackupRepository(book.id, backup.etag)
             : await api.pushBackup(book.id);
       onChange(value);
-      setDraft(value.backup.remote_url);
-      if (kind !== "push") setOpen(!value.backup.remote_url);
+      setDraft(value.remote_url);
+      if (kind !== "push") setOpen(!value.remote_url);
     } catch (caught) {
       setError(errorText(caught));
     } finally {

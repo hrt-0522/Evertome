@@ -188,73 +188,6 @@
     },
     {
       "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1answer/post"
-      ],
-      "rules": {
-        "typed-json-request": "off",
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1change~1assess/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1change~1decide/post"
-      ],
-      "rules": {
-        "typed-json-request": "off",
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1commit/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1draft/put"
-      ],
-      "rules": {
-        "typed-json-request": "off",
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1resources/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1intake~1resources~1%7Bname%7D/delete"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
         "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger/get"
       ],
       "rules": {
@@ -308,14 +241,6 @@
       ],
       "rules": {
         "typed-json-request": "off",
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1publish/post"
-      ],
-      "rules": {
         "typed-json-response": "off"
       }
     },
@@ -405,86 +330,6 @@
     {
       "files": [
         "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1stream/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1backup/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1backup-repository/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1versions~1push/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login/delete"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1login~1verify/post"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1publish~1settings/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1publish~1settings/post"
       ],
       "rules": {
         "typed-json-response": "off"

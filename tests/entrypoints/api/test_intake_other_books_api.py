@@ -51,9 +51,9 @@ def test_the_answer_turn_passes_other_books_requirements(library):
     base = f"/api/v1/books/{current.id}/intake"
     client.get(base)
     response = client.post(
-        f"{base}/answer", json={"answers": {}, "text": "前の本と同じ前提で"}, headers=HEADERS
+        f"{base}/turns", json={"answers": {}, "text": "前の本と同じ前提で"}, headers=HEADERS
     )
-    assert response.status_code == 200, response.text
+    assert response.status_code == 202, response.text
     for _ in range(100):
         if calls and not client.get(base).json()["busy"]:
             break

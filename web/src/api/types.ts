@@ -158,60 +158,20 @@ export type BookTrashed = Schemas["BookTrashed"];
 export type BookSummary = Omit<Schemas["BookSummary"], "intake"> & { intake: { title: string; schema: JsonSchema } };
 export type NewBookSummary = BookSummary & { backup_error: string | null };
 
-/** 公開の設定（3 冊で共通。#74）。repo_url は公開用リポジトリ、site_url は Cloudflare Pages の本番の URL。 */
+// アプリのログイン・公開・バージョンの記録と控えの型も、api/openapi.json から作ったもの（#148）
 /** アプリのログイン（エージェントが使う長期トークン）。トークンの値そのものは返らない。 */
-export type LoginState = "missing" | "ok" | "renew_soon" | "failed";
-
-export interface LoginStatus {
-  state: LoginState;
-  configured: boolean;
-  saved_at: string | null;
-  expires_hint: string | null;
-  failed_at: string | null;
-  failure_message: string | null;
-  checked_at: string | null;
-  check_ok: boolean | null;
-  check_message: string | null;
-}
-
-export interface PublishSettings {
-  repo_url: string;
-  site_url: string;
-}
-
-export type PublishTarget = "preview" | "production";
-
-export interface PublishResult {
-  target: PublishTarget;
-  target_label: string;
-  branch: string;
-  changed: boolean; // false なら、前と同じ中身で何もしていない
-  commit: string | null;
-  url: string | null; // サイトの URL の設定がなければ null
-}
-
+export type LoginStatus = Schemas["AgentLoginStatus"];
+export type LoginState = LoginStatus["state"];
+/** 公開の設定（全部の本で共通。#74）。repo_url は公開用リポジトリ、site_url は Cloudflare Pages の本番の URL。 */
+export type PublishSettings = Schemas["PublishSettings"];
+export type PublishSettingsUpdate = Schemas["PublishSettingsUpdate"];
+export type PublishTarget = Schemas["PublishRequest"]["target"];
+export type PublishResult = Schemas["PublishResult"];
 /** 本のバージョンの記録の 1 件（本のフォルダの git の 1 コミット。#86） */
-export interface VersionEntry {
-  commit: string;
-  short: string;
-  recorded_at: string;
-  message: string;
-  files_changed: number;
-}
-
+export type VersionEntry = Schemas["VersionEntry"];
+export type VersionPage = Schemas["VersionPage"];
 /** 控え（本ごとの非公開の GitHub リポジトリ）の状態。remote_url が空なら控えを送らない */
-export interface BackupStatus {
-  remote_url: string;
-  pushed_commit: string | null;
-  last_push_at: string | null;
-  last_error: string | null;
-  unpushed: number; // まだ送っていない記録の数
-}
-
-export interface VersionHistory {
-  entries: VersionEntry[]; // 新しい順、50 件まで
-  backup: BackupStatus;
-}
+export type BackupStatus = Schemas["BackupStatus"];
 
 export interface DomainDocument {
   id: string;
@@ -302,74 +262,17 @@ export interface JsonSchema {
   description?: string;
 }
 
-export interface IntakeQuestion {
-  id: string;
-  text: string;
-  kind: "single" | "multiple" | "text";
-  options: string[];
-  allow_other: boolean;
-}
-
-export interface IntakeEntry {
-  role: "agent" | "user" | "system";
-  time: string;
-  text?: string;
-  questions?: IntakeQuestion[];
-  answers?: Record<string, unknown>;
-  draft_patch?: Record<string, unknown>;
-  ready?: boolean;
-  version?: number;
-  edited?: boolean;
-}
-
-export interface IntakeState {
-  conversation: IntakeEntry[];
-  draft: Record<string, unknown>;
-  problems: string[];
-  can_commit: boolean;
-  versions: { number: number; path: string; committed_at: string }[];
-  pending_questions: IntakeQuestion[];
-  busy: boolean;
-  error: string | null;
-  activity: IntakeActivity | null;
-  committed: Record<string, unknown> | null;
-  change?: RequirementsChange | null; // 設計書より新しい要件書のバージョンの、影響の見積もり（#62）
-  resources: IntakeResource[]; // 人が置いた資料（requirements/resources/。#71）
-}
-
-/** 要件定義の資料（人が置いたファイル）と、エージェントが読めるか（#71） */
-export interface IntakeResource {
-  name: string;
-  size: number;
-  kind: "pdf" | "text" | "image" | "other";
-  kind_label: string;
-  readable: boolean;
-  read_path: string | null;
-  pages: number | null;
-  empty_pages: number;
-  note: string;
-  summary: string;
-}
-
-/** 要件書の変更の影響の見積もり（requirements/changes/vNNN.json）。人が「一部を直す」か「計画からやり直す」かを選ぶ */
-export interface RequirementsChange {
-  version: number;
-  previous: number;
-  status: "assessing" | "assessed" | "failed" | "applying" | "apply_failed" | "applied";
-  decision: "" | "partial" | "whole";
-  error?: string;
-  scope?: "partial" | "whole";
-  reason?: string;
-  rewrite?: { chapter_id: string; reason: string }[];
-  new_chapters?: { title: string; part_id: string; after: string; scope: string; reason: string }[];
-  other?: string[];
-}
-
-export interface IntakeActivity {
-  started_at: string | null;
-  steps: { time: string; who: string; what: string }[];
-  count: number;
-}
+/** 要件定義（#145）。型は api/openapi.json から作ったもの（手で書かない） */
+export type IntakeQuestion = components["schemas"]["Question"];
+export type IntakeEntry = components["schemas"]["IntakeEntry"];
+export type IntakeState = components["schemas"]["IntakeState"];
+export type IntakeResource = components["schemas"]["IntakeResource"];
+export type IntakeActivity = components["schemas"]["Activity"];
+export type IntakeAnswers = components["schemas"]["IntakeTurn"]["answers"];
+export type RequirementsDocument = components["schemas"]["RequirementsDocument"];
+export type RequirementsChange = components["schemas"]["RequirementsChange"];
+export type CommittedRequirements = components["schemas"]["CommittedRequirements"];
+export type ChangeDecided = components["schemas"]["ChangeDecided"];
 
 // 決めごと台帳（全フェーズで 1 つ）。decided だけを機械の検査と役が守る。
 export type LedgerStatus = "decided" | "candidate" | "rejected";
