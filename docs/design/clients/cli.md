@@ -7,7 +7,7 @@
 | コマンド | 誰が | 何を | API を通すか |
 | --- | --- | --- | --- |
 | `textbook` | 本を作る人・スクリプト・エージェント | 本づくりの全部の操作 | 通す（入口の 1 つ） |
-| `textbook-server` | サーバーを動かす人 | サーバーとワーカーを動かす・常駐の設定・入口の鍵の最初の発行・openapi.json の書き出し | 通さない（サーバーそのものの道具で、入口ではない） |
+| `textbook-server` | サーバーを動かす人 | サーバーとワーカーを動かす・常駐の設定・openapi.json の書き出し | 通さない（サーバーそのものの道具で、入口ではない） |
 
 今の `textbook`（serve・launchd・loop・chapter・openapi）は `textbook-server` に名前を変え、`textbook` の名前は利用者向けの新しいコマンドに渡す。名前を変えるときは、launchd の設定とワーカーが自分を呼ぶところも直す。
 
@@ -45,10 +45,9 @@ API の全部の操作。鍵の範囲は既定で read・operate。admin の操�
 
 ## 4. ログインと鍵
 
-- 鍵は `textbook-server keys create --client cli`（サーバーの上）か、画面で発行する
-- `textbook login --server <URL>` で鍵を入れると、`~/.config/textbook/config.toml`（0600）につなぎ先と鍵を書く。いくつかのつなぎ先を名前で切り替えられる（`--profile`）
-- 環境変数 `TEXTBOOK_SERVER`・`TEXTBOOK_API_KEY` があれば、設定ファイルより先に使う（CI やエージェント向け）
-- `textbook-server` は鍵を使わない。サーバーの機械の上で、サーバーのファイルを直接扱う
+- `textbook login --server <URL>` は、デバイスフロー（RFC 8628）で提供元にログインする。端末に出たコードを、ブラウザ（スマホでもよい）で入れる。リフレッシュトークンは OS のキーチェーンにしまい、つなぎ先の設定（`~/.config/textbook/config.toml`）には URL と名前だけを書く（`--profile` で切り替え）
+- CI やスクリプトなど人のいない使い方は、client credentials のクライアントで取ったトークンを環境変数 `TEXTBOOK_TOKEN` で渡す
+- `textbook-server` はログインを使わない。サーバーの機械の上で、サーバーのファイルを直接扱う
 
 ## 5. つなぎ方
 

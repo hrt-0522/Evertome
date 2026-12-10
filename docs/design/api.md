@@ -60,13 +60,21 @@
 
 ## 5. ログインと守り
 
-- 鍵は入口ごとに発行する（名前・入口の種類・範囲・期限・最後に使った時刻）。サーバーにはハッシュだけを残す
-- 範囲は read（読むだけ）・operate（本を作る操作と利用枠を使う操作）・admin（ログインの長期トークン・鍵・本を消す・公開）。MCP の鍵は既定で read と operate
-- Tauri・CLI・MCP は `Authorization: Bearer`。画面は鍵を一度入れると HttpOnly・SameSite=Strict のクッキーを受け取り、送り元（Origin）を確かめる
-- 受け付ける名前・送り元・待ち受ける場所は設定で決める。既定は 127.0.0.1 だけ。外からは Tailscale で開く
-- 書き換える操作は、どの鍵が・いつ・どの本に・何をしたかを記録する
-- 入口の鍵と、エージェントが使うアプリのログイン（`/agent-login`。claude setup-token の長期トークン）は別のもの。資源の名前で分けてある
-- 大きな規模では、鍵を発行する役を OpenID Connect に替える。範囲の名前はそのまま使う。ネットワーク越しの MCP は OAuth 2.1
+決めたことと理由は [ADR 0044](../adr/0044-sso-with-external-identity-provider.md)。
+
+- 人を確かめるのは外の ID 提供元（OpenID Connect。推奨は Auth0、確認中）。サーバーは資源サーバーで、提供元が出したアクセストークン（JWT）を確かめるだけ。確かめは Authlib に任せ、署名の鍵は提供元の JWKS から取る。トークンの `aud` は API の識別子、`scope`（か `permissions`）に範囲が入る
+- 範囲は read（読むだけ）・operate（本を作る操作と利用枠を使う操作）・admin（エージェントのログイン・本を消す・公開と公開の設定・控えの先）。読むだけの操作は read、状態を変える操作は operate、admin の操作は一覧で決める。操作ごとに OpenAPI の `x-required-scope` と `security` に書く。鍵なしで呼べるのは `health` と、ログインの行き来だけ。トークンがなければ 401（`WWW-Authenticate: Bearer` と、MCP 向けに資源のメタデータの場所）、範囲が足りなければ 403 `insufficient_scope`
+- 入口ごとに OAuth のクライアントを登録し、流れは入口ごとの標準を使う（[clients/](clients/README.md) の 4 節）：
+  - 画面：認可コード＋PKCE をサーバーが行う（BFF）。トークンはサーバーが持ち、ブラウザには HttpOnly・SameSite=Strict のクッキーだけ。クッキーで来た書き換えは、送り元（Origin）も確かめる（違えば 403 `foreign_origin`）
+  - この Mac の上の画面は、提供元を通さずにクッキーを受け取る（ループバックから、127.0.0.1・localhost の名前で、中継のヘッダーがない要求だけ。2026-12-10 の本人の選択）
+  - CLI：デバイスフロー（RFC 8628）。リフレッシュトークンを OS のキーチェーンにしまう
+  - デスクトップ・スマホ：認可コード＋PKCE を OS のブラウザで（RFC 8252）。トークンは OS のキーチェーン
+  - MCP：MCP の仕様の認可（OAuth 2.1）。`/.well-known/oauth-protected-resource`（RFC 9728）で提供元を知らせる
+  - 人のいない処理（ワーカーに分けたループ。#270）：client credentials。人のログインが切れても止まらない
+- 受け付ける名前（Host）は既定で 127.0.0.1 と localhost。Tailscale の名前などは `serve --allow-host` で足す。違えば 421。待ち受ける場所の既定は 127.0.0.1 だけで、外からは Tailscale で開く
+- 書き換える操作は、だれが（トークンの `sub` とクライアント）・いつ・何をしたかを監査の記録に残す
+- 入口のログインと、エージェントが使うアプリのログイン（`/agent-login`。claude setup-token の長期トークン）は別のもの。資源の名前で分けてある
+- テストは、テスト用の署名の鍵で作った JWT と偽の提供元で行い、本物の提供元に出ない
 
 ## 6. 入口
 

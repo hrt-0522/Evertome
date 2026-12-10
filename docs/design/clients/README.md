@@ -1,8 +1,8 @@
 # 入口（クライアント）
 
-この文書は、今の設計を表す。コードを変えた PR で一緒に直す。API の約束そのもの（バージョン・型・失敗の形・仕事・イベント・鍵）は [../api.md](../api.md)、なぜ 1 つの API にまとめたかは [ADR 0034](../../adr/0034-one-typed-api-for-all-entrypoints.md) にある。
+この文書は、今の設計を表す。コードを変えた PR で一緒に直す。API の約束そのもの（バージョン・型・失敗の形・仕事・イベント・ログイン）は [../api.md](../api.md)、なぜ 1 つの API にまとめたかは [ADR 0034](../../adr/0034-one-typed-api-for-all-entrypoints.md) にある。
 
-Textbook Creator には 5 つの入口がある。どれも `/api/v1` だけを呼び、本づくりの判断を持たない。入口ごとに違うのは「誰が、どこから、何のために使うか」と、それに合わせた見せ方・鍵のしまい方・切れたときの動きだけ。
+Textbook Creator には 5 つの入口がある。どれも `/api/v1` だけを呼び、本づくりの判断を持たない。入口ごとに違うのは「誰が、どこから、何のために使うか」と、それに合わせた見せ方・ログインの流れとトークンのしまい方・切れたときの動きだけ。
 
 ## 1. 全体
 
@@ -11,7 +11,7 @@ Textbook Creator には 5 つの入口がある。どれも `/api/v1` だけを�
    |                    |                   |                    |
  画面 / デスクトップ    モバイル            textbook             MCP（/mcp）
  （web/ の React）    （同じ Tauri の殻）   （Python）           （Python）
-   |  クッキー / 鍵     |  鍵                |  鍵                |  鍵（read・operate）
+   |  クッキー / PKCE   |  PKCE              |  デバイスフロー     |  OAuth 2.1（read・operate）
    └──────────────┬─────┴────────────────────┴────────────────────┘
                   |  /api/v1（OpenAPI 3.1 から作った呼び出し側のコード）
                   |  /api/v1/events（SSE 1 本）
@@ -25,11 +25,11 @@ Textbook Creator には 5 つの入口がある。どれも `/api/v1` だけを�
 | | [画面](web.md) | [デスクトップ](desktop.md) | [モバイル](mobile.md) | [CLI](cli.md) | [MCP](mcp.md) |
 | --- | --- | --- | --- | --- | --- |
 | 使う人 | 本を作る人 | 本を作る人 | 本を作る人（外出先） | 本を作る人・スクリプト | Claude などのエージェント |
-| できる操作 | 全部 | 全部（画面と同じ） | 見る・要件定義とチャット・修正項目の採用・Start と Stop | 全部 | 全部（鍵の範囲の中で） |
+| できる操作 | 全部 | 全部（画面と同じ） | 見る・要件定義とチャット・修正項目の採用・Start と Stop | 全部 | 全部（範囲の中で） |
 | 作り | web/（React・Vite） | apps/desktop（Tauri 2 に web/ を組み込む。サーバーは同梱しない） | apps/desktop と同じ殻（iOS・Android） | `textbook`（Python） | `entrypoints/mcp/`（Python、サーバーの機械で動く別のプロセス。リモートの HTTP で `/mcp` に出す） |
 | 呼び出し側のコード | openapi-typescript | 画面と同じ | 画面と同じ | openapi.json から作る Python | CLI と同じ |
-| 鍵の既定の範囲 | read・operate・admin | read・operate・admin | read・operate | read・operate（admin は明示） | read・operate |
-| 鍵の置き場 | HttpOnly のクッキー | OS のキーチェーン | iOS の Keychain・Android の Keystore | 設定ファイル（0600）か環境変数 | つなぐ側（Claude Code など）の MCP の設定。認証の形は未決（[mcp.md](mcp.md) 9 節） |
+| 既定の範囲 | read・operate・admin | read・operate・admin | read・operate | read・operate（admin は明示） | read・operate |
+| ログインの流れ（[ADR 0044](../../adr/0044-sso-with-external-identity-provider.md)） | 認可コード＋PKCE をサーバーが行い、クッキー（この Mac の画面は提供元なし） | OS のブラウザで認可コード＋PKCE、トークンはキーチェーン | デスクトップと同じ（Keychain・Keystore） | デバイスフロー、トークンはキーチェーン（無人は client credentials） | MCP の仕様の OAuth 2.1 |
 | 変化の受け取り | `/events` | `/events` | 前にいる間だけ `/events` | `--wait`・`textbook watch` | MCP の `subscriptions/listen` に橋渡し |
 | 状態 | 作り直し中（#144〜#151） | まだ（#154） | まだ（#155） | まだ（#152） | まだ（#153） |
 
