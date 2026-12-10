@@ -2379,7 +2379,7 @@ window.TC_DOCS.generated = {
    "function": "commit",
    "protected": true,
    "summary": "Commit",
-   "description": "要件書の版を確定する。"
+   "description": "要件書のバージョンを確定する。"
   },
   {
    "method": "PUT",
@@ -4059,7 +4059,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/intake/commit": {
      "post": {
-      "description": "要件書の版を確定する。\n\n設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。\n設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。",
+      "description": "要件書のバージョンを確定する。\n\n設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。\n設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。",
       "operationId": "commit",
       "parameters": [
        {
@@ -6889,7 +6889,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/adapters/storage/progress.py",
-   "summary": "実行フェーズのファイルの読み書き（進み具合・周ごとの記録・書く前の写しと差分）。"
+   "summary": "実行フェーズのファイルの読み書き。"
   },
   {
    "path": "textbook_creator/adapters/storage/resources.py",
@@ -6901,11 +6901,11 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/adapters/versioning/__init__.py",
-   "summary": "本の版の記録（#86）。"
+   "summary": "本のバージョンの記録（#86）。"
   },
   {
    "path": "textbook_creator/adapters/versioning/git_versioning.py",
-   "summary": "本の版を、本のフォルダの git で記録する（domain/ports.py の BookVersioning。#86）。"
+   "summary": "本のバージョンを、本のフォルダの git で記録する（domain/ports.py の BookVersioning。#86）。"
   },
   {
    "path": "textbook_creator/adapters/versioning/github_repositories.py",
@@ -6981,7 +6981,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/models.py",
-   "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、版を固定した名前で書く。"
+   "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、バージョンを固定した名前で書く。"
   },
   {
    "path": "textbook_creator/application/new_book.py",
@@ -7181,7 +7181,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/versioning.py",
-   "summary": "本の版の記録（#86）の手順：区切りで記録する、画面に記録と控えの状態を出す、控えの先を決める。"
+   "summary": "本のバージョンの記録（#86）の手順：区切りで記録する、画面に記録と控えの状態を出す、控えの先を決める。"
   },
   {
    "path": "textbook_creator/common/__init__.py",
@@ -7241,7 +7241,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/domain/versioning.py",
-   "summary": "本の版の記録（#86）の規則：記録に入れないもの、記録の 1 件、控えの状態。"
+   "summary": "本のバージョンの記録（#86）の規則：記録に入れないもの、記録の 1 件、控えの状態。"
   },
   {
    "path": "textbook_creator/entrypoints/__init__.py",
@@ -7285,7 +7285,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/intake.py",
-   "summary": "要件定義：エージェントとの対話（裏で動かす）、要件書の下書きの書き換え、版の確定。"
+   "summary": "要件定義：エージェントとの対話（裏で動かす）、要件書の下書きの書き換え、バージョンの確定。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/ledger.py",
@@ -7313,7 +7313,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/versions.py",
-   "summary": "本の版の記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先と送ること。"
+   "summary": "本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先と送ること。"
   },
   {
    "path": "textbook_creator/entrypoints/api/security.py",
@@ -7635,7 +7635,7 @@ window.TC_DOCS.generated = {
    ],
    "summary": "周ごとの記録と、書く前の写しと差分。実行・修正・仕上げで置き場所だけが違う。"
   },
-  "ProgressRepository": {
+  "ChapterRoundsRepository": {
    "module": "textbook_creator.domain.ports",
    "kind": "protocol",
    "bases": [
@@ -7643,11 +7643,20 @@ window.TC_DOCS.generated = {
    ],
    "fields": [],
    "methods": [
-    "progress()",
-    "save_progress(progress)",
     "set_aside_rounds(chapter_id, design_version)"
    ],
-   "summary": "実行フェーズの置き場：章の進み具合と、章ごとの周の記録。"
+   "summary": "実行フェーズの章ごとの周の記録と、書く前の写しと差分（write/rounds/<章>/）。"
+  },
+  "ProgressRepository": {
+   "module": "textbook_creator.domain.ports",
+   "kind": "protocol",
+   "bases": [],
+   "fields": [],
+   "methods": [
+    "progress()",
+    "save_progress(progress)"
+   ],
+   "summary": "実行フェーズの章の進み具合（write/progress.json）。周の記録と写しは持たない（#137）。"
   },
   "LedgerRepository": {
    "module": "textbook_creator.domain.ports",
@@ -7716,7 +7725,7 @@ window.TC_DOCS.generated = {
     "latest()",
     "commit(draft)"
    ],
-   "summary": "要件定義：会話に加えて、下書きと確定した版。"
+   "summary": "要件定義：会話に加えて、下書きと確定したバージョン。"
   },
   "ChatRepository": {
    "module": "textbook_creator.domain.ports",
@@ -7820,6 +7829,7 @@ window.TC_DOCS.generated = {
     "paths: BookPaths",
     "plan: PlanRepository",
     "progress: ProgressRepository",
+    "chapter_rounds: ChapterRoundsRepository",
     "intake: IntakeRepository",
     "resources: ResourceRepository",
     "chat: ChatRepository",
@@ -8049,7 +8059,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "id_taken(book_id)",
+    "id_taken(book_id, moving)",
     "load(root)",
     "create(name, simulate, book_id)",
     "rename(book, name)",
@@ -8151,7 +8161,7 @@ window.TC_DOCS.generated = {
    ],
    "summary": ""
   },
-  "WriteStore": {
+  "ProgressStore": {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [],
@@ -8160,23 +8170,45 @@ window.TC_DOCS.generated = {
    ],
    "methods": [
     "progress()",
-    "save_progress(progress)",
+    "save_progress(progress)"
+   ],
+   "summary": "章の進み具合（write/progress.json）。"
+  },
+  "RoundsStore": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "paths"
+   ],
+   "methods": [
     "round_dir(chapter_id, attempt, round_number)",
     "save_round_file(chapter_id, attempt, round_number, name, data)",
     "round_file(chapter_id, attempt, round_number, name)",
     "latest_round_file(chapter_id, name)",
-    "set_aside_rounds(chapter_id, design_version)",
     "materials(chapter_id)",
     "snapshot(chapter_id, attempt, round_number)",
     "write_diff(chapter_id, attempt, round_number)"
    ],
-   "summary": ""
+   "summary": "周ごとの記録と、書く前の写しと差分。置き場所（round_dir）と対象（materials）は子が決める。"
+  },
+  "ChapterRounds": {
+   "module": "textbook_creator.adapters.storage.progress",
+   "kind": "class",
+   "bases": [
+    "RoundsStore"
+   ],
+   "fields": [],
+   "methods": [
+    "set_aside_rounds(chapter_id, design_version)"
+   ],
+   "summary": "実行フェーズの章ごとの周の記録（write/rounds/<章>/）。"
   },
   "FinishSnapshot": {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [
-    "WriteStore"
+    "RoundsStore"
    ],
    "fields": [],
    "methods": [
@@ -8189,7 +8221,7 @@ window.TC_DOCS.generated = {
    "module": "textbook_creator.adapters.storage.progress",
    "kind": "class",
    "bases": [
-    "WriteStore"
+    "RoundsStore"
    ],
    "fields": [
     "pages"
@@ -8236,7 +8268,7 @@ window.TC_DOCS.generated = {
     "latest()",
     "commit(draft)"
    ],
-   "summary": "要件定義の置き場（会話に加えて、下書きと確定した版）。"
+   "summary": "要件定義の置き場（会話に加えて、下書きと確定したバージョン）。"
   },
   "ChatStore": {
    "module": "textbook_creator.adapters.storage.conversations",

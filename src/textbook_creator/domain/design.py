@@ -129,6 +129,34 @@ def chapter_numbers(outline: dict[str, Any]) -> dict[str, int]:
     return {chapter_id: index for index, chapter_id in enumerate(ids, start=1)}
 
 
+def parts_needing_detail(
+    previous: Outline | None, revised: Outline, flagged: set[str]
+) -> list[str]:
+    """構成を直したあと、細分化をやり直す部の ID（構成の並び順）。
+
+    細分化は、部の中身（題・ねらい・章）、章の通し番号（節の ID の頭になる）、
+    本全体の決まり（用語・表記）に従って作る。どれも変わっていない部はやり直さない（#130）。
+    指摘のあった部（flagged）は、変わっていなくてもやり直す。
+    """
+    if previous is None or (previous.glossary, previous.conventions) != (
+        revised.glossary,
+        revised.conventions,
+    ):
+        return [part.id for part in revised.parts]
+    previous_parts = {part.id: part for part in previous.parts}
+    previous_numbers = chapter_numbers(previous.model_dump())
+    revised_numbers = chapter_numbers(revised.model_dump())
+    redo = []
+    for part in revised.parts:
+        numbers_moved = any(
+            previous_numbers.get(chapter.id) != revised_numbers[chapter.id]
+            for chapter in part.chapters
+        )
+        if part.id in flagged or part != previous_parts.get(part.id) or numbers_moved:
+            redo.append(part.id)
+    return redo
+
+
 def page_number(outline: dict[str, Any], page_id: str) -> int:
     """見出し・図のキャプションに使う番号。章は設計書の並び順、表紙の本文は 0（#80）。"""
     return 0 if page_id == COVER_ID else chapter_numbers(outline)[page_id]

@@ -34,7 +34,7 @@ def detail(chapter_id, number):
 
 
 def chosen_book(tmp_path, rewrite=("ch01",), new_chapters=(NEW_CHAPTER,), other=()):
-    """2 章を書き終えた本で、要件書を版 2 に変え、一部を直すを選んだところ。"""
+    """2 章を書き終えた本で、要件書をバージョン 2 に変え、一部を直すを選んだところ。"""
     paths = write_two_chapter_book(tmp_path)
     design_path = paths.design_dir / "v001.json"
     design = read_json(design_path)

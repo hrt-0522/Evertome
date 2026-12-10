@@ -5,7 +5,13 @@ main の取り込みと重い CI は、一度に 1 本だけ動く（マージ�
 マージキューを使えない）。並べて進めると、1 本マージするたびに待っている PR がすべて取り込みと CI を
 やり直し、n 本で n×(n+1)/2 回 CI が動く（2026-12-09 に Actions の無料の分を使い切った）。
 
-先頭の PR に対して、上から順に当てはまるものを 1 つ行う：
+まず列全体を見る（#250）：
+
+- CI を通し終えて main より遅れていない PR があれば、番号に関係なくそれを先にマージする
+  （番号の小さい PR が列に戻ってきても、通した CI をやり直しにしない）
+- 列のどれかで重い CI（dispatch した CI）が動いていれば、新しく動かさずに待つ（重い CI は 1 本だけ）
+
+そのうえで、先頭の PR に対して、上から順に当てはまるものを 1 つ行う：
 
 1. CI が落ちている → 飛ばして次の PR へ（push し直せば、新しい commit で列に戻る）
 2. main より遅れている → main を取り込み、CI を動かす。ここで止まる
@@ -116,6 +122,30 @@ def next_action(state: CheckState, behind_by: int) -> Action:
     return "dispatch"
 
 
+@dataclass(frozen=True)
+class QueueStatus:
+    pull: QueuedPullRequest
+    state: CheckState
+    behind_by: int
+    # 列が dispatch した重い CI が動いている
+    heavy_running: bool
+
+
+def choose(statuses: list[QueueStatus]) -> tuple[Action, QueuedPullRequest] | None:
+    """列全体を見て、次にすること（このファイルの先頭の説明）。statuses は番号の順。"""
+    for status in statuses:
+        if status.state == "passed" and status.behind_by == 0:
+            return "merge", status.pull
+    for status in statuses:
+        if status.heavy_running:
+            return "wait", status.pull
+    for status in statuses:
+        action = next_action(status.state, status.behind_by)
+        if action != "skip":
+            return action, status.pull
+    return None
+
+
 class GitHub:
     def __init__(self, repository: str, token: str) -> None:
         self.repository = repository
@@ -145,15 +175,19 @@ def error_message(error: urllib.error.HTTPError) -> str:
         return str(error)
 
 
-def ci_running(github: GitHub, sha: str, own_run_id: str) -> bool:
-    """この commit の CI が動いているか（dispatch した直後で、まだ check run がないときも含む）。"""
+def running_ci_events(github: GitHub, sha: str, own_run_id: str) -> set[str]:
+    """この commit で動いている CI の起こり方。
+
+    dispatch した直後で、まだ check run がない run も数える。
+    """
     runs = github.request(
         "GET", f"actions/workflows/{CI_WORKFLOW}/runs?head_sha={sha}&per_page=100"
     )
-    return any(
-        run["status"] != "completed" and str(run["id"]) != own_run_id
+    return {
+        run["event"]
         for run in runs["workflow_runs"]
-    )
+        if run["status"] != "completed" and str(run["id"]) != own_run_id
+    }
 
 
 def drop_from_queue(github: GitHub, pull: QueuedPullRequest, reason: str) -> None:
@@ -237,35 +271,51 @@ def merge(github: GitHub, pull: QueuedPullRequest) -> bool:
     return True
 
 
+def read_status(github: GitHub, pull: QueuedPullRequest, own_run_id: str) -> QueueStatus:
+    check_runs = github.request("GET", f"commits/{pull.head_sha}/check-runs?per_page=100")
+    events = running_ci_events(github, pull.head_sha, own_run_id)
+    state = check_state(check_runs["check_runs"], ci_running=bool(events))
+    behind_by = github.request("GET", f"compare/{BASE_BRANCH}...{pull.head_sha}")["behind_by"]
+    return QueueStatus(pull, state, behind_by, heavy_running="workflow_dispatch" in events)
+
+
 def advance(github: GitHub, own_run_id: str) -> None:
+    # マージや列から外すたびに読み直す。1 回ごとに列が 1 本減るので、本数 + 1 回で必ず終わる
     pulls = github.request("GET", f"pulls?state=open&base={BASE_BRANCH}&per_page=100")
-    queue = queued_pull_requests(pulls)
-    if not queue:
-        print("列に並んでいる PR はありません")
-        return
-    print("列：" + " → ".join(f"#{pull.number}" for pull in queue))
-    for pull in queue:
-        check_runs = github.request("GET", f"commits/{pull.head_sha}/check-runs?per_page=100")
-        state = check_state(check_runs["check_runs"], ci_running(github, pull.head_sha, own_run_id))
-        behind_by = github.request("GET", f"compare/{BASE_BRANCH}...{pull.head_sha}")["behind_by"]
-        action = next_action(state, behind_by)
-        print(f"#{pull.number}：CI は {state}、main より {behind_by} 個遅れ → {action}")
-        if action == "skip":
-            continue
-        if action == "update":
-            if update_branch(github, pull, behind_by):
-                return
-            continue
+    for _ in range(len(pulls) + 1):
+        queue = queued_pull_requests(pulls)
+        if not queue:
+            print("列に並んでいる PR はありません")
+            return
+        print("列：" + " → ".join(f"#{pull.number}" for pull in queue))
+        statuses = [read_status(github, pull, own_run_id) for pull in queue]
+        for status in statuses:
+            print(
+                f"#{status.pull.number}：CI は {status.state}、main より {status.behind_by} 個遅れ"
+                + ("（重い CI が動いている）" if status.heavy_running else "")
+            )
+        choice = choose(statuses)
+        if choice is None:
+            print(
+                "列の PR はどれも進められません（CI が落ちているものは、push し直すと列に戻ります）"
+            )
+            return
+        action, pull = choice
+        print(f"→ #{pull.number}：{action}")
         if action == "wait":
             return
-        if action == "merge":
-            # マージすると main が進み、次の PR は遅れる。次の周で取り込みと CI に進む
+        if action == "dispatch":
+            dispatch_ci(github, pull)
+            print(f"#{pull.number} の CI を動かしました。通ればマージします")
+            return
+        if action == "update":
+            behind_by = next(s.behind_by for s in statuses if s.pull == pull)
+            if update_branch(github, pull, behind_by):
+                return
+        else:
+            # マージすると main が進み、ほかの PR は遅れる。読み直して次の 1 本に進む
             merge(github, pull)
-            continue
-        dispatch_ci(github, pull)
-        print(f"#{pull.number} の CI を動かしました。通ればマージします")
-        return
-    print("列の PR はどれも進められません（CI が落ちているものは、push し直すと列に戻ります）")
+        pulls = github.request("GET", f"pulls?state=open&base={BASE_BRANCH}&per_page=100")
 
 
 def main() -> int:
