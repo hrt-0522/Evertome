@@ -4,6 +4,8 @@ Textbook Creator が使っている部品・書体・外のサービスと、そ
 
 ## 1. 一覧の作り方
 
+依存のライセンスは、CI の Python のジョブが許す一覧（MIT・BSD・Apache-2.0・ISC・PSF・MPL-2.0・OFL-1.1 など）と照らし、外れたものやライセンスが分からないものがあれば落とします（`uv run python scripts/check_licenses.py`。#276）。使ってよいと決めた例外は、理由と一緒にスクリプトの `EXCEPTIONS` に書きます。
+
 依存を足した・上げたときは、次で全部を見て、下の表と 4 節の注意に当たるものがないか確かめます。
 
 ```bash
@@ -77,4 +79,3 @@ vite・@vitejs/plugin-react・tailwindcss・@tailwindcss/vite・prettier・prett
 | # | 何を | 推奨 |
 | --- | --- | --- |
 | 1 | 画面の書体を Google Fonts から読むか、同梱するか | 同梱する（本のサイトと同じ形）。外につながずに開け、開いたことが外に漏れない |
-| 2 | 一覧の確かめを CI に入れるか | 入れる。許すライセンスの一覧（MIT・BSD・Apache-2.0・ISC・PSF・MPL-2.0 など）から外れたら落とす |

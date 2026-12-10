@@ -129,6 +129,11 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: uv run pytest -q
 
+      # 依存のライセンスが許す一覧に入っているか（scripts/check_licenses.py。#276）
+      - name: 依存のライセンス
+        if: steps.scope.outputs.code == 'true'
+        run: uv run python scripts/check_licenses.py
+
   # API の約束（api/openapi.json）の検査（docs/design/api.md 2・3・7 節。#143）。
   # 書き出しとコードのずれは pytest（tests/entrypoints/api/test_openapi.py）が見る
 
