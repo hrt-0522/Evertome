@@ -172,22 +172,6 @@
     },
     {
       "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1documents/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1finish/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
         "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1ledger/get"
       ],
       "rules": {
@@ -284,54 +268,6 @@
       ],
       "rules": {
         "typed-json-request": "off",
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1metrics/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1sessions~1%7Blog_name%7D/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1spans/get"
-      ],
-      "rules": {
-        "typed-json-response": "off"
-      }
-    },
-    {
-      "files": [
-        "openapi.json#/paths/~1api~1v1~1books~1%7Bbook_id%7D~1runs~1%7Brun_id%7D~1stream/get"
-      ],
-      "rules": {
         "typed-json-response": "off"
       }
     },

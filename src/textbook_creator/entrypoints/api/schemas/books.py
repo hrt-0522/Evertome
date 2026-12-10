@@ -7,6 +7,7 @@ from pydantic import ConfigDict, Field, model_validator
 from textbook_creator.application.supervisor import Desired
 from textbook_creator.domain.book import ChapterStatus
 from textbook_creator.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument
+from textbook_creator.entrypoints.api.schemas.finish import FinishState
 from textbook_creator.workflow.runtime.run_store import RunStatus
 
 # 送る中身の形（サーバーの確かめと同じ決まり。合わない値は 422 で、中まで届かない）
@@ -128,17 +129,6 @@ class RevisionSummary(ApiModel):
     yours: int = Field(description="あなたの判断待ち")
 
 
-class FinishBrief(ApiModel):
-    """仕上げの状態（報告そのものは仕上げの資源で読む）。"""
-
-    status: str | None = Field(
-        default=None,
-        description="completed：仕上げのグラフが終わった（awaiting_human は前の作りの名残）",
-    )
-    completed_at: str | None = None
-    note: str | None = None
-
-
 class BookSettings(ApiModel):
     """本ごとの切り替え（book.json）。"""
 
@@ -199,7 +189,7 @@ class BookSummary(ApiModel):
     writing: WritingProgress | None
     assets: list[AssetTask]
     revisions: RevisionSummary | None
-    finish: FinishBrief | None
+    finish: FinishState | None = Field(description="まだ仕上げていなければ null")
     settings: BookSettings
     status: LoopStatus | None = Field(default=None, description="読めなかったときは error に理由")
     error: str | None = None

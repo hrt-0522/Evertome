@@ -67,13 +67,13 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
 
     run = wait_until(
         lambda: (
-            (runs := client.get(f"{base}/runs").json())
+            (runs := client.get(f"{base}/runs").json()["items"])
             and runs[0]["status"] == "completed"
             and runs[0]
         )
     )
     assert run["outcome"] == "planned"
-    titles = [d["title"] for d in client.get(f"{base}/documents").json()]
+    titles = [d["title"] for d in client.get(f"{base}/documents").json()["items"]]
     assert titles == ["設計書", "決めきれなかったこと", "計画レビュー"]
     assert (library.books_dir / book_id / "design" / "v001.json").exists()
 
@@ -85,7 +85,7 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
     assert started.json()["graph"] == "write"
     run = wait_until(
         lambda: (
-            (runs := client.get(f"{base}/runs").json())
+            (runs := client.get(f"{base}/runs").json()["items"])
             and runs[0]["graph"] == "write"
             and runs[0]["status"] == "completed"
             and runs[0]

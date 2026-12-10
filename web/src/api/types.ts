@@ -1,143 +1,28 @@
 import type { components } from "./schema";
 // 画面のサーバー（textbook_creator.entrypoints.api）が返す形
 
-export type RunStatus = "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
+// ---- 実行（runs/）。型は api/openapi.json から作ったもの（手で書かない。#146） ----
 
-export interface Totals {
-  count: number;
-  seconds: number;
-  cost_usd: number;
-  errors: number;
-  wait_seconds?: number;
-  "gen_ai.usage.input_tokens": number;
-  "gen_ai.usage.output_tokens": number;
-  "gen_ai.usage.cache_read.input_tokens": number;
-  "gen_ai.usage.cache_creation.input_tokens": number;
-}
-
-export interface RunRecord {
-  run_id: string;
-  graph: string;
-  graph_version: string;
-  status: RunStatus;
-  started_at: string;
-  updated_at: string;
-  ended_at: string | null;
-  outcome: string | null;
-  error: string | null;
-  wait_until: string | null;
-  wait_reason: string | null;
-  resumed_at: string[];
-  totals?: Totals;
-}
-
-export interface GraphNode {
-  id: string;
-  kind: "agent" | "function" | "subgraph" | "end";
-  outcomes: string[];
-  label: string;
-  role: string | null;
-  function: string | null;
-  subgraph: string | null;
-  exports: string[];
-}
-
-export interface GraphEdge {
-  source: string;
-  on: string;
-  target: string;
-  when: string | null;
-  label: string;
-}
-
-export interface GraphDefinition {
-  name: string;
-  version: string;
-  entry: string;
-  label: string;
-  nodes: GraphNode[];
-  edges: GraphEdge[];
-}
-
-export interface RoleDescription {
-  name: string;
-  description: string;
-  allowed_tools: string[];
-  skills: string[];
-  required_skills: string[];
-  protected_paths: string | null;
-  output_schema: string | null;
-  output_handler: string | null;
-  prompt: string | null;
-  model: string | null;
-  max_turns: number | null;
-  max_budget_usd: number | null;
-  setting_sources: string[];
-  permission_mode: string;
-}
-
-export interface Frame {
-  graph: string;
-  node: string;
-  context: Record<string, unknown>;
-}
-
-export interface Checkpoint {
-  frames: Frame[];
-  step: number;
-  edge_counts: Record<string, number>;
-  current: { graph: string; node: string; span_id: string; started_at: string } | null;
-}
-
-export interface SpanEvent {
-  name: string;
-  time: string;
-  attributes: Record<string, unknown>;
-}
-
-export interface Span {
-  trace_id: string;
-  span_id: string;
-  parent_span_id: string | null;
-  name: string;
-  start_time: string;
-  end_time: string | null;
-  status: "ok" | "error" | "interrupted" | "denied" | null;
-  attributes: Record<string, unknown>;
-  events: SpanEvent[];
-}
-
-export interface DomainTable {
-  title?: string;
-  columns: string[];
-  rows: unknown[][];
-}
-
-export interface RunDetail {
-  run: RunRecord;
-  graph: {
-    entry: string;
-    graphs: Record<string, GraphDefinition>;
-    roles: Record<string, RoleDescription>;
-  } | null;
-  checkpoint: Checkpoint | null;
-  live: { open_spans: Span[] } | null;
-  domain: DomainTable | null;
-}
-
-export interface Bucket extends Totals {}
-
-export interface Metrics {
-  totals: Totals;
-  by_role: Record<string, Bucket>;
-  by_node: Record<string, Bucket>;
-  by_context: Record<string, Record<string, Bucket>>;
-  tools: Record<string, Bucket>;
-  waits: Record<string, number>;
-  outcomes: Record<string, Record<string, number>>;
-  skills: Record<string, { configured: string[]; loaded: string[]; used: string[] }>;
-  edges: Record<string, number>;
-}
+type RunSchemas = components["schemas"];
+export type RunStatus = RunSchemas["RunRecord"]["status"];
+export type Totals = RunSchemas["RunTotals"];
+export type Bucket = RunSchemas["UsageBucket"];
+export type RunRecord = RunSchemas["RunRecord"];
+export type RunListItem = RunSchemas["RunListItem"];
+export type RunPage = RunSchemas["RunPage"];
+export type GraphNode = RunSchemas["GraphNode"];
+export type GraphEdge = RunSchemas["GraphEdge"];
+export type GraphDefinition = RunSchemas["GraphDefinition"];
+export type RoleDescription = RunSchemas["RoleDescription"];
+export type Frame = RunSchemas["Frame"];
+export type Checkpoint = RunSchemas["Checkpoint"];
+export type SpanEvent = RunSchemas["SpanEvent"];
+export type Span = RunSchemas["Span"];
+export type SpanPage = RunSchemas["SpanPage"];
+export type DomainTable = RunSchemas["DomainTable"];
+export type RunDetail = RunSchemas["RunDetail"];
+export type Metrics = RunSchemas["RunMetrics"];
+export type SessionLog = RunSchemas["SessionLog"];
 
 // ---- 画面のサーバー（本、Start/Stop、要件定義） ----
 
@@ -173,50 +58,16 @@ export type VersionPage = Schemas["VersionPage"];
 /** 控え（本ごとの非公開の GitHub リポジトリ）の状態。remote_url が空なら控えを送らない */
 export type BackupStatus = Schemas["BackupStatus"];
 
-export interface DomainDocument {
-  id: string;
-  title: string;
-  markdown: string;
-  updated_at: string | null;
-}
+// ---- 計画の文書と仕上げ（#146） ----
 
+export type DomainDocument = RunSchemas["PlanDocument"];
+export type PlanDocuments = RunSchemas["PlanDocuments"];
 /** 仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
  *  awaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。 */
-export interface FinishState {
-  status?: "awaiting_human" | "completed";
-  completed_at?: string;
-  note?: string;
-}
-
-export interface FinishFinding {
-  kind: "表記" | "用語" | "言い回し" | "図" | "食い違い";
-  pages: string[];
-  location: string;
-  problem: string;
-  fix: string;
-  review?: string;
-}
-
-export interface FinishReport {
-  created_at: string;
-  reviews: { name: string; title: string; summary: string; findings: FinishFinding[]; limitations?: string }[];
-  automatic: FinishFinding[];
-  finisher: { summary?: string; results?: { finding: number; done: boolean; note: string }[] };
-  human: FinishFinding[];
-  human_items: string[];
-  ledger: { candidates?: number; added?: number; conflicts?: number }; // added は台帳に直接足していた頃の報告
-  checks: { summary?: string; problems?: string[] };
-  needs_human_chapters: { id: string; title: string; note: string }[];
-  assumptions: string[];
-  ledger_conflicts: string;
-  limitations: string[];
-}
-
-export interface FinishInfo {
-  state: FinishState;
-  report: FinishReport | null;
-  diff: string;
-}
+export type FinishState = RunSchemas["FinishState"];
+export type FinishFinding = RunSchemas["FinishFinding"];
+export type FinishReport = RunSchemas["FinishReport"];
+export type FinishInfo = RunSchemas["FinishView"];
 
 /** 修正項目の状態。候補・採用・見送りは人が、直し中・直した・要確認は直すループが付ける。 */
 export type RevisionStatus = "candidate" | "accepted" | "fixing" | "fixed" | "needs_human" | "declined";

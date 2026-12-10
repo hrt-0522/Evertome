@@ -31,8 +31,12 @@ import type {
   PublishSettings,
   PublishSettingsUpdate,
   PublishTarget,
-  RunRecord,
+  PlanDocuments,
+  RunListItem,
+  RunPage,
+  SessionLog,
   Span,
+  SpanPage,
   VersionPage,
 } from "./types";
 
@@ -128,6 +132,32 @@ async function allBooks(): Promise<BookSummary[]> {
   return books;
 }
 
+/** 実行の一覧を全部読む（新しく始めた順。区切って返るので、next_cursor がなくなるまで続けて読む） */
+async function allRuns(bookId: string): Promise<RunListItem[]> {
+  const runs: RunListItem[] = [];
+  let cursor: string | null = null;
+  do {
+    const query: string = cursor ? `?limit=200&cursor=${enc(cursor)}` : "?limit=200";
+    const page: RunPage = await getJson<RunPage>(`${bookBase(bookId)}/runs${query}`);
+    runs.push(...page.items);
+    cursor = page.next_cursor;
+  } while (cursor);
+  return runs;
+}
+
+/** 今あるスパンを全部読み、続きを読む位置（stream に渡す cursor）と一緒に返す */
+async function allSpans(bookId: string, runId: string): Promise<{ spans: Span[]; cursor: string }> {
+  const spans: Span[] = [];
+  let cursor = "";
+  for (;;) {
+    const query = cursor ? `?limit=5000&cursor=${enc(cursor)}` : "?limit=5000";
+    const page = await getJson<SpanPage>(`${bookBase(bookId)}/runs/${enc(runId)}/spans${query}`);
+    spans.push(...page.items);
+    cursor = page.next_cursor;
+    if (!page.has_more) return { spans, cursor };
+  }
+}
+
 /** 本の設定を直す。etag は画面が読んだときの印（ほかで直されていたら 412 で断られる）。
  *  etag がなければ、今の設定を読んでから直す（トグルのように、値を丸ごと決める操作だけで使う）。 */
 async function updateSettings(bookId: string, changes: BookSettingsUpdate, etag?: string): Promise<BookSettings> {
@@ -157,7 +187,8 @@ export const api = {
   stop: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/loop:stop`),
   restart: (bookId: string) => send<BookStatus>("POST", `${bookBase(bookId)}/loop:restart`),
 
-  documents: (bookId: string) => getJson<DomainDocument[]>(`${bookBase(bookId)}/documents`),
+  documents: async (bookId: string): Promise<DomainDocument[]> =>
+    (await getJson<PlanDocuments>(`${bookBase(bookId)}/documents`)).items,
   intake: (bookId: string) => getJson<IntakeState>(`${bookBase(bookId)}/intake`),
   answer: (bookId: string, answers: IntakeAnswers, text: string) =>
     send<IntakeState>("POST", `${bookBase(bookId)}/intake/turns`, { answers, text }),
@@ -233,13 +264,13 @@ export const api = {
   importCheckRevisions: (bookId: string) =>
     send<RevisionsState & { added: number }>("POST", `${bookBase(bookId)}/revisions/import-checks`),
 
-  runs: (bookId: string) => getJson<RunRecord[]>(`${bookBase(bookId)}/runs`),
+  runs: allRuns,
   detail: (bookId: string, runId: string) => getJson<RunDetail>(`${bookBase(bookId)}/runs/${enc(runId)}`),
-  spans: (bookId: string, runId: string, offset = 0) =>
-    getJson<{ spans: Span[]; offset: number }>(`${bookBase(bookId)}/runs/${enc(runId)}/spans?offset=${offset}`),
+  spans: allSpans,
   metrics: (bookId: string, runId: string) => getJson<Metrics>(`${bookBase(bookId)}/runs/${enc(runId)}/metrics`),
-  sessionLog: (bookId: string, runId: string, logName: string, tail = 200) =>
-    getJson<Record<string, unknown>[]>(`${bookBase(bookId)}/runs/${enc(runId)}/sessions/${enc(logName)}?tail=${tail}`),
-  streamUrl: (bookId: string, runId: string, offset: number) =>
-    `${bookBase(bookId)}/runs/${enc(runId)}/stream?offset=${offset}`,
+  sessionLog: async (bookId: string, runId: string, logName: string, tail = 200) =>
+    (await getJson<SessionLog>(`${bookBase(bookId)}/runs/${enc(runId)}/sessions/${enc(logName)}?tail=${tail}`)).entries,
+  /** 実行の変化（SSE）。cursor は spans が返した、続きを読む位置 */
+  streamUrl: (bookId: string, runId: string, cursor: string) =>
+    `${bookBase(bookId)}/runs/${enc(runId)}/stream${cursor ? `?cursor=${enc(cursor)}` : ""}`,
 };
