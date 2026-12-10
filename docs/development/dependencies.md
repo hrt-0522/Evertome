@@ -1,0 +1,81 @@
+# 依存とライセンス
+
+Textbook Creator が使っている部品・書体・外のサービスと、そのライセンスと注意点です。バージョンの正本は uv.lock（Python）と web/package-lock.json（画面）で、ここには主なものだけを載せます。
+
+## 1. 一覧の作り方
+
+依存を足した・上げたときは、次で全部を見て、下の表と 4 節の注意に当たるものがないか確かめます。
+
+```bash
+# Python（uv.lock のとおりに入れた環境の全部）
+uv run --with pip-licenses pip-licenses --from=mixed --format=markdown
+
+# 画面（本番に入るものだけ。先に cd web && npm ci）
+cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
+```
+
+## 2. Python
+
+### 2.1 動かすのに要るもの（pyproject.toml の dependencies）
+
+| 部品 | 使い道 | ライセンス |
+| --- | --- | --- |
+| claude-agent-sdk | エージェントのセッション（adapters/claude） | MIT。ただし同梱の Claude Code 本体（`_bundled/claude`）は別の利用条件（4 節） |
+| fastapi（starlette） | 画面のサーバーと API | MIT（starlette は BSD-3-Clause） |
+| uvicorn | サーバーを動かす | BSD-3-Clause |
+| pydantic | API の型、ファイルの形 | MIT |
+| playwright | 図と画面のスクリーンショット、画面のテスト | Apache-2.0。動かすときに Chromium を落とす（4 節） |
+| pypdf | 要件の資料（PDF）を読む | BSD-3-Clause |
+| pytailwindcss | 本のサイトの CSS を作る Tailwind CSS の CLI（v3.4.17）を落として動かす | MIT（Tailwind CSS も MIT） |
+
+入れた環境の全体（間接の依存を含む）は MIT・BSD・Apache-2.0・PSF-2.0 だけで、例外は certifi（MPL-2.0。手を入れずに使うだけなので配布に差し支えない）です。
+
+### 2.2 開発だけで使うもの（dependency-groups の dev と build-system）
+
+| 部品 | 使い道 | ライセンス |
+| --- | --- | --- |
+| pytest・pytest-asyncio | テスト | MIT・Apache-2.0 |
+| httpx | API のテストのクライアント | BSD-3-Clause |
+| ruff | 書き方と整形 | MIT |
+| pyright | 型の検査 | MIT |
+| import-linter | 層の向きの検査 | BSD-2-Clause |
+| hatchling（build-system） | パッケージを組む | MIT |
+
+## 3. 画面（web/）
+
+### 3.1 ビルドした画面に入るもの（dependencies）
+
+| 部品 | 使い道 | ライセンス |
+| --- | --- | --- |
+| react・react-dom | 画面の部品 | MIT |
+| @xyflow/react・@dagrejs/dagre | グラフ（ワークフロー）の図と並べ方 | MIT |
+| recharts | グラフ（数字） | MIT |
+| react-markdown・remark-gfm | Markdown の表示 | MIT |
+| lucide-react | アイコン | ISC |
+
+間接の依存を含め、本番に入るものは MIT・ISC・BSD-3-Clause だけです（package-lock.json で数えた）。
+
+### 3.2 開発だけで使うもの（devDependencies）
+
+vite・@vitejs/plugin-react・tailwindcss・@tailwindcss/vite・prettier・prettier-plugin-tailwindcss・oxlint（MIT）、typescript（Apache-2.0）。間接の依存に MPL-2.0 のもの（CSS の処理系）がありますが、ビルドに使うだけで画面には入りません。
+
+## 4. 書体・外の道具・外のサービス
+
+| もの | 使い道 | 条件と注意 |
+| --- | --- | --- |
+| Noto Sans JP（可変ウェイト） | 本のサイトの書体。adapters/rendering/theme/fonts/ に同梱し、site/assets/fonts/ に写す | SIL Open Font License 1.1（同梱の LICENSE）。本と一緒に配ってよい。書体だけを売るのは不可 |
+| Inter・JetBrains Mono・Noto Sans JP（Google Fonts） | 画面の書体。index.html から Google Fonts を読む | SIL Open Font License 1.1。開くたびに Google のサーバーへつなぐ（外から見えない画面でも） |
+| Claude Code 本体 | claude-agent-sdk が同梱し、エージェントを動かす | オープンソースではなく、Anthropic の利用条件に従う。サブスクのログインは個人の利用だけ（[ADR 0009](../adr/0009-personal-use-subscription.md)）。配る版では各自の API キー（[ADR 0031](../adr/0031-separate-app-login.md)） |
+| Chromium | Playwright が落として使う | BSD-3-Clause ほか（Chromium のライセンス一式）。本には入らない |
+| git | 本のバージョンの記録・控え・公開 | GPL-2.0。別のプログラムとして呼ぶだけ |
+| GitHub | 本の控えと公開用のリポジトリ（非公開） | GitHub の利用規約 |
+| Cloudflare Pages | 本のサイトの公開 | Cloudflare の利用規約 |
+| Tailscale | 外から画面を開く | Tailscale の利用規約。道具からは呼ばない |
+
+## 5. 未決
+
+| # | 何を | 推奨 |
+| --- | --- | --- |
+| 1 | この道具そのもののライセンス（pyproject.toml に書いていない） | 配る前に決める。依存が全部ゆるいライセンスなので、MIT か Apache-2.0 を選べる |
+| 2 | 画面の書体を Google Fonts から読むか、同梱するか | 同梱する（本のサイトと同じ形）。外につながずに開け、開いたことが外に漏れない |
+| 3 | 一覧の確かめを CI に入れるか | 入れる。許すライセンスの一覧（MIT・BSD・Apache-2.0・ISC・PSF・MPL-2.0 など）から外れたら落とす |

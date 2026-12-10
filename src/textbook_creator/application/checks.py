@@ -54,7 +54,7 @@ FIGURE_NAME = re.compile(r"fig-(\d{2})-(\d{2})_[a-z0-9-]+\.html")
 
 # 値の伏せ字（#91）。動かしていないコードの出力例・表の数字・学習曲線を、執筆の役が x で
 # 埋めて場所だけ取ったもの（x.xxx、xx.x、x,xxx、0.xxx、x.xxe-xx、xx）と、図の「未測定」のメモ。
-# 版の書き方（2.x.x、0.x）や、例の URL（xxxx.example.com）は伏せ字にしない
+# バージョンの書き方（2.x.x、0.x）や、例の URL（xxxx.example.com）は伏せ字にしない
 PLACEHOLDER = re.compile(
     r"(?<![A-Za-z0-9_.])(?:x+(?:[.,]x+)+(?:e[-+]?x+)?|0\.x{2,}|x{2,})"
     r"(?![A-Za-z0-9_])(?!\.[A-Za-z])|未測定"

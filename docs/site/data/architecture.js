@@ -33,7 +33,7 @@ window.TC_DOCS.architecture = {
 
   {"id": "api_guard", "column": "entry", "row": 0, "name": "RequestGuard", "sub": "Host・Origin・トークン", "code": ["src/textbook_creator/entrypoints/api/security.py", "src/textbook_creator/entrypoints/api/deps.py"], "description": "Host が 127.0.0.1・localhost でなければ 421。GET 以外の操作は、送り元（Origin）と画面に埋めたトークンを確かめ、違えば 403（CSRF を止める）。"},
   {"id": "api_books", "column": "entry", "row": 1, "name": "routers/books", "sub": "一覧・作る・Start・Stop・site/", "code": ["src/textbook_creator/entrypoints/api/routers/books.py"], "description": "本の一覧と詳細（見回りの状態を足す）、新しい本、Start・Restart・Stop、書き出した本（site/）の配信、成果物の一覧。"},
-  {"id": "api_intake", "column": "entry", "row": 2, "name": "routers/intake", "sub": "対話・下書き・確定", "code": ["src/textbook_creator/entrypoints/api/routers/intake.py"], "description": "要件定義の状態、答えを送る（裏で 1 ターン動かす）、下書きの書き換え、要件書の版の確定（計画の実行を始める）。"},
+  {"id": "api_intake", "column": "entry", "row": 2, "name": "routers/intake", "sub": "対話・下書き・確定", "code": ["src/textbook_creator/entrypoints/api/routers/intake.py"], "description": "要件定義の状態、答えを送る（裏で 1 ターン動かす）、下書きの書き換え、要件書のバージョンの確定（計画の実行を始める）。"},
   {"id": "api_jobs", "column": "entry", "row": 3, "name": "TurnJobs", "sub": "裏で動くターンの表", "code": ["src/textbook_creator/entrypoints/api/jobs.py"], "description": "要件定義とチャット欄のターンを asyncio のタスクで裏で動かし、要求はすぐ返す。本ごとに考え中か、最後の失敗を覚える（サーバーのプロセスの中だけ）。"},
   {"id": "api_finish", "column": "entry", "row": 4, "name": "routers/finish", "sub": "報告と差分", "code": ["src/textbook_creator/entrypoints/api/routers/finish.py"], "description": "仕上げの状態と報告と差分を返す（読むだけ）。"},
   {"id": "api_revise", "column": "entry", "row": 5, "name": "routers/revisions・ledger", "sub": "修正項目・台帳", "code": ["src/textbook_creator/entrypoints/api/routers/revisions.py", "src/textbook_creator/entrypoints/api/routers/ledger.py"], "description": "修正項目の追加・状態・書き換え・自動で直すか・機械の検査の取り込み。台帳の承認・まとめて承認・振り分け直し・却下・書き換え。"},
@@ -50,7 +50,7 @@ window.TC_DOCS.architecture = {
   {"id": "app_phases", "column": "application", "row": 7, "name": "phases/", "sub": "計画・実行・仕上げ・修正のグラフ", "code": ["src/textbook_creator/application/phases/plan/graphs.py", "src/textbook_creator/application/phases/write/graphs.py", "src/textbook_creator/application/phases/finish/graphs.py", "src/textbook_creator/application/phases/revise/graphs.py"], "description": "フェーズごとのグラフ（ノードとエッジ）、役（プロンプト・道具・モデル・構造化した出力）、関数のノード（進み具合・関門・台帳への記録）。フェーズどうしは互いを import しない。"},
   {"id": "app_checks", "column": "application", "row": 8, "name": "checks.py・site/", "sub": "機械の検査・ページを組む", "code": ["src/textbook_creator/application/checks.py", "src/textbook_creator/application/site/pages.py"], "description": "原稿・参考文献・見出し・図・台帳の言い方などを機械で確かめる。原稿の断片から、目次・出典番号・参考文献の一覧の付いたページを組む。"},
 
-  {"id": "wf_loop", "column": "workflow", "row": 0, "name": "textbook loop", "sub": "ループのプロセス", "code": ["src/textbook_creator/entrypoints/cli.py", "src/textbook_creator/application/loops.py"], "description": "見回りが別のセッションで起こすプロセス。run は新しい実行、daemon は続きがあれば再開し、なければ始める。グラフの版が変わっていたら新しい実行にする。"},
+  {"id": "wf_loop", "column": "workflow", "row": 0, "name": "textbook loop", "sub": "ループのプロセス", "code": ["src/textbook_creator/entrypoints/cli.py", "src/textbook_creator/application/loops.py"], "description": "見回りが別のセッションで起こすプロセス。run は新しい実行、daemon は続きがあれば再開し、なければ始める。グラフのバージョンが変わっていたら新しい実行にする。"},
   {"id": "wf_runner", "column": "workflow", "row": 2, "name": "Runner", "sub": "ノードを 1 つずつ進める", "code": ["src/textbook_creator/workflow/runtime/runner.py"], "description": "今のノードを動かし（関数か、エージェントの口）、返った札でエッジを選んで次へ進む。ノードの切れ目ごとにチェックポイントを書き、STOP があれば止まる。子グラフはフレームを積んで入る。"},
   {"id": "wf_store", "column": "workflow", "row": 3, "name": "RunStore", "sub": "run.json・checkpoint.json", "code": ["src/textbook_creator/workflow/runtime/run_store.py", "src/textbook_creator/workflow/runtime/lock.py"], "description": "実行の記録（状態・結果・待ち）とチェックポイント（フレームの積み・今のノード・文脈・エッジの回数）を runs/<実行>/ に書く。runs/LOCK で同じ本の実行を 1 つにする。"},
   {"id": "wf_tracer", "column": "workflow", "row": 4, "name": "Tracer", "sub": "spans.jsonl・live.json", "code": ["src/textbook_creator/workflow/tracing/tracer.py"], "description": "実行・グラフ・ノード・ツール・待ちをスパンにして spans.jsonl に足し、開いているスパンを live.json に書く。画面のトレースとメトリクスの元。"},
@@ -66,8 +66,8 @@ window.TC_DOCS.architecture = {
   {"id": "ad_notify", "column": "adapter", "row": 8, "name": "notify/", "sub": "通知", "code": ["src/textbook_creator/adapters/notify/__init__.py"], "description": "実行の終わり・失敗・長い待ちを runs/notifications.jsonl に残し、macOS なら通知センターにも出す。通知の失敗では止めない。"},
 
   {"id": "fs_meta", "column": "files", "row": 0, "name": "book.json", "sub": "名前・作り物か・auto_revise", "code": [], "description": "本の名前、作った日、作り物のセッションで動かすか（simulate）、採用した修正項目を自動で直すか（auto_revise）。"},
-  {"id": "fs_requirements", "column": "files", "row": 1, "name": "requirements/", "sub": "会話・下書き・版", "code": [], "description": "要件定義の会話（conversation.jsonl）、下書き、確定した要件書の版（versions/）、セッションの生ログ。"},
-  {"id": "fs_design", "column": "files", "row": 2, "name": "design/", "sub": "outline・parts・v001.json", "code": [], "description": "計画フェーズの成果物。本の構成、部ごとの細分化、計画レビューの判定、確定した設計書（版）、決めきれなかったこと（issues.md）。"},
+  {"id": "fs_requirements", "column": "files", "row": 1, "name": "requirements/", "sub": "会話・下書き・バージョン", "code": [], "description": "要件定義の会話（conversation.jsonl）、下書き、確定した要件書のバージョン（versions/）、セッションの生ログ。"},
+  {"id": "fs_design", "column": "files", "row": 2, "name": "design/", "sub": "outline・parts・v001.json", "code": [], "description": "計画フェーズの成果物。本の構成、部ごとの細分化、計画レビューの判定、確定した設計書（バージョン）、決めきれなかったこと（issues.md）。"},
   {"id": "fs_manuscript", "column": "files", "row": 3, "name": "manuscript/・figures/", "sub": "原稿・図・コード", "code": [], "description": "章ごとの本文の断片（draft.html）と参考文献（references.tsv）、図の元の HTML、章のコード。エージェントと一緒に読み書きする作業の場所。"},
   {"id": "fs_write", "column": "files", "row": 4, "name": "write/", "sub": "progress・ledger・rounds", "code": [], "description": "実行フェーズの記録。章ごとの状態（progress.json）、決めごと台帳（ledger.json）、周ごとの報告・判定・写し・差分（rounds/）。"},
   {"id": "fs_finish", "column": "files", "row": 5, "name": "finish/・revise/", "sub": "報告・修正項目", "code": [], "description": "仕上げの状態と報告、直す前の写しと差分。修正項目（revise/items.json）と、項目ごとの周の記録。"},
@@ -116,8 +116,8 @@ window.TC_DOCS.architecture = {
    "description": "要件書の検査が通り「作る」を押す",
    "steps": [
     {"from": "screen_intake", "to": "api_intake", "title": "POST intake/commit", "detail": "下書きが要件書の形（必須の項目・矛盾）に通っていなければ 400 で問題を返す。"},
-    {"from": "api_intake", "to": "app_intake", "title": "commit()", "detail": "検査を通ったときだけ、要件書の版を確定する。"},
-    {"from": "app_intake", "to": "fs_requirements", "title": "versions/ に版を書く", "detail": "どの版でどの実行が動いたかを追えるよう、全版を残す。"},
+    {"from": "api_intake", "to": "app_intake", "title": "commit()", "detail": "検査を通ったときだけ、要件書のバージョンを確定する。"},
+    {"from": "app_intake", "to": "fs_requirements", "title": "versions/ にバージョンを書く", "detail": "どのバージョンでどの実行が動いたかを追えるよう、全バージョンを残す。"},
     {"from": "api_intake", "to": "app_supervisor", "title": "start(book, fresh=True, graph=plan)", "detail": "ここで制御がグラフに移る。動いている実行があれば STOP を置いてから、新しい計画の実行にする。"},
     {"from": "app_supervisor", "to": "fs_runs", "title": "control.json を書く", "detail": "{ desired: running, fresh: true, graph: plan, last_spawn: 0 }。続けて tick_book で 1 回見回る。"},
     {"from": "app_supervisor", "to": "ad_launcher", "title": "spawn(book, run, plan)", "detail": "LoopLauncher の約束で呼ぶ。返ったプロセスの番号を control.json の pid に書く。"},
@@ -136,8 +136,8 @@ window.TC_DOCS.architecture = {
     {"from": "app_supervisor", "to": "fs_runs", "title": "control.json と runs/LOCK を読む", "detail": "動かしたいか（desired）を読み、LOCK に書かれたプロセスが生きているかを LoopLauncher.alive で確かめる。"},
     {"from": "app_supervisor", "to": "fs_runs", "title": "最後の実行の状態を見る", "detail": "見ているグラフの最後の実行が stopped・paused・waiting・running なら続き、なければ新しい実行。落ちた直後は 60 秒空けてから起こす。"},
     {"from": "app_supervisor", "to": "ad_launcher", "title": "spawn(book, daemon, graph)", "detail": "Restart（新しいコードで続きから）のときも同じで、メッセージだけ「新しいコードで続きから動かしました」になる。"},
-    {"from": "ad_launcher", "to": "wf_loop", "title": "textbook loop … daemon", "detail": "run_daemon が続きを探して再開する。グラフの版が変わっていれば、前の実行をよけて新しい実行にする。"},
-    {"from": "wf_loop", "to": "wf_store", "title": "Runner.resume：チェックポイントを読む", "detail": "フレームの積み・今のノード・文脈から続ける。保存した版と今のグラフの版が違えば GraphVersionChanged。"}
+    {"from": "ad_launcher", "to": "wf_loop", "title": "textbook loop … daemon", "detail": "run_daemon が続きを探して再開する。グラフのバージョンが変わっていれば、前の実行をよけて新しい実行にする。"},
+    {"from": "wf_loop", "to": "wf_store", "title": "Runner.resume：チェックポイントを読む", "detail": "フレームの積み・今のノード・文脈から続ける。保存したバージョンと今のグラフのバージョンが違えば GraphVersionChanged。"}
    ]
   },
   {

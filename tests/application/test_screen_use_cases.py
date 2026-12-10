@@ -38,12 +38,20 @@ def test_book_summary_lists_every_part_of_the_book(services):
         "revisions",
         "finish",
         "settings",
+        "etag",
     ]
     assert summary["book"] == book.to_json()
     assert summary["writing"] is None  # 実行がまだない
     assert summary["revisions"] is None and summary["finish"] is None
     # コードの検証は既定で切（#68）。取りに行ってよいデータの置き場も空（#91）
-    assert summary["settings"] == {"verify_code": False, "verify_domains": []}
+    # 修正項目は既定で自動で直す。公開用の名前は空。印は book.json の中身から作る（#144）
+    assert summary["settings"] == {
+        "verify_code": False,
+        "verify_domains": [],
+        "auto_revise": True,
+        "publish_slug": "",
+        "etag": summary["etag"],
+    }
 
 
 def test_progress_summary_reports_chapters_and_published_pages(services):

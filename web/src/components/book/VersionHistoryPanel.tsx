@@ -15,7 +15,7 @@ const QUIET_BUTTON =
 const SHOWN_AT_FIRST = 8;
 
 /**
- * 版の記録（#86）：本のフォルダの git に、区切りのたびに道具が記録する。
+ * バージョンの記録（#86）：本のフォルダの git に、区切りのたびに道具が記録する。
  * 控えとして、本ごとの非公開の GitHub リポジトリにも送る。リポジトリは本を作ったときに道具が作る。
  * 作れなかった本や前からある本は、ここで作るか URL を入れる（#100）。
  */
@@ -49,7 +49,7 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
           <History size={20} />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-slate-100">版の記録</div>
+          <div className="text-[15px] font-semibold text-slate-100">バージョンの記録</div>
           <div className="text-[12.5px] text-slate-400">
             要件書や設計書の確定、章の結果、仕上げ、修正項目、公開、ループの前後で、本をまるごと記録します。
           </div>
@@ -63,7 +63,7 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
         </p>
       )}
       {shown.length > 0 && (
-        <ol aria-label="版の記録" className="divide-y divide-white/5 rounded-xl border border-white/5">
+        <ol aria-label="バージョンの記録" className="divide-y divide-white/5 rounded-xl border border-white/5">
           {shown.map((entry) => (
             <li key={entry.commit} className="flex items-baseline gap-3 px-3 py-2 text-[12.5px]">
               <span className="w-36 shrink-0 text-slate-500">{formatDateTime(entry.recorded_at)}</span>

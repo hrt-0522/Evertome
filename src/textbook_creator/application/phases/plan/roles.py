@@ -12,7 +12,7 @@ from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.plan import prompts
 from textbook_creator.application.phases.plan.schemas import PlanReview, schema_of
 from textbook_creator.application.services import services_of
-from textbook_creator.domain.design import Outline, PartDetail
+from textbook_creator.domain.design import Outline, PartDetail, parts_needing_detail
 from textbook_creator.domain.ports import PlanRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
@@ -47,15 +47,26 @@ def handle_outline(node_context: NodeContext, output: Any) -> NodeResult:
         outline = Outline.model_validate(output)
     except ValidationError as error:
         return invalid_output(error)
-    store_of(node_context).save_outline(outline)
+    store = store_of(node_context)
+    context = node_context.context
+    # 1 周目は要件書が変わっているかもしれないので、すべての部を細分化する。
+    # 2 周目からは、中身が変わった部と指摘のあった部だけやり直す（#130）
+    previous = store.outline() if context.get("round", 1) > 1 else None
+    flagged = {str(error.get("target")) for error in context.get("errors", [])}
+    store.save_outline(outline)
     parts = [part.id for part in outline.parts]
+    todo = [
+        part_id
+        for part_id in parts
+        if part_id in parts_needing_detail(previous, outline, flagged)
+        or store.part(part_id) is None
+    ]
     chapters = sum(len(part.chapters) for part in outline.parts)
     return NodeResult(
         "done",
-        # 構成を変えたら、部の細分化はすべてやり直す
-        updates={"parts_todo": parts, "error_streak": 0},
+        updates={"parts_todo": todo, "error_streak": 0},
         attributes={"book.parts": len(parts), "book.chapters": chapters},
-        note=f"構成：{len(parts)} 部 {chapters} 章",
+        note=f"構成：{len(parts)} 部 {chapters} 章（細分化する部：{'、'.join(todo) or 'なし'}）",
     )
 
 

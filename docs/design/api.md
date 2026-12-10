@@ -24,13 +24,13 @@
 
 | 決まり | 中身 | 見張り |
 | --- | --- | --- |
-| 版 | 入口は `/api/v1` の下。v1 の中では足す変更だけ。壊す変更は v2 を作って並べ、v1 に `Deprecation`・`Sunset`（RFC 9745・8594）を付ける | oasdiff（CI） |
+| バージョン | 入口は `/api/v1` の下。v1 の中では足す変更だけ。壊す変更は v2 を作って並べ、v1 に `Deprecation`・`Sunset`（RFC 9745・8594）を付ける | oasdiff（CI） |
 | 資源と操作 | 名詞の URL。読む GET、作る POST、一部を変える PATCH、消す DELETE。CRUD に収まらない操作は `資源:動詞`（[AIP-136](https://google.aip.dev/136)） | レビュー |
 | operation_id | 関数の名前（snake_case）。重ねない。CLI のコマンド名と MCP の道具の名前の元 | Spectral・pytest |
-| 型 | 送る中身と答えの全部を Pydantic の型にする。`dict[str, Any]` を使わない。状態の名前は列挙型 | Spectral（typed-json-request・typed-json-response） |
+| 型 | 送る中身と答えの全部を Pydantic の型にする（`schemas/`、知らない項目は断る）。`dict[str, Any]` を使わない。中に入れ子の自由な形も置かない（JSON Schema そのものを返す `JsonSchemaDocument` だけ例外）。状態の名前は列挙型。書き方の決まり（名前・英語の名前・ドメイン）は型のパターンに書き、合わない値は 422 `validation_failed`（`errors` に場所、`detail` に人向けの一言） | Spectral（typed-json-request・typed-json-response）・pytest（入れ子の検査） |
 | 失敗 | Problem Details（[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)）に `code` を足す。`application/problem+json`。入口は `code` で分岐し、`detail` を人に見せる | Spectral（problem-responses）・pytest |
-| 一覧 | `?cursor=&limit=` で区切る | レビュー |
-| 同時に直す | 直せる資源は ETag を返し、PATCH・PUT に `If-Match` を求める（合わなければ 412） | テスト |
+| 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50） | Schemathesis |
+| 同時に直す | 直せる資源は ETag を返す（ヘッダーと答えの `etag`）。PATCH・PUT と `:動詞` の書き換えは `If-Match` が必須（無ければ 422、古ければ 412 `precondition_failed`）。設定は 1 回の PATCH でまとめて変え、1 つでも誤りがあれば何も変えない | テスト・Schemathesis |
 | 送り直し | 利用枠を使う POST は `Idempotency-Key` を受け取り、二重に動かさない | テスト |
 | 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節） | テスト |
 | ログイン | 入口ごとの鍵と範囲（5 節） | テスト |
@@ -78,8 +78,8 @@
 | --- | --- | --- |
 | 型・失敗の形・operation_id の書き漏れ | Spectral（[api/spectral.json](../../api/spectral.json)） | CI（api） |
 | openapi.json がコードとずれている | `tests/entrypoints/api/test_openapi.py` | CI（python） |
-| 実装が約束どおりの答えを返さない | Schemathesis を作り物の本で動かす | CI |
-| 前の版の呼び出し側を壊す変更 | oasdiff で main の openapi.json と比べる。v1 を固めるまでは、`api-breaking` のラベルを付けた PR だけ報告に留める | CI（api） |
+| 実装が約束どおりの答えを返さない | Schemathesis を作り物の本で動かす（`tests/entrypoints/api/test_contract.py`。型を付けた操作を全部、1 つ 25 通り） | CI（python） |
+| 前のバージョンの呼び出し側を壊す変更 | oasdiff で main の openapi.json と比べる。v1 を固めるまでは、`api-breaking` のラベルを付けた PR だけ報告に留める | CI（api） |
 | 呼び出し側が古い型のまま | `npm run api:types` で作り直して差を見る。画面・CLI・MCP を型検査する | CI（web ほか） |
 | 入口ごとに本当に動くか | CLI と MCP から作り物の本で一通り動かす | CI |
 | 手で試したい・例を残したい | Bruno の要求の集まり（リポジトリに置く） | 手元 |
@@ -89,9 +89,9 @@
 | 中身 | 状態 |
 | --- | --- |
 | `/api/v1`・失敗の形・operation_id・openapi.json の書き出し・Spectral・oasdiff・TypeScript の型の自動生成 | できている（#143） |
-| 型を付ける | #144（本・進行・設定）・#145（要件定義・要件書）・#146（実行・仕上げ・章）・#147（修正項目・台帳・チャット）・#148（版の記録・公開・ログイン） |
+| 型を付ける | #144（本・進行・設定）はできている。残りは #145（要件定義・要件書）・#146（実行・仕上げ・章）・#147（修正項目・台帳・チャット）・#148（バージョンの記録・公開・ログイン） |
 | 仕事・イベント・鍵 | #149・#150・#151 |
 | CLI・MCP・デスクトップ・モバイル・Bruno | #152・#153・#154・#155・#156 |
-| Schemathesis | #144 で CI に入れ、型を付けた資源から順に加える |
+| Schemathesis | #144 で CI に入れた。型を付けた操作は自動で対象になる（ループを動かす `loop:start`・`loop:restart` だけ外す） |
 
 大きな規模で届かない点（API とワーカーが同じプロセス、状態が本のフォルダのファイル、使う人の区別がない、利用枠を全部の入口で共有、操作と実行のトレースがつながらない）は、[architecture/](../architecture/layers.md) とロードマップの「どこでも動く形」の段で扱う。

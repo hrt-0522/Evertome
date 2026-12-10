@@ -45,7 +45,7 @@ def test_book_links_show_each_url_with_its_result_role_and_chapter(client, libra
     failed = links["https://down.example.org"]
     assert (failed["last_outcome"], failed["last_detail"]) == ("失敗", "connect ECONNREFUSED")
     assert links["https://never.example.org"]["visits"] == 0
-    # 開いたら、記録が本のフォルダに残る（版の記録に入る）
+    # 開いたら、記録が本のフォルダに残る（バージョンの記録に入る）
     assert (library.get(book_id).paths.root / "research" / "visits.jsonl").exists()
 
 

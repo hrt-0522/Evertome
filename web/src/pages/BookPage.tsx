@@ -39,18 +39,19 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
   const planned = status?.next_graph !== "plan" && !!status?.design_version;
   const writtenAll = !!writing && writing.chapters.length > 0 && writing.counts.todo === 0;
   // 仕上げのグラフが終わったら修正のフェーズ（awaiting_human は前の作りの名残。仕上げ済みとして扱う）
-  const finishStatus = summary.finish?.state.status;
+  const finishStatus = summary.finish?.status;
   const finished = finishStatus === "completed" || finishStatus === "awaiting_human";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
-      <BookTitle bookId={book.id} name={book.name} root={book.root} onChange={reload} />
+      <BookTitle bookId={book.id} name={book.name} root={book.root} etag={summary.etag} onChange={reload} />
       {!ENGLISH_NAME_PATTERN.test(book.id) && <BookIdMigration bookId={book.id} suggestion={book.publish_slug} />}
       <ControlBar summary={summary} onChange={reload} />
       <VerifyCodeToggle
         bookId={book.id}
         enabled={!!summary.settings?.verify_code}
         domains={summary.settings?.verify_domains ?? []}
+        etag={summary.settings.etag}
         onChange={reload}
       />
       <AssetTasks assets={summary.assets ?? []} />
@@ -64,7 +65,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           action={committed ? "要件書を見る・変える" : "要件定義を始める"}
         >
           {committed
-            ? `要件書の版 ${intake?.versions.at(-1)?.number}（${formatDateTime(intake?.versions.at(-1)?.committed_at)}）`
+            ? `要件書のバージョン ${intake?.versions.at(-1)?.number}（${formatDateTime(intake?.versions.at(-1)?.committed_at)}）`
             : "エージェントと対話して要件書を作ります。「作る」で計画が始まります。"}
         </PhaseCard>
         <PhaseCard
@@ -225,8 +226,8 @@ function PhaseCard(props: {
 }
 
 /** 本の名前と、名前を変える欄（#72）。変わるのは画面に出す名前だけで、ID（フォルダ名）と URL は変えない。 */
-function BookTitle(props: { bookId: string; name: string; root: string; onChange: () => void }) {
-  const { bookId, name, root, onChange } = props;
+function BookTitle(props: { bookId: string; name: string; root: string; etag: string; onChange: () => void }) {
+  const { bookId, name, root, etag, onChange } = props;
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -236,7 +237,7 @@ function BookTitle(props: { bookId: string; name: string; root: string; onChange
     setBusy(true);
     setError(null);
     try {
-      await api.renameBook(bookId, draft);
+      await api.renameBook(bookId, draft, etag);
       setDraft(null);
       onChange();
     } catch (caught) {
@@ -367,11 +368,13 @@ function VerifyCodeToggle({
   bookId,
   enabled,
   domains,
+  etag,
   onChange,
 }: {
   bookId: string;
   enabled: boolean;
   domains: string[];
+  etag: string; // 本の設定を読んだときの印（ほかで直されていたら断られる。#144）
   onChange: () => void;
 }) {
   const [busy, setBusy] = useState(false);
@@ -392,7 +395,7 @@ function VerifyCodeToggle({
             setBusy(true);
             setPending(next);
             try {
-              await api.setVerifyCode(bookId, next);
+              await api.updateSettings(bookId, { verify_code: next }, etag);
               onChange(); // 読み直しが届くまで、押した値（pending）を出し続ける
             } catch {
               setPending(null);
@@ -410,13 +413,23 @@ function VerifyCodeToggle({
           </span>
         </span>
       </label>
-      {checked && <VerifyDomains bookId={bookId} domains={domains} onChange={onChange} />}
+      {checked && <VerifyDomains bookId={bookId} domains={domains} etag={etag} onChange={onChange} />}
     </Card>
   );
 }
 
 /** 検証役が取りに行ってよいデータの置き場（学習データの配布元など。#91）。 */
-function VerifyDomains({ bookId, domains, onChange }: { bookId: string; domains: string[]; onChange: () => void }) {
+function VerifyDomains({
+  bookId,
+  domains,
+  etag,
+  onChange,
+}: {
+  bookId: string;
+  domains: string[];
+  etag: string;
+  onChange: () => void;
+}) {
   const saved = domains.join("\n");
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -426,7 +439,7 @@ function VerifyDomains({ bookId, domains, onChange }: { bookId: string; domains:
     setBusy(true);
     setError(null);
     try {
-      await api.setVerifyDomains(bookId, text.split(/[\s,、]+/).filter(Boolean));
+      await api.updateSettings(bookId, { verify_domains: text.split(/[\s,、]+/).filter(Boolean) }, etag);
       setDraft(null);
       onChange();
     } catch (caught) {
