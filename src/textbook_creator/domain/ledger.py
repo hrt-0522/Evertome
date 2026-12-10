@@ -23,7 +23,9 @@ class LedgerCandidate(BaseModel):
     kind: LedgerKind = Field(
         description="種類。用語・定義・数値・バージョン・名前（API や関数、製品）・命名の規則・表記"
     )
-    subject: str = Field(description="何についての決めごとか（例：用語「メモリ」、CodeBuild の版）")
+    subject: str = Field(
+        description="何についての決めごとか（例：用語「メモリ」、CodeBuild のバージョン）"
+    )
     value: str = Field(description="この本での正しい書き方・値")
     avoid: list[str] = Field(
         default_factory=list,

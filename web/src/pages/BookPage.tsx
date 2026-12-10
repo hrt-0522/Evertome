@@ -64,7 +64,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           action={committed ? "要件書を見る・変える" : "要件定義を始める"}
         >
           {committed
-            ? `要件書の版 ${intake?.versions.at(-1)?.number}（${formatDateTime(intake?.versions.at(-1)?.committed_at)}）`
+            ? `要件書のバージョン ${intake?.versions.at(-1)?.number}（${formatDateTime(intake?.versions.at(-1)?.committed_at)}）`
             : "エージェントと対話して要件書を作ります。「作る」で計画が始まります。"}
         </PhaseCard>
         <PhaseCard

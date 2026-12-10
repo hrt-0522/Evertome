@@ -41,7 +41,7 @@ IMPORTED_COVER_NOTE = (
 def imported_cover(paths: BookPaths) -> bool:
     """表紙の本文が、この道具の試行を通らずに置かれているか（取り込んだ本。#80）。"""
     rounds = paths.rounds_dir(COVER_ID)
-    # 設計書が変わって書き直すとき、前の周の記録は index@<版> によける（set_aside_rounds）
+    # 設計書が変わって書き直すとき、前の周の記録は index@<バージョン> によける（set_aside_rounds）
     tried = rounds.exists() or any(rounds.parent.glob(f"{COVER_ID}@*"))
     return paths.draft_path(COVER_ID).exists() and not tried
 

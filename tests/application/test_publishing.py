@@ -180,11 +180,11 @@ def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, s
     production = publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
     assert publisher.calls[-1]["branch"] == "main"
     assert production.url == "https://x.pages.dev/devops/"
-    # どの版を公開したかが、本の版の記録に残る（中身が同じでも。#86）
+    # どのバージョンを公開したかが、本のバージョンの記録に残る（中身が同じでも。#86）
     messages = [entry.message for entry in supervisor.open_book(book.root).versioning.entries()]
     assert messages[:2] == [
         "公開する（公開用リポジトリの main）",
-        "これまでの本を版の記録に入れる（テスト公開する（公開用リポジトリの preview））",
+        "これまでの本をバージョンの記録に入れる（テスト公開する（公開用リポジトリの preview））",
     ]
 
 
