@@ -27,6 +27,7 @@ from textbook_creator.adapters.notify import default_notifier
 from textbook_creator.adapters.process.launcher import ProcessLauncher
 from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
+from textbook_creator.adapters.storage.api_keys import ApiKeyFile, AuditFile
 from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.changes import BookChangeProbe
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
@@ -117,6 +118,11 @@ def open_book(root: Path) -> BookServices:
         jobs=JobStore(paths),
         changes=BookChangeProbe(paths),
     )
+
+
+def make_access(books_dir: Path) -> dict[str, Any]:
+    """入口の鍵の置き場と、書き換える操作の記録（create_app の key_store と audit。#151）。"""
+    return {"key_store": ApiKeyFile(books_dir), "audit": AuditFile(books_dir)}
 
 
 def make_supervisor(catalog: BookCatalog) -> Supervisor:

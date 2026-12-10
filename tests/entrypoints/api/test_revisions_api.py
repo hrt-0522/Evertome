@@ -3,6 +3,8 @@
 
 from book_fixtures import write_two_chapter_book
 
+from .conftest import NO_KEY
+
 
 def make_book(library) -> str:
     book = library.create("修正の本")
@@ -99,11 +101,11 @@ def test_import_checks_then_update_with_if_match(client, library, headers):
     assert client.get(base).json()["counts"]["declined"] == 1
 
 
-def test_revision_operations_need_the_token(client, library, headers):
+def test_revision_operations_need_a_key(client, library, headers):
     base = f"/api/v1/books/{make_book(library)}/revisions"
-    response = client.post(base, json={"pages": ["ch01"], "problem": "x"})
-    assert response.status_code == 403
-    assert client.post(f"{base}:import-checks").status_code == 403
+    response = client.post(base, json={"pages": ["ch01"], "problem": "x"}, headers=NO_KEY)
+    assert response.status_code == 401
+    assert client.post(f"{base}:import-checks", headers=NO_KEY).status_code == 401
     assert client.get(base).json()["items"] == []
 
 

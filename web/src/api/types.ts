@@ -145,3 +145,10 @@ export type LinkOutcome = LinkSummary["last_outcome"];
 export type EventMessage = components["schemas"]["EventMessage"];
 export type EventPage = components["schemas"]["EventPage"];
 export type EventType = EventMessage["type"];
+
+/** 入口の鍵と画面のログイン（#151）。型は api/openapi.json から作ったもの（手で書かない） */
+export type ApiKeyInfo = components["schemas"]["ApiKeyInfo"];
+export type ApiKeyPage = components["schemas"]["ApiKeyPage"];
+export type ApiKeyCreate = components["schemas"]["ApiKeyCreate"];
+export type CreatedApiKey = components["schemas"]["CreatedApiKey"];
+export type SessionInfo = components["schemas"]["SessionInfo"];

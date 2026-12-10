@@ -48,6 +48,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Api Keys
+         * @description 入口の鍵（作った順）。値は返さない。
+         */
+        get: operations["list_api_keys"];
+        put?: never;
+        /**
+         * Create Api Key
+         * @description 鍵を発行する。値はこの答えにしか入らない（サーバーにはハッシュだけを残す）。
+         */
+        post: operations["create_api_key"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/api-keys/{key_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Api Key
+         * @description 鍵を取り消す。その鍵で受け取った画面のクッキーも、次の要求から使えなくなる。
+         */
+        delete: operations["delete_api_key"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books": {
         parameters: {
             query?: never;
@@ -1139,7 +1183,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/token": {
+    "/api/v1/session": {
         parameters: {
             query?: never;
             header?: never;
@@ -1147,13 +1191,40 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Token
-         * @description 画面の開発用サーバー（Vite）のときに使う。ほかのサイトからは、
-         *     ブラウザの同一オリジンの決まりで、この答えを読めない（入口の鍵に替える。#151）。
+         * Get Session
+         * @description 今の要求の鍵（画面は、これで admin の操作を出すかを決める）。
          */
-        get: operations["token"];
+        get: operations["get_session"];
         put?: never;
-        post?: never;
+        /**
+         * Create Session
+         * @description 画面のログイン：鍵を確かめ、その鍵をクッキーに入れて返す。
+         */
+        post: operations["create_session"];
+        /**
+         * Delete Session
+         * @description 画面のログアウト（クッキーを消す。鍵そのものは取り消さない）。
+         */
+        delete: operations["delete_session"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/session:local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Local Session
+         * @description この Mac の上の画面のログイン：鍵を入れずにクッキーを受け取る。外からは 403。
+         */
+        post: operations["create_local_session"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1246,6 +1317,71 @@ export interface components {
              * @description claude setup-token で作った長期トークン（API キーは受け付けない）
              */
             token: string;
+        };
+        /** ApiKeyCreate */
+        ApiKeyCreate: {
+            /**
+             * Client
+             * @enum {string}
+             */
+            client: "web" | "desktop" | "mobile" | "cli" | "mcp";
+            /**
+             * Expires In Days
+             * @description 何日で切れるか（なければ取り消すまで使える）
+             */
+            expires_in_days?: number | null;
+            /**
+             * Name
+             * @description 鍵の名前
+             */
+            name: string;
+            /**
+             * Scopes
+             * @description 範囲（read・operate・admin）
+             */
+            scopes: ("read" | "operate" | "admin")[];
+        };
+        /**
+         * ApiKeyInfo
+         * @description 鍵の記録（値は入らない）。
+         */
+        ApiKeyInfo: {
+            /**
+             * Client
+             * @description どの入口の鍵か
+             * @enum {string}
+             */
+            client: "web" | "desktop" | "mobile" | "cli" | "mcp";
+            /** Created At */
+            created_at: string;
+            /**
+             * Expires At
+             * @description 期限（なければ取り消すまで使える）
+             */
+            expires_at: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Last Used At
+             * @description 最後に使った時刻（1 分より細かくは残さない）
+             */
+            last_used_at: string | null;
+            /**
+             * Local Screen
+             * @description この Mac の画面に自動で渡した鍵か
+             */
+            local_screen: boolean;
+            /** Name */
+            name: string;
+            /** Scopes */
+            scopes: ("read" | "operate" | "admin")[];
+        };
+        /** ApiKeyPage */
+        ApiKeyPage: {
+            /** Items */
+            items: components["schemas"]["ApiKeyInfo"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /**
          * AssetTask
@@ -1789,6 +1925,15 @@ export interface components {
             status_label: string;
             /** Written */
             written: boolean;
+        };
+        /** CreatedApiKey */
+        CreatedApiKey: {
+            key: components["schemas"]["ApiKeyInfo"];
+            /**
+             * Value
+             * @description 鍵の値。この答えにしか入らないので、すぐに控える
+             */
+            value: string;
         };
         /** CreatedBook */
         CreatedBook: {
@@ -3718,6 +3863,21 @@ export interface components {
              */
             started_at: number;
         };
+        /** SessionCreate */
+        SessionCreate: {
+            /**
+             * Key
+             * @description 入口の鍵の値
+             */
+            key: string;
+        };
+        /**
+         * SessionInfo
+         * @description 今の要求の鍵。
+         */
+        SessionInfo: {
+            key: components["schemas"]["ApiKeyInfo"];
+        };
         /** SessionLog */
         SessionLog: {
             /**
@@ -4111,6 +4271,130 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AgentLoginStatus"];
                 };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_api_keys: {
+        parameters: {
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiKeyPage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_api_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApiKeyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedApiKey"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    delete_api_key: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 鍵の ID */
+                key_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description 要求の誤り（Problem Details） */
             "4XX": {
@@ -6792,7 +7076,7 @@ export interface operations {
             };
         };
     };
-    token: {
+    get_session: {
         parameters: {
             query?: never;
             header?: never;
@@ -6807,9 +7091,123 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    delete_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    create_local_session: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

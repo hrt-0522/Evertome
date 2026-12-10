@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from textbook_creator.domain.agent_login import LoginStatus
+from textbook_creator.domain.api_keys import ApiKey
 from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.jobs import Job
@@ -504,6 +505,22 @@ class BackupRepositories(Protocol):
 
 
 # ---- エージェントのログイン ----
+
+
+@runtime_checkable
+class ApiKeyRepository(Protocol):
+    """入口の鍵の置き場（#151）。値は持たず、ハッシュだけ。"""
+
+    def keys(self) -> list[ApiKey]: ...  # 作った順
+
+    def save(self, keys: list[ApiKey]) -> None: ...
+
+
+@runtime_checkable
+class AuditLog(Protocol):
+    """書き換える操作の記録（誰が・いつ・何をしたか。#151）。"""
+
+    def append(self, record: dict[str, Any]) -> None: ...
 
 
 @runtime_checkable

@@ -2,6 +2,8 @@
 
 from textbook_creator.common.files import read_json
 
+from .conftest import NO_KEY
+
 
 def etag_of(client, book_id: str) -> str:
     return client.get(f"/api/v1/books/{book_id}").headers["ETag"]
@@ -11,7 +13,7 @@ def test_rename_book_changes_the_name_but_not_the_id(client, library, headers):
     book = library.create("仮の題", simulate=True)
     url = f"/api/v1/books/{book.id}"
     etag = etag_of(client, book.id)
-    assert client.patch(url, json={"name": "新しい題"}).status_code == 403
+    assert client.patch(url, json={"name": "新しい題"}, headers=NO_KEY).status_code == 401
     response = client.patch(url, json={"name": "新しい題"}, headers={**headers, "If-Match": etag})
     assert response.status_code == 200, response.text
     assert response.json()["book"]["name"] == "新しい題"

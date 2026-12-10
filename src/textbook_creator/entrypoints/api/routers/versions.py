@@ -15,7 +15,7 @@ from textbook_creator.domain.versioning import (
     UnknownVersionError,
     VersioningError,
 )
-from textbook_creator.entrypoints.api.deps import Context, protected
+from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.pagination import (
     DEFAULT_LIMIT,
@@ -79,7 +79,7 @@ def get_backup(ctx: Context, book_id: str, response: Response) -> BackupStatus:
         raise versioning_failed("控えの状態を読めませんでした", error) from error
 
 
-@router.put("/books/{book_id}/backup", dependencies=protected)
+@router.put("/books/{book_id}/backup")
 def set_backup(
     ctx: Context, book_id: str, request: BackupUpdate, response: Response, if_match: IfMatch
 ) -> BackupStatus:
@@ -97,7 +97,7 @@ def set_backup(
     return backup_status(data, response)
 
 
-@router.post("/books/{book_id}/backup:create-repository", dependencies=protected)
+@router.post("/books/{book_id}/backup:create-repository")
 def create_backup_repository(
     ctx: Context, book_id: str, response: Response, if_match: IfMatch
 ) -> BackupStatus:
@@ -122,7 +122,7 @@ def create_backup_repository(
     return backup_status(data, response)
 
 
-@router.post("/books/{book_id}/backup:push", dependencies=protected)
+@router.post("/books/{book_id}/backup:push")
 def push_backup(ctx: Context, book_id: str, response: Response) -> BackupStatus:
     """まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。"""
     book = ctx.book_or_404(book_id)

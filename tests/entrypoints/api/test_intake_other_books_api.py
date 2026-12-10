@@ -12,14 +12,16 @@ from textbook_creator.adapters.fake.backup import LocalBackupRepositories
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
+    make_access,
     make_login,
     make_publisher,
     make_supervisor,
     open_book,
 )
 
-TOKEN = "test-token"
-HEADERS = {"X-Textbook-Token": TOKEN, "Origin": "http://127.0.0.1:8765"}
+from .conftest import AUTH, seed_test_key
+
+HEADERS = {**AUTH, "Origin": "http://127.0.0.1:8765"}
 REPLY = {"message": "読みました", "questions": [], "draft_patch": {}, "ready": False}
 
 
@@ -36,18 +38,20 @@ def test_the_answer_turn_passes_other_books_requirements(library):
     previous = library.create("前の資格本")
     open_book(previous.root).intake.commit(REQUIREMENTS)
     current = library.create("今の資格本")
+    seed_test_key(library.books_dir)
     app = create_app(
         library,
         make_supervisor(library),
-        RequestGuard(8765, TOKEN, extra_hosts=("testserver",)),
+        RequestGuard(8765, extra_hosts=("testserver",)),
         poll_seconds=0.05,
         supervise=False,
         open_book=open_book_with_fake_agent,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
+        **make_access(library.books_dir),
     )
-    client = TestClient(app)
+    client = TestClient(app, headers=AUTH)
     base = f"/api/v1/books/{current.id}/intake"
     client.get(base)
     response = client.post(

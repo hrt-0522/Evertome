@@ -41,7 +41,7 @@ from .conftest import TOKEN
 REPOSITORY = Path(__file__).resolve().parents[3]
 BOOK_ID = "contract-book"
 HEADERS = {
-    "X-Textbook-Token": TOKEN,
+    "Authorization": f"Bearer {TOKEN}",
     "Origin": "http://127.0.0.1:8765",
     "Host": "testserver",
 }

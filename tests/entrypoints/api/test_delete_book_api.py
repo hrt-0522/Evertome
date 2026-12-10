@@ -3,6 +3,8 @@
 from textbook_creator.domain.jobs import Job
 from textbook_creator.entrypoints.bootstrap import open_book
 
+from .conftest import NO_KEY
+
 
 def test_delete_moves_the_book_to_the_trash_and_leaves_other_books(client, library, headers):
     book = library.create("消す本", simulate=True, book_id="delete-me")
@@ -24,7 +26,7 @@ def test_delete_moves_the_book_to_the_trash_and_leaves_other_books(client, libra
 
 def test_delete_needs_the_page_token(client, library):
     book = library.create("本", simulate=True)
-    assert client.delete(f"/api/v1/books/{book.id}").status_code == 403
+    assert client.delete(f"/api/v1/books/{book.id}", headers=NO_KEY).status_code == 401
     assert book.root.exists()
 
 

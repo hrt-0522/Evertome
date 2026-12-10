@@ -14,7 +14,7 @@
 | R4 | 誤った内容や古い出典が、関門を通って本に入る | 中 | 高（品質と正確さ） | 検査役と関門、出典の確かめ、決めごと台帳、人の確認（仕上げ・修正）。出版後の確かめ直しは更新のバッチで | [#134](https://github.com/hrt-0522/textbook-creator/issues/134) |
 | R5 | 全部が 1 台の Mac にあり、壊れる・失くすと本もサーバーも止まる | 低 | 高（失う） | 本ごとの git と非公開 GitHub の控え（[ADR 0030](../adr/0030-per-book-git-history.md)）。控えのない本が残っている | [#123](https://github.com/hrt-0522/textbook-creator/issues/123) |
 | R6 | 検証役が動かすコードが、閉じ込めを抜けて手元のファイルを壊す・外へ送る | 低 | 高 | Claude Code の閉じ込め（Mac は Seatbelt。[ADR 0026](../adr/0026-code-verifier-in-sandbox.md)）。脅威の洗い出しはセキュリティの設計で | [#192](https://github.com/hrt-0522/textbook-creator/issues/192) |
-| R7 | 画面を外から開いたとき、HTML に埋めたトークンが盗まれ、利用枠を使う操作をされる | 低（Tailscale の中だけ） | 中 | 127.0.0.1 と Tailscale だけで開く。送り元の確認。入口ごとの鍵に替える | [#151](https://github.com/hrt-0522/textbook-creator/issues/151) |
+| R7 | 入口の鍵が漏れ、利用枠を使う操作をされる | 低（Tailscale の中だけ） | 中 | 鍵は入口ごとで範囲を絞れ、取り消せる。サーバーにはハッシュだけ。画面はクッキー（HttpOnly・SameSite=Strict）と送り元の確認。書き換えは監査の記録に残る（#151）。インターネットに出すときは OAuth 2.1 にする | 受け入れる（Tailscale の中だけで開く） |
 | R8 | 公開した本のページに、ほかのサイトのスクリプトを差し込まれる | 低 | 中 | 本は自分で書き出した静的な HTML だけ。Content-Security-Policy を足すかを決める | [#122](https://github.com/hrt-0522/textbook-creator/issues/122) |
 | R9 | OpenTelemetry の生成 AI の規約（「開発中」）の名前が変わり、過去の記録とつながらなくなる | 中 | 低 | 名前の一覧にバージョンを付け、変わったら読み替える（[design/observability.md](../design/observability.md)） | 受け入れる（標準に乗る利点の方が大きく、読み替えで済む） |
 
@@ -22,7 +22,7 @@
 
 | # | 借りているもの | なぜ借りたか | いつ返すか | Issue |
 | --- | --- | --- | --- | --- |
-| D1 | API に型の付いていない操作がある（api/spectral.json の overrides） | 画面を先に動かすため | 入口を増やす前（API v1 を固めるまで） | [#144](https://github.com/hrt-0522/textbook-creator/issues/144)〜[#148](https://github.com/hrt-0522/textbook-creator/issues/148) |
+| D1 | （返した）API に型の付いていない操作があった。#144〜#148 で型を付け、#151 で最後の `/token` を消した | 画面を先に動かすため | 返した | [#151](https://github.com/hrt-0522/textbook-creator/issues/151) |
 | D2 | 長い処理が「仕事（job）」の資源にそろいきっていない（要件定義の 3 つだけ。動く場所も API のプロセスの中） | 処理ごとに作ってきたため | 同上 | [#269](https://github.com/hrt-0522/textbook-creator/issues/269)・[#270](https://github.com/hrt-0522/textbook-creator/issues/270) |
 | D3 | 変化のイベントの元が、本のフォルダを 1 秒ごとに見回る仕組み（書いた側が知らせを出すのではない。サーバーを何台にも増やすと、台ごとに番号がずれる） | ループが別のプロセスでファイルに書くため、置き場を見るのがいちばん少ない変更だった（#150） | ワーカーを分けるとき | [#270](https://github.com/hrt-0522/textbook-creator/issues/270) |
 | D4 | 記録が自前の spans.jsonl だけで、メトリクスを画面を開くたびに全部読んで集計する | 1 冊ずつ見るなら足りたため | 観測の段（[design/observability.md](../design/observability.md) の移り方） | まだ Issue なし：観測の移り方の段で起票する |

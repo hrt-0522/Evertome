@@ -7,6 +7,8 @@ from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
 from textbook_creator.entrypoints.bootstrap import open_book
 
+from .conftest import NO_KEY
+
 
 def wait_until(predicate, timeout=30.0):
     deadline = time.monotonic() + timeout
@@ -55,7 +57,7 @@ def test_commit_assesses_then_replans_only_when_chosen(client, library, headers)
     assert client.get(base).json()["status"]["next_graph"] != "plan"
 
     decide = f"{base}/intake/change:decide"
-    assert client.post(decide, json={"decision": "whole"}).status_code == 403
+    assert client.post(decide, json={"decision": "whole"}, headers=NO_KEY).status_code == 401
     chosen = client.post(decide, json={"decision": "whole"}, headers=headers)
     assert chosen.status_code == 200, chosen.text
     assert chosen.json()["status"]["graph"] == "plan"

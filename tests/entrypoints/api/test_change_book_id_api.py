@@ -7,6 +7,8 @@ import json
 
 from textbook_creator.common.files import read_json
 
+from .conftest import NO_KEY
+
 
 def legacy_book(library, folder: str, **meta):
     """#207 より前の形の本（題から作ったフォルダ名）を置く。"""
@@ -32,7 +34,7 @@ def move(client, folder: str, new_id: str, headers):
 def test_change_book_id_moves_the_folder_and_the_old_url_still_opens(client, library, headers):
     book = legacy_book(library, "LLM_入門")
     url = "/api/v1/books/LLM_入門:change-id"
-    assert client.post(url, json={"new_id": "llm-intro"}).status_code == 403
+    assert client.post(url, json={"new_id": "llm-intro"}, headers=NO_KEY).status_code == 401
 
     response = move(client, "LLM_入門", "llm-intro", headers)
 

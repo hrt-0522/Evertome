@@ -160,7 +160,7 @@ npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../a
 
 - 操作を足したら、当たる要件を [product/requirements.md](../product/requirements.md) の 3 節に書き、4 節の「API の操作から要件を引く」表に足す。表に載っていない操作は `tests/docs/test_requirements_api.py` が落とす（#226）
 - 新しい操作は、はじめから送る中身と答えに Pydantic の型を付ける。`dict[str, Any]` は使わない（Spectral が落とす）
-- 型を付けていない操作は `api/spectral.json` の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧に足さない
+- 型を付けていない操作はもうない（#151 で `api/spectral.json` の `overrides` をなくした）。新しい操作ははじめから型を付け、`overrides` を足さない（足したら pytest が落とす）
 - 型は `entrypoints/api/schemas/` に `ApiModel` を元にして書く。入れ子にも自由な形（`dict[str, Any]`・`JsonValue`）を置かない（pytest が落とす。例外は `schemas/common.py` の `FREE_FORM_SCHEMAS`）
 - 型を付けた操作は Schemathesis（`tests/entrypoints/api/test_contract.py`）が自動で叩く。落ちたら約束（型・パターン）か実装のどちらかを直す。外すのは本当にループを動かす操作だけ
 - 失敗は `ApiProblem(状態, code, detail)` で投げる（`entrypoints/api/problems.py`）。`code` は入口が分岐に使う

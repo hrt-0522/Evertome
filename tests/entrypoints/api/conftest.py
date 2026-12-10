@@ -17,17 +17,40 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from textbook_creator.adapters.fake.backup import LocalBackupRepositories
+from textbook_creator.adapters.storage.api_keys import ApiKeyFile
 from textbook_creator.adapters.storage.library import Library
+from textbook_creator.domain.api_keys import SCOPES, ApiKey, hash_secret
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
+    make_access,
     make_login,
     make_publisher,
     make_supervisor,
     open_book,
 )
 
-TOKEN = "test-token"
+# テストで使う入口の鍵（全部の範囲）。値が決まっているので、どのテストからも同じものを使える
+TEST_KEY_ID = "0123456789ab"
+TEST_SECRET = "test-secret-" + "x" * 28
+TOKEN = f"tck_{TEST_KEY_ID}_{TEST_SECRET}"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+# 鍵を付けない要求（client の既定の鍵を打ち消す）
+NO_KEY = {"Authorization": ""}
+
+
+def seed_test_key(books_dir: Path) -> None:
+    """books/.server/api-keys.json に、テストの鍵を置く。"""
+    store = ApiKeyFile(books_dir)
+    key = ApiKey(
+        id=TEST_KEY_ID,
+        name="テスト",
+        client="cli",
+        scopes=SCOPES,
+        secret_hash=hash_secret(TEST_SECRET),
+        created_at="2026-01-01T00:00:00+00:00",
+    )
+    store.save([item for item in store.keys() if item.id != TEST_KEY_ID] + [key])
 
 
 @pytest.fixture
@@ -48,24 +71,26 @@ def backup(backup_root) -> LocalBackupRepositories:
 
 @pytest.fixture
 def client(library, backup) -> TestClient:
+    seed_test_key(library.books_dir)
     app = create_app(
         library,
         make_supervisor(library),
-        RequestGuard(8765, TOKEN, extra_hosts=("testserver",)),
+        RequestGuard(8765, extra_hosts=("testserver",)),
         poll_seconds=0.05,
         supervise=False,
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=backup,
+        **make_access(library.books_dir),
     )
-    return TestClient(app)
+    return TestClient(app, headers=AUTH)
 
 
 @pytest.fixture
 def headers() -> dict[str, str]:
-    """状態を変える操作に付ける、送り元とトークン。"""
-    return {"X-Textbook-Token": TOKEN, "Origin": "http://127.0.0.1:8765"}
+    """状態を変える操作に付ける、鍵と送り元。"""
+    return {**AUTH, "Origin": "http://127.0.0.1:8765"}
 
 
 def patch_settings(client: TestClient, book_id: str, headers: dict[str, str], **changes):
@@ -115,6 +140,7 @@ def server(library, backup) -> Iterator[ScreenServer]:
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=backup,
+        **make_access(library.books_dir),
     )
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     running = uvicorn.Server(config)

@@ -14,29 +14,32 @@ from textbook_creator.entrypoints.api.deps import RESTART_SERVER
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.api.version import API_VERSION
 from textbook_creator.entrypoints.bootstrap import (
+    make_access,
     make_login,
     make_publisher,
     make_supervisor,
     open_book,
 )
 
-from .conftest import TOKEN
+from .conftest import AUTH, seed_test_key
 
 
 def make_client(library, static_dir=None) -> TestClient:
     options = {} if static_dir is None else {"static_dir": static_dir}
+    seed_test_key(library.books_dir)
     app = create_app(
         library,
         make_supervisor(library),
-        RequestGuard(8765, TOKEN, extra_hosts=("testserver",)),
+        RequestGuard(8765, extra_hosts=("testserver",)),
         supervise=False,
         open_book=open_book,
         publisher=make_publisher(library.books_dir),
         agent_login=make_login(),
         backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
+        **make_access(library.books_dir),
         **options,
     )
-    return TestClient(app)
+    return TestClient(app, headers=AUTH)
 
 
 def test_server_says_the_code_is_current_right_after_start(client):

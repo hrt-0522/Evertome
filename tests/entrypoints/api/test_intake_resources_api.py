@@ -6,13 +6,15 @@ from urllib.parse import quote
 
 from pdf_fixtures import make_pdf
 
+from .conftest import NO_KEY
+
 
 def test_place_list_and_remove_a_file(client, library, headers):
     book = library.create("本", simulate=True)
     base = f"/api/v1/books/{book.id}/intake/resources"
     pdf = make_pdf(["Exam Guide Version 1.1"])
 
-    assert client.put(f"{base}/guide.pdf", content=pdf).status_code == 403
+    assert client.put(f"{base}/guide.pdf", content=pdf, headers=NO_KEY).status_code == 401
     response = client.put(f"{base}/{quote('試験ガイド.pdf')}", content=pdf, headers=headers)
     assert response.status_code == 200, response.text
     [placed] = response.json()["resources"]

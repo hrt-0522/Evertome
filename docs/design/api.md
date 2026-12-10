@@ -41,7 +41,7 @@
 - TypeScript（画面・Tauri）は `web/` で `npm run api:types` を動かし、`web/src/api/schema.d.ts` を作る（openapi-typescript）。手で型を書かない
 - Python（CLI・MCP）の呼び出し側も openapi.json から作る
 - 人が読むリファレンスは、設計資料のサイトの [API リファレンス](../site/api-reference.html)（openapi.json をそのまま描く。`scripts/build_docs_data.py` で書き出し直す）。動いているサーバーでは `/api/v1/docs` で試せる
-- 型を付けていない操作は [api/spectral.json](../../api/spectral.json) の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧は増やさない
+- 型を付けていない操作は、もうない（最後の `/token` を #151 で消し、[api/spectral.json](../../api/spectral.json) の `overrides` もなくした）。例外を足さず、新しい操作ははじめから型を付ける（増えたら pytest が落とす）
 
 ## 4. 仕事（長く動く処理）とイベント
 
@@ -60,13 +60,15 @@
 
 ## 5. ログインと守り
 
-- 鍵は入口ごとに発行する（名前・入口の種類・範囲・期限・最後に使った時刻）。サーバーにはハッシュだけを残す
-- 範囲は read（読むだけ）・operate（本を作る操作と利用枠を使う操作）・admin（ログインの長期トークン・鍵・本を消す・公開）。MCP の鍵は既定で read と operate
-- Tauri・CLI・MCP は `Authorization: Bearer`。画面は鍵を一度入れると HttpOnly・SameSite=Strict のクッキーを受け取り、送り元（Origin）を確かめる
-- 受け付ける名前・送り元・待ち受ける場所は設定で決める。既定は 127.0.0.1 だけ。外からは Tailscale で開く
-- 書き換える操作は、どの鍵が・いつ・どの本に・何をしたかを記録する
+- 鍵は入口ごとに発行する（名前・入口の種類・範囲・期限・最後に使った時刻）。値は `tck_<ID>_<秘密>` で、発行したときに 1 回だけ返す。サーバーには秘密の SHA-256 だけを残す（`books/.server/api-keys.json`、0600）。操作は `/api-keys`（一覧・発行・取り消し、admin）
+- 範囲は read（読むだけ）・operate（本を作る操作と利用枠を使う操作）・admin（入口の鍵・アプリのログイン・本を消す・公開と公開の設定・控えの先）。読むだけの操作は read、状態を変える操作は operate、admin の操作は `entrypoints/api/security.py` の `ADMIN_OPERATIONS`。操作ごとに OpenAPI の `x-required-scope` と `security` に書く。鍵なしで呼べるのは `health` と画面のログインだけ。MCP の鍵は既定で read と operate
+- Tauri・CLI・MCP は `Authorization: Bearer`。画面は鍵を一度入れると（`POST /session`）HttpOnly・SameSite=Strict のクッキーを受け取る。クッキーで来た、状態を変える要求は、送り元（Origin）が受け付ける名前のものでなければ 403 `foreign_origin`
+- この Mac の上の画面（ループバックから、127.0.0.1・localhost の名前で、中継のヘッダーなし）は、鍵を入れずに `POST /session:local` でクッキーを受け取る（この Mac の画面専用の鍵を 1 つだけ持ち、渡すたびに秘密を替える。30 日で切れる）。外から開いた画面は、401 のとき鍵を入れる画面を出す。Tailscale serve などの中継を通った要求は、この Mac の上からとはみなさない
+- 受け付ける名前（Host）は、既定で 127.0.0.1 と localhost。Tailscale の名前などは `serve --allow-host <名前>` で足す。違えば 421。待ち受ける場所の既定は 127.0.0.1 だけで、外からは Tailscale で開く
+- 書き換える操作は、どの鍵が・いつ・何をしたか（方法・道・答えの番号）を `books/.server/audit.jsonl` に記録する
 - 入口の鍵と、エージェントが使うアプリのログイン（`/agent-login`。claude setup-token の長期トークン）は別のもの。資源の名前で分けてある
 - 大きな規模では、鍵を発行する役を OpenID Connect に替える。範囲の名前はそのまま使う。ネットワーク越しの MCP は OAuth 2.1
+- SSO（OpenID Connect などで「人」を確かめる仕組み）を今は使わない理由：使う人は 1 人で、入口は Tailscale の中だけ。確かめたいのは「どの人か」より「どのプログラム（画面・CLI・MCP）か」で、プログラムは SSO のログイン画面を通れないので、SSO を入れても CLI・MCP には鍵（個人用のアクセストークン）が要る。SSO は後から足せる形にしてある：確かめる口は `deps.authenticate` 1 か所で、答えは「鍵（だれの・どの範囲か）」。SSO を足すときは、画面のログイン（`POST /session`）を OIDC のログインに替え、確かめた人ごとに鍵を発行する（鍵の記録に持ち主を足す）。範囲（read・operate・admin）と、操作ごとの要る範囲はそのまま使う
 
 ## 6. 入口
 

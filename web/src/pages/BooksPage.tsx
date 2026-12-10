@@ -4,6 +4,7 @@ import { api } from "../api/client";
 import type { BookSummary } from "../api/types";
 import { DeleteBookDialog } from "../components/book/DeleteBookDialog";
 import { NewBookDialog } from "../components/book/NewBookDialog";
+import { ApiKeysPanel } from "../components/layout/ApiKeysPanel";
 import { LoginPanel } from "../components/layout/LoginPanel";
 import { StatusBadge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -57,6 +58,7 @@ export function BooksPage() {
         </div>
       </div>
       <LoginPanel />
+      <ApiKeysPanel />
       {error && <div className="mb-4 rounded-lg bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{error}</div>}
       {books && books.length === 0 && (
         <EmptyState title="まだ本が登録されていません">

@@ -1,51 +1,96 @@
-"""ほかのサイトからの偽の要求（CSRF）を止める。
+"""だれの要求か（入口の鍵）と、その要求を受け付けてよいか（#151。docs/design/api.md 5 節）。
 
-画面は 127.0.0.1 で待ち受けるが、ブラウザで開いたほかのサイトが localhost に
-POST を送ることはできる。利用枠を使う操作（Start、要件定義の対話、作る）を守るため、
-- 送り元（Origin）が自分の画面であること
-- 画面に埋めたトークンがヘッダーに付いていること
-の両方を確かめる。トークンはサーバーを起動するたびに作り直す。
+- 鍵：Tauri・CLI・MCP は `Authorization: Bearer <鍵>`。画面は鍵を一度入れると、HttpOnly・
+  SameSite=Strict のクッキー（SESSION_COOKIE）を受け取る。この Mac の上の画面
+  （127.0.0.1 から、127.0.0.1・localhost の名前で開いたもの）は、鍵を入れずにクッキーを受け取れる
+- 範囲：読むだけの操作は read、状態を変える操作は operate、鍵・アプリのログイン・本を消す・
+  公開は admin（ADMIN_OPERATIONS）。操作ごとに OpenAPI の x-required-scope に書く
+- 送り元：クッキーで来た、状態を変える要求は、Origin が受け付ける名前のものでなければ断る
+  （ほかのサイトからの偽の要求を止める）
+- 名前：Host が受け付ける名前でなければ 421（DNS リバインディングを止める）。既定は
+  127.0.0.1 と localhost。Tailscale の名前などは serve の --allow-host で足す
 """
 
-import secrets
+from dataclasses import dataclass
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
-from fastapi import HTTPException, Request
+from fastapi import Request
+from fastapi.routing import APIRoute
 
-TOKEN_HEADER = "X-Textbook-Token"
-# トークンで断ったときの理由（画面が読む）。missing：付いていない、mismatch：今のものと違う
-TOKEN_PROBLEM_HEADER = "X-Textbook-Token-Problem"
-MISSING_TOKEN = "画面のトークンが付いていません。ページを読み込み直してください"
-MISMATCHED_TOKEN = (
-    "画面のトークンが、今のサーバーのトークンと違います"
-    "（トークンはサーバーを起動するたびに変わります）。ページを読み込み直してください"
+from textbook_creator.domain.api_keys import Scope
+
+SESSION_COOKIE = "textbook_session"
+LOCAL_HOSTS = ("127.0.0.1", "localhost")
+DEV_SERVER_PORT = 5173  # 画面の開発用サーバー（Vite）
+SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+# 鍵なしで呼べる操作（生きているか・画面のログイン）
+PUBLIC_OPERATIONS = frozenset({"health", "create_session", "create_local_session"})
+# admin の範囲が要る操作
+ADMIN_OPERATIONS = frozenset(
+    {
+        "list_api_keys",
+        "create_api_key",
+        "delete_api_key",
+        "save_agent_login",
+        "clear_agent_login",
+        "verify_agent_login",
+        "delete_book",
+        "publish_book",
+        "save_publish_settings",
+        "set_backup",
+        "create_backup_repository",
+    }
 )
+# 中継（Tailscale serve など）を通った要求に付くヘッダー。付いていれば、この Mac の上からではない
+FORWARDED_HEADERS = ("forwarded", "x-forwarded-for", "x-forwarded-host", "tailscale-user-login")
 
 
+def required_scope(route: APIRoute) -> Scope | None:
+    """操作に要る範囲。None は鍵なしで呼べる操作。"""
+    if route.name in PUBLIC_OPERATIONS:
+        return None
+    if route.name in ADMIN_OPERATIONS:
+        return "admin"
+    return "read" if (route.methods or set()) <= SAFE_METHODS else "operate"
+
+
+@dataclass(frozen=True)
 class RequestGuard:
-    def __init__(
-        self, port: int, token: str | None = None, extra_hosts: tuple[str, ...] = ()
-    ) -> None:
-        self.token = token or secrets.token_urlsafe(32)
-        # Host ヘッダーも確かめる
-        # （DNS リバインディングで、ほかの名前から来る要求を止める）
-        self.allowed_hosts = {
-            f"{h}:{p}" for h in ("127.0.0.1", "localhost") for p in (port, 5173)
-        } | set(extra_hosts)
-        # 画面の開発用サーバー（Vite、5173）からの操作も受け付ける
-        # （どちらも自分の Mac の中）
-        self.allowed_origins = {
-            f"http://{host}:{p}" for host in ("127.0.0.1", "localhost") for p in (port, 5173)
-        }
+    """受け付ける名前と送り元。port は画面のサーバーが待ち受けるポート。"""
+
+    port: int
+    extra_hosts: tuple[str, ...] = ()
+
+    @property
+    def hosts(self) -> frozenset[str]:
+        return frozenset({*LOCAL_HOSTS, *self.extra_hosts})
 
     def check_host(self, request: Request) -> bool:
-        return request.headers.get("host", "") in self.allowed_hosts
+        host = request.headers.get("host", "")
+        return hostname(host) in self.hosts
 
-    def check(self, request: Request) -> None:
-        origin = request.headers.get("origin")
-        if origin is not None and origin not in self.allowed_origins:
-            raise HTTPException(403, "ほかのサイトからの操作は受け付けません")
-        sent = request.headers.get(TOKEN_HEADER, "")
-        if not sent:
-            raise HTTPException(403, MISSING_TOKEN, headers={TOKEN_PROBLEM_HEADER: "missing"})
-        if not secrets.compare_digest(sent, self.token):
-            raise HTTPException(403, MISMATCHED_TOKEN, headers={TOKEN_PROBLEM_HEADER: "mismatch"})
+    def origin_allowed(self, origin: str) -> bool:
+        parts = urlsplit(origin)
+        if parts.scheme not in ("http", "https") or parts.hostname is None:
+            return False
+        if parts.hostname in LOCAL_HOSTS:
+            return parts.port in (self.port, DEV_SERVER_PORT)
+        return parts.hostname in self.extra_hosts
+
+    def is_local(self, request: Request) -> bool:
+        """この Mac の上のブラウザからの要求か
+        （中継を通らず、ループバックから、ローカルの名前で）。"""
+        client = request.client.host if request.client else ""
+        try:
+            loopback = ip_address(client).is_loopback
+        except ValueError:
+            return False
+        if not loopback or any(name in request.headers for name in FORWARDED_HEADERS):
+            return False
+        return hostname(request.headers.get("host", "")) in LOCAL_HOSTS
+
+
+def hostname(host: str) -> str:
+    """Host ヘッダーの名前の部分（ポートを除く。IPv6 の [::1] にも合わせる）。"""
+    return urlsplit(f"//{host}").hostname or ""

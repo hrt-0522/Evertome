@@ -8,7 +8,7 @@ from starlette.convertors import Convertor, register_url_convertor
 from textbook_creator.application.jobs import JobFinishedError
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.jobs import JOB_ID_PATTERN, Job, JobState
-from textbook_creator.entrypoints.api.deps import ApiContext, Context, protected
+from textbook_creator.entrypoints.api.deps import ApiContext, Context
 from textbook_creator.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from textbook_creator.entrypoints.api.problems import ApiProblem
 from textbook_creator.entrypoints.api.schemas.jobs import JobInfo, JobPage
@@ -73,7 +73,7 @@ def list_jobs(
     return JobPage(items=page, next_cursor=next_cursor)
 
 
-@router.post("/jobs/{job_id:job_id}:cancel", dependencies=protected)
+@router.post("/jobs/{job_id:job_id}:cancel")
 async def cancel_job(ctx: Context, job_id: JobId) -> JobInfo:
     """動いている仕事を取り消す。終わった仕事は 409。"""
     book, _ = find_job(ctx, job_id)

@@ -5,6 +5,8 @@ import subprocess
 from textbook_creator.application.versioning import record_version
 from textbook_creator.entrypoints.bootstrap import open_book
 
+from .conftest import NO_KEY
+
 
 def make_remote(tmp_path):
     bare = tmp_path / "backup.git"
@@ -75,8 +77,10 @@ def test_setting_the_backup_records_the_book_and_pushes_it(client, headers, libr
     remote = make_remote(tmp_path)
     url = f"/api/v1/books/{book.id}/backup"
     etag = client.get(url).headers["ETag"]
-    refused = client.put(url, json={"remote_url": f"file://{remote}"}, headers={"If-Match": etag})
-    assert refused.status_code == 403
+    refused = client.put(
+        url, json={"remote_url": f"file://{remote}"}, headers={**NO_KEY, "If-Match": etag}
+    )
+    assert refused.status_code == 401
 
     response = put_backup(client, book.id, headers, f"file://{remote}")
     assert response.status_code == 200, response.text
@@ -122,6 +126,6 @@ def test_push_retries_after_a_failure(client, headers, library, tmp_path):
         check=True,
         capture_output=True,
     )
-    assert client.post(f"/api/v1/books/{book.id}/backup:push").status_code == 403
+    assert client.post(f"/api/v1/books/{book.id}/backup:push", headers=NO_KEY).status_code == 401
     pushed = client.post(f"/api/v1/books/{book.id}/backup:push", headers=headers).json()
     assert pushed["last_error"] is None and pushed["unpushed"] == 0

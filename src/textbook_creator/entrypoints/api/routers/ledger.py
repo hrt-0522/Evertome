@@ -11,7 +11,7 @@ from fastapi import APIRouter, Response
 from textbook_creator.application import ledger
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.ledger import LedgerError
-from textbook_creator.entrypoints.api.deps import Context, protected
+from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.pagination import (
     DEFAULT_LIMIT,
@@ -82,7 +82,7 @@ def get_ledger_entry(ctx: Context, book_id: str, entry_id: str, response: Respon
     return entry_answer(ctx.services(ctx.book_or_404(book_id)), entry_id, response)
 
 
-@router.patch(ENTRY, dependencies=protected)
+@router.patch(ENTRY)
 def update_ledger_entry(
     ctx: Context,
     book_id: str,
@@ -104,7 +104,7 @@ def update_ledger_entry(
     return entry_answer(services, entry_id, response)
 
 
-@router.post(f"{ENTRY}:approve", dependencies=protected)
+@router.post(f"{ENTRY}:approve")
 def approve_ledger_entry(
     ctx: Context,
     book_id: str,
@@ -129,7 +129,7 @@ def approve_ledger_entry(
     )
 
 
-@router.post(f"{ENTRY}:reject", dependencies=protected)
+@router.post(f"{ENTRY}:reject")
 def reject_ledger_entry(
     ctx: Context, book_id: str, entry_id: str, response: Response, if_match: IfMatch
 ) -> LedgerEntry:
@@ -139,7 +139,7 @@ def reject_ledger_entry(
     return entry_answer(services, entry_id, response)
 
 
-@router.post(f"{ENTRY}:replace-value", dependencies=protected)
+@router.post(f"{ENTRY}:replace-value")
 def replace_ledger_value(
     ctx: Context,
     book_id: str,
@@ -161,7 +161,7 @@ def replace_ledger_value(
     )
 
 
-@router.post("/books/{book_id}/ledger:approve-all", dependencies=protected)
+@router.post("/books/{book_id}/ledger:approve-all")
 def approve_all_ledger_entries(ctx: Context, book_id: str) -> LedgerBulkApproval:
     """残っている候補をまとめて承認する。決定と矛盾する候補は承認せずに残し、理由をメモする。"""
     services = ctx.services(ctx.book_or_404(book_id))
@@ -169,7 +169,7 @@ def approve_all_ledger_entries(ctx: Context, book_id: str) -> LedgerBulkApproval
     return LedgerBulkApproval(approved=approved, held=held, revisions_added=revisions_added)
 
 
-@router.post("/books/{book_id}/ledger:triage", dependencies=protected)
+@router.post("/books/{book_id}/ledger:triage")
 def triage_ledger(ctx: Context, book_id: str) -> LedgerTriage:
     """候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。
 

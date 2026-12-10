@@ -7,7 +7,9 @@ import pytest
 from fastapi import HTTPException
 
 from textbook_creator.adapters.fake.backup import LocalBackupRepositories
+from textbook_creator.adapters.storage.api_keys import ApiKeyFile, AuditFile
 from textbook_creator.adapters.storage.library import Library
+from textbook_creator.application.api_keys import ApiKeys
 from textbook_creator.application.jobs import (
     JobBusyError,
     JobFinishedError,
@@ -113,6 +115,8 @@ def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):
         make_publisher(library.books_dir),
         make_login(),
         LocalBackupRepositories(tmp_path / "github"),
+        keys=ApiKeys(ApiKeyFile(tmp_path)),
+        audit=AuditFile(tmp_path),
     )
     assert context.book_or_404("hon") == book
     with pytest.raises(HTTPException) as raised:

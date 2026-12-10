@@ -10,21 +10,31 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
+from fastapi.routing import APIRoute
 
+from textbook_creator.application.api_keys import ApiKeys
 from textbook_creator.application.events import ChangeWatcher, EventLog
 from textbook_creator.application.jobs import JobRunner
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.domain.api_keys import ApiKey
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.jobs import JobKind
 from textbook_creator.domain.ports import (
     AgentLogin,
+    AuditLog,
     BackupRepositories,
     BookCatalog,
     SitePublisher,
 )
 from textbook_creator.entrypoints.api.jobs import JobLane
-from textbook_creator.entrypoints.api.security import RequestGuard
+from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.security import (
+    SAFE_METHODS,
+    SESSION_COOKIE,
+    RequestGuard,
+    required_scope,
+)
 from textbook_creator.workflow.runtime.reader import RunReader, shared_reader
 
 # 同じ本で 1 つずつ動かす仕事の列（どれかが動いていれば、次の仕事は 409）
@@ -55,6 +65,9 @@ class ApiContext:
     login: AgentLogin
     # 本の控えを送る非公開リポジトリを作る口（bootstrap.py の make_backup_repositories。#100）
     backup_repositories: BackupRepositories
+    # 入口の鍵（#151）と、書き換える操作の記録
+    keys: ApiKeys
+    audit: AuditLog
     # 仕事（長い処理）を受け付けて裏で動かすもの（#149）。列ごとに、同じ本で 1 つずつ動かす
     jobs: JobRunner = field(default_factory=JobRunner)
     intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
@@ -104,13 +117,51 @@ def api_context(request: Request) -> ApiContext:
 Context = Annotated[ApiContext, Depends(api_context)]
 
 
-def check(request: Request) -> None:
-    """状態を変える操作と、利用枠を使う操作を守る（送り元とトークン）。"""
-    api_context(request).guard.check(request)
+def authenticate(ctx: ApiContext, request: Request) -> tuple[ApiKey | None, bool]:
+    """要求の鍵と、それがクッキーで来たか。Authorization が付いていて違えば 401。"""
+    authorization = request.headers.get("authorization", "")
+    if authorization:
+        scheme, _, value = authorization.partition(" ")
+        key = ctx.keys.authenticate(value.strip()) if scheme.lower() == "bearer" else None
+        if key is None:
+            raise unauthenticated("鍵が違うか、取り消されたか、期限が切れています")
+        return key, False
+    cookie = request.cookies.get(SESSION_COOKIE, "")
+    return (ctx.keys.authenticate(cookie) if cookie else None), True
 
 
-# 状態を変える操作に付ける依存関係
-protected = [Depends(check)]
+def unauthenticated(detail: str) -> ApiProblem:
+    return ApiProblem(401, "unauthenticated", detail, {"WWW-Authenticate": "Bearer"})
+
+
+def authorize(request: Request) -> None:
+    """だれの要求かを確かめ、操作に要る範囲を持っているかを見る（全部の操作に付ける）。"""
+    ctx = api_context(request)
+    route = request.scope.get("route")
+    scope = required_scope(route) if isinstance(route, APIRoute) else "read"
+    key, by_cookie = authenticate(ctx, request)
+    request.state.api_key = key
+    if scope is None:
+        return
+    if key is None:
+        raise unauthenticated("入口の鍵がありません（Authorization: Bearer か、画面のログイン）")
+    if by_cookie and request.method not in SAFE_METHODS:
+        origin = request.headers.get("origin", "")
+        if not ctx.guard.origin_allowed(origin):
+            raise ApiProblem(403, "foreign_origin", "ほかのサイトからの操作は受け付けません")
+    if not key.allows(scope):
+        raise ApiProblem(403, "insufficient_scope", f"この鍵には {scope} の範囲がありません")
+
+
+def current_key(request: Request) -> ApiKey:
+    key = getattr(request.state, "api_key", None)
+    if key is None:
+        raise unauthenticated("入口の鍵がありません")
+    return key
+
+
+# 全部の操作に付ける依存関係（app.py がルーターを組み込むときに付ける）
+authorized = [Depends(authorize)]
 
 
 def reader_for(book_id: str, request: Request) -> RunReader:
