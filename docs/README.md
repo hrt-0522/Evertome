@@ -48,7 +48,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 詳細設計 | 評価の設計 | ループの中の関門と、外からの採点 | ― | [design/evaluation.md](design/evaluation.md) |
 | 詳細設計 | セキュリティ | 脅威・鍵と秘密・閉じ込め・外からの入口 | 脅威モデル | [design/security.md](design/security.md) |
 | 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/testing.md](development/testing.md) |
-| 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | まだ：#194 |
+| 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | [operations/runbook.md](operations/runbook.md) |
 | 運用 | 監視の目標 | 何を見て、どうなったら知らせるか | SLO | [operations/slo.md](operations/slo.md) |
 | 運用 | 障害の振り返り | 起きたこと・原因・直したこと | ポストモーテム | まだ：#196 |
 | 運用 | リリースとバージョン | バージョンの付け方と変更の記録 | ― | [development/contributing.md](development/contributing.md) の 1 節・[history.md](history.md)（まだ：#197） |
