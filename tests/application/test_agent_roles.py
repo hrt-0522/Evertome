@@ -11,12 +11,13 @@ from textbook_creator.application.phases.finish.roles import make_roles as finis
 from textbook_creator.application.phases.revise.roles import make_roles as revise_roles
 from textbook_creator.application.phases.write.roles import make_roles as write_roles
 from textbook_creator.domain.layout import BookPaths
+from textbook_creator.entrypoints.bootstrap import open_book
 from textbook_creator.workflow import NodeContext
 
 
 def context(root: Path) -> NodeContext:
-    # screen_edits が見るのは project_root だけ
-    return cast(NodeContext, SimpleNamespace(project_root=root))
+    # screen_edits が見るのは、本を開いたときの置き場所（services.paths）だけ
+    return cast(NodeContext, SimpleNamespace(project_root=root, services=open_book(root)))
 
 
 def test_screen_edits_are_the_files_the_screen_writes(tmp_path):

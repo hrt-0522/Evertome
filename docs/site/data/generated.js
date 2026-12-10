@@ -12237,7 +12237,8 @@ window.TC_DOCS.generated = {
     "simulate: bool",
     "created_at: str",
     "publish_slug: str",
-    "former_ids: tuple[str, ...]"
+    "former_ids: tuple[str, ...]",
+    "site_frozen: bool"
    ],
    "methods": [
     "paths",
@@ -12287,7 +12288,8 @@ window.TC_DOCS.generated = {
    "kind": "class",
    "bases": [],
    "fields": [
-    "root: Path"
+    "root: Path",
+    "site_frozen: bool"
    ],
    "methods": [
     "meta_path",
@@ -12309,7 +12311,6 @@ window.TC_DOCS.generated = {
     "assets_dir",
     "code_dir",
     "site_dir",
-    "site_frozen",
     "build_dir",
     "images_dir",
     "page_path(chapter_id)",

@@ -224,7 +224,8 @@ async def test_frozen_site_is_left_as_it_is(book, run_plan):
     write_json_atomic(
         BookPaths(book).meta_path, {"name": "本", "simulate": True, "site_frozen": True}
     )
-    paths = BookPaths(book)
+    paths = open_book(book).paths  # 開くときに book.json の site_frozen を読む（#242）
+    assert paths.site_frozen
     published_index = paths.site_dir / "index.html"
     published_index.parent.mkdir(parents=True)
     published_index.write_text("取り込んだときの表紙", encoding="utf-8")

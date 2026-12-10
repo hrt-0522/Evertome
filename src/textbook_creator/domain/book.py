@@ -36,10 +36,11 @@ class Book:
     created_at: str
     publish_slug: str = ""  # 公開用の名前（公開したサイトの URL のフォルダ名。#74）
     former_ids: tuple[str, ...] = ()  # 前の ID（移す前のフォルダ名）。古い URL でも開けるように
+    site_frozen: bool = False  # 取り込んだ本で、site/ を書き出しで変えない（book.json。#242）
 
     @property
     def paths(self) -> BookPaths:
-        return BookPaths(self.root)
+        return BookPaths(self.root, site_frozen=self.site_frozen)
 
     def to_json(self) -> dict[str, Any]:
         return {

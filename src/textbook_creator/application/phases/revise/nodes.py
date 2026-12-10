@@ -38,7 +38,7 @@ BASELINE_FILE = "baseline.json"
 
 
 def paths_of(node_context: NodeContext) -> BookPaths:
-    return BookPaths(node_context.project_root)
+    return services_of(node_context).paths
 
 
 def item_of(node_context: NodeContext) -> RevisionItem:
@@ -420,8 +420,7 @@ def revision_mark_invalid(node_context: NodeContext) -> NodeResult:
 
 def domain_view(services: BookServices) -> dict[str, Any] | None:
     """修正項目の表（画面の「本の状態」）。項目がなければ None。"""
-    root = services.paths.root
-    paths = BookPaths(root)
+    paths = services.paths
     if not paths.revision_items_path.exists():
         return None
     store = services.revisions

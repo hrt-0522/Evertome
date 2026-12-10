@@ -8,6 +8,7 @@ from textbook_creator.application.phases.write.graphs import CHAPTER
 from textbook_creator.application.phases.write.roles import make_roles
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
+from textbook_creator.entrypoints.bootstrap import open_book
 
 from .test_write import run_write, simulated_book
 
@@ -46,6 +47,7 @@ def test_verifier_cannot_change_the_chapter(tmp_path):
         project_root=tmp_path,
         run_dir=tmp_path / "runs",
         span=None,  # type: ignore[arg-type]
+        services=open_book(tmp_path),
     )
     protected = verifier_role().protected_paths(context)
     for path in (paths.manuscript_dir, paths.code_dir, paths.figures_dir, paths.write_dir):
