@@ -11,7 +11,7 @@
 | モデルの選び方 | 役ごとにモデルを決め（品質を決める判断は Opus）、バージョンを固定した名前で書く。利用枠が足りなくても自動で下げない | [design/models.md](../design/models.md)、[ADR 0003](../adr/0003-quality-first-no-model-downgrade.md)・[0016](../adr/0016-model-per-role.md) |
 | エージェントとプログラムの線引き | 推論が要る仕事だけをエージェントに。合否・次に動かすもの・進み具合はプログラム。エージェントの出力は構造化した形で受け、プログラムで確かめる | [solution-strategy.md](solution-strategy.md)、[ADR 0014](../adr/0014-deterministic-in-code.md) |
 | 人との関わり | 人はループの外から、判断が要るものだけに関わる。人に返すものは「あなたの確認待ち」にまとめる | [design/human-interaction.md](../design/human-interaction.md)、[ADR 0001](../adr/0001-human-on-the-loop.md)・[0025](../adr/0025-return-only-what-needs-a-human.md) |
-| ログインと秘密 | エージェントはアプリ専用の設定の置き場所と、サブスクリプションの長期トークンで動く。トークンはアプリのフォルダ（0700）の `login.json`（0600）。`ANTHROPIC_API_KEY` は空にして渡す。実験だけは API キーを使う（これから） | [ADR 0031](../adr/0031-separate-app-login.md)、ADR 0040（#214）、[context.md](context.md) |
+| ログインと秘密 | エージェントはアプリ専用の設定の置き場所と、サブスクリプションの長期トークンで動く。トークンはアプリのフォルダ（0700）の `login.json`（0600）。`ANTHROPIC_API_KEY` は空にして渡す。実験だけは API キーを使う（これから） | [ADR 0031](../adr/0031-separate-app-login.md)、[ADR 0040](../adr/0040-separate-experiments-with-api-key.md)、[context.md](context.md) |
 | 入口の守り | 画面は `127.0.0.1` だけで待ち受け、送り元（Origin）・名前（Host）・起動ごとのトークンを確かめる。これから：入口ごとの鍵と範囲（read・operate・admin）、操作の記録 | `entrypoints/api/security.py`、[design/api.md](../design/api.md) 5 節、[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md) |
 | 閉じ込め | エージェントが使える道具は役ごとに決める。コード例を動かす検証役は Claude Code の閉じ込めの中で、通信先を決めたものだけにし、閉じ込めが使えなければ動かさない | [ADR 0026](../adr/0026-code-verifier-in-sandbox.md)、`application/agents.py` |
 | エージェントが読めるもの | アプリのエージェントは本のフォルダと同梱の使い方だけを読む。開発用の文書やリポジトリは読ませない | [ADR 0033](../adr/0033-bundle-manual-separate-from-dev-docs.md) |
