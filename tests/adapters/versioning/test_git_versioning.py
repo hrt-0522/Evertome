@@ -79,6 +79,28 @@ def test_ignored_folders_stay_out_of_the_record(book):
     assert ".state.lock" not in tracked
 
 
+def test_verifier_workspace_leaves_the_record_but_its_output_stays(book):
+    """検証役の環境と作業場所は記録に入れない。出力（verify/<章>/）は証拠なので残す（#201）。"""
+    versioning = GitBookVersioning(BookPaths(book))
+    versioning.record("最初")
+    # 規則を足す前に記録に入ってしまったもの
+    checkpoint = book / "verify" / "work" / "checkpoints" / "last.pt"
+    checkpoint.parent.mkdir(parents=True)
+    checkpoint.write_bytes(b"weights")
+    git("add", "--force", "verify/work/checkpoints/last.pt", cwd=book)
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "前の記録", cwd=book)
+    log = book / "verify" / "ch01" / "train.log"
+    log.parent.mkdir(parents=True)
+    log.write_text("loss 0.1\n", encoding="utf-8")
+    (book / "verify" / "env" / "bin").mkdir(parents=True)
+    (book / "verify" / "env" / "bin" / "python").write_text("", encoding="utf-8")
+    versioning.record("検証のあと")
+    tracked = git("ls-files", cwd=book).split()
+    assert "verify/ch01/train.log" in tracked
+    assert not [path for path in tracked if path.startswith(("verify/work/", "verify/env/"))]
+    assert checkpoint.exists()  # 記録から外すだけで、ファイルは消さない
+
+
 def test_does_not_touch_the_tool_repository_around_the_book(tmp_path, book):
     """本のフォルダは道具のリポジトリの中にある。道具のリポジトリには何も記録しない。"""
     git("init", "--quiet", "--initial-branch=main", str(tmp_path), cwd=tmp_path)
