@@ -10,7 +10,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | --- | --- | --- |
 | 今を表す | [product/vision.md](product/vision.md)、[design/](design/overview.md)、[architecture/](architecture/layers.md)、[development/](development/contributing.md) | コードを変えた PR で一緒に直し、いつも最新にする（CI の「文書の鮮度」が確かめる。対応は [development/contributing.md](development/contributing.md) 0.1 節）。経緯や「いつ決めたか」は書かず、ADR に任せる |
 | 記録 | [adr/](adr/README.md)、[history.md](history.md) | 書き足すだけ。決めたことが変わったら新しい ADR を足し、前の ADR は「置き換えられた」にして残す |
-| 時点の見通し | [product/roadmap/](product/roadmap/README.md)（日付の名前のファイル）、[site/](site/index.html) の v2 の構想 | ある日付の時点で見た先の話。あとから書き換えない。新しい見通しは新しいファイルにし、一覧に「いまの版」と、前の版がどうなったか（達成・取りやめ）を書く |
+| 時点の見通し | [product/roadmap/](product/roadmap/README.md)（日付の名前のファイル）、[site/basic-design-v2.html](site/basic-design-v2.html)（構想の基本設計） | ある日付の時点で見た先の話。あとから書き換えない。新しい見通しは新しいファイルにし、一覧に「いまの版」と、前の版がどうなったか（達成・取りやめ）を書く |
 | 進み具合 | [GitHub Issue](https://github.com/hrt-0522/textbook-creator/issues) | 残タスクは Issue だけで持つ（docs/todo.md はやめた）。14 日動きのない Issue には毎日の見回りが「見直し」の印を付ける（自動では閉じない）。決めることはラベル question、コードの構成は architecture |
 
 ## 揃える文書（目次）
@@ -26,8 +26,8 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 区分 | 文書 | 書くこと | 型 | 場所 |
 | --- | --- | --- | --- | --- |
 | 製品と要件 | 製品の目的 | 何を作り、何をやらないか | arc42 1 節 | [product/vision.md](product/vision.md) |
-| 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | まだ：#178 |
-| 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [site/requirements-v2.html](site/requirements-v2.html)・[site/requirements.html](site/requirements.html)（Markdown の正本は まだ：#179） |
+| 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | [product/stakeholders.md](product/stakeholders.md) |
+| 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [product/requirements.md](product/requirements.md) |
 | 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | まだ：#180 |
 | 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | まだ：#181（今は [ADR 0009](adr/0009-personal-use-subscription.md)・[0031](adr/0031-separate-app-login.md)・[0032](adr/0032-roadmap-split-services.md) などに散らばる） |
 | 製品と要件 | ロードマップ | 時点の見通し | ― | [product/roadmap/](product/roadmap/README.md) |

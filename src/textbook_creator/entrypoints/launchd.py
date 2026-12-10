@@ -14,9 +14,11 @@ def render_launchd_plist(
     arguments: list[str],
     working_directory: Path,
     log_directory: Path,
+    log_name: str,
     path_env: str,
     keep_alive_always: bool = False,
 ) -> str:
+    # log_name：ログのファイル名（log_name.out と log_name.err）。常駐させるものごとに使う側が決める
     # keep_alive_always：いつでも起こし直す（画面のサーバー）。
     # そうでなければ、落ちたときだけ起こし直す
     keep_alive = (
@@ -49,9 +51,9 @@ def render_launchd_plist(
   <key>ThrottleInterval</key>
   <integer>60</integer>
   <key>StandardOutPath</key>
-  <string>{escape(str(log_directory / "server.out"))}</string>
+  <string>{escape(str(log_directory / f"{log_name}.out"))}</string>
   <key>StandardErrorPath</key>
-  <string>{escape(str(log_directory / "server.err"))}</string>
+  <string>{escape(str(log_directory / f"{log_name}.err"))}</string>
 </dict>
 </plist>
 """
