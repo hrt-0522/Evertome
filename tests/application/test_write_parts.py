@@ -7,10 +7,11 @@ import pytest
 
 from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.rendering.browser import TAILWIND_VERSION, BrowserRenderer
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.application.checks import check_chapter, heading_numbers
 from textbook_creator.application.reports import Review
 from textbook_creator.application.site.pages import cited_keys, number_citations, read_references
-from textbook_creator.domain.layout import BookPaths, stale_figures
+from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import (
     LedgerCandidate,
     LedgerEntry,
@@ -212,7 +213,9 @@ def test_references_need_urls_and_dates():
 
 def test_machine_check_passes_a_good_chapter(tmp_path):
     paths = write_chapter(tmp_path)
-    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer()
+    )
     assert problems == []
     page = paths.page_path("ch01").read_text(encoding="utf-8")
     assert heading_numbers(page) == ["1.0", "1.1"]
@@ -233,7 +236,9 @@ def test_machine_check_finds_problems(tmp_path):
         *entries(),
         LedgerEntry(**candidate("パイプライン", ["パイプ ライン"]).model_dump(), decided_in="ch01"),
     ]
-    problems = check_chapter(paths, DESIGN, "ch01", ledger, SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", ledger, SimulatedRenderer()
+    )
     joined = "\n".join(problems)
     for expected in (
         "本文の出典 UNKNOWN が references.tsv にない",
@@ -250,13 +255,17 @@ def test_machine_check_finds_problems(tmp_path):
 
 def test_machine_check_needs_the_planned_figures_and_files(tmp_path):
     paths = BookPaths(tmp_path)
-    assert check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer()) == [
+    assert check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer()
+    ) == [
         "manuscript/ch01/draft.html がない",
         "manuscript/ch01/references.tsv がない",
     ]
     write_chapter(tmp_path)
     (paths.figures_dir / "fig-01-01_overview.html").rename(paths.figures_dir / "figure.html")
-    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer()
+    )
     assert "図が設計書の 1 枚に対して 0 枚しかない" in problems
 
 
@@ -266,7 +275,9 @@ def test_same_key_must_point_to_the_same_source_across_chapters(tmp_path):
     paths.references_path("ch02").write_text(
         REFERENCES.replace("https://aws.example/devops", "https://other.example"), encoding="utf-8"
     )
-    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer()
+    )
     assert any("AWS-DEVOPS が ch02 では別の URL" in problem for problem in problems)
 
 
@@ -290,16 +301,18 @@ def browser_tools_ready() -> bool:
 )
 def test_browser_renderer_builds_css_and_png(tmp_path):
     paths = write_chapter(tmp_path)
-    problems = check_chapter(paths, DESIGN, "ch01", entries(), BrowserRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", entries(), BrowserRenderer()
+    )
     assert problems == []
     css = paths.stylesheet_path.read_text(encoding="utf-8")
     assert ".node-main" in css and "border-ink" in css
     png = paths.images_dir / "fig-01-01_overview.png"
     assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n" and png.stat().st_size > 5_000
     # CSS も図も変わらなければ、作り直さない
-    assert stale_figures(paths, paths.figure_sources("ch01")) == []
+    assert BookFileStore(paths).stale_figures(BookFileStore(paths).figure_sources("ch01")) == []
     BrowserRenderer().build_stylesheet(paths)
-    assert stale_figures(paths, paths.figure_sources("ch01")) == []
+    assert BookFileStore(paths).stale_figures(BookFileStore(paths).figure_sources("ch01")) == []
     shutil.rmtree(paths.site_dir)
 
 
@@ -315,7 +328,7 @@ def test_navigation_aligns_numbers_and_lists_the_current_chapter_sections(tmp_pa
     assert '<h2 id="s1-1">' in fragment
 
     paths = write_chapter(tmp_path)
-    check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    check_chapter(paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer())
     page = paths.page_path("ch01").read_text(encoding="utf-8")
     nav = page[page.index("<nav") : page.index("</nav>")]
     assert 'aria-current="page"' in nav  # 今の章を目立たせる
@@ -347,7 +360,9 @@ def test_citations_stay_with_the_preceding_character_and_dates_do_not_break():
 def test_every_heading_needs_a_number_and_references_are_not_written_by_hand(tmp_path):
     draft = DRAFT + "<h3>この章のまとめ</h3><p>まとめ</p><h2>1.2　参考資料</h2><ul><li>x</li></ul>"
     paths = write_chapter(tmp_path, draft)
-    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer()
+    )
     assert (
         "見出し「この章のまとめ」に番号がない（h2 は「1.2　題」、h3 は「1.2.1　題」）" in problems
     )
@@ -361,7 +376,7 @@ def test_every_written_chapter_page_is_rebuilt(tmp_path):
     old_page = paths.page_path("ch02")
     old_page.parent.mkdir(parents=True)
     old_page.write_text("古い作りのページ", encoding="utf-8")
-    check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    check_chapter(paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer())
     # ch01 の検査でも、原稿のあるほかの章のページを今の作りで組み直す
     assert "古い作りのページ" not in old_page.read_text(encoding="utf-8")
     assert 'aria-current="page"' in old_page.read_text(encoding="utf-8")
@@ -388,13 +403,18 @@ def test_figures_can_use_book_assets_inside_the_book(tmp_path):
     )
     figure = FIGURE.replace("全体</div>", "全体</div>" + lambda_icon)
     write_chapter(tmp_path, figure=figure)
-    assert check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer()) == []
+    assert (
+        check_chapter(paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer())
+        == []
+    )
 
     broken = figure.replace("Arch_AWS-Lambda_64.svg", "Arch_Nothing_64.svg").replace(
         "</body>", '<img src="../../outside.svg" alt=""></body>'
     )
     (paths.figures_dir / "fig-01-01_overview.html").write_text(broken, encoding="utf-8")
-    problems = check_chapter(paths, DESIGN, "ch01", entries(), SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), DESIGN, "ch01", entries(), SimulatedRenderer()
+    )
     assert any(
         "読む画像がない：../assets/aws-icons/Arch_Compute/64/Arch_Nothing_64.svg" in p
         for p in problems
@@ -414,13 +434,17 @@ def test_machine_check_needs_the_required_assets_in_the_figures(tmp_path):
     }
     design = {**DESIGN, "outline": {**OUTLINE, "required_assets": [asset]}}
     paths = write_chapter(tmp_path)
-    problems = check_chapter(paths, design, "ch01", entries(), SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), design, "ch01", entries(), SimulatedRenderer()
+    )
     assert any("assets/aws-icons/ に置かれていない" in p for p in problems)
 
     icon = paths.assets_dir / "aws-icons" / "Arch_AWS-Lambda_48.svg"
     icon.parent.mkdir(parents=True)
     icon.write_text("<svg/>", encoding="utf-8")
-    problems = check_chapter(paths, design, "ch01", entries(), SimulatedRenderer())
+    problems = check_chapter(
+        paths, BookFileStore(paths), design, "ch01", entries(), SimulatedRenderer()
+    )
     assert any("どの図も使っていない" in p for p in problems)
 
     figure = FIGURE.replace(
@@ -428,4 +452,7 @@ def test_machine_check_needs_the_required_assets_in_the_figures(tmp_path):
         '全体</div><img src="../assets/aws-icons/Arch_AWS-Lambda_48.svg" alt="Lambda">',
     )
     (paths.figures_dir / "fig-01-01_overview.html").write_text(figure, encoding="utf-8")
-    assert check_chapter(paths, design, "ch01", entries(), SimulatedRenderer()) == []
+    assert (
+        check_chapter(paths, BookFileStore(paths), design, "ch01", entries(), SimulatedRenderer())
+        == []
+    )

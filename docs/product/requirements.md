@@ -72,8 +72,8 @@
 | FR-RQ-02 | テーマの今の状況（主な話題・公式の資料・バージョン）を、調査のサブエージェントがウェブ検索と取得で調べる | 済 | `answer` |
 | FR-RQ-03 | 要件書の下書きを直接直せる。会話と下書きはファイルに残し、閉じても続きから | 済 | `edit_draft`・`get_intake` |
 | FR-RQ-04 | 資料（試験ガイドの PDF など）を置ける。PDF はプログラムが文字に起こし、読めないものは「読めません」と出す。読めない資料があっても確定は止めない | 済 | `place_resource`・`remove_resource` |
-| FR-RQ-05 | 前の本の確定した要件書に合わせられる。エージェントはほかの本の最新の要件書を読むだけで、項目ごとに使うか直すかを聞く | 済 | `answer` |
-| FR-RQ-06 | 要件書の形（必須の項目・矛盾）の検査に通ったときだけ「作る」を押せる。押すとバージョンを確定し、計画を始める | 済 | `commit` |
+| FR-RQ-05 | 前の本の確定した要件書に合わせられる。エージェントはほかの本の最新の要件書を読むだけで、項目ごとに使うか直すかを聞く | 済 | `answer`・`list_book_requirements` |
+| FR-RQ-06 | 要件書の形（必須の項目・矛盾）の検査に通ったときだけ「作る」を押せる。押すとバージョンを確定し、計画を始める。確定したバージョンの一覧と中身を読める | 済 | `commit`・`list_requirements_versions`・`get_requirements_version` |
 | FR-RQ-07 | 確定したあとも要件書を変えられる。設計書がある本では、見積もり役が影響を見積もり、人が「一部を直す」か「計画からやり直す」を選ぶ。選ぶまでは今のフェーズを続ける | 済 | `commit`・`assess_again`・`decide` |
 | FR-RQ-08 | 「一部を直す」：足す章を見積もりの位置に差し込み、足す章と書き直す章だけ設計し直す。書き直す章と番号のずれた章は修正項目になる | 済 | `decide` |
 
@@ -204,6 +204,8 @@
 | `get_intake`・`answer`・`edit_draft` | FR-RQ-01〜FR-RQ-03・FR-RQ-05 |
 | `place_resource`・`remove_resource` | FR-RQ-04 |
 | `commit`・`assess_again`・`decide` | FR-RQ-06〜FR-RQ-08 |
+| `list_requirements_versions`・`get_requirements_version` | FR-RQ-06 |
+| `list_book_requirements` | FR-RQ-05 |
 | `documents` | FR-PL-05 |
 | `get_book_settings`・`update_book_settings` | FR-WR-08・FR-RV-09・FR-OU-02 |
 | `get_finish` | FR-FN-03 |

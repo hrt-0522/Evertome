@@ -1,5 +1,6 @@
 import json
 
+from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.application.phases.plan import simulated
 from textbook_creator.application.phases.plan.nodes import MAX_ROUNDS
@@ -155,7 +156,7 @@ async def test_without_requirements_the_plan_does_not_start(tmp_path, run_plan):
 async def test_a_second_plan_freezes_a_new_version(book, run_plan):
     await run_plan(book)
     await run_plan(book)
-    assert [p.stem for p in BookPaths(book).design_versions()] == ["v001", "v002"]
+    assert [p.stem for p in BookFileStore(BookPaths(book)).design_versions()] == ["v001", "v002"]
 
 
 def outline(**changes) -> Outline:

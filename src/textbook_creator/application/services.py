@@ -12,6 +12,7 @@ from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentDialog,
+    BookFiles,
     BookVersioning,
     ChapterRoundsRepository,
     ChatRepository,
@@ -30,6 +31,7 @@ from textbook_creator.workflow.model.results import NodeContext
 @dataclass(frozen=True)
 class BookServices:
     paths: BookPaths
+    files: BookFiles  # 本のフォルダの中のファイルを探す（ファイルの一覧と図の更新時刻。#241）
     plan: PlanRepository  # 設計書（design/）
     progress: ProgressRepository  # 実行の章の進み具合（write/progress.json）
     chapter_rounds: ChapterRoundsRepository  # 実行の章ごとの周の記録と写し・差分（write/rounds/）

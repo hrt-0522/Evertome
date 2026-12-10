@@ -80,6 +80,7 @@ class GitBookVersioning:
 
     def commit(self, message: str, *, allow_empty: bool) -> VersionEntry | None:
         self.git("add", "--all")
+        self.forget_ignored()
         if not allow_empty and not self.git("status", "--porcelain").strip():
             return None
         arguments = ["commit", "--quiet", "--no-verify", "--message", message]
@@ -88,6 +89,17 @@ class GitBookVersioning:
         self.git(*arguments)
         entries = self.read_entries(1)
         return entries[0] if entries else None
+
+    def forget_ignored(self) -> None:
+        """記録に入っているが、今の規則では入れないファイルを記録から外す（ファイルは消さない）。
+
+        規則を足す前に記録に入ったもの（検証役の作業場所など。#201）が、次の記録から外れる。
+        過去の記録には残る。
+        """
+        tracked = self.git("ls-files", "-z", "--cached", "--ignored", "--exclude-standard")
+        paths = [path for path in tracked.split("\0") if path]
+        if paths:
+            self.git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", *paths)
 
     def entries(self, limit: int = 50) -> list[VersionEntry]:
         if self.head() is None:

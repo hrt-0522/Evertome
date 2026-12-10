@@ -33,9 +33,9 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
 
     def answer(answers, text=""):
         response = client.post(
-            f"{base}/intake/answer", json={"answers": answers, "text": text}, headers=HEADERS
+            f"{base}/intake/turns", json={"answers": answers, "text": text}, headers=HEADERS
         )
-        assert response.status_code == 200, response.text
+        assert response.status_code == 202, response.text
         return wait_until(
             lambda: (s := client.get(f"{base}/intake").json()) and not s["busy"] and s
         )
@@ -54,7 +54,8 @@ def test_new_book_dialog_create_then_plan_to_the_design(client, library):
         state = answer({question["id"]: value})
     assert state["can_commit"], state["problems"]
 
-    committed = client.post(f"{base}/intake/commit", headers=HEADERS)
+    with_etag = {**HEADERS, "If-Match": state["draft_etag"]}
+    committed = client.post(f"{base}/intake:commit", headers=with_etag)
     assert committed.status_code == 200, committed.text
     assert committed.json()["version"]["number"] == 1
     # 要件書の確定は、本のバージョンの記録に残る
@@ -180,13 +181,16 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/v1/books/{book_id}/loop:stop"),
     ("GET", "/api/v1/books/{book_id}/documents"),
     ("GET", "/api/v1/books/{book_id}/intake"),
-    ("POST", "/api/v1/books/{book_id}/intake/answer"),
+    ("POST", "/api/v1/books/{book_id}/intake/turns"),
     ("PUT", "/api/v1/books/{book_id}/intake/draft"),
-    ("POST", "/api/v1/books/{book_id}/intake/resources"),
+    ("PUT", "/api/v1/books/{book_id}/intake/resources/{name}"),
     ("DELETE", "/api/v1/books/{book_id}/intake/resources/{name}"),
-    ("POST", "/api/v1/books/{book_id}/intake/commit"),
-    ("POST", "/api/v1/books/{book_id}/intake/change/decide"),
-    ("POST", "/api/v1/books/{book_id}/intake/change/assess"),
+    ("POST", "/api/v1/books/{book_id}/intake:commit"),
+    ("POST", "/api/v1/books/{book_id}/intake/change:decide"),
+    ("POST", "/api/v1/books/{book_id}/intake/change:assess"),
+    ("GET", "/api/v1/books/{book_id}/requirements"),
+    ("GET", "/api/v1/books/{book_id}/requirements/{number}"),
+    ("GET", "/api/v1/requirements"),
     ("GET", "/api/v1/books/{book_id}/finish"),
     ("GET", "/api/v1/books/{book_id}/revisions"),
     ("POST", "/api/v1/books/{book_id}/revisions"),

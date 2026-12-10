@@ -14,6 +14,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from textbook_creator.application.etags import StaleError
+
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
 # 状態の番号から決める code（操作ごとの code がないとき）
@@ -150,6 +152,10 @@ def install_problem_handlers(app: FastAPI) -> None:
             getattr(error, "code", None),
             dict(error.headers) if error.headers else None,
         )
+
+    @app.exception_handler(StaleError)
+    async def stale_problem(request: Request, error: StaleError) -> JSONResponse:
+        return problem_response(412, str(error))
 
     @app.exception_handler(RequestValidationError)
     async def validation_problem(request: Request, error: RequestValidationError) -> JSONResponse:

@@ -18,6 +18,10 @@ def wait_until(predicate, timeout=30.0):
     raise AssertionError("時間内に終わりませんでした")
 
 
+def draft_etag(client, base):
+    return client.get(f"{base}/intake").headers["ETag"]
+
+
 def test_commit_assesses_then_replans_only_when_chosen(client, library, headers):
     book = library.create("変える本", simulate=True)
     write_two_chapter_book(book.root)
@@ -25,8 +29,16 @@ def test_commit_assesses_then_replans_only_when_chosen(client, library, headers)
     base = f"/api/v1/books/{book.id}"
 
     draft = {**REQUIREMENTS, "in_scope": ["ループ", "道具", "評価", "MCP"]}
-    assert client.put(f"{base}/intake/draft", json=draft, headers=headers).status_code == 200
-    committed = client.post(f"{base}/intake/commit", headers=headers)
+    edited = client.put(
+        f"{base}/intake/draft",
+        json=draft,
+        headers={**headers, "If-Match": draft_etag(client, base)},
+    )
+    assert edited.status_code == 200, edited.text
+    assert edited.headers["ETag"] == edited.json()["draft_etag"]
+    committed = client.post(
+        f"{base}/intake:commit", headers={**headers, "If-Match": edited.json()["draft_etag"]}
+    )
     assert committed.status_code == 200, committed.text
     assert committed.json()["version"]["number"] == 2
     assert committed.json()["status"]["graph"] != "plan"  # すぐ計画に戻らない
@@ -42,7 +54,7 @@ def test_commit_assesses_then_replans_only_when_chosen(client, library, headers)
     assert change["version"] == 2 and change["rewrite"][0]["chapter_id"] == "ch01"
     assert client.get(base).json()["status"]["next_graph"] != "plan"
 
-    decide = f"{base}/intake/change/decide"
+    decide = f"{base}/intake/change:decide"
     assert client.post(decide, json={"decision": "whole"}).status_code == 403
     chosen = client.post(decide, json={"decision": "whole"}, headers=headers)
     assert chosen.status_code == 200, chosen.text
@@ -62,8 +74,8 @@ def test_assess_again_after_a_failure(client, library, headers):
         encoding="utf-8",
     )
     base = f"/api/v1/books/{book.id}"
-    again = client.post(f"{base}/intake/change/assess", headers=headers)
-    assert again.status_code == 200, again.text
+    again = client.post(f"{base}/intake/change:assess", headers=headers)
+    assert again.status_code == 202, again.text
     wait_until(
         lambda: (
             (client.get(f"{base}/intake").json().get("change") or {}).get("status") == "assessed"
@@ -114,7 +126,7 @@ def test_partial_update_skips_the_plan_and_writes_only_the_new_chapter(client, l
     )
     base = f"/api/v1/books/{book.id}"
     chosen = client.post(
-        f"{base}/intake/change/decide", json={"decision": "partial"}, headers=headers
+        f"{base}/intake/change:decide", json={"decision": "partial"}, headers=headers
     )
     assert chosen.status_code == 200, chosen.text
     wait_until(lambda: not client.get(f"{base}/intake").json()["busy"])

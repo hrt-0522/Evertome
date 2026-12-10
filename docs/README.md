@@ -28,7 +28,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 製品と要件 | 製品の目的 | 何を作り、何をやらないか | arc42 1 節 | [product/vision.md](product/vision.md) |
 | 製品と要件 | 利用者と関係者 | 誰が、どんな場面で使い、何を期待するか | arc42 1 節・29148 | [product/stakeholders.md](product/stakeholders.md) |
 | 製品と要件 | 機能の要件 | できることの全部。API の操作と対応させる | 29148 | [product/requirements.md](product/requirements.md) |
-| 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | まだ：#180 |
+| 製品と要件 | 品質の要件 | 品質特性ごとの目標と、確かめ方の場面 | arc42 10 節・ISO/IEC 25010 | [product/quality.md](product/quality.md) |
 | 製品と要件 | 制約 | 規約・サブスク・動く OS・外部サービスなど、選べないこと | arc42 2 節 | [product/constraints.md](product/constraints.md) |
 | 製品と要件 | ロードマップ | 時点の見通し | ― | [product/roadmap/](product/roadmap/README.md) |
 | アーキテクチャ | 文脈と範囲 | 外とのつながり（Claude・GitHub・Cloudflare・Tailscale・Web の取得など） | arc42 3 節 | [architecture/context.md](architecture/context.md) |
@@ -39,16 +39,16 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | アーキテクチャ | 横断の考え方 | ログイン・閉じ込め・誤りの扱い・止めない・モデルの選び方 | arc42 8 節 | [architecture/crosscutting.md](architecture/crosscutting.md)（詳しくは [design/never-stop.md](design/never-stop.md)・[design/human-interaction.md](design/human-interaction.md)・[design/models.md](design/models.md) など） |
 | アーキテクチャ | 決定の記録 | なぜそう決めたかと、どう変わってきたか | arc42 9 節 | [adr/](adr/README.md)・[history.md](history.md) |
 | アーキテクチャ | リスクと技術的負債 | 分かっている問題と借り | arc42 11 節 | [architecture/risks.md](architecture/risks.md) |
-| アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | まだ：#187 |
+| アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | [architecture/glossary.md](architecture/glossary.md) |
 | 詳細設計 | データの形 | books/ と runs/ のファイルの形・バージョン・残す期間 | ― | [design/data.md](design/data.md) |
 | 詳細設計 | API | 資源と操作、誤りの形 | OpenAPI | [design/api.md](design/api.md)・[api/openapi.json](../api/openapi.json)・[site/api-reference.html](site/api-reference.html) |
 | 詳細設計 | 入口ごと | 画面・デスクトップ・モバイル・CLI・MCP | ― | [design/clients/](design/clients/README.md) |
 | 詳細設計 | 画面 | 画面と操作 | ― | [design/ui.md](design/ui.md) |
 | 詳細設計 | 観測の設計 | トレース・メトリクス・ログの出し方と置き場 | OpenTelemetry | [design/observability.md](design/observability.md) |
 | 詳細設計 | 評価の設計 | ループの中の関門と、外からの採点 | ― | [design/evaluation.md](design/evaluation.md) |
-| 詳細設計 | セキュリティ | 脅威・鍵と秘密・閉じ込め・外からの入口 | 脅威モデル | まだ：#192 |
+| 詳細設計 | セキュリティ | 脅威・鍵と秘密・閉じ込め・外からの入口 | 脅威モデル | [design/security.md](design/security.md) |
 | 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/testing.md](development/testing.md) |
-| 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | まだ：#194 |
+| 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | [operations/runbook.md](operations/runbook.md) |
 | 運用 | 監視の目標 | 何を見て、どうなったら知らせるか | SLO | [operations/slo.md](operations/slo.md) |
 | 運用 | 障害の振り返り | 起きたこと・原因・直したこと | ポストモーテム | まだ：#196 |
 | 運用 | リリースとバージョン | バージョンの付け方と変更の記録 | ― | [development/contributing.md](development/contributing.md) の 1 節・[history.md](history.md)（まだ：#197） |

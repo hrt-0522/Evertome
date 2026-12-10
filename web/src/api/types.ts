@@ -153,74 +153,17 @@ export interface JsonSchema {
   description?: string;
 }
 
-export interface IntakeQuestion {
-  id: string;
-  text: string;
-  kind: "single" | "multiple" | "text";
-  options: string[];
-  allow_other: boolean;
-}
-
-export interface IntakeEntry {
-  role: "agent" | "user" | "system";
-  time: string;
-  text?: string;
-  questions?: IntakeQuestion[];
-  answers?: Record<string, unknown>;
-  draft_patch?: Record<string, unknown>;
-  ready?: boolean;
-  version?: number;
-  edited?: boolean;
-}
-
-export interface IntakeState {
-  conversation: IntakeEntry[];
-  draft: Record<string, unknown>;
-  problems: string[];
-  can_commit: boolean;
-  versions: { number: number; path: string; committed_at: string }[];
-  pending_questions: IntakeQuestion[];
-  busy: boolean;
-  error: string | null;
-  activity: IntakeActivity | null;
-  committed: Record<string, unknown> | null;
-  change?: RequirementsChange | null; // 設計書より新しい要件書のバージョンの、影響の見積もり（#62）
-  resources: IntakeResource[]; // 人が置いた資料（requirements/resources/。#71）
-}
-
-/** 要件定義の資料（人が置いたファイル）と、エージェントが読めるか（#71） */
-export interface IntakeResource {
-  name: string;
-  size: number;
-  kind: "pdf" | "text" | "image" | "other";
-  kind_label: string;
-  readable: boolean;
-  read_path: string | null;
-  pages: number | null;
-  empty_pages: number;
-  note: string;
-  summary: string;
-}
-
-/** 要件書の変更の影響の見積もり（requirements/changes/vNNN.json）。人が「一部を直す」か「計画からやり直す」かを選ぶ */
-export interface RequirementsChange {
-  version: number;
-  previous: number;
-  status: "assessing" | "assessed" | "failed" | "applying" | "apply_failed" | "applied";
-  decision: "" | "partial" | "whole";
-  error?: string;
-  scope?: "partial" | "whole";
-  reason?: string;
-  rewrite?: { chapter_id: string; reason: string }[];
-  new_chapters?: { title: string; part_id: string; after: string; scope: string; reason: string }[];
-  other?: string[];
-}
-
-export interface IntakeActivity {
-  started_at: string | null;
-  steps: { time: string; who: string; what: string }[];
-  count: number;
-}
+/** 要件定義（#145）。型は api/openapi.json から作ったもの（手で書かない） */
+export type IntakeQuestion = components["schemas"]["Question"];
+export type IntakeEntry = components["schemas"]["IntakeEntry"];
+export type IntakeState = components["schemas"]["IntakeState"];
+export type IntakeResource = components["schemas"]["IntakeResource"];
+export type IntakeActivity = components["schemas"]["Activity"];
+export type IntakeAnswers = components["schemas"]["IntakeTurn"]["answers"];
+export type RequirementsDocument = components["schemas"]["RequirementsDocument"];
+export type RequirementsChange = components["schemas"]["RequirementsChange"];
+export type CommittedRequirements = components["schemas"]["CommittedRequirements"];
+export type ChangeDecided = components["schemas"]["ChangeDecided"];
 
 // 決めごと台帳（全フェーズで 1 つ）。decided だけを機械の検査と役が守る。
 export type LedgerStatus = "decided" | "candidate" | "rejected";

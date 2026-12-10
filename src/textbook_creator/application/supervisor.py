@@ -277,7 +277,8 @@ class Supervisor:
     def status(self, book: Book) -> BookStatus:
         state = self.load_state(book)
         pid = self.live_pid(book)
-        upcoming = next_graph(self.open_book(book.root))
+        services = self.open_book(book.root)
+        upcoming = next_graph(services)
         graph = self.watched_graph(state, upcoming)
         return BookStatus(
             desired=state["desired"],
@@ -287,7 +288,7 @@ class Supervisor:
             graph=graph,
             next_graph=upcoming,
             design_version=versions[-1].stem
-            if (versions := book.paths.design_versions())
+            if (versions := services.files.design_versions())
             else None,
             code_outdated=pid is not None and self.started_before_code_change(book),
             restarting=pid is not None and bool(state.get("restart")),

@@ -164,7 +164,7 @@ def domain_view(services: BookServices) -> dict[str, Any]:
                         len(planned.acceptance) if planned else "—",
                     ]
                 )
-    versions = [path.stem for path in services.paths.design_versions()]
+    versions = [path.stem for path in services.files.design_versions()]
     return {
         "title": f"設計書（確定：{versions[-1] if versions else 'まだ'}）",
         "columns": ["部", "章", "題", "節", "合格の条件"],
