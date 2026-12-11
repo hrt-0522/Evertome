@@ -14730,6 +14730,38 @@ window.TC_DOCS.generated = {
    "summary": "OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。"
   },
   {
+   "path": "textbook_creator/evaluations/__init__.py",
+   "summary": "評価の基盤（evaluations）：道具が良くなったかを、ループの外から採点する（ADR 0038）。"
+  },
+  {
+   "path": "textbook_creator/evaluations/adapters/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/evaluations/adapters/telemetry.py",
+   "summary": "採点の結果を、OpenTelemetry の出来事（約束 3）として出す。"
+  },
+  {
+   "path": "textbook_creator/evaluations/application/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/evaluations/application/grading.py",
+   "summary": "章を採点する手順：物差しの項目ごとに採点役を呼び、外からの採点の記録にして出す。"
+  },
+  {
+   "path": "textbook_creator/evaluations/domain/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "textbook_creator/evaluations/domain/ports.py",
+   "summary": "評価の基盤が外と話す口（docs/design/evaluation.md）。"
+  },
+  {
+   "path": "textbook_creator/evaluations/domain/rubric.py",
+   "summary": "物差し：何を良しとするか（docs/design/evaluation.md の「中の部品」）。"
+  },
+  {
    "path": "textbook_creator/workflow/__init__.py",
    "summary": "ワークフロー（旧 engine・graphloop）：グラフで定義したエージェントの作業を、"
   },
