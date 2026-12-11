@@ -3,6 +3,8 @@ import type {
   BookIdChange,
   Deployments,
   PublishConditions,
+  Evaluations,
+  PublishedEvaluation,
   SessionInfo,
   BookPage,
   BookSettings,
@@ -327,6 +329,11 @@ export const api = {
   /** 公開の先ごとに今出ているものと、戻せるリリース、配布の記録（#319） */
   deployments: (bookId: string) => getJson<Deployments>(`${bookBase(bookId)}/deployments`),
   publishConditions: (bookId: string) => getJson<PublishConditions>(`${bookBase(bookId)}/publish-conditions`),
+  evaluations: (bookId: string) => getJson<Evaluations>(`${bookBase(bookId)}/evaluations`),
+  evaluate: (bookId: string, target: PublishTarget) =>
+    send<PublishedEvaluation>("POST", `${bookBase(bookId)}:evaluate`, { target }),
+  evaluateWithLlm: (bookId: string, target: PublishTarget) =>
+    send<JobInfo>("POST", `${bookBase(bookId)}:evaluate-with-llm`, { target }),
   /** 前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319） */
   rollback: (bookId: string, target: PublishTarget, releaseId: string) =>
     send<PublishResult>("POST", `${bookBase(bookId)}:rollback`, { target, release_id: releaseId }),
