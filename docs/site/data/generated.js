@@ -13832,6 +13832,10 @@ window.TC_DOCS.generated = {
    "summary": "本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む"
   },
   {
+   "path": "textbook_creator/application/chapter_code.py",
+   "summary": "章のコードのファイルの一覧（付録に載せる一覧と、コードの検証役に渡す一覧で同じ決まりを使う。#308）。"
+  },
+  {
    "path": "textbook_creator/application/chat/__init__.py",
    "summary": "画面の右のチャット欄（docs/design/chat.md）。"
   },
