@@ -24,7 +24,7 @@ src/textbook_creator/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と公開用リポジトリの写し）
-├── contracts/           基盤どうしの約束の型（標準ライブラリと Pydantic だけ）。delivery.py＝約束 5「公開できる本のバージョン」（#316）
+├── contracts/           基盤どうしの約束の型（標準ライブラリと Pydantic だけ）。evaluation.py＝約束 3「評価の記録」（#337）・delivery.py＝約束 5「公開できる本のバージョン」（#316）
 ├── delivery/            配布の基盤（docs/design/delivery.md、ADR 0047。生成を import しない・生成からも import されない。#317）
 │   ├── domain/          publishing.py（公開の先・設定・URL）・deployments.py（配布の記録の規則。#319）・ports.py（SitePublisher・ReleaseStore・DeploymentLedger）
 │   ├── application/     publishing.py（公開の設定・公開の先に置く）・deployments.py（置く・出す・上げる・戻す・記録を読む。#319）
