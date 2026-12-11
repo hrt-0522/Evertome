@@ -75,7 +75,11 @@ def decide_wait(
             policy.unknown_wait_max_seconds,
         )
         until = now + timedelta(seconds=seconds)
-        reason = "利用枠の上限（戻る時刻が不明）。間隔を延ばしながら待つ"
+        reason = (
+            f"動けない（{limited.limit_type}）。間隔を延ばしながら待つ"
+            if limited.limit_type
+            else "利用枠の上限（戻る時刻が不明）。間隔を延ばしながら待つ"
+        )
 
     if policy.max_consecutive is not None and consecutive > policy.max_consecutive:
         return WaitDecision("pause", until, f"{policy.max_consecutive} 回続けて動けなかった", True)

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from textbook_creator.workflow.runtime import RateLimited, WaitPolicy, decide_wait
 
@@ -54,3 +54,11 @@ def test_waiting_for_a_person_retries_at_a_fixed_interval_and_notifies_at_once()
     assert first.notify and first.reason == "ログインを入れ直して"
     assert not decide_wait(WaitPolicy(), limited, 2, NOW).notify
     assert seconds_until(decide_wait(WaitPolicy(), limited, 5, NOW)) == 600  # 延ばさない
+
+
+def test_unknown_wait_names_why_it_cannot_run():
+    """利用枠でない理由（立ち上がらない など）で待つときは、通知の理由をその言葉にする（#327）。"""
+    now = datetime(2026, 12, 10, 17, 12, tzinfo=UTC)
+    decision = decide_wait(WaitPolicy(), RateLimited("x", limit_type="startup"), 1, now)
+    assert decision.action == "wait" and decision.until == now + timedelta(seconds=1800)
+    assert "startup" in decision.reason and "利用枠" not in decision.reason

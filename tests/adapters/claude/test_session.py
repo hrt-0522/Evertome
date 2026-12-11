@@ -91,3 +91,21 @@ async def test_rate_limit_event_makes_session_unavailable(monkeypatch, tmp_path)
 async def test_no_result_is_error(monkeypatch, tmp_path):
     outcome = await run_with(monkeypatch, tmp_path, [], raise_after=RuntimeError("x"))
     assert outcome.status == "error"
+
+
+async def test_cli_that_never_starts_is_unavailable(monkeypatch, tmp_path):
+    """CLI が立ち上がらない（初期化の待ちが切れる）のは章の誤りではない。待ってやり直す（#327）。"""
+    outcome = await run_with(
+        monkeypatch, tmp_path, [], raise_after=Exception("Control request timeout: initialize")
+    )
+    assert outcome.status == "unavailable"
+    assert outcome.limit_resets_at is None and outcome.limit_type == "startup"
+    assert "initialize" in outcome.error_message
+
+
+async def test_timeout_after_the_session_started_is_still_an_error(monkeypatch, tmp_path):
+    init = SystemMessage("init", {"skills": [], "tools": ["Read"]})
+    outcome = await run_with(
+        monkeypatch, tmp_path, [init], raise_after=Exception("Control request timeout: initialize")
+    )
+    assert outcome.status == "error"

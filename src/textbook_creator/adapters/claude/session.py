@@ -33,6 +33,10 @@ SessionStatus = Literal["ok", "unavailable", "unauthenticated", "error"]
 # （AssistantMessage の error が届かないときの控え）
 LOGIN_FAILURE_PREFIXES = ("Failed to authenticate", "Not logged in", "Invalid API key")
 UNAVAILABLE_API_STATUSES = {429, 529}
+# CLI が立ち上がらなかった（SDK の初期化の待ちが切れた）ときの例外の文言。メッセージを 1 つも
+# 受け取らないままこれで終わったら、章の誤りではなく動かす側の不調なので、待ってやり直す（#327）
+STARTUP_TIMEOUT_MESSAGE = "Control request timeout: initialize"
+STARTUP_LIMIT_TYPE = "startup"
 
 
 @dataclass
@@ -126,6 +130,7 @@ async def run_session(
     limit_type: str | None = None
     limit_rejected = False
     authentication_failed = False
+    received_any = False
     error_message: str | None = None
 
     with log_path.open("w", encoding="utf-8") as log_file:
@@ -138,6 +143,7 @@ async def run_session(
             # ResultMessage のあとにもイベントが届くことがあるので、最後まで読む
             async for message in query(prompt=prompt, options=options):
                 write_log(message_to_record(message))
+                received_any = True
                 if isinstance(message, ResultMessage):
                     result = message
                 elif isinstance(message, SystemMessage) and message.subtype == "init":
@@ -155,6 +161,9 @@ async def run_session(
         except Exception as error:  # query() はエラーの結果を返したあと、例外を投げる
             error_message = f"{type(error).__name__}: {error}"
             write_log({"type": "exception", "message": error_message, "at": now_iso()})
+            if not received_any and STARTUP_TIMEOUT_MESSAGE in str(error):
+                limit_rejected = True
+                limit_type = STARTUP_LIMIT_TYPE
 
     outcome = SessionOutcome(
         status=decide_status(result, limit_rejected, authentication_failed),
