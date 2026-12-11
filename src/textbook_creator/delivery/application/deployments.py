@@ -171,6 +171,14 @@ def prune_releases(delivery: Delivery) -> None:
             delivery.releases.remove(release_id)
 
 
+def current_release(delivery: Delivery, slug: str, target: PublishTarget) -> Deployment | None:
+    """公開の先に今出ている 1 回（どのリリースか・本のどのバージョンか）。出していなければ None。
+
+    評価の基盤が「今出ている本」を採点するときに使う（#343）。
+    """
+    return current_deployment(delivery.deployments.history(), target, slug)
+
+
 def deployments_view(delivery: Delivery, slug: str) -> dict[str, Any]:
     """本の公開の先ごとの今の中身と、新しい順の記録、戻せるリリース。"""
     history = [item for item in delivery.deployments.history() if item.slug == slug]
