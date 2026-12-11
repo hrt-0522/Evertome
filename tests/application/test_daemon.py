@@ -61,3 +61,17 @@ def test_log_file_names_come_from_the_caller(tmp_path):
     plist = plistlib.loads(text.encode())
     assert plist["StandardOutPath"].endswith("logs/loop.out")
     assert plist["StandardErrorPath"].endswith("logs/loop.err")
+
+
+def test_server_launchd_runs_in_the_repository_folder(capsys):
+    # 作業フォルダとログは textbook_creator のフォルダ（src の下ではない）（#300）
+    from pathlib import Path
+
+    from textbook_creator.entrypoints import cli
+
+    repository = Path(__file__).resolve().parents[2]
+    assert cli.REPOSITORY == repository
+    assert cli.write_server_launchd(write=False) == 0
+    plist = plistlib.loads(capsys.readouterr().out.encode())
+    assert plist["WorkingDirectory"] == str(repository)
+    assert plist["StandardErrorPath"] == str(repository / "logs" / "server.err")
