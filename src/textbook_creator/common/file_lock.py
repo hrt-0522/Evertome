@@ -1,4 +1,5 @@
-"""本 1 冊の状態のファイルのロック（domain/ports.py の StateLock の実装）。
+"""ファイルのロック。本 1 冊の状態のファイル（domain/ports.py の StateLock の実装）と、
+配布の公開用リポジトリの写しで使う（基盤をまたぐので common に置く。標準ライブラリだけ）。
 
 本のフォルダの .state.lock に fcntl.flock をかける（macOS と Linux）。
 - プロセスのあいだ：flock の排他で待たせる（画面のサーバーとループ）

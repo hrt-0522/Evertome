@@ -7,7 +7,7 @@ import time
 import pytest
 from process_workers import hold_for_a_while, raise_inside
 
-from textbook_creator.adapters.storage.lock import FileStateLock
+from textbook_creator.common.file_lock import FileStateLock
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import StateLock
 

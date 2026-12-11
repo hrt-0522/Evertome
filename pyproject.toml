@@ -110,7 +110,7 @@ forbidden_modules = ["claude_agent_sdk", "playwright", "pytailwindcss", "fastapi
 name = "画面の API は adapters を直接使わない（部品は bootstrap と cli で組み立てて渡す）"
 type = "forbidden"
 source_modules = ["textbook_creator.entrypoints.api"]
-forbidden_modules = ["textbook_creator.adapters"]
+forbidden_modules = ["textbook_creator.adapters", "textbook_creator.delivery.adapters"]
 
 [[tool.importlinter.contracts]]
 name = "adapters は内側の約束だけを使う"
@@ -136,6 +136,49 @@ forbidden_modules = [
     "uvicorn",
     "pypdf",
 ]
+
+[[tool.importlinter.contracts]]
+name = "配布の基盤（delivery）は生成を知らない（docs/design/delivery.md、ADR 0047）"
+type = "forbidden"
+source_modules = ["textbook_creator.delivery"]
+forbidden_modules = [
+    "textbook_creator.entrypoints",
+    "textbook_creator.application",
+    "textbook_creator.domain",
+    "textbook_creator.workflow",
+    "textbook_creator.adapters",
+]
+
+[[tool.importlinter.contracts]]
+name = "生成は配布の基盤（delivery）を知らない（両方を知るのは entrypoints だけ）"
+type = "forbidden"
+source_modules = [
+    "textbook_creator.application",
+    "textbook_creator.domain",
+    "textbook_creator.workflow",
+    "textbook_creator.adapters",
+]
+forbidden_modules = ["textbook_creator.delivery"]
+
+[[tool.importlinter.contracts]]
+name = "配布の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
+type = "forbidden"
+source_modules = ["textbook_creator.delivery.domain", "textbook_creator.delivery.application"]
+forbidden_modules = [
+    "textbook_creator.delivery.adapters",
+    "claude_agent_sdk",
+    "playwright",
+    "pytailwindcss",
+    "fastapi",
+    "uvicorn",
+    "pypdf",
+]
+
+[[tool.importlinter.contracts]]
+name = "配布の domain は手順を知らず、adapters は手順を使わない"
+type = "forbidden"
+source_modules = ["textbook_creator.delivery.domain", "textbook_creator.delivery.adapters"]
+forbidden_modules = ["textbook_creator.delivery.application"]
 
 [[tool.importlinter.contracts]]
 name = "フェーズどうしは互いを知らない"

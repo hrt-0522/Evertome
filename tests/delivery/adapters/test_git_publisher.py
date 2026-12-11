@@ -1,4 +1,4 @@
-"""公開用リポジトリに本のサイトを置く（adapters/publish/git_publisher.py。#74）。
+"""公開用リポジトリに本のサイトを置く（delivery/adapters/git_publisher.py。#74）。
 
 本物の git と、手元に作った bare リポジトリ（GitHub の代わり）で確かめる。
 """
@@ -9,9 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.common.timing import StepTimer
-from textbook_creator.domain.publishing import (
+from textbook_creator.delivery.adapters.git_publisher import GitSitePublisher
+from textbook_creator.delivery.domain.ports import SitePublisher
+from textbook_creator.delivery.domain.publishing import (
     PublishFailedError,
     PublishMetadata,
     PublishSettings,
@@ -241,3 +242,7 @@ def test_the_introduction_of_other_books_is_kept(publisher, remote, tmp_path):
     )
     publisher.publish(make_site(tmp_path / "b", {"index.html": "B"}), "two", "二冊目", "main")
     assert "一冊目の紹介" in show(remote, "main", "index.html")
+
+
+def test_git_site_publisher_satisfies_the_site_publisher_port(tmp_path):
+    assert isinstance(GitSitePublisher(tmp_path / ".publish"), SitePublisher)
