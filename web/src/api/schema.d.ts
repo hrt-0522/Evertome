@@ -3322,6 +3322,24 @@ export interface components {
             updated_at: string;
         };
         /**
+         * RevisionCounts
+         * @description 状態ごとの数（一覧の区切りによらず、本の全部の修正項目を数える）。
+         */
+        RevisionCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Candidate */
+            candidate: number;
+            /** Declined */
+            declined: number;
+            /** Fixed */
+            fixed: number;
+            /** Fixing */
+            fixing: number;
+            /** Needs Human */
+            needs_human: number;
+        };
+        /**
          * RevisionCreate
          * @description 人が足す修正項目（はじめから採用）。kind が rewrite なら、pages は章か表紙を 1 つ。
          */
@@ -3372,7 +3390,7 @@ export interface components {
          * @description 修正項目の一覧の 1 ページ（古い順）。
          */
         RevisionPage: {
-            counts: components["schemas"]["textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts"];
+            counts: components["schemas"]["RevisionCounts"];
             /** Items */
             items: components["schemas"]["Revision"][];
             /**
@@ -3388,7 +3406,7 @@ export interface components {
         };
         /** RevisionSummary */
         RevisionSummary: {
-            counts: components["schemas"]["textbook_creator__entrypoints__api__schemas__books__RevisionCounts"];
+            counts: components["schemas"]["RevisionCounts"];
             /**
              * Unjudged
              * @description 振り分け役がまだ見ていない候補
@@ -3980,39 +3998,6 @@ export interface components {
              * @description 素材待ちの章の数
              */
             waiting: number;
-        };
-        /** RevisionCounts */
-        textbook_creator__entrypoints__api__schemas__books__RevisionCounts: {
-            /** Accepted */
-            accepted: number;
-            /** Candidate */
-            candidate: number;
-            /** Declined */
-            declined: number;
-            /** Fixed */
-            fixed: number;
-            /** Fixing */
-            fixing: number;
-            /** Needs Human */
-            needs_human: number;
-        };
-        /**
-         * RevisionCounts
-         * @description 状態ごとの数（一覧の区切りによらず、本の全部の修正項目を数える）。
-         */
-        textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts: {
-            /** Accepted */
-            accepted: number;
-            /** Candidate */
-            candidate: number;
-            /** Declined */
-            declined: number;
-            /** Fixed */
-            fixed: number;
-            /** Fixing */
-            fixing: number;
-            /** Needs Human */
-            needs_human: number;
         };
     };
     responses: never;

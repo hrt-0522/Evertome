@@ -28,6 +28,7 @@ from textbook_creator.domain.design import (
     ChapterDetail,
     Outline,
     PartDetail,
+    chapter_ids,
     chapter_numbers,
     check_part,
 )
@@ -46,10 +47,6 @@ class ChapterDetails(BaseModel):
     """計画役が返すもの：対象の章の細分化。"""
 
     chapters: list[ChapterDetail] = Field(description="渡した章すべての細分化（1 章 1 件）")
-
-
-def chapter_ids(outline: dict[str, Any]) -> list[str]:
-    return list(chapter_numbers(outline))
 
 
 def free_chapter_id(used: set[str]) -> str:
