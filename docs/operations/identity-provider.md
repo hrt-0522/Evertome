@@ -29,16 +29,37 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 
 人が行うのは 1 と 3 のブラウザの操作だけ。2 と 4 は開発のセッションが Mac で行う。
 
-1. **Auth0 に登録する（人）**：<https://auth0.com/signup> で登録し、テナントを作る。地域は日本（JP）。無料の範囲（月 25,000 人まで、機械どうしのトークンは月 1,000 回まで）で足りる。
-2. **道具を入れる**：`brew install hashicorp/tap/terraform auth0/auth0-cli/auth0`
+1. **Auth0 に登録する（人）**：<https://auth0.com/signup> で登録し、テナントを作る。地域はどこでもよい（今のテナントは米国。人の情報を預かる使い方なら日本などを選ぶ。地域はあとから変えられない）。無料の範囲（月 25,000 人まで、機械どうしのトークンは月 1,000 回まで）で足りる。
+2. **道具を入れる**：Terraform は `infra/auth0/versions.tf` の `required_version` と同じ版を、署名と照らしてアプリのデータの場所の `bin/` に置く。Homebrew の Terraform は、版が勝手に上がるので使わない。`gpg` がなければ `brew install gnupg` で入れる。
+
+   ```bash
+   VERSION=1.17.3
+   BIN="$HOME/Library/Application Support/Textbook Creator/bin"
+   FILES="terraform_${VERSION}_darwin_arm64.zip terraform_${VERSION}_SHA256SUMS terraform_${VERSION}_SHA256SUMS.sig"
+   cd "$(mktemp -d)"
+   for file in ${=FILES}; do curl -fsSO "https://releases.hashicorp.com/terraform/$VERSION/$file"; done
+   curl -fsS https://www.hashicorp.com/.well-known/pgp-key.txt | gpg --import
+   gpg --verify "terraform_${VERSION}_SHA256SUMS.sig" "terraform_${VERSION}_SHA256SUMS"
+   grep darwin_arm64 "terraform_${VERSION}_SHA256SUMS" | shasum -a 256 -c -
+   ```
+
+   `gpg` が「正しい署名（Good signature）」と出し、主鍵の指紋が `C874 011F 0AB4 0511 0D02  1055 3436 5D94 72D7 468F`（<https://www.hashicorp.com/trust/security> にあるもの）で、`shasum` が `OK` のときだけ、続けて置く。
+
+   ```bash
+   unzip "terraform_${VERSION}_darwin_arm64.zip" terraform
+   mkdir -p "$BIN" && install -m 755 terraform "$BIN/terraform"
+   ```
+
+   Auth0 CLI は `brew install auth0/auth0-cli/auth0` で入れる。Homebrew が Command Line Tools の古さで断るときは、[公式の配布物](https://github.com/auth0/auth0-cli/releases)を同じ版の `checksums.txt` と照らして `bin/` に置く。
 3. **Auth0 CLI でログインする（人はブラウザで許可を押すだけ）**：`auth0 login --scopes read:client_keys`。出たコードをブラウザで確かめて許可する。クライアントの秘密を読むのに `read:client_keys` が要る。
 4. **当てる**：
 
    ```bash
    DATA="$HOME/Library/Application Support/Textbook Creator"
+   export PATH="$DATA/bin:$PATH"
    mkdir -p "$DATA/terraform" && chmod 700 "$DATA" "$DATA/terraform"
    cd infra/auth0
-   export AUTH0_DOMAIN=<テナント>.jp.auth0.com
+   export AUTH0_DOMAIN=<テナント>.us.auth0.com  # auth0 tenants list に出るドメイン
    terraform init -backend-config="path=$DATA/terraform/auth0.tfstate"
    terraform plan -var-file="$DATA/auth0.tfvars" -out=plan.out
    terraform apply plan.out && rm plan.out
@@ -53,6 +74,7 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 
 `infra/auth0/` を PR で直し、マージのあと Mac で 4 の `plan` と `apply` を行う。`plan` で消える・作り直されるものがあれば、当てる前に確かめる（クライアントを作り直すと ID が変わり、各入口のログインがやり直しになる）。
 
+- Terraform と auth0 プロバイダーの版を上げる：公開日と、その版に侵入などの告知がないかを確かめ、2 の手順で署名と照らしてから `versions.tf` を直し、`terraform init -upgrade` で変わった `.terraform.lock.hcl` も同じ PR に入れる
 - ログインしてよい人を変える：`auth0.tfvars` の `allowed_emails` を直し、`allowed_emails_version` を 1 つ上げて当てる（値は状態に残さないので、変わったことを番号で知らせる）
 - Tailscale の名前で画面を開く：`auth0.tfvars` の `screen_origins` に足して当てる。サーバーの `--allow-host` にも同じ名前を足す
 - Google のログインを長く使う：今は Auth0 の開発用の鍵（試す用途）。Google Cloud で OAuth クライアントを作り、`google_client_id`・`google_client_secret` に入れて当てる
