@@ -68,6 +68,15 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
    launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server
    ```
 
+   新しいテナントに初めて当てるときは、テナントに最初からあるログイン方法の付け替え（`auth0_connection_clients.tenant_default`）が「もうある」と断られる。先に取り込んでから、`plan` と `apply` をやり直す（#295）：
+
+   ```bash
+   for name in Username-Password-Authentication google-oauth2; do
+     id=$(auth0 api get "connections?name=$name" | jq -r '.[0].id')
+     terraform import -var-file="$DATA/auth0.tfvars" "auth0_connection_clients.tenant_default[\"$name\"]" "$id"
+   done
+   ```
+
 5. **確かめる**：`curl -s http://127.0.0.1:8765/.well-known/oauth-protected-resource` に、提供元（`authorization_servers`）が出る。`identity-provider.json` の `clients.screen.client_secret` が空なら、3 の `--scopes` が足りない。
 
 ## 変える
