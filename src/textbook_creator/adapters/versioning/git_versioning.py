@@ -106,6 +106,35 @@ class GitBookVersioning:
         if paths:
             self.git("rm", "--cached", "--quiet", "--ignore-unmatch", "--", *paths)
 
+    def read_file(self, commit: str, relative_path: str) -> bytes | None:
+        """記録 commit にあるファイルの中身。ないファイルは None（本のフォルダは読まない）。"""
+        self.check_recorded(commit)
+        if relative_path not in self.list_files(commit, relative_path):
+            return None
+        completed = subprocess.run(
+            ["git", "cat-file", "blob", f"{commit}:{relative_path}"],
+            cwd=self.root,
+            capture_output=True,
+            env=self.environment(),
+            timeout=GIT_TIMEOUT_SECONDS,
+            check=False,
+        )
+        if completed.returncode != 0:
+            output = completed.stderr.decode("utf-8", errors="replace").strip()
+            raise VersioningError(f"git cat-file が失敗しました：{output}")
+        return completed.stdout
+
+    def list_files(self, commit: str, directory: str) -> list[str]:
+        """記録 commit で directory（ファイルの道でもよい）の下にあるファイルの道。"""
+        self.check_recorded(commit)
+        listed = self.git("ls-tree", "-r", "-z", "--name-only", commit, "--", directory)
+        return sorted(path for path in listed.split("\0") if path)
+
+    def check_recorded(self, commit: str) -> None:
+        check_commit(commit)
+        if self.head() is None or not self.is_recorded(commit):
+            raise UnknownVersionError(f"この本の記録にありません：{commit}")
+
     def entries(self, limit: int = 50, after: str | None = None) -> list[VersionEntry]:
         if after is not None:
             check_commit(after)
@@ -131,9 +160,7 @@ class GitBookVersioning:
         ループが記録しているあいだに呼んでもよい（git は記録済みの中身を読むだけ）。
         destination は空か、ないこと。記録にない commit は UnknownVersionError。
         """
-        check_commit(commit)
-        if self.head() is None or not self.is_recorded(commit):
-            raise UnknownVersionError(f"この本の記録にありません：{commit}")
+        self.check_recorded(commit)
         if destination.exists() and any(destination.iterdir()):
             raise VersioningError(f"取り出す先が空ではありません：{destination}")
         destination.mkdir(parents=True, exist_ok=True)

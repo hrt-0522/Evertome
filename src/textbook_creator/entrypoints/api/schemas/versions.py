@@ -47,3 +47,40 @@ class BackupUpdate(ApiModel):
             "空にすると送るのをやめる（記録は残る）"
         ),
     )
+
+
+# ---- 約束 4：本のバージョンを指定して成果物を読む（#341） ----
+# 形は contracts/artifacts.py と同じ（tests/entrypoints/api/test_artifacts_api.py が確かめる）
+
+
+class VersionChapter(ApiModel):
+    """本のバージョンに並ぶ章 1 つ。"""
+
+    id: str = Field(description="章の ID（ch01 など）")
+    number: int = Field(ge=1, description="表示する番号（設計書の並び順の通し番号）")
+    title: str = Field(description="章の題")
+    written: bool = Field(description="このバージョンに原稿があるか")
+
+
+class VersionChapters(ApiModel):
+    """本の 1 つのバージョンの章の並び（そのバージョンで最新の設計書から）。"""
+
+    schema_version: str = Field(description="約束 4 のバージョン")
+    book_id: str
+    book_version: str = Field(description="本のバージョン（記録の commit）")
+    design_version: int | None = Field(
+        description="章の並びを取った設計書のバージョン。設計書がまだなければ空"
+    )
+    chapters: list[VersionChapter]
+
+
+class VersionChapterText(ApiModel):
+    """本の 1 つのバージョンの、章 1 つの本文。"""
+
+    schema_version: str = Field(description="約束 4 のバージョン")
+    book_id: str
+    book_version: str = Field(description="本のバージョン（記録の commit）")
+    chapter_id: str
+    number: int = Field(ge=1)
+    title: str
+    html: str = Field(description="章の原稿（HTML の断片）")

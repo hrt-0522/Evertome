@@ -10,6 +10,8 @@
 from fastapi import APIRouter, Response
 
 from textbook_creator.application import versioning
+from textbook_creator.application.artifacts import chapter_at, chapters_at
+from textbook_creator.contracts.artifacts import ArtifactNotFoundError
 from textbook_creator.domain.versioning import (
     BackupRepositoryError,
     UnknownVersionError,
@@ -28,6 +30,8 @@ from textbook_creator.entrypoints.api.problems import ApiProblem
 from textbook_creator.entrypoints.api.schemas.versions import (
     BackupStatus,
     BackupUpdate,
+    VersionChapters,
+    VersionChapterText,
     VersionEntry,
     VersionPage,
 )
@@ -67,6 +71,34 @@ def list_versions(
         items=[VersionEntry.of(entry.to_json()) for entry in entries],
         next_cursor=encode_cursor(next_commit) if next_commit else None,
     )
+
+
+@router.get("/books/{book_id}/versions/{book_version}/chapters")
+def list_version_chapters(ctx: Context, book_id: str, book_version: str) -> VersionChapters:
+    """本のバージョンの章の並び（約束 4）。同じバージョンなら、いつ読んでも同じものが返る。"""
+    services = ctx.services_by_id(book_id)
+    try:
+        listing = chapters_at(services.versioning, book_id, book_version)
+    except ArtifactNotFoundError as error:
+        raise ApiProblem(404, "version_not_found", str(error)) from error
+    except VersioningError as error:
+        raise versioning_failed("バージョンの記録を読めませんでした", error) from error
+    return VersionChapters.of(listing.model_dump(mode="json"))
+
+
+@router.get("/books/{book_id}/versions/{book_version}/chapters/{chapter_id}")
+def get_version_chapter(
+    ctx: Context, book_id: str, book_version: str, chapter_id: str
+) -> VersionChapterText:
+    """本のバージョンの章 1 つの本文（約束 4）。"""
+    services = ctx.services_by_id(book_id)
+    try:
+        chapter = chapter_at(services.versioning, book_id, book_version, chapter_id)
+    except ArtifactNotFoundError as error:
+        raise ApiProblem(404, "chapter_not_found", str(error)) from error
+    except VersioningError as error:
+        raise versioning_failed("バージョンの記録を読めませんでした", error) from error
+    return VersionChapterText.of(chapter.model_dump(mode="json"))
 
 
 @router.get("/books/{book_id}/backup")

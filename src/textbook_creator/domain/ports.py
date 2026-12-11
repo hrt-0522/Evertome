@@ -473,6 +473,20 @@ class BookVersioning(Protocol):
         """
         ...
 
+    def read_file(self, commit: str, relative_path: str) -> bytes | None:
+        """記録 commit にあるファイルの中身（本のフォルダからの道。約束 4）。
+
+        そのバージョンにファイルがなければ None。記録にない commit は UnknownVersionError。
+        """
+        ...
+
+    def list_files(self, commit: str, directory: str) -> list[str]:
+        """記録 commit で directory の下にあるファイルの道（本のフォルダから。並びは名前順）。
+
+        記録にない commit は UnknownVersionError。
+        """
+        ...
+
     def backup_status(self) -> BackupStatus: ...
 
     def set_remote(self, url: str) -> BackupStatus:

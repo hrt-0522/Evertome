@@ -257,6 +257,9 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/publish-settings"),
     ("PUT", "/api/v1/publish-settings"),
     ("GET", "/api/v1/books/{book_id}/versions"),
+    # 約束 4（画面ではなく評価の基盤が読む。#341）
+    ("GET", "/api/v1/books/{book_id}/versions/{book_version}/chapters"),
+    ("GET", "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}"),
     ("GET", "/api/v1/books/{book_id}/backup"),
     ("PUT", "/api/v1/books/{book_id}/backup"),
     ("POST", "/api/v1/books/{book_id}/backup:create-repository"),

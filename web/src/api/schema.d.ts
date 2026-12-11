@@ -931,6 +931,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/versions/{book_version}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Version Chapters
+         * @description 本のバージョンの章の並び（約束 4）。同じバージョンなら、いつ読んでも同じものが返る。
+         */
+        get: operations["list_version_chapters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version Chapter
+         * @description 本のバージョンの章 1 つの本文（約束 4）。
+         */
+        get: operations["get_version_chapter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}:change-id": {
         parameters: {
             query?: never;
@@ -4089,6 +4129,86 @@ export interface components {
             seconds: number;
         };
         /**
+         * VersionChapter
+         * @description 本のバージョンに並ぶ章 1 つ。
+         */
+        VersionChapter: {
+            /**
+             * Id
+             * @description 章の ID（ch01 など）
+             */
+            id: string;
+            /**
+             * Number
+             * @description 表示する番号（設計書の並び順の通し番号）
+             */
+            number: number;
+            /**
+             * Title
+             * @description 章の題
+             */
+            title: string;
+            /**
+             * Written
+             * @description このバージョンに原稿があるか
+             */
+            written: boolean;
+        };
+        /**
+         * VersionChapterText
+         * @description 本の 1 つのバージョンの、章 1 つの本文。
+         */
+        VersionChapterText: {
+            /** Book Id */
+            book_id: string;
+            /**
+             * Book Version
+             * @description 本のバージョン（記録の commit）
+             */
+            book_version: string;
+            /** Chapter Id */
+            chapter_id: string;
+            /**
+             * Html
+             * @description 章の原稿（HTML の断片）
+             */
+            html: string;
+            /** Number */
+            number: number;
+            /**
+             * Schema Version
+             * @description 約束 4 のバージョン
+             */
+            schema_version: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * VersionChapters
+         * @description 本の 1 つのバージョンの章の並び（そのバージョンで最新の設計書から）。
+         */
+        VersionChapters: {
+            /** Book Id */
+            book_id: string;
+            /**
+             * Book Version
+             * @description 本のバージョン（記録の commit）
+             */
+            book_version: string;
+            /** Chapters */
+            chapters: components["schemas"]["VersionChapter"][];
+            /**
+             * Design Version
+             * @description 章の並びを取った設計書のバージョン。設計書がまだなければ空
+             */
+            design_version: number | null;
+            /**
+             * Schema Version
+             * @description 約束 4 のバージョン
+             */
+            schema_version: string;
+        };
+        /**
          * VersionEntry
          * @description 記録の 1 件（本のフォルダの git の 1 コミット）。
          */
@@ -6493,6 +6613,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionPage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_version_chapters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                book_version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionChapters"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_version_chapter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                book_version: string;
+                chapter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionChapterText"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
