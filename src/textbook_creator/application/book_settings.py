@@ -11,7 +11,6 @@ from textbook_creator.application.books import book_etag, clean_domains
 from textbook_creator.application.etags import StaleError
 from textbook_creator.application.publishing import check_slug_free
 from textbook_creator.application.services import BookServices
-from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import BookCatalog
 
@@ -51,8 +50,7 @@ def update_settings(
     if changes.get("publish_slug") is not None:
         updates["publish_slug"] = check_slug_free(catalog, changes["publish_slug"], book.id)
     if updates:
-        meta = read_json(services.paths.meta_path) or {}
-        write_json_atomic(services.paths.meta_path, {**meta, **updates})
+        services.meta.update(**updates)
     updated = catalog.get(book.id)
     assert updated is not None
     return updated

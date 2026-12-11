@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from textbook_creator.domain.layout import COVER_ID, BookPaths
 from textbook_creator.domain.publishing import SLUG_PATTERN
@@ -23,6 +23,31 @@ def check_book_id(book_id: str) -> str:
     if not SLUG_PATTERN.match(book_id):
         raise ValueError(BOOK_ID_RULE)
     return book_id
+
+
+class BookMeta(BaseModel):
+    """本の設定のファイル（<本>/book.json）の形。項目ごとの既定値はここだけに書く（#306）。
+
+    知らない項目は残す（新しいバージョンの道具が書いた項目を、古い道具が消さないため）。
+    ファイルに書くのは、ファイルにあった項目と変えた項目だけ（既定値で埋めない）。
+    """
+
+    model_config = ConfigDict(extra="allow")
+
+    name: str = ""  # 作ったときの名前
+    display_name: str = ""  # 人が画面で付けた名前（いちばん優先する）
+    simulate: bool = False  # 作り物のセッションで動かす
+    created_at: str = ""
+    publish_slug: str = ""  # 公開用の名前（#74）
+    former_ids: list[str] = Field(default_factory=list)  # 前の ID（#207）
+    site_frozen: bool = False  # 取り込んだ本で、site/ を書き出しで変えない（#242）
+    verify_code: bool = False  # 章のコードを検証役が動かして確かめるか（既定は切。#68）
+    verify_domains: list[str] = Field(default_factory=list)  # 検証役が取りに行ってよい置き場（#91）
+    auto_revise: bool = True  # 採用した修正項目を自動で直すか
+
+    def to_file(self) -> dict[str, Any]:
+        """ファイルに書く形（ファイルにあった項目と、変えた項目だけ）。"""
+        return self.model_dump(mode="json", exclude_unset=True)
 
 
 @dataclass(frozen=True)

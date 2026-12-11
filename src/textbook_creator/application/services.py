@@ -9,10 +9,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from textbook_creator.application.records import Finishing, Ledger, Revisions
+from textbook_creator.domain.book import BookMeta
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentDialog,
     BookFiles,
+    BookMetaRepository,
     BookVersioning,
     ChangeProbe,
     ChapterRoundsRepository,
@@ -33,6 +35,7 @@ from textbook_creator.workflow.model.results import NodeContext
 @dataclass(frozen=True)
 class BookServices:
     paths: BookPaths
+    meta: BookMetaRepository  # 本の設定（book.json。#306）
     files: BookFiles  # 本のフォルダの中のファイルを探す（ファイルの一覧と図の更新時刻。#241）
     plan: PlanRepository  # 設計書（design/）
     progress: ProgressRepository  # 実行の章の進み具合（write/progress.json）
@@ -74,3 +77,8 @@ def services_of(node_context: NodeContext) -> BookServices:
 def paths_of(node_context: NodeContext) -> BookPaths:
     """ノードが動かしている本のフォルダの場所。"""
     return services_of(node_context).paths
+
+
+def settings_of(services: BookServices) -> BookMeta:
+    """本の設定（book.json）。ファイルがなければ既定値（既定値は BookMeta の 1 か所だけ）。"""
+    return services.meta.read() or BookMeta()
