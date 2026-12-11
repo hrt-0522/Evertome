@@ -19,7 +19,7 @@ REPOSITORY = Path(__file__).resolve().parents[2]
 DOCS = REPOSITORY / "docs"
 README = DOCS / "README.md"
 CATALOG_HEADING = "## 揃える文書（目次）"
-EXPECTED_ROWS = 32
+EXPECTED_ROWS = 33
 
 LINK = re.compile(r"\[[^\]]*\]\((?P<target>[^)#\s]+)(?:#[^)]*)?\)")
 NOT_YET = re.compile(r"まだ[:：]\s*#\d+")

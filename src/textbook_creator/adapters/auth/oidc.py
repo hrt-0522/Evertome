@@ -5,7 +5,8 @@
 知らない鍵 ID（kid）が来たら取り直す（提供元が鍵を替えたとき）。
 取り直しは REFRESH_INTERVAL に 1 回まで。
 
-設定は環境変数：
+設定は、アプリのデータの場所の identity-provider.json（infra/auth0 の server_config を
+書き出したもの。docs/operations/identity-provider.md）。環境変数があればそちらを使う：
 - TEXTBOOK_OIDC_ISSUER：提供元。末尾の / まで書く（例 https://<テナント>.auth0.com/）
 - TEXTBOOK_OIDC_AUDIENCE：API の識別子
 - TEXTBOOK_OIDC_JWKS_URL：JWKS の場所（なければ提供元の案内 discovery から引く）
@@ -19,14 +20,17 @@ import time
 import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from joserfc import jwt
 from joserfc.errors import InvalidKeyIdError, JoseError
 from joserfc.jwk import KeySet
 
+from textbook_creator.adapters.app_data import default_data_dir
 from textbook_creator.domain.auth import SCOPES, InvalidTokenError, Principal, scopes_of
 
+CONFIG_FILE = "identity-provider.json"
 ALGORITHMS = ["RS256", "ES256"]
 REFRESH_INTERVAL = 60.0  # JWKS を取り直す間隔の下限（秒）
 LEEWAY = 30  # 時計のずれを許す秒数
@@ -102,10 +106,24 @@ class NoTokenVerifier:
         return {}
 
 
-def make_verifier(environ: dict[str, str] | None = None) -> OidcTokenVerifier | NoTokenVerifier:
+def read_config(path: Path) -> dict[str, Any]:
+    """identity-provider.json（なければ空）。壊れていれば起動を止める（黙って守りを外さない）。"""
+    if not path.exists():
+        return {}
+    config = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError(f"{path} の形が違います（JSON のオブジェクトにする）")
+    return config
+
+
+def make_verifier(
+    environ: dict[str, str] | None = None, config_path: Path | None = None
+) -> OidcTokenVerifier | NoTokenVerifier:
     environ = dict(os.environ) if environ is None else environ
-    issuer = environ.get("TEXTBOOK_OIDC_ISSUER", "")
-    audience = environ.get("TEXTBOOK_OIDC_AUDIENCE", "")
+    config = read_config(config_path or default_data_dir() / CONFIG_FILE)
+    issuer = environ.get("TEXTBOOK_OIDC_ISSUER") or str(config.get("issuer", ""))
+    audience = environ.get("TEXTBOOK_OIDC_AUDIENCE") or str(config.get("audience", ""))
+    jwks_url = environ.get("TEXTBOOK_OIDC_JWKS_URL") or str(config.get("jwks_url", ""))
     if not issuer or not audience:
         return NoTokenVerifier()
-    return OidcTokenVerifier(issuer, audience, environ.get("TEXTBOOK_OIDC_JWKS_URL", ""))
+    return OidcTokenVerifier(issuer, audience, jwks_url)

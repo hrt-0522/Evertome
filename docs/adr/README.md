@@ -59,3 +59,4 @@
 | [0042](0042-semver-tags-and-github-releases.md) | 2026-12-10 | 道具のバージョンはコミットの type から自動で決めてタグにし、変更の記録は GitHub の Release にする | 採用 |
 | [0043](0043-mit-license.md) | 2026-12-10 | 道具のライセンスを MIT にする | 採用 |
 | [0044](0044-sso-with-external-identity-provider.md) | 2026-12-10 | ログインは外の ID 提供元に任せる（SSO・OAuth 2.1） | 採用 |
+| [0045](0045-auth0-configured-with-terraform.md) | 2026-12-11 | ID 提供元は Auth0 にし、設定は Terraform で持つ | 採用 |

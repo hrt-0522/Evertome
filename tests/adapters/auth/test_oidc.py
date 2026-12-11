@@ -3,6 +3,7 @@
 テスト用の署名の鍵で JWT を作り、JWKS と discovery は偽の fetch で渡す（外に出ない）。
 """
 
+import json
 import time
 
 import pytest
@@ -152,16 +153,40 @@ def test_metadata_names_the_provider_and_scopes():
     }
 
 
-def test_without_a_provider_every_token_is_refused():
-    assert isinstance(make_verifier({}), NoTokenVerifier)
-    assert isinstance(make_verifier({"TEXTBOOK_OIDC_ISSUER": ISSUER}), NoTokenVerifier)
+def test_without_a_provider_every_token_is_refused(tmp_path):
+    missing = tmp_path / "identity-provider.json"
+    assert isinstance(make_verifier({}, missing), NoTokenVerifier)
+    assert isinstance(make_verifier({"TEXTBOOK_OIDC_ISSUER": ISSUER}, missing), NoTokenVerifier)
     with pytest.raises(InvalidTokenError):
         NoTokenVerifier().verify(sign())
-    configured = make_verifier(
-        {
-            "TEXTBOOK_OIDC_ISSUER": ISSUER,
-            "TEXTBOOK_OIDC_AUDIENCE": AUDIENCE,
-            "TEXTBOOK_OIDC_JWKS_URL": "https://x/j",
-        }
+
+
+def test_the_provider_comes_from_the_config_file_and_the_environment_wins(tmp_path):
+    config = tmp_path / "identity-provider.json"
+    config.write_text(
+        json.dumps(
+            {"issuer": ISSUER, "audience": AUDIENCE, "clients": {"cli": {"client_id": "c"}}}
+        ),
+        encoding="utf-8",
     )
-    assert isinstance(configured, OidcTokenVerifier) and configured.jwks_url == "https://x/j"
+    from_file = make_verifier({}, config)
+    assert isinstance(from_file, OidcTokenVerifier)
+    assert (from_file.issuer, from_file.audience, from_file.jwks_url) == (ISSUER, AUDIENCE, "")
+    environ = {
+        "TEXTBOOK_OIDC_ISSUER": "https://other.test/",
+        "TEXTBOOK_OIDC_JWKS_URL": "https://x/j",
+    }
+    overridden = make_verifier(environ, config)
+    assert isinstance(overridden, OidcTokenVerifier)
+    assert (overridden.issuer, overridden.audience) == ("https://other.test/", AUDIENCE)
+    assert overridden.jwks_url == "https://x/j"
+
+
+def test_a_broken_config_file_stops_the_server_instead_of_dropping_the_guard(tmp_path):
+    config = tmp_path / "identity-provider.json"
+    config.write_text("[]", encoding="utf-8")
+    with pytest.raises(ValueError, match="形が違います"):
+        make_verifier({}, config)
+    config.write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError):
+        make_verifier({}, config)

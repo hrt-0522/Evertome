@@ -62,7 +62,7 @@
 
 決めたことと理由は [ADR 0044](../adr/0044-sso-with-external-identity-provider.md)。
 
-- 人を確かめるのは外の ID 提供元（OpenID Connect。推奨は Auth0、確認中）。サーバーは資源サーバーで、提供元が出したアクセストークン（JWT）を確かめるだけ。確かめは Authlib に任せ、署名の鍵は提供元の JWKS から取る。トークンの `aud` は API の識別子、`scope`（か `permissions`）に範囲が入る
+- 人を確かめるのは外の ID 提供元（OpenID Connect。Auth0 に Google のログインを入れる。設定は Terraform、[ADR 0045](../adr/0045-auth0-configured-with-terraform.md)）。サーバーは資源サーバーで、提供元が出したアクセストークン（JWT）を確かめるだけ。確かめは Authlib に任せ、署名の鍵は提供元の JWKS から取る。トークンの `aud` は API の識別子、`scope`（か `permissions`）に範囲が入る
 - 範囲は read（読むだけ）・operate（本を作る操作と利用枠を使う操作）・admin（エージェントのログイン・本を消す・公開と公開の設定・控えの先）。読むだけの操作は read、状態を変える操作は operate、admin の操作は一覧で決める。操作ごとに OpenAPI の `x-required-scope` と `security` に書く。鍵なしで呼べるのは `health` と、ログインの行き来だけ。トークンがなければ 401（`WWW-Authenticate: Bearer` と、MCP 向けに資源のメタデータの場所）、範囲が足りなければ 403 `insufficient_scope`
 - 入口ごとに OAuth のクライアントを登録し、流れは入口ごとの標準を使う（[clients/](clients/README.md) の 4 節）：
   - 画面：認可コード＋PKCE をサーバーが行う（BFF）。トークンはサーバーが持ち、ブラウザには HttpOnly・SameSite=Strict のクッキーだけ。クッキーで来た書き換えは、送り元（Origin）も確かめる（違えば 403 `foreign_origin`）

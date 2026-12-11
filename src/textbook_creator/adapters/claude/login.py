@@ -15,15 +15,14 @@ ANTHROPIC_API_KEY と ANTHROPIC_AUTH_TOKEN は空にして渡す。手元の環�
 """
 
 import os
-import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from textbook_creator.adapters.app_data import default_data_dir
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.agent_login import LoginStatus, check_token
 
-APP_DATA_ENV = "TEXTBOOK_APP_DATA_DIR"
 LOGIN_FILE = "login.json"
 CONFIG_DIR = "claude"  # CLAUDE_CONFIG_DIR に渡す、アプリ専用の設定の置き場所
 CHECK_LOG = "login-check.jsonl"
@@ -34,16 +33,6 @@ LOGIN_NOTICE = (
     "アプリのログインが使えません（トークンが未設定か、期限切れ）。"
     "本の一覧の「アプリのログイン」で、claude setup-token のトークンを入れ直してください"
 )
-
-
-def default_data_dir() -> Path:
-    configured = os.environ.get(APP_DATA_ENV)
-    if configured:
-        return Path(configured)
-    home = Path.home()
-    if sys.platform == "darwin":
-        return home / "Library" / "Application Support" / "Textbook Creator"
-    return home / ".local" / "share" / "textbook-creator"
 
 
 def now() -> datetime:

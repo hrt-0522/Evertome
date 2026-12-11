@@ -13624,6 +13624,10 @@ window.TC_DOCS.generated = {
    "summary": "外部とのつながり（Claude Agent SDK・通知・作り物のセッション）。内側の約束を実装する。"
   },
   {
+   "path": "textbook_creator/adapters/app_data.py",
+   "summary": "アプリのデータの置き場所（エージェントのログイン・ID 提供元の設定など、本の外に置くもの）。"
+  },
+  {
    "path": "textbook_creator/adapters/auth/__init__.py",
    "summary": "外の ID 提供元とのつながり（ADR 0044）。"
   },
