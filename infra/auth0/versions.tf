@@ -1,12 +1,12 @@
 # ID 提供元（Auth0）の設定をコードで持つ（#284、ADR 0044）。
 # 当て方・戻し方は docs/operations/identity-provider.md。
 terraform {
-  required_version = ">= 1.11" # 書き込み専用の値（secrets_wo）を使う
+  required_version = "= 1.17.3" # 書き込み専用の値（secrets_wo）には 1.11 以上が要る
 
   required_providers {
     auth0 = {
       source  = "auth0/auth0"
-      version = "~> 1.30"
+      version = "= 1.64.0"
     }
   }
 
