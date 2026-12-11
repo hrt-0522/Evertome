@@ -10,7 +10,7 @@
 |---|---|
 | API（`api.tf`） | 識別子 `https://textbook-creator/api/v1`（トークンの `aud`）、範囲 read・operate・admin、アクセストークン 1 時間、RFC 9068 の形。どのクライアントがどの範囲を求めてよいかは、クライアントごとの許可で決める（許可のないクライアントはトークンを取れない） |
 | クライアント（`clients.tf`） | 画面（BFF。秘密を持つ）・CLI（デバイスフロー）・デスクトップ・スマホ（PKCE。秘密なし）・ワーカー（client credentials）。スマホとワーカーは read と operate だけ。リフレッシュトークンは使うたびに入れ替わり、15 日使わないか 30 日で切れる |
-| ログインの方法（`login.tf`） | Google のアカウント（`textbook-google`）だけ。テナントに最初からある方法（メールとパスワード・既定の Google）は、このアプリの入口から外す。ログインしてよい人を Action で絞る（決めた方法で、許した人のメールアドレスで、確かめ済みのものだけ） |
+| ログインの方法（`login.tf`） | Google のアカウント（`textbook-google`）と、メールとパスワード（テナントに最初からある `Username-Password-Authentication`）。テナント既定の Google（`google-oauth2`）は `textbook-google` と重なるので、このアプリの入口から外す。ログインしてよい人を Action で絞る（どの方法でも、許した人のメールアドレスで、確かめ済みのものだけ。メールとパスワードは、届いた確認メールを開くまで通らない） |
 | サーバーの設定（`outputs.tf`） | `server_config`：提供元・API の識別子・クライアント ID・画面とワーカーの秘密 |
 
 MCP のクライアント（Claude Code など）は自分でクライアントを登録しに来る（動的クライアント登録）。その許可は MCP の Issue（#153）で足す。
