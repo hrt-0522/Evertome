@@ -35,6 +35,7 @@ from textbook_creator.entrypoints.bootstrap import (
     open_book,
 )
 from textbook_creator.entrypoints.launchd import current_path_env, render_launchd_plist
+from textbook_creator.entrypoints.telemetry import configure_telemetry
 from textbook_creator.workflow.runtime.reader import RunReader
 
 SERVER_LABEL = "local.textbook-creator.server"
@@ -74,6 +75,8 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
+    if arguments.command in ("serve", "loop"):
+        configure_telemetry("server" if arguments.command == "serve" else "loop")
     if arguments.command == "serve":
         return serve(arguments.host, arguments.port, tuple(arguments.allow_host))
     if arguments.command == "launchd":

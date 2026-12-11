@@ -14714,6 +14714,10 @@ window.TC_DOCS.generated = {
    "summary": "テスト公開・公開・戻すの流れを組む（#74・#319）。"
   },
   {
+   "path": "textbook_creator/entrypoints/telemetry.py",
+   "summary": "OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。"
+  },
+  {
    "path": "textbook_creator/workflow/__init__.py",
    "summary": "ワークフロー（旧 engine・graphloop）：グラフで定義したエージェントの作業を、"
   },
@@ -14791,7 +14795,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/workflow/tracing/tracer.py",
-   "summary": "スパンを作り、終わったものを spans.jsonl に追記する。"
+   "summary": "スパンを作り、終わったものを spans.jsonl に追記する。同じスパンを OpenTelemetry にも出す。"
   }
  ],
  "classes": {
@@ -16118,7 +16122,8 @@ window.TC_DOCS.generated = {
     "run_dir",
     "trace_id",
     "open_spans",
-    "lock"
+    "lock",
+    "otel_tracer"
    ],
    "methods": [
     "start_span(name, kind, parent, attributes, start_time)",
@@ -16142,13 +16147,15 @@ window.TC_DOCS.generated = {
     "attributes: dict[str, Any]",
     "events: list[dict[str, Any]]",
     "end_time: str | None",
-    "status: SpanStatus | None"
+    "status: SpanStatus | None",
+    "otel_span: trace.Span"
    ],
    "methods": [
     "is_open",
     "set_attributes(attributes)",
     "add_event(name, attributes)",
     "end(status, error_type, end_time)",
+    "end_otel_span(error_type)",
     "to_record()"
    ],
    "summary": ""

@@ -3,9 +3,17 @@
 gen_ai.* は OpenTelemetry の生成 AI 向けの規約（GenAI semantic conventions）に合わせる。
 規約はまだ開発中（Development）で名前が変わることがあるので、名前はここだけに書く。
 graphloop.* はこの仕組み独自の属性。
+
+名前の一覧にはバージョンを付ける（OpenTelemetry に出すときの schema_url。#334）。名前を変えるときは
+バージョンを上げ、古い名前も読めるようにする（docs/design/observability.md の約束 2）。
 """
 
 from typing import Any
+
+# 名前の一覧のバージョンと、OpenTelemetry の計装の名前
+NAMES_VERSION = "1.0.0"
+SCHEMA_URL = f"https://github.com/hrt-0522/textbook-creator/schemas/graphloop/{NAMES_VERSION}"
+INSTRUMENTATION_NAME = "graphloop"
 
 # 規約の名前
 OPERATION_NAME = "gen_ai.operation.name"
@@ -48,6 +56,11 @@ WAIT_UNTIL = "graphloop.wait.until"
 WAIT_LIMIT_TYPE = "graphloop.wait.limit_type"
 NOTE = "graphloop.note"
 SESSION_LOG = "graphloop.session_log"
+# spans.jsonl のトレースとスパンの ID（OpenTelemetry に出したスパンから spans.jsonl を引くため）
+RECORD_TRACE_ID = "graphloop.record.trace_id"
+RECORD_SPAN_ID = "graphloop.record.span_id"
+# spans.jsonl の状態（OpenTelemetry の状態は ok・error だけなので、止めた・断ったはここに残す）
+STATUS = "graphloop.status"
 
 # スパンの種類（graphloop.kind）。ダッシュボードが色分けに使う
 KIND = "graphloop.kind"
