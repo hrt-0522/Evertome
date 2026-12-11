@@ -29,10 +29,10 @@ flowchart TB
 | common | 壊れない書き込み、時刻、ファイルの更新時刻など（標準ライブラリだけ） | 標準ライブラリ | ほかのすべて |
 | contracts | 基盤（生成・観測・評価・配布）どうしの約束の型。今は約束 5「公開できる本のバージョン」（delivery.py。[design/delivery.md](../design/delivery.md)） | 標準ライブラリ、pydantic | common を含むほかのすべて（どの基盤からも import されてよい） |
 | domain | 本・章・決めごと台帳・修正項目・振り分け・参考文献の規則、ジャンルの設定の型、ports（Protocol） | common、pydantic | ほかのすべて |
-| workflow | グラフの型、実行器、チェックポイント、待ち、トレース、ファイルの通知 | common、pydantic、OpenTelemetry の API | domain を含むほかのすべて |
+| workflow | グラフの型、実行器、チェックポイント、待ち、トレース（spans.jsonl と OpenTelemetry の API の両方に書く。#334）、ファイルの通知 | common、pydantic、OpenTelemetry の API（SDK と送り手は使わない） | domain を含むほかのすべて |
 | application | ユースケース、フェーズ（計画・実行・仕上げ・修正）、更新のバッチ、見回り、チャット | domain、workflow、common | adapters、entrypoints |
 | adapters | Claude Agent SDK、books/ のファイルの読み書き、Web の取得、Tailwind・Playwright、macOS の通知、テスト用の偽物 | domain・workflow の約束、common、外部ライブラリ | application、entrypoints |
-| entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py）、生成と配布をつなぐ流れ（publishing.py） | すべて | ― |
+| entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py）、生成と配布をつなぐ流れ（publishing.py）、OpenTelemetry の SDK と送り先の組み立て（telemetry.py。#334） | すべて | ― |
 | delivery | 配布の基盤。中は domain（公開の先・設定・配布の記録の規則・ports）・application（置く・出す・上げる・戻す）・adapters（公開用リポジトリの git、成果物の置き場と配布の記録のファイル）に分ける（[design/delivery.md](../design/delivery.md)） | common、pydantic。中では adapters・application → domain | 生成（application・domain・workflow・adapters）と entrypoints。生成からも import されない |
 | entrypoints/api | すべての入口が通る `/api/v1` の API（FastAPI のルーター、誤りは Problem Details）と画面の配信。部品（本の一覧・見回り・open_book）は外から受け取る | application、domain、workflow、common、FastAPI | adapters（bootstrap を通したものも含む） |
 
@@ -40,7 +40,7 @@ flowchart TB
 
 ### 迷ったときの決め方
 
-- **外部のライブラリやサービスを呼ぶか**：呼ぶなら adapters。内側には、その呼び方を抽象化した約束（Protocol）だけを置く。内側（domain・application・workflow・common）が Claude Agent SDK・Playwright・pytailwindcss・FastAPI・uvicorn を import しないことも、import-linter の契約で検査する。
+- **外部のライブラリやサービスを呼ぶか**：呼ぶなら adapters。内側には、その呼び方を抽象化した約束（Protocol）だけを置く。内側（domain・application・workflow・common）が Claude Agent SDK・Playwright・pytailwindcss・FastAPI・uvicorn を import しないことも、import-linter の契約で検査する。OpenTelemetry は、内側は API だけを使い、SDK と送り手は entrypoints だけが使う（import-linter は外のパッケージの中までは分けられないので、tests/workflow/tracing/test_tracer_opentelemetry.py で確かめる）。
 - **本のことを知っているか**：知らないなら workflow か common。知っているなら domain か application。
 - **何かを決める規則か、手順か**：規則（状態の遷移、振り分けの条件、期限の判定）は domain。手順（何をどの順で呼ぶか）は application。
 - **ジャンルによって変わるか**：変わるなら、コードに書かずにジャンルの設定（TOML）に書く。新しい機能が要るときだけ、設定にスイッチを足してコードを書く。

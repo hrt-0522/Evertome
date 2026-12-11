@@ -19,7 +19,6 @@
 import logging
 import tempfile
 from datetime import UTC, datetime
-from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from textbook_creator.application.publishing import (
@@ -44,18 +43,9 @@ from textbook_creator.delivery.domain.publishing import (
     PublishTarget,
 )
 from textbook_creator.domain.book import Book
+from textbook_creator.entrypoints.telemetry import tool_version
 
 logger = logging.getLogger(__name__)
-
-PACKAGE_NAME = "textbook-creator"
-
-
-def tool_version() -> str:
-    """動いている道具のバージョン（約束 1 の service.version）。"""
-    try:
-        return version(PACKAGE_NAME)
-    except PackageNotFoundError:
-        return "unknown"
 
 
 def publish_book(

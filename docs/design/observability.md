@@ -14,6 +14,10 @@
 ## 今あるもの
 
 - エンジン（`workflow/tracing/`）の Tracer が、終わったスパンを実行ごとの `runs/<実行>/spans.jsonl` に追記し、開いているスパンを `live.json` に書く。スパンの粒度は、実行・グラフ・ノード・エージェント・LLM の 1 往復・道具・待ち。
+- 同じスパンを OpenTelemetry の API にも出す（#334。移り方 2）。SDK と送り先は `entrypoints/telemetry.py` が組み立て、画面のサーバーとループのプロセス（`textbook serve`・`textbook loop`）で使う。送り先は標準の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（OTLP の HTTP。例：`http://127.0.0.1:4318`）で決め、なければ何も送らない。リソースは `service.name`＝`textbook-creator`・`service.version`（道具のパッケージのバージョン）・`textbook.process.role`（`server`・`loop`）。名前の一覧のバージョンは `schema_url`（`semconv.py` の `NAMES_VERSION`）。
+  - OpenTelemetry に出したスパンには、`spans.jsonl` の ID（`graphloop.record.trace_id`・`graphloop.record.span_id`）を付ける。トレースとスパンの ID 自体は OpenTelemetry が作るので、`spans.jsonl` とは別の値になる（トレースの単位を仕事の単位に切り直すときに、そろえ方を決める）。
+  - 状態：`ok` は OK、`error` は ERROR、止めた（`interrupted`）・断った（`denied`）は失敗ではないので状態を付けず、`graphloop.status` に残す。エージェントと LLM の 1 往復のスパンは CLIENT、ほかは INTERNAL。
+  - 入らない形の属性（辞書など）は JSON の文字列にする。
 - 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`（[semconv.py](../../src/textbook_creator/workflow/tracing/semconv.py)）。
 - メトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（[metrics.py](../../src/textbook_creator/workflow/tracing/metrics.py)）。
 
@@ -149,7 +153,7 @@ Python のログにトレースの ID とスパンの ID を入れ、`loop.log` 
 どの段も、戻すときはその段の PR だけを戻せば済む大きさにする。
 
 1. 約束 1〜3 を型で書き、名前の一覧にバージョンを付ける。契約テストを足す。
-2. Tracer を OpenTelemetry の API の上の薄い口にする。SDK は `entrypoints/` で組み立てる。今の `spans.jsonl` と OTLP を**両方**書く。
+2. Tracer を OpenTelemetry の API の上の薄い口にする。SDK は `entrypoints/` で組み立てる。今の `spans.jsonl` と OTLP を**両方**書く。（#334 で済み。トレースの単位はまだ 1 実行 1 トレースのまま）
 3. Collector を常駐させ、日付ごとのファイルに書く。文脈の引き継ぎ（`TRACEPARENT`）とログを足す。
 4. メトリクスを記録する。DuckDB で読む画面（状態・トレース・品質と費用）を作り、`live.json` を実行の状態の API に移す。
 5. 画面を移し終えたら `spans.jsonl` と `live.json` をやめる。過去の 8 冊分は、`spans.jsonl` を OTLP の形に変えるプログラムで一度だけ移す。
