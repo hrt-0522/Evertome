@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any
 
 from textbook_creator.application import books
-from textbook_creator.application.etags import check_etag, etag_of_json
 from textbook_creator.application.services import BookServices
+from textbook_creator.common.etags import check_etag, etag_of_json
 from textbook_creator.common.files import read_json
 from textbook_creator.domain.ports import BookCatalog
 

@@ -22,13 +22,13 @@ from textbook_creator.application.jobs import fail_interrupted
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.files import now_iso
+from textbook_creator.delivery.domain.ports import SitePublisher
 from textbook_creator.domain.ports import (
     AgentLogin,
     AuditLog,
     BackupRepositories,
     BookCatalog,
     BrowserLogin,
-    SitePublisher,
     TokenVerifier,
 )
 from textbook_creator.entrypoints.api.deps import (

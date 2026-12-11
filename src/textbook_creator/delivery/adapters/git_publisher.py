@@ -1,4 +1,4 @@
-"""本のサイトを、公開用の GitHub リポジトリに git で置く（domain/ports.py の SitePublisher。#74）。
+"""本のサイトを、公開用の GitHub リポジトリに git で置く（SitePublisher の実装。#74）。
 
 置き場所（books/.publish/。名前が「.」で始まり book.json もないので、本としては出ない）：
 - settings.json：公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（3 冊で共通）
@@ -15,17 +15,17 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from textbook_creator.adapters.publish.top_page import (
+from textbook_creator.common.file_lock import FileStateLock
+from textbook_creator.common.files import now_iso, read_json, write_json_atomic
+from textbook_creator.common.timing import StepTimer
+from textbook_creator.delivery.adapters.top_page import (
     HEADERS_FILE,
     ROBOTS_TXT,
     TOP_CSS,
     PublishedBook,
     top_page,
 )
-from textbook_creator.adapters.storage.lock import FileStateLock
-from textbook_creator.common.files import now_iso, read_json, write_json_atomic
-from textbook_creator.common.timing import StepTimer
-from textbook_creator.domain.publishing import (
+from textbook_creator.delivery.domain.publishing import (
     PublishCommit,
     PublishFailedError,
     PublishMetadata,

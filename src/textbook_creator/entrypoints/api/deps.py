@@ -17,6 +17,7 @@ from textbook_creator.application.jobs import JobRunner
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.sessions import PendingLogins, Sessions
 from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.delivery.domain.ports import SitePublisher
 from textbook_creator.domain.auth import InvalidTokenError, Principal
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.jobs import JobKind
@@ -26,7 +27,6 @@ from textbook_creator.domain.ports import (
     BackupRepositories,
     BookCatalog,
     BrowserLogin,
-    SitePublisher,
     TokenVerifier,
 )
 from textbook_creator.entrypoints.api.jobs import JobLane

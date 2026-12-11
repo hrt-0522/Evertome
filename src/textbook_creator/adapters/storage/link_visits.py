@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from textbook_creator.adapters.storage.book_files import BookFileStore
-from textbook_creator.adapters.storage.lock import FileStateLock
+from textbook_creator.common.file_lock import FileStateLock
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.common.text import shorten
 from textbook_creator.domain.layout import BookPaths

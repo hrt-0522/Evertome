@@ -21,9 +21,9 @@ git での記録は adapters/versioning。
 import logging
 from typing import Any
 
-from textbook_creator.application.etags import StaleError, etag_of_bytes
 from textbook_creator.application.link_visits import refresh_quietly
 from textbook_creator.application.services import BookServices
+from textbook_creator.common.etags import StaleError, etag_of_bytes
 from textbook_creator.common.text import shorten
 from textbook_creator.domain.ports import BackupRepositories
 from textbook_creator.domain.versioning import (

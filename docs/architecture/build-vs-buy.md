@@ -59,7 +59,7 @@
 | 部分 | 定番で作るなら | うち | 区分 | 線 | 決めたところ |
 | --- | --- | --- | --- | --- | --- |
 | 状態の保存 | SQLite・PostgreSQL＋SQLAlchemy | JSON のファイルを壊れない書き方で（`common/files.py`）、置き場ごとに Repository（`domain/ports.py`・`adapters/storage/`） | 自作 | 3 | [0030](../adr/0030-per-book-git-history.md)・[design/data.md](../design/data.md) |
-| ファイルのロック | filelock、portalocker | fcntl の flock（`adapters/storage/lock.py`）と、プロセス番号のファイル（`workflow/runtime/lock.py`） | 自作 | 3 | ― |
+| ファイルのロック | filelock、portalocker | fcntl の flock（`common/file_lock.py`）と、プロセス番号のファイル（`workflow/runtime/lock.py`） | 自作 | 3 | ― |
 | ループのプロセスの見張り・起こし直し | systemd、supervisord | launchd で常駐し、本ごとのループは自作の見張り（`application/supervisor.py`） | 既製＋自作 | 3 | [0017](../adr/0017-ui-driven-resident-server.md) |
 | 本のバージョン | GitPython、dulwich | git のコマンドを呼ぶ（`adapters/versioning/git_versioning.py`） | 薄い包み | ― | [0030](../adr/0030-per-book-git-history.md) |
 | 控えのリポジトリを作る | PyGithub、GitHub の REST | gh のコマンドを呼ぶ | 薄い包み | ― | [0030](../adr/0030-per-book-git-history.md) |

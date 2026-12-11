@@ -1,7 +1,10 @@
-"""本のサイトの公開の手順（application/publishing.py。#74）と、その規則（domain/publishing.py）。
+"""テスト公開・公開の流れ（entrypoints/publishing.py。#74）と、その部品。
+
+生成の側（application/publishing.py・domain/publishing.py）と配布の側
+（delivery/application/publishing.py・delivery/domain/publishing.py）を組み合わせて確かめる。
 
 公開用リポジトリの口は作り物にして、手順（名前の検査・動いている本を断る・写しを渡す）を確かめる。
-本物の git と組み合わせたテストは tests/adapters/publish/test_git_publisher.py。
+本物の git と組み合わせたテストは tests/delivery/adapters/test_git_publisher.py。
 """
 
 import logging
@@ -11,14 +14,13 @@ import pytest
 
 from textbook_creator.adapters.storage.library import Library
 from textbook_creator.application.publishing import (
+    NotReadyToPublishError,
     SlugTakenError,
-    publish_book,
     set_publish_slug,
 )
 from textbook_creator.application.supervisor import BookBusyError, Supervisor
 from textbook_creator.common.timing import StepTimer
-from textbook_creator.domain.book import Book
-from textbook_creator.domain.publishing import (
+from textbook_creator.delivery.domain.publishing import (
     PublishCommit,
     PublishError,
     PublishFailedError,
@@ -26,9 +28,11 @@ from textbook_creator.domain.publishing import (
     PublishSettings,
     PublishTarget,
     book_url,
-    check_slug,
 )
+from textbook_creator.domain.book import Book
+from textbook_creator.domain.publishing import check_slug
 from textbook_creator.entrypoints.bootstrap import open_book
+from textbook_creator.entrypoints.publishing import publish_book
 
 
 class IdleLauncher:
@@ -194,7 +198,7 @@ def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, s
 
 def test_publish_logs_how_long_each_step_took(library, supervisor, caplog):
     book = book_with_site(library)
-    with caplog.at_level(logging.INFO, logger="textbook_creator.application.publishing"):
+    with caplog.at_level(logging.INFO, logger="textbook_creator.entrypoints.publishing"):
         publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
     [line] = [
         record.getMessage() for record in caplog.records if "かかった時間" in record.getMessage()
@@ -218,7 +222,7 @@ def test_a_failed_publish_still_logs_the_time_spent(library, supervisor, caplog)
             raise PublishFailedError("push が失敗しました")
 
     with (
-        caplog.at_level(logging.INFO, logger="textbook_creator.application.publishing"),
+        caplog.at_level(logging.INFO, logger="textbook_creator.entrypoints.publishing"),
         pytest.raises(PublishFailedError),
     ):
         publish_book(supervisor, FailingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
@@ -240,7 +244,7 @@ def test_publish_refuses_before_touching_the_repository(
     if not has_site and slug:
         book = library.set_publish_slug(book, slug)
     publisher = RecordingPublisher(settings)
-    with pytest.raises(PublishError, match=message):
+    with pytest.raises((PublishError, NotReadyToPublishError), match=message):
         publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
     assert publisher.calls == []
 
@@ -330,6 +334,6 @@ def test_publish_stops_when_the_stylesheet_cannot_be_built(library, launcher):
         library, launcher, lambda root: replace(open_book(root), renderer=FailingRenderer())
     )
     publisher = RecordingPublisher(SETTINGS)
-    with pytest.raises(PublishError, match="壊れた設定"):
+    with pytest.raises(NotReadyToPublishError, match="壊れた設定"):
         publish_book(failing, publisher, book, PublishTarget.PREVIEW)
     assert publisher.calls == []
