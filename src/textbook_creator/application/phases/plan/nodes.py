@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from textbook_creator.application.retries import error_streak
 from textbook_creator.application.services import BookServices, services_of
 from textbook_creator.application.versioning import design_message, record_version
 from textbook_creator.domain.design import check_outline, check_part
@@ -9,9 +10,6 @@ from textbook_creator.domain.ports import PlanRepository
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 MAX_ROUNDS = 4  # 計画レビューの周の上限。超えたら、残った指摘を記録して確定する
-
-
-MAX_ERROR_STREAK = 3  # セッションのエラーが続いたときに試し直す回数
 
 
 def store_of(node_context: NodeContext) -> PlanRepository:
@@ -132,16 +130,6 @@ def freeze_design(node_context: NodeContext) -> NodeResult:
         "frozen",
         updates={"design_version": path.stem},
         note=f"設計書 {path.stem} を確定した",
-    )
-
-
-def error_streak(node_context: NodeContext) -> NodeResult:
-    """セッションのエラーを数える。続けば、この計画の実行を失敗にする。"""
-    streak = node_context.context.get("error_streak", 0) + 1
-    if streak > MAX_ERROR_STREAK:
-        return NodeResult("give_up", note=f"エラーが {MAX_ERROR_STREAK} 回続いた")
-    return NodeResult(
-        "retry", updates={"error_streak": streak}, note=f"エラー（{streak} 回目）。試し直す"
     )
 
 

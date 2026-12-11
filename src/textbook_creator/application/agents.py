@@ -1,14 +1,21 @@
-"""役に共通の設定：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド。
+"""役に共通の設定と部品：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド、
+役の既定値、出力を型で確かめて受け取る形、設計書と台帳の取り出し、検査役が書けない場所。
 
-実行・仕上げ・修正のフェーズで同じものを使う。
+計画・実行・仕上げ・修正のフェーズで同じものを使う（フェーズごとに作り直さない。#305）。
 """
 
+import functools
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.application.services import services_of
-from textbook_creator.workflow import NodeContext
+from pydantic import BaseModel, ValidationError
+
+from textbook_creator.application.services import paths_of, services_of
+from textbook_creator.domain.ledger import render_ledger
+from textbook_creator.workflow import NodeContext, NodeResult
+from textbook_creator.workflow.model.roles import OutputHandler
 
 ROUNDS_PER_ATTEMPT = 2  # 1 試行あたりの「書く → 検査」の周の数（教科書のループと同じ）
 
@@ -72,4 +79,62 @@ def screen_edits(node_context: NodeContext) -> list[Path]:
         paths.ledger_path,  # 台帳の候補の承認・書き換え・却下
         paths.requirements_dir,  # 要件定義の対話・下書き
         paths.assets_dir,  # 人が置く素材
+    ]
+
+
+# 役の既定値。個人の設定も本のフォルダの設定も読まない（要るものはすべてプロンプトで渡す）
+ROLE_DEFAULTS: dict[str, Any] = {"setting_sources": (), "max_turns": 500, "max_budget_usd": 60.0}
+
+
+def invalid_output(error: ValidationError) -> NodeResult:
+    """構造化した出力の形が違ったときの結果（error：セッションのエラーと同じく試し直す）。"""
+    return NodeResult("error", note=f"出力の形が違う：{error.errors()[0].get('msg', '')}")
+
+
+def receives[OutputModel: BaseModel](
+    model: type[OutputModel],
+) -> Callable[[Callable[[NodeContext, OutputModel], NodeResult]], OutputHandler]:
+    """役の出力を model で確かめてから handler に渡す（形が違えば invalid_output）。
+
+    handler の名前はそのまま残す（graph.json と設計資料に出る名前）。
+    """
+
+    def decorate(handler: Callable[[NodeContext, OutputModel], NodeResult]) -> OutputHandler:
+        @functools.wraps(handler)
+        def handle(node_context: NodeContext, output: Any) -> NodeResult:
+            try:
+                parsed = model.model_validate(output)
+            except ValidationError as error:
+                return invalid_output(error)
+            return handler(node_context, parsed)
+
+        return handle
+
+    return decorate
+
+
+def design_of(node_context: NodeContext) -> dict[str, Any]:
+    """確定した設計書に、そのバージョンの名前を付けたもの。"""
+    design = services_of(node_context).plan.latest_design()
+    assert design is not None, "設計書がない"
+    return {**design, "version_name": node_context.context.get("design_version", "")}
+
+
+def ledger_text(node_context: NodeContext) -> str:
+    """決めごと台帳を、役に見せる文章にしたもの。"""
+    return render_ledger(services_of(node_context).ledger.entries())
+
+
+def reviewer_protected(node_context: NodeContext) -> list[Path]:
+    """検査役（と振り分け役）が書いてはいけない場所：原稿・図・コード・素材と、各フェーズの記録。"""
+    paths = paths_of(node_context)
+    return [
+        paths.manuscript_dir,
+        paths.figures_dir,
+        paths.code_dir,
+        paths.assets_dir,
+        paths.write_dir,
+        paths.design_dir,
+        paths.requirements_dir,
+        paths.revise_dir,
     ]

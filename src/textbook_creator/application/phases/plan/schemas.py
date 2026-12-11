@@ -22,7 +22,3 @@ class PlanReview(BaseModel):
     @property
     def passed(self) -> bool:
         return not self.errors
-
-
-def schema_of(model: type[BaseModel]) -> dict:
-    return {"title": model.__name__, **model.model_json_schema()}
