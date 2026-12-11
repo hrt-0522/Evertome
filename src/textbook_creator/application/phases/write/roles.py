@@ -33,6 +33,7 @@ from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.write import prompts
 from textbook_creator.application.phases.write.nodes import (
     code_files,
+    saved_log,
 )
 from textbook_creator.application.reports import (
     CITATION_REVIEW,
@@ -231,6 +232,13 @@ def book_domains(node_context: NodeContext) -> list[str]:
 @receives(VerifyReport)
 def handle_verify(node_context: NodeContext, report: VerifyReport) -> NodeResult:
     chapter_id, attempt, round_number = position(node_context)
+    # 出力のファイルがない報告は検証役の書き漏らし。執筆の試行を落とさず、検証役をやり直す（#326）
+    unsaved = [run.log for run in report.runs if not saved_log(node_context.project_root, run.log)]
+    if unsaved:
+        return NodeResult(
+            "error",
+            note=f"コードの検証：報告の出力のファイルが verify/ の下にない：{'、'.join(unsaved)}",
+        )
     failed = [run for run in report.runs if run.exit_code != 0]
     passed = not failed and not report.problems
     services_of(node_context).chapter_rounds.save_round_file(
