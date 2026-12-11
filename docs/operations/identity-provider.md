@@ -1,0 +1,70 @@
+# ID 提供元（Auth0）の手順
+
+この文書は、ログインを任せている ID 提供元（Auth0）の今の用意の仕方・当て方・戻し方を表す。なぜ外に任せるかは [ADR 0044](../adr/0044-sso-with-external-identity-provider.md)、範囲と入口ごとの流れは [design/api.md](../design/api.md) 5 節と [design/clients/](../design/clients/README.md) の 4 節にある。
+
+## 何があるか
+
+設定はコード（Terraform）で持つ：[infra/auth0/](../../infra/auth0/)。画面（Auth0 のダッシュボード）で直接変えない。変えたら次の `apply` で戻る。
+
+| もの | 中身 |
+|---|---|
+| API（`api.tf`） | 識別子 `https://textbook-creator/api/v1`（トークンの `aud`）、範囲 read・operate・admin、アクセストークン 1 時間、RFC 9068 の形。どのクライアントがどの範囲を求めてよいかは、クライアントごとの許可で決める（許可のないクライアントはトークンを取れない） |
+| クライアント（`clients.tf`） | 画面（BFF。秘密を持つ）・CLI（デバイスフロー）・デスクトップ・スマホ（PKCE。秘密なし）・ワーカー（client credentials）。スマホとワーカーは read と operate だけ。リフレッシュトークンは使うたびに入れ替わり、15 日使わないか 30 日で切れる |
+| ログインの方法（`login.tf`） | Google のアカウント。ログインしてよい人を Action で絞る（許した人のメールアドレスで、確かめ済みのものだけ） |
+| サーバーの設定（`outputs.tf`） | `server_config`：提供元・API の識別子・クライアント ID・画面とワーカーの秘密 |
+
+MCP のクライアント（Claude Code など）は自分でクライアントを登録しに来る（動的クライアント登録）。その許可は MCP の Issue（#153）で足す。
+
+### 置き場所（Mac）
+
+アプリのデータの場所（`~/Library/Application Support/Textbook Creator/`）に置く。どれも秘密を含むので、リポジトリには置かない（`.gitignore` 済み）。
+
+| ファイル | 中身 | 権限 |
+|---|---|---|
+| `terraform/auth0.tfstate` | Terraform の状態（クライアントの秘密を含む） | 0600 |
+| `auth0.tfvars` | ログインしてよい人のメールアドレスなど（見本は `infra/auth0/example.tfvars.txt`） | 0600 |
+| `identity-provider.json` | サーバーが読む設定（`server_config` を書き出したもの）。サーバーは起動のときに読む | 0600 |
+
+## 初めて用意する
+
+人が行うのは 1 と 3 のブラウザの操作だけ。2 と 4 は開発のセッションが Mac で行う。
+
+1. **Auth0 に登録する（人）**：<https://auth0.com/signup> で登録し、テナントを作る。地域は日本（JP）。無料の範囲（月 25,000 人まで、機械どうしのトークンは月 1,000 回まで）で足りる。
+2. **道具を入れる**：`brew install hashicorp/tap/terraform auth0/auth0-cli/auth0`
+3. **Auth0 CLI でログインする（人はブラウザで許可を押すだけ）**：`auth0 login --scopes read:client_keys`。出たコードをブラウザで確かめて許可する。クライアントの秘密を読むのに `read:client_keys` が要る。
+4. **当てる**：
+
+   ```bash
+   DATA="$HOME/Library/Application Support/Textbook Creator"
+   mkdir -p "$DATA/terraform" && chmod 700 "$DATA" "$DATA/terraform"
+   cd infra/auth0
+   export AUTH0_DOMAIN=<テナント>.jp.auth0.com
+   terraform init -backend-config="path=$DATA/terraform/auth0.tfstate"
+   terraform plan -var-file="$DATA/auth0.tfvars" -out=plan.out
+   terraform apply plan.out && rm plan.out
+   (umask 077 && terraform output -json server_config > "$DATA/identity-provider.json")
+   chmod 600 "$DATA/terraform/auth0.tfstate"
+   launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server
+   ```
+
+5. **確かめる**：`curl -s http://127.0.0.1:8765/.well-known/oauth-protected-resource` に、提供元（`authorization_servers`）が出る。`identity-provider.json` の `clients.screen.client_secret` が空なら、3 の `--scopes` が足りない。
+
+## 変える
+
+`infra/auth0/` を PR で直し、マージのあと Mac で 4 の `plan` と `apply` を行う。`plan` で消える・作り直されるものがあれば、当てる前に確かめる（クライアントを作り直すと ID が変わり、各入口のログインがやり直しになる）。
+
+- ログインしてよい人を変える：`auth0.tfvars` の `allowed_emails` を直し、`allowed_emails_version` を 1 つ上げて当てる（値は状態に残さないので、変わったことを番号で知らせる）
+- Tailscale の名前で画面を開く：`auth0.tfvars` の `screen_origins` に足して当てる。サーバーの `--allow-host` にも同じ名前を足す
+- Google のログインを長く使う：今は Auth0 の開発用の鍵（試す用途）。Google Cloud で OAuth クライアントを作り、`google_client_id`・`google_client_secret` に入れて当てる
+
+## 壊れたとき・戻すとき
+
+| 起きたこと | すること |
+|---|---|
+| トークンが全部 401 になる | `identity-provider.json` の `issuer`・`audience` がテナントと合っているか。サーバーのエラーの記録（`logs/server.err`）を見る。提供元に届かないときも 401 になる |
+| ダッシュボードで設定を変えてしまった | `terraform plan` で差を見て `apply` で戻す |
+| 当てた変更を戻したい | 前のコミットの `infra/auth0/` で `plan` と `apply` を行う |
+| 状態のファイルをなくした | `terraform import` で今のテナントのものを取り込み直す（Terraform の各資源の文書の Import の節）。取り込めないものは、ダッシュボードで消してから `apply` で作り直す |
+| 提供元が止まった・使えなくなった | この Mac の上で開いた画面は提供元を通さないので、そのまま使える。外からの入口だけが止まる |
+| クライアントの秘密が漏れた | Auth0 のダッシュボードでその秘密を入れ替え（Rotate）、4 の `output` から下をやり直す |
+| ログインしてよくない人がログインした | Auth0 のダッシュボードのユーザーから消し、`allowed_emails` を確かめて当て直す |

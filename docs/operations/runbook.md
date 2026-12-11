@@ -19,6 +19,7 @@
 | 本のフォルダ | 本のファイル一式と実行の記録（[data.md](../design/data.md)） | `books/<本>/` |
 | 本のバージョンの記録と控え | 本ごとの git。区切りのたびに記録し、非公開の GitHub リポジトリに送る（ADR 0030） | `books/<本>/.git` → `hrt-0522/book-<公開用の名前>` |
 | 公開 | 公開用リポジトリの写しに本の `site/` を置き、push する。Cloudflare Pages が出す（ADR 0028） | `books/.publish/` → `hrt-0522/textbook_site`（`preview`・`main`）→ `*.pages.dev` |
+| ログインの提供元 | 外から開いた画面・CLI・アプリ・MCP のログイン。設定は Terraform（[identity-provider.md](identity-provider.md)） | Auth0 のテナント、設定は `infra/auth0/`、サーバーが読む設定は `~/Library/Application Support/Textbook Creator/identity-provider.json` |
 
 ### 記録とログの置き場
 

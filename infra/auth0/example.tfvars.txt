@@ -1,0 +1,6 @@
+# Mac のアプリのデータの場所に auth0.tfvars として置く（docs/operations/identity-provider.md）。
+# この見本は .tfvars でないので、リポジトリに入っている
+allowed_emails = ["you@example.com"]
+
+# Tailscale の名前で開くなら足す
+# screen_origins = ["http://127.0.0.1:8765", "http://localhost:8765", "https://mac.example.ts.net"]
