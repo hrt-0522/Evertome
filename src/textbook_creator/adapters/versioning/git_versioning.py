@@ -16,6 +16,9 @@ GIT_WORK_TREE を必ず渡す。渡さないと、本の .git がないときに
 
 import os
 import subprocess
+import tarfile
+import tempfile
+from pathlib import Path
 
 from textbook_creator.common.file_lock import FileStateLock
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
@@ -121,6 +124,24 @@ class GitBookVersioning:
         except VersioningError:
             return False
         return True
+
+    def export(self, commit: str, destination: Path) -> None:
+        """記録 commit の中身を destination に取り出す（本のフォルダも記録も変えない。#318）。
+
+        ループが記録しているあいだに呼んでもよい（git は記録済みの中身を読むだけ）。
+        destination は空か、ないこと。記録にない commit は UnknownVersionError。
+        """
+        check_commit(commit)
+        if self.head() is None or not self.is_recorded(commit):
+            raise UnknownVersionError(f"この本の記録にありません：{commit}")
+        if destination.exists() and any(destination.iterdir()):
+            raise VersioningError(f"取り出す先が空ではありません：{destination}")
+        destination.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="textbook-export-") as temporary:
+            archive_path = Path(temporary) / "version.tar"
+            self.git("archive", "--format=tar", f"--output={archive_path}", commit)
+            with tarfile.open(archive_path) as archive:
+                archive.extractall(destination, filter="data")
 
     def read_entries(self, limit: int, after: str | None = None) -> list[VersionEntry]:
         # after があれば、その記録から辿り、その記録そのものは飛ばす（ひとつ古いものから）

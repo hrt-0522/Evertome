@@ -18,7 +18,7 @@ from textbook_creator.application.publishing import (
     SlugTakenError,
     set_publish_slug,
 )
-from textbook_creator.application.supervisor import BookBusyError, Supervisor
+from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.timing import StepTimer
 from textbook_creator.delivery.domain.publishing import (
     PublishCommit,
@@ -79,7 +79,7 @@ class RecordingPublisher:
         timer: StepTimer | None = None,
     ) -> PublishCommit:
         files = {
-            path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
+            path.relative_to(site).as_posix(): path.read_bytes().decode("utf-8", "replace")
             for path in site.rglob("*")
             if path.is_file()
         }
@@ -109,11 +109,14 @@ def supervisor(library, launcher) -> Supervisor:
 
 
 def book_with_site(library: Library, name: str = "DevOps", slug: str = "devops") -> Book:
-    book = library.create(name)
+    """設計書と 2 章の原稿があり、書き出しも済んだ本（公開は本のバージョンから作り直す。#318）。"""
+    from book_fixtures import write_two_chapter_book
+
+    book = library.create(name, simulate=True)
+    write_two_chapter_book(book.root)
     site = book.paths.site_dir
-    (site / "chapters").mkdir(parents=True)
-    (site / "index.html").write_text("目次", encoding="utf-8")
-    (site / "chapters" / "ch01.html").write_text("第1章", encoding="utf-8")
+    (site / "chapters").mkdir(parents=True, exist_ok=True)
+    (site / "index.html").write_text("書き出し済みの目次", encoding="utf-8")
     return library.set_publish_slug(book, slug) if slug else book
 
 
@@ -169,14 +172,15 @@ def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, s
     book = book_with_site(library)
     publisher = RecordingPublisher(SETTINGS)
     result = publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
-    assert publisher.calls == [
-        {
-            "files": {"index.html": "目次", "chapters/ch01.html": "第1章"},
-            "slug": "devops",
-            "title": "DevOps",
-            "branch": "preview",
-        }
-    ]
+    [call] = publisher.calls
+    assert {key: call[key] for key in ("slug", "title", "branch")} == {
+        "slug": "devops",
+        "title": "DevOps",
+        "branch": "preview",
+    }
+    # 本のフォルダの site/ ではなく、本のバージョンから作り直したもの
+    assert call["files"]["index.html"] != "書き出し済みの目次"
+    assert {"chapters/ch01.html", "chapters/ch02.html", "assets/book.css"} <= set(call["files"])
     assert result.to_json() == {
         "target": "preview",
         "target_label": "テスト公開",
@@ -206,9 +210,11 @@ def test_publish_logs_how_long_each_step_took(library, supervisor, caplog):
     assert line.startswith(f"{book.id}：テスト公開にかかった時間：全体 ")
     for step in (
         "見回りのロックを待つ",
-        "ページと CSS の組み直し",
         "バージョンの記録",
-        "本を写す",
+        "本のバージョンを取り出す",
+        "サイトを作り直す",
+        "リリースを作る",
+        "リリースを取り出す",
         "控えに送る",
     ):
         assert f"{step} " in line
@@ -249,22 +255,52 @@ def test_publish_refuses_before_touching_the_repository(
     assert publisher.calls == []
 
 
-def test_publish_refuses_while_the_loop_is_alive(library, supervisor, launcher):
+def test_publish_while_the_loop_runs_uses_the_last_recorded_version(library, supervisor, launcher):
+    """ループは止めず、待たせもしない。ループが最後に記録した本のバージョンから作る（#318）。"""
+    book = book_with_site(library)
+    publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+    versioning = supervisor.open_book(book.root).versioning
+    recorded = [entry.commit for entry in versioning.entries()]
+
+    # ループが原稿を書き換えている途中（まだ記録していない）
+    draft = book.paths.draft_path("ch01")
+    draft.write_text(draft.read_text(encoding="utf-8") + "\n\n書きかけの段落", encoding="utf-8")
+    launcher.running[book.id] = 4321
+    publisher = RecordingPublisher(SETTINGS)
+    publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+
+    assert "書きかけの段落" not in publisher.calls[0]["files"]["chapters/ch01.html"]
+    assert [entry.commit for entry in versioning.entries()] == recorded  # 記録を足さない
+
+
+def test_publish_while_told_to_run_does_not_record(library, supervisor):
+    book = book_with_site(library)
+    publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+    versioning = supervisor.open_book(book.root).versioning
+    count = len(versioning.entries())
+    supervisor.save_state(book, desired="running")
+    publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PRODUCTION)
+    assert len(versioning.entries()) == count
+
+
+def test_publish_needs_a_recorded_version_while_the_loop_runs(library, supervisor, launcher):
     book = book_with_site(library)
     launcher.running[book.id] = 4321
     publisher = RecordingPublisher(SETTINGS)
-    with pytest.raises(BookBusyError, match="止まってから公開"):
-        publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+    with pytest.raises(NotReadyToPublishError, match="記録がまだありません"):
+        publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
     assert publisher.calls == []
 
 
-def test_publish_refuses_while_the_book_is_told_to_run(library, supervisor):
+def test_the_same_book_version_gives_the_same_files(library, supervisor, launcher):
+    """同じ本のバージョンからは、同じものができる（テスト公開で見たものを、公開に出せる）。"""
     book = book_with_site(library)
-    supervisor.save_state(book, desired="running")
-    publisher = RecordingPublisher(SETTINGS)
-    with pytest.raises(BookBusyError, match="Start"):
-        publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
-    assert publisher.calls == []
+    first = RecordingPublisher(SETTINGS)
+    publish_book(supervisor, first, book, PublishTarget.PREVIEW)
+    launcher.running[book.id] = 4321  # 記録を足さずに、同じバージョンからもう一度作る
+    second = RecordingPublisher(SETTINGS)
+    publish_book(supervisor, second, book, PublishTarget.PRODUCTION)
+    assert first.calls[0]["files"] == second.calls[0]["files"]
 
 
 def test_publish_passes_the_introduction_from_the_committed_requirements(library, supervisor):

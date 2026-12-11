@@ -24,7 +24,6 @@ LoopLauncher（domain/ports.py。本物は adapters/process）、本の一覧は
 
 import asyncio
 import logging
-import shutil
 import threading
 import time
 from collections.abc import Callable
@@ -63,13 +62,6 @@ LOOP_ALIVE = "ループが動いています。Stop で止めて、止まって�
 TOLD_TO_RUN = "Start で動かす指示になっています。Stop を押してから消してください"
 INTAKE_THINKING = "要件定義のエージェントが考えている途中です。答え終わってから消してください"
 CHAT_THINKING = "チャットのエージェントが考えている途中です。答え終わってから消してください"
-# 公開（#74）を断る理由。書き換えの途中の site/ を出さないため
-PUBLISH_LOOP_ALIVE = (
-    "ループが動いています。止まってから公開してください（書き換えの途中で出さないため）"
-)
-PUBLISH_TOLD_TO_RUN = (
-    "Start で動かす指示になっています。終わるか Stop で止めて、止まってから公開してください"
-)
 
 
 class BookBusyError(Exception):
@@ -237,32 +229,24 @@ class Supervisor:
                 raise BookBusyError(f"{reason.split('。')[0]}。止まってから移してください")
             return self.catalog.change_id(book, new_id)
 
-    def copy_site_while_idle(
-        self,
-        book: Book,
-        destination: Path,
-        prepare: Callable[[], None] | None = None,
-        timer: StepTimer | None = None,
-    ) -> None:
-        """本の成果物（site/）を destination に写す。ループが動いている本は BookBusyError で断る。
+    def run_while_idle(
+        self, book: Book, action: Callable[[], None], timer: StepTimer | None = None
+    ) -> bool:
+        """ループが動いていなければ、見回りのロックの中で action を呼んで True を返す。
 
-        写すあいだは見回りのロックを持つので、写している途中でループが起きることはない（#74）。
-        prepare は、写す直前に同じロックの中で呼ぶ（公開の前にページと CSS を組み直す。#82）。
-        timer があれば、ロックを待った秒数と写した秒数をそこに足す（#312）。
+        動いている（または動かす指示になっている）本では、何もせずに False を返す。待たせも、
+        止めもしない。公開は、そのときは最後に記録した本のバージョンから作る（#318）。
+        timer があれば、ロックを待った秒数をそこに足す（#312）。
         """
         timer = timer or StepTimer()
         with timer.step("見回りのロックを待つ"):
             self.lock.acquire()
         try:
             self.ensure_present(book)
-            if self.live_pid(book) is not None:
-                raise BookBusyError(PUBLISH_LOOP_ALIVE)
-            if self.load_state(book)["desired"] == "running":
-                raise BookBusyError(PUBLISH_TOLD_TO_RUN)
-            if prepare is not None:
-                prepare()
-            with timer.step("本を写す"):
-                shutil.copytree(book.paths.site_dir, destination)
+            if self.live_pid(book) is not None or self.load_state(book)["desired"] == "running":
+                return False
+            action()
+            return True
         finally:
             self.lock.release()
 

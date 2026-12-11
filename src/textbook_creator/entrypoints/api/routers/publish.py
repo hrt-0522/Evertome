@@ -8,7 +8,7 @@
 from fastapi import APIRouter, Response
 
 from textbook_creator.application.publishing import NotReadyToPublishError
-from textbook_creator.application.supervisor import BookBusyError, BookMissingError
+from textbook_creator.application.supervisor import BookMissingError
 from textbook_creator.delivery.application import publishing
 from textbook_creator.delivery.domain.publishing import PublishError, PublishFailedError
 from textbook_creator.delivery.domain.publishing import PublishSettings as DomainPublishSettings
@@ -52,15 +52,15 @@ def save_publish_settings(
 def publish_book(ctx: Context, book_id: str, request: PublishRequest) -> PublishResult:
     """テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
 
-    設定・公開用の名前・書き出した本がなければ 400、ループが動いていれば 409、git が失敗したら 502。
+    本のバージョンからサイトを作り直して出す。ループが動いていても止めず、ループが最後に記録した
+    バージョンから作る（#318）。設定・公開用の名前・書き出した本がなければ 400、
+    git が失敗したら 502。
     """
     book = ctx.book_or_404(book_id)
     try:
         result = publish_flow.publish_book(ctx.supervisor, ctx.publisher, book, request.target)
     except (PublishError, NotReadyToPublishError) as error:
         raise ApiProblem(400, "publish_not_ready", str(error)) from error
-    except BookBusyError as error:
-        raise ApiProblem(409, "book_busy", str(error)) from error
     except BookMissingError as error:
         raise ApiProblem(404, "book_missing", str(error)) from error
     except PublishFailedError as error:

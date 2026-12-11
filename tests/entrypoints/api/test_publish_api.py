@@ -32,8 +32,12 @@ def remote(tmp_path):
 
 
 def book_with_site(library, name="DevOps"):
+    """設計書と原稿があり、書き出しも済んだ本（公開は本のバージョンから作り直す。#318）。"""
+    from book_fixtures import write_two_chapter_book
+
     book = library.create(name, simulate=True)
-    book.paths.site_dir.mkdir(parents=True)
+    write_two_chapter_book(book.root)
+    book.paths.site_dir.mkdir(parents=True, exist_ok=True)
     (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
     return book
 
@@ -107,7 +111,7 @@ def test_preview_then_production_push_to_their_own_branches(client, headers, lib
     assert again.json()["changed"] is False
 
 
-def test_publish_refuses_without_settings_slug_or_while_running(client, headers, library):
+def test_publish_refuses_without_settings_or_slug(client, headers, library):
     book = book_with_site(library)
     url = f"/api/v1/books/{book.id}:publish"
     no_settings = client.post(url, json={"target": "production"}, headers=headers)
@@ -119,12 +123,6 @@ def test_publish_refuses_without_settings_slug_or_while_running(client, headers,
     no_slug = client.post(url, json={"target": "production"}, headers=headers)
     assert no_slug.status_code == 400
     assert "公開用の名前" in no_slug.json()["detail"]
-
-    patch_settings(client, book.id, headers, publish_slug="devops")
-    client.app.state.api.supervisor.save_state(book, desired="running")
-    running = client.post(url, json={"target": "production"}, headers=headers)
-    assert running.status_code == 409
-    assert running.json()["code"] == "book_busy"
 
     unknown = client.post(url, json={"target": "staging"}, headers=headers)
     assert unknown.status_code == 422
