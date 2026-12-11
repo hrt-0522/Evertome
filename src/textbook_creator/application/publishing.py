@@ -135,6 +135,27 @@ def build_release_from_version(
                 raise NotReadyToPublishError(str(error)) from error
 
 
+# 出るまでの時間を測るとき、本のバージョンの記録を新しい順に探す件数の上限
+RECORDED_AT_SEARCH_LIMIT = 500
+
+
+def version_recorded_at(supervisor: Supervisor, book: Book, commit: str) -> str | None:
+    """本のバージョン commit を記録した時刻（ISO 8601）。新しい方から探し、なければ None。"""
+    versioning = supervisor.open_book(book.root).versioning
+    after: str | None = None
+    searched = 0
+    while searched < RECORDED_AT_SEARCH_LIMIT:
+        entries = versioning.entries(limit=100, after=after)
+        for entry in entries:
+            if entry.commit == commit:
+                return entry.recorded_at
+        if len(entries) < 100:
+            return None
+        searched += len(entries)
+        after = entries[-1].commit
+    return None
+
+
 def push_backup(supervisor: Supervisor, book: Book, timer: StepTimer | None = None) -> None:
     """公開した本のバージョンを、控えに送る（#86。送れなくても公開は失敗にしない）。"""
     with (timer or StepTimer()).step("控えに送る"):

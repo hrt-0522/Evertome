@@ -13,7 +13,9 @@
 公開：テスト公開に今出ているリリースを、作り直さずに公開（main）に上げる（配布だけ。#319）。
 戻す：前にその公開の先に出したリリースを、もう一度出す（配布だけ）。
 
-かかった時間は、失敗しても段ごとに 1 行でログに出す（#312）。
+かかった時間は、失敗しても段ごとに 1 行でログに出す（#312）。流れの 1 回は OpenTelemetry の
+CI/CD の規約のパイプラインのスパン、段はタスクのスパンにもなり、出した回数・出るまでの時間・
+戻すまでの時間を指標に残す（#320。delivery/application/telemetry.py）。
 """
 
 import logging
@@ -25,6 +27,7 @@ from textbook_creator.application.publishing import (
     build_release_from_version,
     check_ready_to_publish,
     push_backup,
+    version_recorded_at,
 )
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.application.versioning import publish_message
@@ -36,6 +39,8 @@ from textbook_creator.delivery.application.deployments import (
     store_and_deploy,
 )
 from textbook_creator.delivery.application.publishing import check_ready_to_deploy
+from textbook_creator.delivery.application.telemetry import pipeline_run, record_lead_time
+from textbook_creator.delivery.domain.deployments import DeploymentAction
 from textbook_creator.delivery.domain.publishing import (
     BRANCHES,
     TARGET_LABELS,
@@ -56,18 +61,37 @@ def publish_book(
     前に分かる問題は PublishError か NotReadyToPublishError（どれも何も変えていない）。
     git が失敗したら PublishFailedError。
     """
-    check_ready_to_deploy(delivery.publisher)
-    check_ready_to_publish(book)
-    timer = StepTimer()
-    try:
-        if target is PublishTarget.PRODUCTION:
-            result = promote(delivery, book.publish_slug, timer)
-        else:
-            result = build_and_deploy_preview(supervisor, delivery, book, timer)
-    finally:
-        logger.info("%s：%sにかかった時間：%s", book.id, TARGET_LABELS[target], timer.summary())
+    action = (
+        DeploymentAction.PROMOTE if target is PublishTarget.PRODUCTION else DeploymentAction.DEPLOY
+    )
+    with pipeline_run(action, target, book.id, book.publish_slug):
+        check_ready_to_deploy(delivery.publisher)
+        check_ready_to_publish(book)
+        timer = StepTimer()
+        try:
+            if target is PublishTarget.PRODUCTION:
+                result = promote(delivery, book.publish_slug, timer)
+            else:
+                result = build_and_deploy_preview(supervisor, delivery, book, timer)
+        finally:
+            logger.info("%s：%sにかかった時間：%s", book.id, TARGET_LABELS[target], timer.summary())
     log_result(book, result)
+    measure_lead_time(supervisor, delivery, book, result)
     return result
+
+
+def measure_lead_time(
+    supervisor: Supervisor, delivery: Delivery, book: Book, result: PublishResult
+) -> None:
+    """公開に出したとき、本のバージョンを記録してから出るまでの時間を指標に残す（#320）。"""
+    if result.target is not PublishTarget.PRODUCTION:
+        return
+    history = delivery.deployments.history()
+    if not history:
+        return
+    recorded_at = version_recorded_at(supervisor, book, result.book_version)
+    if recorded_at is not None:
+        record_lead_time(history[-1], recorded_at)
 
 
 def build_and_deploy_preview(
@@ -97,15 +121,16 @@ def roll_back_book(
 
     戻せなければ CannotRollBackError（PublishError の 1 つ。何も変えていない）。
     """
-    check_ready_to_deploy(delivery.publisher)
-    check_ready_to_publish(book)
-    timer = StepTimer()
-    try:
-        result = roll_back(delivery, book.publish_slug, target, release_id, timer)
-    finally:
-        logger.info(
-            "%s：%sを戻すのにかかった時間：%s", book.id, TARGET_LABELS[target], timer.summary()
-        )
+    with pipeline_run(DeploymentAction.ROLLBACK, target, book.id, book.publish_slug):
+        check_ready_to_deploy(delivery.publisher)
+        check_ready_to_publish(book)
+        timer = StepTimer()
+        try:
+            result = roll_back(delivery, book.publish_slug, target, release_id, timer)
+        finally:
+            logger.info(
+                "%s：%sを戻すのにかかった時間：%s", book.id, TARGET_LABELS[target], timer.summary()
+            )
     log_result(book, result)
     return result
 
