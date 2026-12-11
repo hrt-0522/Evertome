@@ -946,7 +946,9 @@ export interface paths {
          * Publish Book
          * @description テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
          *
-         *     設定・公開用の名前・書き出した本がなければ 400、ループが動いていれば 409、git が失敗したら 502。
+         *     本のバージョンからサイトを作り直して出す。ループが動いていても止めず、ループが最後に記録した
+         *     バージョンから作る（#318）。設定・公開用の名前・書き出した本がなければ 400、
+         *     git が失敗したら 502。
          */
         post: operations["publish_book"];
         delete?: never;
