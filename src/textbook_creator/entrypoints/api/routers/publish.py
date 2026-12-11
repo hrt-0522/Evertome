@@ -7,10 +7,12 @@
 
 from fastapi import APIRouter, Response
 
-from textbook_creator.application import publishing
+from textbook_creator.application.publishing import NotReadyToPublishError
 from textbook_creator.application.supervisor import BookBusyError, BookMissingError
-from textbook_creator.domain.publishing import PublishError, PublishFailedError
-from textbook_creator.domain.publishing import PublishSettings as DomainPublishSettings
+from textbook_creator.delivery.application import publishing
+from textbook_creator.delivery.domain.publishing import PublishError, PublishFailedError
+from textbook_creator.delivery.domain.publishing import PublishSettings as DomainPublishSettings
+from textbook_creator.entrypoints import publishing as publish_flow
 from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
 from textbook_creator.entrypoints.api.problems import ApiProblem
@@ -54,8 +56,8 @@ def publish_book(ctx: Context, book_id: str, request: PublishRequest) -> Publish
     """
     book = ctx.book_or_404(book_id)
     try:
-        result = publishing.publish_book(ctx.supervisor, ctx.publisher, book, request.target)
-    except PublishError as error:
+        result = publish_flow.publish_book(ctx.supervisor, ctx.publisher, book, request.target)
+    except (PublishError, NotReadyToPublishError) as error:
         raise ApiProblem(400, "publish_not_ready", str(error)) from error
     except BookBusyError as error:
         raise ApiProblem(409, "book_busy", str(error)) from error

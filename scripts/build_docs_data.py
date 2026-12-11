@@ -66,7 +66,7 @@ DIAGRAM_CLASSES = {
     "DomainApp": "textbook_creator.application.loops",
     "Library": "textbook_creator.adapters.storage.library",
     "ProcessLauncher": "textbook_creator.adapters.process.launcher",
-    "FileStateLock": "textbook_creator.adapters.storage.lock",
+    "FileStateLock": "textbook_creator.common.file_lock",
     "LedgerFile": "textbook_creator.adapters.storage.ledger",
     "RevisionFile": "textbook_creator.adapters.storage.revisions",
     "FinishFile": "textbook_creator.adapters.storage.finish",

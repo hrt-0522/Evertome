@@ -8,7 +8,7 @@ import できないので、pythonpath に入っている tests/ の直下（こ
 import time
 from pathlib import Path
 
-from textbook_creator.adapters.storage.lock import FileStateLock
+from textbook_creator.common.file_lock import FileStateLock
 from textbook_creator.common.files import write_json_atomic
 from textbook_creator.domain.ledger import LedgerCandidate
 from textbook_creator.entrypoints.bootstrap import open_book

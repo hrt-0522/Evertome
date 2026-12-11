@@ -5,7 +5,8 @@
 - 本 1 冊ぶんの保存の置き場・書き出し・対話の口（open_book）：ノードには Runner から
   NodeContext.services として、画面のサーバーとコマンドには関数として渡す
 - 見回り（make_supervisor）：本の一覧と、ループのプロセスを起こす口（adapters/process）を差し込む
-- 公開（make_publisher）：本のサイトを公開用リポジトリに git で置く口（adapters/publish。#74）
+- 公開（make_publisher）：本のサイトを公開用リポジトリに git で置く口（配布の基盤の
+  delivery/adapters。#74）
 - 控えのリポジトリ（make_backup_repositories）：本の控えを送る非公開リポジトリを Mac の gh で
   作る口（adapters/versioning/github_repositories.py。#100）
 - ログイン（make_login）：エージェントが使うアプリ専用のログイン（adapters/claude/login.py）。
@@ -27,7 +28,6 @@ from textbook_creator.adapters.fake.rendering import SimulatedRenderer
 from textbook_creator.adapters.fake.session import SimulatedSession
 from textbook_creator.adapters.notify import default_notifier
 from textbook_creator.adapters.process.launcher import ProcessLauncher
-from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.audit import AuditFile
 from textbook_creator.adapters.storage.book_files import BookFileStore
@@ -37,7 +37,6 @@ from textbook_creator.adapters.storage.finish import FinishFile
 from textbook_creator.adapters.storage.jobs import JobStore
 from textbook_creator.adapters.storage.ledger import LedgerFile
 from textbook_creator.adapters.storage.link_visits import LinkVisitLog
-from textbook_creator.adapters.storage.lock import FileStateLock
 from textbook_creator.adapters.storage.plan import PlanStore
 from textbook_creator.adapters.storage.progress import (
     ChapterRounds,
@@ -54,14 +53,16 @@ from textbook_creator.application.loops import DomainApp, SimulatedRequest
 from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
+from textbook_creator.common.file_lock import FileStateLock
 from textbook_creator.common.files import read_json
+from textbook_creator.delivery.adapters.git_publisher import GitSitePublisher
+from textbook_creator.delivery.domain.ports import SitePublisher
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentLogin,
     BackupRepositories,
     BookCatalog,
     Renderer,
-    SitePublisher,
 )
 from textbook_creator.workflow.runtime import Runner
 

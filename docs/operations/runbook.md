@@ -130,5 +130,5 @@ main に入った変更で道具が壊れたときは、その PR を戻す PR�
 - [entrypoints/launchd.py](../../src/textbook_creator/entrypoints/launchd.py)・[entrypoints/cli.py](../../src/textbook_creator/entrypoints/cli.py)（launchd の設定と再起動のコマンド）
 - [application/supervisor.py](../../src/textbook_creator/application/supervisor.py)（見回り・起こし直し・古いコードの見分け）
 - [workflow/runtime/limits.py](../../src/textbook_creator/workflow/runtime/limits.py)（利用枠の待ちと通知）
-- [adapters/versioning/git_versioning.py](../../src/textbook_creator/adapters/versioning/git_versioning.py)（控え）、[adapters/publish/git_publisher.py](../../src/textbook_creator/adapters/publish/git_publisher.py)（公開）
+- [adapters/versioning/git_versioning.py](../../src/textbook_creator/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/git_publisher.py](../../src/textbook_creator/delivery/adapters/git_publisher.py)（公開）
 - [#194](https://github.com/hrt-0522/textbook-creator/issues/194)

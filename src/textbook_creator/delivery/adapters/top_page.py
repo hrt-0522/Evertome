@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from html import escape
 
-from textbook_creator.domain.publishing import PublishMetadata
+from textbook_creator.delivery.domain.publishing import PublishMetadata
 
 ROBOTS_TXT = "User-agent: *\nDisallow: /\n"
 

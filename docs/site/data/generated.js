@@ -13669,18 +13669,6 @@ window.TC_DOCS.generated = {
    "summary": "ループのプロセスを起こし、生きているかを見る（domain/ports.py の LoopLauncher）。"
   },
   {
-   "path": "textbook_creator/adapters/publish/__init__.py",
-   "summary": "本のサイトを公開用リポジトリに置く（#74）。"
-  },
-  {
-   "path": "textbook_creator/adapters/publish/git_publisher.py",
-   "summary": "本のサイトを、公開用の GitHub リポジトリに git で置く（domain/ports.py の SitePublisher。#74）。"
-  },
-  {
-   "path": "textbook_creator/adapters/publish/top_page.py",
-   "summary": "公開用リポジトリのトップに置くファイル（#74）：本の目次、robots.txt、_headers。"
-  },
-  {
    "path": "textbook_creator/adapters/rendering/__init__.py",
    "summary": ""
   },
@@ -13731,10 +13719,6 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/adapters/storage/link_visits.py",
    "summary": "見に行ったリンクの記録の読み書き（research/。#168）。"
-  },
-  {
-   "path": "textbook_creator/adapters/storage/lock.py",
-   "summary": "本 1 冊の状態のファイルのロック（domain/ports.py の StateLock の実装）。"
   },
   {
    "path": "textbook_creator/adapters/storage/plan.py",
@@ -13830,7 +13814,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/etags.py",
-   "summary": "直せる資源の印（HTTP の ETag の形）と、読んだあとにほかで直されたときの誤り（#144・#145）。"
+   "summary": "修正項目と台帳の決めごとの印（#147）。印の作り方と StaleError は common/etags.py。"
   },
   {
    "path": "textbook_creator/application/events.py",
@@ -14006,7 +13990,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/publishing.py",
-   "summary": "本のサイトの公開（#74）の手順。規則は domain/publishing.py、git での置き方は adapters/publish。"
+   "summary": "公開のうち生成が受け持つところ（#74。docs/design/delivery.md）。"
   },
   {
    "path": "textbook_creator/application/records.py",
@@ -14069,6 +14053,14 @@ window.TC_DOCS.generated = {
    "summary": "どの層からも使う道具（標準ライブラリだけで書く）。"
   },
   {
+   "path": "textbook_creator/common/etags.py",
+   "summary": "資源の印（HTTP の ETag の形）と、読んだあとにほかで直されたときの誤り（#144・#145）。"
+  },
+  {
+   "path": "textbook_creator/common/file_lock.py",
+   "summary": "ファイルのロック。本 1 冊の状態のファイル（domain/ports.py の StateLock の実装）と、"
+  },
+  {
    "path": "textbook_creator/common/files.py",
    "summary": "ファイルの読み書きの共通処理。"
   },
@@ -14079,6 +14071,42 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/common/timing.py",
    "summary": "手順の段ごとにかかった秒数を測る（#312）。"
+  },
+  {
+   "path": "textbook_creator/delivery/__init__.py",
+   "summary": "配布の基盤：公開できる本のバージョンを、公開の先へ出す（docs/design/delivery.md、ADR 0047）。"
+  },
+  {
+   "path": "textbook_creator/delivery/adapters/__init__.py",
+   "summary": "配布が外とつながる実装（公開用リポジトリの git）。"
+  },
+  {
+   "path": "textbook_creator/delivery/adapters/git_publisher.py",
+   "summary": "本のサイトを、公開用の GitHub リポジトリに git で置く（SitePublisher の実装。#74）。"
+  },
+  {
+   "path": "textbook_creator/delivery/adapters/top_page.py",
+   "summary": "公開用リポジトリのトップに置くファイル（#74）：本の目次、robots.txt、_headers。"
+  },
+  {
+   "path": "textbook_creator/delivery/application/__init__.py",
+   "summary": "配布の手順（置く・出す・公開の設定）。"
+  },
+  {
+   "path": "textbook_creator/delivery/application/publishing.py",
+   "summary": "配布の手順：公開の設定と、本のサイトを公開の先へ出すこと（#74。docs/design/delivery.md）。"
+  },
+  {
+   "path": "textbook_creator/delivery/domain/__init__.py",
+   "summary": "配布の規則と、外とつながる口（ports）。"
+  },
+  {
+   "path": "textbook_creator/delivery/domain/ports.py",
+   "summary": "配布の基盤が外とつながる口（docs/design/delivery.md）。実装は delivery/adapters。"
+  },
+  {
+   "path": "textbook_creator/delivery/domain/publishing.py",
+   "summary": "本のサイトの公開（#74）の規則：公開の先（テスト公開と公開）、設定、URL（配布の基盤。docs/design/delivery.md）。"
   },
   {
    "path": "textbook_creator/domain/__init__.py",
@@ -14122,7 +14150,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/domain/publishing.py",
-   "summary": "本のサイトの公開（#74）の規則：公開用の名前、公開の先（テスト公開と公開）、URL。"
+   "summary": "公開用の名前（URL のフォルダ名）の規則。本の設定なので生成が持つ。"
   },
   {
    "path": "textbook_creator/domain/resources.py",
@@ -14319,6 +14347,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/openapi_document.py",
    "summary": "API の約束（OpenAPI）の書き出し。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/publishing.py",
+   "summary": "テスト公開・公開の流れを組む（#74）。生成と配布の両方を知ってよいのは entrypoints だけ。"
   },
   {
    "path": "textbook_creator/workflow/__init__.py",
@@ -15071,7 +15103,7 @@ window.TC_DOCS.generated = {
    "summary": "subprocess でループを起こす。起こしたプロセスは本ごとに覚えておく。"
   },
   "FileStateLock": {
-   "module": "textbook_creator.adapters.storage.lock",
+   "module": "textbook_creator.common.file_lock",
    "kind": "class",
    "bases": [],
    "fields": [

@@ -14,8 +14,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from textbook_creator.application.etags import StaleError
 from textbook_creator.application.jobs import JobBusyError
+from textbook_creator.common.etags import StaleError
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 

@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 from textbook_creator.application.assets import asset_tasks
-from textbook_creator.application.etags import etag_of_bytes
 from textbook_creator.application.phases.requirements.spec import SPEC
 from textbook_creator.application.phases.requirements.turn import (
     IntakeTurnRunner,
@@ -22,6 +21,7 @@ from textbook_creator.application.phases.requirements.turn import (
 from textbook_creator.application.revisions import revision_summary
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.versioning import record_version, requirements_message
+from textbook_creator.common.etags import etag_of_bytes
 from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.layout import BookPaths

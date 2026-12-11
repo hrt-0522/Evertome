@@ -17,7 +17,7 @@ GIT_WORK_TREE を必ず渡す。渡さないと、本の .git がないときに
 import os
 import subprocess
 
-from textbook_creator.adapters.storage.lock import FileStateLock
+from textbook_creator.common.file_lock import FileStateLock
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.versioning import (
