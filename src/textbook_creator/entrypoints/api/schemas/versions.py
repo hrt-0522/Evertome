@@ -84,3 +84,16 @@ class VersionChapterText(ApiModel):
     number: int = Field(ge=1)
     title: str
     html: str = Field(description="章の原稿（HTML の断片）")
+
+
+class VersionProgress(ApiModel):
+    """本の 1 つのバージョンの進み具合（関門の判定の結果と仕上げ。#321）。"""
+
+    schema_version: str = Field(description="約束 4 のバージョン")
+    book_id: str
+    book_version: str = Field(description="本のバージョン（記録の commit）")
+    recorded: bool = Field(description="このバージョンに進み具合の記録があるか")
+    passed: list[str] = Field(description="関門を通った章")
+    set_aside: list[str] = Field(description="試行の上限まで通らず、脇に置いた章")
+    unwritten: list[str] = Field(description="まだ書いていない章（素材待ちを含む）")
+    finished: bool = Field(description="仕上げが済んでいるか")

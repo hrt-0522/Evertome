@@ -180,13 +180,14 @@
 | FR-VH-01 | 区切り（ループの前後・要件書と設計書の確定・章の試行・仕上げ・修正項目の結果・公開）ごとに、本のフォルダを git で記録する。ループは止めない | 済 | `list_versions` |
 | FR-VH-02 | 本ごとの非公開リポジトリに控えを送る。新しい本では作るときに控えの先を作る。送れなければ次の区切りでまとめて送る | 済 | `get_backup`・`set_backup`・`create_backup_repository`・`push_backup` |
 | FR-VH-03 | 前のバージョンに画面から戻す | 未（決めるのは #124） | ― |
-| FR-VH-04 | 本のバージョンを指定して、章の並びと章の本文を読める（約束 4。作業中のファイルではなく記録から読み、同じバージョンならいつ読んでも同じものが返る。評価の基盤があとから採点するため） | 済 | `list_version_chapters`・`get_version_chapter` |
+| FR-VH-04 | 本のバージョンを指定して、章の並びと章の本文、進み具合（関門を通った章・脇に置いた章・仕上げ）を読める（約束 4。作業中のファイルではなく記録から読み、同じバージョンならいつ読んでも同じものが返る。評価の基盤があとから採点するため） | 済 | `list_version_chapters`・`get_version_chapter`・`get_version_progress` |
 
 ### 3.13 評価（EV）
 
 | 番号 | 要件 | 状態 | API |
 | --- | --- | --- | --- |
 | FR-EV-01 | 公開の先（公開・テスト公開）に今出ている本のバージョンを、あとから章ごとに採点する。まずは本文だけから決まった手順で測る機械の採点（出典の密度・節の見出しの数・一文の長さ）。結果は評価の記録（約束 3）として観測に出し、採点は本を変えない（[design/evaluation.md](../design/evaluation.md) の移り方 3） | 済 | `evaluate_book` |
+| FR-EV-02 | 「公開」で上げる前に、テスト公開に出ている本のバージョンの進み具合（脇に置いた章・まだの章・仕上げ）と機械の採点のまとめを、公開のボタンの近くに見せる。見せるだけで、公開は止めない（[design/delivery.md](../design/delivery.md) の公開の条件） | 済 | `get_publish_conditions` |
 
 ### 3.14 まだ作っていない要件
 
@@ -228,8 +229,9 @@
 | `get_book_links`・`get_library_links` | FR-OB-05 |
 | `get_publish_settings`・`save_publish_settings`・`publish_book`・`roll_back_book`・`get_deployments` | FR-OU-02・FR-OU-03 |
 | `list_versions`・`get_backup`・`set_backup`・`create_backup_repository`・`push_backup` | FR-VH-01・FR-VH-02 |
-| `list_version_chapters`・`get_version_chapter` | FR-VH-04 |
+| `list_version_chapters`・`get_version_chapter`・`get_version_progress` | FR-VH-04 |
 | `evaluate_book` | FR-EV-01 |
+| `get_publish_conditions` | FR-EV-02 |
 
 ## 5. 決めていないこと
 

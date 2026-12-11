@@ -1574,6 +1574,53 @@
         "title": "CreatedBook",
         "type": "object"
       },
+      "CriterionSummary": {
+        "additionalProperties": false,
+        "description": "物差しの項目 1 つの、本全体のまとめ。",
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "点の平均（0〜1）。点が付いた章がなければ空",
+            "title": "Average"
+          },
+          "description": {
+            "description": "基準の文面",
+            "title": "Description",
+            "type": "string"
+          },
+          "graded": {
+            "description": "点が付いた章の数",
+            "title": "Graded",
+            "type": "integer"
+          },
+          "name": {
+            "description": "物差しの項目",
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "description": "合格した章の数",
+            "title": "Passed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "passed",
+          "graded",
+          "average"
+        ],
+        "title": "CriterionSummary",
+        "type": "object"
+      },
       "CurrentNode": {
         "additionalProperties": false,
         "description": "実行中のノード。",
@@ -4358,6 +4405,52 @@
         "title": "PlanDocuments",
         "type": "object"
       },
+      "PreviewConditions": {
+        "additionalProperties": false,
+        "description": "テスト公開に出ている本のバージョンの、公開の条件（見せるだけで、公開は止めない）。",
+        "properties": {
+          "book_version": {
+            "description": "そのリリースの本のバージョン",
+            "title": "Book Version",
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/CriterionSummary"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "evaluator_version": {
+            "description": "採点役と物差しの指紋",
+            "title": "Evaluator Version",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/VersionProgress"
+          },
+          "release_id": {
+            "description": "テスト公開に出ているリリース",
+            "title": "Release Id",
+            "type": "string"
+          },
+          "rubric": {
+            "description": "使った物差しの名前",
+            "title": "Rubric",
+            "type": "string"
+          }
+        },
+        "required": [
+          "release_id",
+          "book_version",
+          "progress",
+          "rubric",
+          "evaluator_version",
+          "criteria"
+        ],
+        "title": "PreviewConditions",
+        "type": "object"
+      },
       "ProblemDetails": {
         "description": "失敗の形（RFC 9457 に code と errors を足したもの）。",
         "properties": {
@@ -4404,6 +4497,27 @@
           "code"
         ],
         "title": "ProblemDetails",
+        "type": "object"
+      },
+      "PublishConditions": {
+        "additionalProperties": false,
+        "description": "「公開」で上げるものの条件。テスト公開にまだ何も出ていなければ preview は空。",
+        "properties": {
+          "preview": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviewConditions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "preview"
+        ],
+        "title": "PublishConditions",
         "type": "object"
       },
       "PublishRequest": {
@@ -6741,6 +6855,72 @@
           "next_cursor"
         ],
         "title": "VersionPage",
+        "type": "object"
+      },
+      "VersionProgress": {
+        "additionalProperties": false,
+        "description": "本の 1 つのバージョンの進み具合（関門の判定の結果と仕上げ。#321）。",
+        "properties": {
+          "book_id": {
+            "title": "Book Id",
+            "type": "string"
+          },
+          "book_version": {
+            "description": "本のバージョン（記録の commit）",
+            "title": "Book Version",
+            "type": "string"
+          },
+          "finished": {
+            "description": "仕上げが済んでいるか",
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "passed": {
+            "description": "関門を通った章",
+            "items": {
+              "type": "string"
+            },
+            "title": "Passed",
+            "type": "array"
+          },
+          "recorded": {
+            "description": "このバージョンに進み具合の記録があるか",
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "schema_version": {
+            "description": "約束 4 のバージョン",
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "set_aside": {
+            "description": "試行の上限まで通らず、脇に置いた章",
+            "items": {
+              "type": "string"
+            },
+            "title": "Set Aside",
+            "type": "array"
+          },
+          "unwritten": {
+            "description": "まだ書いていない章（素材待ちを含む）",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unwritten",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schema_version",
+          "book_id",
+          "book_version",
+          "recorded",
+          "passed",
+          "set_aside",
+          "unwritten",
+          "finished"
+        ],
+        "title": "VersionProgress",
         "type": "object"
       },
       "WritingProgress": {
@@ -9220,6 +9400,58 @@
         "x-required-scope": "none"
       }
     },
+    "/api/v1/books/{book_id}/publish-conditions": {
+      "get": {
+        "description": "「公開」で上げるもの（テスト公開に今出ているもの）の条件（#321）。\n\nそのバージョンの進み具合（関門を通った章・脇に置いた章・まだの章・仕上げ）と、機械の採点の\nまとめ。見せるだけで、公開は止めない。テスト公開にまだ何も出ていなければ preview は空。",
+        "operationId": "get_publish_conditions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "required": true,
+            "schema": {
+              "title": "Book Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishConditions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "security": [],
+        "summary": "Get Publish Conditions",
+        "x-required-scope": "none"
+      }
+    },
     "/api/v1/books/{book_id}/requirements": {
       "get": {
         "description": "確定した要件書のバージョン（新しい順）。",
@@ -10430,6 +10662,67 @@
         },
         "security": [],
         "summary": "Get Version Chapter",
+        "x-required-scope": "none"
+      }
+    },
+    "/api/v1/books/{book_id}/versions/{book_version}/progress": {
+      "get": {
+        "description": "本のバージョンの進み具合（約束 4。関門を通った章・脇に置いた章・仕上げ。#321）。",
+        "operationId": "get_version_progress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "required": true,
+            "schema": {
+              "title": "Book Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "book_version",
+            "required": true,
+            "schema": {
+              "title": "Book Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionProgress"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "security": [],
+        "summary": "Get Version Progress",
         "x-required-scope": "none"
       }
     },

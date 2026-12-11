@@ -7,7 +7,12 @@ from pathlib import Path
 import pytest
 
 from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-from textbook_creator.application.artifacts import BookArtifactReader, chapter_at, chapters_at
+from textbook_creator.application.artifacts import (
+    BookArtifactReader,
+    chapter_at,
+    chapters_at,
+    progress_at,
+)
 from textbook_creator.contracts.artifacts import (
     BOOK_VERSION_PATTERN,
     ArtifactNotFoundError,
@@ -126,3 +131,37 @@ def test_the_reader_finds_the_book_and_feeds_the_evaluations(versioning):
 
 def test_the_contract_accepts_the_same_versions_as_the_record():
     assert re.compile(BOOK_VERSION_PATTERN).pattern == COMMIT_PATTERN.pattern
+
+
+def progress_file(*chapters: tuple[str, str]) -> str:
+    return json.dumps(
+        {
+            "design_version": "v001",
+            "chapters": [
+                {"id": cid, "title": cid, "part_id": "p1", "plan_digest": "x", "status": status}
+                for cid, status in chapters
+            ],
+        }
+    )
+
+
+def test_progress_is_read_at_a_version(book, versioning):
+    before = record(versioning, "進み具合の記録がまだない")
+    write(book, "write/progress.json", progress_file(("ch01", "passed"), ("ch02", "needs_human")))
+    written = record(versioning, "書いた")
+    write(book, "finish/state.json", '{"status": "completed"}')
+    finished = record(versioning, "仕上げた")
+
+    empty = progress_at(versioning, "hon", before)
+    assert (empty.recorded, empty.passed, empty.finished) == (False, (), False)
+    progress = progress_at(versioning, "hon", written)
+    assert (progress.recorded, progress.passed, progress.set_aside, progress.unwritten) == (
+        True,
+        ("ch01",),
+        ("ch02",),
+        (),
+    )
+    assert progress.finished is False
+    assert progress_at(versioning, "hon", finished).finished is True
+    with pytest.raises(ArtifactNotFoundError):
+        progress_at(versioning, "hon", "0" * 40)

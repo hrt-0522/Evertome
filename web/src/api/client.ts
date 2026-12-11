@@ -2,6 +2,7 @@ import type { components } from "./schema";
 import type {
   BookIdChange,
   Deployments,
+  PublishConditions,
   SessionInfo,
   BookPage,
   BookSettings,
@@ -325,6 +326,7 @@ export const api = {
     send<PublishResult>("POST", `${bookBase(bookId)}:publish`, { target }),
   /** 公開の先ごとに今出ているものと、戻せるリリース、配布の記録（#319） */
   deployments: (bookId: string) => getJson<Deployments>(`${bookBase(bookId)}/deployments`),
+  publishConditions: (bookId: string) => getJson<PublishConditions>(`${bookBase(bookId)}/publish-conditions`),
   /** 前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319） */
   rollback: (bookId: string, target: PublishTarget, releaseId: string) =>
     send<PublishResult>("POST", `${bookBase(bookId)}:rollback`, { target, release_id: releaseId }),

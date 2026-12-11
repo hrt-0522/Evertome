@@ -10,7 +10,7 @@
 from fastapi import APIRouter, Response
 
 from textbook_creator.application import versioning
-from textbook_creator.application.artifacts import chapter_at, chapters_at
+from textbook_creator.application.artifacts import chapter_at, chapters_at, progress_at
 from textbook_creator.contracts.artifacts import ArtifactNotFoundError
 from textbook_creator.domain.versioning import (
     BackupRepositoryError,
@@ -34,6 +34,7 @@ from textbook_creator.entrypoints.api.schemas.versions import (
     VersionChapterText,
     VersionEntry,
     VersionPage,
+    VersionProgress,
 )
 
 router = APIRouter()
@@ -99,6 +100,19 @@ def get_version_chapter(
     except VersioningError as error:
         raise versioning_failed("バージョンの記録を読めませんでした", error) from error
     return VersionChapterText.of(chapter.model_dump(mode="json"))
+
+
+@router.get("/books/{book_id}/versions/{book_version}/progress")
+def get_version_progress(ctx: Context, book_id: str, book_version: str) -> VersionProgress:
+    """本のバージョンの進み具合（約束 4。関門を通った章・脇に置いた章・仕上げ。#321）。"""
+    services = ctx.services_by_id(book_id)
+    try:
+        progress = progress_at(services.versioning, book_id, book_version)
+    except ArtifactNotFoundError as error:
+        raise ApiProblem(404, "version_not_found", str(error)) from error
+    except VersioningError as error:
+        raise versioning_failed("バージョンの記録を読めませんでした", error) from error
+    return VersionProgress.of(progress.model_dump(mode="json"))
 
 
 @router.get("/books/{book_id}/backup")

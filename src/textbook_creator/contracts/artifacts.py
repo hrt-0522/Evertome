@@ -7,6 +7,8 @@
   作業中のファイルは読まない。
   同じバージョンを指定すれば、いつ読んでも同じものが返る（あとで本が書き換わっても採点がぶれない）
 - 章の並びと題は、そのバージョンで確定していた最新の設計書から。本文は、そのバージョンの原稿
+- 進み具合（関門を通った章・脇に置いた章・まだの章、仕上げが済んだか）も、そのバージョンの記録から
+  （公開の前に見せる条件。#321）
 - 出典・決めごとの台帳・見に行ったリンクは、使う採点ができたときに足す
   （足すときはバージョンを上げる）
 
@@ -67,6 +69,24 @@ class ChapterText(ContractModel):
     html: str = Field(description="章の原稿（HTML の断片。manuscript/<章>/draft.html）")
 
 
+class BookVersionProgress(ContractModel):
+    """本の 1 つのバージョンの進み具合（関門の判定の結果と仕上げ。#321）。
+
+    章の ID は設計書の並び順。進み具合の記録がまだないバージョンでは recorded が偽で、並びは空。
+    """
+
+    schema_version: str = Field(default=ARTIFACTS_SCHEMA_VERSION, description="約束 4 のバージョン")
+    book_id: str = Field(min_length=1)
+    book_version: str = Field(pattern=BOOK_VERSION_PATTERN, description="本のバージョン")
+    recorded: bool = Field(description="このバージョンに進み具合の記録があるか")
+    passed: tuple[str, ...] = Field(description="関門を通った章")
+    set_aside: tuple[str, ...] = Field(
+        description="試行の上限まで通らず、脇に置いた章（人の確認が要る）"
+    )
+    unwritten: tuple[str, ...] = Field(description="まだ書いていない章（素材待ちを含む）")
+    finished: bool = Field(description="仕上げが済んでいるか")
+
+
 @runtime_checkable
 class ArtifactReader(Protocol):
     """成果物を読む口。ないものは ArtifactNotFoundError。"""
@@ -74,3 +94,5 @@ class ArtifactReader(Protocol):
     def chapters(self, book_id: str, book_version: str) -> BookVersionChapters: ...
 
     def chapter(self, book_id: str, book_version: str, chapter_id: str) -> ChapterText: ...
+
+    def progress(self, book_id: str, book_version: str) -> BookVersionProgress: ...

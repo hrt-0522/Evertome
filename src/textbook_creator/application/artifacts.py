@@ -5,6 +5,7 @@
 
 - 章の並びと題：そのバージョンにある最新の設計書（design/vNNN.json）の構成から
 - 本文：そのバージョンの原稿（manuscript/<章>/draft.html）
+- 進み具合：そのバージョンの write/progress.json と finish/state.json（#321）
 - 付録は章の番号を持たないので、今は返さない（採点で要るようになったら約束に足す）
 """
 
@@ -12,12 +13,15 @@ import json
 from collections.abc import Callable
 from typing import Any
 
+from textbook_creator.application.records import Finishing
 from textbook_creator.contracts.artifacts import (
     ArtifactNotFoundError,
     BookVersionChapters,
+    BookVersionProgress,
     ChapterSummary,
     ChapterText,
 )
+from textbook_creator.domain.book import Progress
 from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.ports import BookVersioning
 from textbook_creator.domain.versioning import UnknownVersionError
@@ -25,6 +29,8 @@ from textbook_creator.domain.versioning import UnknownVersionError
 DESIGN_DIRECTORY = "design"
 MANUSCRIPT_DIRECTORY = "manuscript"
 DRAFT_NAME = "draft.html"
+PROGRESS_PATH = "write/progress.json"
+FINISH_STATE_PATH = "finish/state.json"
 
 
 def draft_path(chapter_id: str) -> str:
@@ -112,6 +118,31 @@ def chapter_at(
     )
 
 
+def read_json_at(versioning: BookVersioning, book_version: str, path: str) -> dict[str, Any] | None:
+    content = versioning.read_file(book_version, path)
+    return json.loads(content) if content is not None else None
+
+
+def progress_at(versioning: BookVersioning, book_id: str, book_version: str) -> BookVersionProgress:
+    """本のバージョンの進み具合。記録にないバージョンは ArtifactNotFoundError。"""
+    try:
+        progress_data = read_json_at(versioning, book_version, PROGRESS_PATH)
+        finish_state = read_json_at(versioning, book_version, FINISH_STATE_PATH) or {}
+    except UnknownVersionError as error:
+        raise ArtifactNotFoundError(str(error)) from error
+    progress = Progress.model_validate(progress_data) if progress_data else None
+    chapters = progress.chapters if progress else []
+    return BookVersionProgress(
+        book_id=book_id,
+        book_version=book_version,
+        recorded=progress is not None,
+        passed=tuple(chapter.id for chapter in chapters if chapter.status == "passed"),
+        set_aside=tuple(chapter.id for chapter in chapters if chapter.status == "needs_human"),
+        unwritten=tuple(chapter.id for chapter in chapters if chapter.status == "todo"),
+        finished=finish_state.get("status") in Finishing.FINISHED,
+    )
+
+
 class BookArtifactReader:
     """約束 4 の ArtifactReader。本の ID から、その本のバージョンの記録を開いて読む。
 
@@ -132,3 +163,6 @@ class BookArtifactReader:
 
     def chapter(self, book_id: str, book_version: str, chapter_id: str) -> ChapterText:
         return chapter_at(self.versioning_of(book_id), book_id, book_version, chapter_id)
+
+    def progress(self, book_id: str, book_version: str) -> BookVersionProgress:
+        return progress_at(self.versioning_of(book_id), book_id, book_version)

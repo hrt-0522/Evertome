@@ -5,6 +5,7 @@ from pydantic import Field
 from textbook_creator.contracts.evaluation import ScoreLabel
 from textbook_creator.delivery.domain.publishing import PublishTarget
 from textbook_creator.entrypoints.api.schemas.common import ApiModel
+from textbook_creator.entrypoints.api.schemas.versions import VersionProgress
 
 
 class EvaluateRequest(ApiModel):
@@ -33,3 +34,30 @@ class PublishedEvaluation(ApiModel):
     rubric: str = Field(description="使った物差しの名前")
     evaluator_version: str = Field(description="採点役と物差しの指紋。違えば点を比べない")
     scores: list[EvaluationScore]
+
+
+class CriterionSummary(ApiModel):
+    """物差しの項目 1 つの、本全体のまとめ。"""
+
+    name: str = Field(description="物差しの項目")
+    description: str = Field(description="基準の文面")
+    passed: int = Field(description="合格した章の数")
+    graded: int = Field(description="点が付いた章の数")
+    average: float | None = Field(description="点の平均（0〜1）。点が付いた章がなければ空")
+
+
+class PreviewConditions(ApiModel):
+    """テスト公開に出ている本のバージョンの、公開の条件（見せるだけで、公開は止めない）。"""
+
+    release_id: str = Field(description="テスト公開に出ているリリース")
+    book_version: str = Field(description="そのリリースの本のバージョン")
+    progress: VersionProgress
+    rubric: str = Field(description="使った物差しの名前")
+    evaluator_version: str = Field(description="採点役と物差しの指紋")
+    criteria: list[CriterionSummary]
+
+
+class PublishConditions(ApiModel):
+    """「公開」で上げるものの条件。テスト公開にまだ何も出ていなければ preview は空。"""
+
+    preview: PreviewConditions | None

@@ -1,7 +1,16 @@
 import { Globe } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { Book, Deployment, Deployments, PublishResult, PublishSettings, PublishTarget } from "../../api/types";
+import type {
+  Book,
+  Deployment,
+  Deployments,
+  PreviewConditions,
+  PublishConditions,
+  PublishResult,
+  PublishSettings,
+  PublishTarget,
+} from "../../api/types";
 import { formatDateTime } from "../../lib/format";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
@@ -239,11 +248,16 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
   const [result, setResult] = useState<PublishResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [deployments, setDeployments] = useState<Deployments | null>(null);
+  const [conditions, setConditions] = useState<PublishConditions | null>(null);
 
   const reload = useCallback(() => {
     api
       .deployments(book.id)
       .then(setDeployments)
+      .catch((caught) => setError(errorText(caught)));
+    api
+      .publishConditions(book.id)
+      .then(setConditions)
       .catch((caught) => setError(errorText(caught)));
   }, [book.id]);
   useEffect(reload, [reload, book.publish_slug]);
@@ -294,6 +308,7 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
             : "「公開」は、先に「テスト公開」で出して確かめてから押せます。テスト公開で見たものを、そのまま本番に出します。"}
         </p>
       )}
+      {conditions?.preview && !blocker && <ConditionsList conditions={conditions.preview} />}
       {deployments && !blocker && (
         <ul
           aria-label="公開の先ごとの今の中身"
@@ -364,6 +379,66 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+const CRITERION_LABELS: Record<string, string> = {
+  citation_density: "出典の密度",
+  section_structure: "節の見出し",
+  sentence_length: "一文の長さ",
+};
+
+const chapterList = (ids: string[]) => (ids.length > 0 ? `（${ids.join("・")}）` : "");
+
+/**
+ * 公開の条件（#321）：「公開」で上げるもの（テスト公開に出ている本のバージョン）の進み具合と機械の採点。
+ * 見せるだけで、公開は止めない。気になるところ（脇に置いた章・仕上げ前・不合格の項目）は色を変える。
+ */
+function ConditionsList({ conditions }: { conditions: PreviewConditions }) {
+  const { progress } = conditions;
+  const warn = "text-amber-300";
+  return (
+    <div
+      role="region"
+      aria-label="公開の条件"
+      className="space-y-1 rounded-xl border border-white/5 p-3 text-[12.5px] text-slate-300"
+    >
+      <div className="font-semibold text-slate-200">
+        「公開」で上げるもの（本のバージョン {conditions.book_version.slice(0, 7)}）の条件
+      </div>
+      {progress.recorded ? (
+        <>
+          <div>
+            関門：合格 {progress.passed.length} 章
+            {progress.set_aside.length > 0 && (
+              <span className={warn}>
+                ・脇に置いた章 {progress.set_aside.length}
+                {chapterList(progress.set_aside)}
+              </span>
+            )}
+            {progress.unwritten.length > 0 && (
+              <span className={warn}>
+                ・まだ書いていない章 {progress.unwritten.length}
+                {chapterList(progress.unwritten)}
+              </span>
+            )}
+          </div>
+          <div className={progress.finished ? "" : warn}>仕上げ：{progress.finished ? "済み" : "まだ"}</div>
+        </>
+      ) : (
+        <div className="text-slate-500">このバージョンには進み具合の記録がありません。</div>
+      )}
+      <div>機械の採点（{conditions.rubric}）：</div>
+      <ul className="space-y-0.5 pl-3">
+        {conditions.criteria.map((item) => (
+          <li key={item.name} title={item.description} className={item.passed < item.graded ? warn : ""}>
+            {CRITERION_LABELS[item.name] ?? item.name}：合格 {item.passed} / {item.graded} 章
+            {item.average !== null && `（平均 ${item.average.toFixed(2)}）`}
+          </li>
+        ))}
+      </ul>
+      <p className="text-[11.5px] text-slate-500">見せるだけで、「公開」は止めません。</p>
     </div>
   );
 }

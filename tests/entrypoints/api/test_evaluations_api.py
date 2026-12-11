@@ -47,6 +47,20 @@ def published_book(library, target=PublishTarget.PRODUCTION):
     }
     write(book.root, "design/v001.json", json.dumps(design))
     write(book.root, "manuscript/ch01/draft.html", PUBLISHED)
+    progress = {
+        "design_version": "v001",
+        "chapters": [
+            {"id": "ch01", "title": "一", "part_id": "p1", "plan_digest": "x", "status": "passed"},
+            {
+                "id": "ch02",
+                "title": "二",
+                "part_id": "p1",
+                "plan_digest": "x",
+                "status": "needs_human",
+            },
+        ],
+    }
+    write(book.root, "write/progress.json", json.dumps(progress))
     entry = GitBookVersioning(BookPaths(book.root)).record("公開する", push=False)
     assert entry is not None
     JsonlDeploymentLedger(library.books_dir / ".publish").append(
@@ -116,3 +130,28 @@ def test_results_are_evaluation_events_tied_to_the_book_version(library):
     (span,) = exporter.get_finished_spans()
     assert span.name == "evaluate ch01"
     assert [event.name for event in span.events] == [EVENT_NAME] * 3
+
+
+def test_publish_conditions_show_the_preview_version(client, library):
+    book, version = published_book(library, PublishTarget.PREVIEW)
+    response = client.get(f"/api/v1/books/{book.id}/publish-conditions")
+    assert response.status_code == 200, response.text
+    preview = response.json()["preview"]
+    assert preview["book_version"] == version
+    progress = preview["progress"]
+    assert (progress["passed"], progress["set_aside"], progress["finished"]) == (
+        ["ch01"],
+        ["ch02"],
+        False,
+    )
+    assert [(item["name"], item["passed"], item["graded"]) for item in preview["criteria"]] == [
+        ("citation_density", 1, 1),
+        ("section_structure", 1, 1),
+        ("sentence_length", 1, 1),
+    ]
+
+
+def test_publish_conditions_are_empty_before_a_preview(client, library):
+    book, _ = published_book(library, PublishTarget.PRODUCTION)
+    response = client.get(f"/api/v1/books/{book.id}/publish-conditions")
+    assert response.json() == {"preview": None}

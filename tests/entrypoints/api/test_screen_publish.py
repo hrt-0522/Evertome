@@ -51,6 +51,11 @@ def test_set_up_then_preview_and_publish_from_the_outputs_page(page, server, lib
     page.get_by_role("button", name="テスト公開", exact=True).click()
     page.get_by_role("link", name="https://preview.x.pages.dev/devops/").wait_for(timeout=30_000)
     page.get_by_text("テスト公開に出ているもの（本のバージョン").wait_for()
+    # 公開の前に、上げるものの関門の結果と機械の採点を見せる（止めない。#321）
+    conditions = page.get_by_role("region", name="公開の条件")
+    conditions.get_by_text("機械の採点").wait_for()
+    conditions.get_by_text("出典の密度").wait_for()
+    assert page.get_by_role("button", name="公開", exact=True).is_enabled()
     page.get_by_role("button", name="公開", exact=True).click()
     page.get_by_role("link", name="https://x.pages.dev/devops/").wait_for(timeout=30_000)
     states = page.get_by_role("list", name="公開の先ごとの今の中身")
