@@ -1,5 +1,6 @@
 import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
 import type { BookSummary, ChapterStatus } from "../api/types";
+import { EvaluationPanel } from "../components/book/EvaluationPanel";
 import { PublishPanel } from "../components/book/PublishPanel";
 import { VersionHistoryPanel } from "../components/book/VersionHistoryPanel";
 import { siteHref } from "../lib/router";
@@ -112,6 +113,7 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
         )}
       </div>
       <PublishPanel book={book} onChange={reload} />
+      <EvaluationPanel book={book} />
       <VersionHistoryPanel book={book} />
       <div className="grid gap-4 md:grid-cols-2">
         {LATER.map(({ icon: Icon, title, body }) => (
