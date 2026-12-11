@@ -184,6 +184,52 @@ source_modules = ["textbook_creator.delivery.domain", "textbook_creator.delivery
 forbidden_modules = ["textbook_creator.delivery.application"]
 
 [[tool.importlinter.contracts]]
+name = "評価の基盤（evaluations）は生成と配布を知らない（docs/design/evaluation.md、ADR 0038）"
+type = "forbidden"
+source_modules = ["textbook_creator.evaluations"]
+forbidden_modules = [
+    "textbook_creator.entrypoints",
+    "textbook_creator.application",
+    "textbook_creator.domain",
+    "textbook_creator.workflow",
+    "textbook_creator.adapters",
+    "textbook_creator.delivery",
+]
+
+[[tool.importlinter.contracts]]
+name = "生成と配布は評価の基盤（evaluations）を知らない（約束を通して話す）"
+type = "forbidden"
+source_modules = [
+    "textbook_creator.application",
+    "textbook_creator.domain",
+    "textbook_creator.workflow",
+    "textbook_creator.adapters",
+    "textbook_creator.delivery",
+]
+forbidden_modules = ["textbook_creator.evaluations"]
+
+[[tool.importlinter.contracts]]
+name = "評価の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
+type = "forbidden"
+source_modules = ["textbook_creator.evaluations.domain", "textbook_creator.evaluations.application"]
+forbidden_modules = [
+    "textbook_creator.evaluations.adapters",
+    "opentelemetry",
+    "claude_agent_sdk",
+    "playwright",
+    "pytailwindcss",
+    "fastapi",
+    "uvicorn",
+    "pypdf",
+]
+
+[[tool.importlinter.contracts]]
+name = "評価の domain は手順を知らず、adapters は手順を使わない"
+type = "forbidden"
+source_modules = ["textbook_creator.evaluations.domain", "textbook_creator.evaluations.adapters"]
+forbidden_modules = ["textbook_creator.evaluations.application"]
+
+[[tool.importlinter.contracts]]
 name = "フェーズどうしは互いを知らない"
 type = "independence"
 modules = [
