@@ -26,10 +26,10 @@ src/textbook_creator/
 ├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と公開用リポジトリの写し）
 ├── contracts/           基盤どうしの約束の型（標準ライブラリと Pydantic だけ）。delivery.py＝約束 5「公開できる本のバージョン」（#316）
 ├── delivery/            配布の基盤（docs/design/delivery.md、ADR 0047。生成を import しない・生成からも import されない。#317）
-│   ├── domain/          publishing.py（公開の先・設定・URL）・ports.py（SitePublisher）
-│   ├── application/     publishing.py（公開の設定・公開の先に置く）
-│   └── adapters/        git_publisher.py（公開用リポジトリに git で置く）・top_page.py（Reading Room の目次）
-└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・publishing.py（テスト公開・公開の流れ。生成と配布をつなぐ）
+│   ├── domain/          publishing.py（公開の先・設定・URL）・deployments.py（配布の記録の規則。#319）・ports.py（SitePublisher・ReleaseStore・DeploymentLedger）
+│   ├── application/     publishing.py（公開の設定・公開の先に置く）・deployments.py（置く・出す・上げる・戻す・記録を読む。#319）
+│   └── adapters/        git_publisher.py（公開用リポジトリに git で置く）・top_page.py（Reading Room の目次）・release_store.py（成果物の置き場と配布の記録のファイル）
+└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）
 
 infra/
 └── auth0/               ID 提供元（Auth0）の設定（Terraform。docs/operations/identity-provider.md）

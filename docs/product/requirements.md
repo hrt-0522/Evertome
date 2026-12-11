@@ -170,7 +170,7 @@
 | --- | --- | --- | --- |
 | FR-OU-01 | 本のサイト（HTML ＋ Tailwind、図は PNG）を書き出し、画面から開く | 済 | `/api/v1/books/{book_id}/site/`（静的なファイル） |
 | FR-OU-02 | 公開の設定（公開用リポジトリとサイトの URL）と、本ごとの公開用の名前を決める | 済 | `get_publish_settings`・`save_publish_settings`・`update_book_settings` |
-| FR-OU-03 | 押したときだけ、今の道具でページと CSS を組み直してテスト公開（preview）か公開（main）に出す。トップは Reading Room。検索には載せない。動いている本は出さない | 済 | `publish_book` |
+| FR-OU-03 | 押したときだけ出す。テスト公開（preview）は本のバージョンから今の道具でページ・CSS・図を組み直したリリースを出し、公開（main）はテスト公開のリリースを作り直さずに上げる。前に出したリリースに戻せ、公開の先ごとに今出ているものと出した記録を見られる。トップは Reading Room。検索には載せない。ループは止めず、最後に記録したバージョンから作る | 済 | `publish_book`・`roll_back_book`・`get_deployments` |
 | FR-OU-04 | PDF に書き出す（索引を含む） | 未：#128 | ― |
 
 ### 3.12 バージョンの記録（VH）
@@ -219,7 +219,7 @@
 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` | FR-OP-04 |
 | `list_runs`・`run_detail`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |
 | `get_book_links`・`get_library_links` | FR-OB-05 |
-| `get_publish_settings`・`save_publish_settings`・`publish_book` | FR-OU-02・FR-OU-03 |
+| `get_publish_settings`・`save_publish_settings`・`publish_book`・`roll_back_book`・`get_deployments` | FR-OU-02・FR-OU-03 |
 | `list_versions`・`get_backup`・`set_backup`・`create_backup_repository`・`push_backup` | FR-VH-01・FR-VH-02 |
 
 ## 5. 決めていないこと

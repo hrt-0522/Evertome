@@ -14,8 +14,8 @@ from textbook_creator.entrypoints.api.deps import RESTART_SERVER
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.api.version import API_VERSION
 from textbook_creator.entrypoints.bootstrap import (
+    make_delivery,
     make_login,
-    make_publisher,
     make_supervisor,
     open_book,
 )
@@ -31,7 +31,7 @@ def make_client(library, static_dir=None) -> TestClient:
         RequestGuard(8765, extra_hosts=("testserver",)),
         supervise=False,
         open_book=open_book,
-        publisher=make_publisher(library.books_dir),
+        delivery=make_delivery(library.books_dir),
         agent_login=make_login(),
         backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
         **fake_access(library.books_dir),

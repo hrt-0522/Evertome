@@ -17,7 +17,7 @@ from textbook_creator.application.jobs import JobRunner
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.sessions import PendingLogins, Sessions
 from textbook_creator.application.supervisor import Supervisor
-from textbook_creator.delivery.domain.ports import SitePublisher
+from textbook_creator.delivery.application.deployments import Delivery
 from textbook_creator.domain.auth import InvalidTokenError, Principal
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.jobs import JobKind
@@ -62,8 +62,9 @@ class ApiContext:
     guard: RequestGuard
     # 本のフォルダから保存の置き場と書き出しを組み立てる関数（bootstrap.py の open_book）
     open_book: Callable[[Path], BookServices]
-    # 本のサイトを公開用リポジトリに置く口（bootstrap.py の make_publisher。#74）
-    publisher: SitePublisher
+    # 配布の基盤の部品：公開用リポジトリ・成果物の置き場・配布の記録
+    # （bootstrap.py の make_delivery。#74・#319）
+    delivery: Delivery
     # エージェントが使うアプリ専用のログイン（bootstrap.py の make_login）
     login: AgentLogin
     # 本の控えを送る非公開リポジトリを作る口（bootstrap.py の make_backup_repositories。#100）

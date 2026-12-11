@@ -5,8 +5,8 @@
 - 本 1 冊ぶんの保存の置き場・書き出し・対話の口（open_book）：ノードには Runner から
   NodeContext.services として、画面のサーバーとコマンドには関数として渡す
 - 見回り（make_supervisor）：本の一覧と、ループのプロセスを起こす口（adapters/process）を差し込む
-- 公開（make_publisher）：本のサイトを公開用リポジトリに git で置く口（配布の基盤の
-  delivery/adapters。#74）
+- 公開（make_delivery）：本のサイトを公開用リポジトリに git で置く口・成果物の置き場・配布の
+  記録（配布の基盤の delivery/adapters。#74・#319）
 - 控えのリポジトリ（make_backup_repositories）：本の控えを送る非公開リポジトリを Mac の gh で
   作る口（adapters/versioning/github_repositories.py。#100）
 - ログイン（make_login）：エージェントが使うアプリ専用のログイン（adapters/claude/login.py）。
@@ -56,7 +56,8 @@ from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.file_lock import FileStateLock
 from textbook_creator.delivery.adapters.git_publisher import GitSitePublisher
-from textbook_creator.delivery.domain.ports import SitePublisher
+from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
+from textbook_creator.delivery.application.deployments import Delivery
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentLogin,
@@ -144,9 +145,17 @@ def make_supervisor(catalog: BookCatalog) -> Supervisor:
     return Supervisor(catalog, ProcessLauncher(), open_book)
 
 
-def make_publisher(books_dir: Path) -> SitePublisher:
-    """本のサイトを公開用リポジトリに置く口。置き場所は books/.publish/（本としては出ない）。"""
-    return GitSitePublisher(books_dir / ".publish")
+def make_delivery(books_dir: Path) -> Delivery:
+    """配布の基盤の部品：公開用リポジトリに置く口・成果物の置き場・配布の記録（#319）。
+
+    置き場所は books/.publish/（本としては出ない）。
+    """
+    root = books_dir / ".publish"
+    return Delivery(
+        publisher=GitSitePublisher(root),
+        releases=FileReleaseStore(root),
+        deployments=JsonlDeploymentLedger(root),
+    )
 
 
 def make_backup_repositories() -> BackupRepositories:

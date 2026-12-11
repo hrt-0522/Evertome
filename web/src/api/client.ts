@@ -1,6 +1,7 @@
 import type { components } from "./schema";
 import type {
   BookIdChange,
+  Deployments,
   SessionInfo,
   BookPage,
   BookSettings,
@@ -322,6 +323,11 @@ export const api = {
     send<PublishSettings>("PUT", "/api/v1/publish-settings", settings, { "If-Match": etag }),
   publish: (bookId: string, target: PublishTarget) =>
     send<PublishResult>("POST", `${bookBase(bookId)}:publish`, { target }),
+  /** 公開の先ごとに今出ているものと、戻せるリリース、配布の記録（#319） */
+  deployments: (bookId: string) => getJson<Deployments>(`${bookBase(bookId)}/deployments`),
+  /** 前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319） */
+  rollback: (bookId: string, target: PublishTarget, releaseId: string) =>
+    send<PublishResult>("POST", `${bookBase(bookId)}:rollback`, { target, release_id: releaseId }),
   /** バージョンの記録（新しい順）。cursor は前のページの next_cursor */
   versions: (bookId: string, cursor?: string) =>
     getJson<VersionPage>(`${bookBase(bookId)}/versions${cursor ? `?cursor=${enc(cursor)}` : ""}`),

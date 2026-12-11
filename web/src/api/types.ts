@@ -52,6 +52,8 @@ export type PublishSettings = Schemas["PublishSettings"];
 export type PublishSettingsUpdate = Schemas["PublishSettingsUpdate"];
 export type PublishTarget = Schemas["PublishRequest"]["target"];
 export type PublishResult = Schemas["PublishResult"];
+export type Deployment = Schemas["Deployment"];
+export type Deployments = Schemas["Deployments"];
 /** 本のバージョンの記録の 1 件（本のフォルダの git の 1 コミット。#86） */
 export type VersionEntry = Schemas["VersionEntry"];
 export type VersionPage = Schemas["VersionPage"];
