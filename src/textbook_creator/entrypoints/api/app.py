@@ -27,6 +27,7 @@ from textbook_creator.domain.ports import (
     AuditLog,
     BackupRepositories,
     BookCatalog,
+    BrowserLogin,
     SitePublisher,
     TokenVerifier,
 )
@@ -125,6 +126,7 @@ def create_app(
     backup_repositories: BackupRepositories,
     verifier: TokenVerifier,
     audit: AuditLog,
+    browser_login: BrowserLogin | None = None,
 ) -> FastAPI:
     """画面のサーバー。
 
@@ -135,7 +137,8 @@ def create_app(
     ログイン（entrypoints/bootstrap.py の make_login）。backup_repositories は本の控えを送る
     非公開リポジトリを作る口（entrypoints/bootstrap.py の make_backup_repositories。#100）。
     verifier はアクセストークンを確かめる口、audit は書き換える操作の記録
-    （#151。bootstrap.py の make_access）。
+    （#151。bootstrap.py の make_access）。browser_login は外から開いた画面のログイン（BFF。
+    #283。提供元の画面のクライアントがなければ None）。
     """
     guard = guard or RequestGuard(port=8765)
     context = ApiContext(
@@ -148,6 +151,7 @@ def create_app(
         backup_repositories,
         verifier=verifier,
         audit=audit,
+        browser_login=browser_login,
     )
 
     @asynccontextmanager

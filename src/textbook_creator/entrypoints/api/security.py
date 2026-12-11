@@ -26,7 +26,9 @@ LOCAL_HOSTS = ("127.0.0.1", "localhost")
 DEV_SERVER_PORT = 5173  # 画面の開発用サーバー（Vite）
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # 鍵なしで呼べる操作（生きているか・画面のログイン）
-PUBLIC_OPERATIONS = frozenset({"health", "create_local_session"})
+PUBLIC_OPERATIONS = frozenset(
+    {"health", "create_local_session", "start_login", "finish_login", "end_login"}
+)
 # 資源のメタデータ（RFC 9728）。MCP などのクライアントが、どの提供元でログインするかを知る
 PROTECTED_RESOURCE_PATH = "/.well-known/oauth-protected-resource"
 # admin の範囲が要る操作

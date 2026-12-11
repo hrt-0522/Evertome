@@ -13632,6 +13632,10 @@ window.TC_DOCS.generated = {
    "summary": "外の ID 提供元とのつながり（ADR 0044）。"
   },
   {
+   "path": "textbook_creator/adapters/auth/browser_login.py",
+   "summary": "外から開いた画面のログイン：認可コード＋PKCE をサーバーが行う（BFF。#283、ADR 0044）。"
+  },
+  {
    "path": "textbook_creator/adapters/auth/oidc.py",
    "summary": "提供元（OpenID Connect）が出したアクセストークン（JWT）を確かめる（#151。ADR 0044）。"
   },
@@ -14069,7 +14073,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/sessions.py",
-   "summary": "画面のログインのセッション（#151。ADR 0044）。"
+   "summary": "画面のログインのセッション（#151・#283。ADR 0044）。"
   },
   {
    "path": "textbook_creator/application/site/__init__.py",
@@ -14249,7 +14253,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/session.py",
-   "summary": "画面のログイン（#151。ADR 0044）。型は schemas/session.py。"
+   "summary": "画面のログイン（#151・#283。ADR 0044）。型は schemas/session.py。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/versions.py",
@@ -15412,7 +15416,9 @@ window.TC_DOCS.generated = {
     "backup_repositories: BackupRepositories",
     "verifier: TokenVerifier",
     "audit: AuditLog",
+    "browser_login: BrowserLogin | None",
     "sessions: Sessions",
+    "pending_logins: PendingLogins",
     "jobs: JobRunner",
     "intake_jobs: JobLane",
     "chat_jobs: JobLane",
@@ -15421,6 +15427,7 @@ window.TC_DOCS.generated = {
     "started_at: float"
    ],
    "methods": [
+    "renew_session(refresh_token)",
     "server_state()",
     "services_by_id(book_id)",
     "code_outdated()",

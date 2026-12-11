@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 from textbook_creator.domain.agent_login import LoginStatus
-from textbook_creator.domain.auth import Principal
+from textbook_creator.domain.auth import Principal, TokenSet
 from textbook_creator.domain.book import Book, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.jobs import Job
@@ -516,6 +516,21 @@ class TokenVerifier(Protocol):
     def metadata(self) -> dict[str, Any]:
         """資源のメタデータ（RFC 9728）に載せる、提供元のこと（未設定なら空）。"""
         ...
+
+
+@runtime_checkable
+class BrowserLogin(Protocol):
+    """外から開いた画面のログイン（認可コード＋PKCE をサーバーが行う BFF。#283、ADR 0044）。
+
+    提供元とのやり取りがうまくいかなければ LoginFailedError。"""
+
+    def authorization_url(self, redirect_uri: str, state: str, code_verifier: str) -> str: ...
+
+    def exchange(self, code: str, redirect_uri: str, code_verifier: str) -> TokenSet: ...
+
+    def refresh(self, refresh_token: str) -> TokenSet: ...
+
+    def logout_url(self, return_to: str) -> str: ...
 
 
 @runtime_checkable

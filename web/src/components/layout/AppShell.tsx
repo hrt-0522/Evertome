@@ -25,6 +25,7 @@ import { type Tab, docsHref, bookHref, runHref } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
 import { CHAT_INSERT, ChatPanel, useChatOpen, useChatWidth } from "./ChatPanel";
+import { LogoutButton } from "./LogoutButton";
 import { ServerNotice } from "./ServerNotice";
 
 const NAV_WIDTH: PaneWidthRule = {
@@ -220,6 +221,7 @@ export function AppShell(props: AppShellProps) {
             <MessageCircle size={16} className="shrink-0" />
             {!navCollapsed && "チャット"}
           </button>
+          <LogoutButton collapsed={navCollapsed} />
           <button
             type="button"
             onClick={() => setNavCollapsed(!navCollapsed)}
