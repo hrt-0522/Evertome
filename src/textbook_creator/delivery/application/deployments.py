@@ -17,6 +17,10 @@ from typing import Any
 from textbook_creator.common.timing import StepTimer
 from textbook_creator.contracts.delivery import ReleaseManifest, extract_release
 from textbook_creator.delivery.application.publishing import check_ready_to_deploy, deploy_site
+from textbook_creator.delivery.application.telemetry import (
+    record_deployment,
+    record_time_to_restore,
+)
 from textbook_creator.delivery.domain.deployments import (
     NOTHING_TO_PROMOTE,
     RELEASE_GONE,
@@ -101,24 +105,28 @@ def deploy_release(
     timer = timer or StepTimer()
     started_at = delivery.now().isoformat()
 
+    replaced = current_deployment(delivery.deployments.history(), target, manifest.book.slug)
+
     def record(status: DeploymentStatus, result: PublishResult | None, error: str = "") -> None:
-        delivery.deployments.append(
-            Deployment(
-                id=uuid.uuid4().hex,
-                environment=target,
-                slug=manifest.book.slug,
-                book_id=manifest.book.id,
-                release_id=manifest.release_id,
-                book_version=manifest.book.git_version,
-                action=action,
-                started_at=started_at,
-                finished_at=delivery.now().isoformat(),
-                status=status,
-                changed=bool(result and result.changed),
-                site_commit=result.commit if result else None,
-                error=error,
-            )
+        deployment = Deployment(
+            id=uuid.uuid4().hex,
+            environment=target,
+            slug=manifest.book.slug,
+            book_id=manifest.book.id,
+            release_id=manifest.release_id,
+            book_version=manifest.book.git_version,
+            action=action,
+            started_at=started_at,
+            finished_at=delivery.now().isoformat(),
+            status=status,
+            changed=bool(result and result.changed),
+            site_commit=result.commit if result else None,
+            error=error,
         )
+        delivery.deployments.append(deployment)
+        record_deployment(deployment)
+        if action is DeploymentAction.ROLLBACK and replaced is not None:
+            record_time_to_restore(replaced, deployment)
 
     try:
         with tempfile.TemporaryDirectory(prefix="textbook-deploy-") as temporary:

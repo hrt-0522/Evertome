@@ -14462,6 +14462,10 @@ window.TC_DOCS.generated = {
    "summary": "配布の手順：公開の設定と、本のサイトを公開の先へ出すこと（#74。docs/design/delivery.md）。"
   },
   {
+   "path": "textbook_creator/delivery/application/telemetry.py",
+   "summary": "配布の流れを観測に出す（#320。docs/design/delivery.md の「観測へのつなぎ」）。"
+  },
+  {
    "path": "textbook_creator/delivery/domain/__init__.py",
    "summary": "配布の規則と、外とつながる口（ports）。"
   },

@@ -26,14 +26,14 @@ flowchart TB
 
 | 層 | 置くもの | import してよい | import してはいけない |
 | --- | --- | --- | --- |
-| common | 壊れない書き込み、時刻、ファイルの更新時刻など（標準ライブラリだけ） | 標準ライブラリ | ほかのすべて |
+| common | 壊れない書き込み、時刻、ファイルの更新時刻、段ごとの時間（timing.py。段は OpenTelemetry のスパンにもなる。#320）など | 標準ライブラリ、OpenTelemetry の API（timing.py だけ） | ほかのすべて |
 | contracts | 基盤（生成・観測・評価・配布）どうしの約束の型。今は約束 3「評価の記録」（evaluation.py。[design/evaluation.md](../design/evaluation.md)）と約束 5「公開できる本のバージョン」（delivery.py。[design/delivery.md](../design/delivery.md)） | 標準ライブラリ、pydantic | common を含むほかのすべて（どの基盤からも import されてよい） |
 | domain | 本・章・決めごと台帳・修正項目・振り分け・参考文献の規則、ジャンルの設定の型、ports（Protocol） | common、pydantic | ほかのすべて |
 | workflow | グラフの型、実行器、チェックポイント、待ち、トレース（spans.jsonl と OpenTelemetry の API の両方に書く。#334）、ファイルの通知 | common、pydantic、OpenTelemetry の API（SDK と送り手は使わない） | domain を含むほかのすべて |
 | application | ユースケース、フェーズ（計画・実行・仕上げ・修正）、更新のバッチ、見回り、チャット | domain、workflow、common | adapters、entrypoints |
 | adapters | Claude Agent SDK、books/ のファイルの読み書き、Web の取得、Tailwind・Playwright、macOS の通知、テスト用の偽物 | domain・workflow の約束、common、外部ライブラリ | application、entrypoints |
 | entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py）、生成と配布をつなぐ流れ（publishing.py）、OpenTelemetry の SDK と送り先の組み立て（telemetry.py。#334） | すべて | ― |
-| delivery | 配布の基盤。中は domain（公開の先・設定・配布の記録の規則・ports）・application（置く・出す・上げる・戻す）・adapters（公開用リポジトリの git、成果物の置き場と配布の記録のファイル）に分ける（[design/delivery.md](../design/delivery.md)） | common、pydantic。中では adapters・application → domain | 生成（application・domain・workflow・adapters）と entrypoints。生成からも import されない |
+| delivery | 配布の基盤。中は domain（公開の先・設定・配布の記録の規則・ports）・application（置く・出す・上げる・戻す、観測に出す telemetry.py。OpenTelemetry の API だけ）・adapters（公開用リポジトリの git、成果物の置き場と配布の記録のファイル）に分ける（[design/delivery.md](../design/delivery.md)） | common、pydantic。中では adapters・application → domain | 生成（application・domain・workflow・adapters）と entrypoints。生成からも import されない |
 | entrypoints/api | すべての入口が通る `/api/v1` の API（FastAPI のルーター、誤りは Problem Details）と画面の配信。部品（本の一覧・見回り・open_book）は外から受け取る | application、domain、workflow、common、FastAPI | adapters（bootstrap を通したものも含む） |
 
 この向きは `pyproject.toml` の import-linter の契約に書いてあり、`uv run lint-imports` で確かめます。CI でも動くので、向きを破った PR は落ちます。
