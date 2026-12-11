@@ -167,3 +167,43 @@ def _plan():
     from textbook_creator.application.checks import ChapterPlan
 
     return ChapterPlan({"id": "p1", "title": "部"}, {"id": "ch04", "title": "章"}, {})
+
+
+def verify_output(log: str) -> dict:
+    return {
+        "runs": [
+            {
+                "command": "bash verify/ch01/run.sh train",
+                "files": ["code/ch01/train.py"],
+                "exit_code": 0,
+                "summary": "損失が下がった",
+                "log": log,
+            }
+        ],
+        "environment": "Python 3.13",
+    }
+
+
+def test_verifier_must_name_the_saved_output_in_the_report():
+    """形の時点で、出力のファイルを書き漏らした報告を受け付けない（#326）。"""
+    schema = role("code_verifier").output_schema
+    run_schema = schema["$defs"]["VerifyRun"]
+    assert "log" in run_schema["required"]
+    assert run_schema["properties"]["log"]["minLength"] == 1
+
+
+def test_missing_output_file_retries_the_verifier_not_the_writer(tmp_path):
+    """報告の出力のファイルがなければ検証役のエラーにし、執筆の試行を落とさない（#326）。"""
+    handler = role("code_verifier").output_handler
+    context = context_for(tmp_path)
+    result = handler(context, verify_output(""))
+    assert result.outcome == "error"
+    result = handler(context, verify_output("verify/ch01/train.log"))
+    assert result.outcome == "error" and "verify/ch01/train.log" in result.note
+    assert context.services.chapter_rounds.round_file("ch01", 1, 1, "verify") is None
+    paths = BookPaths(tmp_path)
+    (paths.verify_dir / "ch01").mkdir(parents=True)
+    (paths.verify_dir / "ch01" / "train.log").write_text("step 0 loss 1.099\n", encoding="utf-8")
+    result = handler(context, verify_output("verify/ch01/train.log"))
+    assert result.outcome == "done"
+    assert context.services.chapter_rounds.round_file("ch01", 1, 1, "verify")["passed"] is True
