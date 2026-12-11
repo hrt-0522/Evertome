@@ -8,6 +8,7 @@ from textbook_creator.application.supervisor import Desired
 from textbook_creator.domain.book import ChapterStatus
 from textbook_creator.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument
 from textbook_creator.entrypoints.api.schemas.finish import FinishState
+from textbook_creator.entrypoints.api.schemas.revisions import RevisionCounts
 from textbook_creator.workflow.runtime.run_store import RunStatus
 
 # 送る中身の形（サーバーの確かめと同じ決まり。合わない値は 422 で、中まで届かない）
@@ -112,15 +113,6 @@ class AssetTask(ApiModel):
     folder: str
     placed: bool
     placed_files: int
-
-
-class RevisionCounts(ApiModel):
-    candidate: int
-    accepted: int
-    fixing: int
-    fixed: int
-    needs_human: int
-    declined: int
 
 
 class RevisionSummary(ApiModel):

@@ -11,7 +11,6 @@
 """
 
 import json
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -19,7 +18,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.services import BookServices
-from textbook_creator.common.files import read_json, write_json_atomic
+from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.design import chapter_numbers
 from textbook_creator.domain.ports import DialogRequest
 
@@ -63,10 +62,6 @@ class ImpactReport(BaseModel):
     other: list[str] = Field(
         description="自動ではやらないこと（章を消す、部を組み替える など）。人が見る"
     )
-
-
-def now_iso() -> str:
-    return datetime.now(UTC).isoformat(timespec="milliseconds")
 
 
 def changes_dir(services: BookServices) -> Path:
