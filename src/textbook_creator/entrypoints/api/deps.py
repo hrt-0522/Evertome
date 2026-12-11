@@ -15,7 +15,7 @@ from fastapi.routing import APIRoute
 from textbook_creator.application.events import ChangeWatcher, EventLog
 from textbook_creator.application.jobs import JobRunner
 from textbook_creator.application.services import BookServices
-from textbook_creator.application.sessions import Sessions
+from textbook_creator.application.sessions import PendingLogins, Sessions
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.domain.auth import InvalidTokenError, Principal
 from textbook_creator.domain.book import Book
@@ -25,6 +25,7 @@ from textbook_creator.domain.ports import (
     AuditLog,
     BackupRepositories,
     BookCatalog,
+    BrowserLogin,
     SitePublisher,
     TokenVerifier,
 )
@@ -70,8 +71,11 @@ class ApiContext:
     # アクセストークンを確かめる口（#151。ADR 0044）と、書き換える操作の記録
     verifier: TokenVerifier
     audit: AuditLog
-    # 画面のログインのセッション（クッキーの ID → だれか）
+    # 外から開いた画面のログイン（BFF。#283）。提供元の画面のクライアントがなければ None
+    browser_login: BrowserLogin | None = None
+    # 画面のログインのセッション（クッキーの ID → だれか）と、ログインの途中の状態
     sessions: Sessions = field(default_factory=Sessions)
+    pending_logins: PendingLogins = field(default_factory=PendingLogins)
     # 仕事（長い処理）を受け付けて裏で動かすもの（#149）。列ごとに、同じ本で 1 つずつ動かす
     jobs: JobRunner = field(default_factory=JobRunner)
     intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
@@ -83,6 +87,8 @@ class ApiContext:
     started_at: float = field(default_factory=time.time)
 
     def __post_init__(self) -> None:
+        if self.browser_login is not None and self.sessions.renew is None:
+            self.sessions.renew = self.renew_session
         self.intake_jobs = JobLane(self.jobs, INTAKE_LANE, self.services_by_id)
         self.chat_jobs = JobLane(self.jobs, CHAT_LANE, self.services_by_id)
         self.watcher = ChangeWatcher(
@@ -91,6 +97,12 @@ class ApiContext:
             probe_for=lambda book: self.services(book).changes,
             server_state=self.server_state,
         )
+
+    def renew_session(self, refresh_token: str) -> tuple[Principal, int, str]:
+        """BFF のセッションのアクセストークンを取り直し、確かめる（Sessions が期限に呼ぶ）。"""
+        assert self.browser_login is not None
+        tokens = self.browser_login.refresh(refresh_token)
+        return self.verifier.verify(tokens.access_token), tokens.expires_in, tokens.refresh_token
 
     def server_state(self) -> dict[str, object]:
         """server.updated を出すかを決める、サーバーの様子（古いコードか・アプリのログイン）。"""

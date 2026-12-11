@@ -18,6 +18,7 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
+from textbook_creator.adapters.auth.browser_login import make_browser_login
 from textbook_creator.adapters.auth.oidc import make_verifier
 from textbook_creator.adapters.claude import AgentNodeExecutor
 from textbook_creator.adapters.claude.dialog import ClaudeDialog
@@ -122,11 +123,16 @@ def open_book(root: Path) -> BookServices:
 
 
 def make_access(books_dir: Path) -> dict[str, Any]:
-    """アクセストークンを確かめる口と、書き換える操作の記録
-    （create_app の verifier と audit。#151）。
+    """アクセストークンを確かめる口・書き換える操作の記録・外から開いた画面のログイン
+    （create_app の verifier・audit・browser_login。#151・#283）。
 
-    提供元の設定は環境変数（adapters/auth/oidc.py）。"""
-    return {"verifier": make_verifier(), "audit": AuditFile(books_dir)}
+    提供元の設定はアプリのデータの場所の identity-provider.json か環境変数
+    （adapters/auth/oidc.py）。"""
+    return {
+        "verifier": make_verifier(),
+        "audit": AuditFile(books_dir),
+        "browser_login": make_browser_login(),
+    }
 
 
 def make_supervisor(catalog: BookCatalog) -> Supervisor:

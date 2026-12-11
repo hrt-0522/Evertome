@@ -380,7 +380,6 @@ export const api = {
   sessionLog: async (bookId: string, runId: string, logName: string, tail = 200) =>
     (await getJson<SessionLog>(`${bookBase(bookId)}/runs/${enc(runId)}/sessions/${enc(logName)}?tail=${tail}`)).entries,
   /** 画面のログイン（クッキー）の終わりと中身。外からのログインは ID 提供元（#283） */
-  logout: () => send<void>("DELETE", "/api/v1/session"),
   session: () => getJson<SessionInfo>("/api/v1/session"),
   /** 変化のイベント。after より後（なければ、今のいちばん新しい番号だけ） */
   events: (after?: number) => getJson<EventPage>(`/api/v1/events${after === undefined ? "" : `?after=${after}`}`),

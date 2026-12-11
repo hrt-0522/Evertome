@@ -48,3 +48,16 @@ def scopes_of(claims: dict[str, object]) -> tuple[Scope, ...]:
     if isinstance(permissions, list):
         names.update(item for item in permissions if isinstance(item, str))
     return tuple(scope for scope in SCOPES if scope in names)
+
+
+class LoginFailedError(ValueError):
+    """提供元とのやり取り（コードの交換・取り直し）がうまくいかない。"""
+
+
+@dataclass(frozen=True)
+class TokenSet:
+    """提供元から受け取ったトークン（画面のログインでサーバーが持つ。ブラウザには渡さない）。"""
+
+    access_token: str
+    expires_in: int  # アクセストークンが使える秒数
+    refresh_token: str = ""  # 取り直しに使う（使うたびに入れ替わる）
