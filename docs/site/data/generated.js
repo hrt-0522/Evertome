@@ -14108,6 +14108,14 @@ window.TC_DOCS.generated = {
    "summary": "ファイルの読み書きの共通処理。"
   },
   {
+   "path": "textbook_creator/contracts/__init__.py",
+   "summary": "基盤どうしの約束の型（docs/architecture/solution-strategy.md の約束 1〜5）。"
+  },
+  {
+   "path": "textbook_creator/contracts/delivery.py",
+   "summary": "約束 5：公開できる本のバージョン（リリース）。"
+  },
+  {
    "path": "textbook_creator/domain/__init__.py",
    "summary": ""
   },

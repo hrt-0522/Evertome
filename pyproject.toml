@@ -119,6 +119,25 @@ source_modules = ["textbook_creator.adapters"]
 forbidden_modules = ["textbook_creator.entrypoints", "textbook_creator.application"]
 
 [[tool.importlinter.contracts]]
+name = "基盤どうしの約束（contracts）は、標準ライブラリと Pydantic だけを使う（docs/design/delivery.md）"
+type = "forbidden"
+source_modules = ["textbook_creator.contracts"]
+forbidden_modules = [
+    "textbook_creator.entrypoints",
+    "textbook_creator.application",
+    "textbook_creator.domain",
+    "textbook_creator.workflow",
+    "textbook_creator.adapters",
+    "textbook_creator.common",
+    "claude_agent_sdk",
+    "playwright",
+    "pytailwindcss",
+    "fastapi",
+    "uvicorn",
+    "pypdf",
+]
+
+[[tool.importlinter.contracts]]
 name = "フェーズどうしは互いを知らない"
 type = "independence"
 modules = [
