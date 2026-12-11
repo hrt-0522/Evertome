@@ -27,8 +27,12 @@ def test_set_up_then_preview_and_publish_from_the_outputs_page(page, server, lib
         check=True,
         capture_output=True,
     )
+    from book_fixtures import write_two_chapter_book
+
     book = library.create("DevOps", simulate=True)
-    book.paths.site_dir.mkdir(parents=True)
+    # 公開は本のバージョンから作り直すので、設計書と原稿が要る（#318）
+    write_two_chapter_book(book.root)
+    book.paths.site_dir.mkdir(parents=True, exist_ok=True)
     (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
 
     page.goto(f"{server.url}/#/books/{book.id}/outputs")
