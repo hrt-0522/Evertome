@@ -23,9 +23,13 @@ src/textbook_creator/
 │   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて裏で動かす。#149）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・chat/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
 ├── genres/              tech_book.toml ほか（データ）
-├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）
+├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と公開用リポジトリの写し）
 ├── contracts/           基盤どうしの約束の型（標準ライブラリと Pydantic だけ）。delivery.py＝約束 5「公開できる本のバージョン」（#316）
-└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）
+├── delivery/            配布の基盤（docs/design/delivery.md、ADR 0047。生成を import しない・生成からも import されない。#317）
+│   ├── domain/          publishing.py（公開の先・設定・URL）・ports.py（SitePublisher）
+│   ├── application/     publishing.py（公開の設定・公開の先に置く）
+│   └── adapters/        git_publisher.py（公開用リポジトリに git で置く）・top_page.py（Reading Room の目次）
+└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・publishing.py（テスト公開・公開の流れ。生成と配布をつなぐ）
 
 infra/
 └── auth0/               ID 提供元（Auth0）の設定（Terraform。docs/operations/identity-provider.md）

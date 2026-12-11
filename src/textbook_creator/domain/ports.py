@@ -11,7 +11,6 @@
   置き場の約束にせず、domain/layout.py の BookPaths で場所だけを決める
 - 書き出し：ページの CSS と図の PNG
 - 本の一覧（BookCatalog）と、ループのプロセスを起こす口（LoopLauncher）
-- 本のサイトを公開用リポジトリに置く口（SitePublisher）
 - 本のバージョンの記録と、その控え（BookVersioning。#86）
 - エージェントが使うアプリ専用のログイン（AgentLogin）
 - 見に行ったリンクの記録（LinkVisitRepository。#168）
@@ -22,7 +21,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
-from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.agent_login import LoginStatus
 from textbook_creator.domain.auth import Principal, TokenSet
 from textbook_creator.domain.book import Book, BookMeta, Progress
@@ -31,7 +29,6 @@ from textbook_creator.domain.jobs import Job
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import Conflict, LedgerEntry
 from textbook_creator.domain.link_visits import LinkVisit
-from textbook_creator.domain.publishing import PublishCommit, PublishMetadata, PublishSettings
 from textbook_creator.domain.resources import Resource
 from textbook_creator.domain.revisions import RevisionItem
 from textbook_creator.domain.versioning import BackupStatus, VersionEntry
@@ -432,35 +429,6 @@ class LoopLauncher(Protocol):
 
     def newest_code_time(self) -> float:
         """ループが読み込むコードの、いちばん新しい更新時刻（UNIX 時刻）。"""
-        ...
-
-
-# ---- 公開 ----
-
-
-@runtime_checkable
-class SitePublisher(Protocol):
-    """本のサイトを公開用リポジトリに置く（#74）。設定は 3 冊で共通。"""
-
-    def settings(self) -> PublishSettings: ...
-
-    def save_settings(self, settings: PublishSettings) -> None: ...
-
-    def publish(
-        self,
-        site: Path,
-        slug: str,
-        title: str,
-        branch: str,
-        *,
-        metadata: PublishMetadata | None = None,
-        timer: StepTimer | None = None,
-    ) -> PublishCommit:
-        """site の中身を、branch の <slug>/ に置き換えて push する。トップの目次も作り直す。
-
-        前と同じ中身なら commit しない。timer があれば、段ごとの秒数をそこに足す（#312）。
-        失敗したら PublishFailedError（何が失敗したかと、git の出力）。
-        """
         ...
 
 

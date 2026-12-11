@@ -184,7 +184,7 @@ import-linter に足す約束：
 
 1. #312（公開の各段の秒数をログに残す）を先に入れる。公開のコードを動かす前に、今の時間を測っておく。
 2. 約束 5 の型を `contracts/delivery.py` に書き、契約テストを足す。
-3. `delivery/` を作り、今の公開のコード（`domain/publishing.py`・`adapters/publish/`・`application/publishing.py` の公開の部分・公開の設定の API）を移す。振る舞いは変えない。import-linter の約束を足す。
+3. `delivery/` を作り、今の公開のコード（`domain/publishing.py`・`adapters/publish/`・`application/publishing.py` の公開の部分・公開の設定の API）を移す。振る舞いは変えない。import-linter の約束を足す。（#317 で済み。生成と配布をつなぐ流れは `entrypoints/publishing.py`、ロックと印は基盤をまたぐので `common/file_lock.py`・`common/etags.py` に移した）
 4. 生成に「公開できる本のバージョンを作る」を足す（本のバージョンの写しから組み直してパッケージにする）。ループを止めずに作れるようにする。
 5. 成果物の置き場と配布の記録を作り、「公開＝上げる」「戻す」を API と画面に足す（#101 の公開の状態の表示もここ）。
 6. 観測：パイプラインと段のスパン、4 つの指標を出す（観測の移り方 2 以降に合わせる）。
