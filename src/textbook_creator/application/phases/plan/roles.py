@@ -6,11 +6,11 @@
 
 from typing import Any
 
-from pydantic import ValidationError
-
+from textbook_creator.application.agents import ROLE_DEFAULTS, receives
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.plan import prompts
-from textbook_creator.application.phases.plan.schemas import PlanReview, schema_of
+from textbook_creator.application.phases.plan.schemas import PlanReview
+from textbook_creator.application.reports import schema_titled
 from textbook_creator.application.services import services_of
 from textbook_creator.domain.design import Outline, PartDetail, parts_needing_detail
 from textbook_creator.domain.ports import PlanRepository
@@ -27,10 +27,6 @@ def errors_for(context: dict[str, Any], target: str) -> list[dict[str, Any]]:
     return [error for error in context.get("errors", []) if error.get("target") == target]
 
 
-def invalid_output(error: ValidationError) -> NodeResult:
-    return NodeResult("error", note=f"出力の形が違う：{error.errors()[0].get('msg', '')}")
-
-
 def outline_prompt(node_context: NodeContext) -> str:
     context = node_context.context
     previous = store_of(node_context).outline()
@@ -42,11 +38,8 @@ def outline_prompt(node_context: NodeContext) -> str:
     )
 
 
-def handle_outline(node_context: NodeContext, output: Any) -> NodeResult:
-    try:
-        outline = Outline.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
+@receives(Outline)
+def handle_outline(node_context: NodeContext, outline: Outline) -> NodeResult:
     store = store_of(node_context)
     context = node_context.context
     # 1 周目は要件書が変わっているかもしれないので、すべての部を細分化する。
@@ -86,11 +79,8 @@ def detail_prompt(node_context: NodeContext) -> str:
     )
 
 
-def handle_detail(node_context: NodeContext, output: Any) -> NodeResult:
-    try:
-        detail = PartDetail.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
+@receives(PartDetail)
+def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
     # 部の ID は役に任せず、いま細分化している部にそろえる
     detail = detail.model_copy(update={"part_id": node_context.context["current_part"]})
     store_of(node_context).save_part(detail)
@@ -116,11 +106,8 @@ def review_prompt(node_context: NodeContext) -> str:
     )
 
 
-def handle_review(node_context: NodeContext, output: Any) -> NodeResult:
-    try:
-        review = PlanReview.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
+@receives(PlanReview)
+def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
     round_number = node_context.context.get("round", 1)
     store_of(node_context).save_review(round_number, review.model_dump())
     errors = [error.model_dump() for error in review.errors]
@@ -134,9 +121,8 @@ def handle_review(node_context: NodeContext, output: Any) -> NodeResult:
 
 def make_roles() -> list[Role]:
     common: dict[str, Any] = {
+        **ROLE_DEFAULTS,
         "allowed_tools": RESEARCH_TOOLS,
-        # 個人の設定も本のフォルダの設定も読まない（要るものはすべてプロンプトで渡す）
-        "setting_sources": (),
         "max_turns": 80,
         "max_budget_usd": 20.0,
     }
@@ -144,7 +130,7 @@ def make_roles() -> list[Role]:
         Role(
             "planner_outline",
             prompt=outline_prompt,
-            output_schema=schema_of(Outline),
+            output_schema=schema_titled(Outline),
             output_handler=handle_outline,
             model=MODELS["planner"],
             description="要件書から本の構成（部・章・用語）を決める",
@@ -153,7 +139,7 @@ def make_roles() -> list[Role]:
         Role(
             "planner_detail",
             prompt=detail_prompt,
-            output_schema=schema_of(PartDetail),
+            output_schema=schema_titled(PartDetail),
             output_handler=handle_detail,
             model=MODELS["planner"],
             description="部ごとに、章を節・図・コード・合格の条件に細分化する",
@@ -162,7 +148,7 @@ def make_roles() -> list[Role]:
         Role(
             "plan_reviewer",
             prompt=review_prompt,
-            output_schema=schema_of(PlanReview),
+            output_schema=schema_titled(PlanReview),
             output_handler=handle_review,
             model=MODELS["plan_reviewer"],
             description="計画を別の目で検査する（誤りと改善を分けて返す）",

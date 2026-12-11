@@ -8,10 +8,11 @@ from typing import Any
 
 from textbook_creator.application.agents import MAX_ATTEMPTS, ROUNDS_PER_ATTEMPT
 from textbook_creator.application.assets import missing_assets
+from textbook_creator.application.chapter_code import RUN_LOG_NAME, chapter_code_files
 from textbook_creator.application.checks import machine_check
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
-from textbook_creator.application.services import BookServices, services_of
+from textbook_creator.application.services import BookServices, paths_of, services_of
 from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.versioning import chapter_message, record_version
 from textbook_creator.common.files import digest, file_stamps, read_json
@@ -23,10 +24,6 @@ from textbook_creator.domain.ports import ChapterRoundsRepository, ProgressRepos
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 VIOLATION_NOTE = "役割の取り決め違反で無効（執筆が判定や設計書を、または検査役が原稿を書き換えた）"
-
-
-def paths_of(node_context: NodeContext) -> BookPaths:
-    return services_of(node_context).paths
 
 
 def store_of(node_context: NodeContext) -> ProgressRepository:
@@ -306,22 +303,17 @@ def prepare_review(node_context: NodeContext) -> NodeResult:
 
 # ---- コードの検証（#68） ----
 
-# 章のコードのフォルダの中で、確かめる対象にしないもの（執筆役の「未実行」のメモ）
-NOT_CODE = ("RUN_LOG.md",)
-
 
 def code_files(paths: BookPaths, chapter_id: str) -> list[str]:
-    """章のコード（本のフォルダからの相対パス、名前順）。検証役が全部を確かめる。"""
-    folder = paths.code_dir / chapter_id
-    if not folder.exists():
-        return []
-    return sorted(
+    """章のコード（本のフォルダからの相対パス、名前順）。検証役が全部を確かめる。
+
+    付録に載せる一覧と同じ決まりで、確かめ方のメモ（RUN_LOG.md）だけを外す。
+    """
+    return [
         path.relative_to(paths.root).as_posix()
-        for path in folder.rglob("*")
-        if path.is_file()
-        and path.name not in NOT_CODE
-        and not any(part.startswith(".") or part == "__pycache__" for part in path.parts)
-    )
+        for path in chapter_code_files(paths, chapter_id)
+        if path.name != RUN_LOG_NAME
+    ]
 
 
 def verify_enabled(paths: BookPaths) -> bool:

@@ -17,7 +17,7 @@ from textbook_creator.application.ledger import triage_candidates
 from textbook_creator.application.phases.finish.schemas import AUTO_FIX_KINDS
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.revisions import import_check_candidates
-from textbook_creator.application.services import BookServices, services_of
+from textbook_creator.application.services import BookServices, paths_of, services_of
 from textbook_creator.application.versioning import finish_message, record_version
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.domain.layout import BookPaths
@@ -32,10 +32,6 @@ BATCH_SIZE = 25  # 仕上げエージェントの 1 セッションに渡す指�
 
 
 APPENDIX_GROUP = "appendices"
-
-
-def paths_of(node_context: NodeContext) -> BookPaths:
-    return services_of(node_context).paths
 
 
 def reviews_dir(paths: BookPaths) -> Path:

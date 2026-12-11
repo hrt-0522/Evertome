@@ -7,19 +7,22 @@
 from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
-
 from textbook_creator.application.agents import (
     READ_TOOLS,
+    ROLE_DEFAULTS,
     ROUNDS_PER_ATTEMPT,
     WEB_TOOLS,
     check_command,
+    design_of,
+    ledger_text,
+    receives,
+    reviewer_protected,
     screen_edits,
     writer_tools,
 )
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.revise import prompts
-from textbook_creator.application.phases.revise.nodes import item_of, paths_of, rounds_of
+from textbook_creator.application.phases.revise.nodes import item_of, rounds_of
 from textbook_creator.application.phases.revise.schemas import (
     FIXER_REPORT,
     JUDGE_REPORT,
@@ -29,27 +32,16 @@ from textbook_creator.application.phases.revise.schemas import (
     RevisionReview,
 )
 from textbook_creator.application.reports import WriterReport, schema_titled
-from textbook_creator.application.services import services_of
+from textbook_creator.application.services import paths_of, services_of
 from textbook_creator.common.files import write_json_atomic
-from textbook_creator.domain.ledger import render_ledger
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 UNJUDGED_NOTE = "判断が返ってこなかったので、届いた頼み方のまま採用した（直らなければ要確認になる）"
 
 
-def design_of(node_context: NodeContext) -> dict[str, Any]:
-    design = services_of(node_context).plan.latest_design()
-    assert design is not None, "設計書がない"
-    return {**design, "version_name": node_context.context.get("design_version", "")}
-
-
 def position(node_context: NodeContext) -> tuple[str, int, int]:
     context = node_context.context
     return context["revision_id"], int(context["attempt"]), int(context["round"])
-
-
-def invalid_output(error: ValidationError) -> NodeResult:
-    return NodeResult("error", note=f"出力の形が違う：{error.errors()[0].get('msg', '')}")
 
 
 def diff_path_of(node_context: NodeContext) -> str:
@@ -70,16 +62,13 @@ def judge_prompt(node_context: NodeContext) -> str:
         design_of(node_context),
         items,
         others,
-        render_ledger(services_of(node_context).ledger.entries()),
+        ledger_text(node_context),
     )
 
 
-def handle_judge(node_context: NodeContext, output: Any) -> NodeResult:
+@receives(JudgeReport)
+def handle_judge(node_context: NodeContext, report: JudgeReport) -> NodeResult:
     services = services_of(node_context)
-    try:
-        report = JudgeReport.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
     paths = paths_of(node_context)
     store = services.revisions
     ids = list(node_context.context["judge_ids"])
@@ -106,20 +95,6 @@ def handle_judge(node_context: NodeContext, output: Any) -> NodeResult:
     return NodeResult("done", updates={"error_streak": 0}, note=note)
 
 
-def judge_protected(node_context: NodeContext) -> list[Path]:
-    paths = paths_of(node_context)
-    return [
-        paths.manuscript_dir,
-        paths.figures_dir,
-        paths.code_dir,
-        paths.assets_dir,
-        paths.revise_dir,
-        paths.write_dir,
-        paths.design_dir,
-        paths.requirements_dir,
-    ]
-
-
 def previous_results(node_context: NodeContext) -> dict[str, Any]:
     item_id, attempt, round_number = position(node_context)
     rounds = rounds_of(node_context)
@@ -141,7 +116,7 @@ def fixer_prompt(node_context: NodeContext) -> str:
         node_context.context["requirements"],
         design_of(node_context),
         item_of(node_context),
-        render_ledger(services_of(node_context).ledger.entries()),
+        ledger_text(node_context),
         round_number,
         ROUNDS_PER_ATTEMPT,
         previous_results(node_context),
@@ -149,11 +124,8 @@ def fixer_prompt(node_context: NodeContext) -> str:
     )
 
 
-def handle_fixer(node_context: NodeContext, output: Any) -> NodeResult:
-    try:
-        report = WriterReport.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
+@receives(WriterReport)
+def handle_fixer(node_context: NodeContext, report: WriterReport) -> NodeResult:
     item_id, attempt, round_number = position(node_context)
     rounds_of(node_context).save_round_file(
         item_id, attempt, round_number, "fixer", report.model_dump()
@@ -190,7 +162,7 @@ def content_prompt(node_context: NodeContext) -> str:
         node_context.context["requirements"],
         design_of(node_context),
         item_of(node_context),
-        render_ledger(services_of(node_context).ledger.entries()),
+        ledger_text(node_context),
         diff_path_of(node_context),
         fixer_report(node_context),
         previous_review(node_context, "content"),
@@ -209,11 +181,8 @@ def citation_prompt(node_context: NodeContext) -> str:
 
 
 def make_review_handler(name: str, label: str):
-    def handle(node_context: NodeContext, output: Any) -> NodeResult:
-        try:
-            review = RevisionReview.model_validate(output)
-        except ValidationError as error:
-            return invalid_output(error)
+    @receives(RevisionReview)
+    def handle(node_context: NodeContext, review: RevisionReview) -> NodeResult:
         item_id, attempt, round_number = position(node_context)
         rounds_of(node_context).save_round_file(
             item_id,
@@ -237,28 +206,14 @@ def make_review_handler(name: str, label: str):
     return handle
 
 
-def reviewer_protected(node_context: NodeContext) -> list[Path]:
-    paths = paths_of(node_context)
-    return [
-        paths.manuscript_dir,
-        paths.figures_dir,
-        paths.code_dir,
-        paths.assets_dir,
-        paths.revise_dir,
-        paths.write_dir,
-        paths.design_dir,
-        paths.requirements_dir,
-    ]
-
-
 def make_roles() -> list[Role]:
-    common: dict[str, Any] = {"setting_sources": (), "max_turns": 500, "max_budget_usd": 60.0}
+    common: dict[str, Any] = ROLE_DEFAULTS
     return [
         Role(
             "revision_judge",
             (*READ_TOOLS, *WEB_TOOLS),
             prompt=judge_prompt,
-            protected_paths=judge_protected,
+            protected_paths=reviewer_protected,
             shared_paths=screen_edits,
             output_schema=schema_titled(JudgeReport, JUDGE_REPORT),
             output_handler=handle_judge,

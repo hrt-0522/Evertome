@@ -55,6 +55,28 @@ def figure_number(page_id: str) -> str:
     return "00" if page_id == COVER_ID else page_id[2:]
 
 
+# 章のコードのフォルダで、本のコードとして扱わないもの：道具が作るキャッシュ・仮想環境・OS のメモ。
+# 本に載せる設定（.github/ や .claude-plugin/ など、ドットで始まるもの）はコードとして扱う（#308）
+TOOL_OUTPUT_NAMES = (
+    "__pycache__",
+    ".ruff_cache",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".venv",
+    "node_modules",
+    ".DS_Store",
+)
+TOOL_OUTPUT_SUFFIXES = (".pyc",)
+
+
+def is_tool_output(relative: Path) -> bool:
+    """code/ からの相対パスが、道具が作ったもの（本のコードではない）か。"""
+    return (
+        any(part in TOOL_OUTPUT_NAMES for part in relative.parts)
+        or relative.suffix in TOOL_OUTPUT_SUFFIXES
+    )
+
+
 @dataclass(frozen=True)
 class BookPaths:
     root: Path

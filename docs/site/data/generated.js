@@ -13770,7 +13770,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/agents.py",
-   "summary": "役に共通の設定：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド。"
+   "summary": "役に共通の設定と部品：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド、"
   },
   {
    "path": "textbook_creator/application/app.py",
@@ -13791,6 +13791,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/application/books.py",
    "summary": "本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む"
+  },
+  {
+   "path": "textbook_creator/application/chapter_code.py",
+   "summary": "章のコードのファイルの一覧（付録に載せる一覧と、コードの検証役に渡す一覧で同じ決まりを使う。#308）。"
   },
   {
    "path": "textbook_creator/application/chat/__init__.py",

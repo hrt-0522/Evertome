@@ -10,16 +10,19 @@
 from pathlib import Path
 from typing import Any
 
-from pydantic import ValidationError
-
 from textbook_creator.application.agents import (
     READ_TOOLS,
+    ROLE_DEFAULTS,
     ROUNDS_PER_ATTEMPT,
     VERIFY_DOMAINS,
     VERIFY_ENV,
     VERIFY_SANDBOX,
     WEB_TOOLS,
     check_command,
+    design_of,
+    ledger_text,
+    receives,
+    reviewer_protected,
     screen_edits,
     verifier_tools,
     writer_tools,
@@ -42,29 +45,13 @@ from textbook_creator.application.reports import (
     WriterReport,
     schema_titled,
 )
-from textbook_creator.application.services import services_of
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ledger import render_ledger
+from textbook_creator.application.services import paths_of, services_of
 from textbook_creator.workflow import NodeContext, NodeResult, Role
-
-
-def paths_of(node_context: NodeContext) -> BookPaths:
-    return services_of(node_context).paths
-
-
-def design_of(node_context: NodeContext) -> dict[str, Any]:
-    design = services_of(node_context).plan.latest_design()
-    assert design is not None, "設計書がない"
-    return {**design, "version_name": node_context.context.get("design_version", "")}
 
 
 def position(node_context: NodeContext) -> tuple[str, int, int]:
     context = node_context.context
     return context["chapter_id"], int(context["attempt"]), int(context["round"])
-
-
-def invalid_output(error: ValidationError) -> NodeResult:
-    return NodeResult("error", note=f"出力の形が違う：{error.errors()[0].get('msg', '')}")
 
 
 REWRITE_CONTINUES = (
@@ -117,7 +104,7 @@ def writer_prompt(node_context: NodeContext) -> str:
         node_context.context["requirements"],
         design,
         chapter_plan(design, chapter_id),
-        render_ledger(services_of(node_context).ledger.entries()),
+        ledger_text(node_context),
         attempt,
         round_number,
         ROUNDS_PER_ATTEMPT,
@@ -128,11 +115,8 @@ def writer_prompt(node_context: NodeContext) -> str:
     )
 
 
-def handle_writer(node_context: NodeContext, output: Any) -> NodeResult:
-    try:
-        report = WriterReport.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
+@receives(WriterReport)
+def handle_writer(node_context: NodeContext, report: WriterReport) -> NodeResult:
     chapter_id, attempt, round_number = position(node_context)
     services_of(node_context).chapter_rounds.save_round_file(
         chapter_id, attempt, round_number, "writer", report.model_dump()
@@ -185,7 +169,7 @@ def content_prompt(node_context: NodeContext) -> str:
         node_context.context["requirements"],
         design,
         chapter_plan(design, chapter_id),
-        render_ledger(services_of(node_context).ledger.entries()),
+        ledger_text(node_context),
         store.round_file(chapter_id, attempt, round_number, "writer"),
         recheck_of(node_context, "content"),
     )
@@ -203,11 +187,8 @@ def citation_prompt(node_context: NodeContext) -> str:
 
 
 def make_review_handler(name: str, label: str):
-    def handle(node_context: NodeContext, output: Any) -> NodeResult:
-        try:
-            review = Review.model_validate(output)
-        except ValidationError as error:
-            return invalid_output(error)
+    @receives(Review)
+    def handle(node_context: NodeContext, review: Review) -> NodeResult:
         chapter_id, attempt, round_number = position(node_context)
         services_of(node_context).chapter_rounds.save_round_file(
             chapter_id,
@@ -232,20 +213,6 @@ def make_review_handler(name: str, label: str):
     return handle
 
 
-def reviewer_protected(node_context: NodeContext) -> list[Path]:
-    paths = paths_of(node_context)
-    return [
-        paths.manuscript_dir,
-        paths.figures_dir,
-        paths.code_dir,
-        paths.assets_dir,
-        paths.write_dir,
-        paths.design_dir,
-        paths.requirements_dir,
-        paths.revise_dir,
-    ]
-
-
 def verify_prompt(node_context: NodeContext) -> str:
     chapter_id, _, _ = position(node_context)
     design = design_of(node_context)
@@ -263,11 +230,8 @@ def book_domains(node_context: NodeContext) -> list[str]:
     return verify_data_domains(paths_of(node_context))
 
 
-def handle_verify(node_context: NodeContext, output: Any) -> NodeResult:
-    try:
-        report = VerifyReport.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
+@receives(VerifyReport)
+def handle_verify(node_context: NodeContext, report: VerifyReport) -> NodeResult:
     chapter_id, attempt, round_number = position(node_context)
     failed = [run for run in report.runs if run.exit_code != 0]
     passed = not failed and not report.problems
@@ -299,12 +263,7 @@ def verifier_protected(node_context: NodeContext) -> list[Path]:
 
 
 def make_roles() -> list[Role]:
-    common: dict[str, Any] = {
-        # 個人の設定も本のフォルダの設定も読まない（要るものはすべてプロンプトで渡す）
-        "setting_sources": (),
-        "max_turns": 500,
-        "max_budget_usd": 60.0,
-    }
+    common: dict[str, Any] = ROLE_DEFAULTS
     return [
         Role(
             "writer",
