@@ -995,6 +995,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}:evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Book
+         * @description 公開の先に今出ている本のバージョンを、機械の採点役で章ごとに採点する。
+         *
+         *     その公開の先にまだ何も出ていなければ 400。
+         */
+        post: operations["evaluate_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}:publish": {
         parameters: {
             query?: never;
@@ -2045,6 +2067,39 @@ export interface components {
              */
             rollback_candidates: components["schemas"]["Deployment"][];
             target: components["schemas"]["PublishTarget"];
+        };
+        /** EvaluateRequest */
+        EvaluateRequest: {
+            /**
+             * @description 採点する公開の先。production は公開、preview はテスト公開に今出ている本
+             * @default production
+             */
+            target: components["schemas"]["PublishTarget"];
+        };
+        /**
+         * EvaluationScore
+         * @description 章 1 つ・物差しの項目 1 つの点（約束 3 の評価の記録）。
+         */
+        EvaluationScore: {
+            /** Chapter Id */
+            chapter_id: string;
+            /**
+             * Explanation
+             * @description 測った数や理由
+             */
+            explanation: string;
+            /**
+             * Name
+             * @description 物差しの項目
+             */
+            name: string;
+            /** @description pass・fail・needs_human（点を付けられなかった） */
+            score_label: components["schemas"]["ScoreLabel"];
+            /**
+             * Score Value
+             * @description 基準にどれだけ届いたか（0〜1）
+             */
+            score_value: number | null;
         };
         /**
          * EventData
@@ -3306,6 +3361,35 @@ export interface components {
          */
         PublishTarget: "preview" | "production";
         /**
+         * PublishedEvaluation
+         * @description 公開の先に出ている本を 1 回採点した結果。
+         */
+        PublishedEvaluation: {
+            /**
+             * Book Version
+             * @description 採点した本のバージョン（記録の commit）
+             */
+            book_version: string;
+            /**
+             * Evaluator Version
+             * @description 採点役と物差しの指紋。違えば点を比べない
+             */
+            evaluator_version: string;
+            /**
+             * Release Id
+             * @description 採点したリリース（約束 5）
+             */
+            release_id: string;
+            /**
+             * Rubric
+             * @description 使った物差しの名前
+             */
+            rubric: string;
+            /** Scores */
+            scores: components["schemas"]["EvaluationScore"][];
+            target: components["schemas"]["PublishTarget"];
+        };
+        /**
          * Question
          * @description エージェントが人に聞くこと。
          */
@@ -3933,6 +4017,11 @@ export interface components {
              */
             wait_seconds: number;
         };
+        /**
+         * ScoreLabel
+         * @enum {string}
+         */
+        ScoreLabel: "pass" | "fail" | "needs_human";
         /**
          * ServerInfo
          * @description サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。
@@ -6743,6 +6832,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookIdChange"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    evaluate_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedEvaluation"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

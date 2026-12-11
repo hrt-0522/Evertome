@@ -32,7 +32,7 @@ flowchart TB
 | workflow | グラフの型、実行器、チェックポイント、待ち、トレース（spans.jsonl と OpenTelemetry の API の両方に書く。#334）、ファイルの通知 | common、pydantic、OpenTelemetry の API（SDK と送り手は使わない） | domain を含むほかのすべて |
 | application | ユースケース、フェーズ（計画・実行・仕上げ・修正）、更新のバッチ、見回り、チャット | domain、workflow、common | adapters、entrypoints |
 | adapters | Claude Agent SDK、books/ のファイルの読み書き、Web の取得、Tailwind・Playwright、macOS の通知、テスト用の偽物 | domain・workflow の約束、common、外部ライブラリ | application、entrypoints |
-| entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py）、生成と配布をつなぐ流れ（publishing.py）、OpenTelemetry の SDK と送り先の組み立て（telemetry.py。#334） | すべて | ― |
+| entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py）、生成と配布をつなぐ流れ（publishing.py）、配布・生成・評価をつないで公開に出ている本を採点する流れ（evaluating.py。#343）、OpenTelemetry の SDK と送り先の組み立て（telemetry.py。#334） | すべて | ― |
 | delivery | 配布の基盤。中は domain（公開の先・設定・配布の記録の規則・ports）・application（置く・出す・上げる・戻す、観測に出す telemetry.py。OpenTelemetry の API だけ）・adapters（公開用リポジトリの git、成果物の置き場と配布の記録のファイル）に分ける（[design/delivery.md](../design/delivery.md)） | common、pydantic。中では adapters・application → domain | 生成（application・domain・workflow・adapters）と entrypoints。生成からも import されない |
 | evaluations | 評価の基盤（外からの採点）。中は domain（物差し・口）・application（採点の手順）・adapters（結果を OpenTelemetry に出す）に分ける（[design/evaluation.md](../design/evaluation.md)、ADR 0038） | contracts、標準ライブラリ。adapters だけ OpenTelemetry の API。中では adapters・application → domain | 生成（application・domain・workflow・adapters）・配布・entrypoints。生成と配布からも import されない |
 | entrypoints/api | すべての入口が通る `/api/v1` の API（FastAPI のルーター、誤りは Problem Details）と画面の配信。部品（本の一覧・見回り・open_book）は外から受け取る | application、domain、workflow、common、FastAPI | adapters（bootstrap を通したものも含む） |

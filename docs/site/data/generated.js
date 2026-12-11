@@ -2770,6 +2770,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "POST",
+   "path": "/api/v1/books/{book_id}:evaluate",
+   "router": "evaluations",
+   "function": "evaluate_book",
+   "protected": true,
+   "summary": "Evaluate Book",
+   "description": "公開の先に今出ている本のバージョンを、機械の採点役で章ごとに採点する。"
+  },
+  {
+   "method": "POST",
    "path": "/api/v1/books/{book_id}:publish",
    "router": "publish",
    "function": "publish_book",
@@ -4727,6 +4736,63 @@ window.TC_DOCS.generated = {
        "rollback_candidates"
       ],
       "title": "EnvironmentState",
+      "type": "object"
+     },
+     "EvaluateRequest": {
+      "additionalProperties": false,
+      "properties": {
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget",
+        "default": "production",
+        "description": "採点する公開の先。production は公開、preview はテスト公開に今出ている本"
+       }
+      },
+      "title": "EvaluateRequest",
+      "type": "object"
+     },
+     "EvaluationScore": {
+      "additionalProperties": false,
+      "description": "章 1 つ・物差しの項目 1 つの点（約束 3 の評価の記録）。",
+      "properties": {
+       "chapter_id": {
+        "title": "Chapter Id",
+        "type": "string"
+       },
+       "explanation": {
+        "description": "測った数や理由",
+        "title": "Explanation",
+        "type": "string"
+       },
+       "name": {
+        "description": "物差しの項目",
+        "title": "Name",
+        "type": "string"
+       },
+       "score_label": {
+        "$ref": "#/components/schemas/ScoreLabel",
+        "description": "pass・fail・needs_human（点を付けられなかった）"
+       },
+       "score_value": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "基準にどれだけ届いたか（0〜1）",
+        "title": "Score Value"
+       }
+      },
+      "required": [
+       "chapter_id",
+       "name",
+       "score_label",
+       "score_value",
+       "explanation"
+      ],
+      "title": "EvaluationScore",
       "type": "object"
      },
      "EventData": {
@@ -7404,6 +7470,52 @@ window.TC_DOCS.generated = {
       "title": "PublishTarget",
       "type": "string"
      },
+     "PublishedEvaluation": {
+      "additionalProperties": false,
+      "description": "公開の先に出ている本を 1 回採点した結果。",
+      "properties": {
+       "book_version": {
+        "description": "採点した本のバージョン（記録の commit）",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "evaluator_version": {
+        "description": "採点役と物差しの指紋。違えば点を比べない",
+        "title": "Evaluator Version",
+        "type": "string"
+       },
+       "release_id": {
+        "description": "採点したリリース（約束 5）",
+        "title": "Release Id",
+        "type": "string"
+       },
+       "rubric": {
+        "description": "使った物差しの名前",
+        "title": "Rubric",
+        "type": "string"
+       },
+       "scores": {
+        "items": {
+         "$ref": "#/components/schemas/EvaluationScore"
+        },
+        "title": "Scores",
+        "type": "array"
+       },
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget"
+       }
+      },
+      "required": [
+       "target",
+       "release_id",
+       "book_version",
+       "rubric",
+       "evaluator_version",
+       "scores"
+      ],
+      "title": "PublishedEvaluation",
+      "type": "object"
+     },
      "Question": {
       "additionalProperties": false,
       "description": "エージェントが人に聞くこと。",
@@ -8901,6 +9013,15 @@ window.TC_DOCS.generated = {
       ],
       "title": "RunTotals",
       "type": "object"
+     },
+     "ScoreLabel": {
+      "enum": [
+       "pass",
+       "fail",
+       "needs_human"
+      ],
+      "title": "ScoreLabel",
+      "type": "string"
      },
      "ServerInfo": {
       "additionalProperties": false,
@@ -13302,6 +13423,68 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/books/{book_id}:evaluate": {
+     "post": {
+      "description": "公開の先に今出ている本のバージョンを、機械の採点役で章ごとに採点する。\n\nその公開の先にまだ何も出ていなければ 400。",
+      "operationId": "evaluate_book",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/EvaluateRequest"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/PublishedEvaluation"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Evaluate Book",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/books/{book_id}:publish": {
      "post": {
       "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\nテスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが\n最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに\n上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ 400、\ngit が失敗したら 502。",
@@ -14875,6 +15058,10 @@ window.TC_DOCS.generated = {
    "summary": "右のチャット欄。型は schemas/chat.py（#147）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/routers/evaluations.py",
+   "summary": "評価（外からの採点）の操作（#343。docs/design/evaluation.md の移り方 3）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/events.py",
    "summary": "変化のイベント（#150。docs/design/api.md 4 節）。"
   },
@@ -14947,6 +15134,10 @@ window.TC_DOCS.generated = {
    "summary": "エージェントとの対話の型（要件定義とチャット欄で共通。#145）。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/schemas/evaluations.py",
+   "summary": "評価（外からの採点）の型（#343）。記録の形は約束 3（contracts/evaluation.py）に合わせる。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/schemas/events.py",
    "summary": "変化のイベントの型（#150。docs/design/api.md 4 節）。"
   },
@@ -15003,6 +15194,10 @@ window.TC_DOCS.generated = {
    "summary": "textbook コマンド。"
   },
   {
+   "path": "textbook_creator/entrypoints/evaluating.py",
+   "summary": "公開に出ている本を、あとから採点する流れを組む（#343。docs/design/evaluation.md の移り方 3）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/launchd.py",
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
   },
@@ -15045,6 +15240,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/evaluations/domain/__init__.py",
    "summary": ""
+  },
+  {
+   "path": "textbook_creator/evaluations/domain/machine.py",
+   "summary": "機械の採点役と、最初の物差し（#343。docs/design/evaluation.md の移り方 3）。"
   },
   {
    "path": "textbook_creator/evaluations/domain/ports.py",
