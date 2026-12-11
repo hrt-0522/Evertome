@@ -20,4 +20,5 @@ MODELS = {
     "finisher": SONNET,  # 仕上げエージェント（指摘どおりに表記・言い回し・図を直す）
     "code_verifier": OPUS,  # コードの検証役（サンドボックスで動かす。#68）
     "revision_judge": OPUS,  # 修正項目の振り分け役（直す・重複・問題なしに分け、直し方を決める）
+    "external_grader": OPUS,  # 評価の基盤の LLM の採点役（公開に出ている本をあとから採点。#346）
 }

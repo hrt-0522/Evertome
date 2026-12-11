@@ -3,10 +3,12 @@
 - 採点するものを読む口（約束 4 の読む側）：本のバージョンを指定して章を読む
 - 採点役：物差しの項目 1 つについて、章に点を付ける（機械・LLM・人）
 - 結果を出す口：約束 3 の評価の記録を観測に出す
+- LLM に聞く口（Judge）：指示と問いを渡して、決めた形の答えを受け取る。どの SDK・どのログインで
+  動かすかは知らない（entrypoints がつなぐ。#346）
 """
 
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import Any, Protocol, runtime_checkable
 
 from textbook_creator.contracts.evaluation import EvaluationResult, ScoreLabel
 from textbook_creator.evaluations.domain.rubric import Criterion
@@ -54,3 +56,19 @@ class Grader(Protocol):
 @runtime_checkable
 class ResultSink(Protocol):
     def emit(self, results: list[EvaluationResult]) -> None: ...
+
+
+class JudgeError(Exception):
+    """LLM に聞けなかった（利用枠・ログイン・答えの形が違う、など）。理由は人に見せる文。"""
+
+
+@runtime_checkable
+class Judge(Protocol):
+    @property
+    def model(self) -> str:
+        """答えるモデルの名前（採点役のバージョンに入れる）。"""
+        ...
+
+    def ask(self, instructions: str, prompt: str, output_schema: dict[str, Any]) -> dict[str, Any]:
+        """output_schema の形の答えを返す。聞けなければ JudgeError。"""
+        ...

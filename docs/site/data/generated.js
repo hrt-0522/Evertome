@@ -2410,6 +2410,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/books/{book_id}/evaluations",
+   "router": "evaluations",
+   "function": "get_evaluations",
+   "protected": false,
+   "summary": "Get Evaluations",
+   "description": "残してある採点のうち、物差しごとにいちばん新しい 1 回と、LLM の採点の仕事の様子。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/finish",
    "router": "finish",
    "function": "get_finish",
@@ -2794,6 +2803,15 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Evaluate Book",
    "description": "公開の先に今出ている本のバージョンを、機械の採点役で章ごとに採点する。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}:evaluate-with-llm",
+   "router": "evaluations",
+   "function": "evaluate_book_with_llm",
+   "protected": true,
+   "summary": "Evaluate Book With Llm",
+   "description": "公開の先に今出ている本を、LLM の採点役で章ごとに採点する仕事を始める（202）。"
   },
   {
    "method": "POST",
@@ -4815,6 +4833,66 @@ window.TC_DOCS.generated = {
       "title": "EvaluateRequest",
       "type": "object"
      },
+     "EvaluationRun": {
+      "additionalProperties": false,
+      "description": "残してある採点の 1 回（物差しごとに、いちばん新しいもの）。",
+      "properties": {
+       "book_version": {
+        "description": "採点した本のバージョン",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "evaluator_version": {
+        "description": "採点役と物差しの指紋。違えば点を比べない",
+        "title": "Evaluator Version",
+        "type": "string"
+       },
+       "finished_at": {
+        "title": "Finished At",
+        "type": "string"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "release_id": {
+        "title": "Release Id",
+        "type": "string"
+       },
+       "rubric": {
+        "description": "使った物差しの名前",
+        "title": "Rubric",
+        "type": "string"
+       },
+       "scores": {
+        "items": {
+         "$ref": "#/components/schemas/EvaluationScore"
+        },
+        "title": "Scores",
+        "type": "array"
+       },
+       "started_at": {
+        "title": "Started At",
+        "type": "string"
+       },
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget"
+       }
+      },
+      "required": [
+       "id",
+       "target",
+       "release_id",
+       "book_version",
+       "rubric",
+       "evaluator_version",
+       "started_at",
+       "finished_at",
+       "scores"
+      ],
+      "title": "EvaluationRun",
+      "type": "object"
+     },
      "EvaluationScore": {
       "additionalProperties": false,
       "description": "章 1 つ・物差しの項目 1 つの点（約束 3 の評価の記録）。",
@@ -4858,6 +4936,50 @@ window.TC_DOCS.generated = {
        "explanation"
       ],
       "title": "EvaluationScore",
+      "type": "object"
+     },
+     "Evaluations": {
+      "additionalProperties": false,
+      "description": "本の採点の記録と、LLM の採点の仕事の様子。",
+      "properties": {
+       "llm_available": {
+        "description": "LLM の採点役を動かせるか（アプリのログインを使う）",
+        "title": "Llm Available",
+        "type": "boolean"
+       },
+       "llm_error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の LLM の採点が失敗していれば、その理由",
+        "title": "Llm Error"
+       },
+       "llm_running": {
+        "description": "LLM の採点が動いている途中か",
+        "title": "Llm Running",
+        "type": "boolean"
+       },
+       "runs": {
+        "description": "物差しごとに、いちばん新しい採点",
+        "items": {
+         "$ref": "#/components/schemas/EvaluationRun"
+        },
+        "title": "Runs",
+        "type": "array"
+       }
+      },
+      "required": [
+       "runs",
+       "llm_available",
+       "llm_running",
+       "llm_error"
+      ],
+      "title": "Evaluations",
       "type": "object"
      },
      "EventData": {
@@ -6205,7 +6327,8 @@ window.TC_DOCS.generated = {
          "intake_turn",
          "requirements_assessment",
          "requirements_update",
-         "chat_turn"
+         "chat_turn",
+         "llm_evaluation"
         ],
         "title": "Kind",
         "type": "string"
@@ -10913,6 +11036,58 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/books/{book_id}/evaluations": {
+     "get": {
+      "description": "残してある採点のうち、物差しごとにいちばん新しい 1 回と、LLM の採点の仕事の様子。",
+      "operationId": "get_evaluations",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Evaluations"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Evaluations",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/books/{book_id}/finish": {
      "get": {
       "description": "仕上げの状態と報告（まだ仕上げていなければ state は空、report は null）。",
@@ -13796,6 +13971,81 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/books/{book_id}:evaluate-with-llm": {
+     "post": {
+      "description": "公開の先に今出ている本を、LLM の採点役で章ごとに採点する仕事を始める（202）。\n\n利用枠を使う（アプリのログイン。本番と同じサブスク）。結果は GET /evaluations で読む。\nその公開の先に何も出ていなければ 400、LLM の採点役がつながっていなければ 503、\n前の LLM の採点が動いていれば 409。",
+      "operationId": "evaluate_book_with_llm",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/EvaluateRequest"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "202": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/JobInfo"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Evaluate Book With Llm",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/books/{book_id}:publish": {
      "post": {
       "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\nテスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが\n最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに\n上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ 400、\ngit が失敗したら 502。",
@@ -15370,7 +15620,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/evaluations.py",
-   "summary": "評価（外からの採点）の操作（#343。docs/design/evaluation.md の移り方 3）。"
+   "summary": "評価（外からの採点）の操作（#343・#346。docs/design/evaluation.md の移り方 3）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/events.py",
@@ -15537,6 +15787,10 @@ window.TC_DOCS.generated = {
    "summary": "採点するものを読む口を、約束 4（成果物を読む口）でつなぐ（#341）。"
   },
   {
+   "path": "textbook_creator/evaluations/adapters/run_store.py",
+   "summary": "採点の記録のファイル（#346）：books/.evaluations/<本の ID>.jsonl に 1 回 1 行で足していく。"
+  },
+  {
    "path": "textbook_creator/evaluations/adapters/telemetry.py",
    "summary": "採点の結果を、OpenTelemetry の出来事（約束 3）として出す。"
   },
@@ -15553,6 +15807,10 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   {
+   "path": "textbook_creator/evaluations/domain/llm.py",
+   "summary": "LLM の採点役と、その物差し（#346。docs/design/evaluation.md の移り方 3）。"
+  },
+  {
    "path": "textbook_creator/evaluations/domain/machine.py",
    "summary": "機械の採点役と、最初の物差し（#343。docs/design/evaluation.md の移り方 3）。"
   },
@@ -15563,6 +15821,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/evaluations/domain/rubric.py",
    "summary": "物差し：何を良しとするか（docs/design/evaluation.md の「中の部品」）。"
+  },
+  {
+   "path": "textbook_creator/evaluations/domain/runs.py",
+   "summary": "採点の 1 回（#346）：どの本のどのバージョンを、どの物差しと採点役で採点し、どうだったか。"
   },
   {
    "path": "textbook_creator/workflow/__init__.py",
@@ -16636,11 +16898,13 @@ window.TC_DOCS.generated = {
     "verifier: TokenVerifier",
     "audit: AuditLog",
     "browser_login: BrowserLogin | None",
+    "evaluations: Evaluations | None",
     "sessions: Sessions",
     "pending_logins: PendingLogins",
     "jobs: JobRunner",
     "intake_jobs: JobLane",
     "chat_jobs: JobLane",
+    "evaluation_jobs: JobLane",
     "events: EventLog",
     "watcher: ChangeWatcher",
     "started_at: float"

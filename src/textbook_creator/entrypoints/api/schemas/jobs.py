@@ -26,6 +26,7 @@ RESULT_PATHS: dict[JobKind, str] = {
     "requirements_assessment": "/intake",
     "requirements_update": "/intake",
     "chat_turn": "/chat",
+    "llm_evaluation": "/evaluations",
 }
 
 

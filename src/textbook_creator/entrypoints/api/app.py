@@ -46,7 +46,6 @@ from textbook_creator.entrypoints.api.problems import (
 from textbook_creator.entrypoints.api.routers import (
     books,
     chat,
-    evaluations,
     events,
     finish,
     intake,
@@ -59,6 +58,7 @@ from textbook_creator.entrypoints.api.routers import (
     session,
     versions,
 )
+from textbook_creator.entrypoints.api.routers import evaluations as evaluation_routes
 from textbook_creator.entrypoints.api.routers.runs import run_router
 from textbook_creator.entrypoints.api.security import (
     PROTECTED_RESOURCE_PATH,
@@ -67,6 +67,8 @@ from textbook_creator.entrypoints.api.security import (
     required_scope,
 )
 from textbook_creator.entrypoints.api.version import API_PREFIX, API_VERSION
+from textbook_creator.entrypoints.evaluating import Evaluations
+from textbook_creator.evaluations.adapters.run_store import JsonlRunStore
 
 STATIC_DIR = Path(__file__).parent / "static"  # 画面（web/ をビルドしたもの）
 # OpenAPI に載せる鍵の渡し方（操作ごとの security と x-required-scope は document_security で足す）
@@ -128,6 +130,7 @@ def create_app(
     verifier: TokenVerifier,
     audit: AuditLog,
     browser_login: BrowserLogin | None = None,
+    evaluations: Evaluations | None = None,
 ) -> FastAPI:
     """画面のサーバー。
 
@@ -140,7 +143,9 @@ def create_app(
     非公開リポジトリを作る口（entrypoints/bootstrap.py の make_backup_repositories。#100）。
     verifier はアクセストークンを確かめる口、audit は書き換える操作の記録
     （#151。bootstrap.py の make_access）。browser_login は外から開いた画面のログイン（BFF。
-    #283。提供元の画面のクライアントがなければ None）。
+    #283。提供元の画面のクライアントがなければ None）。evaluations は評価の基盤の部品（採点の
+    記録の置き場と LLM の採点役の Claude。bootstrap.py の make_evaluations。#346）。なければ記録の
+    置き場だけ books/.evaluations/ に作り、LLM の採点はできない。
     """
     guard = guard or RequestGuard(port=8765)
     context = ApiContext(
@@ -154,6 +159,11 @@ def create_app(
         verifier=verifier,
         audit=audit,
         browser_login=browser_login,
+        evaluations=evaluations
+        or Evaluations(
+            store=JsonlRunStore(library.books_dir / ".evaluations"),
+            logs_dir=library.books_dir / ".evaluations" / "logs",
+        ),
     )
 
     @asynccontextmanager
@@ -220,7 +230,7 @@ def create_app(
         login,
         publish,
         versions,
-        evaluations,
+        evaluation_routes,
     ):
         app.include_router(
             router.router,

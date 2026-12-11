@@ -38,6 +38,7 @@ from textbook_creator.entrypoints.api.security import (
     RequestGuard,
     required_scope,
 )
+from textbook_creator.entrypoints.evaluating import Evaluations
 from textbook_creator.workflow.runtime.reader import RunReader, shared_reader
 
 # 同じ本で 1 つずつ動かす仕事の列（どれかが動いていれば、次の仕事は 409）
@@ -47,6 +48,7 @@ INTAKE_LANE: tuple[JobKind, ...] = (
     "requirements_update",
 )
 CHAT_LANE: tuple[JobKind, ...] = ("chat_turn",)
+EVALUATION_LANE: tuple[JobKind, ...] = ("llm_evaluation",)
 
 # 画面のサーバーを起こし直すコマンド（launchd で常駐させているとき）
 RESTART_SERVER = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server"
@@ -74,6 +76,9 @@ class ApiContext:
     audit: AuditLog
     # 外から開いた画面のログイン（BFF。#283）。提供元の画面のクライアントがなければ None
     browser_login: BrowserLogin | None = None
+    # 評価の基盤の部品：採点の記録の置き場と、LLM の採点役の Claude（bootstrap.py の
+    # make_evaluations。#346）。create_app が必ず入れる
+    evaluations: Evaluations | None = None
     # 画面のログインのセッション（クッキーの ID → だれか）と、ログインの途中の状態
     sessions: Sessions = field(default_factory=Sessions)
     pending_logins: PendingLogins = field(default_factory=PendingLogins)
@@ -81,6 +86,7 @@ class ApiContext:
     jobs: JobRunner = field(default_factory=JobRunner)
     intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
     chat_jobs: JobLane = field(init=False)  # チャット欄のターン
+    evaluation_jobs: JobLane = field(init=False)  # LLM の採点（#346）
     # 変化のイベント（#150）。見回り役が本のフォルダの変化を見て、イベントの列に出す
     events: EventLog = field(default_factory=EventLog)
     watcher: ChangeWatcher = field(init=False)
@@ -92,6 +98,7 @@ class ApiContext:
             self.sessions.renew = self.renew_session
         self.intake_jobs = JobLane(self.jobs, INTAKE_LANE, self.services_by_id)
         self.chat_jobs = JobLane(self.jobs, CHAT_LANE, self.services_by_id)
+        self.evaluation_jobs = JobLane(self.jobs, EVALUATION_LANE, self.services_by_id)
         self.watcher = ChangeWatcher(
             self.events,
             self.catalog,

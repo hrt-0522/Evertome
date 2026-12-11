@@ -15,6 +15,7 @@ JobKind = Literal[
     "requirements_assessment",  # 要件書の変更の影響の見積もり
     "requirements_update",  # 「一部を直す」の設計書の書き換え
     "chat_turn",  # チャット欄の 1 ターン
+    "llm_evaluation",  # LLM の採点役で、公開に出ている本を採点する（#346）
 ]
 JobState = Literal["queued", "running", "succeeded", "failed", "canceled"]
 ACTIVE_STATES: tuple[JobState, ...] = ("queued", "running")
