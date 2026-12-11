@@ -38,8 +38,10 @@ def test_server_plist_is_always_kept_alive(tmp_path):
         "server",
         "/usr/bin:/bin",
         keep_alive_always=True,
+        process_type="Interactive",
     )
     plist = plistlib.loads(text.encode())
+    assert plist["ProcessType"] == "Interactive"
     assert plist["Label"] == "local.textbook-creator.server"
     assert plist["ProgramArguments"] == arguments
     assert plist["KeepAlive"] is True
@@ -49,7 +51,9 @@ def test_server_plist_is_always_kept_alive(tmp_path):
 
 def test_plist_without_always_restarts_only_after_a_crash(tmp_path):
     text = render_launchd_plist("x", ["/bin/true"], tmp_path, tmp_path, "x", "/usr/bin")
-    assert plistlib.loads(text.encode())["KeepAlive"] == {"SuccessfulExit": False}
+    plist = plistlib.loads(text.encode())
+    assert plist["KeepAlive"] == {"SuccessfulExit": False}
+    assert plist["ProcessType"] == "Standard"
 
 
 def test_log_file_names_come_from_the_caller(tmp_path):

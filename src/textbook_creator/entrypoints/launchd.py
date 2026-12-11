@@ -6,6 +6,7 @@
 
 import os
 from pathlib import Path
+from typing import Literal
 from xml.sax.saxutils import escape
 
 
@@ -17,10 +18,13 @@ def render_launchd_plist(
     log_name: str,
     path_env: str,
     keep_alive_always: bool = False,
+    process_type: Literal["Background", "Standard", "Adaptive", "Interactive"] = "Standard",
 ) -> str:
     # log_name：ログのファイル名（log_name.out と log_name.err）。常駐させるものごとに使う側が決める
     # keep_alive_always：いつでも起こし直す（画面のサーバー）。
     # そうでなければ、落ちたときだけ起こし直す
+    # process_type：macOS がディスクと CPU をどれだけ絞るか。画面のサーバーは人が待つので
+    # Interactive にする（絞られると本の一覧に 10 秒かかった。#294）
     keep_alive = (
         "  <true/>"
         if keep_alive_always
@@ -48,6 +52,8 @@ def render_launchd_plist(
   <true/>
   <key>KeepAlive</key>
 {keep_alive}
+  <key>ProcessType</key>
+  <string>{process_type}</string>
   <key>ThrottleInterval</key>
   <integer>60</integer>
   <key>StandardOutPath</key>
