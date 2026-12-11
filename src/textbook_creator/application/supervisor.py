@@ -44,8 +44,9 @@ from textbook_creator.application.app import (
 from textbook_creator.application.assets import waiting_chapters_ready
 from textbook_creator.application.loops import RESUMABLE
 from textbook_creator.application.revisions import import_set_aside_chapters
-from textbook_creator.application.services import BookServices
+from textbook_creator.application.services import BookServices, settings_of
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
+from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import BookCatalog, LoopLauncher
 from textbook_creator.workflow.runtime.reader import shared_reader
@@ -237,14 +238,22 @@ class Supervisor:
             return self.catalog.change_id(book, new_id)
 
     def copy_site_while_idle(
-        self, book: Book, destination: Path, prepare: Callable[[], None] | None = None
+        self,
+        book: Book,
+        destination: Path,
+        prepare: Callable[[], None] | None = None,
+        timer: StepTimer | None = None,
     ) -> None:
         """本の成果物（site/）を destination に写す。ループが動いている本は BookBusyError で断る。
 
         写すあいだは見回りのロックを持つので、写している途中でループが起きることはない（#74）。
         prepare は、写す直前に同じロックの中で呼ぶ（公開の前にページと CSS を組み直す。#82）。
+        timer があれば、ロックを待った秒数と写した秒数をそこに足す（#312）。
         """
-        with self.lock:
+        timer = timer or StepTimer()
+        with timer.step("見回りのロックを待つ"):
+            self.lock.acquire()
+        try:
             self.ensure_present(book)
             if self.live_pid(book) is not None:
                 raise BookBusyError(PUBLISH_LOOP_ALIVE)
@@ -252,7 +261,10 @@ class Supervisor:
                 raise BookBusyError(PUBLISH_TOLD_TO_RUN)
             if prepare is not None:
                 prepare()
-            shutil.copytree(book.paths.site_dir, destination)
+            with timer.step("本を写す"):
+                shutil.copytree(book.paths.site_dir, destination)
+        finally:
+            self.lock.release()
 
     def busy_reason(self, book: Book) -> str | None:
         """本を消せない理由。消してよければ None。"""
@@ -420,9 +432,9 @@ class Supervisor:
         """
         if state["desired"] != "idle" or self.live_pid(book) is not None:
             return False
-        if not (read_json(book.paths.meta_path) or {}).get("auto_revise", True):
-            return False
         services = self.open_book(book.root)
+        if not settings_of(services).auto_revise:
+            return False
         if next_graph(services) != REVISE_GRAPH:
             return False  # 仕上げる前（ライフサイクル）
         # 要確認で止まった章は、ここで「章を書き直す」項目にする（1 章 1 回。#265）

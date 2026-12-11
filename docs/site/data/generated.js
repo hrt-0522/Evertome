@@ -13705,6 +13705,10 @@ window.TC_DOCS.generated = {
    "summary": "本のフォルダの中のファイルを探す（ファイルの一覧と、図の更新時刻）。"
   },
   {
+   "path": "textbook_creator/adapters/storage/book_meta.py",
+   "summary": "本の設定のファイル（<本>/book.json）の読み書き（ports の BookMetaRepository。#306）。"
+  },
+  {
    "path": "textbook_creator/adapters/storage/changes.py",
    "summary": "本のフォルダの変化を見分ける印を集める（#150。約束は domain/ports.py の ChangeProbe）。"
   },
@@ -14075,6 +14079,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/common/text.py",
    "summary": "文字列の共通処理（標準ライブラリだけ）。"
+  },
+  {
+   "path": "textbook_creator/common/timing.py",
+   "summary": "手順の段ごとにかかった秒数を測る（#312）。"
   },
   {
    "path": "textbook_creator/contracts/__init__.py",
@@ -14812,6 +14820,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [
     "paths: BookPaths",
+    "meta: BookMetaRepository",
     "files: BookFiles",
     "plan: PlanRepository",
     "progress: ProgressRepository",
@@ -14927,7 +14936,7 @@ window.TC_DOCS.generated = {
     "stop(book)",
     "move_to_trash(book)",
     "change_id(book, new_id)",
-    "copy_site_while_idle(book, destination, prepare)",
+    "copy_site_while_idle(book, destination, prepare, timer)",
     "busy_reason(book)",
     "present(book)",
     "ensure_present(book)",

@@ -46,6 +46,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 詳細設計 | 画面 | 画面と操作 | ― | [design/ui.md](design/ui.md) |
 | 詳細設計 | 観測の設計 | トレース・メトリクス・ログの出し方と置き場 | OpenTelemetry | [design/observability.md](design/observability.md) |
 | 詳細設計 | 評価の設計 | ループの中の関門と、外からの採点 | ― | [design/evaluation.md](design/evaluation.md) |
+| 詳細設計 | 配布の設計 | 公開できる本のバージョンを作って渡し、テスト公開・公開・戻すを生成から分ける | OpenTelemetry の CI/CD の規約、DORA | [design/delivery.md](design/delivery.md) |
 | 詳細設計 | セキュリティ | 脅威・鍵と秘密・閉じ込め・外からの入口 | 脅威モデル | [design/security.md](design/security.md) |
 | 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/testing.md](development/testing.md) |
 | 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | [operations/runbook.md](operations/runbook.md) |

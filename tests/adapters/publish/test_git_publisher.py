@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
+from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.publishing import (
     PublishFailedError,
     PublishMetadata,
@@ -95,6 +96,18 @@ def test_first_publish_to_an_empty_repository_makes_the_branch(publisher, remote
     headers = show(remote, "main", "_headers")
     for header in ("X-Robots-Tag: noindex", "X-Frame-Options: DENY", "nosniff"):
         assert header in headers
+
+
+def test_publish_measures_each_git_step(publisher, remote, tmp_path):
+    site = make_site(tmp_path / "site", {"index.html": "目次"})
+    timer = StepTimer()
+    publisher.publish(site, "devops", "DevOps", "main", timer=timer)
+    assert [step.name for step in timer.steps] == [
+        "公開用リポジトリを最新に合わせる",
+        "本を入れ替える",
+        "commit",
+        "push",
+    ]
 
 
 def test_pages_may_load_only_files_of_the_site(publisher, remote, tmp_path):
