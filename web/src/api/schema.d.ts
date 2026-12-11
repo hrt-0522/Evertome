@@ -679,6 +679,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/publish-conditions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Publish Conditions
+         * @description 「公開」で上げるもの（テスト公開に今出ているもの）の条件（#321）。
+         *
+         *     そのバージョンの進み具合（関門を通った章・脇に置いた章・まだの章・仕上げ）と、機械の採点の
+         *     まとめ。見せるだけで、公開は止めない。テスト公開にまだ何も出ていなければ preview は空。
+         */
+        get: operations["get_publish_conditions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/requirements": {
         parameters: {
             query?: never;
@@ -963,6 +986,26 @@ export interface paths {
          * @description 本のバージョンの章 1 つの本文（約束 4）。
          */
         get: operations["get_version_chapter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/versions/{book_version}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version Progress
+         * @description 本のバージョンの進み具合（約束 4。関門を通った章・脇に置いた章・仕上げ。#321）。
+         */
+        get: operations["get_version_progress"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1947,6 +1990,37 @@ export interface components {
             /** @description 読めなかったときは error に理由 */
             status: components["schemas"]["LoopStatus"] | null;
             writing: components["schemas"]["WritingProgress"] | null;
+        };
+        /**
+         * CriterionSummary
+         * @description 物差しの項目 1 つの、本全体のまとめ。
+         */
+        CriterionSummary: {
+            /**
+             * Average
+             * @description 点の平均（0〜1）。点が付いた章がなければ空
+             */
+            average: number | null;
+            /**
+             * Description
+             * @description 基準の文面
+             */
+            description: string;
+            /**
+             * Graded
+             * @description 点が付いた章の数
+             */
+            graded: number;
+            /**
+             * Name
+             * @description 物差しの項目
+             */
+            name: string;
+            /**
+             * Passed
+             * @description 合格した章の数
+             */
+            passed: number;
         };
         /**
          * CurrentNode
@@ -3251,6 +3325,35 @@ export interface components {
             items: components["schemas"]["PlanDocument"][];
         };
         /**
+         * PreviewConditions
+         * @description テスト公開に出ている本のバージョンの、公開の条件（見せるだけで、公開は止めない）。
+         */
+        PreviewConditions: {
+            /**
+             * Book Version
+             * @description そのリリースの本のバージョン
+             */
+            book_version: string;
+            /** Criteria */
+            criteria: components["schemas"]["CriterionSummary"][];
+            /**
+             * Evaluator Version
+             * @description 採点役と物差しの指紋
+             */
+            evaluator_version: string;
+            progress: components["schemas"]["VersionProgress"];
+            /**
+             * Release Id
+             * @description テスト公開に出ているリリース
+             */
+            release_id: string;
+            /**
+             * Rubric
+             * @description 使った物差しの名前
+             */
+            rubric: string;
+        };
+        /**
          * ProblemDetails
          * @description 失敗の形（RFC 9457 に code と errors を足したもの）。
          */
@@ -3270,6 +3373,13 @@ export interface components {
              * @default about:blank
              */
             type: string;
+        };
+        /**
+         * PublishConditions
+         * @description 「公開」で上げるものの条件。テスト公開にまだ何も出ていなければ preview は空。
+         */
+        PublishConditions: {
+            preview: components["schemas"]["PreviewConditions"] | null;
         };
         /** PublishRequest */
         PublishRequest: {
@@ -4340,6 +4450,49 @@ export interface components {
              * @description 続きがあれば、次に cursor に渡す値
              */
             next_cursor: string | null;
+        };
+        /**
+         * VersionProgress
+         * @description 本の 1 つのバージョンの進み具合（関門の判定の結果と仕上げ。#321）。
+         */
+        VersionProgress: {
+            /** Book Id */
+            book_id: string;
+            /**
+             * Book Version
+             * @description 本のバージョン（記録の commit）
+             */
+            book_version: string;
+            /**
+             * Finished
+             * @description 仕上げが済んでいるか
+             */
+            finished: boolean;
+            /**
+             * Passed
+             * @description 関門を通った章
+             */
+            passed: string[];
+            /**
+             * Recorded
+             * @description このバージョンに進み具合の記録があるか
+             */
+            recorded: boolean;
+            /**
+             * Schema Version
+             * @description 約束 4 のバージョン
+             */
+            schema_version: string;
+            /**
+             * Set Aside
+             * @description 試行の上限まで通らず、脇に置いた章
+             */
+            set_aside: string[];
+            /**
+             * Unwritten
+             * @description まだ書いていない章（素材待ちを含む）
+             */
+            unwritten: string[];
         };
         /**
          * WritingProgress
@@ -6070,6 +6223,46 @@ export interface operations {
             };
         };
     };
+    get_publish_conditions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishConditions"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_requirements_versions: {
         parameters: {
             query?: {
@@ -6785,6 +6978,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionChapterText"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_version_progress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                book_version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionProgress"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

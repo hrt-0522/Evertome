@@ -3,12 +3,18 @@
 import json
 
 from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-from textbook_creator.contracts.artifacts import BookVersionChapters, ChapterSummary, ChapterText
+from textbook_creator.contracts.artifacts import (
+    BookVersionChapters,
+    BookVersionProgress,
+    ChapterSummary,
+    ChapterText,
+)
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.entrypoints.api.schemas.versions import (
     VersionChapter,
     VersionChapters,
     VersionChapterText,
+    VersionProgress,
 )
 
 from .conftest import NO_KEY
@@ -63,6 +69,16 @@ def test_the_api_types_match_the_contract():
         (VersionChapter, ChapterSummary),
         (VersionChapters, BookVersionChapters),
         (VersionChapterText, ChapterText),
+        (VersionProgress, BookVersionProgress),
     )
     for api_type, contract_type in pairs:
         assert set(api_type.model_fields) == set(contract_type.model_fields)
+
+
+def test_progress_is_read_at_a_book_version(client, library):
+    book, version = recorded_book(library)
+    response = client.get(f"/api/v1/books/{book.id}/versions/{version}/progress")
+    assert response.status_code == 200, response.text
+    assert response.json()["recorded"] is False
+    missing = client.get(f"/api/v1/books/{book.id}/versions/{'0' * 40}/progress")
+    assert missing.status_code == 404

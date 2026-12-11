@@ -9,13 +9,18 @@
 4. 観測：記録を OpenTelemetry の出来事として出す（送り先は entrypoints/telemetry.py）
 
 採点は本を変えない。ループが動いていても止めずに採点できる。
+
+公開の条件（#321）：「公開」で上げる前に、テスト公開に出ている本のバージョンの進み具合（関門を通った章・
+脇に置いた章・仕上げ）と機械の採点を並べる。最初は見せるだけで、公開は止めない。画面を開くたびに
+測り直すので、この採点は観測には出さない（出すのは :evaluate を押したとき）。
 """
 
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from textbook_creator.application.artifacts import BookArtifactReader
-from textbook_creator.contracts.evaluation import EvaluationResult
+from textbook_creator.contracts.artifacts import BookVersionProgress
+from textbook_creator.contracts.evaluation import EvaluationResult, ScoreLabel
 from textbook_creator.delivery.application.deployments import Delivery, current_release
 from textbook_creator.delivery.domain.publishing import TARGET_LABELS, PublishTarget
 from textbook_creator.domain.book import Book
@@ -73,4 +78,78 @@ def evaluate_published_book(
         rubric=rubric.name,
         evaluator_version=evaluator_version(grader, rubric),
         results=results,
+    )
+
+
+class DiscardingSink:
+    """結果をどこにも出さない（公開の条件を画面に見せるときの採点）。"""
+
+    def emit(self, results: list[EvaluationResult]) -> None:
+        return None
+
+
+@dataclass(frozen=True)
+class CriterionSummary:
+    """物差しの項目 1 つの、本全体のまとめ。"""
+
+    name: str
+    description: str
+    passed: int  # 合格した章の数
+    graded: int  # 点が付いた章の数（採点できなかった章は入らない）
+    average: float | None  # 点の平均（0〜1）
+
+
+@dataclass(frozen=True)
+class PublishConditions:
+    """テスト公開に出ている本のバージョンの、公開の条件。"""
+
+    release_id: str
+    book_version: str
+    progress: BookVersionProgress
+    rubric: str
+    evaluator_version: str
+    criteria: list[CriterionSummary]
+
+
+def summarize_criteria(rubric: Rubric, results: list[EvaluationResult]) -> list[CriterionSummary]:
+    summaries = []
+    for criterion in rubric.criteria:
+        scored = [
+            result
+            for result in results
+            if result.name == criterion.name and result.score_value is not None
+        ]
+        values = [result.score_value for result in scored if result.score_value is not None]
+        summaries.append(
+            CriterionSummary(
+                name=criterion.name,
+                description=criterion.description,
+                passed=sum(result.score_label is ScoreLabel.PASS for result in scored),
+                graded=len(scored),
+                average=round(sum(values) / len(values), 3) if values else None,
+            )
+        )
+    return summaries
+
+
+def publish_conditions(
+    delivery: Delivery,
+    open_versioning: Callable[[str], BookVersioning | None],
+    book: Book,
+) -> PublishConditions | None:
+    """「公開」で上げるもの（テスト公開に今出ているもの）の条件。テスト公開に何もなければ None。"""
+    try:
+        evaluation = evaluate_published_book(
+            delivery, open_versioning, book, PublishTarget.PREVIEW, sink=DiscardingSink()
+        )
+    except NothingPublishedError:
+        return None
+    progress = BookArtifactReader(open_versioning).progress(book.id, evaluation.book_version)
+    return PublishConditions(
+        release_id=evaluation.release_id,
+        book_version=evaluation.book_version,
+        progress=progress,
+        rubric=evaluation.rubric,
+        evaluator_version=evaluation.evaluator_version,
+        criteria=summarize_criteria(MACHINE_RUBRIC, evaluation.results),
     )
