@@ -20,7 +20,7 @@ class ChapterToGrade:
     book_version: str
     chapter_id: str
     title: str
-    markdown: str
+    html: str  # 章の原稿（HTML の断片。約束 4 の ChapterText.html）
 
 
 @dataclass(frozen=True)

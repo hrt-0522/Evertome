@@ -2742,6 +2742,24 @@ window.TC_DOCS.generated = {
    "description": "記録の一覧（新しい順）。"
   },
   {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/versions/{book_version}/chapters",
+   "router": "versions",
+   "function": "list_version_chapters",
+   "protected": false,
+   "summary": "List Version Chapters",
+   "description": "本のバージョンの章の並び（約束 4）。同じバージョンなら、いつ読んでも同じものが返る。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}",
+   "router": "versions",
+   "function": "get_version_chapter",
+   "protected": false,
+   "summary": "Get Version Chapter",
+   "description": "本のバージョンの章 1 つの本文（約束 4）。"
+  },
+  {
    "method": "POST",
    "path": "/api/v1/books/{book_id}:change-id",
    "router": "books",
@@ -9317,6 +9335,138 @@ window.TC_DOCS.generated = {
       "title": "UsageBucket",
       "type": "object"
      },
+     "VersionChapter": {
+      "additionalProperties": false,
+      "description": "本のバージョンに並ぶ章 1 つ。",
+      "properties": {
+       "id": {
+        "description": "章の ID（ch01 など）",
+        "title": "Id",
+        "type": "string"
+       },
+       "number": {
+        "description": "表示する番号（設計書の並び順の通し番号）",
+        "minimum": 1.0,
+        "title": "Number",
+        "type": "integer"
+       },
+       "title": {
+        "description": "章の題",
+        "title": "Title",
+        "type": "string"
+       },
+       "written": {
+        "description": "このバージョンに原稿があるか",
+        "title": "Written",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "id",
+       "number",
+       "title",
+       "written"
+      ],
+      "title": "VersionChapter",
+      "type": "object"
+     },
+     "VersionChapterText": {
+      "additionalProperties": false,
+      "description": "本の 1 つのバージョンの、章 1 つの本文。",
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_version": {
+        "description": "本のバージョン（記録の commit）",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "chapter_id": {
+        "title": "Chapter Id",
+        "type": "string"
+       },
+       "html": {
+        "description": "章の原稿（HTML の断片）",
+        "title": "Html",
+        "type": "string"
+       },
+       "number": {
+        "minimum": 1.0,
+        "title": "Number",
+        "type": "integer"
+       },
+       "schema_version": {
+        "description": "約束 4 のバージョン",
+        "title": "Schema Version",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "schema_version",
+       "book_id",
+       "book_version",
+       "chapter_id",
+       "number",
+       "title",
+       "html"
+      ],
+      "title": "VersionChapterText",
+      "type": "object"
+     },
+     "VersionChapters": {
+      "additionalProperties": false,
+      "description": "本の 1 つのバージョンの章の並び（そのバージョンで最新の設計書から）。",
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_version": {
+        "description": "本のバージョン（記録の commit）",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "chapters": {
+        "items": {
+         "$ref": "#/components/schemas/VersionChapter"
+        },
+        "title": "Chapters",
+        "type": "array"
+       },
+       "design_version": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "章の並びを取った設計書のバージョン。設計書がまだなければ空",
+        "title": "Design Version"
+       },
+       "schema_version": {
+        "description": "約束 4 のバージョン",
+        "title": "Schema Version",
+        "type": "string"
+       }
+      },
+      "required": [
+       "schema_version",
+       "book_id",
+       "book_version",
+       "design_version",
+       "chapters"
+      ],
+      "title": "VersionChapters",
+      "type": "object"
+     },
      "VersionEntry": {
       "additionalProperties": false,
       "description": "記録の 1 件（本のフォルダの git の 1 コミット）。",
@@ -12947,6 +13097,137 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/books/{book_id}/versions/{book_version}/chapters": {
+     "get": {
+      "description": "本のバージョンの章の並び（約束 4）。同じバージョンなら、いつ読んでも同じものが返る。",
+      "operationId": "list_version_chapters",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_version",
+        "required": true,
+        "schema": {
+         "title": "Book Version",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/VersionChapters"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "List Version Chapters",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}": {
+     "get": {
+      "description": "本のバージョンの章 1 つの本文（約束 4）。",
+      "operationId": "get_version_chapter",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_version",
+        "required": true,
+        "schema": {
+         "title": "Book Version",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "chapter_id",
+        "required": true,
+        "schema": {
+         "title": "Chapter Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/VersionChapterText"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Version Chapter",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/books/{book_id}:change-id": {
      "post": {
       "description": "本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。\n\n題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・\n公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。\n規則に合わなければ 400、ほかの本と重なる・動いている本は 409、読んだあとに直されていれば 412。",
@@ -14102,6 +14383,10 @@ window.TC_DOCS.generated = {
    "summary": "本 1 冊ぶんの、ループの組み立て（エンジンに渡す DomainApp）。"
   },
   {
+   "path": "textbook_creator/application/artifacts.py",
+   "summary": "約束 4（成果物を読む口）の生成の側：本のバージョンを指定して、章の並びと本文を読む（#341）。"
+  },
+  {
    "path": "textbook_creator/application/assets.py",
    "summary": "本の素材（books/<本>/assets/）。図で使うもの（AWS の公式アイコンなど）を人が置く。"
   },
@@ -14422,6 +14707,10 @@ window.TC_DOCS.generated = {
    "summary": "基盤どうしの約束の型（docs/architecture/solution-strategy.md の約束 1〜5）。"
   },
   {
+   "path": "textbook_creator/contracts/artifacts.py",
+   "summary": "約束 4：成果物を読む口（本のバージョンを指定して、章を読む）。"
+  },
+  {
    "path": "textbook_creator/contracts/delivery.py",
    "summary": "約束 5：公開できる本のバージョン（リリース）。"
   },
@@ -14736,6 +15025,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/evaluations/adapters/__init__.py",
    "summary": ""
+  },
+  {
+   "path": "textbook_creator/evaluations/adapters/artifacts.py",
+   "summary": "採点するものを読む口を、約束 4（成果物を読む口）でつなぐ（#341）。"
   },
   {
    "path": "textbook_creator/evaluations/adapters/telemetry.py",
