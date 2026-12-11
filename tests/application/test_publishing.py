@@ -4,6 +4,7 @@
 本物の git と組み合わせたテストは tests/adapters/publish/test_git_publisher.py。
 """
 
+import logging
 from pathlib import Path
 
 import pytest
@@ -15,10 +16,12 @@ from textbook_creator.application.publishing import (
     set_publish_slug,
 )
 from textbook_creator.application.supervisor import BookBusyError, Supervisor
+from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.publishing import (
     PublishCommit,
     PublishError,
+    PublishFailedError,
     PublishMetadata,
     PublishSettings,
     PublishTarget,
@@ -69,6 +72,7 @@ class RecordingPublisher:
         branch: str,
         *,
         metadata: PublishMetadata | None = None,
+        timer: StepTimer | None = None,
     ) -> PublishCommit:
         files = {
             path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
@@ -186,6 +190,39 @@ def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, s
         "公開する（公開用リポジトリの main）",
         "これまでの本をバージョンの記録に入れる（テスト公開する（公開用リポジトリの preview））",
     ]
+
+
+def test_publish_logs_how_long_each_step_took(library, supervisor, caplog):
+    book = book_with_site(library)
+    with caplog.at_level(logging.INFO, logger="textbook_creator.application.publishing"):
+        publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+    [line] = [
+        record.getMessage() for record in caplog.records if "かかった時間" in record.getMessage()
+    ]
+    assert line.startswith(f"{book.id}：テスト公開にかかった時間：全体 ")
+    for step in (
+        "見回りのロックを待つ",
+        "ページと CSS の組み直し",
+        "バージョンの記録",
+        "本を写す",
+        "控えに送る",
+    ):
+        assert f"{step} " in line
+
+
+def test_a_failed_publish_still_logs_the_time_spent(library, supervisor, caplog):
+    book = book_with_site(library)
+
+    class FailingPublisher(RecordingPublisher):
+        def publish(self, *args, **kwargs) -> PublishCommit:
+            raise PublishFailedError("push が失敗しました")
+
+    with (
+        caplog.at_level(logging.INFO, logger="textbook_creator.application.publishing"),
+        pytest.raises(PublishFailedError),
+    ):
+        publish_book(supervisor, FailingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+    assert any("テスト公開にかかった時間" in record.getMessage() for record in caplog.records)
 
 
 @pytest.mark.parametrize(

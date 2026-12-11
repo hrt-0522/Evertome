@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
+from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.agent_login import LoginStatus
 from textbook_creator.domain.auth import Principal, TokenSet
 from textbook_creator.domain.book import Book, Progress
@@ -441,10 +442,11 @@ class SitePublisher(Protocol):
         branch: str,
         *,
         metadata: PublishMetadata | None = None,
+        timer: StepTimer | None = None,
     ) -> PublishCommit:
         """site の中身を、branch の <slug>/ に置き換えて push する。トップの目次も作り直す。
 
-        前と同じ中身なら commit しない。
+        前と同じ中身なら commit しない。timer があれば、段ごとの秒数をそこに足す（#312）。
         失敗したら PublishFailedError（何が失敗したかと、git の出力）。
         """
         ...
