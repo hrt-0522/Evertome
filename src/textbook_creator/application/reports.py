@@ -109,9 +109,12 @@ class VerifyRun(BaseModel):
         default="", description="作り物に差し替えたもの（外の API・クラウド・CLI のログインなど）"
     )
     summary: str = Field(description="出力の要点。失敗なら、どこで何のエラーが出たか")
+    # 必須：執筆役はここから値を写し、関門はこのファイルを確かめる。省けると、書き漏らし 1 つで
+    # 合格していた試行が落ちる（#326）
     log: str = Field(
-        default="",
-        description="このコマンドの出力（標準出力と標準エラー）をそのまま保存したファイル（verify/<章>/…）",
+        min_length=1,
+        description="このコマンドの出力（標準出力と標準エラー）をそのまま保存したファイル"
+        "（verify/<章>/…。本のフォルダからの相対パス）。どのコマンドにも必ず書く",
     )
 
 
