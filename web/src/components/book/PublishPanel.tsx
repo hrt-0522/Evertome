@@ -1,7 +1,8 @@
 import { Globe } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { Book, PublishResult, PublishSettings, PublishTarget } from "../../api/types";
+import type { Book, Deployment, Deployments, PublishResult, PublishSettings, PublishTarget } from "../../api/types";
+import { formatDateTime } from "../../lib/format";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -13,6 +14,7 @@ const QUIET_BUTTON =
 /**
  * 公開（#74）：本のサイトを公開用の GitHub リポジトリに push し、Cloudflare Pages が出す。
  * テスト公開は preview ブランチ（確認用の URL）、公開は main ブランチ（本番の URL）。押したときだけ出す。
+ * 公開は、テスト公開に出ているものを作り直さずに上げる。前に出したものに戻せる（#319）。
  */
 export function PublishPanel({ book, onChange }: { book: Book; onChange: () => void }) {
   const [settings, setSettings] = useState<PublishSettings | null>(null);
@@ -35,7 +37,8 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
         <div className="flex-1">
           <div className="text-[15px] font-semibold text-slate-100">公開する</div>
           <div className="text-[12.5px] text-slate-400">
-            テスト公開は確認用の URL に、公開は本番の URL に出します。ボタンを押したときだけ出ます。
+            テスト公開は確認用の URL に出し、確かめたものを「公開」で本番の URL
+            に出します。ボタンを押したときだけ出ます。
           </div>
         </div>
       </div>
@@ -213,24 +216,54 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
   );
 }
 
-/** テスト公開と公開のボタン、最後の結果。 */
+const TARGET_LABELS: Record<PublishTarget, string> = { preview: "テスト公開", production: "公開" };
+const ACTION_LABELS: Record<Deployment["action"], string> = {
+  deploy: "作って出した",
+  promote: "テスト公開から上げた",
+  rollback: "戻した",
+};
+
+/** 出した 1 回を 1 行で：本のバージョン・いつ・どうやって。 */
+function deploymentLine(deployment: Deployment) {
+  return `本のバージョン ${deployment.book_version.slice(0, 7)}（${formatDateTime(deployment.finished_at)} に${
+    ACTION_LABELS[deployment.action]
+  }）`;
+}
+
+/**
+ * テスト公開と公開のボタン、公開の先ごとに今出ているもの、戻すボタン、最後の結果（#319）。
+ * テスト公開は本のバージョンからリリースを作って出し、公開はテスト公開に出ているリリースを作り直さずに上げる。
+ */
 function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet: boolean; blocker: string | null }) {
-  const [busy, setBusy] = useState<PublishTarget | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<PublishResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [deployments, setDeployments] = useState<Deployments | null>(null);
 
-  const publish = async (target: PublishTarget) => {
-    setBusy(target);
+  const reload = useCallback(() => {
+    api
+      .deployments(book.id)
+      .then(setDeployments)
+      .catch((caught) => setError(errorText(caught)));
+  }, [book.id]);
+  useEffect(reload, [reload, book.publish_slug]);
+
+  const run = async (key: string, action: () => Promise<PublishResult>) => {
+    setBusy(key);
     setError(null);
     setResult(null);
     try {
-      setResult(await api.publish(book.id, target));
+      setResult(await action());
     } catch (caught) {
       setError(errorText(caught));
     } finally {
       setBusy(null);
+      reload();
     }
   };
+
+  const environment = (target: PublishTarget) => deployments?.environments.find((item) => item.target === target);
+  const previewNow = environment("preview")?.current ?? null;
 
   return (
     <div className="space-y-2">
@@ -239,27 +272,74 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
           type="button"
           disabled={busy !== null || blocker !== null}
           className="rounded-lg border border-cyan-400/40 px-3.5 py-1.5 text-[13px] font-semibold text-cyan-200 hover:bg-cyan-400/10 disabled:opacity-50"
-          onClick={() => void publish("preview")}
+          onClick={() => void run("preview", () => api.publish(book.id, "preview"))}
         >
           {busy === "preview" ? "テスト公開しています…" : "テスト公開"}
         </button>
         <button
           type="button"
-          disabled={busy !== null || blocker !== null}
+          disabled={busy !== null || blocker !== null || previewNow === null}
           className="rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
-          onClick={() => void publish("production")}
+          onClick={() => void run("production", () => api.publish(book.id, "production"))}
         >
           {busy === "production" ? "公開しています…" : "公開"}
         </button>
         {busy && <span className="text-[12px] text-slate-500">push が終わるまで、数十秒から数分かかります。</span>}
       </div>
       {blocker && <p className="text-[12px] text-slate-500">{blocker}</p>}
+      {!blocker && (
+        <p className="text-[11.5px] text-slate-500">
+          {previewNow
+            ? `「公開」は、テスト公開に出ているもの（${deploymentLine(previewNow)}）を作り直さずに本番に出します。`
+            : "「公開」は、先に「テスト公開」で出して確かめてから押せます。テスト公開で見たものを、そのまま本番に出します。"}
+        </p>
+      )}
+      {deployments && !blocker && (
+        <ul
+          aria-label="公開の先ごとの今の中身"
+          className="space-y-2 rounded-xl border border-white/5 p-3 text-[12.5px]"
+        >
+          {deployments.environments.map((item) => (
+            <li key={item.target} className="space-y-1">
+              <div className="text-slate-300">
+                <span className="mr-2 font-semibold">{TARGET_LABELS[item.target]}</span>
+                {item.current ? (
+                  deploymentLine(item.current)
+                ) : (
+                  <span className="text-slate-500">まだ出していません</span>
+                )}
+              </div>
+              {item.rollback_candidates.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 pl-2 text-[11.5px] text-slate-500">
+                  前に出したものに戻す：
+                  {item.rollback_candidates.map((candidate) => {
+                    const key = `rollback-${item.target}-${candidate.release_id}`;
+                    return (
+                      <button
+                        key={candidate.release_id}
+                        type="button"
+                        disabled={busy !== null}
+                        title={deploymentLine(candidate)}
+                        className={QUIET_BUTTON}
+                        onClick={() => void run(key, () => api.rollback(book.id, item.target, candidate.release_id))}
+                      >
+                        {busy === key ? "戻しています…" : `${candidate.book_version.slice(0, 7)} に戻す`}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}
       {result && (
         <div className="rounded-xl border border-white/5 p-3 text-[12.5px] text-slate-300">
           {result.changed ? (
             <p>
-              {result.target_label}しました（{result.branch} ブランチ、commit{" "}
+              {result.target_label}
+              {result.action === "rollback" ? "を戻しました" : "しました"}（{result.branch} ブランチ、commit{" "}
               <span className="font-mono">{result.commit?.slice(0, 7)}</span>）。Cloudflare Pages が出し終わるまで、1〜2
               分かかります。
             </p>

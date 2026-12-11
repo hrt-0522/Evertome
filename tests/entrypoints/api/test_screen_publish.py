@@ -46,10 +46,15 @@ def test_set_up_then_preview_and_publish_from_the_outputs_page(page, server, lib
     page.get_by_text("先に公開用の名前を決めてください").wait_for(state="detached")
     assert read_json(book.paths.meta_path)["publish_slug"] == "devops"
 
+    # 公開は、テスト公開に出したものを上げるので、テスト公開の前は押せない（#319）
+    assert page.get_by_role("button", name="公開", exact=True).is_disabled()
     page.get_by_role("button", name="テスト公開", exact=True).click()
     page.get_by_role("link", name="https://preview.x.pages.dev/devops/").wait_for(timeout=30_000)
+    page.get_by_text("テスト公開に出ているもの（本のバージョン").wait_for()
     page.get_by_role("button", name="公開", exact=True).click()
     page.get_by_role("link", name="https://x.pages.dev/devops/").wait_for(timeout=30_000)
+    states = page.get_by_role("list", name="公開の先ごとの今の中身")
+    states.get_by_text("テスト公開から上げた").wait_for()
     branches = subprocess.run(
         ["git", "branch", "--list"], cwd=remote, check=True, capture_output=True, text=True
     ).stdout

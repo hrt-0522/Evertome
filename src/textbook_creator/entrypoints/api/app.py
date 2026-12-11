@@ -22,7 +22,7 @@ from textbook_creator.application.jobs import fail_interrupted
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.files import now_iso
-from textbook_creator.delivery.domain.ports import SitePublisher
+from textbook_creator.delivery.application.deployments import Delivery
 from textbook_creator.domain.ports import (
     AgentLogin,
     AuditLog,
@@ -121,7 +121,7 @@ def create_app(
     static_dir: Path = STATIC_DIR,
     *,
     open_book: Callable[[Path], BookServices],
-    publisher: SitePublisher,
+    delivery: Delivery,
     agent_login: AgentLogin,
     backup_repositories: BackupRepositories,
     verifier: TokenVerifier,
@@ -132,8 +132,9 @@ def create_app(
 
     open_book は、本のフォルダから保存の置き場と書き出しを組み立てる関数
     （entrypoints/bootstrap.py の open_book）。見回り（supervisor）は entrypoints/bootstrap.py の
-    make_supervisor で組み立てる。publisher は本のサイトを公開用リポジトリに置く口
-    （entrypoints/bootstrap.py の make_publisher）。agent_login はエージェントが使うアプリ専用の
+    make_supervisor で組み立てる。delivery は配布の基盤の部品（公開用リポジトリ・成果物の
+    置き場・配布の記録。entrypoints/bootstrap.py の make_delivery）。agent_login はエージェントが
+    使うアプリ専用の
     ログイン（entrypoints/bootstrap.py の make_login）。backup_repositories は本の控えを送る
     非公開リポジトリを作る口（entrypoints/bootstrap.py の make_backup_repositories。#100）。
     verifier はアクセストークンを確かめる口、audit は書き換える操作の記録
@@ -146,7 +147,7 @@ def create_app(
         supervisor,
         guard,
         open_book,
-        publisher,
+        delivery,
         agent_login,
         backup_repositories,
         verifier=verifier,

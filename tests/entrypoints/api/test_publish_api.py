@@ -107,8 +107,62 @@ def test_preview_then_production_push_to_their_own_branches(client, headers, lib
     assert production.json()["url"] == "https://x.pages.dev/devops/"
     assert "devops/index.html" in git_files(remote, "main")
 
+    # 公開は、テスト公開に出したリリースを作り直さずに上げる（#319）
+    assert production.json()["action"] == "promote"
+    assert production.json()["release_id"] == preview.json()["release_id"]
+
     again = client.post(url, json={"target": "production"}, headers=headers)
     assert again.json()["changed"] is False
+
+
+def test_production_without_a_preview_is_refused(client, headers, library, remote):
+    book = book_with_site(library)
+    save_settings(client, headers, str(remote), "")
+    patch_settings(client, book.id, headers, publish_slug="devops")
+    response = client.post(
+        f"/api/v1/books/{book.id}:publish", json={"target": "production"}, headers=headers
+    )
+    assert response.status_code == 400
+    assert "先に「テスト公開」" in response.json()["detail"]
+
+
+def test_deployments_and_roll_back(client, headers, library, remote):
+    book = book_with_site(library)
+    deployments = f"/api/v1/books/{book.id}/deployments"
+    empty = client.get(deployments).json()
+    assert empty["history"] == []
+    assert [item["current"] for item in empty["environments"]] == [None, None]
+
+    save_settings(client, headers, str(remote), "")
+    patch_settings(client, book.id, headers, publish_slug="devops")
+    url = f"/api/v1/books/{book.id}:publish"
+    first = client.post(url, json={"target": "preview"}, headers=headers).json()
+    draft = book.paths.draft_path("ch01")
+    draft.write_text(draft.read_text(encoding="utf-8") + "\n\n直した段落", encoding="utf-8")
+    second = client.post(url, json={"target": "preview"}, headers=headers).json()
+    assert first["release_id"] != second["release_id"]
+
+    view = client.get(deployments).json()
+    preview = next(item for item in view["environments"] if item["target"] == "preview")
+    assert preview["current"]["release_id"] == second["release_id"]
+    assert [item["release_id"] for item in preview["rollback_candidates"]] == [first["release_id"]]
+
+    rollback = f"/api/v1/books/{book.id}:rollback"
+    body = {"target": "preview", "release_id": first["release_id"]}
+    assert client.post(rollback, json=body, headers=NO_KEY).status_code == 401
+    response = client.post(rollback, json=body, headers=headers)
+    assert response.status_code == 200, response.text
+    assert (response.json()["action"], response.json()["release_id"]) == (
+        "rollback",
+        first["release_id"],
+    )
+    never = client.post(
+        rollback, json={"target": "production", "release_id": first["release_id"]}, headers=headers
+    )
+    assert never.status_code == 400
+    assert "出したことがない" in never.json()["detail"]
+    odd = client.post(rollback, json={"target": "preview", "release_id": "../x"}, headers=headers)
+    assert odd.status_code == 422
 
 
 def test_publish_refuses_without_settings_or_slug(client, headers, library):
@@ -133,7 +187,7 @@ def test_a_git_failure_is_reported_as_it_is(client, headers, library, tmp_path):
     save_settings(client, headers, str(tmp_path / "ない.git"), "")
     patch_settings(client, book.id, headers, publish_slug="devops")
     response = client.post(
-        f"/api/v1/books/{book.id}:publish", json={"target": "production"}, headers=headers
+        f"/api/v1/books/{book.id}:publish", json={"target": "preview"}, headers=headers
     )
     assert response.status_code == 502
     assert response.json()["code"] == "publish_failed"

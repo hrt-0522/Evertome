@@ -26,8 +26,8 @@ from textbook_creator.domain.auth import SCOPES
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
+    make_delivery,
     make_login,
-    make_publisher,
     make_supervisor,
     open_book,
 )
@@ -95,7 +95,7 @@ def client(library, backup) -> TestClient:
         poll_seconds=0.05,
         supervise=False,
         open_book=open_book,
-        publisher=make_publisher(library.books_dir),
+        delivery=make_delivery(library.books_dir),
         agent_login=make_login(),
         backup_repositories=backup,
         **fake_access(library.books_dir),
@@ -153,7 +153,7 @@ def server(library, backup) -> Iterator[ScreenServer]:
         RequestGuard(port),
         supervise=False,
         open_book=open_book,
-        publisher=make_publisher(library.books_dir),
+        delivery=make_delivery(library.books_dir),
         agent_login=make_login(),
         backup_repositories=backup,
         **fake_access(library.books_dir),

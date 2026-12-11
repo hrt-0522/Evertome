@@ -20,8 +20,8 @@ from textbook_creator.domain.jobs import INTERRUPTED, Job
 from textbook_creator.entrypoints.api.deps import ApiContext
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
+    make_delivery,
     make_login,
-    make_publisher,
     make_supervisor,
     open_book,
 )
@@ -112,7 +112,7 @@ def test_book_or_404_and_services_use_the_catalog_and_open_book(tmp_path):
         make_supervisor(library),
         RequestGuard(8765),
         recording_open_book,
-        make_publisher(library.books_dir),
+        make_delivery(library.books_dir),
         make_login(),
         LocalBackupRepositories(tmp_path / "github"),
         verifier=NoTokenVerifier(),

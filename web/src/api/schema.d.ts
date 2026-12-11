@@ -231,6 +231,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/deployments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Deployments
+         * @description 本の公開の先ごとに今出ているものと、戻せるリリース、配布の記録（#319）。
+         *
+         *     公開用の名前がまだなければ、どれも空。
+         */
+        get: operations["get_deployments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/documents": {
         parameters: {
             query?: never;
@@ -946,11 +968,34 @@ export interface paths {
          * Publish Book
          * @description テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
          *
-         *     本のバージョンからサイトを作り直して出す。ループが動いていても止めず、ループが最後に記録した
-         *     バージョンから作る（#318）。設定・公開用の名前・書き出した本がなければ 400、
+         *     テスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが
+         *     最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに
+         *     上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ 400、
          *     git が失敗したら 502。
          */
         post: operations["publish_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}:rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Roll Back Book
+         * @description 前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319）。
+         *
+         *     そのリリースを前に出したことがないか、置き場に残っていなければ 400、git が失敗したら 502。
+         */
+        post: operations["roll_back_book"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1856,6 +1901,83 @@ export interface components {
             started_at: string;
         };
         /**
+         * Deployment
+         * @description 出した 1 回（配布の記録。書き換えない）。
+         */
+        Deployment: {
+            action: components["schemas"]["DeploymentAction"];
+            /** Book Id */
+            book_id: string;
+            /**
+             * Book Version
+             * @description リリースのもとにした本のバージョン
+             */
+            book_version: string;
+            /**
+             * Changed
+             * @description false なら、前と同じ中身で公開用リポジトリは変わっていない
+             */
+            changed: boolean;
+            /** @description 公開の先 */
+            environment: components["schemas"]["PublishTarget"];
+            /**
+             * Error
+             * @description 失敗したときの理由（成功なら空）
+             */
+            error: string;
+            /**
+             * Finished At
+             * @description 終わった時刻（ISO 8601）
+             */
+            finished_at: string;
+            /** Id */
+            id: string;
+            /**
+             * Release Id
+             * @description 出したリリース
+             */
+            release_id: string;
+            /**
+             * Site Commit
+             * @description 公開用リポジトリのブランチの先頭の commit
+             */
+            site_commit: string | null;
+            /**
+             * Slug
+             * @description 公開用の名前
+             */
+            slug: string;
+            /**
+             * Started At
+             * @description 始めた時刻（ISO 8601）
+             */
+            started_at: string;
+            status: components["schemas"]["DeploymentStatus"];
+        };
+        /**
+         * DeploymentAction
+         * @enum {string}
+         */
+        DeploymentAction: "deploy" | "promote" | "rollback";
+        /**
+         * DeploymentStatus
+         * @enum {string}
+         */
+        DeploymentStatus: "succeeded" | "failed";
+        /**
+         * Deployments
+         * @description 本の配布の記録（#319）。
+         */
+        Deployments: {
+            /** Environments */
+            environments: components["schemas"]["EnvironmentState"][];
+            /**
+             * History
+             * @description 新しい順の記録（20 件まで）
+             */
+            history: components["schemas"]["Deployment"][];
+        };
+        /**
          * DomainTable
          * @description 本づくりのフェーズが出す、今の様子の表（章の一覧・修正項目など）。
          */
@@ -1869,6 +1991,20 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /**
+         * EnvironmentState
+         * @description 公開の先 1 つの今の中身と、戻せるリリース。
+         */
+        EnvironmentState: {
+            /** @description 今出ているもの（最後に成功した 1 回） */
+            current: components["schemas"]["Deployment"] | null;
+            /**
+             * Rollback Candidates
+             * @description 前に出していて、置き場に残っているリリース（新しい順）
+             */
+            rollback_candidates: components["schemas"]["Deployment"][];
+            target: components["schemas"]["PublishTarget"];
         };
         /**
          * EventData
@@ -3042,11 +3178,18 @@ export interface components {
         };
         /** PublishRequest */
         PublishRequest: {
-            /** @description preview はテスト公開（preview ブランチ）、production は公開（main ブランチ） */
+            /** @description preview はテスト公開（本のバージョンからリリースを作り、preview ブランチに出す）、production は公開（テスト公開に出ているリリースを、作り直さずに main ブランチに上げる） */
             target: components["schemas"]["PublishTarget"];
         };
         /** PublishResult */
         PublishResult: {
+            /** @description deploy は作って出した、promote はテスト公開から上げた、rollback は戻した */
+            action: components["schemas"]["DeploymentAction"];
+            /**
+             * Book Version
+             * @description リリースのもとにした本のバージョン（git の commit）
+             */
+            book_version: string;
             /**
              * Branch
              * @description 置いた公開用リポジトリのブランチ
@@ -3062,6 +3205,11 @@ export interface components {
              * @description ブランチの先頭の commit
              */
             commit: string | null;
+            /**
+             * Release Id
+             * @description 出したリリース（約束 5 の、中身の指紋で決まる名前）
+             */
+            release_id: string;
             target: components["schemas"]["PublishTarget"];
             /**
              * Target Label
@@ -3507,6 +3655,16 @@ export interface components {
              * @description 文脈によって通信先を足す関数の名前（前のバージョンの記録にはない）
              */
             extra_domains: string | null;
+        };
+        /** RollbackRequest */
+        RollbackRequest: {
+            /**
+             * Release Id
+             * @description 戻す先のリリース（前にその公開の先に出したもの。GET /books/{id}/deployments）
+             */
+            release_id: string;
+            /** @description 戻す公開の先 */
+            target: components["schemas"]["PublishTarget"];
         };
         /**
          * RunDetail
@@ -4651,6 +4809,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatState"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_deployments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Deployments"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -6376,6 +6574,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PublishRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishResult"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    roll_back_book: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackRequest"];
             };
         };
         responses: {

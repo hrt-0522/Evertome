@@ -252,6 +252,8 @@ SCREEN_OPERATIONS = {
     ("PATCH", "/api/v1/books/{book_id}/settings"),
     ("GET", "/api/v1/books/{book_id}/loop"),
     ("POST", "/api/v1/books/{book_id}:publish"),
+    ("POST", "/api/v1/books/{book_id}:rollback"),
+    ("GET", "/api/v1/books/{book_id}/deployments"),
     ("GET", "/api/v1/publish-settings"),
     ("PUT", "/api/v1/publish-settings"),
     ("GET", "/api/v1/books/{book_id}/versions"),

@@ -1,13 +1,15 @@
-"""テスト公開・公開の流れ（entrypoints/publishing.py。#74）と、その部品。
+"""テスト公開・公開・戻すの流れ（entrypoints/publishing.py。#74・#319）と、その部品。
 
 生成の側（application/publishing.py・domain/publishing.py）と配布の側
 （delivery/application/publishing.py・delivery/domain/publishing.py）を組み合わせて確かめる。
 
-公開用リポジトリの口は作り物にして、手順（名前の検査・動いている本を断る・写しを渡す）を確かめる。
+公開用リポジトリの口は作り物にして、手順（名前の検査・写しを渡す・テスト公開のものを上げる・
+戻す・配布の記録）を確かめる。成果物の置き場と配布の記録は本物のファイル。
 本物の git と組み合わせたテストは tests/delivery/adapters/test_git_publisher.py。
 """
 
 import logging
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -20,6 +22,12 @@ from textbook_creator.application.publishing import (
 )
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.timing import StepTimer
+from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
+from textbook_creator.delivery.application.deployments import Delivery
+from textbook_creator.delivery.domain.deployments import (
+    CannotRollBackError,
+    NothingToPromoteError,
+)
 from textbook_creator.delivery.domain.publishing import (
     PublishCommit,
     PublishError,
@@ -32,7 +40,7 @@ from textbook_creator.delivery.domain.publishing import (
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.publishing import check_slug
 from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.entrypoints.publishing import publish_book
+from textbook_creator.entrypoints.publishing import publish_book, roll_back_book
 
 
 class IdleLauncher:
@@ -108,6 +116,24 @@ def supervisor(library, launcher) -> Supervisor:
     return Supervisor(library, launcher, open_book)
 
 
+@pytest.fixture
+def deliver(tmp_path) -> Callable[[RecordingPublisher], Delivery]:
+    """作り物の公開用リポジトリの口に、本物の成果物の置き場と配布の記録を組み合わせる。
+
+    置き場と記録は、テストの中で 1 か所（何度呼んでも同じ）。
+    """
+    root = tmp_path / "delivery"
+
+    def make(publisher: RecordingPublisher) -> Delivery:
+        return Delivery(
+            publisher=publisher,
+            releases=FileReleaseStore(root),
+            deployments=JsonlDeploymentLedger(root),
+        )
+
+    return make
+
+
 def book_with_site(library: Library, name: str = "DevOps", slug: str = "devops") -> Book:
     """設計書と 2 章の原稿があり、書き出しも済んだ本（公開は本のバージョンから作り直す。#318）。"""
     from book_fixtures import write_two_chapter_book
@@ -168,10 +194,13 @@ def test_set_publish_slug_refuses_a_slug_that_breaks_the_rule(library):
 # ---- 公開 ----
 
 
-def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, supervisor):
+def test_preview_builds_a_release_and_production_promotes_it_without_rebuilding(
+    library, supervisor, deliver
+):
     book = book_with_site(library)
     publisher = RecordingPublisher(SETTINGS)
-    result = publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+    delivery = deliver(publisher)
+    result = publish_book(supervisor, delivery, book, PublishTarget.PREVIEW)
     [call] = publisher.calls
     assert {key: call[key] for key in ("slug", "title", "branch")} == {
         "slug": "devops",
@@ -181,6 +210,8 @@ def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, s
     # 本のフォルダの site/ ではなく、本のバージョンから作り直したもの
     assert call["files"]["index.html"] != "書き出し済みの目次"
     assert {"chapters/ch01.html", "chapters/ch02.html", "assets/book.css"} <= set(call["files"])
+    versioning = supervisor.open_book(book.root).versioning
+    [recorded] = [entry.commit for entry in versioning.entries()][:1]
     assert result.to_json() == {
         "target": "preview",
         "target_label": "テスト公開",
@@ -188,22 +219,74 @@ def test_publish_hands_a_copy_of_the_site_to_the_branch_of_the_target(library, s
         "changed": True,
         "commit": "abc123",
         "url": "https://preview.x.pages.dev/devops/",
+        "release_id": result.release_id,
+        "book_version": recorded,
+        "action": "deploy",
     }
-    production = publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+    assert delivery.releases.release_ids() == [result.release_id]
+
+    # テスト公開のあとに本が変わっても、公開はテスト公開で見たものをそのまま出す
+    draft = book.paths.draft_path("ch01")
+    draft.write_text(draft.read_text(encoding="utf-8") + "\n\n後から足した段落", encoding="utf-8")
+    entries_before = len(versioning.entries())
+    production = publish_book(supervisor, delivery, book, PublishTarget.PRODUCTION)
     assert publisher.calls[-1]["branch"] == "main"
-    assert production.url == "https://x.pages.dev/devops/"
-    # どのバージョンを公開したかが、本のバージョンの記録に残る（中身が同じでも。#86）
-    messages = [entry.message for entry in supervisor.open_book(book.root).versioning.entries()]
-    assert messages[:2] == [
-        "公開する（公開用リポジトリの main）",
-        "これまでの本をバージョンの記録に入れる（テスト公開する（公開用リポジトリの preview））",
+    assert publisher.calls[-1]["files"] == call["files"]
+    assert (production.url, production.action) == ("https://x.pages.dev/devops/", "promote")
+    assert production.release_id == result.release_id
+    assert len(versioning.entries()) == entries_before  # 作り直さないので、記録も足さない
+    # どのバージョンをテスト公開したかが、本のバージョンの記録に残る（中身が同じでも。#86）
+    assert versioning.entries()[0].message == (
+        "これまでの本をバージョンの記録に入れる（テスト公開する（公開用リポジトリの preview））"
+    )
+    history = delivery.deployments.history()
+    assert [(item.environment, item.action, item.status) for item in history] == [
+        ("preview", "deploy", "succeeded"),
+        ("production", "promote", "succeeded"),
     ]
+    assert all(item.release_id == result.release_id for item in history)
 
 
-def test_publish_logs_how_long_each_step_took(library, supervisor, caplog):
+def test_production_needs_a_preview_first(library, supervisor, deliver):
+    book = book_with_site(library)
+    publisher = RecordingPublisher(SETTINGS)
+    with pytest.raises(NothingToPromoteError, match="先に「テスト公開」"):
+        publish_book(supervisor, deliver(publisher), book, PublishTarget.PRODUCTION)
+    assert publisher.calls == []
+
+
+def test_roll_back_deploys_an_earlier_release_again(library, supervisor, deliver):
+    book = book_with_site(library)
+    publisher = RecordingPublisher(SETTINGS)
+    delivery = deliver(publisher)
+    first = publish_book(supervisor, delivery, book, PublishTarget.PREVIEW)
+    draft = book.paths.draft_path("ch01")
+    draft.write_text(draft.read_text(encoding="utf-8") + "\n\n直した段落", encoding="utf-8")
+    second = publish_book(supervisor, delivery, book, PublishTarget.PREVIEW)
+    assert second.release_id != first.release_id
+
+    result = roll_back_book(delivery, book, PublishTarget.PREVIEW, first.release_id)
+    assert (result.action, result.release_id) == ("rollback", first.release_id)
+    assert publisher.calls[-1]["files"] == publisher.calls[0]["files"]
+    # 戻したあとの公開は、戻したリリースを上げる
+    production = publish_book(supervisor, delivery, book, PublishTarget.PRODUCTION)
+    assert production.release_id == first.release_id
+
+
+def test_roll_back_refuses_a_release_never_deployed_to_that_target(library, supervisor, deliver):
+    book = book_with_site(library)
+    publisher = RecordingPublisher(SETTINGS)
+    delivery = deliver(publisher)
+    preview = publish_book(supervisor, delivery, book, PublishTarget.PREVIEW)
+    with pytest.raises(CannotRollBackError, match="出したことがない"):
+        roll_back_book(delivery, book, PublishTarget.PRODUCTION, preview.release_id)
+    assert len(publisher.calls) == 1
+
+
+def test_publish_logs_how_long_each_step_took(library, supervisor, deliver, caplog):
     book = book_with_site(library)
     with caplog.at_level(logging.INFO, logger="textbook_creator.entrypoints.publishing"):
-        publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+        publish_book(supervisor, deliver(RecordingPublisher(SETTINGS)), book, PublishTarget.PREVIEW)
     [line] = [
         record.getMessage() for record in caplog.records if "かかった時間" in record.getMessage()
     ]
@@ -214,25 +297,34 @@ def test_publish_logs_how_long_each_step_took(library, supervisor, caplog):
         "本のバージョンを取り出す",
         "サイトを作り直す",
         "リリースを作る",
+        "リリースを置く",
         "リリースを取り出す",
         "控えに送る",
     ):
         assert f"{step} " in line
 
 
-def test_a_failed_publish_still_logs_the_time_spent(library, supervisor, caplog):
+def test_a_failed_publish_is_recorded_and_still_logs_the_time_spent(
+    library, supervisor, deliver, caplog
+):
     book = book_with_site(library)
 
     class FailingPublisher(RecordingPublisher):
         def publish(self, *args, **kwargs) -> PublishCommit:
             raise PublishFailedError("push が失敗しました")
 
+    delivery = deliver(FailingPublisher(SETTINGS))
     with (
         caplog.at_level(logging.INFO, logger="textbook_creator.entrypoints.publishing"),
         pytest.raises(PublishFailedError),
     ):
-        publish_book(supervisor, FailingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+        publish_book(supervisor, delivery, book, PublishTarget.PREVIEW)
     assert any("テスト公開にかかった時間" in record.getMessage() for record in caplog.records)
+    [failed] = delivery.deployments.history()
+    assert (failed.status, failed.error) == ("failed", "push が失敗しました")
+    # 失敗した 1 回は、今出ているものにならない（公開には上げられない）
+    with pytest.raises(NothingToPromoteError):
+        publish_book(supervisor, delivery, book, PublishTarget.PRODUCTION)
 
 
 @pytest.mark.parametrize(
@@ -244,21 +336,25 @@ def test_a_failed_publish_still_logs_the_time_spent(library, supervisor, caplog)
     ],
 )
 def test_publish_refuses_before_touching_the_repository(
-    library, supervisor, settings, slug, has_site, message
+    library, supervisor, deliver, settings, slug, has_site, message
 ):
     book = book_with_site(library, slug=slug) if has_site else library.create("本")
     if not has_site and slug:
         book = library.set_publish_slug(book, slug)
     publisher = RecordingPublisher(settings)
+    delivery = deliver(publisher)
     with pytest.raises((PublishError, NotReadyToPublishError), match=message):
-        publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+        publish_book(supervisor, delivery, book, PublishTarget.PREVIEW)
     assert publisher.calls == []
+    assert delivery.deployments.history() == []
 
 
-def test_publish_while_the_loop_runs_uses_the_last_recorded_version(library, supervisor, launcher):
+def test_publish_while_the_loop_runs_uses_the_last_recorded_version(
+    library, supervisor, launcher, deliver
+):
     """ループは止めず、待たせもしない。ループが最後に記録した本のバージョンから作る（#318）。"""
     book = book_with_site(library)
-    publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+    publish_book(supervisor, deliver(RecordingPublisher(SETTINGS)), book, PublishTarget.PREVIEW)
     versioning = supervisor.open_book(book.root).versioning
     recorded = [entry.commit for entry in versioning.entries()]
 
@@ -267,59 +363,66 @@ def test_publish_while_the_loop_runs_uses_the_last_recorded_version(library, sup
     draft.write_text(draft.read_text(encoding="utf-8") + "\n\n書きかけの段落", encoding="utf-8")
     launcher.running[book.id] = 4321
     publisher = RecordingPublisher(SETTINGS)
-    publish_book(supervisor, publisher, book, PublishTarget.PRODUCTION)
+    publish_book(supervisor, deliver(publisher), book, PublishTarget.PREVIEW)
 
     assert "書きかけの段落" not in publisher.calls[0]["files"]["chapters/ch01.html"]
     assert [entry.commit for entry in versioning.entries()] == recorded  # 記録を足さない
 
 
-def test_publish_while_told_to_run_does_not_record(library, supervisor):
+def test_publish_while_told_to_run_does_not_record(library, supervisor, deliver):
     book = book_with_site(library)
-    publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PREVIEW)
+    publish_book(supervisor, deliver(RecordingPublisher(SETTINGS)), book, PublishTarget.PREVIEW)
     versioning = supervisor.open_book(book.root).versioning
     count = len(versioning.entries())
     supervisor.save_state(book, desired="running")
-    publish_book(supervisor, RecordingPublisher(SETTINGS), book, PublishTarget.PRODUCTION)
+    publish_book(supervisor, deliver(RecordingPublisher(SETTINGS)), book, PublishTarget.PREVIEW)
     assert len(versioning.entries()) == count
 
 
-def test_publish_needs_a_recorded_version_while_the_loop_runs(library, supervisor, launcher):
+def test_publish_needs_a_recorded_version_while_the_loop_runs(
+    library, supervisor, launcher, deliver
+):
     book = book_with_site(library)
     launcher.running[book.id] = 4321
     publisher = RecordingPublisher(SETTINGS)
     with pytest.raises(NotReadyToPublishError, match="記録がまだありません"):
-        publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+        publish_book(supervisor, deliver(publisher), book, PublishTarget.PREVIEW)
     assert publisher.calls == []
 
 
-def test_the_same_book_version_gives_the_same_files(library, supervisor, launcher):
-    """同じ本のバージョンからは、同じものができる（テスト公開で見たものを、公開に出せる）。"""
+def test_the_same_book_version_gives_the_same_release(library, supervisor, launcher, deliver):
+    """同じ本のバージョンからは、同じリリース（同じ指紋・同じ中身）ができる。"""
     book = book_with_site(library)
     first = RecordingPublisher(SETTINGS)
-    publish_book(supervisor, first, book, PublishTarget.PREVIEW)
+    one = publish_book(supervisor, deliver(first), book, PublishTarget.PREVIEW)
     launcher.running[book.id] = 4321  # 記録を足さずに、同じバージョンからもう一度作る
     second = RecordingPublisher(SETTINGS)
-    publish_book(supervisor, second, book, PublishTarget.PRODUCTION)
+    two = publish_book(supervisor, deliver(second), book, PublishTarget.PREVIEW)
     assert first.calls[0]["files"] == second.calls[0]["files"]
+    assert one.release_id == two.release_id
 
 
-def test_publish_passes_the_introduction_from_the_committed_requirements(library, supervisor):
+def test_publish_passes_the_introduction_from_the_committed_requirements(
+    library, supervisor, deliver
+):
     """確定した要件書の説明・対象者・目標を、Reading Room の紹介として渡す（#78）。"""
     book = book_with_site(library)
     open_book(book.root).intake.commit(
         {"theme": "DevOps の入門", "audience": "開発者", "goals": ["CI を組める", " "]}
     )
     publisher = RecordingPublisher(SETTINGS)
-    publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+    publish_book(supervisor, deliver(publisher), book, PublishTarget.PREVIEW)
     assert publisher.metadata == [
         PublishMetadata(description="DevOps の入門", audience="開発者", goals=("CI を組める",))
     ]
 
 
-def test_publish_without_committed_requirements_passes_an_empty_introduction(library, supervisor):
+def test_publish_without_committed_requirements_passes_an_empty_introduction(
+    library, supervisor, deliver
+):
     book = book_with_site(library)
     publisher = RecordingPublisher(SETTINGS)
-    publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+    publish_book(supervisor, deliver(publisher), book, PublishTarget.PREVIEW)
     assert publisher.metadata == [PublishMetadata()]
 
 
@@ -342,10 +445,10 @@ def book_with_design(library: Library) -> Book:
     return library.set_publish_slug(book, "book")
 
 
-def test_publish_rebuilds_pages_and_stylesheet_with_the_current_tool(library, supervisor):
+def test_publish_rebuilds_pages_and_stylesheet_with_the_current_tool(library, supervisor, deliver):
     book = book_with_design(library)
     publisher = RecordingPublisher(SETTINGS)
-    publish_book(supervisor, publisher, book, PublishTarget.PREVIEW)
+    publish_book(supervisor, deliver(publisher), book, PublishTarget.PREVIEW)
 
     files = publisher.calls[0]["files"]
     assert files["index.html"] != "古い目次"
@@ -362,7 +465,7 @@ class FailingRenderer:
         return []
 
 
-def test_publish_stops_when_the_stylesheet_cannot_be_built(library, launcher):
+def test_publish_stops_when_the_stylesheet_cannot_be_built(library, launcher, deliver):
     from dataclasses import replace
 
     book = book_with_design(library)
@@ -371,5 +474,5 @@ def test_publish_stops_when_the_stylesheet_cannot_be_built(library, launcher):
     )
     publisher = RecordingPublisher(SETTINGS)
     with pytest.raises(NotReadyToPublishError, match="壊れた設定"):
-        publish_book(failing, publisher, book, PublishTarget.PREVIEW)
+        publish_book(failing, deliver(publisher), book, PublishTarget.PREVIEW)
     assert publisher.calls == []

@@ -34,6 +34,10 @@ class PublishError(Exception):
     """公開の前に分かる配布の側の問題（公開用リポジトリの設定がない）。何も変えていない。"""
 
 
+class UnknownReleaseError(PublishError):
+    """成果物の置き場に、そのリリースがない。"""
+
+
 class PublishFailedError(Exception):
     """公開の途中で失敗した（git の clone・fetch・push など）。メッセージに git の出力を含む。"""
 
@@ -86,6 +90,9 @@ class PublishResult:
     changed: bool
     commit: str | None
     url: str | None  # サイトの URL の設定がなければ None
+    release_id: str = ""  # 出したリリース（約束 5。#319）
+    book_version: str = ""  # リリースのもとにした本のバージョン
+    action: str = "deploy"  # deploy・promote・rollback（delivery/domain/deployments.py）
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -95,6 +102,9 @@ class PublishResult:
             "changed": self.changed,
             "commit": self.commit,
             "url": self.url,
+            "release_id": self.release_id,
+            "book_version": self.book_version,
+            "action": self.action,
         }
 
 

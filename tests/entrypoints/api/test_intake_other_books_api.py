@@ -12,8 +12,8 @@ from textbook_creator.adapters.fake.backup import LocalBackupRepositories
 from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.security import RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
+    make_delivery,
     make_login,
-    make_publisher,
     make_supervisor,
     open_book,
 )
@@ -44,7 +44,7 @@ def test_the_answer_turn_passes_other_books_requirements(library):
         poll_seconds=0.05,
         supervise=False,
         open_book=open_book_with_fake_agent,
-        publisher=make_publisher(library.books_dir),
+        delivery=make_delivery(library.books_dir),
         agent_login=make_login(),
         backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
         **fake_access(library.books_dir),

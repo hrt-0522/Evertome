@@ -2392,6 +2392,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/books/{book_id}/deployments",
+   "router": "publish",
+   "function": "get_deployments",
+   "protected": false,
+   "summary": "Get Deployments",
+   "description": "本の公開の先ごとに今出ているものと、戻せるリリース、配布の記録（#319）。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/documents",
    "router": "books",
    "function": "documents",
@@ -2749,6 +2758,15 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Publish Book",
    "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/books/{book_id}:rollback",
+   "router": "publish",
+   "function": "roll_back_book",
+   "protected": true,
+   "summary": "Roll Back Book",
+   "description": "前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319）。"
   },
   {
    "method": "GET",
@@ -4475,6 +4493,138 @@ window.TC_DOCS.generated = {
       "title": "CurrentNode",
       "type": "object"
      },
+     "Deployment": {
+      "additionalProperties": false,
+      "description": "出した 1 回（配布の記録。書き換えない）。",
+      "properties": {
+       "action": {
+        "$ref": "#/components/schemas/DeploymentAction"
+       },
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_version": {
+        "description": "リリースのもとにした本のバージョン",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "changed": {
+        "description": "false なら、前と同じ中身で公開用リポジトリは変わっていない",
+        "title": "Changed",
+        "type": "boolean"
+       },
+       "environment": {
+        "$ref": "#/components/schemas/PublishTarget",
+        "description": "公開の先"
+       },
+       "error": {
+        "description": "失敗したときの理由（成功なら空）",
+        "title": "Error",
+        "type": "string"
+       },
+       "finished_at": {
+        "description": "終わった時刻（ISO 8601）",
+        "title": "Finished At",
+        "type": "string"
+       },
+       "id": {
+        "title": "Id",
+        "type": "string"
+       },
+       "release_id": {
+        "description": "出したリリース",
+        "title": "Release Id",
+        "type": "string"
+       },
+       "site_commit": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "公開用リポジトリのブランチの先頭の commit",
+        "title": "Site Commit"
+       },
+       "slug": {
+        "description": "公開用の名前",
+        "title": "Slug",
+        "type": "string"
+       },
+       "started_at": {
+        "description": "始めた時刻（ISO 8601）",
+        "title": "Started At",
+        "type": "string"
+       },
+       "status": {
+        "$ref": "#/components/schemas/DeploymentStatus"
+       }
+      },
+      "required": [
+       "id",
+       "environment",
+       "slug",
+       "book_id",
+       "release_id",
+       "book_version",
+       "action",
+       "started_at",
+       "finished_at",
+       "status",
+       "changed",
+       "site_commit",
+       "error"
+      ],
+      "title": "Deployment",
+      "type": "object"
+     },
+     "DeploymentAction": {
+      "enum": [
+       "deploy",
+       "promote",
+       "rollback"
+      ],
+      "title": "DeploymentAction",
+      "type": "string"
+     },
+     "DeploymentStatus": {
+      "enum": [
+       "succeeded",
+       "failed"
+      ],
+      "title": "DeploymentStatus",
+      "type": "string"
+     },
+     "Deployments": {
+      "additionalProperties": false,
+      "description": "本の配布の記録（#319）。",
+      "properties": {
+       "environments": {
+        "items": {
+         "$ref": "#/components/schemas/EnvironmentState"
+        },
+        "title": "Environments",
+        "type": "array"
+       },
+       "history": {
+        "description": "新しい順の記録（20 件まで）",
+        "items": {
+         "$ref": "#/components/schemas/Deployment"
+        },
+        "title": "History",
+        "type": "array"
+       }
+      },
+      "required": [
+       "environments",
+       "history"
+      ],
+      "title": "Deployments",
+      "type": "object"
+     },
      "DomainTable": {
       "additionalProperties": false,
       "description": "本づくりのフェーズが出す、今の様子の表（章の一覧・修正項目など）。",
@@ -4524,6 +4674,41 @@ window.TC_DOCS.generated = {
        "rows"
       ],
       "title": "DomainTable",
+      "type": "object"
+     },
+     "EnvironmentState": {
+      "additionalProperties": false,
+      "description": "公開の先 1 つの今の中身と、戻せるリリース。",
+      "properties": {
+       "current": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Deployment"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "今出ているもの（最後に成功した 1 回）"
+       },
+       "rollback_candidates": {
+        "description": "前に出していて、置き場に残っているリリース（新しい順）",
+        "items": {
+         "$ref": "#/components/schemas/Deployment"
+        },
+        "title": "Rollback Candidates",
+        "type": "array"
+       },
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget"
+       }
+      },
+      "required": [
+       "target",
+       "current",
+       "rollback_candidates"
+      ],
+      "title": "EnvironmentState",
       "type": "object"
      },
      "EventData": {
@@ -7058,7 +7243,7 @@ window.TC_DOCS.generated = {
       "properties": {
        "target": {
         "$ref": "#/components/schemas/PublishTarget",
-        "description": "preview はテスト公開（preview ブランチ）、production は公開（main ブランチ）"
+        "description": "preview はテスト公開（本のバージョンからリリースを作り、preview ブランチに出す）、production は公開（テスト公開に出ているリリースを、作り直さずに main ブランチに上げる）"
        }
       },
       "required": [
@@ -7070,6 +7255,15 @@ window.TC_DOCS.generated = {
      "PublishResult": {
       "additionalProperties": false,
       "properties": {
+       "action": {
+        "$ref": "#/components/schemas/DeploymentAction",
+        "description": "deploy は作って出した、promote はテスト公開から上げた、rollback は戻した"
+       },
+       "book_version": {
+        "description": "リリースのもとにした本のバージョン（git の commit）",
+        "title": "Book Version",
+        "type": "string"
+       },
        "branch": {
         "description": "置いた公開用リポジトリのブランチ",
         "title": "Branch",
@@ -7091,6 +7285,11 @@ window.TC_DOCS.generated = {
         ],
         "description": "ブランチの先頭の commit",
         "title": "Commit"
+       },
+       "release_id": {
+        "description": "出したリリース（約束 5 の、中身の指紋で決まる名前）",
+        "title": "Release Id",
+        "type": "string"
        },
        "target": {
         "$ref": "#/components/schemas/PublishTarget"
@@ -7119,7 +7318,10 @@ window.TC_DOCS.generated = {
        "branch",
        "changed",
        "commit",
-       "url"
+       "url",
+       "release_id",
+       "book_version",
+       "action"
       ],
       "title": "PublishResult",
       "type": "object"
@@ -8172,6 +8374,27 @@ window.TC_DOCS.generated = {
        "extra_domains"
       ],
       "title": "RoleSandbox",
+      "type": "object"
+     },
+     "RollbackRequest": {
+      "additionalProperties": false,
+      "properties": {
+       "release_id": {
+        "description": "戻す先のリリース（前にその公開の先に出したもの。GET /books/{id}/deployments）",
+        "pattern": "^[0-9a-f]{64}$",
+        "title": "Release Id",
+        "type": "string"
+       },
+       "target": {
+        "$ref": "#/components/schemas/PublishTarget",
+        "description": "戻す公開の先"
+       }
+      },
+      "required": [
+       "target",
+       "release_id"
+      ],
+      "title": "RollbackRequest",
       "type": "object"
      },
      "RunDetail": {
@@ -10114,6 +10337,58 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Accept Chat Proposal",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/deployments": {
+     "get": {
+      "description": "本の公開の先ごとに今出ているものと、戻せるリリース、配布の記録（#319）。\n\n公開用の名前がまだなければ、どれも空。",
+      "operationId": "get_deployments",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/Deployments"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Deployments",
       "x-required-scope": "none"
      }
     },
@@ -12748,7 +13023,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}:publish": {
      "post": {
-      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\n本のバージョンからサイトを作り直して出す。ループが動いていても止めず、ループが最後に記録した\nバージョンから作る（#318）。設定・公開用の名前・書き出した本がなければ 400、\ngit が失敗したら 502。",
+      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\nテスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが\n最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに\n上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ 400、\ngit が失敗したら 502。",
       "operationId": "publish_book",
       "parameters": [
        {
@@ -12805,6 +13080,68 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Publish Book",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}:rollback": {
+     "post": {
+      "description": "前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319）。\n\nそのリリースを前に出したことがないか、置き場に残っていなければ 400、git が失敗したら 502。",
+      "operationId": "roll_back_book",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/RollbackRequest"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/PublishResult"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Roll Back Book",
       "x-required-scope": "none"
      }
     },
@@ -14097,6 +14434,10 @@ window.TC_DOCS.generated = {
    "summary": "本のサイトを、公開用の GitHub リポジトリに git で置く（SitePublisher の実装。#74）。"
   },
   {
+   "path": "textbook_creator/delivery/adapters/release_store.py",
+   "summary": "成果物の置き場と配布の記録を、ファイルで持つ（delivery/domain/ports.py の ReleaseStore と"
+  },
+  {
    "path": "textbook_creator/delivery/adapters/top_page.py",
    "summary": "公開用リポジトリのトップに置くファイル（#74）：本の目次、robots.txt、_headers。"
   },
@@ -14105,12 +14446,20 @@ window.TC_DOCS.generated = {
    "summary": "配布の手順（置く・出す・公開の設定）。"
   },
   {
+   "path": "textbook_creator/delivery/application/deployments.py",
+   "summary": "配布の手順：リリースを置く・出す・上げる・戻す、配布の記録を読む（#319。docs/design/delivery.md）。"
+  },
+  {
    "path": "textbook_creator/delivery/application/publishing.py",
    "summary": "配布の手順：公開の設定と、本のサイトを公開の先へ出すこと（#74。docs/design/delivery.md）。"
   },
   {
    "path": "textbook_creator/delivery/domain/__init__.py",
    "summary": "配布の規則と、外とつながる口（ports）。"
+  },
+  {
+   "path": "textbook_creator/delivery/domain/deployments.py",
+   "summary": "配布の記録の規則：どの公開の先に、どの本の、どのリリースを出したか（#319。docs/design/delivery.md）。"
   },
   {
    "path": "textbook_creator/delivery/domain/ports.py",
@@ -14254,7 +14603,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/publish.py",
-   "summary": "公開（#74）：公開の設定と、テスト公開・公開。型は schemas/publishing.py（#148）。"
+   "summary": "公開（#74）：公開の設定と、テスト公開・公開・戻す、配布の記録。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/revisions.py",
@@ -14362,7 +14711,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/publishing.py",
-   "summary": "テスト公開・公開の流れを組む（#74）。生成と配布の両方を知ってよいのは entrypoints だけ。"
+   "summary": "テスト公開・公開・戻すの流れを組む（#74・#319）。"
   },
   {
    "path": "textbook_creator/workflow/__init__.py",
@@ -15430,7 +15779,7 @@ window.TC_DOCS.generated = {
     "supervisor: Supervisor",
     "guard: RequestGuard",
     "open_book: Callable[[Path], BookServices]",
-    "publisher: SitePublisher",
+    "delivery: Delivery",
     "login: AgentLogin",
     "backup_repositories: BackupRepositories",
     "verifier: TokenVerifier",

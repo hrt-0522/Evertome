@@ -12,8 +12,8 @@ from textbook_creator.entrypoints.api.app import create_app
 from textbook_creator.entrypoints.api.routers.session import LOGIN_STATE_COOKIE
 from textbook_creator.entrypoints.api.security import SESSION_COOKIE, RequestGuard
 from textbook_creator.entrypoints.bootstrap import (
+    make_delivery,
     make_login,
-    make_publisher,
     make_supervisor,
     open_book,
 )
@@ -69,7 +69,7 @@ def make_client(library, backup, browser_login) -> TestClient:
         poll_seconds=0.05,
         supervise=False,
         open_book=open_book,
-        publisher=make_publisher(library.books_dir),
+        delivery=make_delivery(library.books_dir),
         agent_login=make_login(),
         backup_repositories=backup,
         browser_login=browser_login,
