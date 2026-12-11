@@ -15,7 +15,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.domain.layout import BookPaths
+from textbook_creator.application.chapter_code import chapter_code_files
+from textbook_creator.domain.layout import BookPaths, is_tool_output
 
 CODE_INDEX_MARKER = "<!--CODE-INDEX-->"
 
@@ -26,9 +27,6 @@ ALL_REFERENCES_MARKER = "<!--ALL-REFERENCES-->"
 GLOSSARY_MARKER = "<!--GLOSSARY-->"
 
 
-IGNORED_NAMES = ("__pycache__", ".ruff_cache", ".pytest_cache", ".venv", ".DS_Store", "*.pyc")
-
-
 @dataclass(frozen=True)
 class PageEntry:
     """一覧に載せるページ（章と付録）。"""
@@ -37,19 +35,8 @@ class PageEntry:
     label: str  # 「第 5 章　題」「付録 A　題」
 
 
-def is_ignored(path: Path) -> bool:
-    return any(part in IGNORED_NAMES for part in path.parts) or path.suffix == ".pyc"
-
-
 def code_files(paths: BookPaths, chapter_id: str) -> list[Path]:
-    chapter_dir = paths.code_dir / chapter_id
-    if not chapter_dir.is_dir():
-        return []
-    return sorted(
-        path
-        for path in chapter_dir.rglob("*")
-        if path.is_file() and not is_ignored(path.relative_to(paths.code_dir))
-    )
+    return chapter_code_files(paths, chapter_id)
 
 
 def first_docstring_line(path: Path) -> str:
@@ -147,7 +134,7 @@ def publish_code(paths: BookPaths) -> None:
     if paths.code_dir.is_dir():
         for source in paths.code_dir.rglob("*"):
             relative = source.relative_to(paths.code_dir)
-            if not source.is_file() or is_ignored(relative):
+            if not source.is_file() or is_tool_output(relative):
                 continue
             wanted.add(relative)
             destination = target / relative

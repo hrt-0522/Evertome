@@ -7691,6 +7691,46 @@ window.TC_DOCS.generated = {
       "title": "Revision",
       "type": "object"
      },
+     "RevisionCounts": {
+      "additionalProperties": false,
+      "description": "状態ごとの数（一覧の区切りによらず、本の全部の修正項目を数える）。",
+      "properties": {
+       "accepted": {
+        "title": "Accepted",
+        "type": "integer"
+       },
+       "candidate": {
+        "title": "Candidate",
+        "type": "integer"
+       },
+       "declined": {
+        "title": "Declined",
+        "type": "integer"
+       },
+       "fixed": {
+        "title": "Fixed",
+        "type": "integer"
+       },
+       "fixing": {
+        "title": "Fixing",
+        "type": "integer"
+       },
+       "needs_human": {
+        "title": "Needs Human",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "candidate",
+       "accepted",
+       "fixing",
+       "fixed",
+       "needs_human",
+       "declined"
+      ],
+      "title": "RevisionCounts",
+      "type": "object"
+     },
      "RevisionCreate": {
       "additionalProperties": false,
       "description": "人が足す修正項目（はじめから採用）。kind が rewrite なら、pages は章か表紙を 1 つ。",
@@ -7775,7 +7815,7 @@ window.TC_DOCS.generated = {
       "description": "修正項目の一覧の 1 ページ（古い順）。",
       "properties": {
        "counts": {
-        "$ref": "#/components/schemas/textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts"
+        "$ref": "#/components/schemas/RevisionCounts"
        },
        "items": {
         "items": {
@@ -7818,7 +7858,7 @@ window.TC_DOCS.generated = {
       "additionalProperties": false,
       "properties": {
        "counts": {
-        "$ref": "#/components/schemas/textbook_creator__entrypoints__api__schemas__books__RevisionCounts"
+        "$ref": "#/components/schemas/RevisionCounts"
        },
        "unjudged": {
         "description": "振り分け役がまだ見ていない候補",
@@ -9172,85 +9212,6 @@ window.TC_DOCS.generated = {
        "conflicts"
       ],
       "title": "WritingProgress",
-      "type": "object"
-     },
-     "textbook_creator__entrypoints__api__schemas__books__RevisionCounts": {
-      "additionalProperties": false,
-      "properties": {
-       "accepted": {
-        "title": "Accepted",
-        "type": "integer"
-       },
-       "candidate": {
-        "title": "Candidate",
-        "type": "integer"
-       },
-       "declined": {
-        "title": "Declined",
-        "type": "integer"
-       },
-       "fixed": {
-        "title": "Fixed",
-        "type": "integer"
-       },
-       "fixing": {
-        "title": "Fixing",
-        "type": "integer"
-       },
-       "needs_human": {
-        "title": "Needs Human",
-        "type": "integer"
-       }
-      },
-      "required": [
-       "candidate",
-       "accepted",
-       "fixing",
-       "fixed",
-       "needs_human",
-       "declined"
-      ],
-      "title": "RevisionCounts",
-      "type": "object"
-     },
-     "textbook_creator__entrypoints__api__schemas__revisions__RevisionCounts": {
-      "additionalProperties": false,
-      "description": "状態ごとの数（一覧の区切りによらず、本の全部の修正項目を数える）。",
-      "properties": {
-       "accepted": {
-        "title": "Accepted",
-        "type": "integer"
-       },
-       "candidate": {
-        "title": "Candidate",
-        "type": "integer"
-       },
-       "declined": {
-        "title": "Declined",
-        "type": "integer"
-       },
-       "fixed": {
-        "title": "Fixed",
-        "type": "integer"
-       },
-       "fixing": {
-        "title": "Fixing",
-        "type": "integer"
-       },
-       "needs_human": {
-        "title": "Needs Human",
-        "type": "integer"
-       }
-      },
-      "required": [
-       "candidate",
-       "accepted",
-       "fixing",
-       "fixed",
-       "needs_human",
-       "declined"
-      ],
-      "title": "RevisionCounts",
       "type": "object"
      }
     },
@@ -13832,6 +13793,10 @@ window.TC_DOCS.generated = {
    "summary": "本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む"
   },
   {
+   "path": "textbook_creator/application/chapter_code.py",
+   "summary": "章のコードのファイルの一覧（付録に載せる一覧と、コードの検証役に渡す一覧で同じ決まりを使う。#308）。"
+  },
+  {
    "path": "textbook_creator/application/chat/__init__.py",
    "summary": "画面の右のチャット欄（docs/design/chat.md）。"
   },
@@ -14106,6 +14071,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/common/files.py",
    "summary": "ファイルの読み書きの共通処理。"
+  },
+  {
+   "path": "textbook_creator/common/text.py",
+   "summary": "文字列の共通処理（標準ライブラリだけ）。"
   },
   {
    "path": "textbook_creator/domain/__init__.py",
