@@ -125,6 +125,7 @@ resource "auth0_client_credentials" "worker" {
 }
 
 locals {
+  all_client_ids = merge(local.user_client_ids, { worker = auth0_client.worker.id })
   user_client_ids = {
     screen  = auth0_client.screen.id
     desktop = auth0_client.desktop.id

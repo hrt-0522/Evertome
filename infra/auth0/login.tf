@@ -46,3 +46,16 @@ resource "auth0_trigger_actions" "post_login" {
     display_name = auth0_action.allow_listed_users.name
   }
 }
+
+# テナントに最初からある方法（メールとパスワード・既定の Google）は「新しい入口にも有効」なので、
+# このアプリの入口から外す（#292）。ほかのアプリ（Default App など）の設定は残す
+data "auth0_connection" "tenant_default" {
+  for_each = toset(["Username-Password-Authentication", "google-oauth2"])
+  name     = each.key
+}
+
+resource "auth0_connection_clients" "tenant_default" {
+  for_each        = data.auth0_connection.tenant_default
+  connection_id   = each.value.id
+  enabled_clients = setsubtract(each.value.enabled_clients, values(local.all_client_ids))
+}
