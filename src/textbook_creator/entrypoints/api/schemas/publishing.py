@@ -2,7 +2,7 @@
 
 from pydantic import Field
 
-from textbook_creator.domain.publishing import PublishTarget
+from textbook_creator.delivery.domain.publishing import PublishTarget
 from textbook_creator.entrypoints.api.schemas.common import ApiModel
 
 

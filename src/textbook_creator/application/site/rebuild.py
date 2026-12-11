@@ -16,3 +16,19 @@ def rebuild_site(services: BookServices) -> list[str]:
         return []
     build_all_pages(services.paths, design["outline"])
     return services.renderer.build_stylesheet(services.paths)
+
+
+def build_site_from_sources(services: BookServices) -> list[str]:
+    """本のバージョンの写しから、サイトをまるごと作る（ページ・CSS・すべての図。#318）。
+
+    site/ は記録に入らないので、写しには書き出しがない。図の PNG もここで描き直す。
+    作れなかった理由を返す（ページを組めない本＝設計書がない本は、何も作らない）。
+    """
+    if services.plan.latest_design() is None:
+        return []
+    problems = rebuild_site(services)
+    if problems:
+        return problems
+    figures_dir = services.paths.figures_dir
+    figures = sorted(figures_dir.glob("fig-*.html")) if figures_dir.is_dir() else []
+    return services.renderer.render_figures(services.paths, figures)

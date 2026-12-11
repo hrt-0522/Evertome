@@ -7,6 +7,7 @@
 from typing import Any
 
 from textbook_creator.application.prompts import (
+    ALIGN_FIXES,
     CITATION_ERRORS,
     CITATION_IMPROVEMENTS,
     CONTENT_ERRORS,
@@ -92,9 +93,9 @@ FIXER_STEPS = """## 手順
 
 1. 修正項目と、直すページの原稿（`manuscript/<ページ>/draft.html`、`references.tsv`）を読む。図やコードが関わるなら、それも読む。
 2. 問題を確かめる。事実に関わるなら、資料を WebFetch で実際に開いて確かめる。修正項目の指摘が誤り（本の記述のほうが正しい）だと分かったら、原稿は変えずに、報告の summary の最初に「直さなかった：理由」と書く。
-3. 直す。直しは修正項目を解消する最小限にする。ついでの書き換えはしない。章をまたぐ項目（同じ出典のキーをそろえるなど）は、直すページをすべて同じように直す。
+3. 直す。直しは修正項目を解消する最小限にする。項目と関係のない書き換えはしない。章をまたぐ項目（同じ出典のキーをそろえるなど）は、直すページをすべて同じように直す。直すページの中では、{align_fixes}
 4. 章のページを直したら、その章ごとに機械の検査を動かす：`{check_command} <章>`（例：`{check_command} ch05`）。直す前からあった問題は、この項目の範囲でなければ直さなくてよい。直しで新しく出た問題はなくす。
-5. 報告を返す。"""
+5. 報告を返す。""".replace("{align_fixes}", ALIGN_FIXES)
 
 
 FIXER_TAIL = """## やってはいけないこと

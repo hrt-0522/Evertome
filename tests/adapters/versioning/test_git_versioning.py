@@ -11,7 +11,12 @@ import pytest
 
 from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning, files_changed
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.versioning import INITIAL_MESSAGE, VersioningError, gitignore_text
+from textbook_creator.domain.versioning import (
+    INITIAL_MESSAGE,
+    UnknownVersionError,
+    VersioningError,
+    gitignore_text,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -192,3 +197,37 @@ def test_files_changed_reads_shortstat():
 def test_first_record_without_start_keeps_the_whole_book_with_the_reason(book):
     entry = GitBookVersioning(BookPaths(book)).record("ch01 を書く")
     assert entry is not None and entry.message == f"{INITIAL_MESSAGE}（ch01 を書く）"
+
+
+def test_export_takes_out_a_recorded_version_without_touching_the_book(book, tmp_path):
+    """記録した中身だけを取り出す。記録したあとの変更も、記録に入れないものも入らない（#318）。"""
+    versioning = GitBookVersioning(BookPaths(book))
+    (book / "manuscript").mkdir(exist_ok=True)
+    (book / "manuscript" / "ch01.md").write_text("記録した本文", encoding="utf-8")
+    entry = versioning.record("記録する")
+    assert entry is not None
+    (book / "manuscript" / "ch01.md").write_text("記録していない本文", encoding="utf-8")
+    (book / "site").mkdir(exist_ok=True)
+    (book / "site" / "index.html").write_text("書き出し", encoding="utf-8")
+
+    target = tmp_path / "copy"
+    versioning.export(entry.commit, target)
+
+    assert (target / "manuscript" / "ch01.md").read_text(encoding="utf-8") == "記録した本文"
+    assert not (target / "site").exists()
+    assert (book / "manuscript" / "ch01.md").read_text(encoding="utf-8") == "記録していない本文"
+    assert versioning.head() == entry.commit
+
+
+def test_export_refuses_an_unknown_version_and_a_non_empty_target(book, tmp_path):
+    versioning = GitBookVersioning(BookPaths(book))
+    entry = versioning.record("記録する")
+    assert entry is not None
+    with pytest.raises(UnknownVersionError):
+        versioning.export("0" * 40, tmp_path / "copy")
+    with pytest.raises(UnknownVersionError):
+        versioning.export("not-a-commit", tmp_path / "copy")
+    (tmp_path / "full").mkdir()
+    (tmp_path / "full" / "old.txt").write_text("old", encoding="utf-8")
+    with pytest.raises(VersioningError, match="空ではありません"):
+        versioning.export(entry.commit, tmp_path / "full")
