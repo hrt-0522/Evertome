@@ -31,8 +31,9 @@ from typing import Any
 
 from textbook_creator.application.checks import visible_text
 from textbook_creator.application.etags import check_item_etag, item_etag
-from textbook_creator.application.revisions import chapter_ids, import_check_candidates
+from textbook_creator.application.revisions import import_check_candidates
 from textbook_creator.application.services import BookServices
+from textbook_creator.domain.design import chapter_ids
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import (
     REPLACEABLE_ORIGINS,
@@ -281,7 +282,7 @@ def replace_and_align(
         return added
     design = services.plan.latest_design()
     pages = []
-    for chapter_id in chapter_ids(design) if design else []:
+    for chapter_id in chapter_ids(design["outline"]) if design else []:
         draft = services.paths.draft_path(chapter_id)
         if not draft.exists():
             continue

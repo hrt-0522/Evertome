@@ -31,7 +31,7 @@ from textbook_creator.application.etags import check_item_etag, item_etag
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import read_references
 from textbook_creator.common.files import now_iso, read_json
-from textbook_creator.domain.design import chapter_numbers
+from textbook_creator.domain.design import chapter_ids, chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
 from textbook_creator.domain.revisions import (
@@ -81,14 +81,6 @@ KEY_CONFLICT_REQUEST = (
 )
 
 
-def chapter_ids(design: dict[str, Any]) -> list[str]:
-    return [
-        chapter["id"]
-        for part in design["outline"].get("parts", [])
-        for chapter in part.get("chapters", [])
-    ]
-
-
 def citation_key_conflicts(paths: BookPaths) -> dict[str, list[str]]:
     """キー → そのキーを使っているページ（URL が 1 つにそろっていないキーだけ）。"""
     urls_by_key: dict[str, dict[str, frozenset[str]]] = defaultdict(dict)
@@ -115,7 +107,7 @@ def check_candidates(services: BookServices) -> list[Candidate]:
     entries = services.ledger.entries()
     verifying = verify_enabled(paths)
     candidates: list[Candidate] = []
-    for chapter_id in chapter_ids(design):
+    for chapter_id in chapter_ids(design["outline"]):
         for problem in manuscript_problems(paths, chapter_id, entries):
             if problem.startswith((KEY_CONFLICT_PREFIX, LEDGER_PREFIX)):
                 continue  # キーごと・決めごとと部ごとにまとめて下で足す

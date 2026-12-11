@@ -17,6 +17,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 from pydantic import BaseModel, Field
 
+from textbook_creator.common.text import shorten
+
 LinkTool = Literal["WebFetch", "WebSearch"]
 
 LINK_TOOLS: tuple[LinkTool, ...] = ("WebFetch", "WebSearch")
@@ -55,11 +57,6 @@ class LinkVisit(BaseModel):
     characters: int | None = Field(default=None, description="取れたページの文字数（同上）")
     session: str = Field(description="生ログの場所（本のフォルダから）。読み直すときの目印")
     tool_use_id: str = Field(description="道具の呼び出しの ID。同じ呼び出しを二重に数えない")
-
-
-def shorten(text: str, limit: int) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def fetch_header(content: str | None) -> tuple[int | None, int | None]:
