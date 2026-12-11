@@ -90,9 +90,10 @@ CONTENT_REVIEW = "ContentReview"
 CITATION_REVIEW = "CitationReview"
 
 
-def schema_titled(model: type[BaseModel], title: str) -> dict:
-    """同じ形でも、役ごとに別の名前を付ける（作り物の応答をこの名前で選ぶ）。"""
-    return {**model.model_json_schema(), "title": title}
+def schema_titled(model: type[BaseModel], title: str | None = None) -> dict:
+    """構造化した出力の形。同じ形でも、役ごとに別の名前を付けられる（作り物の応答をこの名前で
+    選ぶ）。title を渡さなければ型の名前。"""
+    return {**model.model_json_schema(), "title": title or model.__name__}
 
 
 # ---- コードの検証役（#68） ----

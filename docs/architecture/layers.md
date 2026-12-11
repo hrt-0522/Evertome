@@ -48,6 +48,8 @@ flowchart TB
 
 application/phases/ の各フェーズ（requirements・plan・write・finish・revise）は、互いを import しません。フェーズの間で使うもの（決めごと台帳、修正項目、参考文献、機械の検査、共通の指示と道具）は domain か application の直下に置きます。この約束も import-linter の independence の契約で検査します。
 
+フェーズの役で共通に使う部品（役の既定値 `ROLE_DEFAULTS`、出力を型で確かめてから受け取る `receives`、設計書と台帳の取り出し、検査役が書けない場所）は application/agents.py に、ノードが動かしている本の場所 `paths_of` は application/services.py に置きます。フェーズの中で同じ役目の関数を作り直しません。
+
 application の直下のものはフェーズを import しません。例外は、全フェーズをつないでループを組み立てる application/app.py と、要件定義の対話を作る application/books.py だけです。
 
 ## 決めた理由と参考にした資料

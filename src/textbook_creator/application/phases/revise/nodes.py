@@ -20,7 +20,7 @@ from textbook_creator.application.ledger import triage_candidates
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.revisions import check_candidates, import_check_candidates
-from textbook_creator.application.services import BookServices, services_of
+from textbook_creator.application.services import BookServices, paths_of, services_of
 from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.versioning import record_version, revision_message
 from textbook_creator.common.files import digest, file_stamps, read_json, write_json_atomic
@@ -35,10 +35,6 @@ VIOLATION_NOTE = (
 
 
 BASELINE_FILE = "baseline.json"
-
-
-def paths_of(node_context: NodeContext) -> BookPaths:
-    return services_of(node_context).paths
 
 
 def item_of(node_context: NodeContext) -> RevisionItem:

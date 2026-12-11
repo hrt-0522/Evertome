@@ -13809,7 +13809,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/application/agents.py",
-   "summary": "役に共通の設定：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド。"
+   "summary": "役に共通の設定と部品：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド、"
   },
   {
    "path": "textbook_creator/application/app.py",
