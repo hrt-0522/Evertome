@@ -19,10 +19,9 @@ from textbook_creator.application.phases.requirements.turn import (
     OtherRequirements,
 )
 from textbook_creator.application.revisions import revision_summary
-from textbook_creator.application.services import BookServices
+from textbook_creator.application.services import BookServices, settings_of
 from textbook_creator.application.versioning import record_version, requirements_message
 from textbook_creator.common.etags import etag_of_bytes
-from textbook_creator.common.files import read_json, write_json_atomic
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import BookCatalog
@@ -301,20 +300,19 @@ def book_settings(services: BookServices) -> dict[str, Any]:
     行ってよいデータの置き場（#91）。auto_revise：採用した修正項目を自動で直すか。
     publish_slug：公開用の名前（#74）。
     """
-    meta = read_json(services.paths.meta_path) or {}
+    meta = settings_of(services)
     return {
-        "verify_code": bool(meta.get("verify_code", False)),
-        "verify_domains": list(meta.get("verify_domains", [])),
-        "auto_revise": bool(meta.get("auto_revise", True)),
-        "publish_slug": str(meta.get("publish_slug", "")),
+        "verify_code": meta.verify_code,
+        "verify_domains": list(meta.verify_domains),
+        "auto_revise": meta.auto_revise,
+        "publish_slug": meta.publish_slug,
         "etag": book_etag(services.paths),
     }
 
 
 def set_verify_code(services: BookServices, enabled: bool) -> None:
     """コードの検証を入れるか切るか。次の章の周から効く（合格した章は検証し直さない）。"""
-    meta = read_json(services.paths.meta_path) or {}
-    write_json_atomic(services.paths.meta_path, {**meta, "verify_code": enabled})
+    services.meta.update(verify_code=enabled)
 
 
 DOMAIN = re.compile(r"(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)+")
@@ -340,8 +338,7 @@ def set_verify_domains(services: BookServices, domains: list[str]) -> list[str]:
     正しくない書き方があれば ValueError（何も変えない）。
     """
     cleaned = clean_domains(domains)
-    meta = read_json(services.paths.meta_path) or {}
-    write_json_atomic(services.paths.meta_path, {**meta, "verify_domains": cleaned})
+    services.meta.update(verify_domains=cleaned)
     return cleaned
 
 

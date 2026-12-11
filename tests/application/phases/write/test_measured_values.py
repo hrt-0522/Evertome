@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from textbook_creator.adapters.storage.book_meta import BookMetaFile
 from textbook_creator.application.books import set_verify_domains
 from textbook_creator.application.checks import check_placeholders
 from textbook_creator.application.phases.write import nodes, prompts
@@ -143,6 +144,7 @@ def test_verifier_waits_for_long_runs():
 def test_domains_are_checked_before_they_are_saved(tmp_path):
     class Services:
         paths = BookPaths(tmp_path)
+        meta = BookMetaFile(paths.meta_path)
 
     write_json_atomic(Services.paths.meta_path, {"name": "本"})
     saved = set_verify_domains(Services(), ["WWW.Aozora.gr.jp", " ", "www.aozora.gr.jp"])  # type: ignore[arg-type]

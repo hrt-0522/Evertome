@@ -12,10 +12,10 @@ from textbook_creator.application.chapter_code import RUN_LOG_NAME, chapter_code
 from textbook_creator.application.checks import machine_check
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
-from textbook_creator.application.services import BookServices, paths_of, services_of
+from textbook_creator.application.services import BookServices, paths_of, services_of, settings_of
 from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.versioning import chapter_message, record_version
-from textbook_creator.common.files import digest, file_stamps, read_json
+from textbook_creator.common.files import digest, file_stamps
 from textbook_creator.domain.book import STATUS_LABELS, ChapterProgress, Progress, new_cover
 from textbook_creator.domain.design import cover_plan
 from textbook_creator.domain.layout import COVER_ID, BookPaths
@@ -316,22 +316,11 @@ def code_files(paths: BookPaths, chapter_id: str) -> list[str]:
     ]
 
 
-def verify_enabled(paths: BookPaths) -> bool:
-    """この本でコードを検証するか（book.json の verify_code。既定は切）。"""
-    return bool((read_json(paths.meta_path) or {}).get("verify_code", False))
-
-
-def verify_data_domains(paths: BookPaths) -> list[str]:
-    """この本で検証役が取りに行ってよいデータの置き場（book.json の verify_domains。#91）。"""
-    domains = (read_json(paths.meta_path) or {}).get("verify_domains", [])
-    return [str(domain) for domain in domains] if isinstance(domains, list) else []
-
-
 def plan_verify(node_context: NodeContext) -> NodeResult:
     """検証が入っていて、章にコードがあるときだけ、検証役を動かす。"""
-    paths = paths_of(node_context)
+    services = services_of(node_context)
     chapter_id = node_context.context["chapter_id"]
-    files = code_files(paths, chapter_id) if verify_enabled(paths) else []
+    files = code_files(services.paths, chapter_id) if settings_of(services).verify_code else []
     if not files:
         return NodeResult("skip", updates={"verify_planned": False}, note="コードの検証はしない")
     return NodeResult(

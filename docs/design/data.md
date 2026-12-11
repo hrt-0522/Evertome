@@ -34,7 +34,7 @@ books/
 
 | ファイル | 形 | 書く側 | 主な読む側 | 中身のバージョン | バージョンの記録 |
 |---|---|---|---|---|---|
-| `book.json` | JSON（名前・作った日・コードを確かめるか など） | 本を作るとき・画面の設定 | ほぼ全部 | なし | 入る |
+| `book.json` | JSON（名前・作った日・コードを確かめるか など）。形と既定値は domain/book.py の `BookMeta` だけに書き、読み書きは `BookMetaRepository`（adapters/storage/book_meta.py。本のロックで囲む）を通す。ファイルにはあった項目と変えた項目だけを書き、知らない項目も残す | 本を作るとき・画面の設定 | ほぼ全部（`services.meta`・`settings_of`） | なし | 入る |
 | `requirements/conversation.jsonl` | JSON Lines（要件定義の会話） | 要件定義（adapters/storage/conversations.py） | 画面・要件定義 | なし | 入る |
 | `requirements/draft.json` | JSON（要件書の下書き。主題・読者・範囲・目標 など） | 要件定義のエージェントの提案を道具が書く | 画面・確定 | なし | 入る |
 | `requirements/versions/vNNN.json` | JSON（`version`・`committed_at`・`requirements`） | 要件書の確定 | 計画・執筆・仕上げ・修正の役 | **あり**（番号） | 入る |
