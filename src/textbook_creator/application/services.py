@@ -69,3 +69,8 @@ def services_of(node_context: NodeContext) -> BookServices:
             "NodeContext.services に BookServices がない（entrypoints/bootstrap.py で渡す）"
         )
     return services
+
+
+def paths_of(node_context: NodeContext) -> BookPaths:
+    """ノードが動かしている本のフォルダの場所。"""
+    return services_of(node_context).paths

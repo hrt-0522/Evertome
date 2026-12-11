@@ -7,18 +7,22 @@
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
 
 from textbook_creator.application.agents import (
     READ_TOOLS,
+    ROLE_DEFAULTS,
     check_command,
+    design_of,
+    ledger_text,
+    receives,
     screen_edits,
     writer_tools,
 )
+from textbook_creator.application.agents import reviewer_protected as phase_reviewer_protected
 from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.finish import prompts
 from textbook_creator.application.phases.finish.nodes import (
-    paths_of,
     record_batch,
     review_name,
     review_path,
@@ -33,32 +37,14 @@ from textbook_creator.application.phases.finish.schemas import (
     Review,
 )
 from textbook_creator.application.reports import schema_titled
-from textbook_creator.application.services import services_of
+from textbook_creator.application.services import paths_of
 from textbook_creator.common.files import read_json, write_json_atomic
-from textbook_creator.domain.ledger import render_ledger
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 
-def design_of(node_context: NodeContext) -> dict[str, Any]:
-    design = services_of(node_context).plan.latest_design()
-    assert design is not None, "設計書がない"
-    return {**design, "version_name": node_context.context.get("design_version", "")}
-
-
-def ledger_text(node_context: NodeContext) -> str:
-    return render_ledger(services_of(node_context).ledger.entries())
-
-
-def invalid_output(error: ValidationError) -> NodeResult:
-    return NodeResult("error", note=f"出力の形が違う：{error.errors()[0].get('msg', '')}")
-
-
 def make_review_handler(model: type[BaseModel], kind: str):
-    def handle(node_context: NodeContext, output: Any) -> NodeResult:
-        try:
-            review = model.model_validate(output)
-        except ValidationError as error:
-            return invalid_output(error)
+    @receives(model)
+    def handle(node_context: NodeContext, review: BaseModel) -> NodeResult:
         name, title = review_name(node_context, kind)
         write_json_atomic(
             review_path(paths_of(node_context), name), {"title": title, **review.model_dump()}
@@ -112,11 +98,8 @@ def finisher_prompt(node_context: NodeContext) -> str:
     )
 
 
-def handle_finisher(node_context: NodeContext, output: Any) -> NodeResult:
-    try:
-        report = FinisherReport.model_validate(output)
-    except ValidationError as error:
-        return invalid_output(error)
+@receives(FinisherReport)
+def handle_finisher(node_context: NodeContext, report: FinisherReport) -> NodeResult:
     counts = record_batch(
         paths_of(node_context),
         node_context.context.get("automatic_findings", []),
@@ -137,18 +120,8 @@ def handle_finisher(node_context: NodeContext, output: Any) -> NodeResult:
 
 
 def reviewer_protected(node_context: NodeContext) -> list[Path]:
-    paths = paths_of(node_context)
-    return [
-        paths.manuscript_dir,
-        paths.figures_dir,
-        paths.code_dir,
-        paths.assets_dir,
-        paths.finish_dir,
-        paths.revise_dir,
-        paths.write_dir,
-        paths.design_dir,
-        paths.requirements_dir,
-    ]
+    """ほかのフェーズの検査役と同じ場所に、仕上げの記録（finish/）を足す。"""
+    return [*phase_reviewer_protected(node_context), paths_of(node_context).finish_dir]
 
 
 def finisher_protected(node_context: NodeContext) -> list[Path]:
@@ -166,7 +139,7 @@ def finisher_protected(node_context: NodeContext) -> list[Path]:
 
 
 def make_roles() -> list[Role]:
-    common: dict[str, Any] = {"setting_sources": (), "max_turns": 500, "max_budget_usd": 60.0}
+    common: dict[str, Any] = ROLE_DEFAULTS
     return [
         Role(
             "part_reviewer",

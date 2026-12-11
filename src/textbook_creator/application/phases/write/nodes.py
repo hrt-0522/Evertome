@@ -11,7 +11,7 @@ from textbook_creator.application.assets import missing_assets
 from textbook_creator.application.checks import machine_check
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
-from textbook_creator.application.services import BookServices, services_of
+from textbook_creator.application.services import BookServices, paths_of, services_of
 from textbook_creator.application.site.rebuild import rebuild_site
 from textbook_creator.application.versioning import chapter_message, record_version
 from textbook_creator.common.files import digest, file_stamps, read_json
@@ -23,10 +23,6 @@ from textbook_creator.domain.ports import ChapterRoundsRepository, ProgressRepos
 from textbook_creator.workflow import NodeContext, NodeResult, Registry
 
 VIOLATION_NOTE = "役割の取り決め違反で無効（執筆が判定や設計書を、または検査役が原稿を書き換えた）"
-
-
-def paths_of(node_context: NodeContext) -> BookPaths:
-    return services_of(node_context).paths
 
 
 def store_of(node_context: NodeContext) -> ProgressRepository:
