@@ -1,22 +1,34 @@
 """公開のうち生成が受け持つところ（#74。docs/design/delivery.md）。
 
-生成は「公開できる本のサイトの写し」を作って渡すだけで、どこへ出すかは配布の基盤が決める。
+生成は「公開できる本のバージョン」（約束 5 のリリース）を作って渡すだけで、どこへ出すかは
+配布の基盤が決める。
 1. 公開用の名前・site/index.html があるかを確かめる
-2. ループが動いていないことを確かめ、そのあいだに、今の道具でページと CSS を組み直し（#82）、
-   公開する本をバージョンの記録に残してから（#86）、site/ を一時の場所へ写す
-3. 出し終えたら、本の控えに送る（push_backup）
+2. ループが動いていなければ、今の本をバージョンの記録に残す（#86）。動いていれば待たせも
+   止めもせず、ループが最後に記録したバージョンを使う（#318）
+3. そのバージョンを一時の場所に取り出し、今の道具でサイトをまるごと作り直して（#82）、
+   リリースのパッケージにする。本のフォルダの site/ は使わない（ループが書き換えている途中を
+   出さないため）
+4. 出し終えたら、本の控えに送る（push_backup）
 
 公開用の名前（本の設定）の決め方もここに置く。
 """
 
-from dataclasses import dataclass
+import tempfile
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from textbook_creator.application.site.rebuild import rebuild_site
+from textbook_creator.application.site.rebuild import build_site_from_sources
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.application.versioning import push_quietly, record_version
 from textbook_creator.common.timing import StepTimer
+from textbook_creator.contracts.delivery import (
+    ReleaseBook,
+    ReleaseError,
+    ReleaseManifest,
+    ReleaseMetadata,
+    build_release,
+)
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.ports import BookCatalog
 from textbook_creator.domain.publishing import check_slug
@@ -24,21 +36,12 @@ from textbook_creator.domain.publishing import check_slug
 NO_SLUG = "公開用の名前（URL に使う英小文字の名前）が決まっていません。先に入れてください"
 NO_SITE = "書き出した本（site/index.html）がありません。章を書いて書き出してから公開してください"
 REBUILD_FAILED = "ページを組み直せなかったので、公開をやめました（何も公開していません）："
+NO_VERSION = "本のバージョンの記録がまだありません。記録できなかった理由はサーバーのログにあります"
+NO_BUILT_SITE = "本のバージョンからサイトを作れませんでした（設計書か原稿がありません）"
 
 
 class NotReadyToPublishError(Exception):
     """公開の前に分かる生成の側の問題（名前がない・site/ がない・組み直せない）。何も出さない。"""
-
-
-@dataclass(frozen=True)
-class PublishSource:
-    """配布に渡す、本のサイトの写しの説明。紹介の項目は確定済みの要件書から取る。"""
-
-    slug: str
-    title: str
-    description: str = ""
-    audience: str = ""
-    goals: tuple[str, ...] = ()
 
 
 class SlugTakenError(Exception):
@@ -72,59 +75,70 @@ def check_ready_to_publish(book: Book) -> None:
         raise NotReadyToPublishError(NO_SITE)
 
 
-def snapshot_site(
+def build_release_from_version(
     supervisor: Supervisor,
     book: Book,
     destination: Path,
     *,
     version_message: str,
+    service_version: str,
+    built_at: datetime,
     timer: StepTimer | None = None,
-) -> PublishSource:
-    """本のサイトを組み直して destination に写し、配布に渡す説明を返す。
+) -> ReleaseManifest:
+    """本のバージョンから、公開できる本のバージョン（リリース）を作って destination に書く。
 
-    前に分かる問題は NotReadyToPublishError、ループが動いていれば BookBusyError
-    （どちらも何も変えていない）。version_message は、公開する本をバージョンの記録に残すときの文。
+    ループが動いていれば、待たせも止めもせず、最後に記録したバージョンから作る。
+    前に分かる問題と、作れなかったときは NotReadyToPublishError（何も出していない）。
+    version_message は、ループが止まっているときに今の本を記録する文。
     """
     check_ready_to_publish(book)
     timer = timer or StepTimer()
-    supervisor.copy_site_while_idle(
-        book,
-        destination,
-        prepare=lambda: prepare_snapshot(supervisor, book, version_message, timer),
-        timer=timer,
-    )
-    requirements = supervisor.open_book(book.root).intake.latest() or {}
-    return PublishSource(slug=book.publish_slug, title=book.name, **introduction(requirements))
+    services = supervisor.open_book(book.root)
+
+    def record() -> None:
+        with timer.step("バージョンの記録"):
+            record_version(services, version_message, allow_empty=True, push=False)
+
+    supervisor.run_while_idle(book, record, timer)
+    commit = services.versioning.head()
+    if commit is None:
+        raise NotReadyToPublishError(NO_VERSION)
+    with tempfile.TemporaryDirectory(prefix="textbook-release-") as temporary:
+        copy_root = Path(temporary) / "book"
+        with timer.step("本のバージョンを取り出す"):
+            services.versioning.export(commit, copy_root)
+        copy = supervisor.open_book(copy_root)
+        if copy.paths.site_frozen:
+            # 取り込んだ本（#242）は site/ を書き出しで変えず、ループも書き換えない。今のものを使う
+            site = book.paths.site_dir
+        else:
+            with timer.step("サイトを作り直す"):
+                problems = build_site_from_sources(copy)
+            if problems:
+                raise NotReadyToPublishError(REBUILD_FAILED + "；".join(problems[:3]))
+            site = copy.paths.site_dir
+        if not (site / "index.html").is_file():
+            raise NotReadyToPublishError(NO_BUILT_SITE)
+        with timer.step("リリースを作る"):
+            try:
+                return build_release(
+                    site,
+                    destination,
+                    book=ReleaseBook(
+                        id=book.id, slug=book.publish_slug, title=book.name, git_version=commit
+                    ),
+                    metadata=ReleaseMetadata(**introduction(copy.intake.latest() or {})),
+                    service_version=service_version,
+                    built_at=built_at,
+                )
+            except ReleaseError as error:
+                raise NotReadyToPublishError(str(error)) from error
 
 
 def push_backup(supervisor: Supervisor, book: Book, timer: StepTimer | None = None) -> None:
     """公開した本のバージョンを、控えに送る（#86。送れなくても公開は失敗にしない）。"""
     with (timer or StepTimer()).step("控えに送る"):
         push_quietly(supervisor.open_book(book.root))
-
-
-def prepare_snapshot(
-    supervisor: Supervisor, book: Book, version_message: str, timer: StepTimer | None = None
-) -> None:
-    """ループが止まっているあいだに、ページを組み直し、公開する本をバージョンの記録に残す（#86）。
-
-    どのバージョンを公開したかが分かるよう、中身が同じでも区切りとして残す。
-    """
-    timer = timer or StepTimer()
-    with timer.step("ページと CSS の組み直し"):
-        rebuild_before_publishing(supervisor, book)
-    # 控えに送るのは、見回りのロックを放してから（送るのに時間がかかっても、ループを待たせない）
-    with timer.step("バージョンの記録"):
-        record_version(
-            supervisor.open_book(book.root), version_message, allow_empty=True, push=False
-        )
-
-
-def rebuild_before_publishing(supervisor: Supervisor, book: Book) -> None:
-    """今の道具でページと CSS を組み直す。CSS を作れなければ、古いままで出さずに断る。"""
-    problems = rebuild_site(supervisor.open_book(book.root))
-    if problems:
-        raise NotReadyToPublishError(REBUILD_FAILED + "；".join(problems[:3]))
 
 
 def introduction(fields: dict[str, Any]) -> dict[str, Any]:

@@ -462,6 +462,17 @@ class BookVersioning(Protocol):
         """
         ...
 
+    def head(self) -> str | None:
+        """いちばん新しい記録の commit。記録がまだなければ None。"""
+        ...
+
+    def export(self, commit: str, destination: Path) -> None:
+        """記録 commit の中身を destination に取り出す（本のフォルダも記録も変えない）。
+
+        記録にない commit は UnknownVersionError。
+        """
+        ...
+
     def backup_status(self) -> BackupStatus: ...
 
     def set_remote(self, url: str) -> BackupStatus:

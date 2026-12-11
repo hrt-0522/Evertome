@@ -12748,7 +12748,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}:publish": {
      "post": {
-      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\n設定・公開用の名前・書き出した本がなければ 400、ループが動いていれば 409、git が失敗したら 502。",
+      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\n本のバージョンからサイトを作り直して出す。ループが動いていても止めず、ループが最後に記録した\nバージョンから作る（#318）。設定・公開用の名前・書き出した本がなければ 400、\ngit が失敗したら 502。",
       "operationId": "publish_book",
       "parameters": [
        {
@@ -14968,7 +14968,7 @@ window.TC_DOCS.generated = {
     "stop(book)",
     "move_to_trash(book)",
     "change_id(book, new_id)",
-    "copy_site_while_idle(book, destination, prepare, timer)",
+    "run_while_idle(book, action, timer)",
     "busy_reason(book)",
     "present(book)",
     "ensure_present(book)",
