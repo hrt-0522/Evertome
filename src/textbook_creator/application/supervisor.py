@@ -316,9 +316,14 @@ class Supervisor:
     # ---- 見回り ---------------------------------------------------------------
 
     async def run_forever(self, interval: float = 5.0) -> None:
+        # 見回りはディスクを読む同期の処理なので、別のスレッドで動かす。
+        # 要求を受ける流れ（イベントループ）で動かすと、そのあいだ画面の要求が待たされる（#294）
         while True:
-            self.tick_books(self.catalog.books())
+            await asyncio.to_thread(self.tick_once)
             await asyncio.sleep(interval)
+
+    def tick_once(self) -> None:
+        self.tick_books(self.catalog.books())
 
     def tick_books(self, books: list[Book]) -> None:
         """一覧の本を 1 冊ずつ見回る。一覧を取ったあとに消えた本は飛ばす。"""

@@ -58,6 +58,11 @@ export function BooksPage() {
       </div>
       <LoginPanel />
       {error && <div className="mb-4 rounded-lg bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{error}</div>}
+      {books === null && !error && (
+        <div className="py-10 text-center text-[13px] text-slate-500" role="status">
+          本の一覧を読み込んでいます…
+        </div>
+      )}
       {books && books.length === 0 && (
         <EmptyState title="まだ本が登録されていません">
           右上の「新しい本」から作れます。本は textbook_creator の books/ の下に、1 冊 1 フォルダで置かれます。

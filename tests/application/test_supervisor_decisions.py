@@ -7,6 +7,7 @@
 import asyncio
 import json
 import os
+import time
 
 import pytest
 from book_fixtures import REQUIREMENTS
@@ -245,6 +246,24 @@ def test_run_forever_survives_a_file_in_the_books_folder(book, launcher):
 
     asyncio.run(watch_briefly())
     assert set(visited) == {book.id}
+
+
+def test_run_forever_does_not_block_the_event_loop(book, launcher):
+    # 見回りが遅くても、画面の要求を受ける流れは止めない（#294）
+    supervisor = Supervisor(Library(book.root.parent), launcher, open_book)
+    supervisor.tick_book = lambda watched: time.sleep(0.3)  # type: ignore[method-assign]
+
+    async def longest_wait() -> float:
+        task = asyncio.create_task(supervisor.run_forever(interval=0.01))
+        longest = 0.0
+        for _ in range(40):  # 見回りが何回か回るあいだ、ほかの処理がどれだけ待たされるかを測る
+            started = time.monotonic()
+            await asyncio.sleep(0.01)
+            longest = max(longest, time.monotonic() - started)
+        task.cancel()
+        return longest
+
+    assert asyncio.run(longest_wait()) < 0.15
 
 
 # ---- 本を消す（ごみ箱に移す） -----------------------------------------------------
