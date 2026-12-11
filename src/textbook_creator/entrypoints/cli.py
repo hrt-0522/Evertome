@@ -38,7 +38,7 @@ from textbook_creator.entrypoints.launchd import current_path_env, render_launch
 from textbook_creator.workflow.runtime.reader import RunReader
 
 SERVER_LABEL = "local.textbook-creator.server"
-REPOSITORY = Path(__file__).resolve().parents[2]  # textbook_creator のフォルダ
+REPOSITORY = Path(__file__).resolve().parents[3]  # textbook_creator のフォルダ（src の 1 つ上）
 
 
 def main(argv: list[str] | None = None) -> int:
