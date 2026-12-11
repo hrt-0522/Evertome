@@ -24,6 +24,7 @@ from typing import Any
 from textbook_creator.application.etags import StaleError, etag_of_bytes
 from textbook_creator.application.link_visits import refresh_quietly
 from textbook_creator.application.services import BookServices
+from textbook_creator.common.text import shorten
 from textbook_creator.domain.ports import BackupRepositories
 from textbook_creator.domain.versioning import (
     BackupStatus,
@@ -46,11 +47,6 @@ def record_version(
     except Exception:
         logger.exception("本のバージョンを記録できませんでした：%s", message)
         return None
-
-
-def shorten(text: str, limit: int = MESSAGE_LIMIT) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 # ---- 記録のメッセージ（1 行目に、何をしたかを日本語で書く） ----
@@ -81,7 +77,7 @@ def finish_message(fixed: int, candidates: int) -> str:
 
 
 def revision_message(item_id: str, problem: str, outcome: str) -> str:
-    return f"修正項目 {item_id}：{outcome}：{shorten(problem)}"
+    return f"修正項目 {item_id}：{outcome}：{shorten(problem, MESSAGE_LIMIT)}"
 
 
 def publish_message(target_label: str, branch: str) -> str:

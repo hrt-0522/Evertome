@@ -123,10 +123,14 @@ def chapter_numbers(outline: dict[str, Any]) -> dict[str, int]:
     番号は ID（ch05）ではなく設計書の並び順で決める（#60）。新しい章を差し込むとき、
     ID とファイルはそのままにして、空いている ID（ch23 など）を付けられるようにするため。
     """
-    ids = [
+    return {chapter_id: index for index, chapter_id in enumerate(chapter_ids(outline), start=1)}
+
+
+def chapter_ids(outline: dict[str, Any]) -> list[str]:
+    """設計書の構成（outline）に並ぶ章の ID（部をまたいだ並び順）。"""
+    return [
         chapter["id"] for part in outline.get("parts", []) for chapter in part.get("chapters", [])
     ]
-    return {chapter_id: index for index, chapter_id in enumerate(ids, start=1)}
 
 
 def parts_needing_detail(

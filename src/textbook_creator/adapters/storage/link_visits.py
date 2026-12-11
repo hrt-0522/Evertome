@@ -20,6 +20,7 @@ from typing import Any
 from textbook_creator.adapters.storage.book_files import BookFileStore
 from textbook_creator.adapters.storage.lock import FileStateLock
 from textbook_creator.common.files import read_json, write_json_atomic
+from textbook_creator.common.text import shorten
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.link_visits import (
     LINK_TOOLS,
@@ -28,7 +29,6 @@ from textbook_creator.domain.link_visits import (
     LinkVisit,
     classify_result,
     fetch_header,
-    shorten,
 )
 
 RUN_GRAPH = re.compile(r"-([a-z_]+)-[0-9a-f]+$")  # 実行のフォルダ名（日時-グラフ-乱数）からグラフ
