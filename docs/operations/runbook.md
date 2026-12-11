@@ -50,6 +50,8 @@ launchctl bootout gui/$(id -u)/local.textbook-creator.server
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.textbook-creator.server.plist
 ```
 
+launchd の設定（plist）そのものを変えたとき（`ProcessType` など）は、kickstart では読み直されない。`uv run textbook launchd --write` で書き直し、bootout してから bootstrap し直す。サーバーは `ProcessType` を `Interactive` にしている。指定がないと macOS がディスクと CPU を絞り、本の一覧に 10 秒ほどかかった（#294）。
+
 サーバーを再起動しても、ループのプロセスは止まらない。ループを止めるのは画面の Stop だけ（ノードの切れ目で止まる）。Mac を再起動したときは、ログインしたあとに見回りが、終わっていない実行を続きから動かす。
 
 ## 道具を更新する

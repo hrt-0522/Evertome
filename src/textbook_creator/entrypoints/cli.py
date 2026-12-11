@@ -179,6 +179,7 @@ def write_server_launchd(write: bool) -> int:
         "server",
         current_path_env(),
         keep_alive_always=True,
+        process_type="Interactive",
     )
     if not write:
         print(plist)
@@ -189,5 +190,6 @@ def write_server_launchd(write: bool) -> int:
     print(f"書きました：{target}")
     print(f"有効にする：launchctl bootstrap gui/$(id -u) {target}")
     print(f"再起動：    launchctl kickstart -k gui/$(id -u)/{SERVER_LABEL}")
+    print("（ProcessType などを変えたら kickstart でなく bootout して bootstrap し直す）")
     print(f"止める：    launchctl bootout gui/$(id -u)/{SERVER_LABEL}")
     return 0

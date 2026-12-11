@@ -14959,6 +14959,7 @@ window.TC_DOCS.generated = {
     "code_changed_since(moment)",
     "watched_graph(state, upcoming)",
     "async run_forever(interval)",
+    "tick_once()",
     "tick_books(books)",
     "tick_book(book)",
     "tick_book_locked(book)",
