@@ -14306,6 +14306,10 @@ window.TC_DOCS.generated = {
    "summary": "実行フェーズ：設計書の章を、執筆 → 内容精査 → 出典確認 → 関門のループで書き上げる。"
   },
   {
+   "path": "textbook_creator/application/phases/write/gate_records.py",
+   "summary": "章の関門の判定を、評価の記録（約束 3。contracts/evaluation.py）としても出す（#337）。"
+  },
+  {
    "path": "textbook_creator/application/phases/write/graphs.py",
    "summary": "実行フェーズのグラフ。"
   },
@@ -14420,6 +14424,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/contracts/delivery.py",
    "summary": "約束 5：公開できる本のバージョン（リリース）。"
+  },
+  {
+   "path": "textbook_creator/contracts/evaluation.py",
+   "summary": "約束 3：評価の記録（docs/design/evaluation.md の「評価の記録の形」、ADR 0038）。"
   },
   {
    "path": "textbook_creator/delivery/__init__.py",

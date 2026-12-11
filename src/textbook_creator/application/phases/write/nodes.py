@@ -10,6 +10,12 @@ from textbook_creator.application.agents import MAX_ATTEMPTS, ROUNDS_PER_ATTEMPT
 from textbook_creator.application.assets import missing_assets
 from textbook_creator.application.chapter_code import RUN_LOG_NAME, chapter_code_files
 from textbook_creator.application.checks import machine_check
+from textbook_creator.application.phases.write import gate_records
+from textbook_creator.application.phases.write.prompts import (
+    citation_review_prompt,
+    content_review_prompt,
+    verify_prompt,
+)
 from textbook_creator.application.reports import WriterReport
 from textbook_creator.application.retries import error_streak
 from textbook_creator.application.services import BookServices, paths_of, services_of, settings_of
@@ -373,7 +379,10 @@ def saved_log(root: Path, log: str) -> bool:
 
 
 def gate(node_context: NodeContext) -> NodeResult:
-    """合否を決める：機械の検査、2 つの検査役の判定、検査のあとに原稿が変わっていないか。"""
+    """合否を決める：機械の検査、2 つの検査役の判定、検査のあとに原稿が変わっていないか。
+
+    判定は評価の記録（約束 3）としても出す（#337。gate_records.py）。
+    """
     context = node_context.context
     chapter_id, attempt, round_number = (
         context["chapter_id"],
@@ -381,21 +390,42 @@ def gate(node_context: NodeContext) -> NodeResult:
         int(context["round"]),
     )
     rounds = rounds_of(node_context)
-    problems = run_machine_check(node_context)
-    for name, label in (("content", "内容の検査"), ("citations", "出典の検査")):
+    subject = gate_records.subject_of(node_context)
+    machine = run_machine_check(node_context)
+    problems = list(machine)
+    records = [
+        gate_records.verdict(gate_records.MACHINE_CHECK, machine, GATE_VERSIONS["machine"], subject)
+    ]
+    for name, label, record_name in (
+        ("content", "内容の検査", gate_records.CONTENT),
+        ("citations", "出典の検査", gate_records.CITATIONS),
+    ):
         review = rounds.round_file(chapter_id, attempt, round_number, name)
+        records.append(
+            gate_records.review_verdict(record_name, review, GATE_VERSIONS[name], subject)
+        )
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
             problems.append(f"{label}が合格にしていない（誤り {len(review.get('errors', []))} 件）")
     if context.get("verify_planned"):
-        problems += verify_problems(
+        verify = verify_problems(
             rounds.round_file(chapter_id, attempt, round_number, "verify"),
             code_files(paths_of(node_context), chapter_id),
             node_context.project_root,
         )
+        problems += verify
+        records.append(
+            gate_records.verdict(
+                gate_records.CODE_VERIFICATION, verify, GATE_VERSIONS["verify"], subject
+            )
+        )
     if materials_digest(node_context, chapter_id) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
+    records.append(
+        gate_records.verdict(gate_records.CHAPTER_GATE, problems, GATE_VERSIONS["gate"], subject)
+    )
+    gate_records.emit(node_context, records)
     if not problems:
         return NodeResult("passed", updates={"gate_problems": []}, note="合格")
     return NodeResult(
@@ -404,6 +434,16 @@ def gate(node_context: NodeContext) -> NodeResult:
         attributes={"book.gate.problems": len(problems)},
         note=f"不合格：{'；'.join(problems[:3])[:300]}",
     )
+
+
+# 関門の採点役のバージョン（判定を左右する指示の文面と決まりの指紋。#337）
+GATE_VERSIONS = {
+    "machine": gate_records.fingerprint(run_machine_check, machine_check),
+    "content": gate_records.fingerprint(content_review_prompt),
+    "citations": gate_records.fingerprint(citation_review_prompt),
+    "verify": gate_records.fingerprint(verify_prompt, verify_problems, saved_log),
+    "gate": gate_records.fingerprint(gate, verify_problems, saved_log),
+}
 
 
 def mark_invalid(node_context: NodeContext) -> NodeResult:

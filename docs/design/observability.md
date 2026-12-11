@@ -74,7 +74,7 @@ flowchart LR
 
 ### 3. 評価の記録
 
-関門の判定（検査役 9 つと `gate` などの関数）も、外からの採点も、同じ形で出す。形は OpenTelemetry の出来事 `gen_ai.evaluation.result`（`gen_ai.evaluation.name`・`gen_ai.evaluation.score.value`・`gen_ai.evaluation.score.label`・`gen_ai.evaluation.explanation`）に、バージョンの印（約束 1）と `textbook.evaluator.version`（採点役のバージョン）を足したもの。採点したスパンの子として出す。詳しくは評価の文書（#191）。
+関門の判定（検査役 9 つと `gate` などの関数）も、外からの採点も、同じ形で出す。形は OpenTelemetry の出来事 `gen_ai.evaluation.result`（`gen_ai.evaluation.name`・`gen_ai.evaluation.score.value`・`gen_ai.evaluation.score.label`・`gen_ai.evaluation.explanation`）に、バージョンの印（約束 1）と `textbook.evaluator.version`（採点役のバージョン）を足したもの。採点したスパンの子として出す。詳しくは評価の文書（#191）。型は `contracts/evaluation.py`（#337。今は章の関門だけが出す）。
 
 ## トレース
 

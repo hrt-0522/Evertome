@@ -27,7 +27,7 @@ flowchart TB
 | 層 | 置くもの | import してよい | import してはいけない |
 | --- | --- | --- | --- |
 | common | 壊れない書き込み、時刻、ファイルの更新時刻、段ごとの時間（timing.py。段は OpenTelemetry のスパンにもなる。#320）など | 標準ライブラリ、OpenTelemetry の API（timing.py だけ） | ほかのすべて |
-| contracts | 基盤（生成・観測・評価・配布）どうしの約束の型。今は約束 5「公開できる本のバージョン」（delivery.py。[design/delivery.md](../design/delivery.md)） | 標準ライブラリ、pydantic | common を含むほかのすべて（どの基盤からも import されてよい） |
+| contracts | 基盤（生成・観測・評価・配布）どうしの約束の型。今は約束 3「評価の記録」（evaluation.py。[design/evaluation.md](../design/evaluation.md)）と約束 5「公開できる本のバージョン」（delivery.py。[design/delivery.md](../design/delivery.md)） | 標準ライブラリ、pydantic | common を含むほかのすべて（どの基盤からも import されてよい） |
 | domain | 本・章・決めごと台帳・修正項目・振り分け・参考文献の規則、ジャンルの設定の型、ports（Protocol） | common、pydantic | ほかのすべて |
 | workflow | グラフの型、実行器、チェックポイント、待ち、トレース（spans.jsonl と OpenTelemetry の API の両方に書く。#334）、ファイルの通知 | common、pydantic、OpenTelemetry の API（SDK と送り手は使わない） | domain を含むほかのすべて |
 | application | ユースケース、フェーズ（計画・実行・仕上げ・修正）、更新のバッチ、見回り、チャット | domain、workflow、common | adapters、entrypoints |
