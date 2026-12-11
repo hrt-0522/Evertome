@@ -75,7 +75,7 @@ flowchart TB
 
 ## これから：EC2
 
-ロードマップの「どこでも動く形にして EC2 に移す」の段で移す。その前に、生成・観測・評価の基盤を分ける（[ADR 0032](../adr/0032-roadmap-split-services.md)、[0037](../adr/0037-otlp-and-contracts-first.md)）。
+ロードマップの「どこでも動く形にして EC2 に移す」の段で移す。その前に、生成・観測・評価・配布の基盤を分ける（[ADR 0032](../adr/0032-roadmap-split-services.md)、[0037](../adr/0037-otlp-and-contracts-first.md)、[0047](../adr/0047-split-delivery-platform.md)）。
 
 ```mermaid
 flowchart TB
@@ -124,7 +124,7 @@ flowchart TB
 | 外から開く | Tailscale のネットワークの中からだけ開く | [ADR 0032](../adr/0032-roadmap-split-services.md)、ロードマップ 6.1 節 |
 | 秘密 | サブスクリプションの長期トークンと GitHub のトークンは Parameter Store の SecureString に置き、起動時に読む。Mac はファイルのまま | ロードマップ 5.1 節・6.1 節 |
 | Mac 専用の部品 | 内側に約束を置き、adapters に Mac 用と Linux 用を作って、bootstrap で OS を見て選ぶ（launchd → systemd、caffeinate は要らない、通知は Linux では出さない） | ロードマップ 5.1 節 |
-| 基盤の置き方 | 3 つの基盤を分けたまま置く。まず同じマシンの中で、プロセスを分けるのは最後 | [ADR 0037](../adr/0037-otlp-and-contracts-first.md) |
+| 基盤の置き方 | 4 つの基盤（生成・観測・評価・配布）を分けたまま置く。まず同じマシンの中で、プロセスを分けるのは最後 | [ADR 0037](../adr/0037-otlp-and-contracts-first.md) |
 | 入口 | 画面・デスクトップ・モバイル・CLI・MCP は、どれも同じ `/api/v1` を通す。MCP はサーバーの `/mcp`（Streamable HTTP） | [ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)、[design/clients/](../design/clients/README.md) |
 | 費用と GPU | EC2 は月 1 万円ほどを目安。GPU はクラウドで使うときだけ立てて消す | [ADR 0040](../adr/0040-separate-experiments-with-api-key.md)、ロードマップ 6.1 節 |
 

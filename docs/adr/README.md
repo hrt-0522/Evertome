@@ -61,3 +61,4 @@
 | [0044](0044-sso-with-external-identity-provider.md) | 2026-12-10 | ログインは外の ID 提供元に任せる（SSO・OAuth 2.1） | 採用 |
 | [0045](0045-auth0-configured-with-terraform.md) | 2026-12-11 | ID 提供元は Auth0 にし、設定は Terraform で持つ | 採用 |
 | [0046](0046-keep-own-workflow-engine.md) | 2026-12-11 | エンジン（graphloop）は既製のフレームワークを使わず、自作のまま持つ | 採用 |
+| [0047](0047-split-delivery-platform.md) | 2026-12-11 | 公開の流れを、生成から切り離した 4 つめの基盤「配布（delivery）」にする | 採用 |
