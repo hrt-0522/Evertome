@@ -31,6 +31,7 @@ from textbook_creator.adapters.publish.git_publisher import GitSitePublisher
 from textbook_creator.adapters.rendering.browser import BrowserRenderer
 from textbook_creator.adapters.storage.audit import AuditFile
 from textbook_creator.adapters.storage.book_files import BookFileStore
+from textbook_creator.adapters.storage.book_meta import BookMetaFile
 from textbook_creator.adapters.storage.changes import BookChangeProbe
 from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
 from textbook_creator.adapters.storage.finish import FinishFile
@@ -54,7 +55,6 @@ from textbook_creator.application.loops import DomainApp, SimulatedRequest
 from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
-from textbook_creator.common.files import read_json
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ports import (
     AgentLogin,
@@ -77,8 +77,8 @@ class BookRenderer:
         self.paths = paths
 
     def chosen(self) -> Renderer:
-        meta = read_json(self.paths.meta_path) or {}
-        return SimulatedRenderer() if meta.get("simulate") else BrowserRenderer()
+        meta = BookMetaFile(self.paths.meta_path).read()
+        return SimulatedRenderer() if meta and meta.simulate else BrowserRenderer()
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         return self.chosen().build_stylesheet(paths)
@@ -93,13 +93,16 @@ def open_book(root: Path) -> BookServices:
     book.json の site_frozen（書き出しの置き場が変わる）は、ここで 1 回だけ読んで BookPaths に渡す。
     application は BookPaths を作り直さず services.paths を使う（#242）。
     """
-    meta = read_json(BookPaths(root).meta_path) or {}
-    paths = BookPaths(root, site_frozen=bool(meta.get("site_frozen")))
+    meta = BookMetaFile(BookPaths(root).meta_path)
+    current = meta.read()
+    paths = BookPaths(root, site_frozen=bool(current and current.site_frozen))
     progress = ProgressStore(paths)
-    # 台帳・修正項目・仕上げの状態は、同じ 1 つのロックで書き換える（同じ本ならプロセスの中で共有）
+    # 台帳・修正項目・仕上げの状態・book.json は、同じ 1 つのロックで書き換える
+    # （同じ本ならプロセスの中で共有）
     lock = FileStateLock.for_path(paths.state_lock_path)
     return BookServices(
         paths=paths,
+        meta=BookMetaFile(paths.meta_path, lock),
         files=BookFileStore(paths),
         plan=PlanStore(paths),
         progress=progress,

@@ -18,8 +18,7 @@ from typing import Any
 from textbook_creator.application.checks import chapter_plan
 from textbook_creator.application.loops import SimulatedRequest
 from textbook_creator.application.reports import CITATION_REVIEW, CODE_VERIFY, CONTENT_REVIEW
-from textbook_creator.application.services import BookServices
-from textbook_creator.common.files import read_json
+from textbook_creator.application.services import BookServices, settings_of
 from textbook_creator.domain.design import TOC_MARKER, page_number
 from textbook_creator.domain.layout import COVER_ID, figure_number
 
@@ -97,7 +96,7 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
 def writer(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
     chapter_id = chapter_in(prompt)
     write_chapter(services, chapter_id)
-    if chapter_id != COVER_ID and (read_json(services.paths.meta_path) or {}).get("verify_code"):
+    if chapter_id != COVER_ID and settings_of(services).verify_code:
         code = services.paths.code_dir / chapter_id
         code.mkdir(parents=True, exist_ok=True)
         (code / "example.py").write_text('print("作り物のコード")\n', encoding="utf-8")

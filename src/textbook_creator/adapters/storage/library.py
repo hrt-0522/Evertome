@@ -12,9 +12,10 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
+from textbook_creator.adapters.storage.book_meta import BookMetaFile
 from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.common.files import now_iso, read_json, write_json_atomic
-from textbook_creator.domain.book import Book, check_book_id
+from textbook_creator.common.files import now_iso
+from textbook_creator.domain.book import Book, BookMeta, check_book_id
 from textbook_creator.domain.layout import BookPaths
 
 # textbook_creator のフォルダの books/（src/textbook_creator/adapters/storage/ から 4 つ上）。
@@ -24,7 +25,6 @@ DEFAULT_BOOKS_DIR = Path(
 )
 
 TRASH_FOLDER = ".trash"
-FORMER_IDS = "former_ids"  # book.json の、前の ID の並び
 VIRTUAL_ENV_MARKER = "pyvenv.cfg"  # Python の仮想環境のフォルダにあるファイル
 
 
@@ -86,20 +86,20 @@ class Library:
         # フォルダでなければ本ではない（Finder の .DS_Store など）。book.json を読む前に見る
         if not root.is_dir():
             return None
-        meta = read_json(BookPaths(root).meta_path)
-        if not meta:
+        meta = BookMetaFile(BookPaths(root).meta_path).read()
+        if meta is None:
             return None
         title = (IntakeStore(BookPaths(root).requirements_dir).latest() or {}).get("title")
         # 人が画面で付けた名前（display_name）が最優先。なければ要件書の題、作ったときの名前の順
         return Book(
             id=root.name,
-            name=meta.get("display_name") or title or meta.get("name") or root.name,
+            name=meta.display_name or title or meta.name or root.name,
             root=root.resolve(),
-            simulate=bool(meta.get("simulate", False)),
-            created_at=meta.get("created_at", ""),
-            publish_slug=meta.get("publish_slug", ""),
-            former_ids=tuple(meta.get(FORMER_IDS, [])),
-            site_frozen=bool(meta.get("site_frozen")),
+            simulate=meta.simulate,
+            created_at=meta.created_at,
+            publish_slug=meta.publish_slug,
+            former_ids=tuple(meta.former_ids),
+            site_frozen=meta.site_frozen,
         )
 
     def create(self, name: str, simulate: bool = False, book_id: str = "") -> Book:
@@ -112,9 +112,8 @@ class Library:
             raise FileExistsError(f"同じ英語の名前の本がもうあります：{book_id}")
         root = self.books_dir / book_id
         root.mkdir(parents=True)
-        write_json_atomic(
-            BookPaths(root).meta_path,
-            {"name": name, "simulate": simulate, "created_at": now_iso()},
+        BookMetaFile(BookPaths(root).meta_path).create(
+            BookMeta(name=name, simulate=simulate, created_at=now_iso())
         )
         book = self.load(root)
         assert book is not None
@@ -125,8 +124,7 @@ class Library:
         name = name.strip()
         if not name:
             raise ValueError("名前を入れてください")
-        meta = read_json(book.paths.meta_path) or {}
-        write_json_atomic(book.paths.meta_path, {**meta, "display_name": name})
+        BookMetaFile(book.paths.meta_path).update(display_name=name)
         renamed = self.load(book.root)
         assert renamed is not None
         return renamed
@@ -136,8 +134,7 @@ class Library:
 
         規則とほかの本との重なりは application で確かめる。
         """
-        meta = read_json(book.paths.meta_path) or {}
-        write_json_atomic(book.paths.meta_path, {**meta, "publish_slug": slug})
+        BookMetaFile(book.paths.meta_path).update(publish_slug=slug)
         updated = self.load(book.root)
         assert updated is not None
         return updated
@@ -162,9 +159,9 @@ class Library:
         staging = self.books_dir / f".moving-{root.name}-{uuid.uuid4().hex[:8]}"
         root.rename(staging)
         staging.rename(target)
-        meta = read_json(BookPaths(target).meta_path) or {}
-        former_ids = [*meta.get(FORMER_IDS, []), root.name]
-        write_json_atomic(BookPaths(target).meta_path, {**meta, FORMER_IDS: former_ids})
+        moved_meta = BookMetaFile(BookPaths(target).meta_path)
+        current = moved_meta.read() or BookMeta()
+        moved_meta.update(former_ids=[*current.former_ids, root.name])
         remove_virtual_envs(BookPaths(target).verify_dir)
         moved = self.load(target)
         assert moved is not None

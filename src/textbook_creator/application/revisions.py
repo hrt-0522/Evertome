@@ -28,9 +28,9 @@ from textbook_creator.application.checks import (
     visible_text,
 )
 from textbook_creator.application.etags import check_item_etag, item_etag
-from textbook_creator.application.services import BookServices
+from textbook_creator.application.services import BookServices, settings_of
 from textbook_creator.application.site.pages import read_references
-from textbook_creator.common.files import now_iso, read_json
+from textbook_creator.common.files import now_iso
 from textbook_creator.domain.design import chapter_ids, chapter_numbers
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.ledger import avoid_hits
@@ -93,11 +93,6 @@ def citation_key_conflicts(paths: BookPaths) -> dict[str, list[str]]:
     }
 
 
-def verify_enabled(paths: BookPaths) -> bool:
-    """この本でコードを検証するか（book.json の verify_code）。"""
-    return bool((read_json(paths.meta_path) or {}).get("verify_code", False))
-
-
 def check_candidates(services: BookServices) -> list[Candidate]:
     """（直すページ、問題、頼み方、項目の種類）の並び。"""
     paths = services.paths
@@ -105,7 +100,7 @@ def check_candidates(services: BookServices) -> list[Candidate]:
     if design is None:
         return []
     entries = services.ledger.entries()
-    verifying = verify_enabled(paths)
+    verifying = settings_of(services).verify_code
     candidates: list[Candidate] = []
     for chapter_id in chapter_ids(design["outline"]):
         for problem in manuscript_problems(paths, chapter_id, entries):

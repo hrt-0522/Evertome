@@ -25,7 +25,7 @@ from typing import Any, Protocol, runtime_checkable
 from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.agent_login import LoginStatus
 from textbook_creator.domain.auth import Principal, TokenSet
-from textbook_creator.domain.book import Book, Progress
+from textbook_creator.domain.book import Book, BookMeta, Progress
 from textbook_creator.domain.design import Outline, PartDetail
 from textbook_creator.domain.jobs import Job
 from textbook_creator.domain.layout import BookPaths
@@ -333,6 +333,18 @@ class AgentDialog(Protocol):
 
 
 # ---- 状態のファイルを書き換えるときのロック ----
+
+
+class BookMetaRepository(Protocol):
+    """本の設定のファイル（book.json）の読み書き（#306）。"""
+
+    def read(self) -> BookMeta | None:
+        """今の設定。ファイルがない・空なら None（本ではない）。"""
+        ...
+
+    def update(self, **changes: Any) -> BookMeta:
+        """渡した項目だけを変えて書く。「読む → 変える → 書く」を本のロックで囲む。"""
+        ...
 
 
 @runtime_checkable

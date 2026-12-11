@@ -13,7 +13,7 @@ from typing import Any, Literal
 
 from textbook_creator.application.app import PHASE_LABELS, next_graph
 from textbook_creator.application.revisions import revision_pages, revision_summary
-from textbook_creator.application.services import BookServices
+from textbook_creator.application.services import BookServices, settings_of
 from textbook_creator.common.files import read_json
 from textbook_creator.domain.layout import BookPaths
 from textbook_creator.domain.revisions import STATUS_LABELS
@@ -71,10 +71,10 @@ def documents_section() -> str:
 def book_state(services: BookServices) -> dict[str, Any]:
     """本の今の状態（フェーズ・進み具合・修正項目・台帳）。"""
     paths = services.paths
-    meta = read_json(paths.meta_path) or {}
+    meta = settings_of(services)
     state: dict[str, Any] = {
-        "本の名前": meta.get("name", paths.root.name),
-        "作り物で動かす本": bool(meta.get("simulate", False)),
+        "本の名前": meta.name or paths.root.name,
+        "作り物で動かす本": meta.simulate,
         "次の Start で動くフェーズ": PHASE_LABELS.get(next_graph(services), ""),
     }
     progress = services.progress.progress()

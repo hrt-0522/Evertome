@@ -44,7 +44,7 @@ from textbook_creator.application.app import (
 from textbook_creator.application.assets import waiting_chapters_ready
 from textbook_creator.application.loops import RESUMABLE
 from textbook_creator.application.revisions import import_set_aside_chapters
-from textbook_creator.application.services import BookServices
+from textbook_creator.application.services import BookServices, settings_of
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
 from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.book import Book
@@ -432,9 +432,9 @@ class Supervisor:
         """
         if state["desired"] != "idle" or self.live_pid(book) is not None:
             return False
-        if not (read_json(book.paths.meta_path) or {}).get("auto_revise", True):
-            return False
         services = self.open_book(book.root)
+        if not settings_of(services).auto_revise:
+            return False
         if next_graph(services) != REVISE_GRAPH:
             return False  # 仕上げる前（ライフサイクル）
         # 要確認で止まった章は、ここで「章を書き直す」項目にする（1 章 1 回。#265）

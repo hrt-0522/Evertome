@@ -33,8 +33,6 @@ from textbook_creator.application.models import MODELS
 from textbook_creator.application.phases.write import prompts
 from textbook_creator.application.phases.write.nodes import (
     code_files,
-    verify_data_domains,
-    verify_enabled,
 )
 from textbook_creator.application.reports import (
     CITATION_REVIEW,
@@ -45,7 +43,7 @@ from textbook_creator.application.reports import (
     WriterReport,
     schema_titled,
 )
-from textbook_creator.application.services import paths_of, services_of
+from textbook_creator.application.services import paths_of, services_of, settings_of
 from textbook_creator.workflow import NodeContext, NodeResult, Role
 
 
@@ -111,7 +109,7 @@ def writer_prompt(node_context: NodeContext) -> str:
         previous_results(node_context),
         f"{check_command()} {chapter_id}",
         assets_summary(paths_of(node_context), design),
-        verify_enabled(paths_of(node_context)),
+        settings_of(services_of(node_context)).verify_code,
     )
 
 
@@ -227,7 +225,7 @@ def verify_prompt(node_context: NodeContext) -> str:
 
 def book_domains(node_context: NodeContext) -> list[str]:
     """本ごとに許したデータの置き場（サンドボックスの通信先に足す。#91）。"""
-    return verify_data_domains(paths_of(node_context))
+    return list(settings_of(services_of(node_context)).verify_domains)
 
 
 @receives(VerifyReport)
