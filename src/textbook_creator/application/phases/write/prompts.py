@@ -9,6 +9,7 @@ from typing import Any
 
 from textbook_creator.application.checks import ChapterPlan
 from textbook_creator.application.prompts import (
+    ALIGN_FIXES,
     CITATION_ERRORS,
     CITATION_IMPROVEMENTS,
     CONTENT_ERRORS,
@@ -38,8 +39,11 @@ WRITER_STEPS = """## 手順
 ### 前の周の指摘を直すとき
 
 - 直すのは「誤り」だけ。改善の指摘は直さない（仕上げでまとめて扱う）。
-- 直しは最小限にする。指摘の箇所だけを変え、ついでの書き換えはしない（直しがほかの節に波及して、新しい誤りを生むのを防ぐ）。
-- 直したら、機械の検査を動かしてから終える。合否は、このあとに動く 2 つの検査役と関門が決める。"""
+- 直しは最小限にする。指摘と関係のない書き換えはしない（直しがほかの節に波及して、新しい誤りを生むのを防ぐ）。
+- {align_fixes}
+- 直したら、機械の検査を動かしてから終える。合否は、このあとに動く 2 つの検査役と関門が決める。""".replace(
+    "{align_fixes}", ALIGN_FIXES
+)
 
 
 WRITER_RULES_TAIL = """## やってはいけないこと
