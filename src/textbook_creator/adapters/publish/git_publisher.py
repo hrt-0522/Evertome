@@ -24,6 +24,7 @@ from textbook_creator.adapters.publish.top_page import (
 )
 from textbook_creator.adapters.storage.lock import FileStateLock
 from textbook_creator.common.files import now_iso, read_json, write_json_atomic
+from textbook_creator.common.timing import StepTimer
 from textbook_creator.domain.publishing import (
     PublishCommit,
     PublishFailedError,
@@ -63,19 +64,26 @@ class GitSitePublisher:
         branch: str,
         *,
         metadata: PublishMetadata | None = None,
+        timer: StepTimer | None = None,
     ) -> PublishCommit:
         repo_url = self.settings().repo_url
         if not repo_url:
             raise PublishFailedError("公開用リポジトリの URL が設定されていません")
+        timer = timer or StepTimer()
         with self.lock.hold():
-            self.prepare(repo_url, branch)
-            book_changed = self.replace_book(site, slug)
-            self.write_top_files(slug, title, book_changed, metadata or PublishMetadata())
-            self.git("add", "--all")
-            if not self.git("status", "--porcelain").strip():
+            with timer.step("公開用リポジトリを最新に合わせる"):
+                self.prepare(repo_url, branch)
+            with timer.step("本を入れ替える"):
+                book_changed = self.replace_book(site, slug)
+                self.write_top_files(slug, title, book_changed, metadata or PublishMetadata())
+                self.git("add", "--all")
+                unchanged = not self.git("status", "--porcelain").strip()
+            if unchanged:
                 return PublishCommit(changed=False, commit=self.head())
-            self.git("commit", "--message", f"{title}（{slug}）を公開する")
-            self.git("push", "origin", f"HEAD:refs/heads/{branch}")
+            with timer.step("commit"):
+                self.git("commit", "--message", f"{title}（{slug}）を公開する")
+            with timer.step("push"):
+                self.git("push", "origin", f"HEAD:refs/heads/{branch}")
             return PublishCommit(changed=True, commit=self.head())
 
     def prepare(self, repo_url: str, branch: str) -> None:

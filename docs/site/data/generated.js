@@ -14081,6 +14081,10 @@ window.TC_DOCS.generated = {
    "summary": "文字列の共通処理（標準ライブラリだけ）。"
   },
   {
+   "path": "textbook_creator/common/timing.py",
+   "summary": "手順の段ごとにかかった秒数を測る（#312）。"
+  },
+  {
    "path": "textbook_creator/domain/__init__.py",
    "summary": ""
   },
@@ -14924,7 +14928,7 @@ window.TC_DOCS.generated = {
     "stop(book)",
     "move_to_trash(book)",
     "change_id(book, new_id)",
-    "copy_site_while_idle(book, destination, prepare)",
+    "copy_site_while_idle(book, destination, prepare, timer)",
     "busy_reason(book)",
     "present(book)",
     "ensure_present(book)",
