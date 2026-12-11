@@ -1,7 +1,7 @@
 """OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。
 
 内側（エンジン・生成・配布）は OpenTelemetry の API だけを使い、ここで組み立てた全体の
-TracerProvider に記録が流れる。送り先は OpenTelemetry の標準の環境変数で決める：
+TracerProvider と MeterProvider に記録が流れる。送り先は OpenTelemetry の標準の環境変数で決める：
 
 - OTEL_EXPORTER_OTLP_ENDPOINT（または OTEL_EXPORTER_OTLP_TRACES_ENDPOINT）：OTLP（HTTP）の送り先。
   例：http://127.0.0.1:4318（手元の Collector や Phoenix）
@@ -16,8 +16,11 @@ import os
 from collections.abc import Mapping
 from importlib.metadata import PackageNotFoundError, version
 
-from opentelemetry import trace
+from opentelemetry import metrics, trace
+from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.metrics import MeterProvider
+from opentelemetry.sdk.metrics.export import MetricExporter, PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import SERVICE_NAME, SERVICE_VERSION, Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter
@@ -48,14 +51,25 @@ def wants_export(environment: Mapping[str, str] | None = None) -> bool:
     return any(environment.get(name, "").strip() for name in ENDPOINT_VARIABLES)
 
 
-def make_provider(role: str, exporter: SpanExporter) -> TracerProvider:
-    """道具の名前とバージョンを付けた TracerProvider。送るのはまとめて（裏の糸で）。"""
-    resource = Resource.create(
+def make_resource(role: str) -> Resource:
+    """道具の名前とバージョン、このプロセスの役。"""
+    return Resource.create(
         {SERVICE_NAME: SERVICE, SERVICE_VERSION: tool_version(), PROCESS_ROLE: role}
     )
-    provider = TracerProvider(resource=resource)
+
+
+def make_provider(role: str, exporter: SpanExporter) -> TracerProvider:
+    """トレースの TracerProvider。送るのはまとめて（裏の糸で）。"""
+    provider = TracerProvider(resource=make_resource(role))
     provider.add_span_processor(BatchSpanProcessor(exporter))
     return provider
+
+
+def make_meter_provider(role: str, exporter: MetricExporter) -> MeterProvider:
+    """メトリクスの MeterProvider。OTEL_METRIC_EXPORT_INTERVAL（既定 60 秒）ごとに送る。"""
+    return MeterProvider(
+        resource=make_resource(role), metric_readers=[PeriodicExportingMetricReader(exporter)]
+    )
 
 
 def configure_telemetry(role: str) -> TracerProvider | None:
@@ -63,7 +77,10 @@ def configure_telemetry(role: str) -> TracerProvider | None:
     if not wants_export():
         return None
     provider = make_provider(role, OTLPSpanExporter())
+    meter_provider = make_meter_provider(role, OTLPMetricExporter())
     trace.set_tracer_provider(provider)
+    metrics.set_meter_provider(meter_provider)
     atexit.register(provider.shutdown)
-    logger.info("観測：トレースを OTLP で送ります（%s）", role)
+    atexit.register(meter_provider.shutdown)
+    logger.info("観測：トレースとメトリクスを OTLP で送ります（%s）", role)
     return provider
