@@ -273,6 +273,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Evaluations
+         * @description 残してある採点のうち、物差しごとにいちばん新しい 1 回と、LLM の採点の仕事の様子。
+         */
+        get: operations["get_evaluations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/finish": {
         parameters: {
             query?: never;
@@ -1054,6 +1074,30 @@ export interface paths {
          *     その公開の先にまだ何も出ていなければ 400。
          */
         post: operations["evaluate_book"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}:evaluate-with-llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Book With Llm
+         * @description 公開の先に今出ている本を、LLM の採点役で章ごとに採点する仕事を始める（202）。
+         *
+         *     利用枠を使う（アプリのログイン。本番と同じサブスク）。結果は GET /evaluations で読む。
+         *     その公開の先に何も出ていなければ 400、LLM の採点役がつながっていなければ 503、
+         *     前の LLM の採点が動いていれば 409。
+         */
+        post: operations["evaluate_book_with_llm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2151,6 +2195,38 @@ export interface components {
             target: components["schemas"]["PublishTarget"];
         };
         /**
+         * EvaluationRun
+         * @description 残してある採点の 1 回（物差しごとに、いちばん新しいもの）。
+         */
+        EvaluationRun: {
+            /**
+             * Book Version
+             * @description 採点した本のバージョン
+             */
+            book_version: string;
+            /**
+             * Evaluator Version
+             * @description 採点役と物差しの指紋。違えば点を比べない
+             */
+            evaluator_version: string;
+            /** Finished At */
+            finished_at: string;
+            /** Id */
+            id: string;
+            /** Release Id */
+            release_id: string;
+            /**
+             * Rubric
+             * @description 使った物差しの名前
+             */
+            rubric: string;
+            /** Scores */
+            scores: components["schemas"]["EvaluationScore"][];
+            /** Started At */
+            started_at: string;
+            target: components["schemas"]["PublishTarget"];
+        };
+        /**
          * EvaluationScore
          * @description 章 1 つ・物差しの項目 1 つの点（約束 3 の評価の記録）。
          */
@@ -2174,6 +2250,32 @@ export interface components {
              * @description 基準にどれだけ届いたか（0〜1）
              */
             score_value: number | null;
+        };
+        /**
+         * Evaluations
+         * @description 本の採点の記録と、LLM の採点の仕事の様子。
+         */
+        Evaluations: {
+            /**
+             * Llm Available
+             * @description LLM の採点役を動かせるか（アプリのログインを使う）
+             */
+            llm_available: boolean;
+            /**
+             * Llm Error
+             * @description 最後の LLM の採点が失敗していれば、その理由
+             */
+            llm_error: string | null;
+            /**
+             * Llm Running
+             * @description LLM の採点が動いている途中か
+             */
+            llm_running: boolean;
+            /**
+             * Runs
+             * @description 物差しごとに、いちばん新しい採点
+             */
+            runs: components["schemas"]["EvaluationRun"][];
         };
         /**
          * EventData
@@ -2779,7 +2881,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "intake_turn" | "requirements_assessment" | "requirements_update" | "chat_turn";
+            kind: "intake_turn" | "requirements_assessment" | "requirements_update" | "chat_turn" | "llm_evaluation";
             /**
              * Result Url
              * @description 終わったら読みに行く資源
@@ -5273,6 +5375,46 @@ export interface operations {
             };
         };
     };
+    get_evaluations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Evaluations"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     get_finish: {
         parameters: {
             query?: never;
@@ -7110,6 +7252,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishedEvaluation"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    evaluate_book_with_llm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvaluateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

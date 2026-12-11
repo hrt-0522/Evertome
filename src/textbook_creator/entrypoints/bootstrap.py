@@ -65,6 +65,8 @@ from textbook_creator.domain.ports import (
     BookCatalog,
     Renderer,
 )
+from textbook_creator.entrypoints.evaluating import Evaluations
+from textbook_creator.evaluations.adapters.run_store import JsonlRunStore
 from textbook_creator.workflow.runtime import Runner
 
 
@@ -143,6 +145,16 @@ def make_access(books_dir: Path) -> dict[str, Any]:
 def make_supervisor(catalog: BookCatalog) -> Supervisor:
     """本の一覧を見回り、ループのプロセスを起こす見回り役を組み立てる。"""
     return Supervisor(catalog, ProcessLauncher(), open_book)
+
+
+def make_evaluations(books_dir: Path) -> Evaluations:
+    """評価の基盤の部品：採点の記録の置き場と、LLM の採点役が使う Claude（#346）。
+
+    置き場所は books/.evaluations/（本としては出ない）。LLM の採点役は、アプリのログイン
+    （本番と同じサブスク）で動く。
+    """
+    root = books_dir / ".evaluations"
+    return Evaluations(store=JsonlRunStore(root), logs_dir=root / "logs", dialog=ClaudeDialog())
 
 
 def make_delivery(books_dir: Path) -> Delivery:

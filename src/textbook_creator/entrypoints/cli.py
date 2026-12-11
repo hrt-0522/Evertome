@@ -29,6 +29,7 @@ from textbook_creator.entrypoints.bootstrap import (
     make_access,
     make_backup_repositories,
     make_delivery,
+    make_evaluations,
     make_login,
     make_runner,
     make_supervisor,
@@ -164,6 +165,7 @@ def serve(host: str, port: int, allowed_hosts: tuple[str, ...] = ()) -> int:
         delivery=make_delivery(library.books_dir),
         agent_login=make_login(),
         backup_repositories=make_backup_repositories(),
+        evaluations=make_evaluations(library.books_dir),
         **make_access(library.books_dir),
     )
     print(f"画面：http://{host}:{port}（本の置き場所：{library.books_dir}）")

@@ -61,3 +61,26 @@ class PublishConditions(ApiModel):
     """「公開」で上げるものの条件。テスト公開にまだ何も出ていなければ preview は空。"""
 
     preview: PreviewConditions | None
+
+
+class EvaluationRun(ApiModel):
+    """残してある採点の 1 回（物差しごとに、いちばん新しいもの）。"""
+
+    id: str
+    target: PublishTarget
+    release_id: str
+    book_version: str = Field(description="採点した本のバージョン")
+    rubric: str = Field(description="使った物差しの名前")
+    evaluator_version: str = Field(description="採点役と物差しの指紋。違えば点を比べない")
+    started_at: str
+    finished_at: str
+    scores: list[EvaluationScore]
+
+
+class Evaluations(ApiModel):
+    """本の採点の記録と、LLM の採点の仕事の様子。"""
+
+    runs: list[EvaluationRun] = Field(description="物差しごとに、いちばん新しい採点")
+    llm_available: bool = Field(description="LLM の採点役を動かせるか（アプリのログインを使う）")
+    llm_running: bool = Field(description="LLM の採点が動いている途中か")
+    llm_error: str | None = Field(description="最後の LLM の採点が失敗していれば、その理由")

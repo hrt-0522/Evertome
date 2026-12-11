@@ -1,12 +1,16 @@
 """公開に出ている本を、あとから機械の採点役で採点する（#343）。"""
 
 import json
+import time
 
+import pytest
+from fastapi.testclient import TestClient
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
+from textbook_creator.application.models import MODELS
 from textbook_creator.contracts.evaluation import EVENT_NAME, EvaluatorKind
 from textbook_creator.delivery.adapters.release_store import JsonlDeploymentLedger
 from textbook_creator.delivery.domain.deployments import (
@@ -16,9 +20,20 @@ from textbook_creator.delivery.domain.deployments import (
 )
 from textbook_creator.delivery.domain.publishing import PublishTarget
 from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import make_delivery
-from textbook_creator.entrypoints.evaluating import evaluate_published_book
+from textbook_creator.domain.ports import DialogReply, DialogRequest
+from textbook_creator.entrypoints.api.app import create_app
+from textbook_creator.entrypoints.api.security import RequestGuard
+from textbook_creator.entrypoints.bootstrap import (
+    make_delivery,
+    make_login,
+    make_supervisor,
+    open_book,
+)
+from textbook_creator.entrypoints.evaluating import Evaluations, evaluate_published_book
+from textbook_creator.evaluations.adapters.run_store import JsonlRunStore
 from textbook_creator.evaluations.adapters.telemetry import OpenTelemetrySink
+
+from .conftest import AUTH, fake_access
 
 PUBLISHED = "<h2>1.1 一</h2><p>道具を使う。{{a}}</p><h2>1.2 二</h2><p>結果を見る。{{b}}</p>"
 
@@ -155,3 +170,105 @@ def test_publish_conditions_are_empty_before_a_preview(client, library):
     book, _ = published_book(library, PublishTarget.PRODUCTION)
     response = client.get(f"/api/v1/books/{book.id}/publish-conditions")
     assert response.json() == {"preview": None}
+
+
+# ---- LLM の採点役（#346） ----
+
+LLM_ANSWER = {
+    name: {"label": "pass", "score": 0.8, "explanation": "根拠"}
+    for name in ("accuracy", "clarity", "flow")
+}
+
+
+class FakeDialog:
+    """アプリのログインで動く Claude の代わり（利用枠を使わない）。"""
+
+    def __init__(self) -> None:
+        self.requests: list[DialogRequest] = []
+
+    async def __call__(self, prompt: str, request: DialogRequest, log_path) -> DialogReply:
+        self.requests.append(request)
+        return DialogReply(status="ok", structured_output=LLM_ANSWER)
+
+
+@pytest.fixture
+def dialog() -> FakeDialog:
+    return FakeDialog()
+
+
+@pytest.fixture
+def llm_client(library, backup, dialog) -> TestClient:
+    root = library.books_dir / ".evaluations"
+    app = create_app(
+        library,
+        make_supervisor(library),
+        RequestGuard(8765, extra_hosts=("testserver",)),
+        poll_seconds=0.05,
+        supervise=False,
+        open_book=open_book,
+        delivery=make_delivery(library.books_dir),
+        agent_login=make_login(),
+        backup_repositories=backup,
+        evaluations=Evaluations(store=JsonlRunStore(root), logs_dir=root / "logs", dialog=dialog),
+        **fake_access(library.books_dir),
+    )
+    return TestClient(app, headers=AUTH)
+
+
+def wait_for_job(client: TestClient, location: str) -> dict:
+    for _ in range(200):
+        job = client.get(location).json()
+        if job["state"] not in ("queued", "running"):
+            return job
+        time.sleep(0.05)
+    raise AssertionError("仕事が終わりませんでした")
+
+
+def test_the_llm_grades_once_per_chapter_and_the_run_is_kept(llm_client, headers, library, dialog):
+    book, version = published_book(library)
+    with llm_client:
+        response = llm_client.post(
+            f"/api/v1/books/{book.id}:evaluate-with-llm", json={}, headers=headers
+        )
+        assert response.status_code == 202, response.text
+        assert response.json()["kind"] == "llm_evaluation"
+        job = wait_for_job(llm_client, response.headers["Location"])
+        assert job["state"] == "succeeded", job
+        assert job["result_url"].endswith(f"/books/{book.id}/evaluations")
+
+        evaluations = llm_client.get(f"/api/v1/books/{book.id}/evaluations").json()
+    assert (evaluations["llm_available"], evaluations["llm_running"]) == (True, False)
+    (run,) = evaluations["runs"]
+    assert (run["rubric"], run["book_version"]) == ("本文の LLM の物差し", version)
+    assert {(s["chapter_id"], s["name"], s["score_value"]) for s in run["scores"]} == {
+        ("ch01", "accuracy", 0.8),
+        ("ch01", "clarity", 0.8),
+        ("ch01", "flow", 0.8),
+    }
+    # 原稿のある章 1 つにつき 1 回。道具は使わせない。モデルは役ごとの表から（Opus）
+    (request,) = dialog.requests
+    assert request.allowed_tools == [] and request.model == MODELS["external_grader"]
+
+
+def test_machine_runs_are_kept_too(client, headers, library):
+    book, _ = published_book(library)
+    client.post(f"/api/v1/books/{book.id}:evaluate", json={}, headers=headers)
+    evaluations = client.get(f"/api/v1/books/{book.id}/evaluations").json()
+    assert [run["rubric"] for run in evaluations["runs"]] == ["本文の機械の物差し"]
+    assert evaluations["llm_available"] is False
+
+
+def test_llm_grading_needs_a_connected_claude_and_a_published_book(
+    client, llm_client, headers, library
+):
+    book, _ = published_book(library)
+    unavailable = client.post(
+        f"/api/v1/books/{book.id}:evaluate-with-llm", json={}, headers=headers
+    )
+    assert unavailable.status_code == 503
+    assert unavailable.json()["code"] == "llm_unavailable"
+    nothing = llm_client.post(
+        f"/api/v1/books/{book.id}:evaluate-with-llm", json={"target": "preview"}, headers=headers
+    )
+    assert nothing.status_code == 400
+    assert nothing.json()["code"] == "nothing_published"
