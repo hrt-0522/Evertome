@@ -1,4 +1,4 @@
-# ログインの方法（Google のアカウント）と、ログインしてよい人を絞る決まり
+# ログインの方法（Google のアカウント・メールとパスワード）と、ログインしてよい人を絞る決まり
 resource "auth0_connection" "google" {
   name     = "textbook-google"
   strategy = "google-oauth2"
@@ -47,15 +47,32 @@ resource "auth0_trigger_actions" "post_login" {
   }
 }
 
-# テナントに最初からある方法（メールとパスワード・既定の Google）は「新しい入口にも有効」なので、
-# このアプリの入口から外す（#292）。ほかのアプリ（Default App など）の設定は残す
+# テナントに最初からある方法の扱い（#295）。ほかのアプリ（Default App など）の設定は残す
 data "auth0_connection" "tenant_default" {
   for_each = toset(["Username-Password-Authentication", "google-oauth2"])
   name     = each.key
 }
 
+locals {
+  # メールとパスワード：人の入口で使えるようにする（Auth0 で使える方法は使えるようにしておく）。
+  # 既定の Google：textbook-google と重なってボタンが 2 つ出るので、このアプリの入口から外す
+  tenant_default_enabled_clients = {
+    "Username-Password-Authentication" = setunion(
+      setsubtract(
+        data.auth0_connection.tenant_default["Username-Password-Authentication"].enabled_clients,
+        values(local.all_client_ids),
+      ),
+      values(local.user_client_ids),
+    )
+    "google-oauth2" = setsubtract(
+      data.auth0_connection.tenant_default["google-oauth2"].enabled_clients,
+      values(local.all_client_ids),
+    )
+  }
+}
+
 resource "auth0_connection_clients" "tenant_default" {
   for_each        = data.auth0_connection.tenant_default
   connection_id   = each.value.id
-  enabled_clients = setsubtract(each.value.enabled_clients, values(local.all_client_ids))
+  enabled_clients = local.tenant_default_enabled_clients[each.key]
 }
