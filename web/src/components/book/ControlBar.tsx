@@ -1,16 +1,17 @@
+import { useTranslation } from "react-i18next";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { BookSummary } from "../../api/models";
 import { StatusBadge } from "../ui/StatusBadge";
 
-const DESIRED_LABEL = { running: "動かす", stopped: "止める", idle: "待機" } as const;
 const RESUMABLE = ["running", "waiting", "paused", "stopped"];
 
 /** Start と Stop。押すと「動かしたいか」を切り替え、サーバーがループのプロセスを起こす・止める。
  *  Start が始めるのは、本の状態で決まるフェーズ（設計書がなければ計画、あれば実行。
  *  全章を書き終えていて、採用した修正項目があれば修正）。 */
 export function ControlBar({ summary, onChange }: { summary: BookSummary; onChange: () => void }) {
+  const { t } = useTranslation();
   const [pending, setPending] = useState<"start" | "stop" | "restart" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const status = summary.status;
@@ -20,7 +21,9 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
   const resumable = latest && status.graph === status.next_graph && RESUMABLE.includes(latest.status);
   const restarting = status.restarting && status.alive;
   // 止めている途中に押すと、止めるのを取り消す（起こし直さない）。表示も動きのとおりにする
-  const startLabel = stopping ? "止めるのを取り消す" : `${status.next_graph_label}を${resumable ? "続ける" : "始める"}`;
+  const startLabel = stopping
+    ? t("control.cancelStop")
+    : t(resumable ? "control.resume" : "control.start", { phase: status.next_graph_label });
   const outdated = status.alive && status.code_outdated && !stopping && !restarting;
 
   const act = async (action: "start" | "stop" | "restart") => {
@@ -49,14 +52,14 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
         <span className="text-[13px] text-slate-200">
           {status.alive
             ? stopping
-              ? "止めています（ノードの切れ目で止まります）"
+              ? t("control.stopping")
               : restarting
-                ? "新しいコードで起こし直しています（ノードの切れ目で止まったら、続きから動かします）"
-                : `${status.graph_label}のループが動いています`
-            : "ループは止まっています"}
+                ? t("control.restarting")
+                : t("control.running", { phase: status.graph_label })
+            : t("control.stopped")}
         </span>
         <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-400">
-          指示：{DESIRED_LABEL[status.desired]}
+          {t("control.desiredLabel", { value: t(`control.desired.${status.desired}`) })}
         </span>
         {status.latest_run && <StatusBadge status={status.latest_run.status} />}
       </div>
@@ -83,9 +86,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
       </div>
       {outdated && (
         <div className="flex w-full flex-wrap items-center gap-3 rounded-lg bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200">
-          <span>
-            このループは、道具を更新する前の古いコードで動いています。新しいコードにするには、ノードの切れ目で止めてから続きから動かします。
-          </span>
+          <span>{t("control.outdated")}</span>
           <button
             type="button"
             onClick={() => act("restart")}
@@ -93,7 +94,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
             className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-amber-300/90 px-3 py-1 text-[12px] font-semibold text-slate-950 hover:bg-amber-200 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
           >
             {pending === "restart" ? <Loader2 size={13} className="animate-spin" /> : <RotateCw size={13} />}
-            新しいコードで続きから動かす
+            {t("control.restart")}
           </button>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Check, Send } from "lucide-react";
 import { useState } from "react";
 import type { IntakeQuestion } from "../../api/models";
@@ -59,6 +60,7 @@ export type QuestionAnswers = ReturnType<typeof useQuestionAnswers>;
 
 /** エージェントの質問と、選択肢のボタン。選択肢にないことは書いて答えられる。 */
 export function QuestionCards({ form, disabled }: { form: QuestionAnswers; disabled: boolean }) {
+  const { t } = useTranslation();
   const { questions, answers, others, setOthers, toggle } = form;
   if (!questions.length) return null;
   return (
@@ -94,14 +96,14 @@ export function QuestionCards({ form, disabled }: { form: QuestionAnswers; disab
             </div>
           )}
           {question.kind === "multiple" && (
-            <div className="text-muted-foreground mt-1.5 text-[11px]">いくつ選んでもかまいません</div>
+            <div className="text-muted-foreground mt-1.5 text-[11px]">{t("question.multiple")}</div>
           )}
           {(question.kind === "text" || question.allow_other) && (
             <input
               value={others[question.id] ?? ""}
               disabled={disabled}
               onChange={(event) => setOthers((previous) => ({ ...previous, [question.id]: event.target.value }))}
-              placeholder={question.kind === "text" ? "答えを書いてください" : "選択肢にないときは、ここに書く"}
+              placeholder={question.kind === "text" ? t("question.textPlaceholder") : t("question.otherPlaceholder")}
               className="mt-2 w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
             />
           )}
@@ -116,7 +118,7 @@ export function Composer({
   form,
   disabled,
   onSubmit,
-  submitLabel = "答える",
+  submitLabel,
   placeholder,
 }: {
   form: QuestionAnswers;
@@ -125,6 +127,7 @@ export function Composer({
   submitLabel?: string;
   placeholder?: string;
 }) {
+  const { t } = useTranslation();
   const { questions, text, setText, collected, ready } = form;
   const send = () => {
     if (ready && !disabled) onSubmit(collected(), text.trim());
@@ -146,10 +149,7 @@ export function Composer({
         }}
         rows={2}
         placeholder={
-          placeholder ??
-          (questions.length
-            ? "ほかに伝えたいこと（なくてもかまいません）。⌘ + Enter で送れます"
-            : "答えを書いてください。⌘ + Enter で送れます")
+          placeholder ?? (questions.length ? t("question.extraPlaceholder") : t("question.answerPlaceholder"))
         }
         className="max-h-32 min-h-[44px] flex-1 resize-y rounded-xl bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
       />
@@ -158,7 +158,7 @@ export function Composer({
         disabled={!ready || disabled}
         className="inline-flex h-[44px] items-center gap-1.5 rounded-xl bg-cyan-400/90 px-4 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
       >
-        <Send size={14} /> {submitLabel}
+        <Send size={14} /> {submitLabel ?? t("question.answer")}
       </button>
     </form>
   );

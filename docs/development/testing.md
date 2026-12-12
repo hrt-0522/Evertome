@@ -55,7 +55,7 @@ CI（.github/workflows/ci.yml）は PR と main への push で、次のジョ�
 | ジョブ | 回すもの |
 | --- | --- |
 | PR の決まり・文書の鮮度 | scripts/check_pr_rules.py、scripts/check_docs_freshness.py（片方が落ちても両方回す） |
-| Python | `uv sync --locked`、Chromium を入れる、`ruff check`、`lint-imports`、`pyright`、`ruff format --check`、`pytest -q` |
+| Python | `uv sync --locked`、Chromium を入れる、`ruff check`、`lint-imports`、`pyright`、`ruff format --check`、`pytest -q`、Terraform の `fmt -check`・`validate`（infra/。#399） |
 | API の約束と画面 | Spectral、oasdiff（壊す変更）、`npm ci`、API の型の食い違い、`npm run check`、ビルドした画面とソースの食い違い |
 
 GitHub は分をジョブごとに切り上げて数えるので、短い検査は同じジョブのステップにまとめる（[ADR 0071](../adr/0071-ci-minutes-fewer-jobs-shorter-waits.md)。#407）。ジョブを足すときは、今のジョブのステップにできないかを先に考える。
