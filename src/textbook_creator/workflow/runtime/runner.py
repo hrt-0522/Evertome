@@ -8,6 +8,7 @@ import asyncio
 import copy
 import inspect
 import logging
+import secrets
 import traceback
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -265,7 +266,7 @@ class Runner:
         frames = state.checkpoint.frames
         for index, frame in enumerate(frames):
             parent = state.root_span if index == 0 else state.subgraph_node_spans[index - 1]
-            state.frame_spans.append(self.start_graph_span(state, frame.graph, parent))
+            state.frame_spans.append(self.start_graph_span(state, frame, parent))
             if index < len(frames) - 1:
                 graph = self.registry.graphs[frame.graph]
                 node = graph.node(frame.node)
@@ -273,15 +274,24 @@ class Runner:
                     self.start_node_span(state, graph, node, frame, save=False)
                 )
 
-    def start_graph_span(self, state: RunState, graph_name: str, parent: Span | None) -> Span:
+    def start_graph_span(self, state: RunState, frame: Frame, parent: Span | None) -> Span:
+        """グラフ 1 段のスパン。仕事の単位の段（trace_id のある段）は、新しいトレースの頭にする。"""
+        attributes: dict[str, Any] = {
+            semconv.OPERATION_NAME: semconv.OPERATION_WORKFLOW,
+            semconv.GRAPH: frame.graph,
+        }
+        if frame.trace_id:
+            # 探せるように、単位の名前と、入ったときの文脈（章・試行など）を頭に付ける
+            attributes |= {
+                semconv.TRACE_UNIT: frame.graph,
+                **semconv.context_attributes(frame.context, list(self.settings.trace_context_keys)),
+            }
         return state.tracer.start_span(
-            f"invoke_workflow {graph_name}",
+            f"invoke_workflow {frame.graph}",
             semconv.KIND_GRAPH,
             parent=parent,
-            attributes={
-                semconv.OPERATION_NAME: semconv.OPERATION_WORKFLOW,
-                semconv.GRAPH: graph_name,
-            },
+            attributes=attributes,
+            new_trace=frame.trace_id or False,
         )
 
     def start_node_span(
@@ -321,11 +331,15 @@ class Runner:
         parent_frame = state.checkpoint.frames[-1]
         node_span = self.start_node_span(state, graph, node, parent_frame)
         child = self.registry.graphs[node.subgraph or ""]
-        state.subgraph_node_spans.append(node_span)
-        state.frame_spans.append(self.start_graph_span(state, child.name, node_span))
-        state.checkpoint.frames.append(
-            Frame(child.name, child.entry, copy.deepcopy(parent_frame.context))
+        frame = Frame(
+            child.name,
+            child.entry,
+            copy.deepcopy(parent_frame.context),
+            trace_id=secrets.token_hex(16) if child.own_trace else None,
         )
+        state.subgraph_node_spans.append(node_span)
+        state.frame_spans.append(self.start_graph_span(state, frame, node_span))
+        state.checkpoint.frames.append(frame)
 
     def leave_graph(self, state: RunState, end_node: Node) -> bool:
         """終わりのノードに着いた。入口のグラフなら True（実行の終わり）。"""

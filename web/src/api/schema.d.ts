@@ -2576,6 +2576,11 @@ export interface components {
             graph: string;
             /** Node */
             node: string;
+            /**
+             * Trace Id
+             * @description 仕事の単位のグラフの段だけ：その段のトレースの ID
+             */
+            trace_id: string | null;
         };
         /**
          * GraphCatalog
@@ -2608,6 +2613,12 @@ export interface components {
             name: string;
             /** Nodes */
             nodes: components["schemas"]["GraphNode"][];
+            /**
+             * Own Trace
+             * @description 子グラフとして入るたびに、新しいトレースを始めるか（#348）
+             * @default false
+             */
+            own_trace: boolean;
             /** Version */
             version: string;
         };
@@ -4322,6 +4333,9 @@ export interface components {
         /**
          * Span
          * @description トレースの 1 区間（ノード・エージェント・道具・待ち）。
+         *
+         *     トレースは仕事の単位（章の 1 試行など）で分かれる（#348）。単位の頭のスパンの
+         *     parent_span_id は、それを呼んだ実行のノード（別のトレース）を指し、links でも両方向につなぐ。
          */
         Span: {
             /**
@@ -4338,6 +4352,11 @@ export interface components {
             end_time: string | null;
             /** Events */
             events: components["schemas"]["SpanEvent"][];
+            /**
+             * Links
+             * @description ほかのトレースのスパンへのリンク（仕事の単位と、それを呼んだノード）
+             */
+            links: components["schemas"]["SpanLink"][];
             /** Name */
             name: string;
             /** Parent Span Id */
@@ -4351,7 +4370,10 @@ export interface components {
              * @description まだ開いていれば null
              */
             status: ("ok" | "error" | "interrupted" | "denied") | null;
-            /** Trace Id */
+            /**
+             * Trace Id
+             * @description トレースの ID（仕事の単位ごと）
+             */
             trace_id: string;
         };
         /** SpanEvent */
@@ -4364,6 +4386,16 @@ export interface components {
             name: string;
             /** Time */
             time: string;
+        };
+        /**
+         * SpanLink
+         * @description ほかのトレースのスパンへのリンク。
+         */
+        SpanLink: {
+            /** Span Id */
+            span_id: string;
+            /** Trace Id */
+            trace_id: string;
         };
         /**
          * SpanPage

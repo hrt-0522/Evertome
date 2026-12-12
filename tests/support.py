@@ -78,6 +78,7 @@ def book_registry() -> Registry:
             name="chapter",
             version="1",
             entry="prepare_round",
+            own_trace=True,  # 章の 1 試行を 1 つのトレースにする（#348）
             nodes=(
                 Node("prepare_round", "function", ("ready",), function="prepare_round"),
                 Node("writer", "agent", ("done", "error"), role="writer"),

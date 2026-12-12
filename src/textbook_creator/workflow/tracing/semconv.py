@@ -58,6 +58,8 @@ NOTE = "graphloop.note"
 SESSION_LOG = "graphloop.session_log"
 # spans.jsonl のトレースとスパンの ID（OpenTelemetry に出したスパンから spans.jsonl を引くため）
 RECORD_TRACE_ID = "graphloop.record.trace_id"
+# 仕事の単位のトレースの頭のスパンに付ける、単位の名前（グラフの名前。#348）
+TRACE_UNIT = "graphloop.trace.unit"
 RECORD_SPAN_ID = "graphloop.record.span_id"
 # spans.jsonl の状態（OpenTelemetry の状態は ok・error だけなので、止めた・断ったはここに残す）
 STATUS = "graphloop.status"

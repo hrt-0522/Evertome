@@ -68,3 +68,4 @@
 | [0051](0051-design-tokens-and-shadcn-kit.md) | 2026-12-12 | 見た目の決まりは shadcn/ui の名前で 1 か所に持ち、基本の部品は Base UI 版を手元に置く | 採用 |
 | [0052](0052-narrow-screen-drawer-and-contrast.md) | 2026-12-12 | 狭い画面では案内を引き出しにたたみ、文字の見え方の比は 4.5 以上にする | 採用 |
 | [0053](0053-data-table-on-tanstack-table.md) | 2026-12-12 | 一覧の表は TanStack Table の上に 1 つの部品（DataTable）として作り、行は押させず名前をリンクにする | 採用 |
+| [0057](0057-trace-per-unit-of-work.md) | 2026-12-12 | トレースは仕事の単位（章の 1 試行・修正項目の 1 試行）で切り、実行とリンクでつなぐ | 採用 |

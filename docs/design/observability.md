@@ -15,7 +15,7 @@
 
 - エンジン（`workflow/tracing/`）の Tracer が、終わったスパンを実行ごとの `runs/<実行>/spans.jsonl` に追記し、開いているスパンを `live.json` に書く。スパンの粒度は、実行・グラフ・ノード・エージェント・LLM の 1 往復・道具・待ち。
 - 同じスパンを OpenTelemetry の API にも出す（#334。移り方 2）。SDK と送り先は `entrypoints/telemetry.py` が組み立て、画面のサーバーとループのプロセス（`textbook serve`・`textbook loop`）で使う。送り先は標準の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（OTLP の HTTP。例：`http://127.0.0.1:4318`）で決め、なければ何も送らない。リソースは `service.name`＝`textbook-creator`・`service.version`（道具のパッケージのバージョン）・`textbook.process.role`（`server`・`loop`）。名前の一覧のバージョンは `schema_url`（`semconv.py` の `NAMES_VERSION`）。
-  - OpenTelemetry に出したスパンには、`spans.jsonl` の ID（`graphloop.record.trace_id`・`graphloop.record.span_id`）を付ける。トレースとスパンの ID 自体は OpenTelemetry が作るので、`spans.jsonl` とは別の値になる（トレースの単位を仕事の単位に切り直すときに、そろえ方を決める）。
+  - OpenTelemetry に出したスパンには、`spans.jsonl` の ID（`graphloop.record.trace_id`・`graphloop.record.span_id`）を付ける。トレースとスパンの ID 自体は OpenTelemetry が作るので、`spans.jsonl` とは別の値になる（`spans.jsonl` を書くのをやめる移り方 5 までは、この 2 つの属性で突き合わせる）。
   - 状態：`ok` は OK、`error` は ERROR、止めた（`interrupted`）・断った（`denied`）は失敗ではないので状態を付けず、`graphloop.status` に残す。エージェントと LLM の 1 往復のスパンは CLIENT、ほかは INTERNAL。
   - 入らない形の属性（辞書など）は JSON の文字列にする。
 - 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`（[semconv.py](../../src/textbook_creator/workflow/tracing/semconv.py)）。
@@ -78,11 +78,15 @@ flowchart LR
 
 ## トレース
 
-### トレースの単位（推奨）
+### トレースの単位
 
-今は 1 実行が 1 トレース。実行は利用枠待ちを挟んで何日も続き、数千のスパンになる。一般的なトレースの道具は短いリクエストを前提にしていて、こうしたトレースは開くのも探すのも重い。
+トレースは仕事の単位で切る（#348、[ADR 0057](../adr/0057-trace-per-unit-of-work.md)）。実行は利用枠の待ちを挟んで何日も続き、1 実行を 1 トレースにすると数千のスパンになって、開くのも探すのも重いため。
 
-**推奨**：トレースは仕事の単位で切る。「章の 1 試行」「計画の 1 回」「修正項目の 1 つ」「仕上げの 1 回」「チャット欄の 1 回のやり取り」「要件定義の 1 回のやり取り」がそれぞれ 1 トレース。実行全体はそれらを束ねる短いトレースにし、スパンのリンク（span link）で両方向につなぐ。実行全体の経過は、メトリクスと実行の状態で見る。
+- **エンジンの決まり**：グラフに `own_trace` を付けると、そのグラフに子グラフとして入るたびに新しいトレースを始める。トレース ID はチェックポイントの段（`Frame.trace_id`）に残し、再開しても同じトレースに続ける。エンジンは単位が何か（章・修正項目）を知らない
+- **今の単位**：章の 1 試行（`chapter`。実行と、修正の「章を書き直す」の両方）と、修正項目の 1 試行（`revision`）。計画・仕上げは 1 実行が 1 回の仕事なので、実行のトレースがそのまま単位になる。実行のトレースは、単位を束ねる短いトレース（設計書を読む・次の章・記録する・まとめる）になる
+- **つなぎ方**：単位の頭のスパン（`invoke_workflow chapter` など）と、それを呼んだ実行のノード（`subgraph chapter`）を、スパンのリンク（span link）で両方向につなぐ。OpenTelemetry の側では単位の頭は親のない根。`spans.jsonl` では、今の画面が木を描けるよう、頭の `parent_span_id` に呼んだノードを残し、`links` にも書く（API の `Span.links`）
+- **探すための属性**：単位の頭に `graphloop.trace.unit`（グラフの名前）と、入ったときの文脈（`graphloop.context.chapter_id`・`attempt`・`round`・`revision_id`）。結果は頭の `graphloop.outcome`（合格・不合格）。役は中のエージェントのスパンの `gen_ai.agent.name`
+- **まだのもの**：チャット欄の 1 回のやり取りと要件定義の 1 回のやり取りは、今はトレースを作っていない。作るときは、それぞれ 1 回を 1 トレースにする（#376）
 
 理由：画面の問い（「この章はなぜ不合格か」）の単位と、トレースの単位がそろう。既製の道具でもそのまま開ける。
 
@@ -156,7 +160,7 @@ Python のログにトレースの ID とスパンの ID を入れ、`loop.log` 
 どの段も、戻すときはその段の PR だけを戻せば済む大きさにする。
 
 1. 約束 1〜3 を型で書き、名前の一覧にバージョンを付ける。契約テストを足す。
-2. Tracer を OpenTelemetry の API の上の薄い口にする。SDK は `entrypoints/` で組み立てる。今の `spans.jsonl` と OTLP を**両方**書く。（#334 で済み。トレースの単位はまだ 1 実行 1 トレースのまま）
+2. Tracer を OpenTelemetry の API の上の薄い口にする。SDK は `entrypoints/` で組み立てる。今の `spans.jsonl` と OTLP を**両方**書く。（#334 で済み。トレースを仕事の単位で切るのは #348 で済み）
 3. Collector を常駐させ、日付ごとのファイルに書く。文脈の引き継ぎ（`TRACEPARENT`）とログを足す。
 4. メトリクスを記録する。DuckDB で読む画面（状態・トレース・品質と費用）を作り、`live.json` を実行の状態の API に移す。
 5. 画面を移し終えたら `spans.jsonl` と `live.json` をやめる。過去の 8 冊分は、`spans.jsonl` を OTLP の形に変えるプログラムで一度だけ移す。
@@ -165,7 +169,6 @@ Python のログにトレースの ID とスパンの ID を入れ、`loop.log` 
 
 | 未決 | 推奨 | 決める時期 |
 |---|---|---|
-| トレースの単位 | 仕事の単位で切り、実行とはリンクでつなぐ（上の「トレースの単位」） | 移り方の 2 の前 |
 | トレースを探る道具 | まず Phoenix を手元で。配布バージョンの同梱は配布の段で | 移り方の 3 |
 | 設定のバージョンに含めるもの | 指示・モデル・上限・スキルと道具・分野の設定。道具のバージョンは別 | 移り方の 1 |
 | 生ログを消す決まり | 今は消さずに圧縮。消す日数は置き場を Mac の外に移す段で | どこでも動く形の段 |

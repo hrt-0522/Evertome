@@ -131,3 +131,32 @@ def test_only_entrypoints_use_the_opentelemetry_sdk():
         )
     ]
     assert offenders == []
+
+
+def test_a_new_trace_is_a_root_in_opentelemetry_linked_both_ways(tmp_path, tracer, exporter):
+    """仕事の単位のトレース（#348）：OpenTelemetry では親のない根にし、呼んだスパンとつなぐ。"""
+    root = tracer.start_span("invoke_workflow write", semconv.KIND_RUN)
+    caller = tracer.start_span("subgraph chapter", semconv.KIND_NODE, parent=root)
+    unit = tracer.start_span(
+        "invoke_workflow chapter", semconv.KIND_GRAPH, parent=caller, new_trace=True
+    )
+    agent = tracer.start_span("invoke_agent writer", semconv.KIND_AGENT, parent=unit)
+    for span in (agent, unit, caller, root):
+        span.end()
+
+    records = {
+        item["name"]: item
+        for item in map(json.loads, (tmp_path / "spans.jsonl").read_text().splitlines())
+    }
+    assert records["invoke_workflow chapter"]["trace_id"] != records["subgraph chapter"]["trace_id"]
+    assert (
+        records["invoke_agent writer"]["trace_id"] == records["invoke_workflow chapter"]["trace_id"]
+    )
+
+    exported = {span.name: span for span in exporter.get_finished_spans()}
+    otel_unit, otel_caller = exported["invoke_workflow chapter"], exported["subgraph chapter"]
+    assert otel_unit.parent is None
+    assert otel_unit.context.trace_id != otel_caller.context.trace_id
+    assert exported["invoke_agent writer"].context.trace_id == otel_unit.context.trace_id
+    assert [link.context.span_id for link in otel_unit.links] == [otel_caller.context.span_id]
+    assert [link.context.span_id for link in otel_caller.links] == [otel_unit.context.span_id]
