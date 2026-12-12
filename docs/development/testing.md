@@ -58,6 +58,8 @@ CI（.github/workflows/ci.yml）は PR と main への push で、次のジョ�
 
 GitHub は分をジョブごとに切り上げて数えるので、短い検査は同じジョブのステップにまとめる（[ADR 0071](../adr/0071-ci-minutes-fewer-jobs-shorter-waits.md)。#407）。ジョブを足すときは、今のジョブのステップにできないかを先に考える。
 
+**下書き（draft）の PR** では重い検査（Python・API の約束と画面）を動かさない（#408）。ラベルのない PR は準備完了にしたときに全部動く。
+
 **文書だけの PR**（変えたファイルが全部 docs/ の下か .md）では、Python のジョブは `pytest -q tests/docs` だけを回し、API と画面のジョブは中身を飛ばして成功で終える（scripts/ci_scope.py。#235）。.github/ を変えた PR と main への push では、いつも全部を回す。
 
 CI では Chromium を入れるので、`needs_chromium` の付いたテストは飛ばされません。手元で Chromium がないときだけ飛ばされます（`uv run playwright install chromium` で入れる）。
