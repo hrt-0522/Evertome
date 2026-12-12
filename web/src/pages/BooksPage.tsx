@@ -8,7 +8,7 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
-import { bookLink, settingsLink } from "../lib/router";
+import { SHELL_LABELS, bookLink, settingsLink } from "../lib/router";
 
 export function BooksPage() {
   const { data: books, error, reload: load } = useBooks();
@@ -18,7 +18,7 @@ export function BooksPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-5 flex items-end justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-100">本の一覧</h1>
+          <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.books}</h1>
           <p className="text-muted-foreground text-[13px]">
             本ごとに、要件定義・Start と Stop・実行の様子を見られます。
           </p>
@@ -85,7 +85,7 @@ function LoginNotice() {
             ? "エージェントのログインが、もうすぐ切れる目安です。"
             : "エージェントのログインが使えませんでした。"}{" "}
         <Link {...settingsLink()} className="text-cyan-300 underline">
-          設定
+          {SHELL_LABELS.settings}
         </Link>
         で入れてください。
       </AlertDescription>

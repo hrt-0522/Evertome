@@ -73,7 +73,7 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
         siteUrlSet={!!settings?.site_url}
         blocker={
           !configured
-            ? "先に「設定」の「公開の設定」で公開用リポジトリの URL を入れてください。"
+            ? "先に「Settings」の「公開の設定」で公開用リポジトリの URL を入れてください。"
             : !book.publish_slug
               ? "先に公開用の名前を決めてください。"
               : null
@@ -118,7 +118,7 @@ export function PublishSettingsPanel() {
         <div className="min-w-0 flex-1">
           <div className="text-[14px] font-semibold text-slate-100">公開の設定</div>
           <div className="text-muted-foreground text-[12px]">
-            全部の本で共通です。本ごとの公開は、本の「公開」のページで行います。
+            全部の本で共通です。本ごとの公開は、本の「Releases」のページで行います。
           </div>
         </div>
       </div>
@@ -414,7 +414,7 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
             <p className="text-muted-foreground mt-1">
               {siteUrlSet
                 ? "テスト公開の URL は、サイトの URL が *.pages.dev のときだけ出せます。"
-                : "サイトの URL を「設定」の「公開の設定」に入れると、ここに本の URL を出します。"}
+                : "サイトの URL を「Settings」の「公開の設定」に入れると、ここに本の URL を出します。"}
             </p>
           )}
         </div>

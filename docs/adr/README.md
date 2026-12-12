@@ -79,3 +79,5 @@
 | [0062](0062-backup-and-publish-on-the-status-board.md) | 2026-12-12 | 状態の画面に、本ごとの控えと公開の状態を並べる | 採用 |
 | [0063](0063-change-log-by-record-with-paragraph-diff.md) | 2026-12-12 | 本の変更の記録を、記録ごとに章の本文のまとまりで比べて見せる | 採用 |
 | [0064](0064-long-work-as-jobs.md) | 2026-12-12 | 残りの長い処理を仕事（202）にそろえ、結果の一言を仕事に残す | 採用 |
+| [0065](0065-english-place-names-japanese-content.md) | 2026-12-12 | 画面の場所の名前は IT で定番の英語にし、中身は日本語のままにする | 採用 |
+| [0067](0067-protect-main-with-ruleset.md) | 2026-12-12 | GitHub を Pro にし、main をルールセットで守る。必須の検査は CI が出す 1 つの印にする | 採用 |

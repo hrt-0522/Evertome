@@ -7,6 +7,7 @@ import { queryKeys } from "../api/queries";
 import { LedgerCandidates } from "../components/LedgerCandidates";
 import { Pill } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
+import { SECTION_LABELS } from "../lib/router";
 
 // 種類の並び（domain/ledger.py の LedgerKind と同じ）
 const KINDS = ["用語", "定義", "数値", "バージョン", "名前", "命名の規則", "表記"];
@@ -80,7 +81,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-slate-50">決めごと台帳</h1>
+          <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.ledger}</h1>
           <p className="mt-1 text-[13px] text-slate-400">
             本全体でぶれてはいけないこと（用語・定義・数値・バージョン・名前など）の一覧です。決定は、執筆・仕上げ・修正のすべての役と機械の検査が守ります。値を変えたいときは「値を差し替える」を押します。前の値は「使ってはいけない言い方」になり、本文をそろえる修正項目が採用で足されます。
           </p>

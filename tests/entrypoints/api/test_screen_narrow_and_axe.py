@@ -68,9 +68,9 @@ def test_phone_folds_the_navigation_into_a_drawer(page, server, library):
     assert no_horizontal_scroll(page)
 
     page.get_by_role("button", name="メニューを開く").click()
-    drawer = page.get_by_role("dialog", name="メニュー")
+    drawer = page.get_by_role("dialog", name="Menu")
     drawer.wait_for()
-    drawer.get_by_role("link", name="修正").click()
+    drawer.get_by_role("link", name="Revisions").click()
     page.wait_for_url(f"**/books/{book.id}/revisions")
     drawer.wait_for(state="detached")  # 選ぶと引き出しは閉じる
     assert no_horizontal_scroll(page)

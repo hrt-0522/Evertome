@@ -6,6 +6,7 @@ import { Pill } from "../components/ui/StatusBadge";
 import { DataTable, dataColumns } from "../components/ui/DataTable";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
+import { SECTION_LABELS } from "../lib/router";
 
 const FIELD =
   "rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
@@ -72,7 +73,7 @@ export function LinksPage({ bookId }: { bookId: string }) {
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-slate-50">参照したリンク</h1>
+          <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.links}</h1>
           <p className="mt-1 text-[13px] text-slate-400">
             エージェントが本を作るなかで実際に見に行った
             URL（WebFetch）と検索語（WebSearch）の一覧です。実行の生ログから プログラムが集め、本のフォルダの

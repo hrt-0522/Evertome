@@ -12,7 +12,7 @@ NOTICE = "画面のサーバーが、道具を更新する前の古いコード�
 def test_no_notice_while_the_server_runs_the_current_code(page, server, library):
     library.create("本", simulate=True)
     page.goto(server.url + "/")
-    page.get_by_text("本の一覧").first.wait_for()
+    page.get_by_text("Books").first.wait_for()
     page.wait_for_timeout(500)
     assert page.get_by_text(NOTICE).count() == 0
 

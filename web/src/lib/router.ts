@@ -33,20 +33,25 @@ export const TABS: Tab[] = ["overview", "trace", "metrics", "roles", "domain"];
 export type ChapterTab = "draft" | "rounds" | "revisions";
 export const CHAPTER_TABS: ChapterTab[] = ["draft", "rounds", "revisions"];
 export const CHAPTER_TAB_LABELS: Record<ChapterTab, string> = {
-  draft: "原稿",
-  rounds: "試行と判定",
-  revisions: "修正項目",
+  draft: "Draft",
+  rounds: "Attempts",
+  revisions: "Revisions",
 };
 
 export const TAB_LABELS: Record<Tab, string> = {
-  overview: "概要",
-  trace: "トレース",
-  metrics: "メトリクス",
-  roles: "役とスキル",
-  domain: "本の状態",
+  overview: "Overview",
+  trace: "Trace",
+  metrics: "Metrics",
+  roles: "Agents",
+  domain: "State",
 };
 
-/** 左の案内の項目（画面の中の名前。チャット欄にも今いるページとして渡す） */
+/**
+ * 場所の名前（左の案内・タブ・パンくず・ページの題）は IT で定番の英語にし、中身（説明・表・ボタン）は日本語のまま
+ * にする（#393、ADR 0065、docs/design/ui.md 5 節）。名前はこのファイルの定数にだけ書く（英語版 #394 の下ごしらえ）。
+ */
+
+/** 左の案内の項目（チャット欄には、名前ではなくこの ID を今いるページとして渡す） */
 export type Section =
   | "books"
   | "settings"
@@ -74,19 +79,40 @@ export const SECTION_LABELS: Record<
   Exclude<Section, "books" | "settings" | "status" | "traces" | "trace" | "book" | "run" | "chapter">,
   string
 > = {
-  intake: "要件定義",
-  docs: "設計書",
-  chapters: "章",
-  runs: "実行",
-  outputs: "成果物",
-  releases: "公開",
-  changes: "変更の記録",
-  finish: "仕上げ",
-  revise: "修正",
-  ledger: "決めごと台帳",
-  links: "参照したリンク",
-  bookSettings: "本の設定",
+  intake: "Requirements",
+  docs: "Design docs",
+  chapters: "Chapters",
+  runs: "Runs",
+  outputs: "Artifacts",
+  releases: "Releases",
+  changes: "Changelog",
+  finish: "Polish",
+  revise: "Revisions",
+  ledger: "Decisions",
+  links: "Visited links",
+  bookSettings: "Settings",
 };
+
+/** 本の中の左の案内の区切り（押せない見出し。GitLab の Plan・Build・Deploy と同じ動詞の形） */
+export const NAV_GROUP_LABELS = {
+  build: "Build",
+  review: "Review",
+  deliver: "Deliver",
+} as const;
+
+/** 全体の項目と、左の下の操作の名前 */
+export const SHELL_LABELS = {
+  books: "Books",
+  status: "Status",
+  traces: "Traces",
+  settings: "Settings",
+  allBooks: "All books",
+  overview: "Overview",
+  chat: "Chat",
+  signOut: "Sign out",
+  collapse: "Collapse",
+  menu: "Menu",
+} as const;
 
 export function booksLink() {
   return linkOptions({ to: "/books" });
@@ -315,15 +341,15 @@ export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
   if (section === "trace") {
     // 全体の画面なので、本の一覧の下ではなく、トレースの一覧の下
     return [
-      { label: "トレース", link: tracesLink(place.traceBookId ? { book: place.traceBookId } : {}) },
-      { label: place.traceLabel ?? "トレース 1 つ", current: true },
+      { label: SHELL_LABELS.traces, link: tracesLink(place.traceBookId ? { book: place.traceBookId } : {}) },
+      { label: place.traceLabel ?? TAB_LABELS.trace, current: true },
     ];
   }
   if (section === "books" || section === "settings" || section === "status" || section === "traces" || !bookId) {
     return [];
   }
   const crumbs: Crumb[] = [
-    { label: "本の一覧", link: booksLink() },
+    { label: SHELL_LABELS.books, link: booksLink() },
     { label: place.bookName ?? bookId, link: bookLink(bookId) },
   ];
   if (section === "chapter") {

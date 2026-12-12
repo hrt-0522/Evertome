@@ -6,7 +6,7 @@ import { Button } from "../components/ui/button";
 import { DataTable, dataColumns } from "../components/ui/DataTable";
 import { Input } from "../components/ui/input";
 import { formatDateTime, formatDuration, secondsBetween } from "../lib/format";
-import { type TraceResult, type TraceSearch, bookLink, runLink, traceLink } from "../lib/router";
+import { SHELL_LABELS, type TraceResult, type TraceSearch, bookLink, runLink, traceLink } from "../lib/router";
 
 export const RESULT_LABELS: Record<TraceResult, string> = {
   passed: "合格",
@@ -116,7 +116,7 @@ export function TracesPage({ search }: { search: TraceSearch }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">トレース</h1>
+        <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.traces}</h1>
         <p className="text-muted-foreground text-[13px]">
           仕事の単位（章の 1 試行・修正項目の 1
           試行）ごとのトレースです。新しく始めた順。本を選ばなければ、全部の本を並べます。試行を開くと、スパンの木と、周ごとの関門の判定が並びます。

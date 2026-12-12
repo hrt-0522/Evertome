@@ -2,7 +2,7 @@ import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
 import type { BookSummary, ChapterStatus } from "../api/models";
 import { EvaluationPanel } from "../components/book/EvaluationPanel";
 import { Link } from "@tanstack/react-router";
-import { releasesLink, siteHref } from "../lib/router";
+import { SECTION_LABELS, releasesLink, siteHref } from "../lib/router";
 
 const LATER: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: FileDown, title: "PDF", body: "同じ HTML を印刷して、1 冊の PDF にします（仕上げで作ります）。" },
@@ -23,7 +23,7 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h1 className="text-[22px] font-semibold text-slate-50">成果物</h1>
+        <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.outputs}</h1>
         <p className="mt-1 text-[13px] text-slate-400">
           {writing?.site
             ? "書き出した本を開けます。合格した章も、人はまだ読んでいません。"

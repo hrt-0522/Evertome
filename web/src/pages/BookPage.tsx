@@ -9,7 +9,7 @@ import { Panel } from "../components/ui/Panel";
 import { Alert, AlertDescription } from "../components/ui/alert";
 import { ENGLISH_NAME_PATTERN } from "../lib/bookId";
 import { currentStep, overviewPhases, yourTurnItems } from "../lib/bookOverview";
-import { bookSettingsLink, runLink } from "../lib/router";
+import { SECTION_LABELS, bookSettingsLink, runLink } from "../lib/router";
 
 /**
  * 本の概要（ハブ。#358、docs/design/ui.md 3・5・6 節）：題と Start・Stop、あなたの番、ループの図とフェーズごとの要約。
@@ -35,7 +35,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           <AlertDescription>
             フォルダ名（books/{book.id}/）が英語の名前になっていません。{" "}
             <Link {...bookSettingsLink(book.id)} className="text-cyan-300 underline">
-              本の設定
+              {SECTION_LABELS.bookSettings}
             </Link>
             で英語の名前に移せます。
           </AlertDescription>

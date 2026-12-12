@@ -4,6 +4,7 @@ import type { BookStatusRow } from "../api/models";
 import { DataTable, dataColumns } from "../components/ui/DataTable";
 import { yourTurnTarget } from "../lib/bookOverview";
 import {
+  SHELL_LABELS,
   STATUS_WAITS,
   type StatusSearch,
   type StatusWait,
@@ -179,7 +180,7 @@ export function StatusPage({ search }: { search: StatusSearch }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">状態</h1>
+        <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.status}</h1>
         <p className="text-muted-foreground text-[13px]">
           全部の本の、今のフェーズと場所、待っているもの、あなたの番、控えと公開の状態です。行の本から本の概要へ、今の場所からその本のトレースへ移れます。
         </p>

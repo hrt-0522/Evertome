@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHAPTER_TAB_LABELS,
+  NAV_GROUP_LABELS,
+  SECTION_LABELS,
+  SHELL_LABELS,
+  TAB_LABELS,
   breadcrumbsFor,
   changesLink,
   chapterLink,
@@ -69,7 +74,7 @@ describe("章のリンク（#359）", () => {
       chapterId: "ch03",
       chapterTab: "rounds",
     });
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "題", "章", "ch03", "試行と判定"]);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Books", "題", "Chapters", "ch03", "Attempts"]);
     expect(crumbs[2].link).toMatchObject({ to: "/books/$bookId/chapters" });
   });
 });
@@ -81,29 +86,29 @@ describe("breadcrumbsFor（パンくず。名前は左の案内と同じ）", ()
 
   it("本の概要は、本の一覧 › 本の題", () => {
     const crumbs = breadcrumbsFor({ section: "book", bookId: "b", bookName: "題" });
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "題"]);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Books", "題"]);
     expect(crumbs.at(-1)?.current).toBe(true);
   });
 
   it("実行の中は、実行 › 実行の ID › タブ", () => {
     const crumbs = breadcrumbsFor({ section: "run", bookId: "b", bookName: "題", runId: "r1", tab: "trace" });
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "題", "実行", "r1", "トレース"]);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Books", "題", "Runs", "r1", "Trace"]);
   });
 
   it("設計書を選んでいれば、その文書の名前まで", () => {
     const crumbs = breadcrumbsFor({ section: "docs", bookId: "b", bookName: "題", docId: "design" });
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "題", "設計書", "design"]);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Books", "題", "Design docs", "design"]);
   });
 
   it("公開と本の設定は、本の中の項目（#360）", () => {
     expect(breadcrumbsFor({ section: "releases", bookId: "b", bookName: "題" }).map((crumb) => crumb.label)).toEqual([
-      "本の一覧",
+      "Books",
       "題",
-      "公開",
+      "Releases",
     ]);
     expect(
       breadcrumbsFor({ section: "bookSettings", bookId: "b", bookName: "題" }).map((crumb) => crumb.label),
-    ).toEqual(["本の一覧", "題", "本の設定"]);
+    ).toEqual(["Books", "題", "Settings"]);
   });
 
   it("全体の設定は、本の一覧と同じ段なのでパンくずを出さない（#360）", () => {
@@ -112,7 +117,7 @@ describe("breadcrumbsFor（パンくず。名前は左の案内と同じ）", ()
 
   it("題が読めていなければ ID を出す", () => {
     const crumbs = breadcrumbsFor({ section: "revise", bookId: "b" });
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "b", "修正"]);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Books", "b", "Revisions"]);
   });
 });
 
@@ -139,7 +144,7 @@ describe("トレースの場所（#349）", () => {
   it("全体のトレースは、トレース › 試行の名前（本の一覧の下ではない）", () => {
     expect(breadcrumbsFor({ section: "traces" })).toEqual([]);
     const crumbs = breadcrumbsFor({ section: "trace", traceBookId: "b", traceLabel: "ch01 の試行 1" });
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["トレース", "ch01 の試行 1"]);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Traces", "ch01 の試行 1"]);
     expect(crumbs[0].link).toMatchObject({ to: "/traces", search: { book: "b" } });
     expect(crumbs[1].current).toBe(true);
   });
@@ -173,9 +178,60 @@ describe("変更の記録（#239）", () => {
 
   it("パンくずは、本の中の項目", () => {
     expect(breadcrumbsFor({ section: "changes", bookId: "b", bookName: "題" }).map((crumb) => crumb.label)).toEqual([
-      "本の一覧",
+      "Books",
       "題",
-      "変更の記録",
+      "Changelog",
     ]);
+  });
+});
+
+describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 0065）", () => {
+  const placeNames = {
+    ...SECTION_LABELS,
+    ...TAB_LABELS,
+    ...CHAPTER_TAB_LABELS,
+    ...NAV_GROUP_LABELS,
+    ...SHELL_LABELS,
+  };
+
+  it("場所の名前は、IT で定番の英語にする（中身の日本語は混ぜない）", () => {
+    for (const [key, label] of Object.entries(placeNames)) {
+      expect(label, key).toMatch(/^[A-Za-z][A-Za-z ]*$/);
+    }
+  });
+
+  it("区切りは Build・Review・Deliver", () => {
+    expect(NAV_GROUP_LABELS).toEqual({ build: "Build", review: "Review", deliver: "Deliver" });
+  });
+
+  it("本の中の項目は、GitHub・GitLab の言葉に合わせる", () => {
+    expect(SECTION_LABELS).toEqual({
+      intake: "Requirements",
+      docs: "Design docs",
+      chapters: "Chapters",
+      runs: "Runs",
+      outputs: "Artifacts",
+      releases: "Releases",
+      changes: "Changelog",
+      finish: "Polish",
+      revise: "Revisions",
+      ledger: "Decisions",
+      links: "Visited links",
+      bookSettings: "Settings",
+    });
+  });
+
+  it("全体の項目と、左の下の操作", () => {
+    expect(SHELL_LABELS).toMatchObject({
+      books: "Books",
+      status: "Status",
+      traces: "Traces",
+      settings: "Settings",
+      allBooks: "All books",
+      overview: "Overview",
+      chat: "Chat",
+      signOut: "Sign out",
+      collapse: "Collapse",
+    });
   });
 });
