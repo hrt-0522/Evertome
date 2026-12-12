@@ -91,3 +91,4 @@
 | [0074](0074-react-i18next-with-typed-dictionaries.md) | 2026-12-12 | 画面の多言語化は react-i18next で、型で形をそろえた言語ごとの辞書から引く | 採用 |
 | [0075](0075-rename-to-evertome.md) | 2026-12-12 | 道具の名前を Evertome にする（長い文書を作る道具。識別子は小文字の evertome） | 採用 |
 | [0076](0076-require-test-tools-in-ci.md) | 2026-12-12 | 道具が要るテストは印で示し、CI では飛ばさずに落とす | 採用 |
+| [0077](0077-cn-package-for-class-merging.md) | 2026-12-12 | クラスをつなぐ関数 cn の中身を、clsx＋tailwind-merge から npm の cn に替える | 採用 |
