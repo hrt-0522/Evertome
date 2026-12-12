@@ -1,4 +1,7 @@
+import os
+
 import pytest
+import tools
 from support import FakeClock, book_registry
 
 from evertome.workflow.model import Registry
@@ -39,3 +42,18 @@ def short_simulated_steps(monkeypatch):
     pytest の時間の 6 割を占めていた。確かめる中身は変えず、待ち時間だけを縮める。
     """
     monkeypatch.setenv("TEXTBOOK_SIMULATE_STEP_SECONDS", "0")
+
+
+def pytest_runtest_setup(item):
+    """道具の要るテスト（tests/tools.py の needs_tools）を、道具がなければ飛ばすか落とす。"""
+    marker = item.get_closest_marker("needs_tools")
+    if marker is None:
+        return
+    missing = tools.missing_tools(marker.args)
+    result = tools.outcome(missing, tools.tools_required(os.environ))
+    if result == "run":
+        return
+    message = f"道具が入っていない：{tools.how_to_install(missing)}"
+    if result == "fail":
+        pytest.fail(f"{message}。{tools.REQUIRE_ENV}=1 なので飛ばさない", pytrace=False)
+    pytest.skip(message)

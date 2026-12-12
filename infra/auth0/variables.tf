@@ -41,14 +41,22 @@ variable "allowed_emails_version" {
 }
 
 variable "google_client_id" {
-  description = "Google のログインに使う、自分の Google の OAuth クライアント。空なら Auth0 の開発用の鍵（試すだけの用途）"
+  description = "Google のログインに使う、自分の Google の OAuth クライアント（Web）の ID。Auth0 の開発用の鍵は使わない（SSO・多要素認証が正しく働かない。#402）"
   type        = string
-  default     = ""
+
+  validation {
+    condition     = endswith(var.google_client_id, ".apps.googleusercontent.com")
+    error_message = "Google Cloud で作った OAuth クライアントの ID（〜.apps.googleusercontent.com）を入れる（docs/operations/identity-provider.md）。"
+  }
 }
 
 variable "google_client_secret" {
-  description = "google_client_id の秘密"
+  description = "google_client_id の秘密。Mac の tfvars に書き、リポジトリに置かない"
   type        = string
-  default     = ""
   sensitive   = true
+
+  validation {
+    condition     = length(var.google_client_secret) > 0
+    error_message = "google_client_id の秘密を入れる。"
+  }
 }
