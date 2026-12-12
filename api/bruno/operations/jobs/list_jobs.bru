@@ -1,0 +1,22 @@
+meta {
+  name: List Jobs
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/jobs
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~book_id: 
+  ~state: 
+  ~cursor: 
+  ~limit: 
+}
+
+docs {
+  仕事（新しく受け付けた順）。
+}

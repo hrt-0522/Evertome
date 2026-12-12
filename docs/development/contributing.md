@@ -155,7 +155,10 @@ API（`src/evertome/entrypoints/api/`）を変えたら：
 uv run evertome openapi          # api/openapi.json を書き出す
 cd web && npm run api:types      # 画面の API の型を作り直す
 npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../api/spectral.json
+cd .. && python3 scripts/build_bruno_collection.py   # 手で試す要求の集まり（api/bruno/operations/）を作り直す
 ```
+
+流れの例（`api/bruno/flows/`）は手で書いているので、道や本文の形を変えたら合わせて直す。`tests/scripts/test_bruno_collection.py` が、操作ごとの要求が約束とずれていないか、流れの例が実在する操作を呼ぶかを確かめる（#156、ADR 0085）。
 
 約束の型（`src/evertome/contracts/delivery.py` の説明書き）を変えたら、`uv run evertome contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
 

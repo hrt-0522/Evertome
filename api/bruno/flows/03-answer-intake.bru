@@ -1,0 +1,31 @@
+meta {
+  name: 03 要件定義に答える
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake/turns
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+body:json {
+  {
+    "text": "Python の初心者向けに、関数とテストの書き方を教える本にしたい。"
+  }
+}
+
+script:post-response {
+  bru.setVar("jobId", res.body.id);
+}
+
+tests {
+  test("仕事として受け付けた", function () {
+    expect(res.status).to.equal(202);
+  });
+}

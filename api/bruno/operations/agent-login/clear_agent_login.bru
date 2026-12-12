@@ -1,0 +1,11 @@
+meta {
+  name: Clear Agent Login
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/agent-login
+  body: none
+  auth: inherit
+}

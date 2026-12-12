@@ -1,0 +1,19 @@
+meta {
+  name: 07 Start（ループを動かす）
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/loop:start
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+body:json {
+  {}
+}

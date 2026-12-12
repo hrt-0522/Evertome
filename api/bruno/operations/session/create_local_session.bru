@@ -1,0 +1,15 @@
+meta {
+  name: Create Local Session
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/session:local
+  body: none
+  auth: inherit
+}
+
+docs {
+  この Mac の上の画面のログイン：提供元を通さずにクッキーを受け取る。外からは 403。
+}

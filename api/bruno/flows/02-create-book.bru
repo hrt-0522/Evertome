@@ -1,0 +1,28 @@
+meta {
+  name: 02 本を作る
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Bruno で試す本",
+    "simulate": true
+  }
+}
+
+script:post-response {
+  bru.setVar("bookId", res.body.book.id);
+}
+
+tests {
+  test("本ができた", function () {
+    expect(res.status).to.equal(201);
+  });
+}

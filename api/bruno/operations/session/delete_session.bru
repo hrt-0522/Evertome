@@ -1,0 +1,15 @@
+meta {
+  name: Delete Session
+  type: http
+  seq: 1
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/session
+  body: none
+  auth: inherit
+}
+
+docs {
+  画面のログアウト（セッションを消し、クッキーも消す）。
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Get Publish Settings
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/publish-settings
+  body: none
+  auth: inherit
+}
+
+docs {
+  公開用リポジトリの URL と、Cloudflare Pages のサイトの URL（全部の本で共通）。
+}
