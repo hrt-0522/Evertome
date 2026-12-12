@@ -21,7 +21,7 @@ src/evertome/
 ├── application/
 │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   ├── update/          feedback.py・recheck.py・batch.py
-│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて裏で動かす。#149）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
+│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて列に積む JobBoard と、列から借りて動かす Worker。#149・#270）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と、Reading Room の望む状態を書き換える順番）
@@ -34,7 +34,7 @@ src/evertome/
 │   ├── domain/          rubric.py（物差し）・ports.py（章を読む口・採点役・結果を出す口）・machine.py（機械の採点役と最初の物差し。#343）・llm.py（LLM の採点役と、その物差し。#346）・runs.py（採点の 1 回と、その置き場の口。#346）
 │   ├── application/     grading.py（章を物差しの項目ごとに採点して、約束 3 の記録にする）
 │   └── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）
-└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）
+└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py（ワーカー：仕事の種類ごとの手順。#270）・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）
 
 infra/
 └── auth0/               ID 提供元（Auth0）の設定（Terraform。docs/operations/identity-provider.md）

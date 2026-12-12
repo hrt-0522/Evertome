@@ -47,7 +47,7 @@
 | 読んだあとに直されたかの確かめ | ETag と If-Match（HTTP の決まり） | 同じ形を `application/etags.py` で | 自作（形は標準） | 1 | [design/api.md](../design/api.md) |
 | API の約束の検査 | Schemathesis、Spectral、oasdiff | 同じ | 既製 | 1 | [development/testing.md](../development/testing.md) |
 | 変化の知らせ | Server-Sent Events（sse-starlette）、WebSocket | Server-Sent Events を自作のイベント列で（`application/events.py`） | 自作（形は標準） | 1・3 | [design/api.md](../design/api.md) |
-| 裏の仕事（202 で受け付けて裏で動かす） | Celery、arq、Dramatiq | asyncio のタスク＋本のフォルダに記録（`application/jobs.py`）。ワーカーに移す話は #270 | 自作 | 3 | [design/api.md](../design/api.md) |
+| 裏の仕事（202 で受け付けて裏で動かす） | Celery、arq、Dramatiq | 本の置き場のファイルの列（`adapters/storage/job_queue.py`）と、別のプロセスのワーカー（`evertome worker`。`application/jobs.py`）。記録は本のフォルダ（ADR 0079）。大きな規模では列の口（`JobQueue`）のうしろを仲立ちに替える | 自作 | 3 | [design/api.md](../design/api.md) |
 | ログイン（ID の提供元） | Auth0、Google（OIDC） | Auth0 | 既製（外に任せる） | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md)・[0045](../adr/0045-auth0-configured-with-terraform.md) |
 | トークンの確かめ | authlib、PyJWT | authlib（`adapters/auth/oidc.py`） | 既製 | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md) |
 | ID 提供元の設定 | Terraform | Terraform（`infra/auth0/`） | 既製 | 2 | [0045](../adr/0045-auth0-configured-with-terraform.md) |

@@ -2973,7 +2973,7 @@ window.TC_DOCS.generated = {
    "function": "server",
    "protected": false,
    "summary": "Server",
-   "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。"
+   "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。worker_running が"
   },
   {
    "method": "DELETE",
@@ -10135,13 +10135,19 @@ window.TC_DOCS.generated = {
         "description": "サーバーを起こした時刻（UNIX 時刻）",
         "title": "Started At",
         "type": "number"
+       },
+       "worker_running": {
+        "description": "仕事（202 で受け付けた長い処理）を動かすワーカーが動いているか。動いていなければ、受け付けた仕事は待ったまま進まない（#270）",
+        "title": "Worker Running",
+        "type": "boolean"
        }
       },
       "required": [
        "api_version",
        "books_dir",
        "started_at",
-       "code_outdated"
+       "code_outdated",
+       "worker_running"
       ],
       "title": "ServerInfo",
       "type": "object"
@@ -16430,7 +16436,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/jobs/{job_id}:cancel": {
      "post": {
-      "description": "動いている仕事を取り消す。終わった仕事は 409。",
+      "description": "仕事を取り消す。待っていればすぐ取り消し、動いていればワーカーに頼んで、止まるのを少し待つ\n（止まりきらなければ running のまま返し、終わりは仕事を読んで見る。#270）。終わった仕事は 409。",
       "operationId": "cancel_job",
       "parameters": [
        {
@@ -16707,7 +16713,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/server": {
      "get": {
-      "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。",
+      "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。worker_running が\nfalse なら、仕事を動かすワーカーが動いていないことを知らせる（#270）。",
       "operationId": "server",
       "responses": {
        "200": {
@@ -17265,6 +17271,10 @@ window.TC_DOCS.generated = {
    "summary": "仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）の読み書き。"
   },
   {
+   "path": "evertome/adapters/storage/job_queue.py",
+   "summary": "仕事の列の置き場（domain/ports.py の JobQueue。#270）：books/.server/queue/ のファイル。"
+  },
+  {
    "path": "evertome/adapters/storage/jobs.py",
    "summary": "仕事の記録の置き場（books/<本>/jobs/<ID>.json。#149）。"
   },
@@ -17394,7 +17404,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/application/jobs.py",
-   "summary": "仕事を受け付けて裏で動かし、記録を本のフォルダに残す（#149）。"
+   "summary": "仕事を受け付けて列に積み（JobBoard）、ワーカーが取り出して動かす（Worker）。記録は本のフォルダ。"
   },
   {
    "path": "evertome/application/ledger.py",
@@ -17810,7 +17820,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/entrypoints/api/jobs.py",
-   "summary": "本ごとの仕事の「列」（要件定義・チャット）。ルーターはこれで仕事を始め、動いているかを見る（#149）。"
+   "summary": "本ごとの仕事の「列」（要件定義・チャットなど）。ルーターはこれで仕事を受け付け、待っているか動いて"
   },
   {
    "path": "evertome/entrypoints/api/pagination.py",
@@ -18015,6 +18025,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/entrypoints/telemetry.py",
    "summary": "OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。"
+  },
+  {
+   "path": "evertome/entrypoints/worker.py",
+   "summary": "ワーカー（#270）：仕事の列から仕事を借りて、種類ごとの手順で動かす。"
   },
   {
    "path": "evertome/evaluations/__init__.py",
@@ -19145,7 +19159,8 @@ window.TC_DOCS.generated = {
     "evaluations: Evaluations | None",
     "sessions: Sessions",
     "pending_logins: PendingLogins",
-    "jobs: JobRunner",
+    "jobs: JobBoard | None",
+    "job_queue: JobQueue | None",
     "intake_jobs: JobLane",
     "chat_jobs: JobLane",
     "evaluation_jobs: JobLane",
@@ -19156,8 +19171,10 @@ window.TC_DOCS.generated = {
     "started_at: float"
    ],
    "methods": [
+    "board",
     "renew_session(refresh_token)",
     "server_state()",
+    "worker_running()",
     "services_by_id(book_id)",
     "code_outdated()",
     "services(book)",
@@ -19170,32 +19187,58 @@ window.TC_DOCS.generated = {
    "kind": "class",
    "bases": [],
    "fields": [
-    "runner: JobRunner",
+    "board: JobBoard",
     "kinds: tuple[JobKind, ...]",
     "services_of: Callable[[str], BookServices]"
    ],
    "methods": [
     "busy(book_id)",
     "error(book_id)",
-    "async start(book_id, work, kind, idempotency_key)"
+    "start(book_id, kind, params, idempotency_key)"
    ],
    "summary": ""
   },
-  "JobRunner": {
+  "JobBoard": {
    "module": "evertome.application.jobs",
    "kind": "class",
    "bases": [],
    "fields": [
+    "queue: JobQueue",
+    "wake: Callable[[], None]"
+   ],
+   "methods": [
+    "wake()",
+    "active(services, kinds)",
+    "latest(services, kinds)",
+    "accept(services, book_id, kind, params, lane, idempotency_key)",
+    "cancel(services, job_id)"
+   ],
+   "summary": "API の側：仕事を受け付けて記録し、列に積む。取り消しを頼む。仕事は動かさない。"
+  },
+  "Worker": {
+   "module": "evertome.application.jobs",
+   "kind": "class",
+   "bases": [],
+   "fields": [
+    "queue: JobQueue",
+    "services_of: Callable[[str], BookServices]",
+    "handlers: Mapping[JobKind, Handler]",
+    "worker_id: str",
+    "clock: Callable[[], float]",
+    "lease_seconds: float",
+    "stop_when_idle: Callable[[], bool]",
     "tasks: dict[str, asyncio.Task]"
    ],
    "methods": [
-    "active(services, kinds)",
-    "latest(services, kinds)",
-    "async start(services, kind, work, lane, idempotency_key)",
-    "async run(services, job, work)",
-    "async cancel(services, job_id)"
+    "stop_when_idle()",
+    "async tick()",
+    "start(claim)",
+    "fail_orphans()",
+    "async run(services, book_id, job)",
+    "async drain()",
+    "async run_forever(poll_seconds, wake)"
    ],
-   "summary": "サーバー 1 つぶんの、動いている仕事のタスク。"
+   "summary": "ワーカーの側：列から仕事を借りて、種類ごとの手順で動かし、結果を記録する。"
   },
   "RequestGuard": {
    "module": "evertome.entrypoints.api.security",

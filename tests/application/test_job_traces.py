@@ -4,8 +4,8 @@ import asyncio
 import json
 
 from evertome.adapters.storage.library import Library
-from evertome.application.jobs import BOOK_ID, JOB_ID, JOB_KIND, JobRunner
-from evertome.entrypoints.bootstrap import open_book
+from evertome.application.jobs import BOOK_ID, JOB_ID, JOB_KIND, JobBoard, Worker
+from evertome.entrypoints.bootstrap import make_job_queue, open_book
 from evertome.workflow.tracing import current_span, semconv
 
 
@@ -14,15 +14,16 @@ def read_spans(path):
 
 
 def run_job(tmp_path, kind, work):
-    services = open_book(Library(tmp_path).create("本", book_id="hon", simulate=True).root)
-    runner = JobRunner()
+    library = Library(tmp_path)
+    services = open_book(library.create("本", book_id="hon", simulate=True).root)
+    queue = make_job_queue(library.books_dir)
+    job = JobBoard(queue).accept(services, "hon", kind, {}, (kind,))
 
-    async def scenario():
-        job = await runner.start(services, kind, work, (kind,))
-        await asyncio.gather(*runner.tasks.values(), return_exceptions=True)
-        return job
+    async def handler(book_id, accepted):
+        return await work()
 
-    return services, asyncio.run(scenario())
+    asyncio.run(Worker(queue, lambda book_id: services, {kind: handler}, worker_id="w1").drain())
+    return services, job
 
 
 def test_a_chat_turn_is_one_trace_with_the_book_and_job(tmp_path):

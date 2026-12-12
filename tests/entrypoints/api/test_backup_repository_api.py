@@ -5,16 +5,7 @@ GitHub の代わりに、手元のフォルダに bare リポジトリを作る�
 
 import subprocess
 
-import pytest
-
 from .conftest import NO_KEY, run_job
-
-
-@pytest.fixture
-def client(client):
-    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
-    with client:
-        yield client
 
 
 def remote_head(remote) -> str:
