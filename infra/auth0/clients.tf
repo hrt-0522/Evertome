@@ -20,7 +20,7 @@ locals {
 
 # 画面：外から開いた画面のログイン。認可コード＋PKCE をサーバーが行う（BFF、#283）。秘密を持つ
 resource "auth0_client" "screen" {
-  name                = "Textbook Creator 画面"
+  name                = "Evertome 画面"
   description         = "外から開いた画面のログイン（BFF）。トークンはサーバーが持つ"
   app_type            = "regular_web"
   is_first_party      = true
@@ -45,8 +45,8 @@ resource "auth0_client_credentials" "screen" {
 
 # CLI：デバイスフロー（RFC 8628）。秘密を持たない
 resource "auth0_client" "cli" {
-  name            = "Textbook Creator CLI"
-  description     = "textbook login（デバイスフロー）"
+  name            = "Evertome CLI"
+  description     = "evertome login（デバイスフロー）"
   app_type        = "native"
   is_first_party  = true
   oidc_conformant = true
@@ -63,7 +63,7 @@ resource "auth0_client" "cli" {
 
 # デスクトップ・スマホ：認可コード＋PKCE を OS のブラウザで（RFC 8252）。秘密を持たない
 resource "auth0_client" "desktop" {
-  name            = "Textbook Creator デスクトップ"
+  name            = "Evertome デスクトップ"
   description     = "Tauri のデスクトップアプリ（#154）"
   app_type        = "native"
   is_first_party  = true
@@ -81,7 +81,7 @@ resource "auth0_client" "desktop" {
 }
 
 resource "auth0_client" "mobile" {
-  name            = "Textbook Creator スマホ"
+  name            = "Evertome スマホ"
   description     = "Tauri のスマホアプリ（#155）。範囲は read と operate だけ"
   app_type        = "native"
   is_first_party  = true
@@ -111,7 +111,7 @@ resource "auth0_client_credentials" "public" {
 
 # 人のいない処理（ワーカーに分けたループ、#270）：client credentials。人のログインが切れても止まらない
 resource "auth0_client" "worker" {
-  name            = "Textbook Creator ワーカー"
+  name            = "Evertome ワーカー"
   description     = "人のいない処理（client credentials）"
   app_type        = "non_interactive"
   is_first_party  = true
