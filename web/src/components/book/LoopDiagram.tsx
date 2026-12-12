@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -11,14 +12,6 @@ import {
 } from "lucide-react";
 import type { LoopStep, OverviewPhase, PhaseState, StepId } from "../../lib/bookOverview";
 import type { PageLink } from "../../lib/router";
-
-const STATE_LABELS: Record<PhaseState, string> = {
-  done: "済み",
-  now: "今ここ",
-  yours: "あなたの番",
-  next: "次",
-  later: "まだ",
-};
 
 const STATE_STYLES: Record<PhaseState, string> = {
   done: "border-border",
@@ -60,15 +53,14 @@ export function LoopDiagram({
   /** 今動いている実行のトレース。役を押すとここへ */
   traceLink?: PageLink;
 }) {
+  const { t } = useTranslation();
   return (
     <section aria-labelledby="loop-diagram-title" className="glass rounded-2xl p-4">
       <h2 id="loop-diagram-title" className="text-[15px] font-semibold text-slate-100">
-        本をつくるループ
+        {t("loop.title")}
       </h2>
-      <p className="text-muted-foreground mt-0.5 text-[12.5px]">
-        エージェントが左から順に進めます。実行と修正の中は、合格するまで同じ輪を回ります。ループが人を待つのは、最初の要件定義だけです。
-      </p>
-      <ol aria-label="フェーズ" className="mt-4 grid gap-3 lg:grid-cols-5">
+      <p className="text-muted-foreground mt-0.5 text-[12.5px]">{t("loop.about")}</p>
+      <ol aria-label={t("loop.phases")} className="mt-4 grid gap-3 lg:grid-cols-5">
         {phases.map((phase, index) => (
           <PhaseBox
             key={phase.id}
@@ -97,6 +89,7 @@ function PhaseBox({
   step: StepId | null;
   traceLink?: PageLink;
 }) {
+  const { t } = useTranslation();
   const Icon = STATE_ICONS[phase.state];
   return (
     <li
@@ -125,7 +118,7 @@ function PhaseBox({
         <span className="flex-1 text-[14px] font-semibold text-slate-100">{phase.title}</span>
         <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px]">
           <Icon aria-hidden="true" size={14} className={STATE_ICON_STYLES[phase.state]} />
-          {STATE_LABELS[phase.state]}
+          {t(`loop.state.${phase.state}`)}
         </span>
       </div>
       <p className="text-[12.5px] leading-relaxed text-slate-300">{phase.summary}</p>
@@ -160,10 +153,11 @@ function InnerLoop({
   active: StepId | null;
   traceLink?: PageLink;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-1.5">
       <div className="relative pr-6">
-        <ol aria-label={`${title}の中の輪`} className="space-y-1">
+        <ol aria-label={t("loop.inner", { title })} className="space-y-1">
           {steps.map((step) => {
             const now = step.id === active;
             const body = (
@@ -181,7 +175,7 @@ function InnerLoop({
                 className={`rounded-lg px-2 py-1 text-[12px] ${tone}`}
               >
                 {traceLink ? (
-                  <Link {...traceLink} title="この実行のトレースを開く" className="block hover:underline">
+                  <Link {...traceLink} title={t("loop.openTrace")} className="block hover:underline">
                     {body}
                   </Link>
                 ) : (
