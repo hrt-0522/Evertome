@@ -9,7 +9,7 @@
 ANTHROPIC_API_KEY と ANTHROPIC_AUTH_TOKEN は空にして渡す。手元の環境に残っていても、それが
 長期トークンより先に使われ、従量課金になることがないようにする（API キーは使わない方針）。
 
-保存の置き場所は、macOS では ~/Library/Application Support/Textbook Creator、ほかでは
+保存の置き場所は、macOS では ~/Library/Application Support/Evertome、ほかでは
 ~/.local/share/evertome。EVERTOME_APP_DATA_DIR で変えられる（テスト用）。
 フォルダは本人だけが読める形（0700）にし、トークンのファイルも 0600 にする。
 """

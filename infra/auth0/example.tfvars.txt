@@ -2,5 +2,9 @@
 # この見本は .tfvars でないので、リポジトリに入っている
 allowed_emails = ["you@example.com"]
 
+# Google Cloud で作った OAuth クライアント（Web）。作り方は docs/operations/identity-provider.md
+google_client_id     = "000000000000-xxxxxxxx.apps.googleusercontent.com"
+google_client_secret = "GOCSPX-..."
+
 # Tailscale の名前で開くなら足す
 # screen_origins = ["http://127.0.0.1:8765", "http://localhost:8765", "https://mac.example.ts.net"]

@@ -1,7 +1,7 @@
 import { type CSSProperties, useMemo, useState } from "react";
 import type { RunData } from "../api/useRunData";
 import { SpanDetail } from "../components/trace/SpanDetail";
-import { KIND_STYLE, Waterfall } from "../components/trace/Waterfall";
+import { KIND_STYLE, Waterfall, kindLabel } from "../components/trace/Waterfall";
 import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
@@ -70,7 +70,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
                 }`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${KIND_STYLE[kind].dot}`} />
-                {KIND_STYLE[kind].label}
+                {kindLabel(kind)}
               </button>
             ))}
             <input

@@ -2,12 +2,15 @@
 
 要件書から、計画・執筆・仕上げ・修正までをエージェントのループで回して、教科書を作る道具。
 
+> **In English:** Evertome turns a requirements document into a textbook. Claude agents plan the book, write each chapter, and review it for content, sources and mechanical checks, rewriting until it passes; a final pass aligns terms and style across chapters, and revisions keep flowing after that. A small home-grown graph engine runs the loop, resumes from checkpoints and waits out rate limits, and records OpenTelemetry traces. The UI and docs are in Japanese.
+
 ![本の状態と操作の画面](docs/images/manual/05-book-overview.png)
 
 ## 目次
 
 - [概要](#概要)
 - [動く環境](#動く環境)
+- [試す（エージェントを呼ばない）](#試すエージェントを呼ばない)
 - [インストール](#インストール)
 - [使い方](#使い方)
 - [コマンド](#コマンド)
@@ -29,6 +32,30 @@
 | 4. 仕上げ | 部ごと・全体のレビューで、表記・用語・言い回し・図をそろえ、章をまたぐ食い違いを修正項目にする | 何もしない（報告は読める） |
 | 5. 修正 | 採用した修正項目を、直すループで 1 件ずつ直す | 修正項目を足す（チャット欄でも）。候補を採用・見送りする |
 
+```mermaid
+flowchart LR
+    you(["あなた"])
+    req["要件定義の役<br/>質問して要件書を作る"]
+    plan["計画の役<br/>章立てと設計書"]
+    planrev{"計画レビューの役"}
+    writer["執筆の役<br/>章を書く"]
+    checks{"検査の役<br/>内容・出典・機械の検査"}
+    finish["仕上げの役<br/>表記・用語・章をまたぐ食い違い"]
+    fixer["直す役<br/>修正項目を 1 件ずつ"]
+    fixcheck{"検査の役"}
+
+    you -- 答える --> req --> plan --> planrev
+    planrev -- 直す --> plan
+    planrev -- 確定 --> writer --> checks
+    checks -- 不合格：直す --> writer
+    checks -- 全部の章が合格 --> finish --> fixer --> fixcheck
+    fixcheck -- 不合格：直す --> fixer
+    fixcheck -- 合格：次の項目 --> fixer
+    you -. 修正項目を足す .-> fixer
+```
+
+計画・執筆・修正は、それぞれ「作る役」と「確かめる役」のループです。上限まで不合格の章は脇に置いて、ほかの章を進めます。
+
 ほかに、次のことをします。
 
 - 本全体でぶれてはいけないこと（用語・数値・名前・表記）を、決めごと台帳で全フェーズに守らせる
@@ -39,7 +66,6 @@
 
 画面の右のチャット欄で、使い方を聞いたり、直したいところを修正項目の案にしたりできます。
 
-今は読者のフィードバックの受け取り口を作っています。
 
 ## 動く環境
 
@@ -48,6 +74,19 @@
 - **アプリ専用のログイン**：エージェントは Claude Agent SDK で動き、Claude のプラン（サブスクリプション）の利用枠を使う。ログインはターミナルの claude とは分けてあり、`claude setup-token` で作った長期トークンを画面（本の一覧の「アプリのログイン」）で入れる。エージェントはアプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）で動くので、ターミナルの claude のログインには触れない
 - **ログインの使い分け**：プランのトークンで動かすのは、本人が自分のプランで自分のために使うときだけ。Anthropic の決まりでは、ほかの人に配る道具で claude.ai のログインを使わせてはいけない（[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)）。ほかの人が使うなら、各自の API キー（従量課金）が前提になる。今の道具は API キーで動かす道をまだ持たない（[制約 C-01・C-02](docs/product/constraints.md)、[ADR 0031](docs/adr/0031-separate-app-login.md)）。試すだけなら、エージェントを呼ばない「作り物で動かす」が使える
 - **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/evertome/entrypoints/api/static` に入っている
+
+## 試す（エージェントを呼ばない）
+
+launchd も Claude のログインも要りません。利用枠を使わずに、画面と流れを確かめられます。
+
+```bash
+git clone https://github.com/hrt-0522/textbook-creator.git textbook_creator
+cd textbook_creator
+uv sync
+uv run evertome serve
+```
+
+http://127.0.0.1:8765 を開き、「新しい本」で「作り物で動かす」を選びます。
 
 ## インストール
 
@@ -84,7 +123,6 @@ open http://127.0.0.1:8765
 
 画面ごとの詳しい操作は、アプリに同梱した使い方 [src/evertome/manual/index.md](src/evertome/manual/index.md) にあります。
 
-試すだけなら、新しい本で「作り物で動かす」を選びます。エージェントを呼ばないので、利用枠を使わずに画面と流れを確かめられます。
 
 > [!NOTE]
 > `books/` は道具の git には入れません。本ごとに、本のフォルダの git で修正の履歴を記録し、本ごとの非公開リポジトリに控えを送ります（[docs/manual.md](docs/manual.md) 9.2 節）。
@@ -142,12 +180,19 @@ evertome/
 │   │   ├── app.py         ループの組み立て（どのグラフを動かすか）
 │   │   └── checks.py ほか  フェーズをまたいで使うもの（機械の検査、台帳と修正項目の手順、共通の指示と道具）
 │   ├── adapters/      外部とのつながり（内側の約束を実装する）
-│   │   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口、アプリ専用のログイン
+│   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口、アプリ専用のログイン
+│   │   ├── auth/      ID の提供元（OIDC）のトークンの確かめ
 │   │   ├── storage/   本のフォルダの状態のファイルの読み書き、本の一覧（books/ の下のフォルダ）
+│   │   ├── versioning/ 本のフォルダの git でバージョンを記録し、控えのリポジトリに送る
+│   │   ├── documents/ 人が渡した文書を読める形にする（PDF の文字起こし）
 │   │   ├── process/   ループのプロセスを起こし、生きているかを見る
 │   │   ├── rendering/ ページの CSS（Tailwind）と図の PNG（Playwright）、テーマと書体
 │   │   ├── fake/      作り物のセッションと書き出し（テストと、利用枠を使わない試し）
 │   │   └── notify/    macOS の通知センター
+│   ├── delivery/      配布の基盤：公開できる本のバージョンを公開の先へ出す（生成を知らない。ADR 0047）
+│   ├── evaluations/   評価の基盤：道具が良くなったかを、ループの外から採点する（ADR 0038）
+│   ├── contracts/     基盤どうしの約束の型（標準ライブラリと Pydantic だけを使う）
+│   ├── manual/        アプリに同梱する使い方（チャット欄のエージェントも読む）
 │   ├── common/        どの層からも使う道具（壊れない書き込みなど）
 │   └── entrypoints/   外からの入口
 │       ├── api/           画面のサーバー（app.py：組み立てと画面の配信、routers/：画面の区切りごとの API、
@@ -162,7 +207,7 @@ evertome/
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
-ポートとアダプターの形に移している途中です。依存の向きは entrypoints → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）と画面の API（entrypoints/api）は adapters を知りません（移行中の例外は docs/architecture/migration.md）。adapters は内側の約束だけを使います。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture/](docs/architecture/layers.md) にあります。
+ポートとアダプターの形です。依存の向きは entrypoints → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）と画面の API（entrypoints/api）は adapters を知りません（移行中の例外は docs/architecture/migration.md）。adapters は内側の約束だけを使います。生成・配布（delivery）・評価（evaluations）の基盤は互いを import せず、約束の型（contracts）を通して話します。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture/](docs/architecture/layers.md) にあります。
 
 <details>
 <summary>本のフォルダ（books/&lt;本&gt;/）の中身</summary>

@@ -14,6 +14,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import pytest
+from tools import needs_tools
 
 from evertome.application.supervisor import Desired
 from evertome.domain.book import ChapterStatus
@@ -201,16 +202,7 @@ def test_pages_link_to_files_that_exist(page):
         assert (page.parent / path).exists(), f"{page.name} の {target} がない"
 
 
-def chromium_ready() -> bool:
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return False
-    with sync_playwright() as playwright:
-        return Path(playwright.chromium.executable_path).exists()
-
-
-@pytest.mark.skipif(not chromium_ready(), reason="Chromium がまだ入っていない")
+@needs_tools("chromium")
 def test_every_page_and_diagram_renders_without_errors():
     from playwright.sync_api import sync_playwright
 
@@ -275,7 +267,7 @@ def overlaps(first: dict, second: dict) -> bool:
     )
 
 
-@pytest.mark.skipif(not chromium_ready(), reason="Chromium がまだ入っていない")
+@needs_tools("chromium")
 def test_sequence_frame_labels_do_not_overlap_message_texts():
     """シーケンス図の枠（opt・loop など）の名前が、メッセージの文字や番号に重ならない（#31）。"""
     from playwright.sync_api import sync_playwright
@@ -314,7 +306,7 @@ def test_sequence_frame_labels_do_not_overlap_message_texts():
     assert checked >= 4  # 枠のある図が、少なくとも 4 つの枠を描いている
 
 
-@pytest.mark.skipif(not chromium_ready(), reason="Chromium がまだ入っていない")
+@needs_tools("chromium")
 def test_sequence_self_arrow_texts_sit_right_of_the_arrow():
     """自分への矢印（self）の文字は、矢印の線の右に置き、線に重ねない（#35）。"""
     from playwright.sync_api import sync_playwright
