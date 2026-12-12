@@ -15,6 +15,7 @@ function summaryOf(overrides: Partial<BookSummary> = {}): BookSummary {
     settings: { auto_revise: true, etag: "s", publish_slug: "b", verify_code: false, verify_domains: [] },
     status: null,
     writing: null,
+    your_turn: [],
     ...overrides,
   } as BookSummary;
 }
@@ -128,46 +129,30 @@ describe("currentStep（今動いている役を、図の輪の段に読み替�
   });
 });
 
-describe("yourTurnItems（あなたの番。ui.md 5 節）", () => {
-  it("何も待っていなければ空", () => {
-    const summary = summaryOf({ status: status("write", true), writing: writing(1) });
-    expect(yourTurnItems(summary, committed, "ok")).toEqual([]);
-  });
+describe("yourTurnItems（あなたの番。決め方はサーバー。#379、ui.md 5 節）", () => {
+  const turn = (id: string, count: number | null = null) => ({ id, title: `${id} の題`, count }) as never;
 
-  it("要件書がまだなら、要件定義を進める", () => {
-    const items = yourTurnItems(summaryOf(), intakeOf(), "ok");
-    expect(items.map((item) => item.id)).toEqual(["requirements"]);
-    expect(items[0].link).toMatchObject({ to: "/books/$bookId/requirements" });
-  });
-
-  it("要件定義の質問・変更の進め方・修正項目の判断・素材・ログインを集める", () => {
-    const summary = summaryOf({
-      revisions: { counts: {} as never, unjudged: 0, yours: 2 },
-      assets: [{ id: "icons", placed: false } as never, { id: "photo", placed: true } as never],
-      writing: writing(0, 1),
-    });
-    const intake = intakeOf({
-      versions: [{ number: 1 } as never],
-      pending_questions: [{} as never, {} as never],
-      change: { status: "assessed", decision: "" } as never,
-    });
-    const items = yourTurnItems(summary, intake, "missing");
-    expect(items.map((item) => [item.id, item.count])).toEqual([
-      ["login", null],
-      ["questions", 2],
-      ["change", null],
-      ["revisions", 2],
-      ["assets", 1],
+  it("サーバーの番に、行き先を付ける", () => {
+    const summary = summaryOf({ your_turn: [turn("questions", 2), turn("revisions", 1), turn("assets", 1)] });
+    const items = yourTurnItems(summary, "ok");
+    expect(items.map((item) => [item.id, item.title, item.count])).toEqual([
+      ["questions", "questions の題", 2],
+      ["revisions", "revisions の題", 1],
+      ["assets", "assets の題", 1],
     ]);
-    expect(items.find((item) => item.id === "assets")?.anchor).toBe("assets");
-    expect(items.find((item) => item.id === "login")?.link).toMatchObject({ to: "/settings" });
+    expect(items[0].link).toMatchObject({ to: "/books/$bookId/requirements" });
+    expect(items[1].link).toMatchObject({ to: "/books/$bookId/revisions" });
+    expect(items[2].anchor).toBe("assets");
   });
 
-  it("選び終えた変更と、確定した要件書は番にしない", () => {
-    const intake = intakeOf({
-      versions: [{ number: 1 } as never],
-      change: { status: "applied", decision: "partial" } as never,
-    });
-    expect(yourTurnItems(summaryOf(), intake, "ok")).toEqual([]);
+  it("エージェントのログインは本ごとでないので、画面が先頭に足す", () => {
+    const items = yourTurnItems(summaryOf({ your_turn: [turn("requirements")] }), "missing");
+    expect(items.map((item) => item.id)).toEqual(["login", "requirements"]);
+    expect(items[0].link).toMatchObject({ to: "/settings" });
+  });
+
+  it("何も待っていなければ空", () => {
+    expect(yourTurnItems(summaryOf(), "ok")).toEqual([]);
+    expect(yourTurnItems(summaryOf(), null)).toEqual([]);
   });
 });

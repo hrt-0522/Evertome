@@ -20,6 +20,7 @@ import { linkOptions } from "@tanstack/react-router";
  *   /books/<本>/releases                   公開（テスト公開・公開・戻す、バージョンの記録と控え）
  *   /books/<本>/settings                   本の設定（名前・ID・コードの検証・データの置き場・本を消す）
  *   /settings                              全体の設定（エージェントのログイン・公開の設定・サーバー）
+ *   /status?wait=<待ち>                    状態（全部の本を見張る。#379）
  *   /traces?book=<本>&chapter=…            トレース（仕事の単位の一覧。絞り込みは search に残す）
  *   /traces/<単位>?book=<本>               トレース 1 つ（章の 1 試行など）
  */
@@ -48,6 +49,7 @@ export const TAB_LABELS: Record<Tab, string> = {
 export type Section =
   | "books"
   | "settings"
+  | "status"
   | "traces"
   | "trace"
   | "book"
@@ -67,7 +69,7 @@ export type Section =
 
 /** 左の案内・パンくず・見出しで同じ名前を使う（ui.md 5 節） */
 export const SECTION_LABELS: Record<
-  Exclude<Section, "books" | "settings" | "traces" | "trace" | "book" | "run" | "chapter">,
+  Exclude<Section, "books" | "settings" | "status" | "traces" | "trace" | "book" | "run" | "chapter">,
   string
 > = {
   intake: "要件定義",
@@ -89,6 +91,25 @@ export function booksLink() {
 
 export function settingsLink() {
   return linkOptions({ to: "/settings" });
+}
+
+// ---- 状態（全体の画面。待ちの種類で絞る。#379） -------------------------------------
+
+export type StatusWait = "quota" | "person" | "assets";
+export const STATUS_WAITS: StatusWait[] = ["quota", "person", "assets"];
+
+/** 状態の絞り込み（URL の search） */
+export interface StatusSearch {
+  wait?: StatusWait;
+}
+
+export function parseStatusSearch(raw: Record<string, unknown>): StatusSearch {
+  const wait = typeof raw.wait === "string" ? raw.wait : "";
+  return (STATUS_WAITS as string[]).includes(wait) ? { wait: wait as StatusWait } : {};
+}
+
+export function statusLink(search: StatusSearch = {}) {
+  return linkOptions({ to: "/status", search });
 }
 
 // ---- トレース（全体の画面。本で絞る。#349） ---------------------------------------
@@ -229,6 +250,7 @@ export type PageLink =
   | ReturnType<typeof booksLink>
   | ReturnType<typeof settingsLink>
   | ReturnType<typeof bookLink>
+  | ReturnType<typeof statusLink>
   | ReturnType<typeof tracesLink>
   | ReturnType<typeof traceLink>
   | ReturnType<typeof documentsLink>
@@ -274,7 +296,9 @@ export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
       { label: place.traceLabel ?? "トレース 1 つ", current: true },
     ];
   }
-  if (section === "books" || section === "settings" || section === "traces" || !bookId) return [];
+  if (section === "books" || section === "settings" || section === "status" || section === "traces" || !bookId) {
+    return [];
+  }
   const crumbs: Crumb[] = [
     { label: "本の一覧", link: booksLink() },
     { label: place.bookName ?? bookId, link: bookLink(bookId) },

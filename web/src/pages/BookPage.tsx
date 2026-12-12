@@ -42,7 +42,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         </Alert>
       )}
       <ControlBar summary={summary} onChange={reload} />
-      <YourTurnPanel items={yourTurnItems(summary, intake, login?.state ?? null)} />
+      <YourTurnPanel items={yourTurnItems(summary, login?.state ?? null)} />
       <LoopDiagram
         phases={overviewPhases(summary, intake)}
         step={currentStep(detail)}

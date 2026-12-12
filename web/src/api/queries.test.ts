@@ -18,6 +18,8 @@ describe("keysForEvent（知らせが来たら、その資源の控えだけ読�
       queryKeys.revisions("b1"),
       queryKeys.book("b1"),
       queryKeys.chapters("b1"),
+      queryKeys.books(),
+      queryKeys.status(),
     ]);
   });
 
@@ -26,6 +28,7 @@ describe("keysForEvent（知らせが来たら、その資源の控えだけ読�
       queryKeys.books(),
       queryKeys.book("b1"),
       queryKeys.chapters("b1"),
+      queryKeys.status(),
     ]);
   });
 
@@ -39,6 +42,20 @@ describe("keysForEvent（知らせが来たら、その資源の控えだけ読�
 
   it("本のない知らせ（サーバー）は、サーバーの様子", () => {
     expect(keysForEvent(event("server.updated", null))).toEqual([queryKeys.server(), queryKeys.agentLogin()]);
+  });
+
+  it("あなたの番・待ち・今の場所が変わる知らせは、状態の画面も読み直す（#379）", () => {
+    for (const type of [
+      "book.updated",
+      "loop.changed",
+      "run.updated",
+      "intake.updated",
+      "revisions.updated",
+    ] as const) {
+      expect(keysForEvent(event(type))).toContainEqual(queryKeys.status());
+    }
+    expect(keysForEvent(event("intake.updated"))).toContainEqual(queryKeys.books());
+    expect(keysForEvent(event("loop.changed", null))).toContainEqual(queryKeys.status());
   });
 
   it("本の知らせは、ほかの本の控えに当たらない（鍵の頭が本ごと）", () => {

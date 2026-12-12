@@ -105,6 +105,14 @@ export type ChapterRound = Schemas["ChapterRound"];
 export type RoundReview = Schemas["RoundReview"];
 /** 章の一覧の絞り込み（GET /books/{book_id}/chapters の query。cursor と limit は client が足す） */
 export type ChapterQuery = NonNullable<operations["list_chapters"]["parameters"]["query"]>;
+/** 本をまたいだ状態（#379） */
+export type StatusBoard = Schemas["StatusBoard"];
+export type BookStatusRow = Schemas["BookStatusRow"];
+export type StatusWaitItem = Schemas["Wait"];
+export type StatusPlace = Schemas["Place"];
+export type YourTurn = Schemas["YourTurnItem"];
+/** 状態の絞り込み（GET /status の query） */
+export type StatusQuery = NonNullable<operations["get_status"]["parameters"]["query"]>;
 export type TraceItem = Schemas["TraceItem"];
 export type TracePage = Schemas["TracePage"];
 export type TraceDetail = Schemas["TraceDetail"];
