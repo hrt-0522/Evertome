@@ -14,8 +14,8 @@ import { useIntake } from "../api/hooks";
 import type { BookSummary } from "../api/models";
 import { AssetTasks } from "../components/book/AssetTasks";
 import { ControlBar } from "../components/book/ControlBar";
-import { statusLabel } from "../components/ui/Badge";
-import { Card } from "../components/ui/Card";
+import { statusLabel } from "../components/ui/StatusBadge";
+import { Panel } from "../components/ui/Panel";
 import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../lib/bookId";
 import { formatDateTime } from "../lib/format";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -133,9 +133,9 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         </PhaseCard>
       </div>
       {latest?.error && (
-        <Card title="いちばん新しい実行のエラー">
+        <Panel title="いちばん新しい実行のエラー">
           <pre className="font-mono text-[12px] whitespace-pre-wrap text-rose-200">{latest.error}</pre>
-        </Card>
+        </Panel>
       )}
     </div>
   );
@@ -326,7 +326,7 @@ function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggest
   };
 
   return (
-    <Card bodyClassName="px-4 py-3">
+    <Panel bodyClassName="px-4 py-3">
       <p className="text-[13px] text-slate-200">フォルダ名（books/{bookId}/）が英語の名前になっていません。</p>
       <p className="mt-1 text-[12px] text-slate-400">
         英語の名前に移すと、フォルダ名と画面の URL が変わります。題・本ごとの git・控えのリポジトリ・公開した URL
@@ -357,7 +357,7 @@ function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggest
       </form>
       {text && !valid && <p className="mt-1 text-[12px] text-amber-300">{ENGLISH_NAME_RULE}</p>}
       {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
-    </Card>
+    </Panel>
   );
 }
 
@@ -380,7 +380,7 @@ function VerifyCodeToggle({
   const [pending, setPending] = useState<boolean | null>(null);
   const checked = pending ?? enabled;
   return (
-    <Card bodyClassName="px-4 py-3">
+    <Panel bodyClassName="px-4 py-3">
       <label className="flex cursor-pointer items-start gap-3 text-[13px] text-slate-200">
         <input
           type="checkbox"
@@ -412,7 +412,7 @@ function VerifyCodeToggle({
         </span>
       </label>
       {checked && <VerifyDomains bookId={bookId} domains={domains} etag={etag} onChange={onChange} />}
-    </Card>
+    </Panel>
   );
 }
 

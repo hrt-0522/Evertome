@@ -1,13 +1,13 @@
 import { CheckCircle2, CircleAlert } from "lucide-react";
 import type { AssetTask } from "../../api/models";
-import { Card } from "../ui/Card";
+import { Panel } from "../ui/Panel";
 
 /** あなたがやること：設計書が求める素材を、どこから取ってきてどこに置くか。 */
 export function AssetTasks({ assets }: { assets: AssetTask[] }) {
   if (assets.length === 0) return null;
   const left = assets.filter((asset) => !asset.placed).length;
   return (
-    <Card
+    <Panel
       title={
         left ? `あなたがやること（素材を置く：残り ${left} 件）` : "あなたがやること（素材はすべて置かれています）"
       }
@@ -22,7 +22,7 @@ export function AssetTasks({ assets }: { assets: AssetTask[] }) {
           置くまで、その素材を使う章は書かずに後回しにし、ほかの章を進めます（似たものを描いて代えません）。置いたら、後回しにした章に戻ります。
         </p>
       )}
-    </Card>
+    </Panel>
   );
 }
 

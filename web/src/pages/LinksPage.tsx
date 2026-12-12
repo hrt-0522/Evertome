@@ -2,7 +2,7 @@ import { RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLinks } from "../api/hooks";
 import type { LinkOutcome, LinkSummary } from "../api/models";
-import { Pill } from "../components/ui/Badge";
+import { Pill } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 

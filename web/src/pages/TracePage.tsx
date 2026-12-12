@@ -2,7 +2,7 @@ import { type CSSProperties, useMemo, useState } from "react";
 import type { RunData } from "../api/useRunData";
 import { SpanDetail } from "../components/trace/SpanDetail";
 import { KIND_STYLE, Waterfall } from "../components/trace/Waterfall";
-import { Card } from "../components/ui/Card";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { type SpanKind, buildRows } from "../lib/spans";
@@ -55,7 +55,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
       style={{ "--detail-width": `${detailWidth}px` } as CSSProperties}
       className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_min(var(--detail-width),60%)]"
     >
-      <Card
+      <Panel
         title={`トレース（${rows.length} 本）`}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
@@ -97,7 +97,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
             onSelect={setSelectedId}
           />
         )}
-      </Card>
+      </Panel>
       <div className="relative min-w-0">
         <ResizeHandle
           rule={DETAIL_WIDTH}
@@ -108,7 +108,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
           inGap
           className="hidden xl:block"
         />
-        <Card className="sticky top-5 h-[calc(100vh-120px)] overflow-hidden" bodyClassName="h-full">
+        <Panel className="sticky top-5 h-[calc(100vh-120px)] overflow-hidden" bodyClassName="h-full">
           {selected ? (
             <SpanDetail
               bookId={bookId}
@@ -125,7 +125,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
               </EmptyState>
             </div>
           )}
-        </Card>
+        </Panel>
       </div>
     </div>
   );

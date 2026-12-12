@@ -55,7 +55,7 @@
 | 画面の API の型 | openapi-typescript＋openapi-fetch | openapi-typescript（`schema.d.ts`）と openapi-fetch（`api/http.ts`）。手書きの型はない（`models.ts` は名前を付けるだけ） | 既製 | 1 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | 画面のデータの取得と控え | TanStack Query、SWR | TanStack Query（`api/hooks.ts`・`api/queries.ts`）。知らせから控えへの対応は自作の表。実行のスパンの追記だけは自作（`useRunData`） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | 画面の場所 | TanStack Router、React Router | TanStack Router とパスの URL（`web/src/routes.tsx`。#353） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md)・[0048](../adr/0048-two-level-navigation-and-path-urls.md) |
-| 画面の部品と表 | shadcn/ui（Base UI）、TanStack Table | 自作（`components/ui/` に少し）。移すのは #354 | 自作 → 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
+| 画面の部品と表 | shadcn/ui（Base UI）、TanStack Table | shadcn/ui（Base UI 版を `components/ui/` に手元に持つ）と見た目の決まり（`styles.css`）。ページの置き換えは #370、表は #371 | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md)・[0051](../adr/0051-design-tokens-and-shadcn-kit.md) |
 | 図とグラフ | React Flow、Recharts | 同じ | 既製 | 1 | [design/ui.md](../design/ui.md) |
 | 本の見せ方（ループの図・トレースの読み方） | ― | 自作 | 自作 | 3 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | コマンド | Typer、Click | 標準ライブラリの argparse（`entrypoints/cli.py`） | 既製（標準ライブラリ） | ― | ― |

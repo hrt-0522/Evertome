@@ -2,8 +2,8 @@ import { CheckCircle2 } from "lucide-react";
 import { useFinish } from "../api/hooks";
 import type { BookSummary, FinishFinding } from "../api/models";
 import { LedgerCandidates } from "../components/LedgerCandidates";
-import { Pill } from "../components/ui/Badge";
-import { Card } from "../components/ui/Card";
+import { Pill } from "../components/ui/StatusBadge";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
@@ -39,7 +39,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
         <>
           <Finished completedAt={info?.state.completed_at ?? undefined} bookId={bookId} />
 
-          <Card title={`あなたが判断する指摘（${report.human.length} 件）`}>
+          <Panel title={`あなたが判断する指摘（${report.human.length} 件）`}>
             {report.human.length === 0 ? (
               <div className="text-[13px] text-slate-400">章をまたぐ食い違いは見つかりませんでした。</div>
             ) : (
@@ -50,9 +50,9 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
                 <FindingList findings={report.human} />
               </>
             )}
-          </Card>
+          </Panel>
 
-          <Card title={`仕上げエージェントが直したこと（${report.automatic.length} 件）`}>
+          <Panel title={`仕上げエージェントが直したこと（${report.automatic.length} 件）`}>
             {report.automatic.length === 0 ? (
               <div className="text-[13px] text-slate-400">直す指摘はありませんでした。</div>
             ) : (
@@ -83,9 +83,9 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
                 </pre>
               </details>
             )}
-          </Card>
+          </Panel>
 
-          <Card title="機械の検査">
+          <Panel title="機械の検査">
             <div className="text-[13px] text-slate-300">{report.checks.summary}</div>
             {(report.checks.problems ?? []).length === 0 ? (
               <div className="mt-1 text-[13px] text-lime-300">問題はありませんでした。</div>
@@ -96,9 +96,9 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
                 ))}
               </ul>
             )}
-          </Card>
+          </Panel>
 
-          <Card title="ほかに見てほしいこと">
+          <Panel title="ほかに見てほしいこと">
             <div className="space-y-3 text-[13px] text-slate-300">
               <Section title={`要確認の章（${report.needs_human_chapters.length}）`}>
                 {report.needs_human_chapters.map((chapter) => (
@@ -124,11 +124,11 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
                 {report.ledger_conflicts && "台帳と矛盾した候補は write/conflicts.md にあります。"}
               </div>
             </div>
-          </Card>
+          </Panel>
 
           <LedgerCandidates bookId={bookId} />
 
-          <Card title="レビューごとの所見">
+          <Panel title="レビューごとの所見">
             <ul className="space-y-2 text-[13px]">
               {report.reviews.map((review) => (
                 <li key={review.name}>
@@ -142,7 +142,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
             <div className="mt-3 text-[11.5px] text-slate-500">
               報告を作った時刻：{formatDateTime(report.created_at)}
             </div>
-          </Card>
+          </Panel>
         </>
       )}
     </div>
@@ -176,7 +176,7 @@ function FindingList({ findings }: { findings: FinishFinding[] }) {
 
 function Finished({ completedAt, bookId }: { completedAt?: string; bookId: string }) {
   return (
-    <Card title="仕上げました">
+    <Panel title="仕上げました">
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-lime-300">
         <CheckCircle2 size={16} />
         {completedAt ? `${formatDateTime(completedAt)} に仕上げました。` : "仕上げました。"}
@@ -185,6 +185,6 @@ function Finished({ completedAt, bookId }: { completedAt?: string; bookId: strin
           修正の一覧を開く
         </Link>
       </div>
-    </Card>
+    </Panel>
   );
 }

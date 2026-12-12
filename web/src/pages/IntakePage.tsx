@@ -16,7 +16,7 @@ import { RequirementsDocument } from "../components/intake/RequirementsDocument"
 import { ResourcePanel } from "../components/intake/ResourcePanel";
 import { Composer, QuestionCards, useQuestionAnswers } from "../components/intake/QuestionForm";
 import { AgentMessage } from "../components/ui/AgentMessage";
-import { Card } from "../components/ui/Card";
+import { Panel } from "../components/ui/Panel";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatClock, formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
@@ -180,7 +180,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
         style={{ "--draft-width": `${draftWidth}px` } as CSSProperties}
         className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_min(var(--draft-width),60%)]"
       >
-        <Card title="対話" bodyClassName="flex h-[calc(100vh-200px)] min-h-[420px] flex-col">
+        <Panel title="対話" bodyClassName="flex h-[calc(100vh-200px)] min-h-[420px] flex-col">
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {state.conversation.map((entry, index) => (
               <Message key={`${entry.time}-${index}`} entry={entry} />
@@ -192,7 +192,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
             <ResourcePanel bookId={bookId} resources={state.resources ?? []} onChange={setState} />
             <Composer form={form} disabled={busy} onSubmit={answer} />
           </div>
-        </Card>
+        </Panel>
         <div className="relative min-w-0">
           <ResizeHandle
             rule={DRAFT_WIDTH}
@@ -203,7 +203,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
             inGap
             className="hidden xl:block"
           />
-          <Card title={spec.title} bodyClassName="h-[calc(100vh-200px)] min-h-[420px] overflow-y-auto p-4">
+          <Panel title={spec.title} bodyClassName="h-[calc(100vh-200px)] min-h-[420px] overflow-y-auto p-4">
             <DraftPanel
               schema={schema}
               draft={state.draft}
@@ -211,7 +211,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
               disabled={busy}
               onSave={async (draft) => setState(await api.editDraft(bookId, draft, state.draft_etag))}
             />
-          </Card>
+          </Panel>
         </div>
       </div>
     </div>

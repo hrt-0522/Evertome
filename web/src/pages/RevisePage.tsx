@@ -5,8 +5,8 @@ import { useRevisions, useStore } from "../api/hooks";
 import type { BookSummary, HumanRevisionStatus, RevisionItem, RevisionKind, RevisionStatus } from "../api/models";
 import { queryKeys } from "../api/queries";
 import { insertIntoChat } from "../components/layout/ChatPanel";
-import { Pill } from "../components/ui/Badge";
-import { Card } from "../components/ui/Card";
+import { Pill } from "../components/ui/StatusBadge";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 
@@ -322,7 +322,7 @@ function AddForm({
     );
   }
   return (
-    <Card title="修正項目を足す（足したものは、はじめから採用になります）">
+    <Panel title="修正項目を足す（足したものは、はじめから採用になります）">
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -418,7 +418,7 @@ function AddForm({
           </button>
         </div>
       </form>
-    </Card>
+    </Panel>
   );
 }
 

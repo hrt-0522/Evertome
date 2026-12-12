@@ -17,8 +17,8 @@ import { type ReactNode, useMemo, useState } from "react";
 import type { RunData } from "../api/useRunData";
 import type { GraphDefinition, RunDetail, Span } from "../api/models";
 import { GraphView } from "../components/graph/GraphView";
-import { Pill } from "../components/ui/Badge";
-import { Card } from "../components/ui/Card";
+import { Pill } from "../components/ui/StatusBadge";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { StatCard } from "../components/ui/StatCard";
 import { formatClock, formatDuration, formatTokens, formatUsd, secondsBetween } from "../lib/format";
@@ -118,7 +118,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
 
       <NowStrip detail={detail} spans={spans} now={now} />
 
-      <Card
+      <Panel
         title={
           <div className="flex flex-wrap items-center gap-1.5">
             {frames.map((frame, index) => (
@@ -189,10 +189,10 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
         ) : (
           <EmptyState title="グラフの定義がまだ書かれていません" />
         )}
-      </Card>
+      </Panel>
 
       {selectedDef && (
-        <Card
+        <Panel
           title={`ノード：${selectedDef.label || selectedDef.id}`}
           actions={
             <button
@@ -230,11 +230,11 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
               </div>
             )}
           </div>
-        </Card>
+        </Panel>
       )}
 
       {skillProblems.length > 0 && (
-        <Card
+        <Panel
           title={
             <span className="flex items-center gap-1.5 text-amber-200">
               <AlertTriangle size={14} /> スキルの取りこぼし
@@ -252,7 +252,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
               </li>
             ))}
           </ul>
-        </Card>
+        </Panel>
       )}
 
       <EventList spans={spans} />
@@ -373,7 +373,7 @@ function EventList({ spans }: { spans: Span[] }) {
   const attentionCount = events.filter((event) => ATTENTION.has(event.kind)).length;
 
   return (
-    <Card
+    <Panel
       title="最近の出来事"
       actions={
         <div className="flex items-center gap-1 text-[11.5px]">
@@ -437,7 +437,7 @@ function EventList({ spans }: { spans: Span[] }) {
           {showAll ? "少なく見る" : `もっと見る（あと ${filtered.length - EVENTS_SHOWN} 件）`}
         </button>
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -450,7 +450,7 @@ function AgentStrip({ spans }: { spans: Span[] }) {
     .reverse();
   if (agents.length === 0) return null;
   return (
-    <Card
+    <Panel
       title={
         <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-1.5">
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -487,6 +487,6 @@ function AgentStrip({ spans }: { spans: Span[] }) {
           ))}
         </tbody>
       </table>
-    </Card>
+    </Panel>
   );
 }

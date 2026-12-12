@@ -5,7 +5,7 @@ import type { BookSummary } from "../api/models";
 import { DeleteBookDialog } from "../components/book/DeleteBookDialog";
 import { NewBookDialog } from "../components/book/NewBookDialog";
 import { LoginPanel } from "../components/layout/LoginPanel";
-import { StatusBadge } from "../components/ui/Badge";
+import { StatusBadge } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
