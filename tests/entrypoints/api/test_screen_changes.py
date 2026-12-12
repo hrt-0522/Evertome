@@ -20,7 +20,8 @@ def write(root, relative, text):
 
 def test_pick_a_record_and_read_the_chapter_diff(page, server, library):
     book = library.create("一冊め", book_id="first-book")
-    design = {"outline": {"parts": [{"id": "p1", "chapters": [{"id": "ch01", "title": "はじめに"}]}]}}
+    chapters = [{"id": "ch01", "title": "はじめに"}]
+    design = {"outline": {"parts": [{"id": "p1", "chapters": chapters}]}}
     write(book.root, "design/v001.json", json.dumps(design))
     write(book.root, "manuscript/ch01/draft.html", "<h1>はじめに</h1><p>古い段落</p>")
     versioning = GitBookVersioning(BookPaths(book.root))
