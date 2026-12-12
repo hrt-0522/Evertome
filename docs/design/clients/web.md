@@ -33,6 +33,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | 参照したリンク | `/books/{b}/links` | links |
 | 成果物（読む・書き出し・採点） | `/books/{b}/outputs` | site |
 | 公開（テスト公開・公開・戻す・記録・控え） | `/books/{b}/releases` | publish・versions・backup |
+| 変更の記録（#239） | `/books/{b}/changes?version=` | versions・versions/{v}/changes・versions/{v}/chapters/{c}/diff・deployments（公開の印） |
 | 本の設定 | `/books/{b}/settings` | books |
 | チャット欄（どの画面からも開く） | ― | chat・jobs |
 

@@ -146,6 +146,17 @@ class GitBookVersioning:
             raise UnknownVersionError(f"この本の記録にありません：{after}")
         return self.read_entries(limit, after)
 
+    def parent_of(self, commit: str) -> str | None:
+        self.check_recorded(commit)
+        return self.rev_parse(f"{commit}^")
+
+    def changed_paths(self, commit: str) -> list[str]:
+        self.check_recorded(commit)
+        listed = self.git(
+            "diff-tree", "--root", "--no-commit-id", "-r", "-z", "--name-only", commit
+        )
+        return sorted(path for path in listed.split("\0") if path)
+
     def records_since(self, commit: str) -> int | None:
         try:
             check_commit(commit)

@@ -18,6 +18,7 @@ import { linkOptions } from "@tanstack/react-router";
  *   /books/<本>/links                      参照したリンク
  *   /books/<本>/outputs                    成果物（本を読む・書き出し・採点）
  *   /books/<本>/releases                   公開（テスト公開・公開・戻す、バージョンの記録と控え）
+ *   /books/<本>/changes?version=<記録>     変更の記録（記録ごとに直した章と本文の差分。#239）
  *   /books/<本>/settings                   本の設定（名前・ID・コードの検証・データの置き場・本を消す）
  *   /settings                              全体の設定（エージェントのログイン・公開の設定・サーバー）
  *   /status?wait=<待ち>                    状態（全部の本を見張る。#379）
@@ -61,6 +62,7 @@ export type Section =
   | "run"
   | "outputs"
   | "releases"
+  | "changes"
   | "finish"
   | "revise"
   | "ledger"
@@ -78,6 +80,7 @@ export const SECTION_LABELS: Record<
   runs: "実行",
   outputs: "成果物",
   releases: "公開",
+  changes: "変更の記録",
   finish: "仕上げ",
   revise: "修正",
   ledger: "決めごと台帳",
@@ -197,6 +200,24 @@ export function releasesLink(bookId: string) {
   return linkOptions({ to: "/books/$bookId/releases", params: { bookId } });
 }
 
+// ---- 変更の記録（#239） ----------------------------------------------------------
+
+export interface ChangesSearch {
+  /** 選んだ記録（commit） */
+  version?: string;
+}
+
+// 記録の commit の書き方（domain/versioning.py の COMMIT_PATTERN と同じ。SHA-1 か SHA-256）
+const COMMIT = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+
+export function parseChangesSearch(raw: Record<string, unknown>): ChangesSearch {
+  return typeof raw.version === "string" && COMMIT.test(raw.version) ? { version: raw.version } : {};
+}
+
+export function changesLink(bookId: string, version?: string) {
+  return linkOptions({ to: "/books/$bookId/changes", params: { bookId }, search: version ? { version } : {} });
+}
+
 export function bookSettingsLink(bookId: string) {
   return linkOptions({ to: "/books/$bookId/settings", params: { bookId } });
 }
@@ -240,6 +261,8 @@ export function sectionLink(section: keyof typeof SECTION_LABELS, bookId: string
       return linksLink(bookId);
     case "releases":
       return releasesLink(bookId);
+    case "changes":
+      return changesLink(bookId);
     case "bookSettings":
       return bookSettingsLink(bookId);
   }

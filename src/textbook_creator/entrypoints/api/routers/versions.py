@@ -11,6 +11,7 @@ from fastapi import APIRouter, Response
 
 from textbook_creator.application import versioning
 from textbook_creator.application.artifacts import chapter_at, chapters_at, progress_at
+from textbook_creator.application.change_log import chapter_diff, version_changes
 from textbook_creator.contracts.artifacts import ArtifactNotFoundError
 from textbook_creator.domain.versioning import (
     BackupRepositoryError,
@@ -30,6 +31,8 @@ from textbook_creator.entrypoints.api.problems import ApiProblem
 from textbook_creator.entrypoints.api.schemas.versions import (
     BackupStatus,
     BackupUpdate,
+    ChapterDiff,
+    VersionChanges,
     VersionChapters,
     VersionChapterText,
     VersionEntry,
@@ -113,6 +116,34 @@ def get_version_progress(ctx: Context, book_id: str, book_version: str) -> Versi
     except VersioningError as error:
         raise versioning_failed("バージョンの記録を読めませんでした", error) from error
     return VersionProgress.of(progress.model_dump(mode="json"))
+
+
+@router.get("/books/{book_id}/versions/{book_version}/changes")
+def list_version_changes(ctx: Context, book_id: str, book_version: str) -> VersionChanges:
+    """記録 1 件で変わったもの（ひとつ前の記録と比べて本文が変わった章。#239）。"""
+    services = ctx.services_by_id(book_id)
+    try:
+        changes = version_changes(services.versioning, book_id, book_version)
+    except ArtifactNotFoundError as error:
+        raise ApiProblem(404, "version_not_found", str(error)) from error
+    except VersioningError as error:
+        raise versioning_failed("バージョンの記録を読めませんでした", error) from error
+    return VersionChanges.of(changes)
+
+
+@router.get("/books/{book_id}/versions/{book_version}/chapters/{chapter_id}/diff")
+def get_version_chapter_diff(
+    ctx: Context, book_id: str, book_version: str, chapter_id: str
+) -> ChapterDiff:
+    """記録 1 件での章 1 つの本文の差分（段落・見出しなどのまとまりごと。#239）。"""
+    services = ctx.services_by_id(book_id)
+    try:
+        diff = chapter_diff(services.versioning, book_id, book_version, chapter_id)
+    except ArtifactNotFoundError as error:
+        raise ApiProblem(404, "chapter_not_found", str(error)) from error
+    except VersioningError as error:
+        raise versioning_failed("バージョンの記録を読めませんでした", error) from error
+    return ChapterDiff.of(diff)
 
 
 @router.get("/books/{book_id}/backup")

@@ -8,6 +8,7 @@ import {
   FileText,
   Gauge,
   GitBranch,
+  GitCompare,
   LayoutGrid,
   ListTree,
   Activity,
@@ -87,6 +88,7 @@ const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof 
     items: [
       { section: "outputs", icon: BookOpen },
       { section: "releases", icon: Rocket },
+      { section: "changes", icon: GitCompare },
     ],
   },
   // 本の設定は 1 項目だけなので、見出しを付けず区切り線で分ける

@@ -23,6 +23,7 @@ import {
   type Section,
   TABS,
   type Tab,
+  parseChangesSearch,
   parseStatusSearch,
   parseTraceSearch,
 } from "./lib/router";
@@ -41,6 +42,7 @@ import { MetricsPage } from "./pages/MetricsPage";
 import { OutputsPage } from "./pages/OutputsPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { ReleasesPage } from "./pages/ReleasesPage";
+import { ChangesPage } from "./pages/ChangesPage";
 import { RevisePage } from "./pages/RevisePage";
 import { RolesPage } from "./pages/RolesPage";
 import { RunsPage } from "./pages/RunsPage";
@@ -174,6 +176,12 @@ function OutputsScreen() {
 function ReleasesScreen() {
   const { summary, reload } = useBookContext();
   return <ReleasesPage summary={summary} reload={reload} />;
+}
+
+function ChangesScreen() {
+  const { bookId } = bookRoute.useParams();
+  const search = changesRoute.useSearch();
+  return <ChangesPage bookId={bookId} search={search} />;
 }
 
 function BookSettingsScreen() {
@@ -403,6 +411,14 @@ const releasesRoute = createRoute({
   staticData: { section: "releases" },
   component: ReleasesScreen,
 });
+// 変更の記録（#239）。選んだ記録は URL の search に残す
+const changesRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "changes",
+  staticData: { section: "changes" },
+  validateSearch: parseChangesSearch,
+  component: ChangesScreen,
+});
 const bookSettingsRoute = createRoute({
   getParentRoute: () => bookRoute,
   path: "settings",
@@ -481,6 +497,7 @@ const routeTree = rootRoute.addChildren([
     runRoute,
     outputsRoute,
     releasesRoute,
+    changesRoute,
     bookSettingsRoute,
     finishRoute,
     revisionsRoute,

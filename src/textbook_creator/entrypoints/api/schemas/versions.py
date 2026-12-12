@@ -1,5 +1,7 @@
 """本のバージョンの記録と、その控え（本ごとの非公開の GitHub リポジトリ）の型（#148）。"""
 
+from typing import Literal
+
 from pydantic import Field
 
 from textbook_creator.entrypoints.api.schemas.common import SPACES, ApiModel
@@ -97,3 +99,56 @@ class VersionProgress(ApiModel):
     set_aside: list[str] = Field(description="試行の上限まで通らず、脇に置いた章")
     unwritten: list[str] = Field(description="まだ書いていない章（素材待ちを含む）")
     finished: bool = Field(description="仕上げが済んでいるか")
+
+
+# ---- 本の変更の記録（#239） ----
+
+ChangeStatus = Literal["added", "changed", "removed"]
+ChangeKind = Literal["same", "added", "removed", "skipped"]
+
+
+class ChapterChange(ApiModel):
+    """記録 1 件で本文が変わった章 1 つ。"""
+
+    chapter_id: str
+    number: int | None = Field(description="設計書の並び順の番号（設計書にない章は null）")
+    title: str = Field(description="章の題（設計書にない章は空）")
+    status: ChangeStatus = Field(
+        description="足した（added）・直した（changed）・消した（removed）"
+    )
+    added: int = Field(ge=0, description="足したまとまり（段落・見出しなど）の数")
+    removed: int = Field(ge=0, description="消したまとまりの数")
+
+
+class VersionChanges(ApiModel):
+    """記録 1 件で変わったもの（ひとつ前の記録と比べて）。"""
+
+    book_id: str
+    book_version: str = Field(description="本のバージョン（記録の commit）")
+    parent: str | None = Field(description="比べた、ひとつ前の記録（初めの記録なら null）")
+    chapters: list[ChapterChange] = Field(description="本文が変わった章（設計書の並び順）")
+    other_files: int = Field(ge=0, description="章の原稿のほかに変わったファイルの数")
+
+
+class DiffBlock(ApiModel):
+    """差分のまとまり 1 つ。"""
+
+    kind: ChangeKind = Field(
+        description="変わっていない（same）・足した（added）・消した（removed）・省いた（skipped）"
+    )
+    text: str | None = Field(description="まとまりの字（省いたときは null）")
+    count: int = Field(ge=1, description="まとまりの数（省いたときは省いた数、ほかは 1）")
+
+
+class ChapterDiff(ApiModel):
+    """記録 1 件での章 1 つの本文の差分。"""
+
+    book_id: str
+    book_version: str
+    parent: str | None
+    chapter_id: str
+    number: int | None
+    title: str
+    added: int = Field(ge=0)
+    removed: int = Field(ge=0)
+    blocks: list[DiffBlock]

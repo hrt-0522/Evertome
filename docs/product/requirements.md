@@ -184,6 +184,7 @@
 | FR-VH-02 | 本ごとの非公開リポジトリに控えを送る。新しい本では作るときに控えの先を作る。送れなければ次の区切りでまとめて送る | 済 | `get_backup`・`set_backup`・`create_backup_repository`・`push_backup` |
 | FR-VH-03 | 前のバージョンに画面から戻す | 未（決めるのは #124） | ― |
 | FR-VH-04 | 本のバージョンを指定して、章の並びと章の本文、進み具合（関門を通った章・脇に置いた章・仕上げ）を読める（約束 4。作業中のファイルではなく記録から読み、同じバージョンならいつ読んでも同じものが返る。評価の基盤があとから採点するため） | 済 | `list_version_chapters`・`get_version_chapter`・`get_version_progress` |
+| FR-VH-05 | 本のバージョンの記録ごとに、本文が変わった章と、本文の差分（見出し・段落などのまとまりごと）を画面で見られる。公開に出した記録には印を付ける。本は直し続けるので、いつ何を直したかを見せて鮮度を伝える（#239） | 済 | `list_version_changes`・`get_version_chapter_diff` |
 
 ### 3.13 評価（EV）
 
@@ -237,6 +238,7 @@
 | `get_publish_settings`・`save_publish_settings`・`publish_book`・`roll_back_book`・`get_deployments` | FR-OU-02・FR-OU-03 |
 | `list_versions`・`get_backup`・`set_backup`・`create_backup_repository`・`push_backup` | FR-VH-01・FR-VH-02 |
 | `list_version_chapters`・`get_version_chapter`・`get_version_progress` | FR-VH-04 |
+| `list_version_changes`・`get_version_chapter_diff` | FR-VH-05 |
 | `evaluate_book` | FR-EV-01 |
 | `get_publish_conditions` | FR-EV-02 |
 | `evaluate_book_with_llm`・`get_evaluations` | FR-EV-03・FR-EV-01 |

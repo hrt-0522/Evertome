@@ -87,6 +87,16 @@ export const useRuns = (bookId: string) => useLoaded(queryKeys.runs(bookId), () 
 /** 実行 1 つの様子（今のノード・グラフ）。スパンは読まない（本の概要の図が使う）。runId がなければ読まない */
 export const useRunDetail = (bookId: string, runId: string | null) =>
   useLoaded(queryKeys.run(bookId, runId ?? ""), () => api.detail(bookId, runId ?? ""), runId !== null);
+/** 記録 1 件で変わった章（#239）。version がなければ読まない */
+export const useVersionChanges = (bookId: string, version: string | null) =>
+  useLoaded(
+    queryKeys.versionChanges(bookId, version ?? ""),
+    () => api.versionChanges(bookId, version ?? ""),
+    version !== null,
+  );
+/** 記録 1 件での章 1 つの本文の差分（#239）。開いたときだけ読む */
+export const useChapterDiff = (bookId: string, version: string, chapterId: string, open: boolean) =>
+  useLoaded(queryKeys.chapterDiff(bookId, version, chapterId), () => api.chapterDiff(bookId, version, chapterId), open);
 export const useBackup = (bookId: string) => useLoaded(queryKeys.backup(bookId), () => api.backup(bookId));
 export const useDeployments = (bookId: string) =>
   useLoaded([...queryKeys.delivery(bookId), "deployments"], () => api.deployments(bookId));

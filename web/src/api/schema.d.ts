@@ -1054,6 +1054,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/versions/{book_version}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Version Changes
+         * @description 記録 1 件で変わったもの（ひとつ前の記録と比べて本文が変わった章。#239）。
+         */
+        get: operations["list_version_changes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/versions/{book_version}/chapters": {
         parameters: {
             query?: never;
@@ -1086,6 +1106,26 @@ export interface paths {
          * @description 本のバージョンの章 1 つの本文（約束 4）。
          */
         get: operations["get_version_chapter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Version Chapter Diff
+         * @description 記録 1 件での章 1 つの本文の差分（段落・見出しなどのまとまりごと。#239）。
+         */
+        get: operations["get_version_chapter_diff"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1986,6 +2026,40 @@ export interface components {
              */
             decision: "partial" | "whole";
         };
+        /**
+         * ChapterChange
+         * @description 記録 1 件で本文が変わった章 1 つ。
+         */
+        ChapterChange: {
+            /**
+             * Added
+             * @description 足したまとまり（段落・見出しなど）の数
+             */
+            added: number;
+            /** Chapter Id */
+            chapter_id: string;
+            /**
+             * Number
+             * @description 設計書の並び順の番号（設計書にない章は null）
+             */
+            number: number | null;
+            /**
+             * Removed
+             * @description 消したまとまりの数
+             */
+            removed: number;
+            /**
+             * Status
+             * @description 足した（added）・直した（changed）・消した（removed）
+             * @enum {string}
+             */
+            status: "added" | "changed" | "removed";
+            /**
+             * Title
+             * @description 章の題（設計書にない章は空）
+             */
+            title: string;
+        };
         /** ChapterCounts */
         ChapterCounts: {
             /** Needs Human */
@@ -2025,6 +2099,30 @@ export interface components {
              * @description 試行と周の順
              */
             rounds: components["schemas"]["ChapterRound"][];
+        };
+        /**
+         * ChapterDiff
+         * @description 記録 1 件での章 1 つの本文の差分。
+         */
+        ChapterDiff: {
+            /** Added */
+            added: number;
+            /** Blocks */
+            blocks: components["schemas"]["DiffBlock"][];
+            /** Book Id */
+            book_id: string;
+            /** Book Version */
+            book_version: string;
+            /** Chapter Id */
+            chapter_id: string;
+            /** Number */
+            number: number | null;
+            /** Parent */
+            parent: string | null;
+            /** Removed */
+            removed: number;
+            /** Title */
+            title: string;
         };
         /**
          * ChapterItem
@@ -2192,7 +2290,7 @@ export interface components {
              * Page
              * @description 発言したときに開いていた画面のページ
              */
-            page: ("books" | "settings" | "status" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
+            page: ("books" | "settings" | "status" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "changes" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
             /**
              * Proposal
              * @description system：反映した案の ID
@@ -2230,7 +2328,7 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            page?: "books" | "settings" | "status" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
+            page?: "books" | "settings" | "status" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "changes" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
             /**
              * Text
              * @default
@@ -2491,6 +2589,28 @@ export interface components {
              * @description 新しい順の記録（20 件まで）
              */
             history: components["schemas"]["Deployment"][];
+        };
+        /**
+         * DiffBlock
+         * @description 差分のまとまり 1 つ。
+         */
+        DiffBlock: {
+            /**
+             * Count
+             * @description まとまりの数（省いたときは省いた数、ほかは 1）
+             */
+            count: number;
+            /**
+             * Kind
+             * @description 変わっていない（same）・足した（added）・消した（removed）・省いた（skipped）
+             * @enum {string}
+             */
+            kind: "same" | "added" | "removed" | "skipped";
+            /**
+             * Text
+             * @description まとまりの字（省いたときは null）
+             */
+            text: string | null;
         };
         /**
          * DomainTable
@@ -5013,6 +5133,34 @@ export interface components {
              * @description かかった時間の合計（秒）
              */
             seconds: number;
+        };
+        /**
+         * VersionChanges
+         * @description 記録 1 件で変わったもの（ひとつ前の記録と比べて）。
+         */
+        VersionChanges: {
+            /** Book Id */
+            book_id: string;
+            /**
+             * Book Version
+             * @description 本のバージョン（記録の commit）
+             */
+            book_version: string;
+            /**
+             * Chapters
+             * @description 本文が変わった章（設計書の並び順）
+             */
+            chapters: components["schemas"]["ChapterChange"][];
+            /**
+             * Other Files
+             * @description 章の原稿のほかに変わったファイルの数
+             */
+            other_files: number;
+            /**
+             * Parent
+             * @description 比べた、ひとつ前の記録（初めの記録なら null）
+             */
+            parent: string | null;
         };
         /**
          * VersionChapter
@@ -7876,6 +8024,47 @@ export interface operations {
             };
         };
     };
+    list_version_changes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                book_version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionChanges"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     list_version_chapters: {
         parameters: {
             query?: never;
@@ -7937,6 +8126,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VersionChapterText"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_version_chapter_diff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                book_version: string;
+                chapter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterDiff"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

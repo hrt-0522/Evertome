@@ -2797,6 +2797,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/books/{book_id}/versions/{book_version}/changes",
+   "router": "versions",
+   "function": "list_version_changes",
+   "protected": false,
+   "summary": "List Version Changes",
+   "description": "記録 1 件で変わったもの（ひとつ前の記録と比べて本文が変わった章。#239）。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/versions/{book_version}/chapters",
    "router": "versions",
    "function": "list_version_chapters",
@@ -2812,6 +2821,15 @@ window.TC_DOCS.generated = {
    "protected": false,
    "summary": "Get Version Chapter",
    "description": "本のバージョンの章 1 つの本文（約束 4）。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}/diff",
+   "router": "versions",
+   "function": "get_version_chapter_diff",
+   "protected": false,
+   "summary": "Get Version Chapter Diff",
+   "description": "記録 1 件での章 1 つの本文の差分（段落・見出しなどのまとまりごと。#239）。"
   },
   {
    "method": "GET",
@@ -4137,6 +4155,65 @@ window.TC_DOCS.generated = {
       "title": "ChangeDecisionRequest",
       "type": "object"
      },
+     "ChapterChange": {
+      "additionalProperties": false,
+      "description": "記録 1 件で本文が変わった章 1 つ。",
+      "properties": {
+       "added": {
+        "description": "足したまとまり（段落・見出しなど）の数",
+        "minimum": 0.0,
+        "title": "Added",
+        "type": "integer"
+       },
+       "chapter_id": {
+        "title": "Chapter Id",
+        "type": "string"
+       },
+       "number": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "設計書の並び順の番号（設計書にない章は null）",
+        "title": "Number"
+       },
+       "removed": {
+        "description": "消したまとまりの数",
+        "minimum": 0.0,
+        "title": "Removed",
+        "type": "integer"
+       },
+       "status": {
+        "description": "足した（added）・直した（changed）・消した（removed）",
+        "enum": [
+         "added",
+         "changed",
+         "removed"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "title": {
+        "description": "章の題（設計書にない章は空）",
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "chapter_id",
+       "number",
+       "title",
+       "status",
+       "added",
+       "removed"
+      ],
+      "title": "ChapterChange",
+      "type": "object"
+     },
      "ChapterCounts": {
       "additionalProperties": false,
       "properties": {
@@ -4221,6 +4298,80 @@ window.TC_DOCS.generated = {
        "revisions"
       ],
       "title": "ChapterDetail",
+      "type": "object"
+     },
+     "ChapterDiff": {
+      "additionalProperties": false,
+      "description": "記録 1 件での章 1 つの本文の差分。",
+      "properties": {
+       "added": {
+        "minimum": 0.0,
+        "title": "Added",
+        "type": "integer"
+       },
+       "blocks": {
+        "items": {
+         "$ref": "#/components/schemas/DiffBlock"
+        },
+        "title": "Blocks",
+        "type": "array"
+       },
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_version": {
+        "title": "Book Version",
+        "type": "string"
+       },
+       "chapter_id": {
+        "title": "Chapter Id",
+        "type": "string"
+       },
+       "number": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Number"
+       },
+       "parent": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Parent"
+       },
+       "removed": {
+        "minimum": 0.0,
+        "title": "Removed",
+        "type": "integer"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "book_id",
+       "book_version",
+       "parent",
+       "chapter_id",
+       "number",
+       "title",
+       "added",
+       "removed",
+       "blocks"
+      ],
+      "title": "ChapterDiff",
       "type": "object"
      },
      "ChapterItem": {
@@ -4558,6 +4709,7 @@ window.TC_DOCS.generated = {
            "run",
            "outputs",
            "releases",
+           "changes",
            "finish",
            "revise",
            "ledger",
@@ -4693,6 +4845,7 @@ window.TC_DOCS.generated = {
          "run",
          "outputs",
          "releases",
+         "changes",
          "finish",
          "revise",
          "ledger",
@@ -5268,6 +5421,48 @@ window.TC_DOCS.generated = {
        "history"
       ],
       "title": "Deployments",
+      "type": "object"
+     },
+     "DiffBlock": {
+      "additionalProperties": false,
+      "description": "差分のまとまり 1 つ。",
+      "properties": {
+       "count": {
+        "description": "まとまりの数（省いたときは省いた数、ほかは 1）",
+        "minimum": 1.0,
+        "title": "Count",
+        "type": "integer"
+       },
+       "kind": {
+        "description": "変わっていない（same）・足した（added）・消した（removed）・省いた（skipped）",
+        "enum": [
+         "same",
+         "added",
+         "removed",
+         "skipped"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "text": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "まとまりの字（省いたときは null）",
+        "title": "Text"
+       }
+      },
+      "required": [
+       "kind",
+       "text",
+       "count"
+      ],
+      "title": "DiffBlock",
       "type": "object"
      },
      "DomainTable": {
@@ -10718,6 +10913,56 @@ window.TC_DOCS.generated = {
       "title": "UsageBucket",
       "type": "object"
      },
+     "VersionChanges": {
+      "additionalProperties": false,
+      "description": "記録 1 件で変わったもの（ひとつ前の記録と比べて）。",
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_version": {
+        "description": "本のバージョン（記録の commit）",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "chapters": {
+        "description": "本文が変わった章（設計書の並び順）",
+        "items": {
+         "$ref": "#/components/schemas/ChapterChange"
+        },
+        "title": "Chapters",
+        "type": "array"
+       },
+       "other_files": {
+        "description": "章の原稿のほかに変わったファイルの数",
+        "minimum": 0.0,
+        "title": "Other Files",
+        "type": "integer"
+       },
+       "parent": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "比べた、ひとつ前の記録（初めの記録なら null）",
+        "title": "Parent"
+       }
+      },
+      "required": [
+       "book_id",
+       "book_version",
+       "parent",
+       "chapters",
+       "other_files"
+      ],
+      "title": "VersionChanges",
+      "type": "object"
+     },
      "VersionChapter": {
       "additionalProperties": false,
       "description": "本のバージョンに並ぶ章 1 つ。",
@@ -15207,6 +15452,67 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/books/{book_id}/versions/{book_version}/changes": {
+     "get": {
+      "description": "記録 1 件で変わったもの（ひとつ前の記録と比べて本文が変わった章。#239）。",
+      "operationId": "list_version_changes",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_version",
+        "required": true,
+        "schema": {
+         "title": "Book Version",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/VersionChanges"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "List Version Changes",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/books/{book_id}/versions/{book_version}/chapters": {
      "get": {
       "description": "本のバージョンの章の並び（約束 4）。同じバージョンなら、いつ読んでも同じものが返る。",
@@ -15335,6 +15641,76 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Get Version Chapter",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}/diff": {
+     "get": {
+      "description": "記録 1 件での章 1 つの本文の差分（段落・見出しなどのまとまりごと。#239）。",
+      "operationId": "get_version_chapter_diff",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "book_version",
+        "required": true,
+        "schema": {
+         "title": "Book Version",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "chapter_id",
+        "required": true,
+        "schema": {
+         "title": "Chapter Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ChapterDiff"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Version Chapter Diff",
       "x-required-scope": "none"
      }
     },
@@ -16974,6 +17350,10 @@ window.TC_DOCS.generated = {
    "summary": "本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む"
   },
   {
+   "path": "textbook_creator/application/change_log.py",
+   "summary": "本の変更の記録（#239、ADR 0063）：記録 1 件で、どの章の本文がどれだけ変わったかと、その差分。"
+  },
+  {
    "path": "textbook_creator/application/chapter_code.py",
    "summary": "章のコードのファイルの一覧（付録に載せる一覧と、コードの検証役に渡す一覧で同じ決まりを使う。#308）。"
   },
@@ -17368,6 +17748,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/domain/book.py",
    "summary": "本 1 冊（一覧に出す名前と置き場所）と、章の進み具合（実行フェーズの progress.json の中身）と、"
+  },
+  {
+   "path": "textbook_creator/domain/changes.py",
+   "summary": "本文の差分の規則（#239、ADR 0063）：章の原稿を読むまとまりに分け、まとまりごとに比べる。"
   },
   {
    "path": "textbook_creator/domain/design.py",
