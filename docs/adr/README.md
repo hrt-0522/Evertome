@@ -81,4 +81,4 @@
 | [0064](0064-long-work-as-jobs.md) | 2026-12-12 | 残りの長い処理を仕事（202）にそろえ、結果の一言を仕事に残す | 採用 |
 | [0065](0065-english-place-names-japanese-content.md) | 2026-12-12 | 画面の場所の名前は IT で定番の英語にし、中身は日本語のままにする | 採用 |
 | [0067](0067-protect-main-with-ruleset.md) | 2026-12-12 | GitHub を Pro にし、main をルールセットで守る。必須の検査は CI が出す 1 つの印にする | 採用 |
-| [0068](0068-pr-title-is-the-commit.md) | 2026-12-12 | main のコミットは PR ごとに 1 つ（squash）とし、決まりの中心を PR の題に移す | 採用 |
+| [0070](0070-pr-title-is-the-commit.md) | 2026-12-12 | main のコミットは PR ごとに 1 つ（squash）とし、決まりの中心を PR の題に移す | 採用 |
