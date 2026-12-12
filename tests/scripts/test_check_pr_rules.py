@@ -44,3 +44,18 @@ def test_the_issue_must_exist_be_an_issue_and_be_open():
     ]
     assert rules.issue_problems(7, {"state": "closed"}) == ["Issue #7 は閉じています"]
     assert rules.issue_problems(7, {"state": "open"}) == []
+
+
+# PR の題は squash のコミットの題になり、バージョンの決め方（コミットの type）にも使う（#401）
+def test_a_conventional_title_has_no_problems():
+    assert rules.title_problems("docs: 「1 PR 1 コミット」を直す") == []
+    assert rules.title_problems("feat(web): 画面の名前を英語にする") == []
+    assert rules.title_problems("feat(api)!: 返り値の形を変える") == []
+
+
+def test_a_title_without_a_known_type_is_a_problem():
+    (problem,) = rules.title_problems("画面の名前を英語にする")
+    assert "<type>(<scope>): <要約>" in problem
+    assert rules.title_problems("feature: 足す") != []
+    assert rules.title_problems("feat(web):要約の前に空白がない") != []
+    assert rules.title_problems("feat(web): ") != []

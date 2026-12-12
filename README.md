@@ -45,7 +45,8 @@
 
 - **macOS**：画面のサーバーを launchd で常駐させ、ループが動いている間は caffeinate で眠らせない
 - **Python 3.12 以上**と [uv](https://docs.astral.sh/uv/)
-- **アプリ専用のログイン**：エージェントは Claude Agent SDK で動き、Claude のプラン（サブスクリプション）の利用枠を使う。ログインはターミナルの claude とは分けてあり、`claude setup-token` で作った長期トークンを画面（本の一覧の「アプリのログイン」）で入れる。エージェントはアプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）で動くので、ターミナルの claude のログインには触れない。API キー（従量課金）は使わない
+- **アプリ専用のログイン**：エージェントは Claude Agent SDK で動き、Claude のプラン（サブスクリプション）の利用枠を使う。ログインはターミナルの claude とは分けてあり、`claude setup-token` で作った長期トークンを画面（本の一覧の「アプリのログイン」）で入れる。エージェントはアプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）で動くので、ターミナルの claude のログインには触れない
+- **ログインの使い分け**：プランのトークンで動かすのは、本人が自分のプランで自分のために使うときだけ。Anthropic の決まりでは、ほかの人に配る道具で claude.ai のログインを使わせてはいけない（[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)）。ほかの人が使うなら、各自の API キー（従量課金）が前提になる。今の道具は API キーで動かす道をまだ持たない（[制約 C-01・C-02](docs/product/constraints.md)、[ADR 0031](docs/adr/0031-separate-app-login.md)）。試すだけなら、エージェントを呼ばない「作り物で動かす」が使える
 - **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/textbook_creator/entrypoints/api/static` に入っている
 
 ## インストール
