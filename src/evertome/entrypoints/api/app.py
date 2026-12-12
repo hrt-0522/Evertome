@@ -221,7 +221,7 @@ def create_app(
         await asyncio.gather(*tasks, return_exceptions=True)
 
     app = FastAPI(
-        title="Textbook Creator",
+        title="Evertome",
         version=API_VERSION,
         docs_url=f"{API_PREFIX}/docs",
         openapi_url=f"{API_PREFIX}/openapi.json",

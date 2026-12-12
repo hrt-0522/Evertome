@@ -1,6 +1,6 @@
 # 運用の手順
 
-この文書は、道具（Textbook Creator）を動かし続けるための今の手順を表す。コードや動かし方を変えた PR で一緒に直す。なぜそう決めたかは [adr/](../adr/README.md)、何を見てどうなったら知らせるかは [slo.md](slo.md)、起きた障害の記録は [incidents/](incidents/README.md) にある。画面の操作の細かいところは、同梱の使い方（[manual/index.md](../../src/evertome/manual/index.md)）に任せる。
+この文書は、道具（Evertome）を動かし続けるための今の手順を表す。コードや動かし方を変えた PR で一緒に直す。なぜそう決めたかは [adr/](../adr/README.md)、何を見てどうなったら知らせるかは [slo.md](slo.md)、起きた障害の記録は [incidents/](incidents/README.md) にある。画面の操作の細かいところは、同梱の使い方（[manual/index.md](../../src/evertome/manual/index.md)）に任せる。
 
 ## 決まり
 

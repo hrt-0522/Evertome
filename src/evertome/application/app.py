@@ -143,7 +143,7 @@ def make_app(services: BookServices, graph: str | None = None) -> DomainApp:
             runs_dir=paths.runs_dir,
             stop_file=paths.stop_file,
             trace_context_keys=("round", "current_part", "chapter_id", "attempt", "revision_id"),
-            notification_title="Textbook Creator",
+            notification_title="Evertome",
         ),
         entry_graph=graph or next_graph(services),
         simulation_responder=respond,

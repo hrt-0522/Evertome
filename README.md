@@ -1,8 +1,10 @@
-# Textbook Creator
+# Evertome
 
-要件書から、計画・執筆・仕上げ・修正までをエージェントのループで回して、教科書を作る道具。
+（旧名 Textbook Creator。2026-12-12 に名前を変えた。[ADR 0075](docs/adr/0075-rename-to-evertome.md)）
 
-> **In English:** Evertome turns a requirements document into a textbook. Claude agents plan the book, write each chapter, and review it for content, sources and mechanical checks, rewriting until it passes; a final pass aligns terms and style across chapters, and revisions keep flowing after that. A small home-grown graph engine runs the loop, resumes from checkpoints and waits out rate limits, and records OpenTelemetry traces. The UI and docs are in Japanese.
+要件書から、計画・執筆・仕上げ・修正までをエージェントのループで回して、本のような長くて正確な文書（教科書・資格対策本など）を作り、直し続ける道具。
+
+> **In English:** Evertome turns a requirements document into a long, accurate document such as a textbook or a certification guide, and keeps revising it. Claude agents plan the book, write each chapter, and review it for content, sources and mechanical checks, rewriting until it passes; a final pass aligns terms and style across chapters, and revisions keep flowing after that. A small home-grown graph engine runs the loop, resumes from checkpoints and waits out rate limits, and records OpenTelemetry traces. The UI and docs are in Japanese.
 
 ![本の状態と操作の画面](docs/images/manual/05-book-overview.png)
 

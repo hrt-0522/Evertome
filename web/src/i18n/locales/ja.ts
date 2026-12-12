@@ -51,7 +51,7 @@ export const ja = {
     roleRevise: "使い方の説明と、修正の聞き取り",
     roleDefault: "使い方の説明",
     noBook: "本を開くと使えます。会話は本ごとに残ります。",
-    intro: "Textbook Creator の使い方や、この本の状態を聞けます。",
+    intro: "Evertome の使い方や、この本の状態を聞けます。",
     introRevise:
       " 直したいところを書くと、修正項目の案にします。要確認の項目は、やり直す・章を書き直す・見送るの案にします。案はボタンを押すまで何も変えません。",
     introDefault: " 本を直したいときは、「Revisions」のページで話しかけてください。",

@@ -38,7 +38,7 @@
 | scripts/format_html.py・format_code.py（整形の検査） | — | 移していない |
 | setup/claude-agents の検査役の定義 | application/prompts.py・application/phases/write/prompts.py | 移した |
 
-**付録と表紙の本文（2026-11-09）**：どの本でも使える最小の形にした（本人の決定：この本のためだけに Textbook Creator を大きく変えない）。
+**付録と表紙の本文（2026-11-09）**：どの本でも使える最小の形にした（本人の決定：この本のためだけに Evertome を大きく変えない）。
 
 - 設計書の `appendices`（ID は appA の形）に書いた付録は、`manuscript/<ID>/draft.html` を章と同じ形でページにし、左の目次と表紙の目次では章の後ろに「付録」としてまとめる
 - 付録の原稿の印 `<!--CODE-INDEX-->`・`<!--ALL-REFERENCES-->`・`<!--GLOSSARY-->` に、コードの一覧・全参考文献・設計書の用語集を差し込む
