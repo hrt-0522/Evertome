@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n } from "../../i18n";
 import { FileText, Pencil } from "lucide-react";
 import type { JsonSchema } from "./jsonSchema";
 import { formatDateTime } from "../../lib/format";
@@ -9,7 +11,7 @@ function isEmpty(value: unknown): boolean {
 }
 
 function Value({ value }: { value: unknown }) {
-  if (isEmpty(value)) return <p className="text-muted-foreground">（なし）</p>;
+  if (isEmpty(value)) return <p className="text-muted-foreground">{i18n.t("requirementsDocument.empty")}</p>;
   if (Array.isArray(value)) {
     return (
       <ul className="list-disc space-y-1 pl-5 marker:text-slate-500">
@@ -43,6 +45,7 @@ export function RequirementsDocument({
   pendingChanges: boolean;
   onEdit: () => void;
 }) {
+  const { t } = useTranslation();
   const properties = Object.entries(schema.properties ?? {});
   const headline = String(requirements.title ?? "") || title;
   return (
@@ -53,8 +56,8 @@ export function RequirementsDocument({
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-muted-foreground text-[12px]">
-            {title}　バージョン {version}
-            {committedAt && `（${formatDateTime(committedAt)} に確定）`}
+            {t("requirementsDocument.version", { title, version })}
+            {committedAt && t("requirementsDocument.committedAt", { time: formatDateTime(committedAt) })}
           </div>
           <h2 className="mt-0.5 text-[20px] leading-snug font-semibold text-slate-50">{headline}</h2>
         </div>
@@ -63,12 +66,12 @@ export function RequirementsDocument({
           onClick={onEdit}
           className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-cyan-400/90 px-4 py-2 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300"
         >
-          <Pencil size={14} /> 変える
+          <Pencil size={14} /> {t("requirementsDocument.edit")}
         </button>
       </header>
       {pendingChanges && (
         <div className="mb-5 rounded-lg bg-amber-400/10 px-3 py-2 text-[12px] text-amber-100 ring-1 ring-amber-400/25">
-          対話で変えた、まだ確定していない内容があります。「変える」から確かめて、新しいバージョンを作れます。
+          {t("requirementsDocument.pending")}
         </div>
       )}
       <dl className="space-y-5">

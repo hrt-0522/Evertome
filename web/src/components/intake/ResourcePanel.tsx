@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { File, FileImage, FileText, Loader2, Paperclip, TriangleAlert, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
@@ -17,6 +18,7 @@ export function ResourcePanel({
   resources: IntakeResource[];
   onChange: (state: IntakeState) => void;
 }) {
+  const { t } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [placing, setPlacing] = useState<string | null>(null);
@@ -29,7 +31,12 @@ export function ResourcePanel({
       try {
         onChange(await api.placeResource(bookId, file));
       } catch (caught) {
-        setError(`${file.name}：${caught instanceof Error ? caught.message : String(caught)}`);
+        setError(
+          t("resources.error", {
+            name: file.name,
+            message: caught instanceof Error ? caught.message : String(caught),
+          }),
+        );
         break;
       }
     }
@@ -37,7 +44,7 @@ export function ResourcePanel({
   };
 
   const remove = async (name: string) => {
-    if (!window.confirm(`資料「${name}」を外します。よいですか。`)) return;
+    if (!window.confirm(t("resources.confirmRemove", { name }))) return;
     setError(null);
     try {
       onChange(await api.removeResource(bookId, name));
@@ -49,7 +56,7 @@ export function ResourcePanel({
   return (
     <div
       role="region"
-      aria-label="資料"
+      aria-label={t("resources.title")}
       onDragOver={(event) => {
         if (!event.dataTransfer.types.includes("Files")) return;
         event.preventDefault();
@@ -67,17 +74,17 @@ export function ResourcePanel({
     >
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
         <Paperclip size={13} className="text-muted-foreground" />
-        <span className="font-semibold text-slate-300">資料</span>
-        <span>{over ? "ここで離すと置きます" : "ファイルをここにドロップ、または"}</span>
+        <span className="font-semibold text-slate-300">{t("resources.title")}</span>
+        <span>{over ? t("resources.dropHere") : t("resources.drop")}</span>
         <button
           type="button"
           onClick={() => input.current?.click()}
           disabled={placing !== null}
           className="rounded-lg bg-white/5 px-2 py-0.5 text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-40"
         >
-          ファイルを選ぶ
+          {t("resources.choose")}
         </button>
-        <span className="text-muted-foreground">（試験ガイドの PDF など。エージェントが読みます）</span>
+        <span className="text-muted-foreground">{t("resources.hint")}</span>
         <input
           ref={input}
           type="file"
@@ -97,7 +104,7 @@ export function ResourcePanel({
           ))}
           {placing && (
             <li className="flex items-center gap-2 text-[12px] text-cyan-200">
-              <Loader2 size={13} className="animate-spin" /> 置いています：{placing}
+              <Loader2 size={13} className="animate-spin" /> {t("resources.placing", { name: placing })}
             </li>
           )}
         </ul>
@@ -108,6 +115,7 @@ export function ResourcePanel({
 }
 
 function ResourceRow({ resource, onRemove }: { resource: IntakeResource; onRemove: () => void }) {
+  const { t } = useTranslation();
   const Icon = resource.kind === "image" ? FileImage : resource.kind === "other" ? File : FileText;
   return (
     <li className="flex items-start gap-2 text-[12px]">
@@ -123,8 +131,8 @@ function ResourceRow({ resource, onRemove }: { resource: IntakeResource; onRemov
       <button
         type="button"
         onClick={onRemove}
-        title="外す"
-        aria-label={`${resource.name} を外す`}
+        title={t("resources.remove")}
+        aria-label={t("resources.removeNamed", { name: resource.name })}
         className="text-muted-foreground rounded p-0.5 hover:bg-white/5 hover:text-rose-300"
       >
         <X size={13} />
