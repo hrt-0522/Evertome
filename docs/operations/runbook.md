@@ -15,6 +15,7 @@
 | もの | 何か | 場所・名前 |
 |---|---|---|
 | 画面のサーバー | 画面と API を出し、5 秒ごとに本を見回ってループを起こす・起こし直す | launchd のラベル `local.evertome.server`、`http://127.0.0.1:8765` |
+| ワーカー | 仕事（要件定義やチャットの返事・公開・控えなど）を列から借りて動かす（#270） | launchd のラベル `local.evertome.worker`。動いていないと、画面の上にそう出る |
 | ループのプロセス | 本 1 冊につき 1 つ。サーバーとは別のセッションで動くので、サーバーが落ちても動き続ける。動いているあいだは caffeinate で Mac を眠らせない | `python -m evertome loop --book books/<本> …` |
 | 本のフォルダ | 本のファイル一式と実行の記録（[data.md](../design/data.md)） | `books/<本>/` |
 | 本のバージョンの記録と控え | 本ごとの git。区切りのたびに記録し、非公開の GitHub リポジトリに送る（ADR 0030） | `books/<本>/.git` → `hrt-0522/book-<公開用の名前>` |
@@ -48,9 +49,14 @@ launchctl bootout gui/$(id -u)/local.evertome.server
 
 # 止めたものを戻す
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.plist
+
+# ワーカーを起こし直す・止める・戻す（ラベルが local.evertome.worker になるだけ）
+launchctl kickstart -k gui/$(id -u)/local.evertome.worker
 ```
 
-launchd の設定（plist）そのものを変えたとき（`ProcessType` など）は、kickstart では読み直されない。`uv run evertome launchd --write` で書き直し、bootout してから、2 秒ほど待って bootstrap し直す（すぐに bootstrap すると失敗することがある。2026-12-12）。サーバーは `ProcessType` を `Interactive` にしている。指定がないと macOS がディスクと CPU を絞り、本の一覧に 10 秒ほどかかった（#294）。
+ワーカーを起こし直すと、そのとき動いていた仕事は失敗になる（画面でやり直す）。サーバーを起こし直しても、仕事は止まらない。道具を更新すると、ワーカーは手の空いたときに自分で止まり、launchd が新しいコードで起こし直す（ADR 0079）。
+
+launchd の設定（plist）そのものを変えたとき（`ProcessType` など）は、kickstart では読み直されない。`uv run evertome launchd --write` で書き直し（サーバーとワーカーの両方を書く）、bootout してから、2 秒ほど待って bootstrap し直す（すぐに bootstrap すると失敗することがある。2026-12-12）。サーバーは `ProcessType` を `Interactive` にしている。指定がないと macOS がディスクと CPU を絞り、本の一覧に 10 秒ほどかかった（#294）。
 
 サーバーを再起動しても、ループのプロセスは止まらない。ループを止めるのは画面の Stop だけ（ノードの切れ目で止まる）。Mac を再起動したときは、ログインしたあとに見回りが、終わっていない実行を続きから動かす。
 

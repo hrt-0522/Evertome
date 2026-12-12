@@ -49,17 +49,17 @@ def test_the_answer_turn_passes_other_books_requirements(library):
         backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
         **fake_access(library.books_dir),
     )
-    client = TestClient(app, headers=AUTH)
-    base = f"/api/v1/books/{current.id}/intake"
-    client.get(base)
-    response = client.post(
-        f"{base}/turns", json={"answers": {}, "text": "前の本と同じ前提で"}, headers=HEADERS
-    )
-    assert response.status_code == 202, response.text
-    for _ in range(100):
-        if calls and not client.get(base).json()["busy"]:
-            break
-        time.sleep(0.05)
+    with TestClient(app, headers=AUTH) as client:  # ワーカーはサーバーの中で動かす（#270）
+        base = f"/api/v1/books/{current.id}/intake"
+        client.get(base)
+        response = client.post(
+            f"{base}/turns", json={"answers": {}, "text": "前の本と同じ前提で"}, headers=HEADERS
+        )
+        assert response.status_code == 202, response.text
+        for _ in range(100):
+            if calls and not client.get(base).json()["busy"]:
+                break
+            time.sleep(0.05)
 
     prompt, options = calls[-1]
     version_path = previous.root / "requirements" / "versions" / "v001.json"

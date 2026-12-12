@@ -13,7 +13,7 @@ from fastapi import Depends, HTTPException, Request
 from fastapi.routing import APIRoute
 
 from evertome.application.events import ChangeWatcher, EventLog
-from evertome.application.jobs import JobRunner
+from evertome.application.jobs import LEASE_SECONDS, JobBoard
 from evertome.application.services import BookServices
 from evertome.application.sessions import PendingLogins, Sessions
 from evertome.application.supervisor import Supervisor
@@ -27,6 +27,7 @@ from evertome.domain.ports import (
     BackupRepositories,
     BookCatalog,
     BrowserLogin,
+    JobQueue,
     TokenVerifier,
 )
 from evertome.entrypoints.api.jobs import JobLane
@@ -86,8 +87,10 @@ class ApiContext:
     # 画面のログインのセッション（クッキーの ID → だれか）と、ログインの途中の状態
     sessions: Sessions = field(default_factory=Sessions)
     pending_logins: PendingLogins = field(default_factory=PendingLogins)
-    # 仕事（長い処理）を受け付けて裏で動かすもの（#149）。列ごとに、同じ本で 1 つずつ動かす
-    jobs: JobRunner = field(default_factory=JobRunner)
+    # 仕事（長い処理）を受け付けて列に積むもの（#149・#270）。列ごとに、同じ本で 1 つずつ動かす。
+    # 動かすのはワーカー（entrypoints/worker.py）。create_app が必ず入れる
+    jobs: JobBoard | None = None
+    job_queue: JobQueue | None = None  # 仕事の列（ワーカーが動いているかも、ここで見る）
     intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
     chat_jobs: JobLane = field(init=False)  # チャット欄のターン
     evaluation_jobs: JobLane = field(init=False)  # LLM の採点（#346）
@@ -102,6 +105,7 @@ class ApiContext:
     def __post_init__(self) -> None:
         if self.browser_login is not None and self.sessions.renew is None:
             self.sessions.renew = self.renew_session
+        assert self.jobs is not None, "create_app が仕事の受け付け（JobBoard）を入れる"
         self.intake_jobs = JobLane(self.jobs, INTAKE_LANE, self.services_by_id)
         self.chat_jobs = JobLane(self.jobs, CHAT_LANE, self.services_by_id)
         self.evaluation_jobs = JobLane(self.jobs, EVALUATION_LANE, self.services_by_id)
@@ -114,6 +118,11 @@ class ApiContext:
             server_state=self.server_state,
         )
 
+    @property
+    def board(self) -> JobBoard:
+        assert self.jobs is not None
+        return self.jobs
+
     def renew_session(self, refresh_token: str) -> tuple[Principal, int, str]:
         """BFF のセッションのアクセストークンを取り直し、確かめる（Sessions が期限に呼ぶ）。"""
         assert self.browser_login is not None
@@ -121,8 +130,18 @@ class ApiContext:
         return self.verifier.verify(tokens.access_token), tokens.expires_in, tokens.refresh_token
 
     def server_state(self) -> dict[str, object]:
-        """server.updated を出すかを決める、サーバーの様子（古いコードか・アプリのログイン）。"""
-        return {"code_outdated": self.code_outdated(), "login": self.login.status()}
+        """server.updated を出すかを決める、サーバーの様子（古いコードか・ワーカー・ログイン）。"""
+        return {
+            "code_outdated": self.code_outdated(),
+            "worker_running": self.worker_running(),
+            "login": self.login.status(),
+        }
+
+    def worker_running(self) -> bool:
+        """仕事を動かすワーカーが、借りる期限の中で印を打っているか（#270）。"""
+        if self.job_queue is None:
+            return False
+        return bool(self.job_queue.alive_workers(time.time(), LEASE_SECONDS))
 
     def services_by_id(self, book_id: str) -> BookServices:
         return self.services(self.book_or_404(book_id))

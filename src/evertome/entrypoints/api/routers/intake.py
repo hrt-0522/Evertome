@@ -7,7 +7,6 @@ from fastapi import APIRouter, Body, Path, Request, Response
 
 from evertome.application import (
     books,
-    partial_update,
     requirements_change,
     requirements_documents,
 )
@@ -87,14 +86,9 @@ async def answer(
 ) -> JobInfo:
     """人の番を送り、エージェントの次のターンを仕事として裏で始める（終わりは仕事で見る）。"""
     book = ctx.book_or_404(book_id)
-    others = books.other_requirements(ctx.catalog, ctx.open_book, book)
-
-    async def run_turn() -> None:
-        await books.intake(ctx.services(book), book.simulate, others).answer(
-            turn.answers, turn.text
-        )
-
-    job = await ctx.intake_jobs.start(book.id, run_turn, "intake_turn", idempotency_key or None)
+    job = ctx.intake_jobs.start(
+        book.id, "intake_turn", turn.model_dump(mode="json"), idempotency_key or None
+    )
     return accepted(JobInfo.of_job(job, book.id), response)
 
 
@@ -176,11 +170,9 @@ async def start_assessment(
     ctx: ApiContext, book: Book, idempotency_key: str | None = None
 ) -> JobInfo:
     """影響の見積もりを仕事として裏で動かす（要件定義と同じ列に並べ、考え中を出す）。"""
-
-    async def assess() -> None:
-        await requirements_change.assess(ctx.services(book), book.simulate)
-
-    job = await ctx.intake_jobs.start(book.id, assess, "requirements_assessment", idempotency_key)
+    job = ctx.intake_jobs.start(book.id, "requirements_assessment", {}, idempotency_key)
+    if job.state == "queued":  # 始まるまでのあいだも見積もり中にする（送り直しで書き戻さない）
+        requirements_change.mark_assessing(ctx.services(book))
     return JobInfo.of_job(job, book.id)
 
 
@@ -214,13 +206,9 @@ async def decide(ctx: Context, book_id: str, request: ChangeDecisionRequest) -> 
             change=RequirementsChange.of(change), status=loop_status(ctx, book, status), job=None
         )
 
-    # 一部を直す：裏で設計書の該当部分を直し、終わったら本の状態から決まるフェーズを始める
+    # 一部を直す：ワーカーが設計書の該当部分を直し、終わったら本の状態から決まるフェーズを始める
     # （足した章があれば実行、なければ修正。計画は通らない。#64）
-    async def update() -> None:
-        await partial_update.update(ctx.services(book), book.simulate)
-        ctx.supervisor.start(book, fresh=True)
-
-    job = await ctx.intake_jobs.start(book.id, update, "requirements_update")
+    job = ctx.intake_jobs.start(book.id, "requirements_update")
     return ChangeDecided(
         change=RequirementsChange.of(change),
         status=loop_status(ctx, book),

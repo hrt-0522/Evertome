@@ -8,7 +8,6 @@
   本番と同じサブスクで押したときだけ動かす（2026-12-11）
 """
 
-import asyncio
 from collections.abc import Callable, Iterable
 
 from fastapi import APIRouter, Response
@@ -111,19 +110,8 @@ async def evaluate_book_with_llm(
         raise ApiProblem(
             400, "nothing_published", "その公開の先に出ている本がありません（先に出してください）"
         )
-    open_versioning = versioning_opener(ctx, book)
-
-    async def grade() -> None:
-        await asyncio.to_thread(
-            evaluating.evaluate_with_llm,
-            evaluations,
-            ctx.delivery,
-            open_versioning,
-            book,
-            request.target,
-        )
-
-    job = await ctx.evaluation_jobs.start(book.id, grade, "llm_evaluation", idempotency_key or None)
+    params = {"target": request.target.value}
+    job = ctx.evaluation_jobs.start(book.id, "llm_evaluation", params, idempotency_key or None)
     info = JobInfo.of_job(job, book.id)
     response.headers["Location"] = info.location
     return info
