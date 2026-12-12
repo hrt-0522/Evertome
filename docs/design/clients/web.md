@@ -12,17 +12,28 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 3. 一覧（画面）
 
-| 画面 | URL（`#/` の後ろ） | 主に使う資源 |
+案内の 2 段・ページの型・URL の決まりの正本は [../ui.md](../ui.md) の 2〜4 節（[ADR 0048](../../adr/0048-two-level-navigation-and-path-urls.md)）。ここには、画面ごとに主に使う API の資源を書く。URL はふつうのパス（移るあいだは今の `#/` の URL も動く。#353）。
+
+| 画面 | URL | 主に使う資源 |
 | --- | --- | --- |
-| 本の一覧・新しい本・エージェントのログイン | `books` | books・agent-login・server |
-| 本の概要（Start・Stop・進み具合・控えと公開） | `books/{b}` | books・loop・chapters・versions・backup・publish |
-| 要件定義（会話・下書き・資料・変更の見積もり） | `books/{b}/intake` | intake・requirements・jobs |
-| 設計書 | `books/{b}/docs/{doc}` | documents |
-| 実行の一覧・詳細（概要・トレース・集計・役・分野） | `books/{b}/runs`・`books/{b}/runs/{run}/{tab}` | runs・spans・metrics・sessions |
-| 書き出した本 | `books/{b}/outputs` | site |
-| 仕上げの報告 | `books/{b}/finish` | finish-report |
-| 修正項目 | `books/{b}/revise` | revisions |
-| 決めごと台帳 | `books/{b}/ledger` | ledger |
+| 本の一覧・新しい本 | `/books`・`/books/new` | books |
+| 状態 | `/status` | books・loop・events |
+| トレース | `/traces`・`/traces/{trace}` | runs・spans・sessions |
+| 品質と費用 | `/quality` | metrics |
+| 評価 | `/evaluations` | 評価の基盤 |
+| 設定（エージェントのログイン・公開の設定・サーバー） | `/settings` | agent-login・publish-settings・server |
+| 本の概要（ループの図・あなたの番・Start・Stop） | `/books/{b}` | books・loop・chapters・revisions |
+| 要件定義（会話・下書き・資料・変更の見積もり） | `/books/{b}/requirements` | intake・requirements・jobs |
+| 設計書 | `/books/{b}/documents/{doc}` | documents |
+| 章 | `/books/{b}/chapters`・`/books/{b}/chapters/{chapter}/{tab}` | chapters・spans |
+| 実行 | `/books/{b}/runs`・`/books/{b}/runs/{run}/{tab}` | runs・spans・metrics・sessions |
+| 仕上げの報告 | `/books/{b}/finish` | finish-report |
+| 修正項目 | `/books/{b}/revisions` | revisions |
+| 決めごと台帳 | `/books/{b}/ledger` | ledger |
+| 参照したリンク | `/books/{b}/links` | links |
+| 成果物（読む・書き出し・採点） | `/books/{b}/outputs` | site |
+| 公開（テスト公開・公開・戻す・記録・控え） | `/books/{b}/releases` | publish・versions・backup |
+| 本の設定 | `/books/{b}/settings` | books |
 | チャット欄（どの画面からも開く） | ― | chat・jobs |
 
 ## 4. ログインと鍵
