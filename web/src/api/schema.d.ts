@@ -1003,7 +1003,7 @@ export interface paths {
         };
         /**
          * List Traces
-         * @description 仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧。新しく始めた順。
+         * @description 本 1 冊の仕事の単位（章の 1 試行・修正項目の 1 試行）。新しく始めた順。
          */
         get: operations["list_traces"];
         put?: never;
@@ -1471,6 +1471,26 @@ export interface paths {
          * @description 全部の本の状態（新しく作った順）。あなたの番の数は全部の本で数える。
          */
         get: operations["get_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/traces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Library Traces
+         * @description 全部の本の仕事の単位。新しく始めた順（#380）。
+         */
+        get: operations["list_library_traces"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4798,6 +4818,16 @@ export interface components {
              */
             attempt: number | null;
             /**
+             * Book Id
+             * @description 本の ID
+             */
+            book_id: string;
+            /**
+             * Book Name
+             * @description 本の題
+             */
+            book_name: string;
+            /**
              * Chapter Id
              * @description 章の ID（分からなければ null）
              */
@@ -7639,6 +7669,10 @@ export interface operations {
     list_traces: {
         parameters: {
             query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
                 /** @description 単位（chapter・revision） */
                 unit?: string | null;
                 /** @description 章の ID */
@@ -7651,10 +7685,6 @@ export interface operations {
                 since?: string | null;
                 /** @description この日（始めた日）まで */
                 until?: string | null;
-                /** @description 前のページの next_cursor */
-                cursor?: string | null;
-                /** @description 1 ページの数 */
-                limit?: number;
             };
             header?: never;
             path: {
@@ -8678,6 +8708,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusBoard"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_library_traces: {
+        parameters: {
+            query?: {
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+                /** @description 単位（chapter・revision） */
+                unit?: string | null;
+                /** @description 章の ID */
+                chapter_id?: string | null;
+                /** @description 動いた役 */
+                role?: string | null;
+                /** @description 結果 */
+                result?: ("passed" | "failed" | "running" | "stopped" | "error") | null;
+                /** @description この日（始めた日）から */
+                since?: string | null;
+                /** @description この日（始めた日）まで */
+                until?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracePage"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

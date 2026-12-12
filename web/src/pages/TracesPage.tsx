@@ -4,10 +4,9 @@ import { useBooks, useTraces } from "../api/hooks";
 import type { TraceItem, TraceQuery } from "../api/models";
 import { Button } from "../components/ui/button";
 import { DataTable, dataColumns } from "../components/ui/DataTable";
-import { EmptyState } from "../components/ui/EmptyState";
 import { Input } from "../components/ui/input";
 import { formatDateTime, formatDuration, secondsBetween } from "../lib/format";
-import { type TraceResult, type TraceSearch, runLink, traceLink } from "../lib/router";
+import { type TraceResult, type TraceSearch, bookLink, runLink, traceLink } from "../lib/router";
 
 export const RESULT_LABELS: Record<TraceResult, string> = {
   passed: "合格",
@@ -27,12 +26,22 @@ export const RESULT_STYLE: Record<TraceResult, string> = {
 
 const column = dataColumns<TraceItem>();
 
-function traceColumns(bookId: string) {
+/** 列。本を選んでいなければ（全部の本。#380）、いちばん前に本の列を足す */
+function traceColumns(acrossBooks: boolean) {
+  const bookColumn = column.accessor("book_name", {
+    header: "本",
+    cell: ({ row: { original: trace } }) => (
+      <Link {...bookLink(trace.book_id)} className="text-slate-300 hover:underline">
+        {trace.book_name}
+      </Link>
+    ),
+  });
   return [
+    ...(acrossBooks ? [bookColumn] : []),
     column.accessor("label", {
       header: "試行",
       cell: ({ row: { original: trace } }) => (
-        <Link {...traceLink(bookId, trace.id)} className="font-medium text-slate-100 hover:underline">
+        <Link {...traceLink(trace.book_id, trace.id)} className="font-medium text-slate-100 hover:underline">
           {trace.label}
         </Link>
       ),
@@ -71,7 +80,7 @@ function traceColumns(bookId: string) {
       header: "実行",
       meta: { className: "font-mono text-[11.5px]" },
       cell: ({ row: { original: trace } }) => (
-        <Link {...runLink(bookId, trace.run_id, "trace")} className="text-slate-400 hover:underline">
+        <Link {...runLink(trace.book_id, trace.run_id, "trace")} className="text-slate-400 hover:underline">
           {trace.run_id}
         </Link>
       ),
@@ -83,7 +92,7 @@ const SELECT_CLASS = "border-input bg-background rounded-md border px-2 py-1.5 t
 
 /**
  * トレース（全体の画面。#349、docs/design/ui.md 9 節）。仕事の単位（章の 1 試行・修正項目の 1 試行）を
- * 新しい順に並べ、本・章・役・結果・期間で絞る。絞り込みは URL に残す。本をまたいで並べるのは #380。
+ * 新しい順に並べ、本・章・役・結果・期間で絞る。絞り込みは URL に残す。本を選ばなければ全部の本（#380）。
  */
 export function TracesPage({ search }: { search: TraceSearch }) {
   const navigate = useNavigate();
@@ -100,7 +109,7 @@ export function TracesPage({ search }: { search: TraceSearch }) {
     [search],
   );
   const { items, error, hasMore, loadingMore, loadMore } = useTraces(bookId, filter);
-  const columns = useMemo(() => traceColumns(bookId ?? ""), [bookId]);
+  const columns = useMemo(() => traceColumns(bookId === null), [bookId]);
   const update = (change: Partial<TraceSearch>) =>
     void navigate({ to: "/traces", search: { ...search, ...change }, replace: true });
 
@@ -110,7 +119,7 @@ export function TracesPage({ search }: { search: TraceSearch }) {
         <h1 className="text-xl font-semibold text-slate-100">トレース</h1>
         <p className="text-muted-foreground text-[13px]">
           仕事の単位（章の 1 試行・修正項目の 1
-          試行）ごとのトレースです。新しく始めた順。試行を開くと、スパンの木と、周ごとの関門の判定が並びます。
+          試行）ごとのトレースです。新しく始めた順。本を選ばなければ、全部の本を並べます。試行を開くと、スパンの木と、周ごとの関門の判定が並びます。
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3 text-[12.5px]">
@@ -122,7 +131,7 @@ export function TracesPage({ search }: { search: TraceSearch }) {
             onChange={(event) => update({ book: event.target.value || undefined })}
             className={SELECT_CLASS}
           >
-            <option value="">選ぶ</option>
+            <option value="">すべての本</option>
             {(books ?? []).map(({ book }) => (
               <option key={book.id} value={book.id}>
                 {book.name}
@@ -185,37 +194,31 @@ export function TracesPage({ search }: { search: TraceSearch }) {
           />
         </label>
       </div>
-      {bookId === null ? (
-        <EmptyState title="本を選んでください">
-          トレースは本ごとに並べます（本をまたいで並べるのは、これから）。
-        </EmptyState>
-      ) : (
-        <>
-          {error && <p className="text-[12px] text-rose-400">{error}</p>}
-          {items === null && !error ? (
-            <div role="status" className="text-muted-foreground py-6 text-center text-[13px]">
-              トレースを読み込んでいます…
-            </div>
-          ) : (
-            <DataTable
-              label="トレースの一覧"
-              data={items ?? []}
-              columns={columns}
-              getRowId={(trace) => trace.id}
-              empty={
-                Object.keys(filter).length > 0
-                  ? "当てはまる試行はありません。絞り込みを変えてください。"
-                  : "まだ試行がありません。実行が章を書き始めると、ここに並びます。"
-              }
-            />
-          )}
-          {hasMore && (
-            <Button type="button" variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
-              {loadingMore ? "読んでいます…" : "もっと読む"}
-            </Button>
-          )}
-        </>
-      )}
+      <>
+        {error && <p className="text-[12px] text-rose-400">{error}</p>}
+        {items === null && !error ? (
+          <div role="status" className="text-muted-foreground py-6 text-center text-[13px]">
+            トレースを読み込んでいます…
+          </div>
+        ) : (
+          <DataTable
+            label="トレースの一覧"
+            data={items ?? []}
+            columns={columns}
+            getRowId={(trace) => trace.id}
+            empty={
+              Object.keys(filter).length > 0
+                ? "当てはまる試行はありません。絞り込みを変えてください。"
+                : "まだ試行がありません。実行が章を書き始めると、ここに並びます。"
+            }
+          />
+        )}
+        {hasMore && (
+          <Button type="button" variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
+            {loadingMore ? "読んでいます…" : "もっと読む"}
+          </Button>
+        )}
+      </>
     </div>
   );
 }

@@ -18,7 +18,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | --- | --- | --- |
 | 本の一覧・新しい本 | `/books`・`/books/new` | books |
 | 状態（#379） | `/status?wait=` | status（本ごとの行とあなたの番。決め方はサーバー）・events |
-| トレース（今は本を 1 冊選ぶ。#349） | `/traces?book={b}&chapter=&role=&result=&since=&until=`・`/traces/{trace}?book={b}` | traces・chapters の周の判定・sessions |
+| トレース（本を選ばなければ全部の本。#349・#380） | `/traces?book={b}&chapter=&role=&result=&since=&until=`・`/traces/{trace}?book={b}` | traces（全部の本は `GET /traces`）・chapters の周の判定・sessions |
 | 品質と費用 | `/quality` | metrics |
 | 評価 | `/evaluations` | 評価の基盤 |
 | 設定（エージェントのログイン・公開の設定・サーバー） | `/settings` | agent-login・publish-settings・server |

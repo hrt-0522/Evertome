@@ -4,7 +4,7 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-from support import FakeAgent
+from support import FakeAgent, book_registry
 
 from textbook_creator.entrypoints.bootstrap import open_book
 from textbook_creator.workflow.runtime import Runner, RunnerSettings
@@ -17,9 +17,8 @@ pytestmark = needs_chromium
 ERROR = {"location": "1.1", "problem": "数が違う", "reason": "資料では 3", "fix": "3 にする"}
 
 
-@pytest.fixture
-def traced_book(library, registry):
-    book = library.create("トレースの本", simulate=True, book_id="trace-book")
+def trace_a_book(library, registry, book_id="trace-book", name="トレースの本") -> str:
+    book = library.create(name, simulate=True, book_id=book_id)
     registry.gate_script.extend(["failed", "passed"])  # ch01 は周 1 で不合格、周 2 で合格
     agent = FakeAgent({"writer": ["done", "done", "done"]})
     settings = RunnerSettings(
@@ -36,11 +35,18 @@ def traced_book(library, registry):
     return book.id
 
 
+@pytest.fixture
+def traced_book(library, registry):
+    return trace_a_book(library, registry)
+
+
 def test_find_an_attempt_and_read_why_it_failed(page, server, traced_book):
     page.goto(f"{server.url}/books")
     page.get_by_role("navigation", name="案内").get_by_role("link", name="トレース").click()
     page.wait_for_url("**/traces")
-    page.get_by_text("本を選んでください").wait_for()
+    page.get_by_role("table", name="トレースの一覧").get_by_role(
+        "link", name="ch01 の試行 1"
+    ).wait_for()
     page.get_by_label("本", exact=True).select_option(traced_book)
     page.wait_for_url(f"**/traces?book={traced_book}")
 
@@ -94,3 +100,22 @@ def test_chapter_page_links_to_its_traces(page, server, traced_book, library):
     page.get_by_role("table", name="トレースの一覧").get_by_role(
         "link", name="ch01 の試行 1"
     ).wait_for()
+
+
+def test_list_attempts_across_books(page, server, library, registry):
+    """本を選ばなければ、全部の本の試行を新しい順に、本の列を付けて並べる（#380）。"""
+    trace_a_book(library, registry, "first-book", "一冊め")
+    trace_a_book(library, book_registry(), "second-book", "二冊め")
+    page.goto(f"{server.url}/traces")
+    table = page.get_by_role("table", name="トレースの一覧")
+    table.get_by_role("link", name="二冊め").first.wait_for()
+    assert table.get_by_role("row").count() == 5  # 見出し＋2 冊×2 試行
+    assert table.get_by_role("link", name="一冊め").count() == 2
+    assert axe_violations(page) == []
+
+    page.get_by_label("章", exact=True).fill("ch01")
+    page.wait_for_url("**/traces?chapter=ch01")
+    table.get_by_role("link", name="ch02 の試行 1").first.wait_for(state="detached")
+    table.get_by_role("row", name="一冊め").get_by_role("link", name="ch01 の試行 1").click()
+    page.wait_for_url("**/traces/*?book=first-book")
+    page.get_by_role("heading", name="ch01 の試行 1").wait_for()

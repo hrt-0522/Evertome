@@ -134,15 +134,15 @@ export function useChapters(bookId: string, filter: ChapterQuery) {
 export const useChapter = (bookId: string, chapterId: string) =>
   useLoaded(queryKeys.chapter(bookId, chapterId), () => api.chapter(bookId, chapterId));
 
-/** 仕事の単位（章の 1 試行など）の一覧（区切って読む。#349）。本を選んでいなければ読まない */
+/** 仕事の単位（章の 1 試行など）の一覧（区切って読む。#349）。本を選んでいなければ全部の本（#380） */
 export function useTraces(bookId: string | null, filter: TraceQuery) {
   const query = useInfiniteQuery({
-    queryKey: [...queryKeys.traces(bookId ?? ""), "list", filter],
-    queryFn: ({ pageParam }) => api.traces(bookId ?? "", filter, pageParam ?? undefined),
+    queryKey: [...(bookId ? queryKeys.traces(bookId) : queryKeys.libraryTraces()), "list", filter],
+    queryFn: ({ pageParam }) =>
+      bookId ? api.traces(bookId, filter, pageParam ?? undefined) : api.libraryTraces(filter, pageParam ?? undefined),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.next_cursor,
     placeholderData: (previous) => previous,
-    enabled: bookId !== null,
   });
   return {
     items: query.data?.pages.flatMap((page) => page.items) ?? null,

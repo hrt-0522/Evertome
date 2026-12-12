@@ -268,6 +268,9 @@ export const api = {
     ),
   /** 全部の本の状態。待ちの種類で絞れる（#379） */
   status: (filter: StatusQuery) => unwrap(http.GET("/api/v1/status", { params: { query: filter } })),
+  /** 全部の本の仕事の単位。新しい順（#380） */
+  libraryTraces: (filter: TraceQuery, cursor?: string) =>
+    unwrap(http.GET("/api/v1/traces", { params: { query: { ...filter, cursor } } })),
   /** 仕事の単位（章の 1 試行など）の一覧。新しい順（#349） */
   traces: (bookId: string, filter: TraceQuery, cursor?: string) =>
     unwrap(

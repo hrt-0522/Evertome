@@ -164,7 +164,7 @@
 | FR-OB-03 | トレース（スパン）とセッションの生ログを見る | 済 | `run_spans`・`session_log` |
 | FR-OB-04 | メトリクス（時間・トークン・合格までの周の数）を見る | 済 | `run_metrics` |
 | FR-OB-05 | エージェントが見に行った URL と検索語を、本ごとと本をまたいで一覧で見る。引用した資料に見に行った記録がないものも出す | 済 | `get_book_links`・`get_library_links` |
-| FR-OB-06 | 本 1 冊のトレースを、仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧から開く。章・役・結果・期間で絞り込み、単位 1 つのスパンの木と、周ごとの関門の判定と指摘を並べて見る（#349。実行が何日も続いても、なぜ不合格かにすぐ答える） | 済 | `list_traces`・`get_trace` |
+| FR-OB-06 | トレースを、仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧から開く。本 1 冊か全部の本（#380）を、章・役・結果・期間で絞り込み、単位 1 つのスパンの木と、周ごとの関門の判定と指摘を並べて見る（#349。実行が何日も続いても、なぜ不合格かにすぐ答える） | 済 | `list_traces`・`list_library_traces`・`get_trace` |
 | FR-OB-07 | 全部の本の状態を 1 か所で見張る。本ごとにフェーズ・今のノードと役・待ち（利用枠と戻る時刻・あなたの番・素材）・脇に置いた章の数・あなたの番を並べ、待ちの種類で絞る（#379） | 済 | `get_status` |
 
 ### 3.11 成果物と公開（OU）
@@ -232,7 +232,7 @@
 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` | FR-OP-04 |
 | `list_runs`・`run_detail`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |
 | `get_book_links`・`get_library_links` | FR-OB-05 |
-| `list_traces`・`get_trace` | FR-OB-06 |
+| `list_traces`・`list_library_traces`・`get_trace` | FR-OB-06 |
 | `get_status` | FR-OB-07 |
 | `get_publish_settings`・`save_publish_settings`・`publish_book`・`roll_back_book`・`get_deployments` | FR-OU-02・FR-OU-03 |
 | `list_versions`・`get_backup`・`set_backup`・`create_backup_repository`・`push_backup` | FR-VH-01・FR-VH-02 |
