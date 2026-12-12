@@ -189,7 +189,7 @@ class ClaudeJudge:
         self.calls += 1
         self.log_dir.mkdir(parents=True, exist_ok=True)
         log_path = self.log_dir / f"judge-{self.calls:03d}.jsonl"
-        with tempfile.TemporaryDirectory(prefix="textbook-judge-") as workspace:
+        with tempfile.TemporaryDirectory(prefix="evertome-judge-") as workspace:
             request = DialogRequest(
                 system_prompt=instructions,
                 allowed_tools=[],

@@ -1,3 +1,4 @@
+import "./lib/legacyStorage"; // 名前を変える前の画面の控えを移す（#445）。言語の控えを読む前に動かす
 import "./i18n"; // 画面の言語（#429）。部品より先に用意する
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

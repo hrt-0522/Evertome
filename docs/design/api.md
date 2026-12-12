@@ -38,7 +38,7 @@
 
 ## 3. 約束の正本と、呼び出し側のコード
 
-- 正本はサーバーのコード（Pydantic の型）。`uv run textbook openapi` で [api/openapi.json](../../api/openapi.json) に書き出してコミットする
+- 正本はサーバーのコード（Pydantic の型）。`uv run evertome openapi` で [api/openapi.json](../../api/openapi.json) に書き出してコミットする
 - TypeScript（画面・Tauri）は `web/` で `npm run api:types` を動かし、`web/src/api/schema.d.ts` を作る（openapi-typescript）。手で型を書かない
 - Python（CLI・MCP）の呼び出し側も openapi.json から作る
 - 人が読むリファレンスは、設計資料のサイトの [API リファレンス](../site/api-reference.html)（openapi.json をそのまま描く。`scripts/build_docs_data.py` で書き出し直す）。動いているサーバーでは `/api/v1/docs` で試せる

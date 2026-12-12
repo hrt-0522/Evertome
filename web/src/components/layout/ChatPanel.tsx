@@ -13,16 +13,16 @@ import { AgentMessage } from "../ui/AgentMessage";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
 import type { Section } from "../../lib/router";
 
-const OPEN_KEY = "textbook-creator.chat.open";
+const OPEN_KEY = "evertome.chat.open";
 const CHAT_WIDTH: PaneWidthRule = {
-  storageKey: "textbook-creator.chat.width",
+  storageKey: "evertome.chat.width",
   defaultWidth: 380,
   minWidth: 300,
   maxWidth: 900,
   maxScreenFraction: 0.6,
 };
 /** ページからチャットの入力欄に文を入れるときに投げる。閉じていれば欄を開く。 */
-export const CHAT_INSERT = "textbook-creator:chat-insert";
+export const CHAT_INSERT = "evertome:chat-insert";
 // 欄が閉じていると受け手がいないので、開いて入力欄ができるまで預かっておく
 let pendingInsert: string | null = null;
 
