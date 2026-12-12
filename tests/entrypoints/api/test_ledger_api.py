@@ -5,8 +5,8 @@
 
 import pytest
 
-from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.domain.ledger import LedgerCandidate, LedgerEntry
+from evertome.entrypoints.bootstrap import open_book
 
 from .conftest import NO_KEY, run_job
 

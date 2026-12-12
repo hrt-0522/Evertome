@@ -2,10 +2,10 @@ import platform
 
 from book_fixtures import REQUIREMENTS
 
-from textbook_creator.adapters.notify import MacNotifier
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.phases.requirements.spec import validate
-from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
+from evertome.adapters.notify import MacNotifier
+from evertome.adapters.storage.library import Library
+from evertome.application.phases.requirements.spec import validate
+from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
 
 
 def test_requirements_validator():
@@ -47,7 +47,7 @@ def test_library_names_the_book_after_the_committed_title(tmp_path):
 
 
 def test_other_requirements_lists_the_latest_version_of_other_real_books(tmp_path):
-    from textbook_creator.application.books import other_requirements
+    from evertome.application.books import other_requirements
 
     library = Library(tmp_path)
     current = library.create("今の本")

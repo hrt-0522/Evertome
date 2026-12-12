@@ -4,8 +4,8 @@ import subprocess
 
 import pytest
 
-from textbook_creator.application.versioning import record_version
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.application.versioning import record_version
+from evertome.entrypoints.bootstrap import open_book
 
 from .conftest import NO_KEY, run_job
 

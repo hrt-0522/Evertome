@@ -1,6 +1,6 @@
 import json
 
-from textbook_creator.workflow.tracing import Tracer, semconv, trace_id_for
+from evertome.workflow.tracing import Tracer, semconv, trace_id_for
 
 
 def read_spans(run_dir):

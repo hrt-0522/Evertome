@@ -5,13 +5,13 @@ from pathlib import Path
 import pytest
 from pdf_fixtures import make_pdf
 
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.adapters.storage.resources import ResourceStore
-from textbook_creator.application.phases.requirements import turn
-from textbook_creator.application.phases.requirements.model import IntakeSpec
-from textbook_creator.application.phases.requirements.turn import IntakeTurnRunner
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.claude.session import SessionOutcome
+from evertome.adapters.storage.conversations import IntakeStore
+from evertome.adapters.storage.resources import ResourceStore
+from evertome.application.phases.requirements import turn
+from evertome.application.phases.requirements.model import IntakeSpec
+from evertome.application.phases.requirements.turn import IntakeTurnRunner
 
 SCHEMA = {
     "type": "object",

@@ -45,8 +45,9 @@
 
 - **macOS**：画面のサーバーを launchd で常駐させ、ループが動いている間は caffeinate で眠らせない
 - **Python 3.12 以上**と [uv](https://docs.astral.sh/uv/)
-- **アプリ専用のログイン**：エージェントは Claude Agent SDK で動き、Claude のプラン（サブスクリプション）の利用枠を使う。ログインはターミナルの claude とは分けてあり、`claude setup-token` で作った長期トークンを画面（本の一覧の「アプリのログイン」）で入れる。エージェントはアプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）で動くので、ターミナルの claude のログインには触れない。API キー（従量課金）は使わない
-- **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/textbook_creator/entrypoints/api/static` に入っている
+- **アプリ専用のログイン**：エージェントは Claude Agent SDK で動き、Claude のプラン（サブスクリプション）の利用枠を使う。ログインはターミナルの claude とは分けてあり、`claude setup-token` で作った長期トークンを画面（本の一覧の「アプリのログイン」）で入れる。エージェントはアプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）で動くので、ターミナルの claude のログインには触れない
+- **ログインの使い分け**：プランのトークンで動かすのは、本人が自分のプランで自分のために使うときだけ。Anthropic の決まりでは、ほかの人に配る道具で claude.ai のログインを使わせてはいけない（[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)）。ほかの人が使うなら、各自の API キー（従量課金）が前提になる。今の道具は API キーで動かす道をまだ持たない（[制約 C-01・C-02](docs/product/constraints.md)、[ADR 0031](docs/adr/0031-separate-app-login.md)）。試すだけなら、エージェントを呼ばない「作り物で動かす」が使える
+- **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/evertome/entrypoints/api/static` に入っている
 
 ## インストール
 
@@ -81,7 +82,7 @@ open http://127.0.0.1:8765
 4. 仕上げが終わると、修正のフェーズに入る
 5. 直したいところを修正項目にして、採用する
 
-画面ごとの詳しい操作は、アプリに同梱した使い方 [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) にあります。
+画面ごとの詳しい操作は、アプリに同梱した使い方 [src/evertome/manual/index.md](src/evertome/manual/index.md) にあります。
 
 試すだけなら、新しい本で「作り物で動かす」を選びます。エージェントを呼ばないので、利用枠を使わずに画面と流れを確かめられます。
 
@@ -109,7 +110,7 @@ open http://127.0.0.1:8765
 |---|---|
 | [docs/product/requirements.md](docs/product/requirements.md) | 機能の要件（できることの全部と、それを満たす API の操作） |
 | [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
-| [src/textbook_creator/manual/index.md](src/textbook_creator/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
+| [src/evertome/manual/index.md](src/evertome/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
 | [docs/README.md](docs/README.md) | 開発の文書の目次と、鮮度の決まり（今を表すもの・記録・時点の見通し・進み具合） |
 | [docs/design/](docs/design/overview.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面 |
 | [docs/architecture/](docs/architecture/layers.md) | コードの構成：層と依存の向き、どこに何を置くか、移行の進み具合 |
@@ -122,8 +123,8 @@ open http://127.0.0.1:8765
 ## フォルダの構成
 
 ```
-textbook_creator/
-├── src/textbook_creator/
+evertome/
+├── src/evertome/
 │   ├── workflow/      グラフを止まらずに動かし、記録を残す（本も Claude も知らない）
 │   │   ├── model/     グラフ・ノード・エッジ・役の型と、動かす前の検査
 │   │   ├── runtime/   実行器、チェックポイント、再開、ロック、利用枠の待ち、ファイルの通知、実行の読み出し
@@ -213,5 +214,5 @@ npm run check
 |---|---|
 | `npm run check` | 型（tsc）・書き方（oxlint）・整形（Prettier）をまとめて確かめる |
 | `npm run format` | 整形する（Tailwind のクラスの並びもそろえる） |
-| `npm run build` | 画面を作り直して `src/textbook_creator/entrypoints/api/static` に置く |
+| `npm run build` | 画面を作り直して `src/evertome/entrypoints/api/static` に置く |
 | `npm run dev` | 画面の開発用サーバー（http://127.0.0.1:5173。API は 8765 に送る） |

@@ -3,17 +3,17 @@
 import dataclasses
 from pathlib import Path
 
-from textbook_creator.application.app import (
+from evertome.application.app import (
     FINISH_GRAPH,
     REVISE_GRAPH,
     WRITE_GRAPH,
     next_graph,
     respond,
 )
-from textbook_creator.application.phases.finish.nodes import batches_of, finisher_path, record_batch
-from textbook_creator.common.files import read_json, write_json_atomic
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
+from evertome.application.phases.finish.nodes import batches_of, finisher_path, record_batch
+from evertome.common.files import read_json, write_json_atomic
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
 
 
 async def run_graph(root: Path, graph: str):
@@ -82,7 +82,7 @@ def test_a_book_never_finished_is_not_completed(tmp_path):
 def test_findings_are_split_into_batches_per_review_and_unreported_ones_stay_undone(
     tmp_path, monkeypatch
 ):
-    monkeypatch.setattr("textbook_creator.application.phases.finish.nodes.BATCH_SIZE", 2)
+    monkeypatch.setattr("evertome.application.phases.finish.nodes.BATCH_SIZE", 2)
     findings = [
         {"番号": number, "review": review}
         for number, review in enumerate(["p1-text", "p1-text", "p1-text", "p1-figures"])

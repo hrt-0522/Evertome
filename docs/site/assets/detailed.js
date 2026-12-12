@@ -230,7 +230,7 @@
   renderers.modules = function () {
     const panel = document.getElementById("panel-modules");
     panel.appendChild(
-      html("p", "diagram-description", "src/textbook_creator の下のすべての Python のモジュールと、モジュールの説明の 1 行目。層ごとに並べています（今のコードから取り出したもの）。")
+      html("p", "diagram-description", "src/evertome の下のすべての Python のモジュールと、モジュールの説明の 1 行目。層ごとに並べています（今のコードから取り出したもの）。")
     );
     const groups = new Map();
     generated.modules.forEach((module) => {
@@ -254,7 +254,7 @@
       const body = html("tbody");
       groups.get(layer).forEach((module) => {
         const row = html("tr");
-        row.appendChild(html("td", "", module.path.replace(/^textbook_creator\//, "")));
+        row.appendChild(html("td", "", module.path.replace(/^evertome\//, "")));
         row.appendChild(html("td", "", module.summary || "—"));
         body.appendChild(row);
       });

@@ -2,10 +2,10 @@
 
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.adapters.storage.progress import ProgressStore
-from textbook_creator.application.revisions import add_human_revision
-from textbook_creator.domain.book import ChapterProgress, Progress
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.adapters.storage.progress import ProgressStore
+from evertome.application.revisions import add_human_revision
+from evertome.domain.book import ChapterProgress, Progress
+from evertome.entrypoints.bootstrap import open_book
 
 ERROR = {"location": "1.1", "problem": "数が違う", "reason": "資料では 3", "fix": "3 にする"}
 

@@ -8,7 +8,7 @@ export default defineConfig({
   // 画面の場所はふつうのパス（/books/...）。どの深さのページからも同じファイルを読むよう、根からのパスにする（#353）
   base: "/",
   build: {
-    outDir: "../src/textbook_creator/entrypoints/api/static",
+    outDir: "../src/evertome/entrypoints/api/static",
     emptyOutDir: true,
     chunkSizeWarningLimit: 1500,
   },

@@ -5,9 +5,9 @@
 
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.adapters.storage.progress import ProgressStore
-from textbook_creator.common.files import write_json_atomic
-from textbook_creator.domain.book import ChapterProgress, Progress
+from evertome.adapters.storage.progress import ProgressStore
+from evertome.common.files import write_json_atomic
+from evertome.domain.book import ChapterProgress, Progress
 
 FINDING = {
     "kind": "表記",

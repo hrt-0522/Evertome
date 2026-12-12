@@ -5,7 +5,7 @@ import os
 import pytest
 from pdf_fixtures import make_pdf
 
-from textbook_creator.adapters.storage.resources import ResourceStore
+from evertome.adapters.storage.resources import ResourceStore
 
 
 def test_a_pdf_is_turned_into_text_the_agent_can_read(tmp_path):

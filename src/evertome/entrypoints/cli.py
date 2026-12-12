@@ -1,0 +1,227 @@
+"""textbook コマンド。
+
+textbook serve [--port 8765]     画面のサーバーを動かす（http://127.0.0.1:8765）
+textbook launchd [--write]       画面のサーバーを launchd で常駐させる設定を出す・書く
+textbook books                   本の一覧
+textbook loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simulate]
+                                 1 冊のループを動かす（ふだんは画面のサーバーが呼ぶ）
+textbook chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
+textbook openapi [--check]       API の約束を api/openapi.json に書き出す（--check は差を見るだけ）
+textbook contract-schemas [--check]
+                                 基盤どうしの約束の JSON Schema を contracts/ に書き出す
+"""
+
+import argparse
+import asyncio
+import logging
+import os
+import sys
+from pathlib import Path
+
+from evertome.adapters.storage.library import Library
+from evertome.application.app import PHASE_LABELS
+from evertome.application.loops import print_report, run_daemon
+from evertome.application.versioning import (
+    loop_started_message,
+    loop_stopped_message,
+    record_version,
+)
+from evertome.entrypoints.bootstrap import (
+    book_app,
+    make_access,
+    make_backup_repositories,
+    make_delivery,
+    make_evaluations,
+    make_login,
+    make_runner,
+    make_supervisor,
+    open_book,
+)
+from evertome.entrypoints.launchd import current_path_env, render_launchd_plist
+from evertome.entrypoints.telemetry import configure_telemetry
+from evertome.workflow.runtime.reader import RunReader
+
+SERVER_LABEL = "local.textbook-creator.server"
+REPOSITORY = Path(__file__).resolve().parents[3]  # evertome のフォルダ（src の 1 つ上）
+# 作り物のセッションの 1 歩の待ち時間。画面で本物らしく動いて見えるように待つ。
+# テストは環境変数で縮める（tests/conftest.py。待つだけで CI の時間を使っていた。#406）
+DEFAULT_SIMULATE_STEP_SECONDS = 0.4
+SIMULATE_STEP_ENV = "TEXTBOOK_SIMULATE_STEP_SECONDS"
+
+
+def default_simulate_step() -> float:
+    """--simulate-step の既定（環境変数 TEXTBOOK_SIMULATE_STEP_SECONDS があればその値）。"""
+    value = os.environ.get(SIMULATE_STEP_ENV)
+    return float(value) if value else DEFAULT_SIMULATE_STEP_SECONDS
+
+
+def legacy_main(argv: list[str] | None = None) -> int:
+    """古いコマンド textbook の入口。移るあいだだけ残す（ADR 0075・#444）。"""
+    message = "textbook コマンドは evertome に名前が変わりました。evertome を使ってください。"
+    print(message, file=sys.stderr)
+    return main(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="evertome", description="Evertome")
+    commands = parser.add_subparsers(dest="command", required=True)
+    serve_parser = commands.add_parser("serve", help="画面のサーバーを動かす")
+    serve_parser.add_argument("--host", default="127.0.0.1")
+    serve_parser.add_argument("--port", type=int, default=8765)
+    serve_parser.add_argument(
+        "--allow-host",
+        action="append",
+        default=[],
+        help="127.0.0.1・localhost のほかに受け付ける名前（Tailscale の名前など。何度でも）",
+    )
+    launchd_parser = commands.add_parser("launchd", help="画面のサーバーを常駐させる設定")
+    launchd_parser.add_argument("--write", action="store_true")
+    commands.add_parser("books", help="本の一覧")
+    loop_parser = commands.add_parser("loop", help="1 冊のループを動かす")
+    loop_parser.add_argument("--book", type=Path, required=True)
+    loop_parser.add_argument("action", choices=["run", "daemon", "status", "check"])
+    loop_parser.add_argument(
+        "--simulate", action="store_true", help="作り物のセッションで動かす（利用枠を使わない）"
+    )
+    loop_parser.add_argument("--simulate-step", type=float, default=default_simulate_step())
+    loop_parser.add_argument(
+        "--graph", choices=sorted(PHASE_LABELS), help="動かすグラフ（なければ本の状態で決める）"
+    )
+    chapter_parser = commands.add_parser("chapter", help="1 章の書き出しと機械の検査")
+    chapter_parser.add_argument("--book", type=Path, required=True)
+    chapter_parser.add_argument("chapter_id")
+    openapi_parser = commands.add_parser("openapi", help="API の約束を api/openapi.json に書き出す")
+    openapi_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
+    schemas_parser = commands.add_parser(
+        "contract-schemas", help="基盤どうしの約束の JSON Schema を contracts/ に書き出す"
+    )
+    schemas_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
+    arguments = parser.parse_args(argv)
+
+    logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
+    if arguments.command in ("serve", "loop"):
+        configure_telemetry("server" if arguments.command == "serve" else "loop")
+    if arguments.command == "serve":
+        return serve(arguments.host, arguments.port, tuple(arguments.allow_host))
+    if arguments.command == "launchd":
+        return write_server_launchd(arguments.write)
+    if arguments.command == "books":
+        for book in Library().books():
+            mark = "（作り物）" if book.simulate else ""
+            print(f"{book.id:<32} {book.name}{mark}")
+        return 0
+    if arguments.command == "chapter":
+        return chapter(arguments.book, arguments.chapter_id)
+    if arguments.command == "openapi":
+        return write_openapi(arguments.check)
+    if arguments.command == "contract-schemas":
+        from evertome.entrypoints.contract_schemas import write_contract_schemas
+
+        return write_contract_schemas(arguments.check)
+    return loop(arguments)
+
+
+def chapter(root: Path, chapter_id: str) -> int:
+    from evertome.application.checks import machine_check
+
+    problems = machine_check(open_book(root.resolve()), chapter_id)
+    if problems:
+        print(f"{chapter_id}：機械の検査で {len(problems)} 件")
+        for problem in problems:
+            print(f"  - {problem}")
+        return 1
+    print(f"{chapter_id}：機械の検査は通った（2 つの検査役の判定はまだ）")
+    return 0
+
+
+def loop(arguments: argparse.Namespace) -> int:
+    app = book_app(arguments.book, arguments.graph)
+    if arguments.action == "status":
+        for run in RunReader(app.settings.runs_dir).list_runs()[:20]:
+            print(f"{run['run_id']:<40} {run['status']:<10} {run.get('outcome') or ''}")
+        return 0
+    runner = make_runner(app, arguments.simulate, arguments.simulate_step)
+    if arguments.action == "check":
+        runner.preflight(app.entry_graph)
+        print("検査を通りました")
+        return 0
+    # ループの前後で本のバージョンを記録する（画面で直したことも、ここで残る。#86）
+    services = open_book(app.project_root.resolve())
+    record_version(services, loop_started_message(app.entry_graph))
+    try:
+        if arguments.action == "daemon":
+            return run_daemon(app, runner)
+        return print_report(asyncio.run(runner.start(app.entry_graph, app.initial_context())))
+    finally:
+        record_version(services, loop_stopped_message(app.entry_graph))
+
+
+def write_openapi(check: bool) -> int:
+    from evertome.entrypoints.openapi_document import (
+        OPENAPI_PATH,
+        openapi_document,
+        render_openapi,
+    )
+
+    rendered = render_openapi(openapi_document())
+    current = OPENAPI_PATH.read_text(encoding="utf-8") if OPENAPI_PATH.exists() else ""
+    if check:
+        if rendered != current:
+            print(f"{OPENAPI_PATH} がコードと合っていません。textbook openapi で書き出してください")
+            return 1
+        print("API の約束は今のコードと合っています")
+        return 0
+    OPENAPI_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OPENAPI_PATH.write_text(rendered, encoding="utf-8")
+    print(f"書きました：{OPENAPI_PATH}")
+    return 0
+
+
+def serve(host: str, port: int, allowed_hosts: tuple[str, ...] = ()) -> int:
+    import uvicorn
+
+    from evertome.entrypoints.api.app import create_app
+    from evertome.entrypoints.api.security import RequestGuard
+
+    library = Library()
+    app = create_app(
+        library,
+        make_supervisor(library),
+        guard=RequestGuard(port, extra_hosts=allowed_hosts),
+        open_book=open_book,
+        delivery=make_delivery(library.books_dir),
+        agent_login=make_login(),
+        backup_repositories=make_backup_repositories(),
+        evaluations=make_evaluations(library.books_dir),
+        **make_access(library.books_dir),
+    )
+    print(f"画面：http://{host}:{port}（本の置き場所：{library.books_dir}）")
+    uvicorn.run(app, host=host, port=port, log_level="warning")
+    return 0
+
+
+def write_server_launchd(write: bool) -> int:
+    log_directory = REPOSITORY / "logs"
+    log_directory.mkdir(parents=True, exist_ok=True)
+    plist = render_launchd_plist(
+        SERVER_LABEL,
+        [os.path.normpath(Path(sys.executable).absolute()), "-m", "evertome", "serve"],
+        REPOSITORY,
+        log_directory,
+        "server",
+        current_path_env(),
+        keep_alive_always=True,
+        process_type="Interactive",
+    )
+    if not write:
+        print(plist)
+        return 0
+    target = Path.home() / "Library" / "LaunchAgents" / f"{SERVER_LABEL}.plist"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(plist, encoding="utf-8")
+    print(f"書きました：{target}")
+    print(f"有効にする：launchctl bootstrap gui/$(id -u) {target}")
+    print(f"再起動：    launchctl kickstart -k gui/$(id -u)/{SERVER_LABEL}")
+    print("（ProcessType などを変えたら kickstart でなく bootout して bootstrap し直す）")
+    print(f"止める：    launchctl bootout gui/$(id -u)/{SERVER_LABEL}")
+    return 0

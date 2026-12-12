@@ -1,6 +1,6 @@
 """全体の設定で、アプリのログインの長期トークンを入れる（#360）。本の一覧は、入れていなければ案内だけ出す。"""
 
-from textbook_creator.adapters.claude.login import AppLogin
+from evertome.adapters.claude.login import AppLogin
 
 from .conftest import needs_chromium
 

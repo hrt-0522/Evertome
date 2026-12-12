@@ -4,16 +4,16 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.storage.book_meta import BookMetaFile
-from textbook_creator.application.books import set_verify_domains
-from textbook_creator.application.checks import check_placeholders
-from textbook_creator.application.phases.write import nodes, prompts
-from textbook_creator.application.phases.write.roles import book_domains, make_roles
-from textbook_creator.application.prompts import code_rules
-from textbook_creator.common.files import read_json, write_json_atomic
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.workflow import NodeContext
+from evertome.adapters.storage.book_meta import BookMetaFile
+from evertome.application.books import set_verify_domains
+from evertome.application.checks import check_placeholders
+from evertome.application.phases.write import nodes, prompts
+from evertome.application.phases.write.roles import book_domains, make_roles
+from evertome.application.prompts import code_rules
+from evertome.common.files import read_json, write_json_atomic
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import open_book
+from evertome.workflow import NodeContext
 
 
 def placeholder_problems(text: str) -> list[str]:
@@ -164,7 +164,7 @@ def test_verifier_ignores_timing_jitter_and_relay_cuts():
 
 
 def _plan():
-    from textbook_creator.application.checks import ChapterPlan
+    from evertome.application.checks import ChapterPlan
 
     return ChapterPlan({"id": "p1", "title": "部"}, {"id": "ch04", "title": "章"}, {})
 

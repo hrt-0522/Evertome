@@ -2,8 +2,8 @@
 
 import pytest
 
-from textbook_creator.application.sessions import PendingLogins, Sessions, safe_return_path
-from textbook_creator.domain.auth import LoginFailedError, Principal
+from evertome.application.sessions import PendingLogins, Sessions, safe_return_path
+from evertome.domain.auth import LoginFailedError, Principal
 
 ALICE = Principal("auth0|alice", "screen", ("read", "operate", "admin"), "token")
 RENEWED = Principal("auth0|alice", "screen", ("read",), "token")

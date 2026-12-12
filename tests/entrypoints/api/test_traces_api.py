@@ -5,8 +5,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from support import FakeAgent, book_registry
 
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.workflow.runtime import Runner, RunnerSettings
+from evertome.entrypoints.bootstrap import open_book
+from evertome.workflow.runtime import Runner, RunnerSettings
 
 ERROR = {"location": "1.1", "problem": "数が違う", "reason": "資料では 3", "fix": "3 にする"}
 
