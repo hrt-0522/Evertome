@@ -211,6 +211,7 @@ async def run_assessor(services: BookServices, previous: int, version: int) -> I
         system_prompt="あなたは技術書の要件の変更の影響を見積もる役です。読むだけで、書き換えません。",
         allowed_tools=READ_TOOLS,
         model=MODELS["requirements"],
+        agent_name="requirements",
         max_turns=MAX_TURNS,
         cwd=services.paths.root,
         output_schema=ImpactReport.model_json_schema(),

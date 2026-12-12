@@ -199,6 +199,7 @@ async def run_planner(
         system_prompt="あなたは技術書の計画役です。章の細分化を作ります。読むだけで、書き換えません。",
         allowed_tools=READ_TOOLS,
         model=MODELS["planner"],
+        agent_name="planner",
         max_turns=MAX_TURNS,
         cwd=services.paths.root,
         output_schema=ChapterDetails.model_json_schema(),

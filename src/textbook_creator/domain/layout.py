@@ -41,6 +41,8 @@ adapters/storage/book_files.py（約束は domain/ports.py の BookFiles。#241�
   runs/              ループの実行の記録（トレース、チェックポイント、ログ）
     STOP             置くと、ノードの切れ目で止まる
     control.json     画面の Start・Stop の状態
+  jobs/              仕事（裏で動く処理）の記録 <仕事>.json（#149）
+    <仕事>/          要件定義・チャット欄の 1 回のやり取りのトレース（spans.jsonl・live.json。#376）
 """
 
 from dataclasses import dataclass

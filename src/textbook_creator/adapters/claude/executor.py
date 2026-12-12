@@ -105,7 +105,7 @@ class AgentNodeExecutor:
             outcome = await self.session_runner(prompt, options, log_path)
         finally:
             hooks.close_leftovers()
-        record_session(span, role, outcome, hooks)
+        record_session(span, role.name, role.model, outcome, hooks)
 
         if outcome.status == "unauthenticated":
             raise RateLimited(
@@ -152,12 +152,15 @@ class AgentNodeExecutor:
         return NodeResult("done", note=(outcome.result_text or "")[:300])
 
 
-def record_session(span: Span, role: Role, outcome: SessionOutcome, hooks: ToolHooks) -> None:
-    """セッションの結果を、エージェントのスパンとモデルのターンのスパンに書く。"""
+def record_session(
+    span: Span, agent_name: str, model: str | None, outcome: SessionOutcome, hooks: ToolHooks
+) -> None:
+    """セッションの結果を、エージェントのスパンとモデルのターンのスパンに書く。
+    ループのノードと、画面の対話（adapters/claude/dialog.py。#376）で同じ形にする。"""
     init = outcome.init or {}
     attributes = {
         semconv.CONVERSATION_ID: outcome.session_id or "",
-        semconv.REQUEST_MODEL: role.model or init.get("model", ""),
+        semconv.REQUEST_MODEL: model or init.get("model", ""),
         semconv.RESPONSE_MODEL: outcome.models[0] if outcome.models else "",
         semconv.COST_USD: outcome.cost_usd or 0.0,
         semconv.NUM_TURNS: outcome.num_turns,
@@ -183,7 +186,7 @@ def record_session(span: Span, role: Role, outcome: SessionOutcome, hooks: ToolH
             attributes={
                 semconv.OPERATION_NAME: semconv.OPERATION_CHAT,
                 semconv.PROVIDER_NAME: semconv.PROVIDER_ANTHROPIC,
-                semconv.AGENT_NAME: role.name,
+                semconv.AGENT_NAME: agent_name,
                 semconv.RESPONSE_MODEL: turn.model,
                 semconv.CONVERSATION_ID: outcome.session_id or "",
                 **semconv.usage_attributes(turn.usage),

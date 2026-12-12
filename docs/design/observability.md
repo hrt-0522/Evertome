@@ -86,7 +86,7 @@ flowchart LR
 - **今の単位**：章の 1 試行（`chapter`。実行と、修正の「章を書き直す」の両方）と、修正項目の 1 試行（`revision`）。計画・仕上げは 1 実行が 1 回の仕事なので、実行のトレースがそのまま単位になる。実行のトレースは、単位を束ねる短いトレース（設計書を読む・次の章・記録する・まとめる）になる
 - **つなぎ方**：単位の頭のスパン（`invoke_workflow chapter` など）と、それを呼んだ実行のノード（`subgraph chapter`）を、スパンのリンク（span link）で両方向につなぐ。OpenTelemetry の側では単位の頭は親のない根。`spans.jsonl` では、今の画面が木を描けるよう、頭の `parent_span_id` に呼んだノードを残し、`links` にも書く（API の `Span.links`）
 - **探すための属性**：単位の頭に `graphloop.trace.unit`（グラフの名前）と、入ったときの文脈（`graphloop.context.chapter_id`・`attempt`・`round`・`revision_id`）。結果は頭の `graphloop.outcome`（合格・不合格）。役は中のエージェントのスパンの `gen_ai.agent.name`
-- **まだのもの**：チャット欄の 1 回のやり取りと要件定義の 1 回のやり取りは、今はトレースを作っていない。作るときは、それぞれ 1 回を 1 トレースにする（#376）
+- **画面の対話**：チャット欄の 1 回のやり取りと要件定義の 1 回のやり取り（仕事の `chat_turn`・`intake_turn`）も、それぞれ 1 トレース（#376、[ADR 0061](../adr/0061-trace-chat-and-intake-turns.md)）。頭は `invoke_workflow <仕事の種類>` で、`graphloop.trace.unit` と本・仕事の ID・種類（`textbook.book.id`・`textbook.job.id`・`textbook.job.kind`）を付ける。中はループと同じ `invoke_agent`・`execute_tool`・`chat`。置き場は仕事の記録の隣（`books/<本>/jobs/<仕事>/spans.jsonl`）で、同じスパンを OpenTelemetry にも出す。頭のスパンは `workflow/tracing` の `current_span`（ContextVar）で対話の部品に渡す
 
 理由：画面の問い（「この章はなぜ不合格か」）の単位と、トレースの単位がそろう。既製の道具でもそのまま開ける。
 

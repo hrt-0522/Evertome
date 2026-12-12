@@ -16,10 +16,36 @@ from dataclasses import dataclass, field
 from textbook_creator.application.services import BookServices
 from textbook_creator.common.files import now_iso
 from textbook_creator.domain.jobs import INTERRUPTED, Job, JobKind, new_job_id
+from textbook_creator.workflow.tracing import Span, Tracer, semconv, span_in_context
+from textbook_creator.workflow.tracing.tracer import SpanStatus
 
 logger = logging.getLogger(__name__)
 
 Work = Callable[[], Awaitable[None]]
+
+# 1 回のやり取りを 1 つのトレースにする仕事（#376、ADR 0061）。置き場は仕事の記録の隣
+# （books/<本>/jobs/<仕事>/spans.jsonl）で、同じスパンを OpenTelemetry にも出す
+TRACED_JOBS: frozenset[JobKind] = frozenset({"intake_turn", "chat_turn"})
+BOOK_ID = "textbook.book.id"
+JOB_ID = "textbook.job.id"
+JOB_KIND = "textbook.job.kind"
+
+
+def job_root_span(services: BookServices, job: Job) -> Span:
+    """仕事のトレースの頭のスパン（仕事の単位。#348 と同じ印を付ける）。"""
+    tracer = Tracer(services.paths.jobs_dir / job.id, job.id)
+    return tracer.start_span(
+        f"{semconv.OPERATION_WORKFLOW} {job.kind}",
+        semconv.KIND_GRAPH,
+        attributes={
+            semconv.OPERATION_NAME: semconv.OPERATION_WORKFLOW,
+            semconv.TRACE_UNIT: job.kind,
+            BOOK_ID: services.paths.root.name,
+            JOB_ID: job.id,
+            JOB_KIND: job.kind,
+        },
+        new_trace=True,
+    )
 
 
 class JobBusyError(Exception):
@@ -80,17 +106,27 @@ class JobRunner:
     async def run(self, services: BookServices, job: Job, work: Work) -> None:
         job = job.running(now_iso())
         services.jobs.save(job)
+        root = job_root_span(services, job) if job.kind in TRACED_JOBS else None
+        status: SpanStatus = "ok"
         try:
-            await work()
+            if root is None:
+                await work()
+            else:
+                with span_in_context(root):
+                    await work()
         except asyncio.CancelledError:
+            status = "interrupted"
             services.jobs.save(job.finished("canceled", now_iso(), "取り消しました"))
             raise
         except Exception as error:
+            status = "error"
             logger.exception("仕事に失敗しました：%s（%s）", job.id, job.kind)
             services.jobs.save(job.finished("failed", now_iso(), str(error)))
         else:
             services.jobs.save(job.finished("succeeded", now_iso()))
         finally:
+            if root is not None:
+                root.end(status)
             self.tasks.pop(job.id, None)
 
     async def cancel(self, services: BookServices, job_id: str) -> Job:
