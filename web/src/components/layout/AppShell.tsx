@@ -326,7 +326,7 @@ function PhoneBar({ section, bookId, bookName }: { section: Section; bookId?: st
 }
 
 /**
- * チャット欄の入口（#395、ADR 0066）。どのページでも右下に浮かべ、同じ場所から呼べるようにする。
+ * チャット欄の入口（#395、ADR 0069）。どのページでも右下に浮かべ、同じ場所から呼べるようにする。
  * 欄を開いているあいだは、欄の「閉じる」と重ならないよう出さない。
  */
 function ChatLauncher({ onOpen }: { onOpen: () => void }) {
