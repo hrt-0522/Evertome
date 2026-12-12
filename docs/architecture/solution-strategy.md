@@ -98,7 +98,7 @@ flowchart LR
 | 生成 | エンジン、フェーズ、作る役と関門（検査役と合否の関数）、本のフォルダ、知識（台帳・出典・見に行ったリンク）、公開できる本のバージョンを作ること | 外からの採点、公開の先へ出すこと | [ADR 0038](../adr/0038-split-gate-and-external-grading.md)、[0036](../adr/0036-knowledge-contract-inside-generation.md) |
 | 観測 | 記録を集める・置く・読む仕組み（OTLP・Collector・DuckDB）。トレースを探るのは既製の道具 | 本の中身（生ログの全文は送らない） | [ADR 0037](../adr/0037-otlp-and-contracts-first.md)、[design/observability.md](../design/observability.md) |
 | 評価 | 道具が良くなったかを測る外からの採点、問題のセット、物差し、採点役の確かめ | 生成のコードの import、知識の写し | [ADR 0038](../adr/0038-split-gate-and-external-grading.md)、[design/evaluation.md](../design/evaluation.md) |
-| 配布 | 成果物の置き場、公開の先、出す・上げる・戻す、承認、配布の記録、トップのページ、公開用リポジトリとのつながり | ページの組み方、本のフォルダと本の git（控えも生成）、関門と採点の中身（読むだけ） | [ADR 0047](../adr/0047-split-delivery-platform.md)、[design/delivery.md](../design/delivery.md) |
+| 配布 | 成果物の置き場、公開の先、出す・上げる・戻す、承認、配布の記録、トップのページ、公開用リポジトリとのつながり | ページの組み方、本のフォルダと本の git（控えも生成）、関門と採点の中身（読むだけ） | [ADR 0047](../adr/0047-split-delivery-platform.md)、[0066](../adr/0066-split-reading-room-repository.md)（トップ・望む状態・組み立ては別のリポジトリ Reading Room へ）、[design/delivery.md](../design/delivery.md) |
 
 基盤どうしの約束は 5 つ（バージョンの印・記録の形・評価の記録・成果物を読む API・公開できる本のバージョン）。どれも型で書き、バージョンを付け、契約テストで守る。知識は別の基盤にせず、読み書きの口だけ決めて生成の中に置く（[ADR 0036](../adr/0036-knowledge-contract-inside-generation.md)）。
 
