@@ -56,7 +56,7 @@ DELIVERY_LANE: tuple[JobKind, ...] = ("publish", "rollback", "backup_repository"
 IMPORT_LANE: tuple[JobKind, ...] = ("ledger_triage", "check_import")
 
 # 画面のサーバーを起こし直すコマンド（launchd で常駐させているとき）
-RESTART_SERVER = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server"
+RESTART_SERVER = "launchctl kickstart -k gui/$(id -u)/local.evertome.server"
 SERVER_OUTDATED = (
     "画面のサーバーが、道具を更新する前の古いコードで動いています。サーバーを起こし直してください："
 )

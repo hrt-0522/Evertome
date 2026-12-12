@@ -4,9 +4,9 @@ import { useServer } from "../../api/hooks";
 
 // 起こし直すコマンド。API は返さない（動かしている場所で違うため。#148）ので、今の動かし方
 // （Mac の launchd。README の「サーバーを再起動する」）のものを画面が持つ
-const RESTART_COMMAND = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server";
+const RESTART_COMMAND = "launchctl kickstart -k gui/$(id -u)/local.evertome.server";
 // 仕事を動かすワーカー（#270）。README の「常駐させる」で入れたものを起こす
-const START_WORKER_COMMAND = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.worker";
+const START_WORKER_COMMAND = "launchctl kickstart -k gui/$(id -u)/local.evertome.worker";
 
 /**
  * 道具を更新したあと、画面のサーバーが古いコードのまま動いていれば、起こし直すコマンドを出す。

@@ -28,6 +28,7 @@ from evertome.application.versioning import (
     loop_stopped_message,
     record_version,
 )
+from evertome.common.environment import PREFIX, setting
 from evertome.entrypoints.bootstrap import (
     book_app,
     make_access,
@@ -46,18 +47,21 @@ from evertome.workflow.runtime.reader import RunReader
 
 logger = logging.getLogger(__name__)
 
-SERVER_LABEL = "local.textbook-creator.server"
-WORKER_LABEL = "local.textbook-creator.worker"  # 仕事を動かすワーカー（#270）
+SERVER_LABEL = "local.evertome.server"
+WORKER_LABEL = "local.evertome.worker"  # 仕事を動かすワーカー（#270）
+# 名前を変える前の常駐の名前（ADR 0075・#445）。書き直すときに古い登録を外す
+LEGACY_SERVER_LABEL = "local.textbook-creator.server"
 REPOSITORY = Path(__file__).resolve().parents[3]  # evertome のフォルダ（src の 1 つ上）
 # 作り物のセッションの 1 歩の待ち時間。画面で本物らしく動いて見えるように待つ。
 # テストは環境変数で縮める（tests/conftest.py。待つだけで CI の時間を使っていた。#406）
 DEFAULT_SIMULATE_STEP_SECONDS = 0.4
-SIMULATE_STEP_ENV = "TEXTBOOK_SIMULATE_STEP_SECONDS"
+SIMULATE_STEP_SETTING = "SIMULATE_STEP_SECONDS"
+SIMULATE_STEP_ENV = PREFIX + SIMULATE_STEP_SETTING  # EVERTOME_SIMULATE_STEP_SECONDS
 
 
 def default_simulate_step() -> float:
-    """--simulate-step の既定（環境変数 TEXTBOOK_SIMULATE_STEP_SECONDS があればその値）。"""
-    value = os.environ.get(SIMULATE_STEP_ENV)
+    """--simulate-step の既定（環境変数 EVERTOME_SIMULATE_STEP_SECONDS があればその値）。"""
+    value = setting(SIMULATE_STEP_SETTING)
     return float(value) if value else DEFAULT_SIMULATE_STEP_SECONDS
 
 
@@ -297,5 +301,10 @@ def write_server_launchd(write: bool) -> int:
         print(f"  有効にする：launchctl bootstrap gui/$(id -u) {target}")
         print(f"  再起動：    launchctl kickstart -k gui/$(id -u)/{label}")
         print(f"  止める：    launchctl bootout gui/$(id -u)/{label}")
+    legacy = Path.home() / "Library" / "LaunchAgents" / f"{LEGACY_SERVER_LABEL}.plist"
+    if legacy.exists():
+        legacy.unlink()
+        print(f"古い登録のファイルを消しました：{legacy}")
+        print(f"古い登録を外す：launchctl bootout gui/$(id -u)/{LEGACY_SERVER_LABEL}")
     print("（ProcessType などを変えたら kickstart でなく bootout して bootstrap し直す）")
     return 0

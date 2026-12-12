@@ -7,9 +7,9 @@
 
 設定は、アプリのデータの場所の identity-provider.json（infra/auth0 の server_config を
 書き出したもの。docs/operations/identity-provider.md）。環境変数があればそちらを使う：
-- TEXTBOOK_OIDC_ISSUER：提供元。末尾の / まで書く（例 https://<テナント>.auth0.com/）
-- TEXTBOOK_OIDC_AUDIENCE：API の識別子
-- TEXTBOOK_OIDC_JWKS_URL：JWKS の場所（なければ提供元の案内 discovery から引く）
+- EVERTOME_OIDC_ISSUER：提供元。末尾の / まで書く（例 https://<テナント>.auth0.com/）
+- EVERTOME_OIDC_AUDIENCE：API の識別子
+- EVERTOME_OIDC_JWKS_URL：JWKS の場所（なければ提供元の案内 discovery から引く）
 提供元がなければ、トークンは全部断る（この Mac の画面だけ使える）。
 """
 
@@ -28,6 +28,7 @@ from joserfc.errors import InvalidKeyIdError, JoseError
 from joserfc.jwk import KeySet
 
 from evertome.adapters.app_data import default_data_dir
+from evertome.common.environment import setting
 from evertome.domain.auth import SCOPES, InvalidTokenError, Principal, scopes_of
 
 CONFIG_FILE = "identity-provider.json"
@@ -100,7 +101,7 @@ class NoTokenVerifier:
     """提供元を設定していないとき。トークンは全部断る。"""
 
     def verify(self, token: str) -> Principal:
-        raise InvalidTokenError("ID 提供元が設定されていません（TEXTBOOK_OIDC_ISSUER）")
+        raise InvalidTokenError("ID 提供元が設定されていません（EVERTOME_OIDC_ISSUER）")
 
     def metadata(self) -> dict[str, Any]:
         return {}
@@ -121,9 +122,9 @@ def make_verifier(
 ) -> OidcTokenVerifier | NoTokenVerifier:
     environ = dict(os.environ) if environ is None else environ
     config = read_config(config_path or default_data_dir() / CONFIG_FILE)
-    issuer = environ.get("TEXTBOOK_OIDC_ISSUER") or str(config.get("issuer", ""))
-    audience = environ.get("TEXTBOOK_OIDC_AUDIENCE") or str(config.get("audience", ""))
-    jwks_url = environ.get("TEXTBOOK_OIDC_JWKS_URL") or str(config.get("jwks_url", ""))
+    issuer = setting("OIDC_ISSUER", environ) or str(config.get("issuer", ""))
+    audience = setting("OIDC_AUDIENCE", environ) or str(config.get("audience", ""))
+    jwks_url = setting("OIDC_JWKS_URL", environ) or str(config.get("jwks_url", ""))
     if not issuer or not audience:
         return NoTokenVerifier()
     return OidcTokenVerifier(issuer, audience, jwks_url)

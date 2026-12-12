@@ -10,7 +10,7 @@ import { type SpanKind, buildRows } from "../lib/spans";
 const KINDS: SpanKind[] = ["run", "graph", "node", "agent", "chat", "tool", "wait"];
 
 const DETAIL_WIDTH: PaneWidthRule = {
-  storageKey: "textbook-creator.trace.detail.width",
+  storageKey: "evertome.trace.detail.width",
   defaultWidth: 400,
   minWidth: 300,
   maxWidth: 1000,

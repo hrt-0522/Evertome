@@ -107,7 +107,7 @@ SECURITY_SCHEMES = {
     "session": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "textbook_session",
+        "name": "evertome_session",
         "description": "画面のログインで受け取るクッキー（HttpOnly・SameSite=Strict）",
     },
 }

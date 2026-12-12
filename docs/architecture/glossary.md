@@ -64,7 +64,7 @@
 | 検査役 | 原稿を読んで判定を返す役。書く道具を持たない | `reviewer` |
 | 検証役 | 章のコードを閉じ込めの中で動かして確かめる役（[ADR 0026](../adr/0026-code-verifier-in-sandbox.md)） | `verifier` |
 | セッション | エージェントとの 1 回のやり取り。毎回新しく始め、受け渡しはファイルで行う | `session` |
-| 作り物のセッション | 本物の Claude を呼ばずに、決めた答えを返すセッション。テストと作り物の本で使う。画面で本物らしく見えるように 1 歩 0.4 秒ほど待つ（`textbook loop --simulate-step`。既定は環境変数 `TEXTBOOK_SIMULATE_STEP_SECONDS` で変えられ、テストは 0 秒にする） | `SimulatedSession` |
+| 作り物のセッション | 本物の Claude を呼ばずに、決めた答えを返すセッション。テストと作り物の本で使う。画面で本物らしく見えるように 1 歩 0.4 秒ほど待つ（`evertome loop --simulate-step`。既定は環境変数 `EVERTOME_SIMULATE_STEP_SECONDS` で変えられ、テストは 0 秒にする） | `SimulatedSession` |
 | スキル | 役が読む手順書 | `skills` |
 | チャット欄 | 画面の右の、使い方の説明と修正項目の案を出すエージェント。原稿は書き換えない（[design/chat.md](../design/chat.md)） | `chat` |
 

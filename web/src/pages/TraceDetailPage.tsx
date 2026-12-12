@@ -15,7 +15,7 @@ import { ChapterRounds } from "./ChapterPage";
 import { RESULT_STYLE } from "./TracesPage";
 
 const DETAIL_WIDTH: PaneWidthRule = {
-  storageKey: "textbook-creator.trace-unit.detail.width",
+  storageKey: "evertome.trace-unit.detail.width",
   defaultWidth: 420,
   minWidth: 300,
   maxWidth: 1000,
