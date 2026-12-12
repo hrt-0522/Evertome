@@ -6714,6 +6714,33 @@ window.TC_DOCS.generated = {
       "title": "IntakeEntry",
       "type": "object"
      },
+     "IntakeFieldText": {
+      "additionalProperties": false,
+      "description": "要件書の項目 1 つの、ある言語での名前と説明。",
+      "properties": {
+       "description": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Description"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "title",
+       "description"
+      ],
+      "title": "IntakeFieldText",
+      "type": "object"
+     },
      "IntakeResource": {
       "additionalProperties": false,
       "description": "人が置いた資料と、エージェントが読めるか（#71）。",
@@ -6802,8 +6829,70 @@ window.TC_DOCS.generated = {
       "additionalProperties": false,
       "description": "要件書の項目の形（要件定義の画面がフォームを作るのに使う）。",
       "properties": {
+       "first_message": {
+        "description": "要件定義の最初の質問（会話の初めに入る）",
+        "title": "First Message",
+        "type": "string"
+       },
        "schema": {
         "$ref": "#/components/schemas/JsonSchemaDocument"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       },
+       "translations": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/IntakeSpecTranslation"
+        },
+        "description": "言語（en など）→ 言い方。日本語は title と schema のまま",
+        "title": "Translations",
+        "type": "object"
+       }
+      },
+      "required": [
+       "title",
+       "schema",
+       "first_message",
+       "translations"
+      ],
+      "title": "IntakeSpecInfo",
+      "type": "object"
+     },
+     "IntakeSpecTranslation": {
+      "additionalProperties": false,
+      "description": "要件書の形の、日本語でない言語での言い方（分野の設定が持つ。#460）。",
+      "properties": {
+       "fields": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/IntakeFieldText"
+        },
+        "description": "項目の名前 → 名前と説明",
+        "title": "Fields",
+        "type": "object"
+       },
+       "first_message": {
+        "title": "First Message",
+        "type": "string"
+       },
+       "options": {
+        "additionalProperties": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "description": "項目の名前 → 選択肢の値 → 言い方",
+        "title": "Options",
+        "type": "object"
+       },
+       "problems": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "検査の結果の code → 文（{{field}}・{{items}} などに値を差し込む）",
+        "title": "Problems",
+        "type": "object"
        },
        "title": {
         "title": "Title",
@@ -6812,9 +6901,12 @@ window.TC_DOCS.generated = {
       },
       "required": [
        "title",
-       "schema"
+       "first_message",
+       "fields",
+       "options",
+       "problems"
       ],
-      "title": "IntakeSpecInfo",
+      "title": "IntakeSpecTranslation",
       "type": "object"
      },
      "IntakeState": {
@@ -6896,6 +6988,14 @@ window.TC_DOCS.generated = {
         "title": "Pending Questions",
         "type": "array"
        },
+       "problem_details": {
+        "description": "problems と同じ順の、code と値（#460）",
+        "items": {
+         "$ref": "#/components/schemas/RequirementsProblem"
+        },
+        "title": "Problem Details",
+        "type": "array"
+       },
        "problems": {
         "description": "確定を止めている検査の結果",
         "items": {
@@ -6925,6 +7025,7 @@ window.TC_DOCS.generated = {
        "draft",
        "draft_etag",
        "problems",
+       "problem_details",
        "can_commit",
        "versions",
        "pending_questions",
@@ -8808,6 +8909,37 @@ window.TC_DOCS.generated = {
       },
       "description": "要件書の中身（下書きと確定したバージョン）。\n\n項目の形は分野の設定が決める（GET /books/{book_id} の intake.schema にある JSON Schema）ので、\nAPI の型では決めない。サーバーは、その JSON Schema にない項目を捨てる。",
       "title": "RequirementsDocument",
+      "type": "object"
+     },
+     "RequirementsProblem": {
+      "additionalProperties": false,
+      "description": "確定を止めている検査の結果 1 つ（#460）。画面は code と values から言語ごとに言い直す。",
+      "properties": {
+       "code": {
+        "description": "missing（埋まっていない）や分野の設定が決めた code。other は文だけ",
+        "title": "Code",
+        "type": "string"
+       },
+       "text": {
+        "description": "日本語の文",
+        "title": "Text",
+        "type": "string"
+       },
+       "values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "文に差し込む値（missing は field に項目の名前）",
+        "title": "Values",
+        "type": "object"
+       }
+      },
+      "required": [
+       "code",
+       "values",
+       "text"
+      ],
+      "title": "RequirementsProblem",
       "type": "object"
      },
      "RequirementsVersionContent": {
@@ -12514,6 +12646,22 @@ window.TC_DOCS.generated = {
         "required": true,
         "schema": {
          "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "見出しと決まった文の言語（本の中身は本の言語のまま。#460）",
+        "in": "query",
+        "name": "lang",
+        "required": false,
+        "schema": {
+         "default": "ja",
+         "description": "見出しと決まった文の言語（本の中身は本の言語のまま。#460）",
+         "enum": [
+          "ja",
+          "en"
+         ],
+         "title": "Lang",
          "type": "string"
         }
        }

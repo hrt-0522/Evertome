@@ -10,6 +10,11 @@ function isEmpty(value: unknown): boolean {
   return value === undefined || value === null || value === "" || (Array.isArray(value) && value.length === 0);
 }
 
+/** 選択肢の値は、画面の言語の言い方にする（#460） */
+function optionLabel(field: JsonSchema, value: unknown): unknown {
+  return typeof value === "string" ? (field.enumLabels?.[value] ?? value) : value;
+}
+
 function Value({ value }: { value: unknown }) {
   if (isEmpty(value)) return <p className="text-muted-foreground">{i18n.t("requirementsDocument.empty")}</p>;
   if (Array.isArray(value)) {
@@ -81,7 +86,7 @@ export function RequirementsDocument({
             <div key={key}>
               <dt className="mb-1 text-[13px] font-semibold text-cyan-200">{field.title ?? key}</dt>
               <dd className="text-[14px] leading-relaxed text-slate-200">
-                <Value value={requirements[key]} />
+                <Value value={optionLabel(field, requirements[key])} />
               </dd>
             </div>
           ))}

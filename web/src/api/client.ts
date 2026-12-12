@@ -159,8 +159,15 @@ export const api = {
   stop: (bookId: string) => unwrap(http.POST("/api/v1/books/{book_id}/loop:stop", book(bookId))),
   restart: (bookId: string) => unwrap(http.POST("/api/v1/books/{book_id}/loop:restart", book(bookId))),
 
-  documents: async (bookId: string) =>
-    (await unwrap(http.GET("/api/v1/books/{book_id}/documents", book(bookId)))).items,
+  /** 計画の文書。見出しと決まった文は language で（本の中身は本の言語のまま。#460） */
+  documents: async (bookId: string, language: "ja" | "en" = "ja") =>
+    (
+      await unwrap(
+        http.GET("/api/v1/books/{book_id}/documents", {
+          params: { path: { book_id: bookId }, query: { lang: language } },
+        }),
+      )
+    ).items,
   intake: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}/intake", book(bookId))),
   /** 人の番を送る。エージェントのターンは仕事（job）として裏で動く（#149） */
   answer: (bookId: string, answers: IntakeAnswers, text: string) =>

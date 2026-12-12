@@ -103,6 +103,16 @@ class RequirementsChange(ApiModel):
     summary: ChangeApplied | None = None
 
 
+class RequirementsProblem(ApiModel):
+    """確定を止めている検査の結果 1 つ（#460）。画面は code と values から言語ごとに言い直す。"""
+
+    code: str = Field(
+        description="missing（埋まっていない）や分野の設定が決めた code。other は文だけ"
+    )
+    values: dict[str, str] = Field(description="文に差し込む値（missing は field に項目の名前）")
+    text: str = Field(description="日本語の文")
+
+
 class IntakeState(ApiModel):
     """要件定義の今の状態。"""
 
@@ -110,6 +120,9 @@ class IntakeState(ApiModel):
     draft: RequirementsDocument
     draft_etag: str = Field(description="下書きの印。直す・確定するときに If-Match に入れる")
     problems: list[str] = Field(description="確定を止めている検査の結果")
+    problem_details: list[RequirementsProblem] = Field(
+        description="problems と同じ順の、code と値（#460）"
+    )
     can_commit: bool
     versions: list[RequirementsVersionInfo] = Field(description="確定したバージョン（古い順）")
     pending_questions: list[Question] = Field(description="まだ答えていない質問")
