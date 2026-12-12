@@ -47,6 +47,8 @@
 | 引き出し | `sheet.tsx` | `Dialog`（横から出る） | ダイアログと同じ。狭い画面の案内（#370） |
 | 表 | `table.tsx` | ふつうの `table` | 列の見出しを `th` にする |
 
+クラスをつなぐ関数 `cn`（`web/src/lib/cn.ts`）は npm の `cn` を出し直したもの（clsx＋tailwind-merge と同じ使い方。[ADR 0077](../adr/0077-cn-package-for-class-merging.md)）。振る舞いは `web/src/lib/cn.test.ts` が押さえる。
+
 shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここで直してよい。取り込んだときの見た目は shadcn/ui の style-vega（shadcn の CLI が組み立てる形と同じに、`cn-*` のクラスを中身に置き換えた）。直したら、この表とテストも直す。
 
 ## 4. 一覧の表（DataTable）

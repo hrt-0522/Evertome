@@ -27,7 +27,7 @@ from evertome.delivery.domain.deployments import (
 from evertome.delivery.domain.publishing import PublishTarget
 
 NAMES_VERSION = "1.0.0"
-SCHEMA_URL = f"https://github.com/hrt-0522/textbook-creator/schemas/delivery/{NAMES_VERSION}"
+SCHEMA_URL = f"https://github.com/hrt-0522/evertome/schemas/delivery/{NAMES_VERSION}"
 INSTRUMENTATION_NAME = "evertome.delivery"
 
 # OpenTelemetry の規約の名前
