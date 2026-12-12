@@ -6,8 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from support import FakeAgent, book_registry
 
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.workflow.runtime import Runner, RunnerSettings
+from evertome.entrypoints.bootstrap import open_book
+from evertome.workflow.runtime import Runner, RunnerSettings
 
 from .conftest import needs_chromium
 from .test_screen_narrow_and_axe import axe_violations
@@ -80,8 +80,8 @@ def test_find_an_attempt_and_read_why_it_failed(page, server, traced_book):
 
 
 def test_chapter_page_links_to_its_traces(page, server, traced_book, library):
-    from textbook_creator.adapters.storage.progress import ProgressStore
-    from textbook_creator.domain.book import ChapterProgress, Progress
+    from evertome.adapters.storage.progress import ProgressStore
+    from evertome.domain.book import ChapterProgress, Progress
 
     book = library.get(traced_book)
     ProgressStore(book.paths).save_progress(

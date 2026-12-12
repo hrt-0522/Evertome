@@ -1,7 +1,7 @@
 """ページの置き場所（domain/layout.py）。表紙の本文（index）の図とページ（#80）。"""
 
-from textbook_creator.adapters.storage.book_files import BookFileStore
-from textbook_creator.domain.layout import COVER_ID, BookPaths, figure_number
+from evertome.adapters.storage.book_files import BookFileStore
+from evertome.domain.layout import COVER_ID, BookPaths, figure_number
 
 
 def test_figure_numbers_of_pages():
@@ -25,7 +25,7 @@ def test_book_paths_only_decide_places():
     """BookPaths は場所を決めるだけで、フォルダを読まない（#241）。"""
     import inspect
 
-    from textbook_creator.domain import layout
+    from evertome.domain import layout
 
     source = inspect.getsource(layout)
     for reading in (
@@ -44,8 +44,8 @@ def test_book_paths_only_decide_places():
 
 def test_where_to_build_is_decided_when_the_book_is_opened(tmp_path):
     """取り込んだ本（site_frozen）の書き出し先は、本を開くときに決める（#242）。"""
-    from textbook_creator.common.files import write_json_atomic
-    from textbook_creator.entrypoints.bootstrap import open_book
+    from evertome.common.files import write_json_atomic
+    from evertome.entrypoints.bootstrap import open_book
 
     write_json_atomic(BookPaths(tmp_path).meta_path, {"name": "本", "site_frozen": True})
     paths = open_book(tmp_path).paths

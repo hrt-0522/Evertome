@@ -7,8 +7,8 @@ CCAR-P の ch17 は、2 回の試行とも 2 周目で「前の周の誤りは�
 
 import pytest
 
-from textbook_creator.application.phases.revise import prompts as revise_prompts
-from textbook_creator.application.phases.write import prompts as write_prompts
+from evertome.application.phases.revise import prompts as revise_prompts
+from evertome.application.phases.write import prompts as write_prompts
 
 PLACES = (
     "図の中の文字",

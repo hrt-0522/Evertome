@@ -48,9 +48,9 @@ flowchart TB
 
 | もの | 動き方 | 起こすもの | 落ちたら | コード |
 | --- | --- | --- | --- | --- |
-| 画面のサーバー | `python -m textbook_creator serve`。`127.0.0.1:8765` だけで待ち受ける。画面（`web/` を作ったもの）も配る | launchd（`~/Library/LaunchAgents/local.textbook-creator.server.plist`。ログイン時に起動、いつでも起こし直す、間は 60 秒） | launchd が起こし直す。ログは道具のフォルダの `logs/server.out`・`server.err` | `entrypoints/cli.py`、`entrypoints/launchd.py` |
+| 画面のサーバー | `python -m evertome serve`。`127.0.0.1:8765` だけで待ち受ける。画面（`web/` を作ったもの）も配る | launchd（`~/Library/LaunchAgents/local.textbook-creator.server.plist`。ログイン時に起動、いつでも起こし直す、間は 60 秒） | launchd が起こし直す。ログは道具のフォルダの `logs/server.out`・`server.err` | `entrypoints/cli.py`、`entrypoints/launchd.py` |
 | 見回り | 画面のサーバーの中で 5 秒ごとに本を見て、動くべき本のループがなければ起こす。終わっていない実行は続きから動かし、フェーズが終われば次のフェーズを始める | 画面のサーバー | サーバーと一緒に起こし直される | `application/supervisor.py` |
-| 本ごとのループ | `python -m textbook_creator loop --book <本> run\|daemon --graph <グラフ>`。本 1 冊に 1 プロセス。電源につながっているあいだは `caffeinate -is` の下で動き、Mac を眠らせない | 見回り（`adapters/process/launcher.py`） | 見回りが続きから起こし直す（チェックポイントから）。本人の Stop（STOP のファイル）のときは起こさない。出力は `runs/loop.log` | `application/loops.py`、`workflow/runtime/` |
+| 本ごとのループ | `python -m evertome loop --book <本> run\|daemon --graph <グラフ>`。本 1 冊に 1 プロセス。電源につながっているあいだは `caffeinate -is` の下で動き、Mac を眠らせない | 見回り（`adapters/process/launcher.py`） | 見回りが続きから起こし直す（チェックポイントから）。本人の Stop（STOP のファイル）のときは起こさない。出力は `runs/loop.log` | `application/loops.py`、`workflow/runtime/` |
 | エージェント | ループのプロセスから Claude Agent SDK が `claude` を子プロセスで動かす。役ごとに新しいセッション。アプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）と長期トークンを渡す | ループ | 利用枠の上限・ログイン切れは待ってやり直す（[never-stop](../design/never-stop.md)） | `adapters/claude/` |
 | コードの検証役 | Claude Code の閉じ込め（Mac は Seatbelt）の中でサンプルコードを動かす。通信先は決めたものだけ | ループ | 閉じ込めが使えなければ、外で動かさずに失敗する | `application/agents.py` |
 

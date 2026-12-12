@@ -3,14 +3,14 @@
 import pytest
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.application.revisions import (
+from evertome.adapters.storage.plan import PlanStore
+from evertome.application.revisions import (
     citation_key_conflicts,
     import_check_candidates,
     revision_summary,
 )
-from textbook_creator.domain.revisions import RevisionError
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.domain.revisions import RevisionError
+from evertome.entrypoints.bootstrap import open_book
 
 
 def test_items_start_as_candidate_or_accepted_by_source(tmp_path):
@@ -137,7 +137,7 @@ def test_rewrite_items_name_exactly_one_chapter(tmp_path):
 
 
 def test_rewrite_items_from_the_screen_must_name_a_chapter_of_the_design(tmp_path):
-    from textbook_creator.application.revisions import add_human_revision
+    from evertome.application.revisions import add_human_revision
 
     write_two_chapter_book(tmp_path)
     services = open_book(tmp_path)
@@ -152,7 +152,7 @@ def test_rewrite_items_from_the_screen_must_name_a_chapter_of_the_design(tmp_pat
 
 def test_placeholders_become_rewrites_only_when_the_code_is_verified(tmp_path):
     """伏せ字は直す役では埋められない。検証が入っている本だけ、章を書き直す項目にする（#91）。"""
-    from textbook_creator.common.files import read_json, write_json_atomic
+    from evertome.common.files import read_json, write_json_atomic
 
     paths = write_two_chapter_book(tmp_path)
     draft = paths.draft_path("ch01")
@@ -173,8 +173,8 @@ def test_placeholders_become_rewrites_only_when_the_code_is_verified(tmp_path):
 
 def test_chapters_set_aside_become_rewrite_items_once(tmp_path):
     """要確認で止まった章は、残った指摘を添えて「章を書き直す」項目にする（#127）。"""
-    from textbook_creator.adapters.storage.progress import ChapterRounds, ProgressStore
-    from textbook_creator.domain.book import ChapterProgress, Progress
+    from evertome.adapters.storage.progress import ChapterRounds, ProgressStore
+    from evertome.domain.book import ChapterProgress, Progress
 
     paths = write_two_chapter_book(tmp_path)
     ProgressStore(paths).save_progress(

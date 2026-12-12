@@ -2,13 +2,13 @@
 
 from pathlib import Path
 
-from textbook_creator.adapters.storage.progress import ChapterRounds
-from textbook_creator.application.phases.write import nodes
-from textbook_creator.application.phases.write.graphs import CHAPTER
-from textbook_creator.application.phases.write.roles import make_roles
-from textbook_creator.common.files import read_json, write_json_atomic
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.adapters.storage.progress import ChapterRounds
+from evertome.application.phases.write import nodes
+from evertome.application.phases.write.graphs import CHAPTER
+from evertome.application.phases.write.roles import make_roles
+from evertome.common.files import read_json, write_json_atomic
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import open_book
 
 from .test_write import run_write, simulated_book
 
@@ -36,7 +36,7 @@ def test_verifier_runs_bash_only_in_a_sandbox_without_outside_services():
 
 
 def test_verifier_cannot_change_the_chapter(tmp_path):
-    from textbook_creator.workflow import NodeContext
+    from evertome.workflow import NodeContext
 
     paths = BookPaths(tmp_path)
     context = NodeContext(

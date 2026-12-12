@@ -1,6 +1,6 @@
 """修正項目の時刻は domain の外から渡す（domain は時計を読まない。#240）。"""
 
-from textbook_creator.domain.revisions import finish_attempt, new_item, start_fixing
+from evertome.domain.revisions import finish_attempt, new_item, start_fixing
 
 NOW = "2026-01-02T03:04:05.000+00:00"
 LATER = "2026-01-02T04:00:00.000+00:00"

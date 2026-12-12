@@ -3,7 +3,7 @@
 この文書は、コードの構成の約束で、今を表す。構成を変えたら同じ PR で直す。書いてあることとコードが食い違っていたら、どちらかを直す。機能の設計は [design/](../design/overview.md)。
 
 ```text
-src/textbook_creator/
+src/evertome/
 ├── domain/
 │   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダも book.json も読まない（読むのは adapters/storage/book_files.py。約束は ports.py の BookFiles。#241。book.json の形は book.py の BookMeta、読み書きは adapters/storage/book_meta.py。#306。取り込んだ本かどうか（site_frozen）は、本を開くとき entrypoints/bootstrap.py の open_book が book.json から渡す。application は BookPaths を作り直さず services.paths を使う。#242）
 │   ├── design.py        設計書の形と、その機械の検査

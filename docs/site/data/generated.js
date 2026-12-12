@@ -17129,1025 +17129,1025 @@ window.TC_DOCS.generated = {
  },
  "modules": [
   {
-   "path": "textbook_creator/__init__.py",
+   "path": "evertome/__init__.py",
    "summary": "Textbook Creator：要件定義から、計画・執筆・仕上げまでを自動で回して教科書を作る。"
   },
   {
-   "path": "textbook_creator/__main__.py",
+   "path": "evertome/__main__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/adapters/__init__.py",
+   "path": "evertome/adapters/__init__.py",
    "summary": "外部とのつながり（Claude Agent SDK・通知・作り物のセッション）。内側の約束を実装する。"
   },
   {
-   "path": "textbook_creator/adapters/app_data.py",
+   "path": "evertome/adapters/app_data.py",
    "summary": "アプリのデータの置き場所（エージェントのログイン・ID 提供元の設定など、本の外に置くもの）。"
   },
   {
-   "path": "textbook_creator/adapters/auth/__init__.py",
+   "path": "evertome/adapters/auth/__init__.py",
    "summary": "外の ID 提供元とのつながり（ADR 0044）。"
   },
   {
-   "path": "textbook_creator/adapters/auth/browser_login.py",
+   "path": "evertome/adapters/auth/browser_login.py",
    "summary": "外から開いた画面のログイン：認可コード＋PKCE をサーバーが行う（BFF。#283、ADR 0044）。"
   },
   {
-   "path": "textbook_creator/adapters/auth/oidc.py",
+   "path": "evertome/adapters/auth/oidc.py",
    "summary": "提供元（OpenID Connect）が出したアクセストークン（JWT）を確かめる（#151。ADR 0044）。"
   },
   {
-   "path": "textbook_creator/adapters/claude/__init__.py",
+   "path": "evertome/adapters/claude/__init__.py",
    "summary": "エージェントの実行：Agent SDK のセッション、フック、スキルの検査。"
   },
   {
-   "path": "textbook_creator/adapters/claude/dialog.py",
+   "path": "evertome/adapters/claude/dialog.py",
    "summary": "対話の 1 ターン（要件定義とチャット欄）を Claude Agent SDK で動かす。"
   },
   {
-   "path": "textbook_creator/adapters/claude/executor.py",
+   "path": "evertome/adapters/claude/executor.py",
    "summary": "エージェントのノードを 1 回動かす（実行器から呼ばれる）。"
   },
   {
-   "path": "textbook_creator/adapters/claude/hooks.py",
+   "path": "evertome/adapters/claude/hooks.py",
    "summary": "道具を使う前後のフック：役の取り決めを守らせ、道具のスパンを作る。"
   },
   {
-   "path": "textbook_creator/adapters/claude/login.py",
+   "path": "evertome/adapters/claude/login.py",
    "summary": "エージェントが使う、アプリ専用のログイン（domain/ports.py の AgentLogin の実装）。"
   },
   {
-   "path": "textbook_creator/adapters/claude/options.py",
+   "path": "evertome/adapters/claude/options.py",
    "summary": "役の定義から、Agent SDK の ClaudeAgentOptions を作る。"
   },
   {
-   "path": "textbook_creator/adapters/claude/session.py",
+   "path": "evertome/adapters/claude/session.py",
    "summary": "Claude Agent SDK でエージェントを 1 回動かし、結果を型付きで返す。"
   },
   {
-   "path": "textbook_creator/adapters/claude/skills.py",
+   "path": "evertome/adapters/claude/skills.py",
    "summary": "スキルの取りこぼしの検査（起動の前・開始時・終了後の 3 回）。"
   },
   {
-   "path": "textbook_creator/adapters/documents/__init__.py",
+   "path": "evertome/adapters/documents/__init__.py",
    "summary": "人が渡した文書を、エージェントが読める形にする（PDF の文字起こし）。"
   },
   {
-   "path": "textbook_creator/adapters/documents/pdf_text.py",
+   "path": "evertome/adapters/documents/pdf_text.py",
    "summary": "PDF から、ページごとの文字を取り出す（pypdf。#71）。"
   },
   {
-   "path": "textbook_creator/adapters/fake/__init__.py",
+   "path": "evertome/adapters/fake/__init__.py",
    "summary": "テストと作り物で動かすときの、偽物の実装。"
   },
   {
-   "path": "textbook_creator/adapters/fake/backup.py",
+   "path": "evertome/adapters/fake/backup.py",
    "summary": "控えのリポジトリを、手元のフォルダの bare リポジトリで用意する偽物（GitHub の代わり。#100）。"
   },
   {
-   "path": "textbook_creator/adapters/fake/rendering.py",
+   "path": "evertome/adapters/fake/rendering.py",
    "summary": "作り物の書き出し：CSS と図の PNG を作ったことにする（利用枠も Chromium も使わない）。"
   },
   {
-   "path": "textbook_creator/adapters/fake/session.py",
+   "path": "evertome/adapters/fake/session.py",
    "summary": "利用枠を使わずにグラフを通しで動かすための、作り物のセッション。"
   },
   {
-   "path": "textbook_creator/adapters/notify/__init__.py",
+   "path": "evertome/adapters/notify/__init__.py",
    "summary": "通知の実装（macOS の通知センター）と、ふだん使う通知の組み立て。"
   },
   {
-   "path": "textbook_creator/adapters/process/__init__.py",
+   "path": "evertome/adapters/process/__init__.py",
    "summary": "ループのプロセスを起こす口（domain/ports.py の LoopLauncher）。"
   },
   {
-   "path": "textbook_creator/adapters/process/launcher.py",
+   "path": "evertome/adapters/process/launcher.py",
    "summary": "ループのプロセスを起こし、生きているかを見る（domain/ports.py の LoopLauncher）。"
   },
   {
-   "path": "textbook_creator/adapters/rendering/__init__.py",
+   "path": "evertome/adapters/rendering/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/adapters/rendering/browser.py",
+   "path": "evertome/adapters/rendering/browser.py",
    "summary": "ページの CSS と図の PNG を作る（決まった手順なので、プログラムで行う）。"
   },
   {
-   "path": "textbook_creator/adapters/rendering/screenshot.py",
+   "path": "evertome/adapters/rendering/screenshot.py",
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/__init__.py",
+   "path": "evertome/adapters/storage/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/adapters/storage/audit.py",
+   "path": "evertome/adapters/storage/audit.py",
    "summary": "書き換える操作の記録の置き場（books/.server/audit.jsonl。#151）。1 行 1 件の追記。"
   },
   {
-   "path": "textbook_creator/adapters/storage/book_files.py",
+   "path": "evertome/adapters/storage/book_files.py",
    "summary": "本のフォルダの中のファイルを探す（ファイルの一覧と、図の更新時刻）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/book_meta.py",
+   "path": "evertome/adapters/storage/book_meta.py",
    "summary": "本の設定のファイル（<本>/book.json）の読み書き（ports の BookMetaRepository。#306）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/changes.py",
+   "path": "evertome/adapters/storage/changes.py",
    "summary": "本のフォルダの変化を見分ける印を集める（#150。約束は domain/ports.py の ChangeProbe）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/conversations.py",
+   "path": "evertome/adapters/storage/conversations.py",
    "summary": "対話の置き場。要件定義（<本>/requirements/）と、右のチャット欄（<本>/chat/）で使う。"
   },
   {
-   "path": "textbook_creator/adapters/storage/finish.py",
+   "path": "evertome/adapters/storage/finish.py",
    "summary": "仕上げの人の確認の状態（finish/state.json）と報告（finish/report.json）の読み書き。"
   },
   {
-   "path": "textbook_creator/adapters/storage/jobs.py",
+   "path": "evertome/adapters/storage/jobs.py",
    "summary": "仕事の記録の置き場（books/<本>/jobs/<ID>.json。#149）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/ledger.py",
+   "path": "evertome/adapters/storage/ledger.py",
    "summary": "決めごと台帳の読み書き（write/ledger.json と、矛盾を残す write/conflicts.md）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/library.py",
+   "path": "evertome/adapters/storage/library.py",
    "summary": "本の一覧（books/ の下の、book.json があるフォルダ 1 つが 1 冊）。domain/ports.py の BookCatalog。"
   },
   {
-   "path": "textbook_creator/adapters/storage/link_visits.py",
+   "path": "evertome/adapters/storage/link_visits.py",
    "summary": "見に行ったリンクの記録の読み書き（research/。#168）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/plan.py",
+   "path": "evertome/adapters/storage/plan.py",
    "summary": "計画フェーズのファイルの読み書き。"
   },
   {
-   "path": "textbook_creator/adapters/storage/progress.py",
+   "path": "evertome/adapters/storage/progress.py",
    "summary": "実行フェーズのファイルの読み書き。"
   },
   {
-   "path": "textbook_creator/adapters/storage/resources.py",
+   "path": "evertome/adapters/storage/resources.py",
    "summary": "要件定義の資料の置き場（#71）。"
   },
   {
-   "path": "textbook_creator/adapters/storage/revisions.py",
+   "path": "evertome/adapters/storage/revisions.py",
    "summary": "修正項目の読み書き（revise/items.json）。"
   },
   {
-   "path": "textbook_creator/adapters/versioning/__init__.py",
+   "path": "evertome/adapters/versioning/__init__.py",
    "summary": "本のバージョンの記録（#86）。"
   },
   {
-   "path": "textbook_creator/adapters/versioning/git_versioning.py",
+   "path": "evertome/adapters/versioning/git_versioning.py",
    "summary": "本のバージョンを、本のフォルダの git で記録する（domain/ports.py の BookVersioning。#86）。"
   },
   {
-   "path": "textbook_creator/adapters/versioning/github_repositories.py",
+   "path": "evertome/adapters/versioning/github_repositories.py",
    "summary": "本の控えを送る非公開の GitHub リポジトリを gh で作る（ports の BackupRepositories。#100）。"
   },
   {
-   "path": "textbook_creator/application/__init__.py",
+   "path": "evertome/application/__init__.py",
    "summary": "ユースケース（何をどの順でやるか）。"
   },
   {
-   "path": "textbook_creator/application/agents.py",
+   "path": "evertome/application/agents.py",
    "summary": "役に共通の設定と部品：持たせる道具、試行と周の上限、執筆が動かす機械の検査のコマンド、"
   },
   {
-   "path": "textbook_creator/application/app.py",
+   "path": "evertome/application/app.py",
    "summary": "本 1 冊ぶんの、ループの組み立て（エンジンに渡す DomainApp）。"
   },
   {
-   "path": "textbook_creator/application/artifacts.py",
+   "path": "evertome/application/artifacts.py",
    "summary": "約束 4（成果物を読む口）の生成の側：本のバージョンを指定して、章の並びと本文を読む（#341）。"
   },
   {
-   "path": "textbook_creator/application/assets.py",
+   "path": "evertome/application/assets.py",
    "summary": "本の素材（books/<本>/assets/）。図で使うもの（AWS の公式アイコンなど）を人が置く。"
   },
   {
-   "path": "textbook_creator/application/book_ids.py",
+   "path": "evertome/application/book_ids.py",
    "summary": "本の ID（books/ の下のフォルダ名）を英語の識別子に移す（#207）。"
   },
   {
-   "path": "textbook_creator/application/book_settings.py",
+   "path": "evertome/application/book_settings.py",
    "summary": "本の名前と本ごとの設定（book.json）を、同時に直したときに上書きしない形で読み書きする（#144）。"
   },
   {
-   "path": "textbook_creator/application/books.py",
+   "path": "evertome/application/books.py",
    "summary": "本 1 冊について画面が使うもの：一覧に出すまとめ、要件定義の対話、成果物（設計書を人が読む"
   },
   {
-   "path": "textbook_creator/application/change_log.py",
+   "path": "evertome/application/change_log.py",
    "summary": "本の変更の記録（#239、ADR 0063）：記録 1 件で、どの章の本文がどれだけ変わったかと、その差分。"
   },
   {
-   "path": "textbook_creator/application/chapter_code.py",
+   "path": "evertome/application/chapter_code.py",
    "summary": "章のコードのファイルの一覧（付録に載せる一覧と、コードの検証役に渡す一覧で同じ決まりを使う。#308）。"
   },
   {
-   "path": "textbook_creator/application/chapters.py",
+   "path": "evertome/application/chapters.py",
    "summary": "章の一覧と、章 1 つの詳細（#359）。章を本の言葉で探して開くため。"
   },
   {
-   "path": "textbook_creator/application/chat/__init__.py",
+   "path": "evertome/application/chat/__init__.py",
    "summary": "画面の右のチャット欄（docs/design/chat.md）。"
   },
   {
-   "path": "textbook_creator/application/chat/context.py",
+   "path": "evertome/application/chat/context.py",
    "summary": "チャットのエージェントに、答えるたびに渡すもの：本の今の状態と、使い方（マニュアル）の場所。"
   },
   {
-   "path": "textbook_creator/application/chat/model.py",
+   "path": "evertome/application/chat/model.py",
    "summary": "チャット欄の 1 ターンの形（構造化した出力）。"
   },
   {
-   "path": "textbook_creator/application/chat/prompts.py",
+   "path": "evertome/application/chat/prompts.py",
    "summary": "チャットのエージェントへの指示。"
   },
   {
-   "path": "textbook_creator/application/chat/simulated.py",
+   "path": "evertome/application/chat/simulated.py",
    "summary": "作り物で動かす本のチャット（エージェントを呼ばずに、画面と流れだけを試す）。"
   },
   {
-   "path": "textbook_creator/application/chat/turn.py",
+   "path": "evertome/application/chat/turn.py",
    "summary": "チャット欄の 1 ターンを動かし、修正項目の案を修正項目にする。"
   },
   {
-   "path": "textbook_creator/application/checks.py",
+   "path": "evertome/application/checks.py",
    "summary": "章の機械の検査（関門の一部）。check_chapter.py（教科書のループ）を移したもの。"
   },
   {
-   "path": "textbook_creator/application/dialog.py",
+   "path": "evertome/application/dialog.py",
    "summary": "対話の質問の形（要件定義とチャット欄で共通）。"
   },
   {
-   "path": "textbook_creator/application/etags.py",
+   "path": "evertome/application/etags.py",
    "summary": "修正項目と台帳の決めごとの印（#147）。印の作り方と StaleError は common/etags.py。"
   },
   {
-   "path": "textbook_creator/application/events.py",
+   "path": "evertome/application/events.py",
    "summary": "変化をイベントとして全部の入口に届ける（#150。docs/design/api.md 4 節）。"
   },
   {
-   "path": "textbook_creator/application/jobs.py",
+   "path": "evertome/application/jobs.py",
    "summary": "仕事を受け付けて裏で動かし、記録を本のフォルダに残す（#149）。"
   },
   {
-   "path": "textbook_creator/application/ledger.py",
+   "path": "evertome/application/ledger.py",
    "summary": "台帳の候補の自動の振り分け（docs/design/decision-ledger.md）。"
   },
   {
-   "path": "textbook_creator/application/link_visits.py",
+   "path": "evertome/application/link_visits.py",
    "summary": "見に行ったリンクの記録（#168）の手順：生ログから記録を足す、画面に出す一覧を作る。"
   },
   {
-   "path": "textbook_creator/application/loops.py",
+   "path": "evertome/application/loops.py",
    "summary": "ループ 1 つぶんの組み立て（DomainApp）と、動かすための関数。"
   },
   {
-   "path": "textbook_creator/application/models.py",
+   "path": "evertome/application/models.py",
    "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、バージョンを固定した名前で書く。"
   },
   {
-   "path": "textbook_creator/application/new_book.py",
+   "path": "evertome/application/new_book.py",
    "summary": "新しい本を作る手順（#100）：本のフォルダを作り、公開用の名前を決め、控えのリポジトリを用意する。"
   },
   {
-   "path": "textbook_creator/application/partial_update.py",
+   "path": "evertome/application/partial_update.py",
    "summary": "要件の変更で「一部を直す」：設計書の該当部分と章だけを直す（#64、#47 の D2）。"
   },
   {
-   "path": "textbook_creator/application/phases/__init__.py",
+   "path": "evertome/application/phases/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/application/phases/finish/__init__.py",
+   "path": "evertome/application/phases/finish/__init__.py",
    "summary": "仕上げフェーズ：書き上げた本を 1 冊として通して見て、章をまたぐ揃いを整える。"
   },
   {
-   "path": "textbook_creator/application/phases/finish/graphs.py",
+   "path": "evertome/application/phases/finish/graphs.py",
    "summary": "仕上げのグラフ（ループは置かない。docs/design/overview.md）。"
   },
   {
-   "path": "textbook_creator/application/phases/finish/nodes.py",
+   "path": "evertome/application/phases/finish/nodes.py",
    "summary": "仕上げのグラフの関数のノード（決まった手順なので、プログラムで行う）。"
   },
   {
-   "path": "textbook_creator/application/phases/finish/prompts.py",
+   "path": "evertome/application/phases/finish/prompts.py",
    "summary": "仕上げフェーズの役に渡す指示。"
   },
   {
-   "path": "textbook_creator/application/phases/finish/roles.py",
+   "path": "evertome/application/phases/finish/roles.py",
    "summary": "仕上げの役：一貫性レビュー（部ごと・全体）、図のレビュー、仕上げエージェント。"
   },
   {
-   "path": "textbook_creator/application/phases/finish/schemas.py",
+   "path": "evertome/application/phases/finish/schemas.py",
    "summary": "仕上げフェーズの役が返す形（構造化した出力）。"
   },
   {
-   "path": "textbook_creator/application/phases/finish/simulated.py",
+   "path": "evertome/application/phases/finish/simulated.py",
    "summary": "--simulate のときの仕上げの役の出力（利用枠を使わずにグラフを通す）。"
   },
   {
-   "path": "textbook_creator/application/phases/plan/__init__.py",
+   "path": "evertome/application/phases/plan/__init__.py",
    "summary": "計画フェーズ：要件書から、本の構成と章ごとのタスク（設計書）を作る。"
   },
   {
-   "path": "textbook_creator/application/phases/plan/graphs.py",
+   "path": "evertome/application/phases/plan/graphs.py",
    "summary": "計画のグラフ。"
   },
   {
-   "path": "textbook_creator/application/phases/plan/nodes.py",
+   "path": "evertome/application/phases/plan/nodes.py",
    "summary": "計画フェーズの関数ノード（決まった手順。エージェントは使わない）。"
   },
   {
-   "path": "textbook_creator/application/phases/plan/prompts.py",
+   "path": "evertome/application/phases/plan/prompts.py",
    "summary": "計画エージェントと計画レビューへの指示。"
   },
   {
-   "path": "textbook_creator/application/phases/plan/roles.py",
+   "path": "evertome/application/phases/plan/roles.py",
    "summary": "計画フェーズの役：計画エージェント（構成・細分化）と計画レビュー。"
   },
   {
-   "path": "textbook_creator/application/phases/plan/schemas.py",
+   "path": "evertome/application/phases/plan/schemas.py",
    "summary": "計画フェーズの役が返す形のうち、設計書そのものではないもの（計画レビューの判定）。"
   },
   {
-   "path": "textbook_creator/application/phases/plan/simulated.py",
+   "path": "evertome/application/phases/plan/simulated.py",
    "summary": "--simulate のときの計画の役の出力（利用枠を使わずにグラフを通す）。"
   },
   {
-   "path": "textbook_creator/application/phases/requirements/__init__.py",
+   "path": "evertome/application/phases/requirements/__init__.py",
    "summary": "要件定義（フェーズ 1）：グラフの外で、人と対話して要件書を作る。"
   },
   {
-   "path": "textbook_creator/application/phases/requirements/model.py",
+   "path": "evertome/application/phases/requirements/model.py",
    "summary": "要件定義の対話の形。"
   },
   {
-   "path": "textbook_creator/application/phases/requirements/prompts.py",
+   "path": "evertome/application/phases/requirements/prompts.py",
    "summary": "要件定義エージェントと調査エージェントへの指示。"
   },
   {
-   "path": "textbook_creator/application/phases/requirements/simulated.py",
+   "path": "evertome/application/phases/requirements/simulated.py",
    "summary": "要件定義の作り物のセッション（画面を試すときだけ。利用枠を使わない）。"
   },
   {
-   "path": "textbook_creator/application/phases/requirements/spec.py",
+   "path": "evertome/application/phases/requirements/spec.py",
    "summary": "要件書の形（JSON Schema）と、決まった手順の検査。"
   },
   {
-   "path": "textbook_creator/application/phases/requirements/turn.py",
+   "path": "evertome/application/phases/requirements/turn.py",
    "summary": "要件定義の 1 ターンを動かす。"
   },
   {
-   "path": "textbook_creator/application/phases/revise/__init__.py",
+   "path": "evertome/application/phases/revise/__init__.py",
    "summary": "修正フェーズ：できあがった本を、人の指摘・読者のフィードバック・機械の検査で直し続ける。"
   },
   {
-   "path": "textbook_creator/application/phases/revise/graphs.py",
+   "path": "evertome/application/phases/revise/graphs.py",
    "summary": "修正フェーズのグラフ。"
   },
   {
-   "path": "textbook_creator/application/phases/revise/nodes.py",
+   "path": "evertome/application/phases/revise/nodes.py",
    "summary": "直すループの関数のノード（決まった手順なので、プログラムで行う）。"
   },
   {
-   "path": "textbook_creator/application/phases/revise/prompts.py",
+   "path": "evertome/application/phases/revise/prompts.py",
    "summary": "直すループの役に渡す指示。"
   },
   {
-   "path": "textbook_creator/application/phases/revise/roles.py",
+   "path": "evertome/application/phases/revise/roles.py",
    "summary": "直すループの役：振り分け役、直す役、内容の検査役、出典の検査役。"
   },
   {
-   "path": "textbook_creator/application/phases/revise/schemas.py",
+   "path": "evertome/application/phases/revise/schemas.py",
    "summary": "直すループの役が返す形（構造化した出力）。"
   },
   {
-   "path": "textbook_creator/application/phases/revise/simulated.py",
+   "path": "evertome/application/phases/revise/simulated.py",
    "summary": "--simulate のときの直すループの役の出力（利用枠を使わずにグラフを通す）。"
   },
   {
-   "path": "textbook_creator/application/phases/write/__init__.py",
+   "path": "evertome/application/phases/write/__init__.py",
    "summary": "実行フェーズ：設計書の章を、執筆 → 内容精査 → 出典確認 → 関門のループで書き上げる。"
   },
   {
-   "path": "textbook_creator/application/phases/write/gate_records.py",
+   "path": "evertome/application/phases/write/gate_records.py",
    "summary": "章の関門の判定を、評価の記録（約束 3。contracts/evaluation.py）としても出す（#337）。"
   },
   {
-   "path": "textbook_creator/application/phases/write/graphs.py",
+   "path": "evertome/application/phases/write/graphs.py",
    "summary": "実行フェーズのグラフ。"
   },
   {
-   "path": "textbook_creator/application/phases/write/nodes.py",
+   "path": "evertome/application/phases/write/nodes.py",
    "summary": "実行フェーズの関数ノード（決まった手順。エージェントは使わない）。"
   },
   {
-   "path": "textbook_creator/application/phases/write/prompts.py",
+   "path": "evertome/application/phases/write/prompts.py",
    "summary": "実行フェーズの役に渡す指示。"
   },
   {
-   "path": "textbook_creator/application/phases/write/roles.py",
+   "path": "evertome/application/phases/write/roles.py",
    "summary": "実行フェーズの役：執筆、内容の検査、出典の検査、コードの検証。"
   },
   {
-   "path": "textbook_creator/application/phases/write/simulated.py",
+   "path": "evertome/application/phases/write/simulated.py",
    "summary": "--simulate のときの実行フェーズの役の出力（利用枠を使わずにグラフを通す）。"
   },
   {
-   "path": "textbook_creator/application/prompts.py",
+   "path": "evertome/application/prompts.py",
    "summary": "役への指示の、フェーズをまたいで使う部品（書き方の決まり、指摘の区分、本の前提）。"
   },
   {
-   "path": "textbook_creator/application/publishing.py",
+   "path": "evertome/application/publishing.py",
    "summary": "公開のうち生成が受け持つところ（#74。docs/design/delivery.md）。"
   },
   {
-   "path": "textbook_creator/application/records.py",
+   "path": "evertome/application/records.py",
    "summary": "台帳・修正項目・仕上げの状態の操作。domain の規則と、保存の約束（domain/ports.py）をつなぐ。"
   },
   {
-   "path": "textbook_creator/application/reports.py",
+   "path": "evertome/application/reports.py",
    "summary": "役が返す判定と報告の形（構造化した出力）。実行・仕上げ・修正のフェーズで共通に使う。"
   },
   {
-   "path": "textbook_creator/application/requirements_change.py",
+   "path": "evertome/application/requirements_change.py",
    "summary": "要件書の変更の影響を見積もり、人が「一部を直す」か「計画からやり直す」かを選ぶ。"
   },
   {
-   "path": "textbook_creator/application/requirements_documents.py",
+   "path": "evertome/application/requirements_documents.py",
    "summary": "要件書の下書きと確定したバージョンを、入口から読み書きする（#145）。"
   },
   {
-   "path": "textbook_creator/application/retries.py",
+   "path": "evertome/application/retries.py",
    "summary": "エージェントのセッションのエラーが続いたときの試し直し（実行・仕上げ・修正で共通）。"
   },
   {
-   "path": "textbook_creator/application/revisions.py",
+   "path": "evertome/application/revisions.py",
    "summary": "機械の検査の誤りを、修正項目の候補にする（決まった手順なので、プログラムで行う）。"
   },
   {
-   "path": "textbook_creator/application/services.py",
+   "path": "evertome/application/services.py",
    "summary": "本 1 冊ぶんの、外から差し込むもの（保存の置き場、書き出し、要件定義とチャット欄の対話）。"
   },
   {
-   "path": "textbook_creator/application/sessions.py",
+   "path": "evertome/application/sessions.py",
    "summary": "画面のログインのセッション（#151・#283。ADR 0044）。"
   },
   {
-   "path": "textbook_creator/application/site/__init__.py",
+   "path": "evertome/application/site/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/application/site/appendix.py",
+   "path": "evertome/application/site/appendix.py",
    "summary": "付録に差し込む一覧（決まった手順なので、プログラムで作る）。"
   },
   {
-   "path": "textbook_creator/application/site/pages.py",
+   "path": "evertome/application/site/pages.py",
    "summary": "原稿から本のページを組み立てる（決まった手順なので、プログラムで行う）。"
   },
   {
-   "path": "textbook_creator/application/site/rebuild.py",
+   "path": "evertome/application/site/rebuild.py",
    "summary": "ページと CSS を一緒に作り直す（#82）。"
   },
   {
-   "path": "textbook_creator/application/status.py",
+   "path": "evertome/application/status.py",
    "summary": "本をまたいだ状態（#379、ADR 0059）：本ごとに、今どこで何を待っているか。"
   },
   {
-   "path": "textbook_creator/application/supervisor.py",
+   "path": "evertome/application/supervisor.py",
    "summary": "本ごとに「動かしたいか、止めたいか」を持ち、ループのプロセスを起こし・止め・起こし直す。"
   },
   {
-   "path": "textbook_creator/application/traces.py",
+   "path": "evertome/application/traces.py",
    "summary": "本 1 冊のトレース（#349）：仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧と、単位 1 つ。"
   },
   {
-   "path": "textbook_creator/application/versioning.py",
+   "path": "evertome/application/versioning.py",
    "summary": "本のバージョンの記録（#86）の手順：区切りで記録する、画面に記録と控えの状態を出す、控えの先を決める。"
   },
   {
-   "path": "textbook_creator/common/__init__.py",
+   "path": "evertome/common/__init__.py",
    "summary": "どの層からも使う道具（標準ライブラリだけで書く）。"
   },
   {
-   "path": "textbook_creator/common/etags.py",
+   "path": "evertome/common/etags.py",
    "summary": "資源の印（HTTP の ETag の形）と、読んだあとにほかで直されたときの誤り（#144・#145）。"
   },
   {
-   "path": "textbook_creator/common/file_lock.py",
+   "path": "evertome/common/file_lock.py",
    "summary": "ファイルのロック。本 1 冊の状態のファイル（domain/ports.py の StateLock の実装）と、"
   },
   {
-   "path": "textbook_creator/common/files.py",
+   "path": "evertome/common/files.py",
    "summary": "ファイルの読み書きの共通処理。"
   },
   {
-   "path": "textbook_creator/common/text.py",
+   "path": "evertome/common/text.py",
    "summary": "文字列の共通処理（標準ライブラリだけ）。"
   },
   {
-   "path": "textbook_creator/common/timing.py",
+   "path": "evertome/common/timing.py",
    "summary": "手順の段ごとにかかった秒数を測る（#312）。"
   },
   {
-   "path": "textbook_creator/contracts/__init__.py",
+   "path": "evertome/contracts/__init__.py",
    "summary": "基盤どうしの約束の型（docs/architecture/solution-strategy.md の約束 1〜5）。"
   },
   {
-   "path": "textbook_creator/contracts/artifacts.py",
+   "path": "evertome/contracts/artifacts.py",
    "summary": "約束 4：成果物を読む口（本のバージョンを指定して、章を読む）。"
   },
   {
-   "path": "textbook_creator/contracts/delivery.py",
+   "path": "evertome/contracts/delivery.py",
    "summary": "約束 5：公開できる本のバージョン（リリース）。"
   },
   {
-   "path": "textbook_creator/contracts/evaluation.py",
+   "path": "evertome/contracts/evaluation.py",
    "summary": "約束 3：評価の記録（docs/design/evaluation.md の「評価の記録の形」、ADR 0038）。"
   },
   {
-   "path": "textbook_creator/delivery/__init__.py",
+   "path": "evertome/delivery/__init__.py",
    "summary": "配布の基盤：公開できる本のバージョンを、公開の先へ出す（docs/design/delivery.md、ADR 0047）。"
   },
   {
-   "path": "textbook_creator/delivery/adapters/__init__.py",
+   "path": "evertome/delivery/adapters/__init__.py",
    "summary": "配布が外とつながる実装（公開用リポジトリの git）。"
   },
   {
-   "path": "textbook_creator/delivery/adapters/reading_room.py",
+   "path": "evertome/delivery/adapters/reading_room.py",
    "summary": "テスト公開・公開・戻すの先を、配布用のサイト Reading Room にする（SitePublisher の実装。#416）。"
   },
   {
-   "path": "textbook_creator/delivery/adapters/release_store.py",
+   "path": "evertome/delivery/adapters/release_store.py",
    "summary": "成果物の置き場と配布の記録を、ファイルで持つ（delivery/domain/ports.py の ReleaseStore と"
   },
   {
-   "path": "textbook_creator/delivery/application/__init__.py",
+   "path": "evertome/delivery/application/__init__.py",
    "summary": "配布の手順（置く・出す・公開の設定）。"
   },
   {
-   "path": "textbook_creator/delivery/application/deployments.py",
+   "path": "evertome/delivery/application/deployments.py",
    "summary": "配布の手順：リリースを置く・出す・上げる・戻す、配布の記録を読む（#319。docs/design/delivery.md）。"
   },
   {
-   "path": "textbook_creator/delivery/application/publishing.py",
+   "path": "evertome/delivery/application/publishing.py",
    "summary": "配布の手順：公開の設定と、本のサイトを公開の先へ出すこと（#74。docs/design/delivery.md）。"
   },
   {
-   "path": "textbook_creator/delivery/application/telemetry.py",
+   "path": "evertome/delivery/application/telemetry.py",
    "summary": "配布の流れを観測に出す（#320。docs/design/delivery.md の「観測へのつなぎ」）。"
   },
   {
-   "path": "textbook_creator/delivery/domain/__init__.py",
+   "path": "evertome/delivery/domain/__init__.py",
    "summary": "配布の規則と、外とつながる口（ports）。"
   },
   {
-   "path": "textbook_creator/delivery/domain/deployments.py",
+   "path": "evertome/delivery/domain/deployments.py",
    "summary": "配布の記録の規則：どの公開の先に、どの本の、どのリリースを出したか（#319。docs/design/delivery.md）。"
   },
   {
-   "path": "textbook_creator/delivery/domain/ports.py",
+   "path": "evertome/delivery/domain/ports.py",
    "summary": "配布の基盤が外とつながる口（docs/design/delivery.md）。実装は delivery/adapters。"
   },
   {
-   "path": "textbook_creator/delivery/domain/publishing.py",
+   "path": "evertome/delivery/domain/publishing.py",
    "summary": "本のサイトの公開（#74）の規則：公開の先（テスト公開と公開）、設定、URL（配布の基盤。docs/design/delivery.md）。"
   },
   {
-   "path": "textbook_creator/domain/__init__.py",
+   "path": "evertome/domain/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/domain/agent_login.py",
+   "path": "evertome/domain/agent_login.py",
    "summary": "エージェントが使うログイン（アプリ専用）の規則。"
   },
   {
-   "path": "textbook_creator/domain/auth.py",
+   "path": "evertome/domain/auth.py",
    "summary": "だれの要求か（#151。ADR 0044・docs/design/api.md 5 節）。"
   },
   {
-   "path": "textbook_creator/domain/book.py",
+   "path": "evertome/domain/book.py",
    "summary": "本 1 冊（一覧に出す名前と置き場所）と、章の進み具合（実行フェーズの progress.json の中身）と、"
   },
   {
-   "path": "textbook_creator/domain/changes.py",
+   "path": "evertome/domain/changes.py",
    "summary": "本文の差分の規則（#239、ADR 0063）：章の原稿を読むまとまりに分け、まとまりごとに比べる。"
   },
   {
-   "path": "textbook_creator/domain/design.py",
+   "path": "evertome/domain/design.py",
    "summary": "設計書の形。計画エージェントは構造化した出力でこの形を返す。"
   },
   {
-   "path": "textbook_creator/domain/jobs.py",
+   "path": "evertome/domain/jobs.py",
    "summary": "仕事（job）：受け付けてから裏で動く、数秒より長い処理の記録（#149）。"
   },
   {
-   "path": "textbook_creator/domain/layout.py",
+   "path": "evertome/domain/layout.py",
    "summary": "本のフォルダの中の置き場所（1 冊 1 フォルダ。books/<本>/）。"
   },
   {
-   "path": "textbook_creator/domain/ledger.py",
+   "path": "evertome/domain/ledger.py",
    "summary": "決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（docs/design/decision-ledger.md）。"
   },
   {
-   "path": "textbook_creator/domain/link_visits.py",
+   "path": "evertome/domain/link_visits.py",
    "summary": "見に行ったリンクの記録（#168）の規則：記録の 1 件、取得の結果の見分け方、URL ごとのまとめ。"
   },
   {
-   "path": "textbook_creator/domain/ports.py",
+   "path": "evertome/domain/ports.py",
    "summary": "外部とつながるものの約束（Protocol）。"
   },
   {
-   "path": "textbook_creator/domain/publishing.py",
+   "path": "evertome/domain/publishing.py",
    "summary": "公開用の名前（URL のフォルダ名）の規則。本の設定なので生成が持つ。"
   },
   {
-   "path": "textbook_creator/domain/resources.py",
+   "path": "evertome/domain/resources.py",
    "summary": "要件定義の資料：人が画面から置くファイル（試験ガイドの PDF など。#71）。"
   },
   {
-   "path": "textbook_creator/domain/revisions.py",
+   "path": "evertome/domain/revisions.py",
    "summary": "修正項目（本のフォルダの revise/items.json）。"
   },
   {
-   "path": "textbook_creator/domain/triage.py",
+   "path": "evertome/domain/triage.py",
    "summary": "台帳の候補の振り分けで使う規則（多数派とみなす倍率、正反対の候補の見分け方）。"
   },
   {
-   "path": "textbook_creator/domain/versioning.py",
+   "path": "evertome/domain/versioning.py",
    "summary": "本のバージョンの記録（#86）の規則：記録に入れないもの、記録の 1 件、控えの状態。"
   },
   {
-   "path": "textbook_creator/entrypoints/__init__.py",
+   "path": "evertome/entrypoints/__init__.py",
    "summary": "外からの入口（コマンド・常駐の設定）と、部品の組み立て。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/__init__.py",
+   "path": "evertome/entrypoints/api/__init__.py",
    "summary": "画面のサーバー：HTTP の API と画面の配信。処理は application のユースケースを呼ぶ。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/app.py",
+   "path": "evertome/entrypoints/api/app.py",
    "summary": "画面のサーバー：画面の配信と、ルーターの組み立て。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/deps.py",
+   "path": "evertome/entrypoints/api/deps.py",
    "summary": "ルーターが共通に使うもの：サーバー 1 つぶんの部品（ApiContext）と、FastAPI の依存関係。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/headers.py",
+   "path": "evertome/entrypoints/api/headers.py",
    "summary": "操作が受け取るヘッダーの型。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/jobs.py",
+   "path": "evertome/entrypoints/api/jobs.py",
    "summary": "本ごとの仕事の「列」（要件定義・チャット）。ルーターはこれで仕事を始め、動いているかを見る（#149）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/pagination.py",
+   "path": "evertome/entrypoints/api/pagination.py",
    "summary": "一覧を ?cursor=&limit= で区切る（docs/design/api.md 2 節）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/problems.py",
+   "path": "evertome/entrypoints/api/problems.py",
    "summary": "失敗の返し方：すべての失敗を Problem Details（RFC 9457）の形にそろえる。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/__init__.py",
+   "path": "evertome/entrypoints/api/routers/__init__.py",
    "summary": "画面の API のルーター。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/books.py",
+   "path": "evertome/entrypoints/api/routers/books.py",
    "summary": "本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/chapters.py",
+   "path": "evertome/entrypoints/api/routers/chapters.py",
    "summary": "章：一覧（状態・試行の数・言葉で絞り込み、サーバーで区切る）と章 1 つの詳細（#359）。読むだけ。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/chat.py",
+   "path": "evertome/entrypoints/api/routers/chat.py",
    "summary": "右のチャット欄。型は schemas/chat.py（#147）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/evaluations.py",
+   "path": "evertome/entrypoints/api/routers/evaluations.py",
    "summary": "評価（外からの採点）の操作（#343・#346。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/events.py",
+   "path": "evertome/entrypoints/api/routers/events.py",
    "summary": "変化のイベント（#150。docs/design/api.md 4 節）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/finish.py",
+   "path": "evertome/entrypoints/api/routers/finish.py",
    "summary": "仕上げ：報告と、仕上げエージェントが直した差分を読む。型は schemas/finish.py（#146）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/intake.py",
+   "path": "evertome/entrypoints/api/routers/intake.py",
    "summary": "要件定義：エージェントとの対話（裏で動かす）、下書きの書き換え、資料、確定、変更の見積もりと選択。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/jobs.py",
+   "path": "evertome/entrypoints/api/routers/jobs.py",
    "summary": "仕事（長い処理）を読む・取り消す（#149）。型は schemas/jobs.py。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/ledger.py",
+   "path": "evertome/entrypoints/api/routers/ledger.py",
    "summary": "決めごと台帳。型は schemas/ledger.py（#147）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/links.py",
+   "path": "evertome/entrypoints/api/routers/links.py",
    "summary": "見に行ったリンクの記録（#168）：本ごとの一覧と、本をまたいだ一覧。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/login.py",
+   "path": "evertome/entrypoints/api/routers/login.py",
    "summary": "アプリのログイン：エージェントが使う長期トークン（ターミナルの claude とは分ける）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/publish.py",
+   "path": "evertome/entrypoints/api/routers/publish.py",
    "summary": "公開（#74）：公開の設定と、テスト公開・公開・戻す、配布の記録。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/revisions.py",
+   "path": "evertome/entrypoints/api/routers/revisions.py",
    "summary": "修正項目：一覧・1 つを見る、人が足す・直す（中身と状態）、機械の検査の取り込み。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/runs.py",
+   "path": "evertome/entrypoints/api/routers/runs.py",
    "summary": "実行を読む API（読むだけ）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/session.py",
+   "path": "evertome/entrypoints/api/routers/session.py",
    "summary": "画面のログイン（#151・#283。ADR 0044）。型は schemas/session.py。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/status.py",
+   "path": "evertome/entrypoints/api/routers/status.py",
    "summary": "本をまたいだ状態（#379）：本ごとに、今どこで何を待っているか。控えと公開の状態も並べる（#101）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/traces.py",
+   "path": "evertome/entrypoints/api/routers/traces.py",
    "summary": "トレース：仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧と単位 1 つ。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/routers/versions.py",
+   "path": "evertome/entrypoints/api/routers/versions.py",
    "summary": "本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先・作る・送る。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/__init__.py",
+   "path": "evertome/entrypoints/api/schemas/__init__.py",
    "summary": "API の送る中身と答えの型（OpenAPI の components になる）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/agent_login.py",
+   "path": "evertome/entrypoints/api/schemas/agent_login.py",
    "summary": "アプリのログイン（エージェントが使う長期トークン）の型（#148）。トークンの値は返さない。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/books.py",
+   "path": "evertome/entrypoints/api/schemas/books.py",
    "summary": "本・本の設定・進行（ループ）・サーバーの様子の型（#144）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/chapters.py",
+   "path": "evertome/entrypoints/api/schemas/chapters.py",
    "summary": "章の一覧と章 1 つの詳細の型（#359）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/chat.py",
+   "path": "evertome/entrypoints/api/schemas/chat.py",
    "summary": "右のチャット欄の型（#147）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/common.py",
+   "path": "evertome/entrypoints/api/schemas/common.py",
    "summary": "資源をまたいで使う型。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/dialog.py",
+   "path": "evertome/entrypoints/api/schemas/dialog.py",
    "summary": "エージェントとの対話の型（要件定義とチャット欄で共通。#145）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/evaluations.py",
+   "path": "evertome/entrypoints/api/schemas/evaluations.py",
    "summary": "評価（外からの採点）の型（#343）。記録の形は約束 3（contracts/evaluation.py）に合わせる。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/events.py",
+   "path": "evertome/entrypoints/api/schemas/events.py",
    "summary": "変化のイベントの型（#150。docs/design/api.md 4 節）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/finish.py",
+   "path": "evertome/entrypoints/api/schemas/finish.py",
    "summary": "仕上げの報告と、計画の文書（設計書・決めきれなかったこと・計画レビュー）の型（#146）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/intake.py",
+   "path": "evertome/entrypoints/api/schemas/intake.py",
    "summary": "要件定義（対話・下書き・資料・確定・変更の見積もり）と、確定した要件書の型（#145）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/jobs.py",
+   "path": "evertome/entrypoints/api/schemas/jobs.py",
    "summary": "仕事（長い処理）の型（#149）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/ledger.py",
+   "path": "evertome/entrypoints/api/schemas/ledger.py",
    "summary": "決めごと台帳の型（#147）。種類・状態の名前は domain/ledger.py の列挙と同じ。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/publishing.py",
+   "path": "evertome/entrypoints/api/schemas/publishing.py",
    "summary": "公開の設定と、テスト公開・公開の型（#148）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/revisions.py",
+   "path": "evertome/entrypoints/api/schemas/revisions.py",
    "summary": "修正項目の型（#147）。状態・出どころ・種類の名前は domain/revisions.py の列挙と同じ。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/runs.py",
+   "path": "evertome/entrypoints/api/schemas/runs.py",
    "summary": "実行（runs/ の 1 回分）の型：一覧・概要・スパン・集計・セッションの生ログ（#146）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/session.py",
+   "path": "evertome/entrypoints/api/schemas/session.py",
    "summary": "画面のログインの型（#151）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/status.py",
+   "path": "evertome/entrypoints/api/schemas/status.py",
    "summary": "本をまたいだ状態の型（#379）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/traces.py",
+   "path": "evertome/entrypoints/api/schemas/traces.py",
    "summary": "本 1 冊のトレースの型（#349）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/schemas/versions.py",
+   "path": "evertome/entrypoints/api/schemas/versions.py",
    "summary": "本のバージョンの記録と、その控え（本ごとの非公開の GitHub リポジトリ）の型（#148）。"
   },
   {
-   "path": "textbook_creator/entrypoints/api/security.py",
+   "path": "evertome/entrypoints/api/security.py",
    "summary": "だれの要求か（ID 提供元のアクセストークンか、画面のクッキー）と、その要求を受け付けてよいか"
   },
   {
-   "path": "textbook_creator/entrypoints/api/version.py",
+   "path": "evertome/entrypoints/api/version.py",
    "summary": "API のバージョンと、入口の URL の前に付ける道（docs/design/api.md 2 節）。"
   },
   {
-   "path": "textbook_creator/entrypoints/bootstrap.py",
+   "path": "evertome/entrypoints/bootstrap.py",
    "summary": "部品の組み立て。外部とつながる実装（adapters）を、内側の約束に差し込むのはここだけにする。"
   },
   {
-   "path": "textbook_creator/entrypoints/cli.py",
+   "path": "evertome/entrypoints/cli.py",
    "summary": "textbook コマンド。"
   },
   {
-   "path": "textbook_creator/entrypoints/contract_schemas.py",
+   "path": "evertome/entrypoints/contract_schemas.py",
    "summary": "基盤どうしの約束を、ほかのリポジトリが読める JSON Schema に書き出す（#415。ADR 0066）。"
   },
   {
-   "path": "textbook_creator/entrypoints/evaluating.py",
+   "path": "evertome/entrypoints/evaluating.py",
    "summary": "公開に出ている本を、あとから採点する流れを組む（#343。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "textbook_creator/entrypoints/launchd.py",
+   "path": "evertome/entrypoints/launchd.py",
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
   },
   {
-   "path": "textbook_creator/entrypoints/openapi_document.py",
+   "path": "evertome/entrypoints/openapi_document.py",
    "summary": "API の約束（OpenAPI）の書き出し。"
   },
   {
-   "path": "textbook_creator/entrypoints/publishing.py",
+   "path": "evertome/entrypoints/publishing.py",
    "summary": "テスト公開・公開・戻すの流れを組む（#74・#319）。"
   },
   {
-   "path": "textbook_creator/entrypoints/telemetry.py",
+   "path": "evertome/entrypoints/telemetry.py",
    "summary": "OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。"
   },
   {
-   "path": "textbook_creator/evaluations/__init__.py",
+   "path": "evertome/evaluations/__init__.py",
    "summary": "評価の基盤（evaluations）：道具が良くなったかを、ループの外から採点する（ADR 0038）。"
   },
   {
-   "path": "textbook_creator/evaluations/adapters/__init__.py",
+   "path": "evertome/evaluations/adapters/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/evaluations/adapters/artifacts.py",
+   "path": "evertome/evaluations/adapters/artifacts.py",
    "summary": "採点するものを読む口を、約束 4（成果物を読む口）でつなぐ（#341）。"
   },
   {
-   "path": "textbook_creator/evaluations/adapters/run_store.py",
+   "path": "evertome/evaluations/adapters/run_store.py",
    "summary": "採点の記録のファイル（#346）：books/.evaluations/<本の ID>.jsonl に 1 回 1 行で足していく。"
   },
   {
-   "path": "textbook_creator/evaluations/adapters/telemetry.py",
+   "path": "evertome/evaluations/adapters/telemetry.py",
    "summary": "採点の結果を、OpenTelemetry の出来事（約束 3）として出す。"
   },
   {
-   "path": "textbook_creator/evaluations/application/__init__.py",
+   "path": "evertome/evaluations/application/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/evaluations/application/grading.py",
+   "path": "evertome/evaluations/application/grading.py",
    "summary": "章を採点する手順：物差しの項目ごとに採点役を呼び、外からの採点の記録にして出す。"
   },
   {
-   "path": "textbook_creator/evaluations/domain/__init__.py",
+   "path": "evertome/evaluations/domain/__init__.py",
    "summary": ""
   },
   {
-   "path": "textbook_creator/evaluations/domain/llm.py",
+   "path": "evertome/evaluations/domain/llm.py",
    "summary": "LLM の採点役と、その物差し（#346。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "textbook_creator/evaluations/domain/machine.py",
+   "path": "evertome/evaluations/domain/machine.py",
    "summary": "機械の採点役と、最初の物差し（#343。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "textbook_creator/evaluations/domain/ports.py",
+   "path": "evertome/evaluations/domain/ports.py",
    "summary": "評価の基盤が外と話す口（docs/design/evaluation.md）。"
   },
   {
-   "path": "textbook_creator/evaluations/domain/rubric.py",
+   "path": "evertome/evaluations/domain/rubric.py",
    "summary": "物差し：何を良しとするか（docs/design/evaluation.md の「中の部品」）。"
   },
   {
-   "path": "textbook_creator/evaluations/domain/runs.py",
+   "path": "evertome/evaluations/domain/runs.py",
    "summary": "採点の 1 回（#346）：どの本のどのバージョンを、どの物差しと採点役で採点し、どうだったか。"
   },
   {
-   "path": "textbook_creator/workflow/__init__.py",
+   "path": "evertome/workflow/__init__.py",
    "summary": "ワークフロー（旧 engine・graphloop）：グラフで定義したエージェントの作業を、"
   },
   {
-   "path": "textbook_creator/workflow/model/__init__.py",
+   "path": "evertome/workflow/model/__init__.py",
    "summary": "グラフの模型：ノード、エッジ、役、登録簿、結果。実行の仕組みには依存しない。"
   },
   {
-   "path": "textbook_creator/workflow/model/graph.py",
+   "path": "evertome/workflow/model/graph.py",
    "summary": "グラフの型（ノード、エッジ、グラフ）と、エッジの選び方。"
   },
   {
-   "path": "textbook_creator/workflow/model/registry.py",
+   "path": "evertome/workflow/model/registry.py",
    "summary": "名前で参照されるものの実体。使う側がここに登録する。"
   },
   {
-   "path": "textbook_creator/workflow/model/results.py",
+   "path": "evertome/workflow/model/results.py",
    "summary": "ノードの実行に渡すものと、ノードが返すもの。"
   },
   {
-   "path": "textbook_creator/workflow/model/roles.py",
+   "path": "evertome/workflow/model/roles.py",
    "summary": "役（エージェントの設定一式）。ノードは役を名前で参照する。"
   },
   {
-   "path": "textbook_creator/workflow/model/validation.py",
+   "path": "evertome/workflow/model/validation.py",
    "summary": "グラフの定義の検査。問題は全部集めてから 1 回だけ報告する。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/__init__.py",
+   "path": "evertome/workflow/runtime/__init__.py",
    "summary": "実行の仕組み：実行器、チェックポイント、待ち、停止。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/control.py",
+   "path": "evertome/workflow/runtime/control.py",
    "summary": "止める指示：停止ファイル（ノードの切れ目で止める）とシグナル（すぐ止める）。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/limits.py",
+   "path": "evertome/workflow/runtime/limits.py",
    "summary": "エージェントが動けないとき（利用枠の上限・人の対応待ち）の待ち方。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/lock.py",
+   "path": "evertome/workflow/runtime/lock.py",
    "summary": "同時に動く実行を 1 つに限るためのロック。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/notify.py",
+   "path": "evertome/workflow/runtime/notify.py",
    "summary": "人への通知。止めずに知らせたいこと（長い待ち、続けて動けない、終わった）に使う。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/reader.py",
+   "path": "evertome/workflow/runtime/reader.py",
    "summary": "runs/ のファイルを読むだけの層。ダッシュボードはここ以外から実行器に触れない。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/run_store.py",
+   "path": "evertome/workflow/runtime/run_store.py",
    "summary": "実行ごとのファイル（run.json、graph.json、checkpoint.json、domain.json）。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/runner.py",
+   "path": "evertome/workflow/runtime/runner.py",
    "summary": "実行器：ノードを動かし、エッジを選び、チェックポイントを書く。"
   },
   {
-   "path": "textbook_creator/workflow/runtime/settings.py",
+   "path": "evertome/workflow/runtime/settings.py",
    "summary": "実行器の設定。"
   },
   {
-   "path": "textbook_creator/workflow/tracing/__init__.py",
+   "path": "evertome/workflow/tracing/__init__.py",
    "summary": "トレース：スパンの記録と、属性の名前。"
   },
   {
-   "path": "textbook_creator/workflow/tracing/metrics.py",
+   "path": "evertome/workflow/tracing/metrics.py",
    "summary": "spans.jsonl から集計する（メトリクスは別に記録しない）。"
   },
   {
-   "path": "textbook_creator/workflow/tracing/semconv.py",
+   "path": "evertome/workflow/tracing/semconv.py",
    "summary": "スパンの属性の名前。"
   },
   {
-   "path": "textbook_creator/workflow/tracing/tracer.py",
+   "path": "evertome/workflow/tracing/tracer.py",
    "summary": "スパンを作り、終わったものを spans.jsonl に追記する。同じスパンを OpenTelemetry にも出す。"
   }
  ],
  "classes": {
   "Book": {
-   "module": "textbook_creator.domain.book",
+   "module": "evertome.domain.book",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18167,7 +18167,7 @@ window.TC_DOCS.generated = {
    "summary": "本 1 冊。books/ の下の、book.json があるフォルダ 1 つ。"
   },
   "Progress": {
-   "module": "textbook_creator.domain.book",
+   "module": "evertome.domain.book",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18185,7 +18185,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "ChapterProgress": {
-   "module": "textbook_creator.domain.book",
+   "module": "evertome.domain.book",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18204,7 +18204,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "BookPaths": {
-   "module": "textbook_creator.domain.layout",
+   "module": "evertome.domain.layout",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18258,7 +18258,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "LedgerCandidate": {
-   "module": "textbook_creator.domain.ledger",
+   "module": "evertome.domain.ledger",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18272,7 +18272,7 @@ window.TC_DOCS.generated = {
    "summary": "執筆がその章で決めたこと（台帳に入れる候補）。"
   },
   "LedgerEntry": {
-   "module": "textbook_creator.domain.ledger",
+   "module": "evertome.domain.ledger",
    "kind": "class",
    "bases": [
     "LedgerCandidate"
@@ -18287,7 +18287,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "RevisionItem": {
-   "module": "textbook_creator.domain.revisions",
+   "module": "evertome.domain.revisions",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18315,7 +18315,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Renderer": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18326,7 +18326,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "PlanRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18345,7 +18345,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "RoundsRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18361,7 +18361,7 @@ window.TC_DOCS.generated = {
    "summary": "周ごとの記録と、書く前の写しと差分。実行・修正・仕上げで置き場所だけが違う。"
   },
   "ChapterRoundsRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [
     "RoundsRepository"
@@ -18373,7 +18373,7 @@ window.TC_DOCS.generated = {
    "summary": "実行フェーズの章ごとの周の記録と、書く前の写しと差分（write/rounds/<章>/）。"
   },
   "ProgressRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18384,7 +18384,7 @@ window.TC_DOCS.generated = {
    "summary": "実行フェーズの章の進み具合（write/progress.json）。周の記録と写しは持たない（#137）。"
   },
   "LedgerRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18396,7 +18396,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "RevisionRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18407,7 +18407,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "FinishRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18420,7 +18420,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "ConversationRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [
@@ -18437,7 +18437,7 @@ window.TC_DOCS.generated = {
    "summary": "会話・セッションの生ログ・考えている最中の印（BUSY）。"
   },
   "IntakeRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [
     "ConversationRepository"
@@ -18453,7 +18453,7 @@ window.TC_DOCS.generated = {
    "summary": "要件定義：会話に加えて、下書きと確定したバージョン。"
   },
   "ChatRepository": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [
     "ConversationRepository"
@@ -18466,7 +18466,7 @@ window.TC_DOCS.generated = {
    "summary": "チャット欄：会話に加えて、修正項目にした案。"
   },
   "AgentDialog": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18476,7 +18476,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "DialogRequest": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18494,7 +18494,7 @@ window.TC_DOCS.generated = {
    "summary": "対話の 1 ターンで、エージェントに渡すもの。どう呼ぶか（SDK の設定）は adapters が決める。"
   },
   "DialogReply": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18507,7 +18507,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "StateLock": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18517,7 +18517,7 @@ window.TC_DOCS.generated = {
    "summary": "本 1 冊の状態のファイルを「読む → 変える → 書く」あいだ、ほかの書き手を待たせる。"
   },
   "BookCatalog": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [
@@ -18535,7 +18535,7 @@ window.TC_DOCS.generated = {
    "summary": "本の一覧。並びは作った日の新しい順。books_dir は本を置くフォルダ（画面に出す）。"
   },
   "LoopLauncher": {
-   "module": "textbook_creator.domain.ports",
+   "module": "evertome.domain.ports",
    "kind": "protocol",
    "bases": [],
    "fields": [],
@@ -18548,7 +18548,7 @@ window.TC_DOCS.generated = {
    "summary": "本ごとのループのプロセスを起こし、生きているかを見る。"
   },
   "BookServices": {
-   "module": "textbook_creator.application.services",
+   "module": "evertome.application.services",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18578,7 +18578,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Ledger": {
-   "module": "textbook_creator.application.records",
+   "module": "evertome.application.records",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18605,7 +18605,7 @@ window.TC_DOCS.generated = {
    "summary": "決めごと台帳（write/ledger.json）。"
   },
   "Revisions": {
-   "module": "textbook_creator.application.records",
+   "module": "evertome.application.records",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18632,7 +18632,7 @@ window.TC_DOCS.generated = {
    "summary": "修正項目（revise/items.json）。"
   },
   "Finishing": {
-   "module": "textbook_creator.application.records",
+   "module": "evertome.application.records",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18649,7 +18649,7 @@ window.TC_DOCS.generated = {
    "summary": "仕上げの状態（finish/state.json）と報告（finish/report.json）。"
   },
   "Supervisor": {
-   "module": "textbook_creator.application.supervisor",
+   "module": "evertome.application.supervisor",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18692,7 +18692,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "BookStatus": {
-   "module": "textbook_creator.application.supervisor",
+   "module": "evertome.application.supervisor",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18713,7 +18713,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "IntakeTurnRunner": {
-   "module": "textbook_creator.application.phases.requirements.turn",
+   "module": "evertome.application.phases.requirements.turn",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18741,7 +18741,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "ChatTurnRunner": {
-   "module": "textbook_creator.application.chat.turn",
+   "module": "evertome.application.chat.turn",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18764,7 +18764,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "DomainApp": {
-   "module": "textbook_creator.application.loops",
+   "module": "evertome.application.loops",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18781,7 +18781,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Library": {
-   "module": "textbook_creator.adapters.storage.library",
+   "module": "evertome.adapters.storage.library",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18802,7 +18802,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "ProcessLauncher": {
-   "module": "textbook_creator.adapters.process.launcher",
+   "module": "evertome.adapters.process.launcher",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18817,7 +18817,7 @@ window.TC_DOCS.generated = {
    "summary": "subprocess でループを起こす。起こしたプロセスは本ごとに覚えておく。"
   },
   "FileStateLock": {
-   "module": "textbook_creator.common.file_lock",
+   "module": "evertome.common.file_lock",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18831,7 +18831,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "LedgerFile": {
-   "module": "textbook_creator.adapters.storage.ledger",
+   "module": "evertome.adapters.storage.ledger",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18845,7 +18845,7 @@ window.TC_DOCS.generated = {
    "summary": "domain/ports.py の LedgerRepository の実装。"
   },
   "RevisionFile": {
-   "module": "textbook_creator.adapters.storage.revisions",
+   "module": "evertome.adapters.storage.revisions",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18858,7 +18858,7 @@ window.TC_DOCS.generated = {
    "summary": "domain/ports.py の RevisionRepository の実装。"
   },
   "FinishFile": {
-   "module": "textbook_creator.adapters.storage.finish",
+   "module": "evertome.adapters.storage.finish",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18873,7 +18873,7 @@ window.TC_DOCS.generated = {
    "summary": "domain/ports.py の FinishRepository の実装。"
   },
   "PlanStore": {
-   "module": "textbook_creator.adapters.storage.plan",
+   "module": "evertome.adapters.storage.plan",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18894,7 +18894,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "ProgressStore": {
-   "module": "textbook_creator.adapters.storage.progress",
+   "module": "evertome.adapters.storage.progress",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18907,7 +18907,7 @@ window.TC_DOCS.generated = {
    "summary": "章の進み具合（write/progress.json）。"
   },
   "RoundsStore": {
-   "module": "textbook_creator.adapters.storage.progress",
+   "module": "evertome.adapters.storage.progress",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18925,7 +18925,7 @@ window.TC_DOCS.generated = {
    "summary": "周ごとの記録と、書く前の写しと差分。置き場所（round_dir）と対象（materials）は子が決める。"
   },
   "ChapterRounds": {
-   "module": "textbook_creator.adapters.storage.progress",
+   "module": "evertome.adapters.storage.progress",
    "kind": "class",
    "bases": [
     "RoundsStore"
@@ -18937,7 +18937,7 @@ window.TC_DOCS.generated = {
    "summary": "実行フェーズの章ごとの周の記録（write/rounds/<章>/）。"
   },
   "FinishSnapshot": {
-   "module": "textbook_creator.adapters.storage.progress",
+   "module": "evertome.adapters.storage.progress",
    "kind": "class",
    "bases": [
     "RoundsStore"
@@ -18950,7 +18950,7 @@ window.TC_DOCS.generated = {
    "summary": "仕上げエージェントが直す前の写しと差分（finish/before、finish/changes.diff）。全ページにわたる。"
   },
   "RevisionRounds": {
-   "module": "textbook_creator.adapters.storage.progress",
+   "module": "evertome.adapters.storage.progress",
    "kind": "class",
    "bases": [
     "RoundsStore"
@@ -18965,7 +18965,7 @@ window.TC_DOCS.generated = {
    "summary": "修正項目ごとの周の記録（revise/rounds/<項目>/）。写しと差分は、直すページすべてにわたる。"
   },
   "ConversationStore": {
-   "module": "textbook_creator.adapters.storage.conversations",
+   "module": "evertome.adapters.storage.conversations",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -18984,7 +18984,7 @@ window.TC_DOCS.generated = {
    "summary": "会話・セッションの生ログ・考えている最中の印。"
   },
   "IntakeStore": {
-   "module": "textbook_creator.adapters.storage.conversations",
+   "module": "evertome.adapters.storage.conversations",
    "kind": "class",
    "bases": [
     "ConversationStore"
@@ -19003,7 +19003,7 @@ window.TC_DOCS.generated = {
    "summary": "要件定義の置き場（会話に加えて、下書きと確定したバージョン）。"
   },
   "ChatStore": {
-   "module": "textbook_creator.adapters.storage.conversations",
+   "module": "evertome.adapters.storage.conversations",
    "kind": "class",
    "bases": [
     "ConversationStore"
@@ -19016,7 +19016,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "ClaudeDialog": {
-   "module": "textbook_creator.adapters.claude.dialog",
+   "module": "evertome.adapters.claude.dialog",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19029,7 +19029,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "AgentNodeExecutor": {
-   "module": "textbook_creator.adapters.claude.executor",
+   "module": "evertome.adapters.claude.executor",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19043,7 +19043,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "ToolHooks": {
-   "module": "textbook_creator.adapters.claude.hooks",
+   "module": "evertome.adapters.claude.hooks",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19070,7 +19070,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "BrowserRenderer": {
-   "module": "textbook_creator.adapters.rendering.browser",
+   "module": "evertome.adapters.rendering.browser",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19083,7 +19083,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "SimulatedRenderer": {
-   "module": "textbook_creator.adapters.fake.rendering",
+   "module": "evertome.adapters.fake.rendering",
    "kind": "class",
    "bases": [],
    "fields": [],
@@ -19094,7 +19094,7 @@ window.TC_DOCS.generated = {
    "summary": "作り物の本：CSS と PNG を作ったことにする。"
   },
   "SimulatedSession": {
-   "module": "textbook_creator.adapters.fake.session",
+   "module": "evertome.adapters.fake.session",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19110,7 +19110,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "BookRenderer": {
-   "module": "textbook_creator.entrypoints.bootstrap",
+   "module": "evertome.entrypoints.bootstrap",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19124,7 +19124,7 @@ window.TC_DOCS.generated = {
    "summary": "本ごとに、本物か作り物の書き出しを選ぶ。作り物の本（book.json の simulate）は道具を使わない。"
   },
   "ApiContext": {
-   "module": "textbook_creator.entrypoints.api.deps",
+   "module": "evertome.entrypoints.api.deps",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19162,7 +19162,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "JobLane": {
-   "module": "textbook_creator.entrypoints.api.jobs",
+   "module": "evertome.entrypoints.api.jobs",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19178,7 +19178,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "JobRunner": {
-   "module": "textbook_creator.application.jobs",
+   "module": "evertome.application.jobs",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19194,7 +19194,7 @@ window.TC_DOCS.generated = {
    "summary": "サーバー 1 つぶんの、動いている仕事のタスク。"
   },
   "RequestGuard": {
-   "module": "textbook_creator.entrypoints.api.security",
+   "module": "evertome.entrypoints.api.security",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19210,7 +19210,7 @@ window.TC_DOCS.generated = {
    "summary": "受け付ける名前と送り元。port は画面のサーバーが待ち受けるポート。"
   },
   "Graph": {
-   "module": "textbook_creator.workflow.model.graph",
+   "module": "evertome.workflow.model.graph",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19230,7 +19230,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Node": {
-   "module": "textbook_creator.workflow.model.graph",
+   "module": "evertome.workflow.model.graph",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19247,7 +19247,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Edge": {
-   "module": "textbook_creator.workflow.model.graph",
+   "module": "evertome.workflow.model.graph",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19263,7 +19263,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Registry": {
-   "module": "textbook_creator.workflow.model.registry",
+   "module": "evertome.workflow.model.registry",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19283,7 +19283,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Role": {
-   "module": "textbook_creator.workflow.model.roles",
+   "module": "evertome.workflow.model.roles",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19313,7 +19313,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "NodeContext": {
-   "module": "textbook_creator.workflow.model.results",
+   "module": "evertome.workflow.model.results",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19332,7 +19332,7 @@ window.TC_DOCS.generated = {
    "summary": "ノードに渡す情報。文脈は写しなので、ノードが書き換えても実行器には響かない。"
   },
   "NodeResult": {
-   "module": "textbook_creator.workflow.model.results",
+   "module": "evertome.workflow.model.results",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19345,7 +19345,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Runner": {
-   "module": "textbook_creator.workflow.runtime.runner",
+   "module": "evertome.workflow.runtime.runner",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19381,7 +19381,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "RunStore": {
-   "module": "textbook_creator.workflow.runtime.run_store",
+   "module": "evertome.workflow.runtime.run_store",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19400,7 +19400,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "RunRecord": {
-   "module": "textbook_creator.workflow.runtime.run_store",
+   "module": "evertome.workflow.runtime.run_store",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19421,7 +19421,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Checkpoint": {
-   "module": "textbook_creator.workflow.runtime.run_store",
+   "module": "evertome.workflow.runtime.run_store",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19437,7 +19437,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Frame": {
-   "module": "textbook_creator.workflow.runtime.run_store",
+   "module": "evertome.workflow.runtime.run_store",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19450,7 +19450,7 @@ window.TC_DOCS.generated = {
    "summary": "グラフの入れ子 1 段。子グラフに入るたびに 1 段積む。"
   },
   "RunReader": {
-   "module": "textbook_creator.workflow.runtime.reader",
+   "module": "evertome.workflow.runtime.reader",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19474,7 +19474,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Tracer": {
-   "module": "textbook_creator.workflow.tracing.tracer",
+   "module": "evertome.workflow.tracing.tracer",
    "kind": "class",
    "bases": [],
    "fields": [
@@ -19493,7 +19493,7 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   "Span": {
-   "module": "textbook_creator.workflow.tracing.tracer",
+   "module": "evertome.workflow.tracing.tracer",
    "kind": "class",
    "bases": [],
    "fields": [

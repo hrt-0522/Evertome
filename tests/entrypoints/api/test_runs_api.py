@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 from support import FakeAgent
 
-from textbook_creator.entrypoints.api.routers.runs import create_app
-from textbook_creator.workflow.model import NodeResult
-from textbook_creator.workflow.runtime import Runner, RunnerSettings
+from evertome.entrypoints.api.routers.runs import create_app
+from evertome.workflow.model import NodeResult
+from evertome.workflow.runtime import Runner, RunnerSettings
 
 
 @pytest.fixture

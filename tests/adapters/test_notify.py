@@ -2,11 +2,11 @@ import json
 import platform
 import subprocess
 
-from textbook_creator.adapters.notify import MacNotifier, applescript_string
-from textbook_creator.application.loops import DomainApp
-from textbook_creator.entrypoints.bootstrap import make_runner
-from textbook_creator.workflow.model import Registry
-from textbook_creator.workflow.runtime import CompositeNotifier, FileNotifier, RunnerSettings
+from evertome.adapters.notify import MacNotifier, applescript_string
+from evertome.application.loops import DomainApp
+from evertome.entrypoints.bootstrap import make_runner
+from evertome.workflow.model import Registry
+from evertome.workflow.runtime import CompositeNotifier, FileNotifier, RunnerSettings
 
 
 class Broken:

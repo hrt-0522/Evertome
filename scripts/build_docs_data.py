@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-PACKAGE_DIR = REPOSITORY / "src" / "textbook_creator"
+PACKAGE_DIR = REPOSITORY / "src" / "evertome"
 OUTPUT_PATH = REPOSITORY / "docs" / "site" / "data" / "generated.js"
 OPENAPI_PATH = REPOSITORY / "api" / "openapi.json"
 SPECTRAL_PATH = REPOSITORY / "api" / "spectral.json"
@@ -31,80 +31,80 @@ OUTPUT_PREFIX = "window.TC_DOCS = window.TC_DOCS || {};\nwindow.TC_DOCS.generate
 
 # クラス図に出すクラス（名前 → モジュール）
 DIAGRAM_CLASSES = {
-    "Book": "textbook_creator.domain.book",
-    "Progress": "textbook_creator.domain.book",
-    "ChapterProgress": "textbook_creator.domain.book",
-    "BookPaths": "textbook_creator.domain.layout",
-    "LedgerCandidate": "textbook_creator.domain.ledger",
-    "LedgerEntry": "textbook_creator.domain.ledger",
-    "RevisionItem": "textbook_creator.domain.revisions",
-    "Renderer": "textbook_creator.domain.ports",
-    "PlanRepository": "textbook_creator.domain.ports",
-    "RoundsRepository": "textbook_creator.domain.ports",
-    "ChapterRoundsRepository": "textbook_creator.domain.ports",
-    "ProgressRepository": "textbook_creator.domain.ports",
-    "LedgerRepository": "textbook_creator.domain.ports",
-    "RevisionRepository": "textbook_creator.domain.ports",
-    "FinishRepository": "textbook_creator.domain.ports",
-    "ConversationRepository": "textbook_creator.domain.ports",
-    "IntakeRepository": "textbook_creator.domain.ports",
-    "ChatRepository": "textbook_creator.domain.ports",
-    "AgentDialog": "textbook_creator.domain.ports",
-    "DialogRequest": "textbook_creator.domain.ports",
-    "DialogReply": "textbook_creator.domain.ports",
-    "StateLock": "textbook_creator.domain.ports",
-    "BookCatalog": "textbook_creator.domain.ports",
-    "LoopLauncher": "textbook_creator.domain.ports",
-    "BookServices": "textbook_creator.application.services",
-    "Ledger": "textbook_creator.application.records",
-    "Revisions": "textbook_creator.application.records",
-    "Finishing": "textbook_creator.application.records",
-    "Supervisor": "textbook_creator.application.supervisor",
-    "BookStatus": "textbook_creator.application.supervisor",
-    "IntakeTurnRunner": "textbook_creator.application.phases.requirements.turn",
-    "ChatTurnRunner": "textbook_creator.application.chat.turn",
-    "DomainApp": "textbook_creator.application.loops",
-    "Library": "textbook_creator.adapters.storage.library",
-    "ProcessLauncher": "textbook_creator.adapters.process.launcher",
-    "FileStateLock": "textbook_creator.common.file_lock",
-    "LedgerFile": "textbook_creator.adapters.storage.ledger",
-    "RevisionFile": "textbook_creator.adapters.storage.revisions",
-    "FinishFile": "textbook_creator.adapters.storage.finish",
-    "PlanStore": "textbook_creator.adapters.storage.plan",
-    "ProgressStore": "textbook_creator.adapters.storage.progress",
-    "RoundsStore": "textbook_creator.adapters.storage.progress",
-    "ChapterRounds": "textbook_creator.adapters.storage.progress",
-    "FinishSnapshot": "textbook_creator.adapters.storage.progress",
-    "RevisionRounds": "textbook_creator.adapters.storage.progress",
-    "ConversationStore": "textbook_creator.adapters.storage.conversations",
-    "IntakeStore": "textbook_creator.adapters.storage.conversations",
-    "ChatStore": "textbook_creator.adapters.storage.conversations",
-    "ClaudeDialog": "textbook_creator.adapters.claude.dialog",
-    "AgentNodeExecutor": "textbook_creator.adapters.claude.executor",
-    "ToolHooks": "textbook_creator.adapters.claude.hooks",
-    "BrowserRenderer": "textbook_creator.adapters.rendering.browser",
-    "SimulatedRenderer": "textbook_creator.adapters.fake.rendering",
-    "SimulatedSession": "textbook_creator.adapters.fake.session",
-    "BookRenderer": "textbook_creator.entrypoints.bootstrap",
-    "ApiContext": "textbook_creator.entrypoints.api.deps",
-    "JobLane": "textbook_creator.entrypoints.api.jobs",
-    "JobRunner": "textbook_creator.application.jobs",
-    "RequestGuard": "textbook_creator.entrypoints.api.security",
-    "Graph": "textbook_creator.workflow.model.graph",
-    "Node": "textbook_creator.workflow.model.graph",
-    "Edge": "textbook_creator.workflow.model.graph",
-    "Registry": "textbook_creator.workflow.model.registry",
-    "Role": "textbook_creator.workflow.model.roles",
-    "NodeContext": "textbook_creator.workflow.model.results",
-    "NodeResult": "textbook_creator.workflow.model.results",
-    "Runner": "textbook_creator.workflow.runtime.runner",
-    "RunStore": "textbook_creator.workflow.runtime.run_store",
-    "RunRecord": "textbook_creator.workflow.runtime.run_store",
-    "Checkpoint": "textbook_creator.workflow.runtime.run_store",
-    "Frame": "textbook_creator.workflow.runtime.run_store",
-    "RunReader": "textbook_creator.workflow.runtime.reader",
-    "Tracer": "textbook_creator.workflow.tracing.tracer",
-    "Span": "textbook_creator.workflow.tracing.tracer",
+    "Book": "evertome.domain.book",
+    "Progress": "evertome.domain.book",
+    "ChapterProgress": "evertome.domain.book",
+    "BookPaths": "evertome.domain.layout",
+    "LedgerCandidate": "evertome.domain.ledger",
+    "LedgerEntry": "evertome.domain.ledger",
+    "RevisionItem": "evertome.domain.revisions",
+    "Renderer": "evertome.domain.ports",
+    "PlanRepository": "evertome.domain.ports",
+    "RoundsRepository": "evertome.domain.ports",
+    "ChapterRoundsRepository": "evertome.domain.ports",
+    "ProgressRepository": "evertome.domain.ports",
+    "LedgerRepository": "evertome.domain.ports",
+    "RevisionRepository": "evertome.domain.ports",
+    "FinishRepository": "evertome.domain.ports",
+    "ConversationRepository": "evertome.domain.ports",
+    "IntakeRepository": "evertome.domain.ports",
+    "ChatRepository": "evertome.domain.ports",
+    "AgentDialog": "evertome.domain.ports",
+    "DialogRequest": "evertome.domain.ports",
+    "DialogReply": "evertome.domain.ports",
+    "StateLock": "evertome.domain.ports",
+    "BookCatalog": "evertome.domain.ports",
+    "LoopLauncher": "evertome.domain.ports",
+    "BookServices": "evertome.application.services",
+    "Ledger": "evertome.application.records",
+    "Revisions": "evertome.application.records",
+    "Finishing": "evertome.application.records",
+    "Supervisor": "evertome.application.supervisor",
+    "BookStatus": "evertome.application.supervisor",
+    "IntakeTurnRunner": "evertome.application.phases.requirements.turn",
+    "ChatTurnRunner": "evertome.application.chat.turn",
+    "DomainApp": "evertome.application.loops",
+    "Library": "evertome.adapters.storage.library",
+    "ProcessLauncher": "evertome.adapters.process.launcher",
+    "FileStateLock": "evertome.common.file_lock",
+    "LedgerFile": "evertome.adapters.storage.ledger",
+    "RevisionFile": "evertome.adapters.storage.revisions",
+    "FinishFile": "evertome.adapters.storage.finish",
+    "PlanStore": "evertome.adapters.storage.plan",
+    "ProgressStore": "evertome.adapters.storage.progress",
+    "RoundsStore": "evertome.adapters.storage.progress",
+    "ChapterRounds": "evertome.adapters.storage.progress",
+    "FinishSnapshot": "evertome.adapters.storage.progress",
+    "RevisionRounds": "evertome.adapters.storage.progress",
+    "ConversationStore": "evertome.adapters.storage.conversations",
+    "IntakeStore": "evertome.adapters.storage.conversations",
+    "ChatStore": "evertome.adapters.storage.conversations",
+    "ClaudeDialog": "evertome.adapters.claude.dialog",
+    "AgentNodeExecutor": "evertome.adapters.claude.executor",
+    "ToolHooks": "evertome.adapters.claude.hooks",
+    "BrowserRenderer": "evertome.adapters.rendering.browser",
+    "SimulatedRenderer": "evertome.adapters.fake.rendering",
+    "SimulatedSession": "evertome.adapters.fake.session",
+    "BookRenderer": "evertome.entrypoints.bootstrap",
+    "ApiContext": "evertome.entrypoints.api.deps",
+    "JobLane": "evertome.entrypoints.api.jobs",
+    "JobRunner": "evertome.application.jobs",
+    "RequestGuard": "evertome.entrypoints.api.security",
+    "Graph": "evertome.workflow.model.graph",
+    "Node": "evertome.workflow.model.graph",
+    "Edge": "evertome.workflow.model.graph",
+    "Registry": "evertome.workflow.model.registry",
+    "Role": "evertome.workflow.model.roles",
+    "NodeContext": "evertome.workflow.model.results",
+    "NodeResult": "evertome.workflow.model.results",
+    "Runner": "evertome.workflow.runtime.runner",
+    "RunStore": "evertome.workflow.runtime.run_store",
+    "RunRecord": "evertome.workflow.runtime.run_store",
+    "Checkpoint": "evertome.workflow.runtime.run_store",
+    "Frame": "evertome.workflow.runtime.run_store",
+    "RunReader": "evertome.workflow.runtime.reader",
+    "Tracer": "evertome.workflow.tracing.tracer",
+    "Span": "evertome.workflow.tracing.tracer",
 }
 
 
@@ -114,14 +114,14 @@ def first_line(text: str | None) -> str:
 
 def display_tool(tool: str) -> str:
     """道具の名前から、置き場所で変わる部分（Python のパス）を消す。"""
-    if tool.startswith("Bash(") and "-m textbook_creator chapter" in tool:
+    if tool.startswith("Bash(") and "-m evertome chapter" in tool:
         return "Bash(textbook chapter)"
     return tool
 
 
 def graph_data() -> dict[str, Any]:
-    from textbook_creator.application.app import build_registry
-    from textbook_creator.entrypoints.bootstrap import open_book
+    from evertome.application.app import build_registry
+    from evertome.entrypoints.bootstrap import open_book
 
     with tempfile.TemporaryDirectory() as book_dir:
         registry = build_registry(open_book(Path(book_dir)))
@@ -172,11 +172,11 @@ def graph_data() -> dict[str, Any]:
 def api_data() -> list[dict[str, Any]]:
     from fastapi.routing import APIRoute
 
-    from textbook_creator.adapters.storage.library import Library
-    from textbook_creator.entrypoints.api import routers
-    from textbook_creator.entrypoints.api.app import API_PREFIX, create_app
-    from textbook_creator.entrypoints.api.security import RequestGuard
-    from textbook_creator.entrypoints.bootstrap import (
+    from evertome.adapters.storage.library import Library
+    from evertome.entrypoints.api import routers
+    from evertome.entrypoints.api.app import API_PREFIX, create_app
+    from evertome.entrypoints.api.security import RequestGuard
+    from evertome.entrypoints.bootstrap import (
         make_access,
         make_backup_repositories,
         make_delivery,

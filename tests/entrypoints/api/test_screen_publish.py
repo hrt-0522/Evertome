@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from textbook_creator.common.files import read_json
+from evertome.common.files import read_json
 
 from .conftest import needs_chromium
 

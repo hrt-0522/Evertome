@@ -2,7 +2,7 @@
 
 import pytest
 
-from textbook_creator.delivery.domain.deployments import (
+from evertome.delivery.domain.deployments import (
     CannotRollBackError,
     Deployment,
     DeploymentAction,
@@ -11,7 +11,7 @@ from textbook_creator.delivery.domain.deployments import (
     current_deployment,
     releases_to_keep,
 )
-from textbook_creator.delivery.domain.publishing import PublishTarget
+from evertome.delivery.domain.publishing import PublishTarget
 
 PREVIEW = PublishTarget.PREVIEW
 PRODUCTION = PublishTarget.PRODUCTION

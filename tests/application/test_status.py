@@ -1,7 +1,7 @@
 """本をまたいだ状態（#379）：あなたの番・待ち・今の場所を、本のまとめと要件定義の状態から決める。"""
 
-from textbook_creator.application import status
-from textbook_creator.domain.versioning import BackupStatus
+from evertome.application import status
+from evertome.domain.versioning import BackupStatus
 
 
 def summary_of(**overrides):

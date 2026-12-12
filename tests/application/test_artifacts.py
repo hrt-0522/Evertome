@@ -6,22 +6,22 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-from textbook_creator.application.artifacts import (
+from evertome.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.application.artifacts import (
     BookArtifactReader,
     chapter_at,
     chapters_at,
     progress_at,
 )
-from textbook_creator.contracts.artifacts import (
+from evertome.contracts.artifacts import (
     BOOK_VERSION_PATTERN,
     ArtifactNotFoundError,
     ArtifactReader,
 )
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.versioning import COMMIT_PATTERN
-from textbook_creator.evaluations.adapters.artifacts import ArtifactChapterReader
-from textbook_creator.evaluations.domain.ports import ChapterReader
+from evertome.domain.layout import BookPaths
+from evertome.domain.versioning import COMMIT_PATTERN
+from evertome.evaluations.adapters.artifacts import ArtifactChapterReader
+from evertome.evaluations.domain.ports import ChapterReader
 
 
 def outline(*chapters: tuple[str, str]) -> dict:

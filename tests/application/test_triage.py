@@ -2,11 +2,11 @@
 
 from pathlib import Path
 
-from textbook_creator.application.ledger import triage_candidates
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
-from textbook_creator.domain.triage import value_terms
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.application.ledger import triage_candidates
+from evertome.domain.layout import BookPaths
+from evertome.domain.ledger import LedgerCandidate, LedgerEntry
+from evertome.domain.triage import value_terms
+from evertome.entrypoints.bootstrap import open_book
 
 
 def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:

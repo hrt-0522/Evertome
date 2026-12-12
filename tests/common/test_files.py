@@ -7,8 +7,8 @@ import os
 import pytest
 from process_workers import write_many
 
-from textbook_creator.common import files
-from textbook_creator.common.files import read_json, write_json_atomic
+from evertome.common import files
+from evertome.common.files import read_json, write_json_atomic
 
 
 def test_writes_json_and_leaves_no_temporary_file(tmp_path):
@@ -68,7 +68,7 @@ def test_two_processes_writing_the_same_file_never_leave_it_broken(tmp_path):
 def test_file_stamps_skip_excluded_files_and_folders(tmp_path):
     from pathlib import Path
 
-    from textbook_creator.common.files import changed_stamps, file_stamps
+    from evertome.common.files import changed_stamps, file_stamps
 
     write = tmp_path / "write"
     (write / "rounds").mkdir(parents=True)

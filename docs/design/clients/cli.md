@@ -63,7 +63,7 @@ API の全部の操作。トークンの範囲は既定で read・operate。admi
 ## 7. 作り
 
 ```text
-src/textbook_creator/entrypoints/cli/      … 今の cli.py（textbook-server になる）
+src/evertome/entrypoints/cli/      … 今の cli.py（textbook-server になる）
 clients/python/                             … textbook（利用者向け）。別のパッケージ
 ├── textbook_client/   openapi.json から作った型付きの呼び出し側（openapi-python-client）
 └── textbook_cli/      コマンドの定義（Typer）。生成したコードを呼ぶだけ
