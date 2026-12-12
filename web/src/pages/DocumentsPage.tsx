@@ -88,7 +88,7 @@ const components: Components = {
 
 /** 計画フェーズの設計書・決めきれなかったこと・計画レビューを、文書として読む。左は目次。 */
 const TOC_WIDTH: PaneWidthRule = {
-  storageKey: "textbook-creator.docs.toc.width",
+  storageKey: "evertome.docs.toc.width",
   defaultWidth: 220,
   minWidth: 160,
   maxWidth: 480,

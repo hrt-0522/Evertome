@@ -68,7 +68,7 @@ def test_log_in_through_the_provider_and_log_out(page, server, library, from_out
     page.get_by_role("heading", name="DevOps 入門").wait_for()
     assert urllib.parse.unquote(page.url).endswith("/books/devops")
     cookies = {cookie["name"]: cookie for cookie in page.context.cookies()}
-    assert cookies["textbook_session"]["httpOnly"]
+    assert cookies["evertome_session"]["httpOnly"]
     assert all("eyJ" not in cookie["value"] for cookie in cookies.values())  # トークンはない
 
     page.get_by_title("ログアウト（ID 提供元のログインも終える）").click()

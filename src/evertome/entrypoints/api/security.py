@@ -21,7 +21,7 @@ from fastapi.routing import APIRoute
 
 from evertome.domain.auth import Scope
 
-SESSION_COOKIE = "textbook_session"
+SESSION_COOKIE = "evertome_session"
 LOCAL_HOSTS = ("127.0.0.1", "localhost")
 DEV_SERVER_PORT = 5173  # 画面の開発用サーバー（Vite）
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})

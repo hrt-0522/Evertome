@@ -434,7 +434,7 @@ PDF は、まだ作っていません（画面には予定として出ていま�
 
 公開用リポジトリがまだ空のときは、最初の「テスト公開」で `preview` が、最初の「公開」で `main` ができます。Cloudflare Pages をつなぐ前に空のままだと、Pages の作成で止まることがあります。そのときは先に「テスト公開」と「公開」を 1 回ずつ押してから、2 に戻ります。
 
-**push の認証**：Reading Room の道具も、この道具も、手元の git をそのまま使います（いつもの `git push` と同じ認証）。パスワードを聞かれると止まるので、聞かずに失敗させます。失敗したら、出力がそのまま画面に出ます。Reading Room の手元の写しがないと出せません（道具のフォルダの隣に `hrt-0522/reading-room` を clone しておく。置き場所は `TEXTBOOK_READING_ROOM_DIR` で変えられます）。
+**push の認証**：Reading Room の道具も、この道具も、手元の git をそのまま使います（いつもの `git push` と同じ認証）。パスワードを聞かれると止まるので、聞かずに失敗させます。失敗したら、出力がそのまま画面に出ます。Reading Room の手元の写しがないと出せません（道具のフォルダの隣に `hrt-0522/reading-room` を clone しておく。置き場所は `EVERTOME_READING_ROOM_DIR` で変えられます）。
 
 **公開用リポジトリの中身**は、Reading Room が組み立てたサイトです（本ごとの `<公開用の名前>/`、トップの `index.html`・`top.css`・本の一覧 `catalog.json`・ファビコン・`robots.txt`・`_headers`）。中身の説明は Reading Room の `docs/design/build.md` にあります。`_headers` は、検索に載せない・ほかのサイトの枠に入れさせない・ページが読み込めるのを同じサイトのファイルだけにする（Content-Security-Policy）などの応答ヘッダーです。
 
@@ -812,13 +812,13 @@ cd <道具を clone したフォルダ>
 | すること | コマンド |
 |---|---|
 | 画面を開く | `open http://127.0.0.1:8765` |
-| サーバーが動いているか見る | `launchctl print gui/$(id -u)/local.textbook-creator.server \| grep -E "state\|pid"` |
-| サーバーを起こし直す（道具を更新したあと・おかしいとき） | `launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server` |
-| サーバーの登録が外れたとき | `uv run textbook launchd --write` のあと `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.textbook-creator.server.plist` |
+| サーバーが動いているか見る | `launchctl print gui/$(id -u)/local.evertome.server \| grep -E "state\|pid"` |
+| サーバーを起こし直す（道具を更新したあと・おかしいとき） | `launchctl kickstart -k gui/$(id -u)/local.evertome.server` |
+| サーバーの登録が外れたとき | `uv run evertome launchd --write` のあと `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.plist` |
 | 道具を更新したあとの依存の入れ直し | `uv sync` |
-| 本の一覧 | `uv run textbook books` |
-| 次に動かすグラフを、動かす前に検査する | `uv run textbook loop --book books/<本> check` |
-| 1 章のページと図を書き出して、機械の検査をする | `uv run textbook chapter --book books/<本> ch01` |
+| 本の一覧 | `uv run evertome books` |
+| 次に動かすグラフを、動かす前に検査する | `uv run evertome loop --book books/<本> check` |
+| 1 章のページと図を書き出して、機械の検査をする | `uv run evertome chapter --book books/<本> ch01` |
 | ループのログを見る | `tail -50 books/<本>/runs/loop.log` |
 
 ## 21. 画面ごとの部品（全部）

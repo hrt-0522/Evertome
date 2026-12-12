@@ -13,7 +13,6 @@
   エージェントを動かす口（run_session）は、いつもこのログインで claude を起こす
 """
 
-import os
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -55,6 +54,7 @@ from evertome.application.loops import DomainApp, SimulatedRequest
 from evertome.application.records import Finishing, Ledger, Revisions
 from evertome.application.services import BookServices
 from evertome.application.supervisor import Supervisor
+from evertome.common.environment import setting
 from evertome.common.file_lock import FileStateLock
 from evertome.delivery.adapters.reading_room import ReadingRoomPublisher
 from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
@@ -161,10 +161,10 @@ def make_evaluations(books_dir: Path) -> Evaluations:
 def reading_room_dir() -> Path:
     """配布用のサイト Reading Room の手元の写し（ADR 0066）。
 
-    TEXTBOOK_READING_ROOM_DIR があればそこ、なければ道具のフォルダの隣の reading-room
+    EVERTOME_READING_ROOM_DIR があればそこ、なければ道具のフォルダの隣の reading-room
     （Mac では ~/Private/Tech/Dev/reading-room）。
     """
-    configured = os.environ.get("TEXTBOOK_READING_ROOM_DIR")
+    configured = setting("READING_ROOM_DIR")
     if configured:
         return Path(configured).expanduser()
     return Path(__file__).resolve().parents[3].parent / "reading-room"
