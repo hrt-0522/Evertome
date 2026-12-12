@@ -19,13 +19,13 @@ variable "screen_origins" {
 variable "desktop_callbacks" {
   description = "デスクトップアプリ（Tauri）のログインの戻り先（#154 で決め直す）"
   type        = list(string)
-  default     = ["textbook-creator-desktop://callback"]
+  default     = ["evertome-desktop://callback"]
 }
 
 variable "mobile_callbacks" {
   description = "スマホアプリ（Tauri）のログインの戻り先（#155 で決め直す）"
   type        = list(string)
-  default     = ["textbook-creator-mobile://callback"]
+  default     = ["evertome-mobile://callback"]
 }
 
 variable "allowed_emails" {

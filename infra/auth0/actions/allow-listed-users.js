@@ -12,6 +12,6 @@ exports.onExecutePostLogin = async (event, api) => {
     .filter(Boolean);
   const email = (event.user.email || "").toLowerCase();
   if (!event.user.email_verified || !allowed.includes(email)) {
-    api.access.deny("このアカウントでは Textbook Creator を使えません");
+    api.access.deny("このアカウントでは Evertome を使えません");
   }
 };
