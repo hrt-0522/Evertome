@@ -43,6 +43,16 @@ from textbook_creator.workflow.runtime.reader import RunReader
 
 SERVER_LABEL = "local.textbook-creator.server"
 REPOSITORY = Path(__file__).resolve().parents[3]  # textbook_creator のフォルダ（src の 1 つ上）
+# 作り物のセッションの 1 歩の待ち時間。画面で本物らしく動いて見えるように待つ。
+# テストは環境変数で縮める（tests/conftest.py。待つだけで CI の時間を使っていた。#406）
+DEFAULT_SIMULATE_STEP_SECONDS = 0.4
+SIMULATE_STEP_ENV = "TEXTBOOK_SIMULATE_STEP_SECONDS"
+
+
+def default_simulate_step() -> float:
+    """--simulate-step の既定（環境変数 TEXTBOOK_SIMULATE_STEP_SECONDS があればその値）。"""
+    value = os.environ.get(SIMULATE_STEP_ENV)
+    return float(value) if value else DEFAULT_SIMULATE_STEP_SECONDS
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -66,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     loop_parser.add_argument(
         "--simulate", action="store_true", help="作り物のセッションで動かす（利用枠を使わない）"
     )
-    loop_parser.add_argument("--simulate-step", type=float, default=0.4)
+    loop_parser.add_argument("--simulate-step", type=float, default=default_simulate_step())
     loop_parser.add_argument(
         "--graph", choices=sorted(PHASE_LABELS), help="動かすグラフ（なければ本の状態で決める）"
     )

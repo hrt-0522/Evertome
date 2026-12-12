@@ -2,7 +2,7 @@
 
 import json
 
-from textbook_creator.workflow.runtime.reader import RunReader, shared_reader
+from textbook_creator.workflow.runtime.reader import RunReader, shared_reader, subtree
 
 
 def write_run(runs_dir, run_id: str) -> None:
@@ -116,3 +116,16 @@ async def test_an_unknown_unit_span_is_refused(tmp_path, registry):
 
     with pytest.raises(UnknownRunError):
         reader.unit_spans(run_id, "ffffffffffffffff")
+
+
+def test_subtree_puts_the_parent_first_when_start_times_tie():
+    """頭と子の始めた時刻が同じでも、頭を先にする（#411。span_id の乱数で順が変わらない）。"""
+    by_id = {
+        "ffff": {"span_id": "ffff", "start_time": 100},
+        "0000": {"span_id": "0000", "parent_span_id": "ffff", "start_time": 100},
+        "0001": {"span_id": "0001", "parent_span_id": "0000", "start_time": 100},
+        "aaaa": {"span_id": "aaaa", "parent_span_id": "ffff", "start_time": 110},
+    }
+    children = {"ffff": ["0000", "aaaa"], "0000": ["0001"]}
+    spans = subtree("ffff", by_id, children)
+    assert [span["span_id"] for span in spans] == ["ffff", "0000", "0001", "aaaa"]

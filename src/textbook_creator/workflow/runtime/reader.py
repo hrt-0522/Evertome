@@ -164,13 +164,19 @@ class RunReader:
 def subtree(
     root_id: str, by_id: dict[str, dict[str, Any]], children: dict[str, list[str]]
 ) -> list[dict[str, Any]]:
-    """頭と、その入れ子のスパン（始めた順）。"""
-    found, stack = [], [root_id]
+    """頭と、その入れ子のスパン（始めた順）。
+
+    始めた時刻が同じなら、木の浅い方（親）を先にする。時計の細かさの中で親と子が同時に始まると、
+    乱数の span_id で順が決まり、頭が先頭に来なくなるため（#411）。
+    """
+    found: list[tuple[dict[str, Any], int]] = []
+    stack = [(root_id, 0)]
     while stack:
-        span_id = stack.pop()
-        found.append(by_id[span_id])
-        stack.extend(children.get(span_id, []))
-    return sorted(found, key=lambda span: (span["start_time"], span["span_id"]))
+        span_id, depth = stack.pop()
+        found.append((by_id[span_id], depth))
+        stack.extend((child_id, depth + 1) for child_id in children.get(span_id, []))
+    ordered = sorted(found, key=lambda item: (item[0]["start_time"], item[1], item[0]["span_id"]))
+    return [span for span, _depth in ordered]
 
 
 def is_unit_root(
