@@ -185,7 +185,7 @@ describe("変更の記録（#239）", () => {
   });
 });
 
-describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 0064）", () => {
+describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 0065）", () => {
   const placeNames = {
     ...SECTION_LABELS,
     ...TAB_LABELS,

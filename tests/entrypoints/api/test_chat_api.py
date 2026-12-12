@@ -87,7 +87,7 @@ def test_pages_in_the_contract_match_the_page_labels():
 
 
 def test_page_labels_start_with_the_english_menu_names():
-    """チャット欄の役は、画面の左の案内と同じ英語の名前でページを呼ぶ（#393、ADR 0064）。"""
+    """チャット欄の役は、画面の左の案内と同じ英語の名前でページを呼ぶ（#393、ADR 0065）。"""
     from textbook_creator.application.chat.context import PAGE_LABELS
 
     expected = {
