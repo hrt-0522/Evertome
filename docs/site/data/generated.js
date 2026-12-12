@@ -17681,16 +17681,12 @@ window.TC_DOCS.generated = {
    "summary": "配布が外とつながる実装（公開用リポジトリの git）。"
   },
   {
-   "path": "textbook_creator/delivery/adapters/git_publisher.py",
-   "summary": "本のサイトを、公開用の GitHub リポジトリに git で置く（SitePublisher の実装。#74）。"
+   "path": "textbook_creator/delivery/adapters/reading_room.py",
+   "summary": "テスト公開・公開・戻すの先を、配布用のサイト Reading Room にする（SitePublisher の実装。#416）。"
   },
   {
    "path": "textbook_creator/delivery/adapters/release_store.py",
    "summary": "成果物の置き場と配布の記録を、ファイルで持つ（delivery/domain/ports.py の ReleaseStore と"
-  },
-  {
-   "path": "textbook_creator/delivery/adapters/top_page.py",
-   "summary": "公開用リポジトリのトップに置くファイル（#74）：本の目次、robots.txt、_headers。"
   },
   {
    "path": "textbook_creator/delivery/application/__init__.py",

@@ -18,7 +18,7 @@
 | ループのプロセス | 本 1 冊につき 1 つ。サーバーとは別のセッションで動くので、サーバーが落ちても動き続ける。動いているあいだは caffeinate で Mac を眠らせない | `python -m textbook_creator loop --book books/<本> …` |
 | 本のフォルダ | 本のファイル一式と実行の記録（[data.md](../design/data.md)） | `books/<本>/` |
 | 本のバージョンの記録と控え | 本ごとの git。区切りのたびに記録し、非公開の GitHub リポジトリに送る（ADR 0030） | `books/<本>/.git` → `hrt-0522/book-<公開用の名前>` |
-| 公開 | 公開用リポジトリの写しに本の `site/` を置き、push する。Cloudflare Pages が出す（ADR 0028） | `books/.publish/` → `hrt-0522/textbook_site`（`preview`・`main`）→ `*.pages.dev` |
+| 公開 | リリースを作り、Reading Room の望む状態を書き換え、`reading-room deploy` で組み立てて push する。Cloudflare Pages が出す（ADR 0028・0066） | `books/.publish/releases/` → `reading-room`（`environments/*.json`）→ `hrt-0522/textbook_site`（`preview`・`main`）→ `*.pages.dev` |
 | ログインの提供元 | 外から開いた画面・CLI・アプリ・MCP のログイン。設定は Terraform（[identity-provider.md](identity-provider.md)） | Auth0 のテナント、設定は `infra/auth0/`、サーバーが読む設定は `~/Library/Application Support/Textbook Creator/identity-provider.json` |
 
 ### 記録とログの置き場
@@ -93,10 +93,12 @@ main に入った変更で道具が壊れたときは、その PR を戻す PR�
 
 | こんなとき | すること |
 |---|---|
-| push に失敗した（git の出力が画面に出る） | Mac の git の認証を直してから押し直す。写し（`books/.publish/repo/`）は毎回リモートに合わせ直すので、手で触らない |
+| push に失敗した（git の出力が画面に出る） | Mac の git の認証を直してから押し直す。Reading Room の写し（道具のフォルダの隣の `reading-room`）は毎回 origin の main に合わせ直すので、手で触らない |
+| 「Reading Room の手元の写しがありません」 | 道具のフォルダの隣に `hrt-0522/reading-room` を clone する |
+| 「望む状態にありません」で止まった | 公開用リポジトリに出ている本が、Reading Room の一覧にない。その本をテスト公開・公開し直して一覧に入れる。消してよい本なら Reading Room の一覧から消してから押し直す |
 | CSS を作れなかった | 何も出していない。画面の理由を読み、書き出しの道具（Tailwind の CLI）を確かめる |
 | 公開したのにサイトが変わらない | Cloudflare のダッシュボードで、そのブランチのデプロイが失敗していないかを見る |
-| 公開したものを取り下げたい | 取り下げる画面はない。公開用リポジトリから本のフォルダを消して push すると、次のデプロイで消える |
+| 公開したものを取り下げたい | 取り下げる画面はない。Reading Room の `environments/*.json` からその本の行を消してコミットし、`reading-room deploy --allow-remove` で出し直す |
 
 ## 止まったとき・おかしいとき
 
