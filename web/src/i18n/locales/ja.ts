@@ -699,6 +699,7 @@ export const ja = {
     emptyHint: "計画が進むと、ここに章の表が出ます。",
     title: "本の状態",
   },
+<<<<<<< HEAD
   finish: {
     about:
       "本を部ごとに通して読み、表記・用語・言い回し・図をそろえます。内容の正しさは実行フェーズで確かめ済みなので、ここでは見直しません。章をまたぐ食い違いは直さず、あなたが判断します。",
@@ -891,6 +892,8 @@ export const ja = {
     historyEntry: "{{time}}　{{event}}{{note}}",
     historyEntryNote: "：{{note}}",
   },
+=======
+>>>>>>> origin/main
 };
 
 /** 辞書の形（値はどの言語でも文字列） */
