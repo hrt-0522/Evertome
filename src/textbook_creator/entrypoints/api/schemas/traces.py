@@ -12,6 +12,8 @@ class TraceItem(ApiModel):
     """仕事の単位 1 つ（章の 1 試行・修正項目の 1 試行）の要約。"""
 
     id: str = Field(description="単位の ID（頭のスパンの ID）")
+    book_id: str = Field(description="本の ID")
+    book_name: str = Field(description="本の題")
     run_id: str = Field(description="単位を動かした実行")
     trace_id: str = Field(description="トレースの ID（#348 より前の記録では実行のトレース）")
     unit: str = Field(description="単位のグラフの名前（chapter・revision）")

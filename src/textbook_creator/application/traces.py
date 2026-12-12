@@ -5,6 +5,7 @@
 読むだけで、書き換えない。
 """
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -30,6 +31,15 @@ class TraceFilter:
     until: str | None = None  # 始めた日がこの日より後のものは除く
 
 
+@dataclass(frozen=True)
+class BookRuns:
+    """本 1 冊の実行の読み手（索引は読み手が実行ごとに持ち、ファイルが変わるまで使い回す）。"""
+
+    book_id: str
+    book_name: str
+    reader: RunReader
+
+
 def as_int(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
@@ -50,7 +60,7 @@ def label_of(graph: str, subject: str | None, attempt: int | None) -> str:
     return f"{subject} の試行 {attempt}" if attempt is not None else f"{subject} の試行"
 
 
-def trace_item(unit: dict[str, Any]) -> dict[str, Any]:
+def trace_item(unit: dict[str, Any], source: BookRuns) -> dict[str, Any]:
     context = unit["context"]
     chapter_id = context.get("chapter_id")
     revision_id = context.get("revision_id")
@@ -58,6 +68,8 @@ def trace_item(unit: dict[str, Any]) -> dict[str, Any]:
     subject = revision_id if unit["graph"] == REVISION.name else chapter_id
     return {
         "id": unit["span_id"],
+        "book_id": source.book_id,
+        "book_name": source.book_name,
         "run_id": unit["run_id"],
         "trace_id": unit["trace_id"],
         "unit": unit["graph"],
@@ -86,10 +98,11 @@ def matches(item: dict[str, Any], query: TraceFilter) -> bool:
     )
 
 
-def all_items(reader: RunReader) -> list[dict[str, Any]]:
+def all_items(source: BookRuns) -> list[dict[str, Any]]:
     """本の実行すべての単位（新しく始めた順）。"""
+    reader = source.reader
     items = [
-        trace_item(unit)
+        trace_item(unit, source)
         for run in reader.list_runs()
         for unit in reader.trace_units(run["run_id"], UNIT_GRAPHS)
     ]
@@ -97,20 +110,27 @@ def all_items(reader: RunReader) -> list[dict[str, Any]]:
 
 
 def sort_key(item: dict[str, Any]) -> str:
-    return f"{item['start_time']}|{item['id']}"
+    """並びと区切りの鍵（始めた時刻。同じなら本と単位の ID で決める）。"""
+    return f"{item['start_time']}|{item['book_id']}|{item['id']}"
 
 
-def trace_list(reader: RunReader, query: TraceFilter) -> list[dict[str, Any]]:
-    return [item for item in all_items(reader) if matches(item, query)]
+def trace_list(source: BookRuns, query: TraceFilter) -> list[dict[str, Any]]:
+    return [item for item in all_items(source) if matches(item, query)]
 
 
-def trace_detail(services: BookServices, reader: RunReader, unit_id: str) -> dict[str, Any] | None:
+def library_trace_list(sources: Iterable[BookRuns], query: TraceFilter) -> list[dict[str, Any]]:
+    """全部の本の単位（新しく始めた順。#380）。本ごとの読み手の索引を使い回す。"""
+    items = [item for source in sources for item in trace_list(source, query)]
+    return sorted(items, key=sort_key, reverse=True)
+
+
+def trace_detail(services: BookServices, source: BookRuns, unit_id: str) -> dict[str, Any] | None:
     """単位 1 つ：要約・スパン（頭と入れ子）・章の試行なら周ごとの判定。ない単位は None。"""
-    item = next((item for item in all_items(reader) if item["id"] == unit_id), None)
+    item = next((item for item in all_items(source) if item["id"] == unit_id), None)
     if item is None:
         return None
     try:
-        spans = reader.unit_spans(item["run_id"], unit_id)
+        spans = source.reader.unit_spans(item["run_id"], unit_id)
     except UnknownRunError:
         return None
     rounds = []

@@ -26,6 +26,7 @@ API の全部の操作を出す。トークンの範囲は既定で read・opera
 | --- | --- |
 | `textbook://books`・`textbook://books/{b}` | 本の一覧・1 冊（進行・章・あなたの番） |
 | `textbook://status` | 全部の本の状態（今の場所・待ち・あなたの番。`GET /status`） |
+| `textbook://traces`・`textbook://books/{b}/traces/{試行}` | 仕事の単位のトレース（全部の本の一覧と、試行 1 つ） |
 | `textbook://books/{b}/requirements`・`…/requirements/{バージョン}` | 要件書のバージョン |
 | `textbook://books/{b}/documents/{文書}` | 設計書 |
 | `textbook://books/{b}/chapters`・`…/chapters/{章}` | 章の進み具合と原稿 |

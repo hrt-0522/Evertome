@@ -21,7 +21,7 @@ import { linkOptions } from "@tanstack/react-router";
  *   /books/<本>/settings                   本の設定（名前・ID・コードの検証・データの置き場・本を消す）
  *   /settings                              全体の設定（エージェントのログイン・公開の設定・サーバー）
  *   /status?wait=<待ち>                    状態（全部の本を見張る。#379）
- *   /traces?book=<本>&chapter=…            トレース（仕事の単位の一覧。絞り込みは search に残す）
+ *   /traces?book=<本>&chapter=…            トレース（仕事の単位の一覧。本を選ばなければ全部の本。絞り込みは search に残す）
  *   /traces/<単位>?book=<本>               トレース 1 つ（章の 1 試行など）
  */
 

@@ -37,6 +37,8 @@ export const queryKeys = {
   chapters: (bookId: string) => ["book", bookId, "chapters"] as const,
   chapter: (bookId: string, chapterId: string) => ["book", bookId, "chapters", "detail", chapterId] as const,
   traces: (bookId: string) => ["book", bookId, "traces"] as const,
+  /** 全部の本のトレース（#380）。本の知らせのたびに、本をまたいだ一覧も読み直す */
+  libraryTraces: () => ["traces"] as const,
   trace: (bookId: string, traceId: string) => ["book", bookId, "traces", "detail", traceId] as const,
   runs: (bookId: string) => ["book", bookId, "runs"] as const,
   run: (bookId: string, runId: string) => ["book", bookId, "runs", runId] as const,
@@ -63,11 +65,12 @@ const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
     // 周の記録（write/rounds/）は実行が進むと増える
     queryKeys.chapters(bookId),
     queryKeys.traces(bookId),
+    queryKeys.libraryTraces(),
     // 今のノード・利用枠の待ち（#379）
     queryKeys.status(),
   ],
   // 仕事の単位のトレースもスパンから作る（#349）
-  "run.spans_appended": (bookId) => [queryKeys.runs(bookId), queryKeys.traces(bookId)],
+  "run.spans_appended": (bookId) => [queryKeys.runs(bookId), queryKeys.traces(bookId), queryKeys.libraryTraces()],
   // 仕事（要件定義のターン・チャットの返事）が進んだら、仕事の様子と、それを映す対話を読み直す
   "job.updated": (bookId) => [["job"], queryKeys.intake(bookId), queryKeys.chat(bookId)],
   // あなたの番（要件定義の質問・変更）は本のまとめと状態に出る（#379）

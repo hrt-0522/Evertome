@@ -2775,7 +2775,7 @@ window.TC_DOCS.generated = {
    "function": "list_traces",
    "protected": false,
    "summary": "List Traces",
-   "description": "仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧。新しく始めた順。"
+   "description": "本 1 冊の仕事の単位（章の 1 試行・修正項目の 1 試行）。新しく始めた順。"
   },
   {
    "method": "GET",
@@ -2992,6 +2992,15 @@ window.TC_DOCS.generated = {
    "protected": false,
    "summary": "Get Status",
    "description": "全部の本の状態（新しく作った順）。あなたの番の数は全部の本で数える。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/traces",
+   "router": "traces",
+   "function": "list_library_traces",
+   "protected": false,
+   "summary": "List Library Traces",
+   "description": "全部の本の仕事の単位。新しく始めた順（#380）。"
   }
  ],
  "reference": {
@@ -10342,6 +10351,16 @@ window.TC_DOCS.generated = {
         "description": "試行の番号（分からなければ null）",
         "title": "Attempt"
        },
+       "book_id": {
+        "description": "本の ID",
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_name": {
+        "description": "本の題",
+        "title": "Book Name",
+        "type": "string"
+       },
        "chapter_id": {
         "anyOf": [
          {
@@ -10448,6 +10467,8 @@ window.TC_DOCS.generated = {
       },
       "required": [
        "id",
+       "book_id",
+       "book_name",
        "run_id",
        "trace_id",
        "unit",
@@ -14691,7 +14712,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/traces": {
      "get": {
-      "description": "仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧。新しく始めた順。",
+      "description": "本 1 冊の仕事の単位（章の 1 試行・修正項目の 1 試行）。新しく始めた順。",
       "operationId": "list_traces",
       "parameters": [
        {
@@ -14701,6 +14722,40 @@ window.TC_DOCS.generated = {
         "schema": {
          "title": "Book Id",
          "type": "string"
+        }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
         }
        },
        {
@@ -14821,40 +14876,6 @@ window.TC_DOCS.generated = {
          ],
          "description": "この日（始めた日）まで",
          "title": "Until"
-        }
-       },
-       {
-        "description": "前のページの next_cursor",
-        "in": "query",
-        "name": "cursor",
-        "required": false,
-        "schema": {
-         "anyOf": [
-          {
-           "maxLength": 1024,
-           "pattern": "^([0-9a-f]{2})*$",
-           "type": "string"
-          },
-          {
-           "type": "null"
-          }
-         ],
-         "description": "前のページの next_cursor",
-         "title": "Cursor"
-        }
-       },
-       {
-        "description": "1 ページの数",
-        "in": "query",
-        "name": "limit",
-        "required": false,
-        "schema": {
-         "default": 50,
-         "description": "1 ページの数",
-         "maximum": 200,
-         "minimum": 1,
-         "title": "Limit",
-         "type": "integer"
         }
        }
       ],
@@ -16393,6 +16414,203 @@ window.TC_DOCS.generated = {
       "summary": "Get Status",
       "x-required-scope": "none"
      }
+    },
+    "/api/v1/traces": {
+     "get": {
+      "description": "全部の本の仕事の単位。新しく始めた順（#380）。",
+      "operationId": "list_library_traces",
+      "parameters": [
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       },
+       {
+        "description": "単位（chapter・revision）",
+        "in": "query",
+        "name": "unit",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 100,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "単位（chapter・revision）",
+         "title": "Unit"
+        }
+       },
+       {
+        "description": "章の ID",
+        "in": "query",
+        "name": "chapter_id",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 100,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "章の ID",
+         "title": "Chapter Id"
+        }
+       },
+       {
+        "description": "動いた役",
+        "in": "query",
+        "name": "role",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 100,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "動いた役",
+         "title": "Role"
+        }
+       },
+       {
+        "description": "結果",
+        "in": "query",
+        "name": "result",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "enum": [
+            "passed",
+            "failed",
+            "running",
+            "stopped",
+            "error"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "結果",
+         "title": "Result"
+        }
+       },
+       {
+        "description": "この日（始めた日）から",
+        "in": "query",
+        "name": "since",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この日（始めた日）から",
+         "title": "Since"
+        }
+       },
+       {
+        "description": "この日（始めた日）まで",
+        "in": "query",
+        "name": "until",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この日（始めた日）まで",
+         "title": "Until"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/TracePage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "List Library Traces",
+      "x-required-scope": "none"
+     }
     }
    }
   },
@@ -17153,7 +17371,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/traces.py",
-   "summary": "本 1 冊のトレース：仕事の単位の一覧（章・役・結果・期間で絞り込み、区切る）と単位 1 つ（#349）。"
+   "summary": "トレース：仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧と単位 1 つ。"
   },
   {
    "path": "textbook_creator/entrypoints/api/routers/versions.py",
