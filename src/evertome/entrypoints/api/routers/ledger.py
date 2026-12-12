@@ -4,7 +4,6 @@
 1 つの決めごとを変える操作（PATCH・:approve・:reject・:replace-value）は If-Match が要る。
 """
 
-import asyncio
 from collections.abc import Callable
 
 from fastapi import APIRouter, Response
@@ -179,18 +178,6 @@ async def triage_ledger(
 
     候補が多いと時間がかかるので、仕事（202）にする（#269）。振り分けの報告は仕事の summary に出る。
     """
-    services = ctx.services(ctx.book_or_404(book_id))
-
-    async def job() -> str:
-        report, revisions_added = await asyncio.to_thread(ledger.triage_and_import, services)
-        return triage_summary(report.summary(), revisions_added)
-
-    started = await ctx.import_jobs.start(book_id, job, "ledger_triage", idempotency_key or None)
+    ctx.book_or_404(book_id)
+    started = ctx.import_jobs.start(book_id, "ledger_triage", {}, idempotency_key or None)
     return accepted(started, book_id, response)
-
-
-def triage_summary(report: str, revisions_added: int) -> str:
-    """振り分けの報告に、本文を直すために足した修正項目の数を添える。"""
-    if not revisions_added:
-        return report
-    return f"{report}（本文を直す修正項目を {revisions_added} 件足しました）"

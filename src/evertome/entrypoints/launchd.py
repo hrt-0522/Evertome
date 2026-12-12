@@ -9,6 +9,9 @@ from pathlib import Path
 from typing import Literal
 from xml.sax.saxutils import escape
 
+# macOS がディスクと CPU をどれだけ絞るか
+ProcessType = Literal["Background", "Standard", "Adaptive", "Interactive"]
+
 
 def render_launchd_plist(
     label: str,
@@ -18,7 +21,7 @@ def render_launchd_plist(
     log_name: str,
     path_env: str,
     keep_alive_always: bool = False,
-    process_type: Literal["Background", "Standard", "Adaptive", "Interactive"] = "Standard",
+    process_type: ProcessType = "Standard",
 ) -> str:
     # log_name：ログのファイル名（log_name.out と log_name.err）。常駐させるものごとに使う側が決める
     # keep_alive_always：いつでも起こし直す（画面のサーバー）。

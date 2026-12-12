@@ -169,21 +169,31 @@ def simulated_report(services: BookServices) -> ImpactReport:
     )
 
 
-async def assess(services: BookServices, simulate: bool) -> dict[str, Any]:
-    """いちばん新しいバージョンの影響を見積もり、記録を書く。失敗したら記録に残して例外を出す。"""
+def mark_assessing(services: BookServices) -> dict[str, Any]:
+    """見積もりを始めたことを記録する（受け付けたときにすぐ書く。#270）。
+
+    見積もりはワーカーが動かすので、始まるまで間がある。そのあいだに見回りが「記録がない」を
+    「計画からやり直す」と読まないように、受け付けた時点で「見積もり中」を書いておく。
+    """
     if not needs_assessment(services):
         raise ChangeError("設計書より新しい要件書のバージョンがありません")
     version = latest_version(services)
-    previous = designed_version(services) or 0
-    path = record_path(services, version)
     record: dict[str, Any] = {
         "version": version,
-        "previous": previous,
+        "previous": designed_version(services) or 0,
         "status": "assessing",
         "started_at": now_iso(),
         "decision": "",
     }
-    write_json_atomic(path, record)
+    write_json_atomic(record_path(services, version), record)
+    return record
+
+
+async def assess(services: BookServices, simulate: bool) -> dict[str, Any]:
+    """いちばん新しいバージョンの影響を見積もり、記録を書く。失敗したら記録に残して例外を出す。"""
+    record = mark_assessing(services)
+    version, previous = record["version"], record["previous"]
+    path = record_path(services, version)
     try:
         report = (
             simulated_report(services)

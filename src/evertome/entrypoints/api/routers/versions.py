@@ -7,8 +7,6 @@
 問題（公開用の名前・If-Match）は受け付ける前に確かめ、残りは仕事（202）にして裏で動かす（#269）。
 """
 
-import asyncio
-
 from fastapi import APIRouter, Response
 
 from evertome.application import versioning
@@ -16,7 +14,6 @@ from evertome.application.artifacts import chapter_at, chapters_at, progress_at
 from evertome.application.change_log import chapter_diff, version_changes
 from evertome.contracts.artifacts import ArtifactNotFoundError
 from evertome.domain.versioning import (
-    BackupRepositoryError,
     UnknownVersionError,
     VersioningError,
 )
@@ -178,17 +175,6 @@ def set_backup(
     return backup_status(data, response)
 
 
-class BackupJobError(RuntimeError):
-    """仕事の中で控えに失敗した（仕事の error に、人に見せる文として残る）。"""
-
-
-def backup_summary(data: dict) -> str:
-    """控えの仕事の結果の一言（送れなかった理由は控えの状態の last_error にも出る）。"""
-    if data.get("last_error"):
-        return f"控えに送れませんでした：{data['last_error']}"
-    return f"控えに送りました（{data['remote_url']}）"
-
-
 @router.post("/books/{book_id}/backup:create-repository", status_code=202)
 async def create_backup_repository(
     ctx: Context,
@@ -206,27 +192,10 @@ async def create_backup_repository(
     book = ctx.book_or_404(book_id)
     if not book.publish_slug:
         raise ApiProblem(400, "publish_slug_missing", NO_SLUG_FOR_BACKUP)
-    services = ctx.services(book)
-    versioning.check_backup_etag(services, if_match)
-    slug = book.publish_slug
-
-    def work() -> dict:
-        return versioning.create_backup_repository(
-            services, ctx.backup_repositories, slug, if_match
-        )
-
-    async def job() -> str:
-        try:
-            data = await asyncio.to_thread(work)
-        except BackupRepositoryError as error:
-            raise BackupJobError(f"控えのリポジトリを作れませんでした：{error}") from error
-        except VersioningError as error:
-            raise BackupJobError(f"控えの先を決められませんでした：{error}") from error
-        return backup_summary(data)
-
-    started = await ctx.delivery_jobs.start(
-        book.id, job, "backup_repository", idempotency_key or None
-    )
+    versioning.check_backup_etag(ctx.services(book), if_match)
+    # ワーカーが作る直前にも同じ印で確かめる（受け付けたあとに変えられていれば、仕事が失敗する）
+    params = {"if_match": if_match}
+    started = ctx.delivery_jobs.start(book.id, "backup_repository", params, idempotency_key or None)
     return accepted(started, book.id, response)
 
 
@@ -239,14 +208,5 @@ async def push_backup(
     送れなかった理由は控えの状態の last_error と、仕事の summary に出る。
     """
     book = ctx.book_or_404(book_id)
-    services = ctx.services(book)
-
-    async def job() -> str:
-        try:
-            data = await asyncio.to_thread(versioning.push_backup, services)
-        except VersioningError as error:
-            raise BackupJobError(f"控えに送れませんでした：{error}") from error
-        return backup_summary(data)
-
-    started = await ctx.delivery_jobs.start(book.id, job, "backup_push", idempotency_key or None)
+    started = ctx.delivery_jobs.start(book.id, "backup_push", {}, idempotency_key or None)
     return accepted(started, book.id, response)

@@ -51,10 +51,8 @@ async def send_chat_message(
     Location。#269）。答えは GET /chat で読む。考えている途中なら 409。"""
     book = ctx.book_or_404(book_id)
 
-    async def turn() -> None:
-        await chat_runner(ctx, book).send(request.text.strip(), request.answers, request.page)
-
-    started = await ctx.chat_jobs.start(book.id, turn, "chat_turn", idempotency_key or None)
+    params = {**request.model_dump(mode="json"), "text": request.text.strip()}
+    started = ctx.chat_jobs.start(book.id, "chat_turn", params, idempotency_key or None)
     return accepted(started, book.id, response)
 
 
