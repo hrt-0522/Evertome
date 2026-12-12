@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import { ApiError, http, unwrap } from "./http";
 import type {
   LedgerEntry,
@@ -404,7 +405,7 @@ export const api = {
     const value = await unwrap(
       http.GET("/api/v1/events", { params: { query: { after: after === undefined ? undefined : String(after) } } }),
     );
-    if (typeof value === "string") throw new ApiError(0, "unexpected_stream", "知らせが JSON で返りませんでした");
+    if (typeof value === "string") throw new ApiError(0, "unexpected_stream", i18n.t("api.streamNotJson"));
     return value;
   },
   /** 変化のイベントを流し続ける口（SSE）。after より後から */

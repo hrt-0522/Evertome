@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import type { ChapterChange, Deployment } from "../api/models";
 
 /**
@@ -5,24 +6,14 @@ import type { ChapterChange, Deployment } from "../api/models";
  * （application/change_log.py）で、ここは言い方だけ。
  */
 
-const STATUS_LABELS: Record<ChapterChange["status"], string> = {
-  added: "足した",
-  changed: "直した",
-  removed: "消した",
-};
-
 /** 章 1 つ：足した・直した・消したと、足した（+）・消した（−）まとまりの数 */
 export function changeText(change: ChapterChange): string {
   const counts = [change.added > 0 ? `+${change.added}` : null, change.removed > 0 ? `−${change.removed}` : null]
     .filter(Boolean)
-    .join("・");
-  return counts ? `${STATUS_LABELS[change.status]}（${counts}）` : STATUS_LABELS[change.status];
+    .join(i18n.t("changes.countSeparator"));
+  const status = i18n.t(`changes.status.${change.status}`);
+  return counts ? i18n.t("changes.withCounts", { status, counts }) : status;
 }
-
-const TARGET_LABELS: Record<Deployment["environment"], string> = {
-  preview: "テスト公開に出した",
-  production: "公開に出した",
-};
 
 /** その記録（本のバージョン）を出せた公開の先の印（テスト公開・公開の順） */
 export function publishedLabels(
@@ -36,5 +27,5 @@ export function publishedLabels(
   );
   return (["preview", "production"] as const)
     .filter((target) => targets.has(target))
-    .map((target) => TARGET_LABELS[target]);
+    .map((target) => i18n.t(`changes.published.${target}`));
 }

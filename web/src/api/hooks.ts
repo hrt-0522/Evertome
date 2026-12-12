@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import { type QueryKey, QueryObserver, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api } from "./client";
@@ -144,7 +145,7 @@ export function useAwaitJob() {
           if (!job || ACTIVE_JOB_STATES.includes(job.state)) return;
           unsubscribe();
           if (job.state === "succeeded") resolve(job);
-          else reject(new Error(job.error ?? "仕事が終わりませんでした"));
+          else reject(new Error(job.error ?? i18n.t("api.jobUnfinished")));
         });
       }),
     [queryClient],

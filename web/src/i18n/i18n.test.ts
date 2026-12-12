@@ -63,71 +63,6 @@ describe("言語を選ぶ（#429）", () => {
   });
 });
 
-/**
- * 訳し終えたファイル。ここに足したファイルは、画面に出す日本語をすべて辞書に出してある
- * （コメントは除く）。ページを訳すたびに足す（#394）。
- */
-const TRANSLATED_FILES = [
-  "components/layout/AppShell.tsx",
-  "components/trace/SpanDetail.tsx",
-  "components/trace/Waterfall.tsx",
-  "components/ui/CloseText.tsx",
-  "components/ui/DataTable.tsx",
-  "components/ui/StatusBadge.tsx",
-  "components/ui/dialog.tsx",
-  "components/ui/sheet.tsx",
-  "lib/statusBoard.ts",
-  "lib/traceVerdicts.ts",
-  "pages/BooksPage.tsx",
-  "pages/StatusPage.tsx",
-  "pages/TraceDetailPage.tsx",
-  "pages/TracesPage.tsx",
-  "components/layout/ChatPanel.tsx",
-  "components/layout/LoginPanel.tsx",
-  "components/layout/LogoutButton.tsx",
-  "components/layout/RunHeader.tsx",
-  "components/layout/RunTabs.tsx",
-  "components/layout/ServerNotice.tsx",
-  "components/layout/SessionGate.tsx",
-  "components/ui/ResizeHandle.tsx",
-  "pages/SettingsPage.tsx",
-  "routes.tsx",
-  "components/book/AssetTasks.tsx",
-  "components/book/ControlBar.tsx",
-  "components/book/LoopDiagram.tsx",
-  "components/book/NewBookDialog.tsx",
-  "components/book/YourTurnPanel.tsx",
-  "components/intake/ChangePanel.tsx",
-  "components/intake/DraftPanel.tsx",
-  "components/intake/QuestionForm.tsx",
-  "components/intake/RequirementsDocument.tsx",
-  "components/intake/ResourcePanel.tsx",
-  "lib/bookId.ts",
-  "lib/bookOverview.ts",
-  "pages/BookPage.tsx",
-  "pages/DocumentsPage.tsx",
-  "pages/IntakePage.tsx",
-  "components/graph/GraphNode.tsx",
-  "components/graph/GraphView.tsx",
-  "components/metrics/BucketTable.tsx",
-  "components/metrics/DurationBars.tsx",
-  "components/metrics/TokenBars.tsx",
-  "lib/spans.ts",
-  "pages/ChapterPage.tsx",
-  "pages/ChaptersPage.tsx",
-  "pages/DomainPage.tsx",
-  "pages/MetricsPage.tsx",
-  "pages/OverviewPage.tsx",
-  "pages/RolesPage.tsx",
-  "pages/RunsPage.tsx",
-  "pages/TracePage.tsx",
-  "components/LedgerCandidates.tsx",
-  "pages/FinishPage.tsx",
-  "pages/LedgerPage.tsx",
-  "pages/LinksPage.tsx",
-  "pages/RevisePage.tsx",
-];
-
 /** コメント（// と /* … *\/ と {/* … *\/}）を除いた中身 */
 function withoutComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -140,10 +75,22 @@ const SOURCES = import.meta.glob<string>(["../**/*.tsx", "../**/*.ts"], {
   eager: true,
 });
 
-describe("訳し終えたファイル（#394）", () => {
-  it.each(TRANSLATED_FILES)("%s に、画面に出す日本語の直書きがない", (file) => {
-    const raw = SOURCES[`../${file}`];
-    expect(raw, file).toBeDefined();
+/**
+ * 画面のソースはすべて訳し終えた（#394）。画面に出す日本語は辞書（locales/）に書き、直書きしない。
+ * テストと辞書は除く。
+ */
+const SOURCE_FILES = Object.keys(SOURCES)
+  .filter((path) => !/\.test\.tsx?$/.test(path) && !path.includes("/locales/") && !path.endsWith(".d.ts"))
+  .sort();
+
+describe("画面のソース（#394）", () => {
+  it("を見つけている", () => {
+    expect(SOURCE_FILES).toContain("../routes.tsx");
+    expect(SOURCE_FILES.length).toBeGreaterThan(50);
+  });
+
+  it.each(SOURCE_FILES)("%s に、画面に出す日本語の直書きがない", (file) => {
+    const raw = SOURCES[file];
     // サーバーが返す値との比べ合わせなど、画面に出さない日本語は行末の「// i18n-ignore」で除く（#440 で ID にするまで）
     const kept = raw
       .split("\n")
