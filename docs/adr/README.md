@@ -89,3 +89,4 @@
 | [0072](0072-adr-numbers-checked-in-ci.md) | 2026-12-12 | ADR の番号は、開いている PR も見る道具で決め、重なりは CI で落とす | 採用 |
 | [0074](0074-react-i18next-with-typed-dictionaries.md) | 2026-12-12 | 画面の多言語化は react-i18next で、型で形をそろえた言語ごとの辞書から引く | 採用 |
 | [0075](0075-rename-to-evertome.md) | 2026-12-12 | 道具の名前を Evertome にする（長い文書を作る道具。識別子は小文字の evertome） | 採用 |
+| [0077](0077-server-words-by-id-translated-on-screen.md) | 2026-12-12 | サーバーが返す決まった言葉は、ID を画面の辞書で訳す | 採用 |

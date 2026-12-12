@@ -1,0 +1,132 @@
+{
+  "plan": {
+    "label": "Plan",
+    "nodes": {
+      "load_requirements": "Read requirements",
+      "outline": "Decide the outline",
+      "pick_part": "Pick a part",
+      "detail": "Detail the part",
+      "validate_design": "Automated checks",
+      "review": "Plan review",
+      "route": "Decide what to fix",
+      "freeze_design": "Finalize the design doc",
+      "outline_error": "Retry",
+      "detail_error": "Retry",
+      "review_error": "Retry",
+      "planned": "Design doc ready",
+      "no_requirements": "No requirements doc",
+      "failed": "Errors kept happening"
+    },
+    "edges": {
+      "validate_design:invalid": "Check findings",
+      "review:failed": "Review findings",
+      "route:exhausted": "Record findings and finalize",
+      "route:revise_outline": "Fix from the outline",
+      "route:revise_parts": "Fix only the parts"
+    }
+  },
+  "chapter": {
+    "label": "Chapter attempt",
+    "nodes": {
+      "prepare_round": "Start a round",
+      "writer": "Write",
+      "prepare_review": "Diff and export",
+      "content_reviewer": "Content review",
+      "citation_reviewer": "Citation review",
+      "plan_verify": "Verify?",
+      "code_verifier": "Code verification",
+      "verify_error": "Retry",
+      "gate": "Gate",
+      "mark_invalid": "Mark invalid",
+      "writer_error": "Retry",
+      "content_error": "Retry",
+      "citation_error": "Retry",
+      "passed": "Passed",
+      "failed": "Failed"
+    },
+    "edges": { "gate:failed": "Next round" }
+  },
+  "write": {
+    "label": "Write",
+    "nodes": {
+      "load_design": "Read the design doc",
+      "pick_chapter": "Next chapter",
+      "chapter_attempt": "Chapter attempt",
+      "record_passed": "Record pass",
+      "record_failed": "Record failure",
+      "summarize": "Summarize",
+      "written": "All chapters passed",
+      "set_aside": "Some chapters need review or wait for assets",
+      "no_design": "No design doc"
+    },
+    "edges": {}
+  },
+  "finish": {
+    "label": "Polish",
+    "nodes": {
+      "load_finish": "Start polishing",
+      "pick_group": "Next part",
+      "part_reviewer": "Consistency review (part)",
+      "part_error": "Retry",
+      "part_give_up": "Couldn't do it",
+      "has_figures": "Any figures?",
+      "figure_reviewer": "Figure review (part)",
+      "figure_error": "Retry",
+      "figure_give_up": "Couldn't do it",
+      "next_group": "Next",
+      "cross_reviewer": "Whole-book review",
+      "cross_error": "Retry",
+      "cross_give_up": "Couldn't do it",
+      "merge_findings": "Merge findings",
+      "pick_batch": "Next batch",
+      "finisher": "Polishing agent",
+      "finisher_error": "Retry",
+      "skip_batch": "Skip the batch",
+      "finish_checks": "Automated checks",
+      "write_report": "Write the report",
+      "finished": "Polished (on to revisions)",
+      "not_ready": "Not ready to polish yet"
+    },
+    "edges": {}
+  },
+  "revision": {
+    "label": "Revision attempt",
+    "nodes": {
+      "prepare_round": "Start a round",
+      "fixer": "Fix",
+      "prepare_review": "Diff and export",
+      "content_reviewer": "Content review",
+      "citation_reviewer": "Citation review",
+      "gate": "Gate",
+      "mark_invalid": "Mark invalid",
+      "fixer_error": "Retry",
+      "content_error": "Retry",
+      "citation_error": "Retry",
+      "passed": "Fixed",
+      "failed": "Not fixed"
+    },
+    "edges": { "gate:failed": "Next round" }
+  },
+  "revise": {
+    "label": "Revise",
+    "nodes": {
+      "load_revisions": "Read revisions",
+      "pick_judge_batch": "Batch to triage",
+      "judge": "Triage",
+      "judge_error": "Retry",
+      "skip_judging": "Stop triaging",
+      "pick_revision": "Next revision",
+      "chapter_rewrite": "Rewrite the chapter (chapter attempt)",
+      "record_rewritten": "Record rewrite",
+      "record_unrewritten": "Record failed rewrite",
+      "revision_attempt": "Revision attempt",
+      "record_fixed": "Record fix",
+      "record_unfixed": "Record unfixed",
+      "summarize": "Summarize",
+      "fixed": "All accepted revisions fixed",
+      "set_aside": "Some revisions need review",
+      "no_design": "No design doc"
+    },
+    "edges": {}
+  }
+}

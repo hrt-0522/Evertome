@@ -1,3 +1,4 @@
+import { chapterStatusName } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
@@ -78,7 +79,7 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
               </span>
               {writing.cover.written || writing.cover.attempts > 0 ? (
                 <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[writing.cover.status]}`}>
-                  {writing.cover.status_label}
+                  {chapterStatusName(writing.cover.status, [])}
                   {writing.cover.attempts > 0 && t("outputs.attempts", { count: writing.cover.attempts })}
                 </span>
               ) : null}
@@ -104,7 +105,7 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
                   )}
                 </span>
                 <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[chapter.status]}`}>
-                  {chapter.status_label}
+                  {chapterStatusName(chapter.status, chapter.waiting_for)}
                   {chapter.attempts > 0 && t("outputs.attempts", { count: chapter.attempts })}
                 </span>
               </li>

@@ -1,3 +1,4 @@
+import { nodeName } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import { CheckCircle2, CircleAlert, CircleDashed } from "lucide-react";
@@ -47,7 +48,10 @@ function groupRoles(graphs: Record<string, GraphDefinition>, roles: Record<strin
       .filter((node) => node.kind === "agent" && node.role && roles[node.role] && !placed.has(node.role))
       .map((node) => {
         placed.add(node.role as string);
-        return { role: roles[node.role as string], label: node.label || node.role || "" };
+        return {
+          role: roles[node.role as string],
+          label: nodeName(graph.name, node.id, node.label || node.role || ""),
+        };
       });
     if (members.length) groups.push({ title: phaseOfGraph(graph.name), roles: members });
   }

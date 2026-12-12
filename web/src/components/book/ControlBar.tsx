@@ -1,3 +1,4 @@
+import { graphName } from "../../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { useState } from "react";
@@ -23,7 +24,9 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
   // 止めている途中に押すと、止めるのを取り消す（起こし直さない）。表示も動きのとおりにする
   const startLabel = stopping
     ? t("control.cancelStop")
-    : t(resumable ? "control.resume" : "control.start", { phase: status.next_graph_label });
+    : t(resumable ? "control.resume" : "control.start", {
+        phase: graphName(status.next_graph, status.next_graph_label),
+      });
   const outdated = status.alive && status.code_outdated && !stopping && !restarting;
 
   const act = async (action: "start" | "stop" | "restart") => {
@@ -55,7 +58,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
               ? t("control.stopping")
               : restarting
                 ? t("control.restarting")
-                : t("control.running", { phase: status.graph_label })
+                : t("control.running", { phase: graphName(status.graph, status.graph_label) })
             : t("control.stopped")}
         </span>
         <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-400">

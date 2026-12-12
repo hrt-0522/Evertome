@@ -1,3 +1,4 @@
+import { traceName } from "../i18n/vocab";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { type CSSProperties, useMemo, useState } from "react";
@@ -65,7 +66,7 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
           <span>{formatDuration(secondsBetween(trace.start_time, trace.end_time, now))}</span>
           <span>{t("traces.detail.spans", { count: trace.span_count })}</span>
         </div>
-        <h1 className="text-xl font-semibold text-slate-100">{trace.label}</h1>
+        <h1 className="text-xl font-semibold text-slate-100">{traceName(trace)}</h1>
         <p className="text-[12px] text-slate-400">
           {t("traces.detail.run")} <span className="font-mono">{trace.run_id}</span> · {t("traces.detail.traceId")}{" "}
           <span className="font-mono">{trace.trace_id}</span>

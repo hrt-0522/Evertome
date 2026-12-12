@@ -9278,14 +9278,52 @@ window.TC_DOCS.generated = {
         "title": "Id",
         "type": "string"
        },
+       "kind": {
+        "description": "表紙・章・付録（#440）",
+        "enum": [
+         "cover",
+         "chapter",
+         "appendix"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
        "label": {
+        "description": "日本語の名前（表紙、第 1 章と題、付録 A と題）",
         "title": "Label",
         "type": "string"
+       },
+       "number": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "章の番号（1 から）か付録の文字（A から）。表紙は null",
+        "title": "Number"
+       },
+       "title": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "章・付録の題（本の中身）。表紙は null",
+        "title": "Title"
        }
       },
       "required": [
        "id",
-       "label"
+       "label",
+       "kind",
+       "number",
+       "title"
       ],
       "title": "RevisionTarget",
       "type": "object"

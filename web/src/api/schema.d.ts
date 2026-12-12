@@ -4395,8 +4395,27 @@ export interface components {
         RevisionTarget: {
             /** Id */
             id: string;
-            /** Label */
+            /**
+             * Kind
+             * @description 表紙・章・付録（#440）
+             * @enum {string}
+             */
+            kind: "cover" | "chapter" | "appendix";
+            /**
+             * Label
+             * @description 日本語の名前（表紙、第 1 章と題、付録 A と題）
+             */
             label: string;
+            /**
+             * Number
+             * @description 章の番号（1 から）か付録の文字（A から）。表紙は null
+             */
+            number: string | null;
+            /**
+             * Title
+             * @description 章・付録の題（本の中身）。表紙は null
+             */
+            title: string | null;
         };
         /**
          * RevisionUpdate
