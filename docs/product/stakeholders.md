@@ -1,6 +1,6 @@
 # 利用者と関係者
 
-この文書は、Textbook Creator を誰が、どんな場面で使い、何を期待するかを表す。今を表す文書なので、利用者や関係者が変わったら一緒に直す。なぜそう決めたかは [adr/](../adr/README.md) にある。何を作るかは [vision.md](vision.md)、できることの全部は [requirements.md](requirements.md)、選べないことは [constraints.md](constraints.md) にある。
+この文書は、Evertome を誰が、どんな場面で使い、何を期待するかを表す。今を表す文書なので、利用者や関係者が変わったら一緒に直す。なぜそう決めたかは [adr/](../adr/README.md) にある。何を作るかは [vision.md](vision.md)、できることの全部は [requirements.md](requirements.md)、選べないことは [constraints.md](constraints.md) にある。
 
 ## 1. 一覧
 

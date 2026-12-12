@@ -11327,7 +11327,7 @@ window.TC_DOCS.generated = {
     }
    },
    "info": {
-    "title": "Textbook Creator",
+    "title": "Evertome",
     "version": "1.0.0"
    },
    "openapi": "3.1.0",
@@ -17168,7 +17168,7 @@ window.TC_DOCS.generated = {
  "modules": [
   {
    "path": "evertome/__init__.py",
-   "summary": "Textbook Creator：要件定義から、計画・執筆・仕上げまでを自動で回して教科書を作る。"
+   "summary": "Evertome：要件定義から、計画・執筆・仕上げ・修正までをエージェントのループで回して、本のような長くて正確な文書を作り、直し続ける。"
   },
   {
    "path": "evertome/__main__.py",
