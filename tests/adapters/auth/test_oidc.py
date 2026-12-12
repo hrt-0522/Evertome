@@ -83,20 +83,30 @@ def test_auth0_permissions_count_as_scopes_and_client_id_works_without_azp():
     )
 
 
+# 時刻の例は「今からのずれ（秒）」で書き、テストを動かすときに今の時刻を足す（#386）。
+# 集めたときに時刻を決めると、集めてから 2 分より長くたって動いたとき、「まだ使えない」が過去になる
+NOW_RELATIVE = ("exp", "nbf")
+
+
 @pytest.mark.parametrize(
     ("overrides", "why"),
     [
         ({"iss": "https://evil.test/"}, "発行元が違う"),
         ({"aud": "https://other.test/api"}, "宛先が違う"),
-        ({"exp": int(time.time()) - 120}, "期限切れ（許すずれ 30 秒より前）"),
-        ({"nbf": int(time.time()) + 120}, "まだ使えない"),
+        ({"exp": -120}, "期限切れ（許すずれ 30 秒より前）"),
+        ({"nbf": 120}, "まだ使えない"),
         ({"exp": None}, "期限がない"),
         ({"sub": None}, "だれのものかがない"),
     ],
 )
 def test_tokens_with_wrong_claims_are_refused(overrides, why):
+    now = int(time.time())
+    claims = {
+        name: now + value if name in NOW_RELATIVE and value is not None else value
+        for name, value in overrides.items()
+    }
     with pytest.raises(InvalidTokenError):
-        verifier(FakeProvider(KEY)).verify(sign(**overrides))
+        verifier(FakeProvider(KEY)).verify(sign(**claims))
 
 
 def test_small_clock_skew_is_allowed():
