@@ -58,6 +58,7 @@ cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | lucide-react | アイコン | ISC |
 | @tanstack/react-router | 画面の場所（パスの URL。ADR 0048・0049） | MIT |
 | @tanstack/react-query・openapi-fetch | データの取得と控え、型付きの API の呼び出し（ADR 0049・0050） | MIT |
+| @tanstack/react-table | 一覧の表の並べ替え・絞り込み（ADR 0053） | MIT |
 | @base-ui/react | 基本の部品の中身（ダイアログ・タブなど。shadcn/ui の Base UI 版、ADR 0051） | MIT |
 | class-variance-authority・clsx・tailwind-merge | 部品の見た目の出し分けとクラスのまとめ（shadcn/ui の決まり） | Apache-2.0・MIT・MIT |
 | @fontsource-variable/inter・jetbrains-mono・noto-sans-jp | 画面の書体 | OFL-1.1 |

@@ -1,19 +1,72 @@
-import { ArrowRight, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useRuns } from "../api/hooks";
 import { useNow } from "../api/useRunData";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime, formatDuration, formatTokens, formatUsd, secondsBetween } from "../lib/format";
-import { useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
+import { useMemo } from "react";
+import type { RunListItem } from "../api/models";
+import { DataTable, dataColumns } from "../components/ui/DataTable";
 import { runLink } from "../lib/router";
 
 const LIVE = new Set(["running", "waiting"]);
 
+const column = dataColumns<RunListItem>();
+const tokensOf = (run: RunListItem) => (run.totals?.input_tokens ?? 0) + (run.totals?.output_tokens ?? 0);
+const NUMBER = { align: "right", className: "font-mono text-slate-300 tabular-nums" } as const;
+
+/** 実行の一覧の列（#371）。実行の名前がリンクなので、キーボードでも開ける */
+function runColumns(bookId: string, now: number) {
+  return [
+    column.accessor("status", {
+      header: "状態",
+      cell: (info) => <StatusBadge status={info.getValue()} />,
+    }),
+    column.accessor("graph", {
+      header: "実行",
+      cell: ({ row: { original: run } }) => (
+        <div>
+          <Link {...runLink(bookId, run.run_id)} className="font-medium text-slate-100 hover:underline">
+            {run.graph}
+          </Link>
+          <div className="text-muted-foreground font-mono text-[10.5px]">{run.run_id}</div>
+          {(run.error || run.wait_reason) && (
+            <div className="mt-0.5 max-w-md truncate text-[11px] text-amber-200/80">{run.error ?? run.wait_reason}</div>
+          )}
+        </div>
+      ),
+    }),
+    column.accessor("started_at", {
+      header: "始めた時刻",
+      sortFn: "datetime",
+      cell: (info) => <span className="text-slate-400">{formatDateTime(info.getValue())}</span>,
+    }),
+    column.accessor(
+      (run) => secondsBetween(run.started_at, LIVE.has(run.status) ? null : (run.ended_at ?? run.updated_at), now),
+      { id: "elapsed", header: "経過", meta: NUMBER, cell: (info) => formatDuration(info.getValue()) },
+    ),
+    column.accessor((run) => run.totals?.count ?? 0, { id: "sessions", header: "セッション", meta: NUMBER }),
+    column.accessor(tokensOf, {
+      id: "tokens",
+      header: "トークン",
+      meta: NUMBER,
+      cell: (info) => formatTokens(info.getValue()),
+    }),
+    column.accessor((run) => run.totals?.cost_usd ?? 0, {
+      id: "cost",
+      header: "額（参考）",
+      meta: NUMBER,
+      cell: ({ row }) => formatUsd(row.original.totals?.cost_usd),
+    }),
+  ];
+}
+
 export function RunsPage({ bookId }: { bookId: string }) {
-  const navigate = useNavigate();
   const { data: runs, error, reload: load } = useRuns(bookId);
   const now = useNow();
+  const columns = useMemo(() => runColumns(bookId, now), [bookId, now]);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -38,64 +91,14 @@ export function RunsPage({ bookId }: { bookId: string }) {
       )}
       {runs && runs.length > 0 && (
         <Panel bodyClassName="p-0">
-          <table className="w-full text-[13px]">
-            <thead className="text-muted-foreground text-[11px]">
-              <tr className="border-b border-white/5">
-                <th className="px-4 py-2.5 text-left font-medium">状態</th>
-                <th className="px-3 text-left font-medium">実行</th>
-                <th className="px-3 text-left font-medium">始めた時刻</th>
-                <th className="px-3 text-right font-medium">経過</th>
-                <th className="px-3 text-right font-medium">セッション</th>
-                <th className="px-3 text-right font-medium">トークン</th>
-                <th className="px-3 text-right font-medium">額（参考）</th>
-                <th className="px-4" />
-              </tr>
-            </thead>
-            <tbody>
-              {runs.map((run) => {
-                const totals = run.totals;
-                const tokens = (totals?.input_tokens ?? 0) + (totals?.output_tokens ?? 0);
-                return (
-                  <tr
-                    key={run.run_id}
-                    onClick={() => void navigate(runLink(bookId, run.run_id))}
-                    className={`cursor-pointer border-b border-white/[0.03] hover:bg-white/[0.03] ${LIVE.has(run.status) ? "bg-cyan-400/[0.03]" : ""}`}
-                  >
-                    <td className="px-4 py-3">
-                      <StatusBadge status={run.status} />
-                    </td>
-                    <td className="px-3">
-                      <div className="font-medium text-slate-100">{run.graph}</div>
-                      <div className="text-muted-foreground font-mono text-[10.5px]">{run.run_id}</div>
-                      {(run.error || run.wait_reason) && (
-                        <div className="mt-0.5 max-w-md truncate text-[11px] text-amber-200/80">
-                          {run.error ?? run.wait_reason}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-3 text-slate-400">{formatDateTime(run.started_at)}</td>
-                    <td className="px-3 text-right font-mono text-slate-300 tabular-nums">
-                      {formatDuration(
-                        secondsBetween(
-                          run.started_at,
-                          LIVE.has(run.status) ? null : (run.ended_at ?? run.updated_at),
-                          now,
-                        ),
-                      )}
-                    </td>
-                    <td className="px-3 text-right font-mono text-slate-300 tabular-nums">{totals?.count ?? 0}</td>
-                    <td className="px-3 text-right font-mono text-slate-300 tabular-nums">{formatTokens(tokens)}</td>
-                    <td className="px-3 text-right font-mono text-slate-300 tabular-nums">
-                      {formatUsd(totals?.cost_usd)}
-                    </td>
-                    <td className="text-muted-foreground px-4">
-                      <ArrowRight size={14} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <DataTable
+            label="実行の一覧"
+            data={runs}
+            columns={columns}
+            getRowId={(run) => run.run_id}
+            initialSorting={[{ id: "started_at", desc: true }]}
+            rowClassName={(run) => (LIVE.has(run.status) ? "bg-primary/[0.03]" : "")}
+          />
         </Panel>
       )}
     </div>

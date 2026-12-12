@@ -37,6 +37,8 @@ def test_runs_pages_draw_from_the_typed_api(page, server, finished_run):
     row = page.locator("tr", has_text=run_id)
     row.wait_for()
     assert "3.0K" in row.inner_text()  # 入力と出力のトークン（input_tokens と output_tokens）
+    row.get_by_role("link").click()  # 実行の名前はリンク（キーボードでも開ける。#371）
+    page.wait_for_url(f"**/runs/{run_id}/overview")
 
     page.goto(f"{base}/runs/{run_id}/overview")
     page.get_by_text("入力", exact=True).first.wait_for()
