@@ -145,13 +145,13 @@ export function AppShell(props: AppShellProps) {
             label={t("shell.resizeNav")}
           />
         )}
-        <Link {...booksLink()} className="mb-6 flex items-center gap-2 px-1.5" title="Textbook Creator">
+        <Link {...booksLink()} className="mb-6 flex items-center gap-2 px-1.5" title="Evertome">
           <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
             <GitBranch size={17} strokeWidth={2.5} />
           </div>
           {!navCollapsed && (
             <div>
-              <div className="text-sm font-semibold tracking-wide text-slate-100">Textbook Creator</div>
+              <div className="text-sm font-semibold tracking-wide text-slate-100">Evertome</div>
               <div className="text-muted-foreground text-[10px]">{t("shell.tagline")}</div>
             </div>
           )}
@@ -323,7 +323,7 @@ function PhoneBar({ section, bookId, bookName }: { section: Section; bookId?: st
         <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
           <GitBranch size={15} strokeWidth={2.5} />
         </div>
-        <span className="truncate text-sm font-semibold text-slate-100">{bookName ?? "Textbook Creator"}</span>
+        <span className="truncate text-sm font-semibold text-slate-100">{bookName ?? "Evertome"}</span>
       </Link>
     </header>
   );

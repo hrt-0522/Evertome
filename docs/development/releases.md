@@ -1,6 +1,6 @@
 # リリースとバージョン
 
-この文書は、道具（Textbook Creator）の変更がどう本人の Mac に届くか、何にバージョンを付けるか、何が変わったかをどう残し知らせるかを表す。決まりを変えた PR で一緒に直す。コミットとブランチと PR の書き方は [contributing.md](contributing.md)、Mac での取り込みの手順は [operations/runbook.md](../operations/runbook.md) の「道具を更新する」にある。
+この文書は、道具（Evertome）の変更がどう本人の Mac に届くか、何にバージョンを付けるか、何が変わったかをどう残し知らせるかを表す。決まりを変えた PR で一緒に直す。コミットとブランチと PR の書き方は [contributing.md](contributing.md)、Mac での取り込みの手順は [operations/runbook.md](../operations/runbook.md) の「道具を更新する」にある。
 
 ## 今の届け方
 

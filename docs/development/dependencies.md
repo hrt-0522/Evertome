@@ -1,6 +1,6 @@
 # 依存とライセンス
 
-Textbook Creator が使っている部品・書体・外のサービスと、そのライセンスと注意点です。道具そのものは MIT ライセンスです（[LICENSE](../../LICENSE)、[ADR 0043](../adr/0043-mit-license.md)）。バージョンの正本は uv.lock（Python）と web/package-lock.json（画面）で、ここには主なものだけを載せます。
+Evertome が使っている部品・書体・外のサービスと、そのライセンスと注意点です。道具そのものは MIT ライセンスです（[LICENSE](../../LICENSE)、[ADR 0043](../adr/0043-mit-license.md)）。バージョンの正本は uv.lock（Python）と web/package-lock.json（画面）で、ここには主なものだけを載せます。
 
 ## 1. 一覧の作り方
 

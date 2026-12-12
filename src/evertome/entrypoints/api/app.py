@@ -208,7 +208,7 @@ def create_app(
             task.cancel()
 
     app = FastAPI(
-        title="Textbook Creator",
+        title="Evertome",
         version=API_VERSION,
         docs_url=f"{API_PREFIX}/docs",
         openapi_url=f"{API_PREFIX}/openapi.json",
