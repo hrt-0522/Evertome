@@ -46,6 +46,8 @@
 
 不具合を直すときは、まずその不具合で落ちるテストを書く（contributing.md 0 節の 3）。
 
+仕事（202）を待つ API のテスト：tests/entrypoints/api/conftest.py の `client` は `with TestClient(...)` の中で渡し、同じプロセスの中でワーカーを動かす（`inline_worker=True`）。待つのは同じ conftest の `run_job`・`wait_for_job`。ワーカーそのものの動き（取り合い・止まったワーカーの後始末・取り消し）は tests/application/test_job_worker.py で、偽の時計と `tick()` で確かめる（[ADR 0079](../adr/0079-run-jobs-in-a-worker-process.md)）。
+
 ## 4. CI で回すもの
 
 CI（.github/workflows/ci.yml）は PR と main への push で、次のジョブを回します。全部通ると `automerge` の付いた PR がマージされます（contributing.md 0 節の 6）。

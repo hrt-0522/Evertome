@@ -100,11 +100,12 @@ cd textbook_creator
 uv sync
 ```
 
-画面のサーバーを launchd で常駐させる設定を書き、読み込みます。
+画面のサーバーと、仕事（要件定義の返事や公開など）を動かすワーカーを launchd で常駐させる設定を書き、読み込みます。
 
 ```bash
 uv run evertome launchd --write
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.worker.plist
 ```
 
 図とページの書き出しに使う Tailwind の CLI と Chromium は、初回の書き出しで自動で入ります。
@@ -135,14 +136,15 @@ open http://127.0.0.1:8765
 
 | コマンド | すること |
 |---|---|
-| `uv run evertome serve` | 画面のサーバーを手で動かす（launchd を使わないとき） |
+| `uv run evertome serve` | 画面のサーバーを手で動かす（launchd を使わないとき。`--with-worker` でワーカーも中で動かす） |
+| `uv run evertome worker` | 仕事を動かすワーカーを手で動かす（launchd を使わないとき） |
 | `uv run evertome serve --allow-host <名前>` | Tailscale の名前などでも開けるようにする（ほかの端末からのログインは ID 提供元に任せる作りで足す。#283） |
 | `uv run evertome books` | 本の一覧を出す |
 | `uv run evertome loop --book books/<本> check` | 次に動かすグラフを、動かす前に検査する（利用枠を使わない） |
 | `uv run evertome chapter --book books/<本> ch01` | 1 章のページと図を書き出し、機械の検査をする |
 | `launchctl kickstart -k gui/$(id -u)/local.evertome.server` | サーバーを再起動する（道具を更新したあと） |
 
-ループのプロセスは、画面のサーバーが起こします。サーバーが落ちても、ループは別のプロセスで動き続けます。
+ループのプロセスは、画面のサーバーが起こします。サーバーが落ちても、ループは別のプロセスで動き続けます。仕事（要件定義やチャットの返事・公開・控えなど）はワーカーのプロセスが動かすので、サーバーを再起動しても止まりません。
 
 ## ドキュメント
 

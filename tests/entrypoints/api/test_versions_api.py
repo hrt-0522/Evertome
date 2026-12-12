@@ -2,19 +2,10 @@
 
 import subprocess
 
-import pytest
-
 from evertome.application.versioning import record_version
 from evertome.entrypoints.bootstrap import open_book
 
 from .conftest import NO_KEY, run_job
-
-
-@pytest.fixture
-def client(client):
-    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
-    with client:
-        yield client
 
 
 def make_remote(tmp_path):

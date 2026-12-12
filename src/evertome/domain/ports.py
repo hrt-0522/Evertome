@@ -25,7 +25,7 @@ from evertome.domain.agent_login import LoginStatus
 from evertome.domain.auth import Principal, TokenSet
 from evertome.domain.book import Book, BookMeta, Progress
 from evertome.domain.design import Outline, PartDetail
-from evertome.domain.jobs import Job
+from evertome.domain.jobs import Claim, Job
 from evertome.domain.layout import BookPaths
 from evertome.domain.ledger import Conflict, LedgerEntry
 from evertome.domain.link_visits import LinkVisit
@@ -248,6 +248,35 @@ class JobRepository(Protocol):
     def get(self, job_id: str) -> Job | None: ...
 
     def jobs(self) -> list[Job]: ...  # 新しく受け付けた順
+
+
+@runtime_checkable
+class JobQueue(Protocol):
+    """仕事の列（#270）。API が積み、ワーカーが取り出す。取り出しは 1 つのワーカーだけが勝つ。
+
+    ワーカーは動いているあいだ印を打つ（beat）。印が借りる期限より古いワーカーの仕事は、
+    ほかのワーカーが失敗にして列から外す。
+    """
+
+    def enqueue(self, book_id: str, job_id: str) -> None: ...
+
+    def withdraw(self, job_id: str) -> bool: ...  # まだ待っていれば列から外して True
+
+    def pending(self) -> list[Claim]: ...  # 待っている仕事（受け付けた順）
+
+    def claim(self, worker_id: str) -> Claim | None: ...  # いちばん古い仕事を借りる
+
+    def claims(self) -> list[Claim]: ...  # 借りられている仕事
+
+    def release(self, job_id: str) -> None: ...  # 終えた仕事を返す
+
+    def request_cancel(self, job_id: str) -> None: ...
+
+    def cancel_requested(self, job_id: str) -> bool: ...
+
+    def beat(self, worker_id: str, at: float) -> None: ...
+
+    def alive_workers(self, now: float, lease_seconds: float) -> list[str]: ...
 
 
 # ファイルが変わったかを見分ける印（更新時刻と大きさ。いくつかのファイルをまとめたものは、その並び）
