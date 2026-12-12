@@ -132,15 +132,10 @@ class AgentNodeExecutor:
             span.add_event(semconv.EVENT_VIOLATION, {"reason": violation.text()})
             return NodeResult("violated", **violation.result())
         if outcome.status == "error":
-            return NodeResult(
-                "error",
-                attributes={semconv.ERROR_TYPE: outcome.subtype or "session_error"},
-                **(
-                    {"note": outcome.error_message[:300]}
-                    if outcome.error_message
-                    else noted("session_error")
-                ),
-            )
+            attributes = {semconv.ERROR_TYPE: outcome.subtype or "session_error"}
+            if outcome.error_message:  # セッションが返した文はそのまま
+                return NodeResult("error", attributes=attributes, note=outcome.error_message[:300])
+            return NodeResult("error", attributes=attributes, **noted("session_error"))
 
         loaded = (outcome.init or {}).get("skills")
         missing = missing_at_start(role.skills, loaded)
