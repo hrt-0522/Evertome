@@ -18,7 +18,7 @@
 | `application/publishing.py` | 公開の手順。ループを止めて、今の道具でページと CSS を組み直し、本のバージョンを記録し、`site/` を写して公開用リポジトリに置き、本の控えに送る |
 | `application/site/rebuild.py` | ページと CSS の組み直し |
 | `domain/publishing.py` | 公開の先（テスト公開＝preview、公開＝main）、公開用の名前の規則、URL |
-| `adapters/publish/git_publisher.py`・`top_page.py` | 公開用リポジトリ（`books/.publish/repo`）に本を置き、本の一覧（`catalog.json`）とトップ（Reading Room）を書き、push する |
+| `adapters/publish/git_publisher.py`・`top_page.py` | 公開用リポジトリ（`books/.publish/repo`）に本を置き、本の一覧（`catalog.json`）とトップ（Reading Room）を書き、push する（#416 で消した。今は Reading Room） |
 | `entrypoints/api/routers/publish.py` | 公開の設定と、公開の API |
 
 困っていること（コードで確かめた）：
@@ -263,7 +263,7 @@ flowchart LR
 1. 【本人】`hrt-0522/reading-room` を作る（クラウドの gh では作れないため、Mac の gh で）
 2. TC：約束 5 の JSON Schema を書き出し、契約テストを足す
 3. Reading Room：土台（uv・ruff・pytest・CI）、殻（今の `top_page.py` の中身・ファビコン）、組み立て。手元の置き場のフォルダから組み立てて、今の `textbook_site` と同じ中身ができることを確かめる
-4. TC：テスト公開・公開・戻すを「置き場に置く＋Reading Room の望む状態を変えるコミット」に替える。組み立てと push は Reading Room の組み立てを呼ぶ。`top_page.py`・`git_publisher.py`・`books/.publish/repo` を消す
+4. TC：テスト公開・公開・戻すを「置き場に置く＋Reading Room の望む状態を変えるコミット」に替える。組み立てと push は Reading Room の組み立てを呼ぶ。`top_page.py`・`git_publisher.py`・`books/.publish/repo` を消す（#416 で済み。`delivery/adapters/reading_room.py` が手元の写しを main の最新に合わせ、その本の行を書き換え、`reading-room deploy --json`（reading-room #7）で出し、出せたらコミットして push する。出せなければ行を戻す。配布の記録は当面 `deployments.jsonl` のまま。望む状態の履歴から読むのは #424）
 5. 置き場を `book-<名前>` の GitHub Release に替える
 6. Reading Room から Cloudflare Pages に直に出す（下の未決）。`textbook_site` を書庫にする
 7. 公開の先への変更に PR とレビューを必須にする（承認を GitHub の仕組みに移す）

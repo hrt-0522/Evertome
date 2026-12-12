@@ -6,7 +6,6 @@
 出した 1 回は、成功しても失敗しても配布の記録に残す。出したあと、要らなくなったリリースを消す。
 """
 
-import tempfile
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -15,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from textbook_creator.common.timing import StepTimer
-from textbook_creator.contracts.delivery import ReleaseManifest, extract_release
+from textbook_creator.contracts.delivery import ReleaseManifest
 from textbook_creator.delivery.application.publishing import check_ready_to_deploy, deploy_site
 from textbook_creator.delivery.application.telemetry import (
     record_deployment,
@@ -35,7 +34,6 @@ from textbook_creator.delivery.domain.deployments import (
 )
 from textbook_creator.delivery.domain.ports import DeploymentLedger, ReleaseStore, SitePublisher
 from textbook_creator.delivery.domain.publishing import (
-    PublishMetadata,
     PublishResult,
     PublishTarget,
     UnknownReleaseError,
@@ -142,23 +140,13 @@ def deploy_release(
             record_time_to_restore(replaced, deployment)
 
     try:
-        with tempfile.TemporaryDirectory(prefix="textbook-deploy-") as temporary:
-            site = Path(temporary) / "site"
-            with timer.step("リリースを取り出す"):
-                extract_release(delivery.releases.path(manifest.release_id), site)
-            result = deploy_site(
-                delivery.publisher,
-                site,
-                slug=manifest.book.slug,
-                title=manifest.book.title,
-                metadata=PublishMetadata(
-                    description=manifest.metadata.description,
-                    audience=manifest.metadata.audience,
-                    goals=manifest.metadata.goals,
-                ),
-                target=target,
-                timer=timer,
-            )
+        result = deploy_site(
+            delivery.publisher,
+            delivery.releases.path(manifest.release_id),
+            manifest,
+            target=target,
+            timer=timer,
+        )
     except Exception as error:
         record(DeploymentStatus.FAILED, None, str(error)[:2000])
         raise
