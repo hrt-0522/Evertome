@@ -227,6 +227,7 @@ class IntakeTurnRunner:
             system_prompt=self.spec.instructions + "\n\n" + PROTOCOL,
             allowed_tools=tools,
             model=self.spec.model,
+            agent_name="requirements",
             max_turns=self.spec.max_turns,
             cwd=self.store.dir,
             # ほかの本の要件書は、バージョンの置き場（versions/）だけを読めるようにする

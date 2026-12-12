@@ -93,7 +93,7 @@
 | 層 | entrypoints → application → domain・workflow → common の向き（[architecture/layers.md](layers.md)） | ― |
 | 入口 | 道具を操作する口。画面・デスクトップ・モバイル・CLI・MCP。どれも同じ API を通す（[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)） | `entrypoints/` |
 | 約束（ports） | 内側が外とつなぐ口の型。外とつなぐ部品（adapters）が実装する | `ports`・`adapters` |
-| 仕事（job） | 長く動く処理を表す API の資源。受け付けたら 202 で返し、本の jobs/ に記録する（#149） | `job`・`Job`・`JobRunner` |
+| 仕事（job） | 長く動く処理を表す API の資源。受け付けたら 202 で返し、本の jobs/ に記録する（#149）。要件定義とチャット欄の 1 ターンは、記録の隣に 1 トレースずつ書く（#376） | `job`・`Job`・`JobRunner`・`TRACED_JOBS` |
 | アクセストークン | 外の ID 提供元が出す、入口（デスクトップ・スマホ・CLI・MCP）がサーバーを使うための短命の札（JWT）。範囲（read・operate・admin）を持つ。エージェントが使う「アプリのログイン」とは別のもの（#151、ADR 0044） | `Principal`・`TokenVerifier`・`OidcTokenVerifier` |
 | イベント | 何が変わったかの知らせ。`/api/v1/events` の 1 本の流れ（SSE）で全部の入口に届き、受けた側は GET で読み直す（#150） | `EventMessage`・`EventLog`・`ChangeWatcher` |
 | 分野の設定 | 分野ごとの違い（要件書の項目・検査役の観点・確かめる道具・出典の方針）をまとめたもの（これから。#133） | `GenreProfile` |

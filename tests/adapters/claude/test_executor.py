@@ -321,3 +321,54 @@ async def test_roles_without_a_sandbox_do_not_set_one(tmp_path):
     await AgentNodeExecutor(tmp_path, fake_session)(make_context(tmp_path), role)
     assert seen == {"sandbox": None, "env": {}}
     assert role.describe()["sandbox"] is None
+
+
+async def test_a_dialog_in_a_traced_job_records_agent_tool_and_chat_spans(tmp_path):
+    """チャット欄・要件定義の対話（#376）：仕事のトレースの中なら、実行と同じ形のスパンを書く。"""
+    from textbook_creator.adapters.claude.dialog import ClaudeDialog
+    from textbook_creator.domain.ports import DialogRequest
+    from textbook_creator.workflow.tracing import Tracer, span_in_context
+
+    async def fake_session(prompt, options, log_path):
+        pre = options.hooks["PreToolUse"][0].hooks[0]
+        post = options.hooks["PostToolUse"][0].hooks[0]
+        tool = {"tool_name": "Read", "tool_input": {"file_path": "a.md"}}
+        await pre({**tool, "tool_use_id": "t1"}, "t1", None)
+        await post({**tool, "tool_use_id": "t1"}, "t1", None)
+        return outcome(log_path, structured_output={"message": "はい"})
+
+    request = DialogRequest(
+        system_prompt="説明役",
+        allowed_tools=["Read"],
+        model="claude-opus-5-5",
+        max_turns=5,
+        cwd=tmp_path,
+        output_schema={"type": "object"},
+        agent_name="chat",
+    )
+    tracer = Tracer(tmp_path / "run", "job-1")
+    root = tracer.start_span("invoke_workflow chat_turn", semconv.KIND_GRAPH, new_trace=True)
+    with span_in_context(root):
+        reply = await ClaudeDialog(fake_session)("聞く", request, tmp_path / "s.jsonl")
+    root.end()
+    assert reply.status == "ok" and reply.structured_output == {"message": "はい"}
+    spans = {span["name"]: span for span in read_spans(tmp_path)}
+    agent = spans["invoke_agent chat"]
+    assert agent["parent_span_id"] == root.span_id
+    assert agent["attributes"][semconv.AGENT_NAME] == "chat"
+    assert agent["attributes"][semconv.INPUT_TOKENS] == 746412
+    assert spans["execute_tool Read"]["parent_span_id"] == agent["span_id"]
+    assert spans["chat claude-opus-5-5"]["parent_span_id"] == agent["span_id"]
+
+
+async def test_a_dialog_outside_a_trace_writes_no_spans(tmp_path):
+    from textbook_creator.adapters.claude.dialog import ClaudeDialog
+    from textbook_creator.domain.ports import DialogRequest
+
+    async def fake_session(prompt, options, log_path):
+        assert not options.hooks
+        return outcome(log_path)
+
+    request = DialogRequest("説明役", ["Read"], None, 5, tmp_path, {"type": "object"})
+    reply = await ClaudeDialog(fake_session)("聞く", request, tmp_path / "s.jsonl")
+    assert reply.status == "ok" and not (tmp_path / "run").exists()

@@ -12,7 +12,9 @@ import hashlib
 import json
 import secrets
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -29,6 +31,20 @@ SpanStatus = Literal["ok", "error", "interrupted", "denied"]
 AGENT_KINDS = frozenset({semconv.KIND_AGENT, semconv.KIND_CHAT})
 SPANS_FILE = "spans.jsonl"
 LIVE_FILE = "live.json"
+
+
+# 今のスパン（グラフの外で動く処理が、子のスパンをつなぐ先。#376）。asyncio のタスクに引き継がれる
+current_span: ContextVar["Span | None"] = ContextVar("graphloop_current_span", default=None)
+
+
+@contextmanager
+def span_in_context(span: "Span") -> Iterator["Span"]:
+    """with の中では span を今のスパンにする（中で呼ぶ部品が、そこに子のスパンをつなぐ）。"""
+    token = current_span.set(span)
+    try:
+        yield span
+    finally:
+        current_span.reset(token)
 
 
 def trace_id_for(run_id: str) -> str:

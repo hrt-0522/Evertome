@@ -17968,7 +17968,8 @@ window.TC_DOCS.generated = {
     "cwd: Path",
     "output_schema: dict[str, Any]",
     "add_dirs: list[Path]",
-    "subagents: dict[str, SubAgent]"
+    "subagents: dict[str, SubAgent]",
+    "agent_name: str"
    ],
    "methods": [],
    "summary": "対話の 1 ターンで、エージェントに渡すもの。どう呼ぶか（SDK の設定）は adapters が決める。"
@@ -18503,7 +18504,8 @@ window.TC_DOCS.generated = {
     "session_runner"
    ],
    "methods": [
-    "async __call__(prompt, request, log_path)"
+    "async __call__(prompt, request, log_path)",
+    "async traced(parent, prompt, request, log_path)"
    ],
    "summary": ""
   },

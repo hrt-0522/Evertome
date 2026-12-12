@@ -218,6 +218,7 @@ class ChatTurnRunner:
             system_prompt=INSTRUCTIONS,
             allowed_tools=READ_TOOLS,
             model=MODELS["chat"],
+            agent_name="chat",
             max_turns=MAX_TURNS,
             cwd=self.paths.root,
             add_dirs=[MANUAL_DIR],
