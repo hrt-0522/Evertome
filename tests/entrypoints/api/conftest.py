@@ -94,8 +94,9 @@ def backup(backup_root) -> LocalBackupRepositories:
 
 
 @pytest.fixture
-def client(library, backup) -> Iterator[TestClient]:
-    app = create_app(
+def app(library, backup) -> FastAPI:
+    """テストのサーバー（まだ起動していない）。"""
+    return create_app(
         library,
         make_supervisor(library),
         RequestGuard(8765, extra_hosts=("testserver",)),
@@ -107,6 +108,10 @@ def client(library, backup) -> Iterator[TestClient]:
         backup_repositories=backup,
         **fake_access(library.books_dir),
     )
+
+
+@pytest.fixture
+def client(app) -> Iterator[TestClient]:
     # 起動したまま渡す（仕事を動かすワーカーは、起動のときにサーバーの中で動き始める。#270）
     with TestClient(app, headers=AUTH) as started:
         yield started
