@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { RunData } from "../api/useRunData";
 import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -15,11 +16,12 @@ const TONES: Record<string, string> = {
 
 /** この実行の、本の状態の表（例：章ごとの節と合格の条件の数）をそのまま出す */
 export function DomainPage({ data }: { data: RunData }) {
+  const { t } = useTranslation();
   const table = data.detail?.domain;
   if (!table || table.rows.length === 0)
-    return <EmptyState title="本の状態はまだありません">計画が進むと、ここに章の表が出ます。</EmptyState>;
+    return <EmptyState title={t("domain.empty")}>{t("domain.emptyHint")}</EmptyState>;
   return (
-    <Panel title={table.title ?? "本の状態"} bodyClassName="overflow-x-auto p-0">
+    <Panel title={table.title ?? t("domain.title")} bodyClassName="overflow-x-auto p-0">
       <table className="w-full text-[12.5px]">
         <thead className="text-muted-foreground text-[11px]">
           <tr className="border-b border-white/5">

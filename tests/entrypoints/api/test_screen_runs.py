@@ -54,3 +54,29 @@ def test_runs_pages_draw_from_the_typed_api(page, server, finished_run):
 
     page.goto(f"{base}/runs/{run_id}/metrics")
     page.get_by_text("writer").first.wait_for()  # 役ごとの集計（UsageBucket）
+
+
+def test_runs_pages_in_english(page, server, finished_run):
+    """実行の一覧とタブの中身も英語になる（#437）。"""
+    book_id, run_id = finished_run
+    base = f"{server.url}/books/{book_id}"
+    page.goto(f"{server.url}/settings")
+    page.get_by_role("group", name="表示する言語").get_by_role("radio", name="English").check()
+    page.get_by_role("group", name="Display language").wait_for()
+
+    page.goto(f"{base}/runs")
+    page.get_by_text("Newest first.", exact=False).wait_for()
+    page.get_by_role("table", name="Runs").get_by_text("Started").wait_for()
+
+    page.goto(f"{base}/runs/{run_id}/overview")
+    page.get_by_text("Recent events").wait_for()
+    page.get_by_text("Elapsed", exact=True).wait_for()
+
+    page.goto(f"{base}/runs/{run_id}/trace")
+    page.get_by_text(re.compile(r"Trace \([1-9]\d* spans\)")).wait_for()
+
+    page.goto(f"{base}/runs/{run_id}/metrics")
+    page.get_by_text("Tokens by role").wait_for()
+
+    page.goto(f"{base}/chapters")
+    page.get_by_text("No chapters yet.", exact=False).wait_for()

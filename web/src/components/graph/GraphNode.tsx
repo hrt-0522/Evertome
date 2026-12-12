@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { Bot, Boxes, CircleStop, FunctionSquare } from "lucide-react";
 import type { GraphNode as GraphNodeDef } from "../../api/models";
@@ -15,9 +16,9 @@ export interface FlowNodeData extends Record<string, unknown> {
 }
 
 const ICONS = { agent: Bot, function: FunctionSquare, subgraph: Boxes, end: CircleStop };
-const KIND_LABEL = { agent: "エージェント", function: "関数", subgraph: "サブグラフ", end: "終わり" };
 
 export function GraphNodeView({ data, selected }: NodeProps) {
+  const { t } = useTranslation();
   const { def, state, visits, seconds, lastOutcome, runningFor } = data as FlowNodeData;
   const Icon = ICONS[def.kind];
 
@@ -63,7 +64,7 @@ export function GraphNodeView({ data, selected }: NodeProps) {
         <div className="min-w-0 flex-1">
           <div className="truncate text-[12.5px] font-semibold text-slate-100">{def.label || def.id}</div>
           <div className="text-muted-foreground truncate text-[10px]">
-            {KIND_LABEL[def.kind]}
+            {t(`graph.kind.${def.kind}`)}
             {def.role ? ` · ${def.role}` : def.subgraph ? ` · ${def.subgraph}` : ""}
           </div>
         </div>

@@ -1,17 +1,19 @@
+import { useTranslation } from "react-i18next";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Bucket } from "../../api/models";
 import { formatTokens } from "../../lib/format";
 import { AXIS, SERIES } from "../../lib/palette";
 
 const SEGMENTS = [
-  { key: "input", label: "入力（キャッシュ外）", color: SERIES.input },
-  { key: "cacheRead", label: "キャッシュ読み", color: SERIES.cacheRead },
-  { key: "cacheCreation", label: "キャッシュ作成", color: SERIES.cacheCreation },
-  { key: "output", label: "出力", color: SERIES.output },
+  { key: "input", color: SERIES.input },
+  { key: "cacheRead", color: SERIES.cacheRead },
+  { key: "cacheCreation", color: SERIES.cacheCreation },
+  { key: "output", color: SERIES.output },
 ] as const;
 
 /** 名前ごとのトークンを積み上げ横棒で出す（入力はキャッシュ分を除いて分ける） */
 export function TokenBars({ buckets, height }: { buckets: Record<string, Bucket>; height?: number }) {
+  const { t } = useTranslation();
   const data = Object.entries(buckets)
     .map(([name, bucket]) => {
       const cacheRead = bucket.cache_read_tokens ?? 0;
@@ -35,7 +37,7 @@ export function TokenBars({ buckets, height }: { buckets: Record<string, Bucket>
         {SEGMENTS.map((segment) => (
           <li key={segment.key} className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ background: segment.color }} />
-            {segment.label}
+            {t(`metrics.segment.${segment.key}`)}
           </li>
         ))}
       </ul>
@@ -73,7 +75,7 @@ export function TokenBars({ buckets, height }: { buckets: Record<string, Bucket>
             <Bar
               key={segment.key}
               dataKey={segment.key}
-              name={segment.label}
+              name={t(`metrics.segment.${segment.key}`)}
               stackId="tokens"
               fill={segment.color}
               stroke="#0a0e16"
