@@ -1,18 +1,25 @@
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { i18n } from "../../i18n";
 import { formatDuration, secondsBetween } from "../../lib/format";
 import { ATTR, type SpanKind, type SpanRow, kindOf, num } from "../../lib/spans";
 import type { Verdict } from "../../lib/traceVerdicts";
 
-export const KIND_STYLE: Record<SpanKind, { bar: string; dot: string; label: string }> = {
-  run: { bar: "bg-slate-400/40", dot: "bg-slate-300", label: "実行" },
-  graph: { bar: "bg-slate-400/30", dot: "bg-slate-400", label: "グラフ" },
-  node: { bar: "bg-sky-400/50", dot: "bg-sky-300", label: "ノード" },
-  agent: { bar: "bg-violet-400/70", dot: "bg-violet-300", label: "エージェント" },
-  chat: { bar: "bg-indigo-300/50", dot: "bg-indigo-300", label: "モデル呼び出し" },
-  tool: { bar: "bg-teal-400/60", dot: "bg-teal-300", label: "ツール" },
-  wait: { bar: "bg-amber-400/40", dot: "bg-amber-300", label: "上限待ち" },
+export const KIND_STYLE: Record<SpanKind, { bar: string; dot: string }> = {
+  run: { bar: "bg-slate-400/40", dot: "bg-slate-300" },
+  graph: { bar: "bg-slate-400/30", dot: "bg-slate-400" },
+  node: { bar: "bg-sky-400/50", dot: "bg-sky-300" },
+  agent: { bar: "bg-violet-400/70", dot: "bg-violet-300" },
+  chat: { bar: "bg-indigo-300/50", dot: "bg-indigo-300" },
+  tool: { bar: "bg-teal-400/60", dot: "bg-teal-300" },
+  wait: { bar: "bg-amber-400/40", dot: "bg-amber-300" },
 };
+
+/** スパンの種類の名前（今の言語） */
+export function kindLabel(kind: SpanKind): string {
+  return i18n.t(`span.kind.${kind}`);
+}
 
 interface WaterfallProps {
   rows: SpanRow[];
@@ -30,6 +37,7 @@ interface WaterfallProps {
  * 子のあるスパンは、左の矢印で開け閉めする。
  */
 export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect, verdictOf }: WaterfallProps) {
+  const { t } = useTranslation();
   const range = useMemo(() => {
     if (rows.length === 0) return { start: now, end: now + 1 };
     let start = Infinity;
@@ -53,7 +61,7 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
   return (
     <div className="text-[12px]">
       <div className="text-muted-foreground sticky top-0 z-10 grid grid-cols-[minmax(260px,34%)_1fr_88px] border-b border-white/5 bg-[#0c111b]/95 py-2 text-[10.5px] backdrop-blur">
-        <div className="px-3">スパン</div>
+        <div className="px-3">{t("span.column")}</div>
         <div className="relative h-4">
           {ticks.map((tick) => (
             <span key={tick.left} className="absolute -translate-x-1/2 font-mono" style={{ left: `${tick.left}%` }}>
@@ -61,9 +69,9 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
             </span>
           ))}
         </div>
-        <div className="pr-3 text-right">時間</div>
+        <div className="pr-3 text-right">{t("span.time")}</div>
       </div>
-      <div role="list" aria-label="スパン">
+      <div role="list" aria-label={t("span.list")}>
         {rows.map(({ span, depth, running, hasChildren }) => {
           const kind = kindOf(span);
           const style = KIND_STYLE[kind];
@@ -88,7 +96,7 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
                 {hasChildren ? (
                   <button
                     type="button"
-                    aria-label={collapsed.has(span.span_id) ? "開く" : "閉じる"}
+                    aria-label={collapsed.has(span.span_id) ? t("span.expand") : t("span.collapse")}
                     onClick={(event) => {
                       event.stopPropagation();
                       onToggle(span.span_id);

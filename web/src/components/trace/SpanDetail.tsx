@@ -1,10 +1,11 @@
 import { FileText, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { Span } from "../../api/models";
 import { formatClock, formatDuration, secondsBetween } from "../../lib/format";
 import { ATTR, kindOf } from "../../lib/spans";
-import { KIND_STYLE } from "./Waterfall";
+import { KIND_STYLE, kindLabel } from "./Waterfall";
 
 interface SpanDetailProps {
   bookId: string;
@@ -16,6 +17,7 @@ interface SpanDetailProps {
 }
 
 export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanDetailProps) {
+  const { t } = useTranslation();
   const kind = kindOf(span);
   const logPath = span.attributes[ATTR.sessionLog] as string | undefined;
   const logName = logPath?.split("/").pop();
@@ -46,8 +48,8 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
         <div className="min-w-0">
           <div className="text-muted-foreground flex items-center gap-2 text-[11px]">
             <span className={`h-2 w-2 rounded-full ${KIND_STYLE[kind].dot}`} />
-            {KIND_STYLE[kind].label}
-            {running && <span className="text-cyan-300">● 実行中</span>}
+            {kindLabel(kind)}
+            {running && <span className="text-cyan-300">{t("span.running")}</span>}
           </div>
           <div className="mt-0.5 truncate text-sm font-semibold text-slate-100" title={span.name}>
             {span.name}
@@ -61,7 +63,7 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
         <button
           type="button"
           onClick={onClose}
-          aria-label="閉じる"
+          aria-label={t("common.close")}
           className="text-muted-foreground hover:text-slate-200"
         >
           <X size={16} />
@@ -69,7 +71,7 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
         <section>
-          <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-slate-400">属性</h3>
+          <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-slate-400">{t("span.attributes")}</h3>
           <dl className="grid grid-cols-[minmax(0,44%)_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
             {attributes.map(([key, value]) => (
               <div key={key} className="contents">
@@ -85,7 +87,7 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
         </section>
         {span.events.length > 0 && (
           <section>
-            <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-slate-400">出来事</h3>
+            <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-slate-400">{t("span.events")}</h3>
             <ul className="space-y-1.5">
               {span.events.map((event, index) => (
                 <li key={`${event.name}-${index}`} className="rounded-lg bg-white/[0.03] px-2.5 py-1.5">
@@ -104,13 +106,13 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
         {logName && (
           <section>
             <div className="mb-1.5 flex items-center justify-between">
-              <h3 className="text-[11px] font-semibold tracking-wide text-slate-400">セッションのログ（末尾）</h3>
+              <h3 className="text-[11px] font-semibold tracking-wide text-slate-400">{t("span.sessionLog")}</h3>
               <button
                 type="button"
                 onClick={loadLog}
                 className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-white/10"
               >
-                <FileText size={12} /> {log ? "読み直す" : "読む"}
+                <FileText size={12} /> {log ? t("span.reread") : t("span.read")}
               </button>
             </div>
             {logError && <div className="text-[11px] text-rose-300">{logError}</div>}
