@@ -131,6 +131,9 @@ class GraphDefinition(ApiModel):
     label: str
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+    own_trace: bool = Field(
+        default=False, description="子グラフとして入るたびに、新しいトレースを始めるか（#348）"
+    )
 
 
 class RoleSandbox(ApiModel):
@@ -184,6 +187,9 @@ class Frame(ApiModel):
     context: dict[str, JsonValue] = Field(
         description="文脈（グラフごとに項目が違う。エンジンは中身を知らない）"
     )
+    trace_id: str | None = Field(
+        default=None, description="仕事の単位のグラフの段だけ：その段のトレースの ID"
+    )
 
 
 class CurrentNode(ApiModel):
@@ -211,10 +217,21 @@ class SpanEvent(ApiModel):
     attributes: Attributes
 
 
-class Span(ApiModel):
-    """トレースの 1 区間（ノード・エージェント・道具・待ち）。"""
+class SpanLink(ApiModel):
+    """ほかのトレースのスパンへのリンク。"""
 
     trace_id: str
+    span_id: str
+
+
+class Span(ApiModel):
+    """トレースの 1 区間（ノード・エージェント・道具・待ち）。
+
+    トレースは仕事の単位（章の 1 試行など）で分かれる（#348）。単位の頭のスパンの
+    parent_span_id は、それを呼んだ実行のノード（別のトレース）を指し、links でも両方向につなぐ。
+    """
+
+    trace_id: str = Field(description="トレースの ID（仕事の単位ごと）")
     span_id: str
     parent_span_id: str | None
     name: str
@@ -223,6 +240,10 @@ class Span(ApiModel):
     status: SpanStatus | None = Field(description="まだ開いていれば null")
     attributes: Attributes = Field(description="graphloop.* と gen_ai.* の属性")
     events: list[SpanEvent]
+    links: list[SpanLink] = Field(
+        default_factory=list,
+        description="ほかのトレースのスパンへのリンク（仕事の単位と、それを呼んだノード）",
+    )
 
 
 class LiveSpans(ApiModel):

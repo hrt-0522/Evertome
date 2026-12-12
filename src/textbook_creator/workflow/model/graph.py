@@ -50,6 +50,8 @@ class Graph:
     nodes: tuple[Node, ...]
     edges: tuple[Edge, ...]
     label: str = ""
+    # 仕事の単位：子グラフとして入るたびに新しいトレースを始め、呼んだノードとリンクでつなぐ（#348）
+    own_trace: bool = False
 
     def node(self, node_id: str) -> Node:
         for node in self.nodes:

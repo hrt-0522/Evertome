@@ -23,6 +23,7 @@ REVISION = Graph(
     version=VERSION,
     entry="prepare_round",
     label="項目の試行",
+    own_trace=True,  # 修正項目の 1 試行を 1 つのトレースにする（#348）
     nodes=(
         Node(
             "prepare_round",

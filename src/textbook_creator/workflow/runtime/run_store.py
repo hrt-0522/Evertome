@@ -27,6 +27,8 @@ class Frame:
     graph: str
     node: str
     context: Context
+    # 仕事の単位のグラフ（own_trace）の段だけ：その段のトレース ID。再開しても同じトレースに続ける
+    trace_id: str | None = None
 
 
 @dataclass

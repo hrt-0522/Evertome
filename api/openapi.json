@@ -2656,12 +2656,25 @@
           "node": {
             "title": "Node",
             "type": "string"
+          },
+          "trace_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "仕事の単位のグラフの段だけ：その段のトレースの ID",
+            "title": "Trace Id"
           }
         },
         "required": [
           "graph",
           "node",
-          "context"
+          "context",
+          "trace_id"
         ],
         "title": "Frame",
         "type": "object"
@@ -2727,6 +2740,12 @@
             "title": "Nodes",
             "type": "array"
           },
+          "own_trace": {
+            "default": false,
+            "description": "子グラフとして入るたびに、新しいトレースを始めるか（#348）",
+            "title": "Own Trace",
+            "type": "boolean"
+          },
           "version": {
             "title": "Version",
             "type": "string"
@@ -2738,7 +2757,8 @@
           "entry",
           "label",
           "nodes",
-          "edges"
+          "edges",
+          "own_trace"
         ],
         "title": "GraphDefinition",
         "type": "object"
@@ -6497,7 +6517,7 @@
       },
       "Span": {
         "additionalProperties": false,
-        "description": "トレースの 1 区間（ノード・エージェント・道具・待ち）。",
+        "description": "トレースの 1 区間（ノード・エージェント・道具・待ち）。\n\nトレースは仕事の単位（章の 1 試行など）で分かれる（#348）。単位の頭のスパンの\nparent_span_id は、それを呼んだ実行のノード（別のトレース）を指し、links でも両方向につなぐ。",
         "properties": {
           "attributes": {
             "additionalProperties": {
@@ -6566,6 +6586,14 @@
             "title": "Events",
             "type": "array"
           },
+          "links": {
+            "description": "ほかのトレースのスパンへのリンク（仕事の単位と、それを呼んだノード）",
+            "items": {
+              "$ref": "#/components/schemas/SpanLink"
+            },
+            "title": "Links",
+            "type": "array"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -6608,6 +6636,7 @@
             "title": "Status"
           },
           "trace_id": {
+            "description": "トレースの ID（仕事の単位ごと）",
             "title": "Trace Id",
             "type": "string"
           }
@@ -6621,7 +6650,8 @@
           "end_time",
           "status",
           "attributes",
-          "events"
+          "events",
+          "links"
         ],
         "title": "Span",
         "type": "object"
@@ -6691,6 +6721,26 @@
           "attributes"
         ],
         "title": "SpanEvent",
+        "type": "object"
+      },
+      "SpanLink": {
+        "additionalProperties": false,
+        "description": "ほかのトレースのスパンへのリンク。",
+        "properties": {
+          "span_id": {
+            "title": "Span Id",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "trace_id",
+          "span_id"
+        ],
+        "title": "SpanLink",
         "type": "object"
       },
       "SpanPage": {
