@@ -11,3 +11,5 @@ infra/**/.terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
+# TypeScript の差分ビルドの記録（npm run check が作る）
+*.tsbuildinfo

@@ -87,6 +87,8 @@
 | [0070](0070-pr-title-is-the-commit.md) | 2026-12-12 | main のコミットは PR ごとに 1 つ（squash）とし、決まりの中心を PR の題に移す | 採用 |
 | [0071](0071-ci-minutes-fewer-jobs-shorter-waits.md) | 2026-12-12 | CI の分を、検査を減らさずにジョブの数と待ち時間で減らす | 採用 |
 | [0072](0072-adr-numbers-checked-in-ci.md) | 2026-12-12 | ADR の番号は、開いている PR も見る道具で決め、重なりは CI で落とす | 採用 |
+| [0073](0073-automerge-skips-fork-pull-requests.md) | 2026-12-12 | 自動マージの列は、フォークから来た PR を進めない | 採用 |
 | [0074](0074-react-i18next-with-typed-dictionaries.md) | 2026-12-12 | 画面の多言語化は react-i18next で、型で形をそろえた言語ごとの辞書から引く | 採用 |
 | [0075](0075-rename-to-evertome.md) | 2026-12-12 | 道具の名前を Evertome にする（長い文書を作る道具。識別子は小文字の evertome） | 採用 |
+| [0076](0076-require-test-tools-in-ci.md) | 2026-12-12 | 道具が要るテストは印で示し、CI では飛ばさずに落とす | 採用 |
 | [0078](0078-server-words-by-id-translated-on-screen.md) | 2026-12-12 | サーバーが返す決まった言葉は、ID を画面の辞書で訳す | 採用 |
