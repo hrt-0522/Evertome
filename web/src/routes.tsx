@@ -1,3 +1,4 @@
+import { traceName } from "./i18n/vocab";
 import { useTranslation } from "react-i18next";
 import {
   Outlet,
@@ -257,7 +258,7 @@ function TraceScreen() {
   const now = useNow();
   const { data: detail, error } = useTrace(book ?? "", traceId);
   return (
-    <AppShell section="trace" traceBookId={book} traceLabel={detail?.trace.label}>
+    <AppShell section="trace" traceBookId={book} traceLabel={detail ? traceName(detail.trace) : undefined}>
       {!book ? (
         <EmptyState title={t("routes.unknownBook")}>{t("routes.unknownBookHint")}</EmptyState>
       ) : error ? (

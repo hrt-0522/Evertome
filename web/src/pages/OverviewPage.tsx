@@ -1,3 +1,4 @@
+import { nodeName } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -268,9 +269,9 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
   );
 }
 
-/** グラフのノードの、画面に出す名前（定義の label。なければ ID）。 */
+/** グラフのノードの、画面に出す名前（英語は辞書、日本語は定義の label。なければ ID）。 */
 function nodeLabel(graph: GraphDefinition | undefined, nodeId: string): string {
-  return graph?.nodes.find((node) => node.id === nodeId)?.label || nodeId;
+  return nodeName(graph?.name, nodeId, graph?.nodes.find((node) => node.id === nodeId)?.label || null);
 }
 
 /** 今のグラフで、いちばん新しく終わった関数のノードのメモ（「束 12/16：13 件」など）。 */

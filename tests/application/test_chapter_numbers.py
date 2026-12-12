@@ -59,6 +59,26 @@ def test_pages_to_revise_are_named_by_order(tmp_path):
     assert labels["appA"] == "付録 A　付録"
 
 
+def test_pages_to_revise_carry_kind_number_and_title(tmp_path):
+    """英語の画面が自分で名前を作れるよう、種類・番号・題も返す（#440）。"""
+    paths = book_with_inserted_chapter(tmp_path)
+    pages = {page["id"]: page for page in revision_pages(open_book(paths.root))}
+    assert pages["index"] == {
+        "id": "index",
+        "label": "表紙",
+        "kind": "cover",
+        "number": None,
+        "title": None,
+    }
+    assert pages["ch03"]["kind"] == "chapter"
+    assert (pages["ch03"]["number"], pages["ch03"]["title"]) == ("2", "差し込んだ章")
+    assert (pages["appA"]["kind"], pages["appA"]["number"], pages["appA"]["title"]) == (
+        "appendix",
+        "A",
+        "付録",
+    )
+
+
 def test_book_pages_are_named_by_order(tmp_path):
     paths = book_with_inserted_chapter(tmp_path)
     links = {link.id: link for link in chapter_links(paths, inserted_outline())}
