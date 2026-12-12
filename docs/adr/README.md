@@ -92,3 +92,4 @@
 | [0075](0075-rename-to-evertome.md) | 2026-12-12 | 道具の名前を Evertome にする（長い文書を作る道具。識別子は小文字の evertome） | 採用 |
 | [0076](0076-require-test-tools-in-ci.md) | 2026-12-12 | 道具が要るテストは印で示し、CI では飛ばさずに落とす | 採用 |
 | [0077](0077-cn-package-for-class-merging.md) | 2026-12-12 | クラスをつなぐ関数 cn の中身を、clsx＋tailwind-merge から npm の cn に替える | 採用 |
+| [0080](0080-shadcn-parts-via-cli.md) | 2026-12-12 | shadcn/ui の基本の部品は、CLI で入れたままの形で持ち、上流との差を CLI で見る | 採用 |
