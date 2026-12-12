@@ -37,7 +37,7 @@
 - `web/src/components/layout/AppShell.tsx`（`ShellNav`・`PhoneBar`）、`components/ui/sheet.tsx`
 - 39 ファイルの `text-slate-500`・`text-slate-600` を `text-muted-foreground` に
 - 新しい本・本を消すダイアログを部品に
-- テスト：`tests/entrypoints/api/test_screen_narrow_and_axe.py`
+- テスト：`tests/entrypoints/api/test_screen_narrow_and_axe.py`。axe-core の本体は Python の開発用の依存 axe-playwright-python のものを使う（Python の CI のジョブには web/node_modules がない。[development/dependencies.md](../development/dependencies.md)）
 - 設計書：[design/ui.md](../design/ui.md) 8 節、[design/components.md](../design/components.md)。使い方（manual）の 2 節と 13 節
 
 ## 出典

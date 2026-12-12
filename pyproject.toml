@@ -25,6 +25,7 @@ textbook = "textbook_creator.entrypoints.cli:main"
 
 [dependency-groups]
 dev = [
+    "axe-playwright-python>=0.1.10",
     "httpx>=0.27",
     "import-linter>=2.16",
     "pyright>=1.1.414",

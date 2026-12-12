@@ -42,6 +42,7 @@ cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | ruff | 書き方と整形 | MIT |
 | pyright | 型の検査 | MIT |
 | import-linter | 層の向きの検査 | BSD-2-Clause |
+| axe-playwright-python | 画面のテストで使う axe-core の本体（同梱の `axe.min.js` だけを使う。#370） | MIT（LICENSE のファイル。メタデータには書いていないので、ライセンスの検査の例外に入れた）。中の axe-core は MPL-2.0 |
 | hatchling（build-system） | パッケージを組む | MIT |
 
 ## 3. 画面（web/）
