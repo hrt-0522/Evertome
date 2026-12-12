@@ -62,3 +62,4 @@
 | [0045](0045-auth0-configured-with-terraform.md) | 2026-12-11 | ID 提供元は Auth0 にし、設定は Terraform で持つ | 採用 |
 | [0046](0046-keep-own-workflow-engine.md) | 2026-12-11 | エンジン（graphloop）は既製のフレームワークを使わず、自作のまま持つ | 採用 |
 | [0047](0047-split-delivery-platform.md) | 2026-12-11 | 公開の流れを、生成から切り離した 4 つめの基盤「配布（delivery）」にする | 採用 |
+| [0048](0048-two-level-navigation-and-path-urls.md) | 2026-12-12 | 画面の案内を「全体」と「本の中」の 2 段にし、URL をふつうのパスにする | 採用 |
