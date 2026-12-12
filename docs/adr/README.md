@@ -83,3 +83,4 @@
 | [0066](0066-split-reading-room-repository.md) | 2026-12-12 | Reading Room を別のリポジトリにし、本はリリースで受け取って組み立てる | 採用 |
 | [0067](0067-protect-main-with-ruleset.md) | 2026-12-12 | GitHub を Pro にし、main をルールセットで守る。必須の検査は CI が出す 1 つの印にする | 採用 |
 | [0069](0069-floating-chat-button.md) | 2026-12-12 | チャット欄の入口を、画面の右下に浮かぶボタン 1 つにする | 採用 |
+| [0073](0073-automerge-skips-fork-pull-requests.md) | 2026-12-12 | 自動マージの列は、フォークから来た PR を進めない | 採用 |

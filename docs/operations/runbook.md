@@ -98,6 +98,17 @@ main に入った変更で道具が壊れたときは、その PR を戻す PR�
 | 公開したのにサイトが変わらない | Cloudflare のダッシュボードで、そのブランチのデプロイが失敗していないかを見る |
 | 公開したものを取り下げたい | 取り下げる画面はない。公開用リポジトリから本のフォルダを消して push すると、次のデプロイで消える |
 
+## 道具のリポジトリを公開リポジトリにするとき
+
+公開すると、今の中身だけでなく全部のコミットの履歴が見えるようになる（#426）。
+
+1. 全部の履歴を gitleaks などで検査する（2026-12-12 に全 276 コミットを検査済み。見つかったのはテスト用の偽の値だけ）
+2. Settings → Code security で、secret scanning と push protection を有効にする
+3. Settings → Actions → General の「Approval for running fork pull request workflows」を「Require approval for all external contributors」にする
+4. self-hosted runner は使わない（フォークの PR のコードが、その機械で動きうるため）
+
+自動マージの列は、フォークから来た PR をラベルがあっても進めない（`scripts/automerge_queue.py`）。外の人の PR は、人が中身を見てからマージする。
+
 ## 止まったとき・おかしいとき
 
 まず画面の本のトップの帯（札と「最後の知らせ」）と、実行の概要の「今ここ」「最近の出来事」を見る。たいていはそこで分かる。

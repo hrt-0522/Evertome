@@ -65,7 +65,12 @@ class QueuedPullRequest:
 
 
 def queued_pull_requests(pulls: list[dict[str, Any]]) -> list[QueuedPullRequest]:
-    """列に並ぶ PR を、番号の小さい順に返す（ラベルあり・下書きでない・main へ向けたもの）。"""
+    """列に並ぶ PR を、番号の小さい順に返す（ラベルあり・下書きでない・main へ向けたもの・
+    このリポジトリのブランチから出たもの）。
+
+    フォークから来た PR は並べない。列は書き込みの権限で main を取り込み、マージするので、
+    外の人のコードを人の目を通さずに進めないため（#426）。
+    """
     queued = [
         QueuedPullRequest(
             number=pull["number"],
@@ -77,8 +82,18 @@ def queued_pull_requests(pulls: list[dict[str, Any]]) -> list[QueuedPullRequest]
         if LABEL in {label["name"] for label in pull.get("labels", [])}
         and not pull.get("draft")
         and pull["base"]["ref"] == BASE_BRANCH
+        and from_same_repository(pull)
     ]
     return sorted(queued, key=lambda pull: pull.number)
+
+
+def from_same_repository(pull: dict[str, Any]) -> bool:
+    """PR のブランチが、向けた先と同じリポジトリにあるか。
+
+    フォークが消えた PR は head.repo が None になる。これも並べない。
+    """
+    head_repository = pull["head"].get("repo") or {}
+    return head_repository.get("full_name") == pull["base"]["repo"]["full_name"]
 
 
 def check_state(check_runs: list[dict[str, Any]], ci_running: bool) -> CheckState:
