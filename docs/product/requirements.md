@@ -100,6 +100,7 @@
 | FR-WR-07 | 出典は主張を支える資料だけ。支える資料がなければ、出典を外して言い過ぎない形にする | 済 | ループ |
 | FR-WR-08 | 本ごとに切り替えて、コードの検証役が章のコードをサンドボックスで動かして確かめる。通信はパッケージの置き場と、本ごとに許したデータの置き場だけ | 済 | `get_book_settings`・`update_book_settings` |
 | FR-WR-09 | 全章のあとに表紙の本文（本書の構成と読み方・全体像の図・目次）を、章と同じ関門で書く | 済 | ループ |
+| FR-WR-10 | 章の一覧（設計書の並び順。状態・試行の数・言葉で絞り込み、サーバーで区切って読む）と、章 1 つの詳細（今の様子・周ごとの検査役とコードの検証の判定・この章を直す修正項目）を見る（#359。章 1,000 を前提に、本の言葉で章を探して開く） | 済 | `list_chapters`・`get_chapter` |
 
 ### 3.5 仕上げ（FN）
 
@@ -218,6 +219,7 @@
 | `list_book_requirements` | FR-RQ-05 |
 | `documents` | FR-PL-05 |
 | `get_book_settings`・`update_book_settings` | FR-WR-08・FR-RV-09・FR-OU-02 |
+| `list_chapters`・`get_chapter` | FR-WR-10 |
 | `get_finish` | FR-FN-03 |
 | `list_revisions`・`get_revision`・`add_revision`・`update_revision` | FR-RV-01〜FR-RV-03・FR-RV-08 |
 | `import_check_revisions` | FR-RV-04 |

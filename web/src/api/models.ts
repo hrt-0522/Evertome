@@ -1,4 +1,4 @@
-import type { components } from "./schema";
+import type { components, operations } from "./schema";
 
 /**
  * API の型に、画面で使う短い名前を付ける（#352）。形はすべて api/openapi.json から作った schema.d.ts のもの。
@@ -97,3 +97,11 @@ export type BookSummary = Schemas["BookSummary"];
 export type ChatMessage = Schemas["ChatMessageCreate"];
 /** サーバーの様子（GET /server）。code_outdated：道具を更新したあと、サーバーが古いコードのまま動いているか */
 export type ServerHealth = Schemas["ServerInfo"];
+/** 章（#359） */
+export type ChapterItem = Schemas["ChapterItem"];
+export type ChapterPage = Schemas["ChapterPage"];
+export type ChapterDetail = Schemas["ChapterDetail"];
+export type ChapterRound = Schemas["ChapterRound"];
+export type RoundReview = Schemas["RoundReview"];
+/** 章の一覧の絞り込み（GET /books/{book_id}/chapters の query。cursor と limit は client が足す） */
+export type ChapterQuery = NonNullable<operations["list_chapters"]["parameters"]["query"]>;

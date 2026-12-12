@@ -10,6 +10,7 @@ import type {
   BookSettingsUpdate,
   IntakeAnswers,
   ChatMessage,
+  ChapterQuery,
 } from "./models";
 
 /**
@@ -250,6 +251,19 @@ export const api = {
   /** 前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319） */
   rollback: (bookId: string, target: PublishTarget, releaseId: string) =>
     unwrap(http.POST("/api/v1/books/{book_id}:rollback", { ...book(bookId), body: { target, release_id: releaseId } })),
+  /** 章の一覧（設計書の並び順。#359）。cursor は前のページの next_cursor */
+  chapters: (bookId: string, filter: ChapterQuery, cursor?: string) =>
+    unwrap(
+      http.GET("/api/v1/books/{book_id}/chapters", {
+        params: { path: { book_id: bookId }, query: { ...filter, cursor } },
+      }),
+    ),
+  chapter: (bookId: string, chapterId: string) =>
+    unwrap(
+      http.GET("/api/v1/books/{book_id}/chapters/{chapter_id}", {
+        params: { path: { book_id: bookId, chapter_id: chapterId } },
+      }),
+    ),
   /** バージョンの記録（新しい順）。cursor は前のページの next_cursor */
   versions: (bookId: string, cursor?: string) =>
     unwrap(http.GET("/api/v1/books/{book_id}/versions", { params: { path: { book_id: bookId }, query: { cursor } } })),

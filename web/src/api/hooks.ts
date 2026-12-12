@@ -1,6 +1,7 @@
 import { type QueryKey, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api } from "./client";
+import type { ChapterQuery } from "./models";
 import { queryKeys } from "./queries";
 
 /**
@@ -104,6 +105,31 @@ export const useLinks = (bookId: string | null) =>
   );
 export const useJob = (jobId: string | null) =>
   useLoaded(queryKeys.job(jobId ?? ""), () => api.job(jobId ?? ""), jobId !== null);
+
+/**
+ * 章の一覧（区切って読む。#359）。絞り込みはサーバーで行い、「もっと読む」で次のページを足す。
+ * 章の進み具合・周の記録・修正項目が変わった知らせで、読んだページを全部読み直す。
+ */
+export function useChapters(bookId: string, filter: ChapterQuery) {
+  const query = useInfiniteQuery({
+    queryKey: [...queryKeys.chapters(bookId), "list", filter],
+    queryFn: ({ pageParam }) => api.chapters(bookId, filter, pageParam ?? undefined),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.next_cursor,
+    placeholderData: (previous) => previous,
+  });
+  return {
+    items: query.data?.pages.flatMap((page) => page.items) ?? null,
+    counts: query.data?.pages.at(-1)?.counts ?? null,
+    error: errorText(query.error),
+    hasMore: query.hasNextPage,
+    loadingMore: query.isFetchingNextPage,
+    loadMore: query.fetchNextPage,
+  };
+}
+
+export const useChapter = (bookId: string, chapterId: string) =>
+  useLoaded(queryKeys.chapter(bookId, chapterId), () => api.chapter(bookId, chapterId));
 
 /**
  * バージョンの記録（区切って読む。#148）。最初のページから順に読み、「さらに古い記録」で次のページを足す。

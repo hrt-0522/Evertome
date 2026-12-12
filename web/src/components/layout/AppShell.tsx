@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookMarked,
   BookOpen,
+  BookText,
   ChevronRight,
   FileText,
   Gauge,
@@ -23,6 +24,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  type ChapterTab,
   type PageLink,
   SECTION_LABELS,
   type Section,
@@ -55,7 +57,6 @@ type BookSection = keyof typeof SECTION_LABELS;
 
 /**
  * 本の中の左の案内。見出しは押せない区切り（docs/design/ui.md 2 節）。
- * まだ作っていないページ（章）は、作るときにここへ足す（#359）。
  */
 const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof Gauge }[] }[] = [
   {
@@ -63,6 +64,7 @@ const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof 
     items: [
       { section: "intake", icon: MessagesSquare },
       { section: "docs", icon: FileText },
+      { section: "chapters", icon: BookText },
       { section: "runs", icon: PlaySquare },
     ],
   },
@@ -93,6 +95,8 @@ interface AppShellProps {
   runId?: string;
   tab?: Tab;
   docId?: string | null;
+  chapterId?: string;
+  chapterTab?: ChapterTab;
   header?: ReactNode;
   children: ReactNode;
 }
@@ -243,7 +247,11 @@ function ShellNav({
                   key={item.section}
                   collapsed={collapsed}
                   link={sectionLink(item.section, bookId)}
-                  active={section === item.section || (item.section === "runs" && section === "run")}
+                  active={
+                    section === item.section ||
+                    (item.section === "runs" && section === "run") ||
+                    (item.section === "chapters" && section === "chapter")
+                  }
                   icon={item.icon}
                   label={SECTION_LABELS[item.section]}
                 />

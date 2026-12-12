@@ -2365,6 +2365,24 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/books/{book_id}/chapters",
+   "router": "chapters",
+   "function": "list_chapters",
+   "protected": false,
+   "summary": "List Chapters",
+   "description": "章の一覧（設計書の並び順）。数（counts）は絞り込みによらず本の全部。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/chapters/{chapter_id}",
+   "router": "chapters",
+   "function": "get_chapter",
+   "protected": false,
+   "summary": "Get Chapter",
+   "description": "章 1 つ：今の様子・周ごとの判定・この章の修正項目。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/chat",
    "router": "chat",
    "function": "get_chat",
@@ -3887,6 +3905,141 @@ window.TC_DOCS.generated = {
       "title": "ChapterCounts",
       "type": "object"
      },
+     "ChapterCountsAll": {
+      "additionalProperties": false,
+      "description": "状態ごとの章の数（絞り込みによらず本の全部）。waiting は todo のうち素材待ち。",
+      "properties": {
+       "needs_human": {
+        "title": "Needs Human",
+        "type": "integer"
+       },
+       "passed": {
+        "title": "Passed",
+        "type": "integer"
+       },
+       "todo": {
+        "title": "Todo",
+        "type": "integer"
+       },
+       "waiting": {
+        "title": "Waiting",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "passed",
+       "needs_human",
+       "todo",
+       "waiting"
+      ],
+      "title": "ChapterCountsAll",
+      "type": "object"
+     },
+     "ChapterDetail": {
+      "additionalProperties": false,
+      "description": "章 1 つ：今の様子、周ごとの判定、この章を直す修正項目。",
+      "properties": {
+       "chapter": {
+        "$ref": "#/components/schemas/ChapterItem"
+       },
+       "revisions": {
+        "description": "この章を直す修正項目（古い順）",
+        "items": {
+         "$ref": "#/components/schemas/Revision"
+        },
+        "title": "Revisions",
+        "type": "array"
+       },
+       "rounds": {
+        "description": "試行と周の順",
+        "items": {
+         "$ref": "#/components/schemas/ChapterRound"
+        },
+        "title": "Rounds",
+        "type": "array"
+       }
+      },
+      "required": [
+       "chapter",
+       "rounds",
+       "revisions"
+      ],
+      "title": "ChapterDetail",
+      "type": "object"
+     },
+     "ChapterItem": {
+      "additionalProperties": false,
+      "description": "章 1 つの今の様子（write/progress.json）。",
+      "properties": {
+       "attempts": {
+        "description": "終えた試行の数",
+        "minimum": 0.0,
+        "title": "Attempts",
+        "type": "integer"
+       },
+       "id": {
+        "description": "章の ID（ch01 など）",
+        "title": "Id",
+        "type": "string"
+       },
+       "note": {
+        "description": "最後の結果",
+        "title": "Note",
+        "type": "string"
+       },
+       "page": {
+        "description": "成果物（site/）に章のページがあるか",
+        "title": "Page",
+        "type": "boolean"
+       },
+       "part_id": {
+        "description": "部の ID",
+        "title": "Part Id",
+        "type": "string"
+       },
+       "status": {
+        "description": "合格・要確認・これから",
+        "enum": [
+         "todo",
+         "passed",
+         "needs_human"
+        ],
+        "title": "Status",
+        "type": "string"
+       },
+       "status_label": {
+        "description": "画面に出す状態の名前（素材待ちを含む）",
+        "title": "Status Label",
+        "type": "string"
+       },
+       "title": {
+        "description": "章の題",
+        "title": "Title",
+        "type": "string"
+       },
+       "waiting_for": {
+        "description": "まだ置かれていない素材の ID",
+        "items": {
+         "type": "string"
+        },
+        "title": "Waiting For",
+        "type": "array"
+       }
+      },
+      "required": [
+       "id",
+       "title",
+       "part_id",
+       "status",
+       "status_label",
+       "attempts",
+       "note",
+       "waiting_for",
+       "page"
+      ],
+      "title": "ChapterItem",
+      "type": "object"
+     },
      "ChapterNote": {
       "additionalProperties": false,
       "properties": {
@@ -3911,6 +4064,41 @@ window.TC_DOCS.generated = {
       "title": "ChapterNote",
       "type": "object"
      },
+     "ChapterPage": {
+      "additionalProperties": false,
+      "description": "章の一覧の 1 ページ（設計書の並び順）。",
+      "properties": {
+       "counts": {
+        "$ref": "#/components/schemas/ChapterCountsAll"
+       },
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/ChapterItem"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "続きがあれば、次に cursor に渡す値",
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "counts",
+       "next_cursor"
+      ],
+      "title": "ChapterPage",
+      "type": "object"
+     },
      "ChapterRewrite": {
       "additionalProperties": false,
       "properties": {
@@ -3928,6 +4116,72 @@ window.TC_DOCS.generated = {
        "reason"
       ],
       "title": "ChapterRewrite",
+      "type": "object"
+     },
+     "ChapterRound": {
+      "additionalProperties": false,
+      "description": "周 1 つの記録（write/rounds/<章>/<試行>-<周>/）。判定がまだなければ null。",
+      "properties": {
+       "attempt": {
+        "description": "試行",
+        "minimum": 1.0,
+        "title": "Attempt",
+        "type": "integer"
+       },
+       "citations": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RoundReview"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "出典の検査"
+       },
+       "content": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RoundReview"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "内容の検査"
+       },
+       "round": {
+        "description": "周",
+        "minimum": 1.0,
+        "title": "Round",
+        "type": "integer"
+       },
+       "verify": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/RoundReview"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "コードの検証（入れた本だけ）"
+       },
+       "writer_summary": {
+        "description": "執筆役の要約",
+        "title": "Writer Summary",
+        "type": "string"
+       }
+      },
+      "required": [
+       "attempt",
+       "round",
+       "writer_summary",
+       "content",
+       "citations",
+       "verify"
+      ],
+      "title": "ChapterRound",
       "type": "object"
      },
      "ChapterSummary": {
@@ -4039,6 +4293,8 @@ window.TC_DOCS.generated = {
            "book",
            "intake",
            "docs",
+           "chapters",
+           "chapter",
            "runs",
            "run",
            "outputs",
@@ -4169,6 +4425,8 @@ window.TC_DOCS.generated = {
          "book",
          "intake",
          "docs",
+         "chapters",
+         "chapter",
          "runs",
          "run",
          "outputs",
@@ -8149,6 +8407,34 @@ window.TC_DOCS.generated = {
       "title": "RequirementsVersionPage",
       "type": "object"
      },
+     "ReviewFinding": {
+      "additionalProperties": false,
+      "description": "合格を止めた指摘 1 つ。",
+      "properties": {
+       "fix": {
+        "description": "直し方",
+        "title": "Fix",
+        "type": "string"
+       },
+       "location": {
+        "description": "場所（節・図・ファイルと行）",
+        "title": "Location",
+        "type": "string"
+       },
+       "problem": {
+        "description": "何が問題か",
+        "title": "Problem",
+        "type": "string"
+       }
+      },
+      "required": [
+       "location",
+       "problem",
+       "fix"
+      ],
+      "title": "ReviewFinding",
+      "type": "object"
+     },
      "Revision": {
       "additionalProperties": false,
       "description": "修正項目。直すときは etag を If-Match に入れる。",
@@ -8821,6 +9107,36 @@ window.TC_DOCS.generated = {
        "release_id"
       ],
       "title": "RollbackRequest",
+      "type": "object"
+     },
+     "RoundReview": {
+      "additionalProperties": false,
+      "description": "検査役の判定かコードの検証の結果。",
+      "properties": {
+       "errors": {
+        "description": "合格を止めた指摘",
+        "items": {
+         "$ref": "#/components/schemas/ReviewFinding"
+        },
+        "title": "Errors",
+        "type": "array"
+       },
+       "passed": {
+        "title": "Passed",
+        "type": "boolean"
+       },
+       "summary": {
+        "description": "要約（ないときは空）",
+        "title": "Summary",
+        "type": "string"
+       }
+      },
+      "required": [
+       "passed",
+       "summary",
+       "errors"
+      ],
+      "title": "RoundReview",
       "type": "object"
      },
      "RunDetail": {
@@ -10825,6 +11141,204 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Push Backup",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/chapters": {
+     "get": {
+      "description": "章の一覧（設計書の並び順）。数（counts）は絞り込みによらず本の全部。",
+      "operationId": "list_chapters",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "状態（waiting は素材待ち）",
+        "in": "query",
+        "name": "status",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "enum": [
+            "passed",
+            "needs_human",
+            "todo",
+            "waiting"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "状態（waiting は素材待ち）",
+         "title": "Status"
+        }
+       },
+       {
+        "description": "試行の数がこれ以上",
+        "in": "query",
+        "name": "min_attempts",
+        "required": false,
+        "schema": {
+         "default": 0,
+         "description": "試行の数がこれ以上",
+         "maximum": 100,
+         "minimum": 0,
+         "title": "Min Attempts",
+         "type": "integer"
+        }
+       },
+       {
+        "description": "ID・題・最後の結果に含む言葉",
+        "in": "query",
+        "name": "q",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "ID・題・最後の結果に含む言葉",
+         "maxLength": 200,
+         "title": "Q",
+         "type": "string"
+        }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ChapterPage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "List Chapters",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/chapters/{chapter_id}": {
+     "get": {
+      "description": "章 1 つ：今の様子・周ごとの判定・この章の修正項目。",
+      "operationId": "get_chapter",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "chapter_id",
+        "required": true,
+        "schema": {
+         "title": "Chapter Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ChapterDetail"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Chapter",
       "x-required-scope": "none"
      }
     },
@@ -15222,6 +15736,10 @@ window.TC_DOCS.generated = {
    "summary": "章のコードのファイルの一覧（付録に載せる一覧と、コードの検証役に渡す一覧で同じ決まりを使う。#308）。"
   },
   {
+   "path": "textbook_creator/application/chapters.py",
+   "summary": "章の一覧と、章 1 つの詳細（#359）。章を本の言葉で探して開くため。"
+  },
+  {
    "path": "textbook_creator/application/chat/__init__.py",
    "summary": "画面の右のチャット欄（docs/design/chat.md）。"
   },
@@ -15686,6 +16204,10 @@ window.TC_DOCS.generated = {
    "summary": "本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、"
   },
   {
+   "path": "textbook_creator/entrypoints/api/routers/chapters.py",
+   "summary": "章：一覧（状態・試行の数・言葉で絞り込み、サーバーで区切る）と章 1 つの詳細（#359）。読むだけ。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/chat.py",
    "summary": "右のチャット欄。型は schemas/chat.py（#147）。"
   },
@@ -15752,6 +16274,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/schemas/books.py",
    "summary": "本・本の設定・進行（ループ）・サーバーの様子の型（#144）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/chapters.py",
+   "summary": "章の一覧と章 1 つの詳細の型（#359）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/chat.py",

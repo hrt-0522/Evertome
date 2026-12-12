@@ -47,6 +47,7 @@ from textbook_creator.entrypoints.api.problems import (
 )
 from textbook_creator.entrypoints.api.routers import (
     books,
+    chapters,
     chat,
     events,
     finish,
@@ -244,6 +245,7 @@ def create_app(
         jobs,
         events,
         finish,
+        chapters,
         revisions,
         chat,
         ledger,
