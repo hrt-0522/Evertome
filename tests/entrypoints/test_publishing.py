@@ -9,6 +9,7 @@
 """
 
 import logging
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from textbook_creator.application.publishing import (
 )
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.timing import StepTimer
+from textbook_creator.contracts.delivery import ReleaseManifest, extract_release
 from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
 from textbook_creator.delivery.application.deployments import Delivery
 from textbook_creator.delivery.domain.deployments import (
@@ -29,6 +31,7 @@ from textbook_creator.delivery.domain.deployments import (
     NothingToPromoteError,
 )
 from textbook_creator.delivery.domain.publishing import (
+    BRANCHES,
     PublishCommit,
     PublishError,
     PublishFailedError,
@@ -78,21 +81,35 @@ class RecordingPublisher:
 
     def publish(
         self,
-        site: Path,
-        slug: str,
-        title: str,
-        branch: str,
+        package: Path,
+        manifest: ReleaseManifest,
+        target: PublishTarget,
         *,
-        metadata: PublishMetadata | None = None,
         timer: StepTimer | None = None,
     ) -> PublishCommit:
-        files = {
-            path.relative_to(site).as_posix(): path.read_bytes().decode("utf-8", "replace")
-            for path in site.rglob("*")
-            if path.is_file()
-        }
-        self.calls.append({"files": files, "slug": slug, "title": title, "branch": branch})
-        self.metadata.append(metadata)
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary) / "site"
+            extract_release(package, site)
+            files = {
+                path.relative_to(site).as_posix(): path.read_bytes().decode("utf-8", "replace")
+                for path in site.rglob("*")
+                if path.is_file()
+            }
+        self.calls.append(
+            {
+                "files": files,
+                "slug": manifest.book.slug,
+                "title": manifest.book.title,
+                "branch": BRANCHES[target],
+            }
+        )
+        self.metadata.append(
+            PublishMetadata(
+                description=manifest.metadata.description,
+                audience=manifest.metadata.audience,
+                goals=manifest.metadata.goals,
+            )
+        )
         return PublishCommit(changed=True, commit="abc123")
 
 
@@ -298,7 +315,6 @@ def test_publish_logs_how_long_each_step_took(library, supervisor, deliver, capl
         "サイトを作り直す",
         "リリースを作る",
         "リリースを置く",
-        "リリースを取り出す",
         "控えに送る",
     ):
         assert f"{step} " in line

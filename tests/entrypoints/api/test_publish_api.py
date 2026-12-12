@@ -1,4 +1,8 @@
-"""本のサイトを公開する API（#74）。公開用リポジトリは、手元に作った bare リポジトリにする。"""
+"""本のサイトを公開する API（#74）。公開用リポジトリは、手元に作った bare リポジトリにする。
+
+出す先は Reading Room（#416）。その手元の写しは作り物で、reading-room deploy も作り物
+（tests/reading_room_fakes.py）が、望む状態に書いたリリースを公開用リポジトリに置く。
+"""
 
 import subprocess
 
@@ -26,6 +30,19 @@ def git_identity(monkeypatch, tmp_path):
     for role in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{role}_NAME", "テスト")
         monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
+
+
+@pytest.fixture(autouse=True)
+def reading_room(git_identity, monkeypatch, tmp_path):
+    """Reading Room の手元の写し（作り物）を置き、reading-room deploy を作り物にする。"""
+    from reading_room_fakes import make_reading_room, simulate_reading_room_deploy
+
+    import textbook_creator.delivery.adapters.reading_room as adapter
+
+    clone, origin = make_reading_room(tmp_path)
+    monkeypatch.setenv("TEXTBOOK_READING_ROOM_DIR", str(clone))
+    monkeypatch.setattr(adapter, "run_command", simulate_reading_room_deploy)
+    return clone, origin
 
 
 @pytest.fixture
