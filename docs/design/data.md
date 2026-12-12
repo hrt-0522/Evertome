@@ -2,7 +2,7 @@
 
 この文書は、今の設計を表す。コードを変えた PR で一緒に直す。知識（台帳・出典・見に行ったリンク）の置き場所をなぜこう決めたかは [ADR 0036](../adr/0036-knowledge-contract-inside-generation.md)。
 
-道具が扱うデータは、すべて本のフォルダ（`books/<本>/`）の中のファイルにある。データベースはない。この文書は、ファイルごとに「形・書く側・読む側・バージョン・バージョンの記録に入るか・残す期間」をまとめる。置き場所の名前はコードでは [domain/layout.py](../../src/textbook_creator/domain/layout.py) の `BookPaths` が正本。
+道具が扱うデータは、すべて本のフォルダ（`books/<本>/`）の中のファイルにある。データベースはない。この文書は、ファイルごとに「形・書く側・読む側・バージョン・バージョンの記録に入るか・残す期間」をまとめる。置き場所の名前はコードでは [domain/layout.py](../../src/evertome/domain/layout.py) の `BookPaths` が正本。
 
 基盤を分けたあと（生成・観測・評価。[設計書の案](https://claude.ai/artifact/UN4bLCgQ6JP4R1kmuDxEbh)）も、本のファイルを書くのは**生成だけ**にする。観測と評価は、決まった口（約束）を通して読むだけにする。
 
@@ -30,7 +30,7 @@ books/
 
 ## 本のファイル
 
-「バージョンの記録」は本ごとの git に入るか（入らないものは [domain/versioning.py](../../src/textbook_creator/domain/versioning.py) の `IGNORED_PATHS`）。「中身のバージョン」は、ファイルの中にバージョンの番号を持つか。
+「バージョンの記録」は本ごとの git に入るか（入らないものは [domain/versioning.py](../../src/evertome/domain/versioning.py) の `IGNORED_PATHS`）。「中身のバージョン」は、ファイルの中にバージョンの番号を持つか。
 
 | ファイル | 形 | 書く側 | 主な読む側 | 中身のバージョン | バージョンの記録 |
 |---|---|---|---|---|---|
@@ -62,7 +62,7 @@ books/
 
 ## 実行の記録（runs/）
 
-ループを 1 回動かすたびに `runs/<日時>-<グラフ>-<4 桁>/` を作る。実行器（エンジン）は書くだけ、画面は読むだけ。つながりはこのファイルだけ（[workflow/runtime/run_store.py](../../src/textbook_creator/workflow/runtime/run_store.py)）。
+ループを 1 回動かすたびに `runs/<日時>-<グラフ>-<4 桁>/` を作る。実行器（エンジン）は書くだけ、画面は読むだけ。つながりはこのファイルだけ（[workflow/runtime/run_store.py](../../src/evertome/workflow/runtime/run_store.py)）。
 
 | ファイル | 形 | 書く側 | 読む側 |
 |---|---|---|---|
@@ -114,6 +114,6 @@ books/
 
 ## 出典
 
-- [domain/layout.py](../../src/textbook_creator/domain/layout.py)、[domain/versioning.py](../../src/textbook_creator/domain/versioning.py)、[workflow/runtime/run_store.py](../../src/textbook_creator/workflow/runtime/run_store.py)、[workflow/tracing/tracer.py](../../src/textbook_creator/workflow/tracing/tracer.py)
+- [domain/layout.py](../../src/evertome/domain/layout.py)、[domain/versioning.py](../../src/evertome/domain/versioning.py)、[workflow/runtime/run_store.py](../../src/evertome/workflow/runtime/run_store.py)、[workflow/tracing/tracer.py](../../src/evertome/workflow/tracing/tracer.py)
 - 2026-12-10 に本人の Mac の books/ 8 冊で確かめた大きさとファイル
 - [#188](https://github.com/hrt-0522/textbook-creator/issues/188)

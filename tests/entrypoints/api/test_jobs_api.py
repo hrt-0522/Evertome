@@ -2,8 +2,8 @@
 
 import time
 
-from textbook_creator.domain.jobs import Job
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.domain.jobs import Job
+from evertome.entrypoints.bootstrap import open_book
 
 
 def wait_until(predicate, timeout=30.0):

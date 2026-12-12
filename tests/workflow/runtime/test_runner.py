@@ -2,7 +2,7 @@ import json
 
 from support import FakeAgent, FakeClock, rate_limited
 
-from textbook_creator.workflow.runtime import Runner, RunnerSettings, WaitPolicy
+from evertome.workflow.runtime import Runner, RunnerSettings, WaitPolicy
 
 
 class RecordingNotifier:
@@ -245,7 +245,7 @@ def test_second_run_is_refused_while_locked(tmp_path):
 
     import pytest
 
-    from textbook_creator.workflow.runtime import RunLock, RunLockedError
+    from evertome.workflow.runtime import RunLock, RunLockedError
 
     (tmp_path / "LOCK").write_text(str(os.getppid()))  # 生きている別のプロセス
     with pytest.raises(RunLockedError):
@@ -254,7 +254,7 @@ def test_second_run_is_refused_while_locked(tmp_path):
 
 
 def daemon_app(tmp_path, registry, fresh: frozenset[str]):
-    from textbook_creator.application.loops import DomainApp
+    from evertome.application.loops import DomainApp
 
     return DomainApp(
         name="book",
@@ -280,7 +280,7 @@ def stopped_run_with_old_graph(tmp_path, registry):
 
 
 def test_daemon_starts_a_new_run_when_the_graph_version_changed(tmp_path, registry):
-    from textbook_creator.application.loops import run_daemon
+    from evertome.application.loops import run_daemon
 
     runner, old_run = stopped_run_with_old_graph(tmp_path, registry)
     run_daemon(daemon_app(tmp_path, registry, frozenset({"book"})), runner)
@@ -291,7 +291,7 @@ def test_daemon_starts_a_new_run_when_the_graph_version_changed(tmp_path, regist
 
 
 def test_daemon_closes_the_run_and_notifies_when_restart_is_not_safe(tmp_path, registry):
-    from textbook_creator.application.loops import run_daemon
+    from evertome.application.loops import run_daemon
 
     runner, old_run = stopped_run_with_old_graph(tmp_path, registry)
     run_daemon(daemon_app(tmp_path, registry, frozenset()), runner)

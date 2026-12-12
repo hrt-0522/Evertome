@@ -2,8 +2,8 @@
 
 from link_log_fixtures import RUN, fetch_call, line, reply, search_call, write_run
 
-from textbook_creator.adapters.storage.link_visits import LinkVisitLog
-from textbook_creator.domain.layout import BookPaths
+from evertome.adapters.storage.link_visits import LinkVisitLog
+from evertome.domain.layout import BookPaths
 
 
 def test_fetches_and_searches_are_picked_with_role_chapter_and_result(tmp_path):

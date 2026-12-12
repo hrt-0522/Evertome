@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from textbook_creator.application.phases.write import nodes
-from textbook_creator.application.site import appendix
-from textbook_creator.domain.layout import BookPaths
+from evertome.application.phases.write import nodes
+from evertome.application.site import appendix
+from evertome.domain.layout import BookPaths
 
 
 def write(path: Path, text: str = "x\n") -> None:

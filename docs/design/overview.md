@@ -5,7 +5,7 @@
 - フェーズは 要件定義 → 計画 → 実行 → 仕上げ → 修正。仕上げのあとは人に返さず、修正のフェーズで直し続ける。
 - エージェントの流れの図：[site/architecture.html](../site/architecture.html) と [site/detailed-design.html](../site/detailed-design.html) の「フェーズのグラフ」
 - 全体の考え方（方針・基盤の分け方・技術の選択）は [architecture/solution-strategy.md](../architecture/solution-strategy.md)。この文書はフェーズの動きを書く。
-- 「エンジン」は src/textbook_creator/workflow/、「本の作り方」は src/textbook_creator/application/（フェーズは application/phases/）、本の規則は domain/。コードの構成は [architecture/](../architecture/layers.md)
+- 「エンジン」は src/evertome/workflow/、「本の作り方」は src/evertome/application/（フェーズは application/phases/）、本の規則は domain/。コードの構成は [architecture/](../architecture/layers.md)
 
 ## フェーズとエージェント
 

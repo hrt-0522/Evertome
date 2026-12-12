@@ -15,11 +15,11 @@ def test_docs_folder_and_markdown_are_docs_only():
 
 
 def test_manual_markdown_is_docs_only():
-    assert ci_scope.is_docs_only(["src/textbook_creator/manual/index.md"])
+    assert ci_scope.is_docs_only(["src/evertome/manual/index.md"])
 
 
 def test_any_code_file_needs_the_heavy_jobs():
-    assert not ci_scope.is_docs_only(["docs/design/ui.md", "src/textbook_creator/domain/book.py"])
+    assert not ci_scope.is_docs_only(["docs/design/ui.md", "src/evertome/domain/book.py"])
     assert not ci_scope.is_docs_only(["LICENSE"])
     assert not ci_scope.is_docs_only(["pyproject.toml"])
 

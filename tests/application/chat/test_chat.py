@@ -3,11 +3,11 @@
 import pytest
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.application.chat.context import MANUAL_DIR, book_state
-from textbook_creator.application.chat.turn import ChatError, ChatTurnRunner
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.claude.session import SessionOutcome
+from evertome.application.chat.context import MANUAL_DIR, book_state
+from evertome.application.chat.turn import ChatError, ChatTurnRunner
+from evertome.entrypoints.bootstrap import open_book
 
 
 def fake_session(output, calls):
@@ -73,7 +73,7 @@ async def test_real_turn_reads_only_and_drops_unknown_pages(tmp_path):
     assert options.cwd == str(paths.root)
     # 読めるのは同梱の使い方と本のフォルダだけ。開発用のリポジトリ（docs/ など）は渡さない（#113）
     assert options.add_dirs == [str(MANUAL_DIR)]
-    assert MANUAL_DIR.parent.name == "textbook_creator"
+    assert MANUAL_DIR.parent.name == "evertome"
     proposal_schema = options.output_format["schema"]["properties"]["proposals"]["items"]
     assert "ch02" in proposal_schema["properties"]["pages"]["items"]["enum"]
     assert str(MANUAL_DIR / "index.md") in prompt
@@ -224,7 +224,7 @@ async def test_acting_on_an_item_that_changed_since_is_an_error(tmp_path):
 
 
 def test_schema_has_kind_and_item_id():
-    from textbook_creator.application.chat.model import chat_schema
+    from evertome.application.chat.model import chat_schema
 
     item = chat_schema(["ch01"])["properties"]["proposals"]["items"]
     assert item["properties"]["kind"]["enum"] == ["fix", "rewrite", "retry", "decline"]

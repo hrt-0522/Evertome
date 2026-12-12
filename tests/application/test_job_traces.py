@@ -3,10 +3,10 @@
 import asyncio
 import json
 
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.jobs import BOOK_ID, JOB_ID, JOB_KIND, JobRunner
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.workflow.tracing import current_span, semconv
+from evertome.adapters.storage.library import Library
+from evertome.application.jobs import BOOK_ID, JOB_ID, JOB_KIND, JobRunner
+from evertome.entrypoints.bootstrap import open_book
+from evertome.workflow.tracing import current_span, semconv
 
 
 def read_spans(path):
@@ -82,7 +82,7 @@ def test_a_job_without_a_summary_and_an_old_record_have_none(tmp_path):
     services, job = run_job(tmp_path, "ledger_triage", work)
     saved = services.jobs.get(job.id)
     assert saved is not None and saved.summary is None
-    from textbook_creator.domain.jobs import Job
+    from evertome.domain.jobs import Job
 
     old = {"id": job.id, "kind": "chat_turn", "state": "succeeded", "accepted_at": "t"}
     assert Job.from_json(old).summary is None

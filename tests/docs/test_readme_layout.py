@@ -4,7 +4,7 @@ import re
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-PACKAGE = REPOSITORY / "src" / "textbook_creator"
+PACKAGE = REPOSITORY / "src" / "evertome"
 
 
 def readme_layout() -> str:

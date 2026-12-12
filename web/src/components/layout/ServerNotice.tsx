@@ -1,4 +1,5 @@
 import { TriangleAlert } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useServer } from "../../api/hooks";
 
 // 起こし直すコマンド。API は返さない（動かしている場所で違うため。#148）ので、今の動かし方
@@ -10,6 +11,7 @@ export function ServerNotice() {
   // つながらないときは何も出さない（実行のタブの右の「接続していない」で分かる）。
   // サーバーが変わったら、知らせで読み直す（queries.ts）
   const { data: health } = useServer();
+  const { t } = useTranslation();
 
   if (!health?.code_outdated) return null;
   return (
@@ -19,9 +21,7 @@ export function ServerNotice() {
     >
       <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-300" />
       <div className="min-w-0 text-[13px] text-amber-100">
-        <div>
-          画面のサーバーが、道具を更新する前の古いコードで動いています。ターミナルで次のコマンドを実行して、サーバーを起こし直してください。そのあと、このページを読み込み直します。
-        </div>
+        <div>{t("serverNotice.outdated")}</div>
         <code className="mt-2 block overflow-x-auto rounded-md bg-black/40 px-2 py-1 font-mono text-[12px] whitespace-nowrap text-amber-50 select-all">
           {RESTART_COMMAND}
         </code>

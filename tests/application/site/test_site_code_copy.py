@@ -2,8 +2,8 @@
 
 from pathlib import Path
 
-from textbook_creator.application.site.pages import build_all_pages
-from textbook_creator.domain.layout import BookPaths
+from evertome.application.site.pages import build_all_pages
+from evertome.domain.layout import BookPaths
 
 OUTLINE = {
     "title": "本",

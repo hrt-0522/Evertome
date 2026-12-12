@@ -7,8 +7,8 @@ import urllib.parse
 
 import pytest
 
-from textbook_creator.domain.auth import LoginFailedError, TokenSet
-from textbook_creator.entrypoints.api.security import RequestGuard
+from evertome.domain.auth import LoginFailedError, TokenSet
+from evertome.entrypoints.api.security import RequestGuard
 
 from .conftest import make_token, needs_chromium
 

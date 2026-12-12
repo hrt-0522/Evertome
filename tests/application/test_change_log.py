@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-from textbook_creator.application.change_log import chapter_diff, version_changes
-from textbook_creator.contracts.artifacts import ArtifactNotFoundError
-from textbook_creator.domain.layout import BookPaths
+from evertome.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.application.change_log import chapter_diff, version_changes
+from evertome.contracts.artifacts import ArtifactNotFoundError
+from evertome.domain.layout import BookPaths
 
 
 def outline(*chapters: tuple[str, str]) -> str:

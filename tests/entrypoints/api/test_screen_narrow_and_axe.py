@@ -6,7 +6,7 @@ import axe_playwright_python
 import pytest
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.common.files import write_json_atomic
+from evertome.common.files import write_json_atomic
 
 from .conftest import needs_chromium
 

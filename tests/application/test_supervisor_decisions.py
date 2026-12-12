@@ -12,16 +12,16 @@ import time
 import pytest
 from book_fixtures import REQUIREMENTS
 
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.supervisor import (
+from evertome.adapters.storage.library import Library
+from evertome.application.supervisor import (
     RESPAWN_SECONDS,
     BookBusyError,
     BookMissingError,
     Supervisor,
 )
-from textbook_creator.domain.book import Book
-from textbook_creator.domain.ports import LoopLauncher
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.domain.book import Book
+from evertome.domain.ports import LoopLauncher
+from evertome.entrypoints.bootstrap import open_book
 
 
 class FakeLauncher:

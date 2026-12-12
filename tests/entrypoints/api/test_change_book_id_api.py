@@ -5,7 +5,7 @@
 
 import json
 
-from textbook_creator.common.files import read_json
+from evertome.common.files import read_json
 
 from .conftest import NO_KEY
 

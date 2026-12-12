@@ -1,3 +1,4 @@
+import "./i18n"; // 画面の言語（#429）。部品より先に用意する
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";

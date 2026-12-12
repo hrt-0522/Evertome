@@ -1,0 +1,127 @@
+"""--simulate のときの計画の役の出力（利用枠を使わずにグラフを通す）。
+
+計画レビューは 1 周目に部 p2 の誤りを 1 件返し、2 周目に通す。
+「部だけ直す」経路まで通るようにするため。
+"""
+
+import json
+import re
+from typing import Any
+
+from evertome.application.loops import SimulatedRequest
+from evertome.application.services import BookServices
+
+
+def requirements_title(prompt: str) -> str:
+    match = re.search(r'"title":\s*"([^"]+)"', prompt)
+    return match.group(1) if match else "技術書"
+
+
+def outline(prompt: str) -> dict[str, Any]:
+    def chapter(number: int, title: str, depends: list[str]) -> dict[str, Any]:
+        return {
+            "id": f"ch{number:02d}",
+            "title": title,
+            "scope": f"{title}の考え方と、手を動かして確かめる手順",
+            "out_of_scope": "",
+            "depends_on": depends,
+            "key_sources": [],
+        }
+
+    return {
+        "title": requirements_title(prompt),
+        "summary": "基礎を押さえてから、設計と運用に進む。",
+        "parts": [
+            {
+                "id": "p1",
+                "title": "基礎",
+                "goal": "用語と全体像が分かる",
+                "chapters": [chapter(1, "全体像", []), chapter(2, "基本の部品", ["ch01"])],
+            },
+            {
+                "id": "p2",
+                "title": "実践",
+                "goal": "小さな仕組みを作って動かせる",
+                "chapters": [chapter(3, "作ってみる", ["ch02"]), chapter(4, "運用する", ["ch03"])],
+            },
+        ],
+        "glossary": [
+            {
+                "term": "エージェント",
+                "definition": "道具を使って目的を果たすプログラム",
+                "first_chapter": "ch01",
+            }
+        ],
+        "conventions": ["コードは Python 3.13"],
+        "assumptions": ["読者は Python の基本を知っていると仮定した"],
+    }
+
+
+def part_detail(prompt: str) -> dict[str, Any]:
+    match = re.search(r"対象の部：(\S+)", prompt)
+    part_id = match.group(1) if match else "p1"
+    outline_match = re.search(r"## 本の構成\n\n(\{.*?\n\})", prompt, re.S)
+    chapters = ["ch01", "ch02"] if part_id == "p1" else ["ch03", "ch04"]
+    if outline_match:
+        data = json.loads(outline_match.group(1))
+        chapters = [c["id"] for p in data["parts"] if p["id"] == part_id for c in p["chapters"]]
+    return {
+        "part_id": part_id,
+        "chapters": [
+            {
+                "chapter_id": chapter_id,
+                "sections": [
+                    {
+                        "id": f"{int(chapter_id[2:])}.1",
+                        "title": "なぜ要るか",
+                        "points": ["困りごと", "解き方の方針"],
+                    },
+                    {
+                        "id": f"{int(chapter_id[2:])}.2",
+                        "title": "手を動かす",
+                        "points": ["最小の例", "結果の読み方"],
+                    },
+                ],
+                "figures": [
+                    {
+                        "id": f"fig-{chapter_id[2:]}-1",
+                        "title": "全体の流れ",
+                        "purpose": "部品のつながりを示す",
+                    }
+                ],
+                "code": [],
+                "acceptance": ["節 2 の例が、書いたとおりに動く"],
+            }
+            for chapter_id in chapters
+        ],
+    }
+
+
+def review(prompt: str) -> dict[str, Any]:
+    if "前の周の誤り" in prompt:
+        return {
+            "errors": [],
+            "improvements": ["図を 1 つ増やすと分かりやすい"],
+            "summary": "前の周の誤りは直った。",
+        }
+    return {
+        "errors": [
+            {
+                "target": "p2",
+                "location": "ch04",
+                "problem": "合格の条件が確かめられない",
+                "fix": "運用の手順を表にする、と書く",
+            }
+        ],
+        "improvements": [],
+        "summary": "部 p2 の合格の条件を直す必要がある。",
+    }
+
+
+RESPONDERS = {"Outline": outline, "PartDetail": part_detail, "PlanReview": review}
+
+
+def respond(options: SimulatedRequest, prompt: str, services: BookServices) -> dict[str, Any]:
+    output_format = options.output_format or {}
+    title = output_format.get("schema", {}).get("title", "")
+    return RESPONDERS[title](prompt)

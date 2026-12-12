@@ -19,7 +19,7 @@
 ## 今のフォルダ
 
 ```text
-src/textbook_creator/
+src/evertome/
 ├── domain/         layout.py（本のフォルダの置き場所）・design.py・book.py（本と章の進み具合）・
 │                   publishing.py（公開の規則：公開用の名前・ブランチ・URL）・versioning.py（バージョンの記録の規則。#86）・
 │                   agent_login.py（アプリ専用のログインの状態と、切れる時期の目安）・
