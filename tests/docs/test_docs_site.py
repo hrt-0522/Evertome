@@ -15,12 +15,12 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.application.supervisor import Desired
-from textbook_creator.domain.book import ChapterStatus
-from textbook_creator.domain.ledger import LedgerStatus
-from textbook_creator.domain.revisions import ALLOWED_BY_HUMAN
-from textbook_creator.domain.revisions import Status as RevisionStatus
-from textbook_creator.workflow.runtime.run_store import RunStatus
+from evertome.application.supervisor import Desired
+from evertome.domain.book import ChapterStatus
+from evertome.domain.ledger import LedgerStatus
+from evertome.domain.revisions import ALLOWED_BY_HUMAN
+from evertome.domain.revisions import Status as RevisionStatus
+from evertome.workflow.runtime.run_store import RunStatus
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 SITE = REPOSITORY / "docs" / "site"

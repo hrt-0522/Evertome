@@ -5,10 +5,12 @@ CI の pull_request で動かす。決まった処理なので、人やエージ
 - ブランチ名が <type>/<Issue 番号>-<英語のケバブケース> の形
 - 本文に Closes #番号（Fixes・Resolves も可）があり、ブランチ名の番号がその中に入っている
 - その番号の Issue があり、PR ではなく、開いている
+- 題が Conventional Commits の形（<type>(<scope>): <要約>）。squash のマージで main のコミットの
+  題になり、道具のバージョンもこの type で決まる（#401）
 
 dependabot の PR は対象にしない。
 
-使い方：GITHUB_TOKEN・REPOSITORY・HEAD_BRANCH・PR_BODY を環境変数で渡して動かす。
+使い方：GITHUB_TOKEN・REPOSITORY・HEAD_BRANCH・PR_TITLE・PR_BODY を環境変数で渡して動かす。
 """
 
 import json
@@ -24,6 +26,7 @@ BRANCH_PATTERN = re.compile(rf"^(?:{'|'.join(TYPES)})/(?P<number>\d+)-[a-z0-9]+(
 CLOSING_PATTERN = re.compile(
     r"\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)\b", re.IGNORECASE
 )
+TITLE_PATTERN = re.compile(rf"^(?:{'|'.join(TYPES)})(?:\([a-z0-9-]+\))?!?: \S")
 EXEMPT_PREFIXES = ("dependabot/",)
 
 
@@ -56,6 +59,15 @@ def link_problems(branch: str, body: str) -> tuple[list[str], int | None]:
     return problems, number
 
 
+def title_problems(title: str) -> list[str]:
+    if TITLE_PATTERN.match(title or ""):
+        return []
+    return [
+        f"PR の題「{title}」が <type>(<scope>): <要約> の形ではありません"
+        f"（type は {'・'.join(TYPES)}。例：docs: 決まりを直す）"
+    ]
+
+
 def issue_problems(number: int, issue: dict[str, Any] | None) -> list[str]:
     if issue is None:
         return [f"Issue #{number} が見つかりません"]
@@ -75,16 +87,17 @@ def get_json(path: str, token: str) -> Any:
         return json.load(response)
 
 
-def fetch_pull_request_body(repository: str, branch: str, token: str) -> str:
-    """PR の本文を API で読む。
+def fetch_pull_request(repository: str, branch: str, token: str) -> tuple[str, str]:
+    """PR の題と本文を API で読む。
 
-    workflow_dispatch の CI（自動マージが main を取り込んだあと。#159）にはイベントに本文がない。
+    workflow_dispatch の CI（自動マージが main を取り込んだあと。#159）には、イベントに
+    題と本文がない。
     """
     owner = repository.split("/")[0]
     pulls = get_json(f"repos/{repository}/pulls?state=open&head={owner}:{branch}", token)
     if not pulls:
-        return ""
-    return pulls[0].get("body") or ""
+        return "", ""
+    return pulls[0].get("title") or "", pulls[0].get("body") or ""
 
 
 def fetch_issue(repository: str, number: int, token: str) -> dict[str, Any] | None:
@@ -102,10 +115,11 @@ def main() -> int:
         print(f"{branch} は対象にしません")
         return 0
     repository, token = os.environ["REPOSITORY"], os.environ["GITHUB_TOKEN"]
-    body = os.environ.get("PR_BODY", "")
+    title, body = os.environ.get("PR_TITLE", ""), os.environ.get("PR_BODY", "")
     if os.environ.get("EVENT_NAME") == "workflow_dispatch":
-        body = fetch_pull_request_body(repository, branch, token)
+        title, body = fetch_pull_request(repository, branch, token)
     problems, number = link_problems(branch, body)
+    problems += title_problems(title)
     if number is not None:
         issue = fetch_issue(repository, number, token)
         problems += issue_problems(number, issue)

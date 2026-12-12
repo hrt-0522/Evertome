@@ -8,12 +8,12 @@ import urllib.parse
 import pytest
 from authlib.oauth2.rfc7636 import create_s256_code_challenge
 
-from textbook_creator.adapters.auth.browser_login import (
+from evertome.adapters.auth.browser_login import (
     REQUESTED_SCOPES,
     OidcBrowserLogin,
     make_browser_login,
 )
-from textbook_creator.domain.auth import LoginFailedError
+from evertome.domain.auth import LoginFailedError
 
 ISSUER = "https://idp.test/"
 DISCOVERY = {

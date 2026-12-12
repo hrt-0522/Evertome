@@ -6,7 +6,7 @@
 import os
 import subprocess
 
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.entrypoints.bootstrap import open_book
 
 from .conftest import needs_chromium
 

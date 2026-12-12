@@ -90,7 +90,7 @@ claude mcp add --transport http textbook https://<機械>.<tailnet>.ts.net/mcp
 ## 7. 作り
 
 ```text
-src/textbook_creator/entrypoints/mcp/
+src/evertome/entrypoints/mcp/
 ├── server.py     MCP の公式の Python SDK で、Streamable HTTP のサーバーを作る
 ├── resources.py  資源の URI → API の GET
 ├── tools.py      道具と action → API の操作（openapi.json の operation_id で引く）

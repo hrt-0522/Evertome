@@ -8,29 +8,29 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-from textbook_creator.application.models import MODELS
-from textbook_creator.contracts.evaluation import EVENT_NAME, EvaluatorKind
-from textbook_creator.delivery.adapters.release_store import JsonlDeploymentLedger
-from textbook_creator.delivery.domain.deployments import (
+from evertome.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.application.models import MODELS
+from evertome.contracts.evaluation import EVENT_NAME, EvaluatorKind
+from evertome.delivery.adapters.release_store import JsonlDeploymentLedger
+from evertome.delivery.domain.deployments import (
     Deployment,
     DeploymentAction,
     DeploymentStatus,
 )
-from textbook_creator.delivery.domain.publishing import PublishTarget
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ports import DialogReply, DialogRequest
-from textbook_creator.entrypoints.api.app import create_app
-from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import (
+from evertome.delivery.domain.publishing import PublishTarget
+from evertome.domain.layout import BookPaths
+from evertome.domain.ports import DialogReply, DialogRequest
+from evertome.entrypoints.api.app import create_app
+from evertome.entrypoints.api.security import RequestGuard
+from evertome.entrypoints.bootstrap import (
     make_delivery,
     make_login,
     make_supervisor,
     open_book,
 )
-from textbook_creator.entrypoints.evaluating import Evaluations, evaluate_published_book
-from textbook_creator.evaluations.adapters.run_store import JsonlRunStore
-from textbook_creator.evaluations.adapters.telemetry import OpenTelemetrySink
+from evertome.entrypoints.evaluating import Evaluations, evaluate_published_book
+from evertome.evaluations.adapters.run_store import JsonlRunStore
+from evertome.evaluations.adapters.telemetry import OpenTelemetrySink
 
 from .conftest import AUTH, fake_access, wait_for_job
 

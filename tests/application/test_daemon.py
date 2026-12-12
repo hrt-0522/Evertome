@@ -1,7 +1,7 @@
 import plistlib
 
-from textbook_creator.application.loops import decide_daemon_action
-from textbook_creator.entrypoints.launchd import render_launchd_plist
+from evertome.application.loops import decide_daemon_action
+from evertome.entrypoints.launchd import render_launchd_plist
 
 
 def run(run_id: str, status: str, graph: str = "book") -> dict:
@@ -29,7 +29,7 @@ def test_runs_of_other_graphs_are_ignored():
 
 
 def test_server_plist_is_always_kept_alive(tmp_path):
-    arguments = ["/venv/bin/python", "-m", "textbook_creator", "serve"]
+    arguments = ["/venv/bin/python", "-m", "evertome", "serve"]
     text = render_launchd_plist(
         "local.textbook-creator.server",
         arguments,
@@ -64,10 +64,10 @@ def test_log_file_names_come_from_the_caller(tmp_path):
 
 
 def test_server_launchd_runs_in_the_repository_folder(capsys):
-    # 作業フォルダとログは textbook_creator のフォルダ（src の下ではない）（#300）
+    # 作業フォルダとログは evertome のフォルダ（src の下ではない）（#300）
     from pathlib import Path
 
-    from textbook_creator.entrypoints import cli
+    from evertome.entrypoints import cli
 
     repository = Path(__file__).resolve().parents[2]
     assert cli.REPOSITORY == repository

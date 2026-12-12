@@ -33,3 +33,5 @@
 - [#27](https://github.com/hrt-0522/textbook-creator/issues/27) / [#28](https://github.com/hrt-0522/textbook-creator/pull/28)
 - docs/contributing.md 0〜3 節
 - 2026-12-05 の本人の指摘（プロジェクトの記憶）
+
+- 2026-12-12：「1 つの PR は 1 つのコミット」を、main に squash で 1 つ入る形に改め、題の形は PR の題で確かめることにした（[0070](0070-pr-title-is-the-commit.md)）。

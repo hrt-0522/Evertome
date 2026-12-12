@@ -8,12 +8,12 @@ import time
 
 from fastapi.testclient import TestClient
 
-from textbook_creator.adapters.fake.backup import LocalBackupRepositories
-from textbook_creator.entrypoints.api.app import create_app
-from textbook_creator.entrypoints.api.deps import RESTART_SERVER
-from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.api.version import API_VERSION
-from textbook_creator.entrypoints.bootstrap import (
+from evertome.adapters.fake.backup import LocalBackupRepositories
+from evertome.entrypoints.api.app import create_app
+from evertome.entrypoints.api.deps import RESTART_SERVER
+from evertome.entrypoints.api.security import RequestGuard
+from evertome.entrypoints.api.version import API_VERSION
+from evertome.entrypoints.bootstrap import (
     make_delivery,
     make_login,
     make_supervisor,

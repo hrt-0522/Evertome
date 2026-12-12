@@ -2,15 +2,15 @@
 
 import pytest
 
-from textbook_creator.contracts.evaluation import ScoreLabel
-from textbook_creator.evaluations.application.grading import grade_chapter
-from textbook_creator.evaluations.domain.llm import (
+from evertome.contracts.evaluation import ScoreLabel
+from evertome.evaluations.application.grading import grade_chapter
+from evertome.evaluations.domain.llm import (
     INSTRUCTIONS,
     LLM_RUBRIC,
     LlmGrader,
     output_schema,
 )
-from textbook_creator.evaluations.domain.ports import ChapterToGrade, Grader, Judge, JudgeError
+from evertome.evaluations.domain.ports import ChapterToGrade, Grader, Judge, JudgeError
 
 
 class FakeJudge:
@@ -91,7 +91,7 @@ def test_the_version_follows_the_model():
 
 
 def test_the_grader_only_grades_its_own_rubric():
-    from textbook_creator.evaluations.domain.rubric import Criterion
+    from evertome.evaluations.domain.rubric import Criterion
 
     with pytest.raises(KeyError):
         LlmGrader(FakeJudge(ALL_PASS)).grade(chapter(), Criterion("tone", "やさしいか"))

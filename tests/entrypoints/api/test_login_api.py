@@ -1,6 +1,6 @@
 """アプリのログイン（#148 で /agent-login に）：トークンを入れる・消す。値は返さない。"""
 
-from textbook_creator.adapters.claude.login import AppLogin
+from evertome.adapters.claude.login import AppLogin
 
 from .conftest import NO_KEY
 

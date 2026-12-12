@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from textbook_creator.adapters.claude.dialog import dialog_options
-from textbook_creator.adapters.claude.options import MAX_MESSAGE_BYTES, build_options
-from textbook_creator.domain.ports import DialogRequest
-from textbook_creator.workflow.model import NodeContext, Role
-from textbook_creator.workflow.tracing import Tracer, semconv
+from evertome.adapters.claude.dialog import dialog_options
+from evertome.adapters.claude.options import MAX_MESSAGE_BYTES, build_options
+from evertome.domain.ports import DialogRequest
+from evertome.workflow.model import NodeContext, Role
+from evertome.workflow.tracing import Tracer, semconv
 
 SDK_DEFAULT_BYTES = 1024 * 1024
 

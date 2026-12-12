@@ -5,20 +5,20 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.fake.rendering import SimulatedRenderer
-from textbook_creator.adapters.rendering.browser import TAILWIND_VERSION, BrowserRenderer
-from textbook_creator.adapters.storage.book_files import BookFileStore
-from textbook_creator.application.checks import check_chapter, heading_numbers
-from textbook_creator.application.reports import Review
-from textbook_creator.application.site.pages import cited_keys, number_citations, read_references
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ledger import (
+from evertome.adapters.fake.rendering import SimulatedRenderer
+from evertome.adapters.rendering.browser import TAILWIND_VERSION, BrowserRenderer
+from evertome.adapters.storage.book_files import BookFileStore
+from evertome.application.checks import check_chapter, heading_numbers
+from evertome.application.reports import Review
+from evertome.application.site.pages import cited_keys, number_citations, read_references
+from evertome.domain.layout import BookPaths
+from evertome.domain.ledger import (
     LedgerCandidate,
     LedgerEntry,
     LedgerError,
     initial_entries,
 )
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.entrypoints.bootstrap import open_book
 
 OUTLINE = {
     "title": "試しの本",
@@ -317,7 +317,7 @@ def test_browser_renderer_builds_css_and_png(tmp_path):
 
 
 def test_navigation_aligns_numbers_and_lists_the_current_chapter_sections(tmp_path):
-    from textbook_creator.application.site.pages import section_headings, short_title
+    from evertome.application.site.pages import section_headings, short_title
 
     assert short_title("開発と運用の壁 ― なぜ DevOps が必要なのか") == "開発と運用の壁"
     assert short_title("CI/CD を AWS で組む") == "CI/CD を AWS で組む"
@@ -344,7 +344,7 @@ def test_citations_stay_with_the_preceding_character_and_dates_do_not_break():
     assert f'<span class="cite-group">ま{link}。</span>' in text
     assert text.count('class="cite-group"') == 2
 
-    from textbook_creator.application.site.pages import Reference, reference_item
+    from evertome.application.site.pages import Reference, reference_item
 
     item = reference_item(
         1,
@@ -383,7 +383,7 @@ def test_every_written_chapter_page_is_rebuilt(tmp_path):
 
 
 def test_figures_can_use_book_assets_inside_the_book(tmp_path):
-    from textbook_creator.application.assets import assets_summary
+    from evertome.application.assets import assets_summary
 
     paths = BookPaths(tmp_path)
     assert assets_summary(paths) == ""

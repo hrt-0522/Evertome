@@ -2,7 +2,7 @@
 
 import json
 
-from textbook_creator.workflow.runtime.reader import RunReader, shared_reader, subtree
+from evertome.workflow.runtime.reader import RunReader, shared_reader, subtree
 
 
 def write_run(runs_dir, run_id: str) -> None:
@@ -59,7 +59,7 @@ def test_totals_are_not_recomputed_while_spans_do_not_grow(tmp_path, monkeypatch
 async def run_book(tmp_path, registry):
     from support import FakeAgent
 
-    from textbook_creator.workflow.runtime import Runner, RunnerSettings
+    from evertome.workflow.runtime import Runner, RunnerSettings
 
     registry.gate_script.extend(["failed", "passed"])  # ch01 は周 2 で合格
     agent = FakeAgent({"writer": ["done", "done", "done"]})
@@ -112,7 +112,7 @@ async def test_an_unknown_unit_span_is_refused(tmp_path, registry):
     reader, run_id = await run_book(tmp_path, registry)
     import pytest
 
-    from textbook_creator.workflow.runtime.reader import UnknownRunError
+    from evertome.workflow.runtime.reader import UnknownRunError
 
     with pytest.raises(UnknownRunError):
         reader.unit_spans(run_id, "ffffffffffffffff")

@@ -1,7 +1,7 @@
 """本を消す操作（DELETE /api/v1/books/{book_id}）。本のフォルダは books/.trash/ に移る。"""
 
-from textbook_creator.domain.jobs import Job
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.domain.jobs import Job
+from evertome.entrypoints.bootstrap import open_book
 
 from .conftest import NO_KEY
 

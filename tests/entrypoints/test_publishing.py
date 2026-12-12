@@ -9,26 +9,29 @@
 """
 
 import logging
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.publishing import (
+from evertome.adapters.storage.library import Library
+from evertome.application.publishing import (
     NotReadyToPublishError,
     SlugTakenError,
     set_publish_slug,
 )
-from textbook_creator.application.supervisor import Supervisor
-from textbook_creator.common.timing import StepTimer
-from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
-from textbook_creator.delivery.application.deployments import Delivery
-from textbook_creator.delivery.domain.deployments import (
+from evertome.application.supervisor import Supervisor
+from evertome.common.timing import StepTimer
+from evertome.contracts.delivery import ReleaseManifest, extract_release
+from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
+from evertome.delivery.application.deployments import Delivery
+from evertome.delivery.domain.deployments import (
     CannotRollBackError,
     NothingToPromoteError,
 )
-from textbook_creator.delivery.domain.publishing import (
+from evertome.delivery.domain.publishing import (
+    BRANCHES,
     PublishCommit,
     PublishError,
     PublishFailedError,
@@ -37,10 +40,10 @@ from textbook_creator.delivery.domain.publishing import (
     PublishTarget,
     book_url,
 )
-from textbook_creator.domain.book import Book
-from textbook_creator.domain.publishing import check_slug
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.entrypoints.publishing import publish_book, roll_back_book
+from evertome.domain.book import Book
+from evertome.domain.publishing import check_slug
+from evertome.entrypoints.bootstrap import open_book
+from evertome.entrypoints.publishing import publish_book, roll_back_book
 
 
 class IdleLauncher:
@@ -78,21 +81,35 @@ class RecordingPublisher:
 
     def publish(
         self,
-        site: Path,
-        slug: str,
-        title: str,
-        branch: str,
+        package: Path,
+        manifest: ReleaseManifest,
+        target: PublishTarget,
         *,
-        metadata: PublishMetadata | None = None,
         timer: StepTimer | None = None,
     ) -> PublishCommit:
-        files = {
-            path.relative_to(site).as_posix(): path.read_bytes().decode("utf-8", "replace")
-            for path in site.rglob("*")
-            if path.is_file()
-        }
-        self.calls.append({"files": files, "slug": slug, "title": title, "branch": branch})
-        self.metadata.append(metadata)
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary) / "site"
+            extract_release(package, site)
+            files = {
+                path.relative_to(site).as_posix(): path.read_bytes().decode("utf-8", "replace")
+                for path in site.rglob("*")
+                if path.is_file()
+            }
+        self.calls.append(
+            {
+                "files": files,
+                "slug": manifest.book.slug,
+                "title": manifest.book.title,
+                "branch": BRANCHES[target],
+            }
+        )
+        self.metadata.append(
+            PublishMetadata(
+                description=manifest.metadata.description,
+                audience=manifest.metadata.audience,
+                goals=manifest.metadata.goals,
+            )
+        )
         return PublishCommit(changed=True, commit="abc123")
 
 
@@ -285,7 +302,7 @@ def test_roll_back_refuses_a_release_never_deployed_to_that_target(library, supe
 
 def test_publish_logs_how_long_each_step_took(library, supervisor, deliver, caplog):
     book = book_with_site(library)
-    with caplog.at_level(logging.INFO, logger="textbook_creator.entrypoints.publishing"):
+    with caplog.at_level(logging.INFO, logger="evertome.entrypoints.publishing"):
         publish_book(supervisor, deliver(RecordingPublisher(SETTINGS)), book, PublishTarget.PREVIEW)
     [line] = [
         record.getMessage() for record in caplog.records if "かかった時間" in record.getMessage()
@@ -298,7 +315,6 @@ def test_publish_logs_how_long_each_step_took(library, supervisor, deliver, capl
         "サイトを作り直す",
         "リリースを作る",
         "リリースを置く",
-        "リリースを取り出す",
         "控えに送る",
     ):
         assert f"{step} " in line
@@ -315,7 +331,7 @@ def test_a_failed_publish_is_recorded_and_still_logs_the_time_spent(
 
     delivery = deliver(FailingPublisher(SETTINGS))
     with (
-        caplog.at_level(logging.INFO, logger="textbook_creator.entrypoints.publishing"),
+        caplog.at_level(logging.INFO, logger="evertome.entrypoints.publishing"),
         pytest.raises(PublishFailedError),
     ):
         publish_book(supervisor, delivery, book, PublishTarget.PREVIEW)

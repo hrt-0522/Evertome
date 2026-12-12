@@ -1,6 +1,6 @@
 """道具を更新したあと、画面の上に「サーバーを起こし直してください」が出るか。"""
 
-from textbook_creator.entrypoints.api.deps import RESTART_SERVER
+from evertome.entrypoints.api.deps import RESTART_SERVER
 
 from .conftest import needs_chromium
 

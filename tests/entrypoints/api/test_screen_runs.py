@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from support import FakeAgent
 
-from textbook_creator.workflow.model import NodeResult
-from textbook_creator.workflow.runtime import Runner, RunnerSettings
+from evertome.workflow.model import NodeResult
+from evertome.workflow.runtime import Runner, RunnerSettings
 
 from .conftest import needs_chromium
 

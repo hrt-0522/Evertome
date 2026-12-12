@@ -3,8 +3,8 @@
 import pytest
 from pydantic import ValidationError
 
-from textbook_creator.application.phases.revise.prompts import JUDGE_RULES, JUDGE_TAIL
-from textbook_creator.application.phases.revise.schemas import Judgment
+from evertome.application.phases.revise.prompts import JUDGE_RULES, JUDGE_TAIL
+from evertome.application.phases.revise.schemas import Judgment
 
 
 def test_judgment_has_no_question_for_the_author():

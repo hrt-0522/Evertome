@@ -1,7 +1,7 @@
 """出典の決まり（#47 の A2）：支えていない引用がいちばんまずい。出典のない主張は誤りにしない。"""
 
-from textbook_creator.application.phases.write.prompts import CITATION_STEPS
-from textbook_creator.application.prompts import (
+from evertome.application.phases.write.prompts import CITATION_STEPS
+from evertome.application.prompts import (
     CITATION_ERRORS,
     CONTENT_ERRORS,
     PAGE_RULES,

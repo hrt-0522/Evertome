@@ -6,7 +6,7 @@ from pathlib import Path
 
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.application.app import (
+from evertome.application.app import (
     REVISE_GRAPH,
     WRITE_GRAPH,
     has_accepted_revisions,
@@ -14,10 +14,10 @@ from textbook_creator.application.app import (
     next_graph,
     respond,
 )
-from textbook_creator.application.revisions import citation_key_conflicts, import_check_candidates
-from textbook_creator.common.files import write_json_atomic
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
+from evertome.application.revisions import citation_key_conflicts, import_check_candidates
+from evertome.common.files import write_json_atomic
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
 
 
 async def run_graph(root: Path, graph: str):
@@ -210,7 +210,7 @@ async def test_rewrite_that_never_passes_becomes_needs_human_and_restores_the_ch
 def test_the_writer_gets_the_rewrite_reason_first(tmp_path):
     from types import SimpleNamespace
 
-    from textbook_creator.application.phases.write.roles import previous_results
+    from evertome.application.phases.write.roles import previous_results
 
     write_two_chapter_book(tmp_path)
     context = SimpleNamespace(

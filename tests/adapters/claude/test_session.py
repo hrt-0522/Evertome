@@ -10,7 +10,7 @@ from claude_agent_sdk import (
 )
 from claude_agent_sdk.types import RateLimitInfo
 
-from textbook_creator.adapters.claude import session as session_module
+from evertome.adapters.claude import session as session_module
 
 
 def result_message(**overrides) -> ResultMessage:

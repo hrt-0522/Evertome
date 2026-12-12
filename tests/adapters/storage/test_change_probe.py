@@ -2,8 +2,8 @@
 
 import os
 
-from textbook_creator.adapters.storage.changes import RECENT_RUNS, BookChangeProbe
-from textbook_creator.domain.layout import BookPaths
+from evertome.adapters.storage.changes import RECENT_RUNS, BookChangeProbe
+from evertome.domain.layout import BookPaths
 
 
 def touch(path, text="x"):

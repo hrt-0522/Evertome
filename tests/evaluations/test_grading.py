@@ -5,25 +5,25 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from textbook_creator.contracts.evaluation import (
+from evertome.contracts.evaluation import (
     EVENT_NAME,
     EvaluationResult,
     EvaluatorKind,
     ScoreLabel,
 )
-from textbook_creator.evaluations.adapters.telemetry import OpenTelemetrySink
-from textbook_creator.evaluations.application.grading import (
+from evertome.evaluations.adapters.telemetry import OpenTelemetrySink
+from evertome.evaluations.application.grading import (
     evaluator_version,
     grade_book_version,
 )
-from textbook_creator.evaluations.domain.ports import (
+from evertome.evaluations.domain.ports import (
     ChapterReader,
     ChapterToGrade,
     Grade,
     Grader,
     ResultSink,
 )
-from textbook_creator.evaluations.domain.rubric import Criterion, Rubric
+from evertome.evaluations.domain.rubric import Criterion, Rubric
 
 RUBRIC = Rubric(
     "技術書",

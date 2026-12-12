@@ -1,6 +1,6 @@
 # 開発の文書
 
-Textbook Creator そのものを作るための文書です。アプリの使い方は、アプリに同梱した [src/textbook_creator/manual/](../src/textbook_creator/manual/index.md) にあります（ADR 0033）。アプリのエージェントは docs/ を読みません。
+Textbook Creator そのものを作るための文書です。アプリの使い方は、アプリに同梱した [src/evertome/manual/](../src/evertome/manual/index.md) にあります（ADR 0033）。アプリのエージェントは docs/ を読みません。
 
 ## 鮮度の決まり
 
@@ -55,7 +55,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 運用 | 監視の目標 | 何を見て、どうなったら知らせるか | SLO | [operations/slo.md](operations/slo.md) |
 | 運用 | 障害の振り返り | 起きたこと・原因・直したこと | ポストモーテム | [operations/incidents/](operations/incidents/README.md) |
 | 運用 | リリースとバージョン | バージョンの付け方と変更の記録 | ― | [development/releases.md](development/releases.md) |
-| 利用者向け | 使い方 | アプリに同梱する手引き | ― | [src/textbook_creator/manual/](../src/textbook_creator/manual/index.md) |
+| 利用者向け | 使い方 | アプリに同梱する手引き | ― | [src/evertome/manual/](../src/evertome/manual/index.md) |
 | 利用者向け | README | 入れ方・動かし方 | ― | [README.md](../README.md) |
 | 開発 | 開発の決まり | Issue・ブランチ・コミット・PR | ― | [development/contributing.md](development/contributing.md) |
 | 開発 | 文書の決まり | 鮮度の分け方と、この目次 | ― | [README.md](README.md) |
