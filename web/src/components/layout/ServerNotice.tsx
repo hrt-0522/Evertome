@@ -1,7 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { api, type ServerHealth } from "../../api/client";
-import { useReloadOn } from "../../api/useEvents";
+import { useServer } from "../../api/hooks";
 
 // 起こし直すコマンド。API は返さない（動かしている場所で違うため。#148）ので、今の動かし方
 // （Mac の launchd。README の「サーバーを再起動する」）のものを画面が持つ
@@ -9,20 +7,9 @@ const RESTART_COMMAND = "launchctl kickstart -k gui/$(id -u)/local.textbook-crea
 
 /** 道具を更新したあと、画面のサーバーが古いコードのまま動いていれば、起こし直すコマンドを出す。 */
 export function ServerNotice() {
-  const [health, setHealth] = useState<ServerHealth | null>(null);
-
-  const load = useCallback(
-    () =>
-      api
-        .health()
-        .then(setHealth)
-        .catch(() => undefined), // つながらないときは、左下の「接続していない」で分かる
-    [],
-  );
-  useEffect(() => {
-    void load();
-  }, [load]);
-  useReloadOn({ types: ["server.updated"] }, load);
+  // つながらないときは何も出さない（実行のタブの右の「接続していない」で分かる）。
+  // サーバーが変わったら、知らせで読み直す（queries.ts）
+  const { data: health } = useServer();
 
   if (!health?.code_outdated) return null;
   return (

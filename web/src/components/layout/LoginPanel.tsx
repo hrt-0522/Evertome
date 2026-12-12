@@ -1,9 +1,10 @@
 import { KeyRound } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
-import type { LoginStatus } from "../../api/types";
+import { useAgentLogin, useStore } from "../../api/hooks";
+import type { LoginStatus } from "../../api/models";
+import { queryKeys } from "../../api/queries";
 import { formatDateTime } from "../../lib/format";
-import { useReloadOn } from "../../api/useEvents";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -24,27 +25,16 @@ const HEADLINE: Record<LoginStatus["state"], string> = {
  * ターミナルの claude のログインとは分けて、アプリ専用に保存する。トークンの値は画面に戻らない。
  */
 export function LoginPanel() {
-  const [status, setStatus] = useState<LoginStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // ループがログインで失敗したら、知らせ（server.updated）で読み直して画面にも出す
+  const login = useAgentLogin();
+  const status = login.data;
+  const store = useStore();
+  const setStatus = (value: LoginStatus) => store(queryKeys.agentLogin(), value);
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? login.error;
   const [editing, setEditing] = useState(false);
   const [token, setToken] = useState("");
   const [busy, setBusy] = useState<"save" | "verify" | "clear" | null>(null);
-
-  const load = useCallback(() => {
-    api
-      .loginStatus()
-      .then((value) => {
-        setStatus(value);
-        setError(null);
-      })
-      .catch((caught) => setError(errorText(caught)));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-  // ループがログインで失敗したら、画面にも出す
-  useReloadOn({ types: ["server.updated"] }, load);
 
   const run = async (kind: "save" | "verify" | "clear", action: () => Promise<LoginStatus>) => {
     setBusy(kind);

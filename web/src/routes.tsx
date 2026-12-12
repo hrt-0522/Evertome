@@ -8,7 +8,7 @@ import {
   useParams,
 } from "@tanstack/react-router";
 import { createContext, useContext } from "react";
-import type { BookSummary } from "./api/types";
+import type { BookSummary } from "./api/models";
 import { useBook } from "./api/useBook";
 import { useNow, useRunData } from "./api/useRunData";
 import { ControlBar } from "./components/book/ControlBar";

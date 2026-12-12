@@ -1,7 +1,9 @@
 import { Bot, Check, ListPlus, Loader2, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
-import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../../api/types";
+import { useChat, useInvalidate, useStore } from "../../api/hooks";
+import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../../api/models";
+import { queryKeys } from "../../api/queries";
 import { Link } from "@tanstack/react-router";
 import { revisionsLink } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
@@ -9,7 +11,6 @@ import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionF
 import { AgentMessage } from "../ui/AgentMessage";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
 import type { Section } from "../../lib/router";
-import { useReloadOn } from "../../api/useEvents";
 
 const OPEN_KEY = "textbook-creator.chat.open";
 const CHAT_WIDTH: PaneWidthRule = {
@@ -19,8 +20,6 @@ const CHAT_WIDTH: PaneWidthRule = {
   maxWidth: 900,
   maxScreenFraction: 0.6,
 };
-/** 案を修正項目にしたときに投げる。開いている「修正」のページが一覧を読み直す。 */
-export const REVISIONS_CHANGED = "textbook-creator:revisions-changed";
 /** ページからチャットの入力欄に文を入れるときに投げる。閉じていれば欄を開く。 */
 export const CHAT_INSERT = "textbook-creator:chat-insert";
 // 欄が閉じていると受け手がいないので、開いて入力欄ができるまで預かっておく
@@ -106,28 +105,17 @@ export function ChatPanel({
 }
 
 function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
-  const [state, setState] = useState<ChatState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // 会話・考えている様子・仕事が変わったら、知らせで読み直す（queries.ts）
+  const chat = useChat(bookId);
+  const state = chat.data;
+  const store = useStore();
+  const invalidate = useInvalidate();
+  const setState = (value: ChatState) => store(queryKeys.chat(bookId), value);
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? chat.error;
   const [sending, setSending] = useState(false);
   const bottom = useRef<HTMLDivElement>(null);
-
-  const load = useCallback(() => {
-    api
-      .chat(bookId)
-      .then((value) => {
-        setState(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
   const busy = state?.busy ?? false;
-  // 会話・考えている様子・仕事が変わったら読み直す
-  useReloadOn({ bookId, types: ["chat.updated", "job.updated"] }, load);
 
   const count = state?.conversation.length ?? 0;
   useEffect(() => {
@@ -182,7 +170,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
             onAccept={(proposal) =>
               run(
                 () => api.acceptChatProposal(bookId, proposal.id),
-                () => window.dispatchEvent(new Event(REVISIONS_CHANGED)),
+                () => invalidate(queryKeys.revisions(bookId)), // 案を修正項目にしたら、修正の一覧を読み直す
               )
             }
           />

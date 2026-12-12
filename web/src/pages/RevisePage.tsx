@@ -1,13 +1,14 @@
 import { ListPlus, MessageSquare, RefreshCw, ScanSearch } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type NewRevision } from "../api/client";
-import type { BookSummary, RevisionItem, RevisionKind, RevisionsState, RevisionStatus } from "../api/types";
-import { insertIntoChat, REVISIONS_CHANGED } from "../components/layout/ChatPanel";
+import { useCallback, useMemo, useState } from "react";
+import { api, type NewRevision, type RevisionsState } from "../api/client";
+import { useRevisions, useStore } from "../api/hooks";
+import type { BookSummary, HumanRevisionStatus, RevisionItem, RevisionKind, RevisionStatus } from "../api/models";
+import { queryKeys } from "../api/queries";
+import { insertIntoChat } from "../components/layout/ChatPanel";
 import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
-import { useReloadOn } from "../api/useEvents";
 
 const STATUS_ORDER: RevisionStatus[] = ["candidate", "accepted", "fixing", "needs_human", "fixed", "declined"];
 const STATUS_LABEL: Record<RevisionStatus, string> = {
@@ -96,31 +97,15 @@ const PRIMARY =
  *  画面のサーバーの見回りが、何も動いていないときに直すループを起こす。 */
 export function RevisePage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
   const bookId = summary.book.id;
-  const [state, setState] = useState<RevisionsState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: state, error: loadError, reload: load } = useRevisions(bookId);
+  const store = useStore();
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loadError;
   const [notice, setNotice] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   // 最初はあなたが見るものだけ。今までの一覧は、振り分けを確かめる・候補に戻すときに開く
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(() => {
-    api
-      .revisions(bookId)
-      .then((value) => {
-        setState(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(() => {
-    load();
-    // チャット欄で案を修正項目にしたら、すぐ読み直す
-    window.addEventListener(REVISIONS_CHANGED, load);
-    return () => window.removeEventListener(REVISIONS_CHANGED, load);
-  }, [load]);
-  useReloadOn({ bookId, types: ["revisions.updated", "book.updated", "loop.changed"] }, load);
 
   /** 操作を送り、返ってきた一覧に置き換える（失敗したら理由を出す）。 */
   const run = useCallback(
@@ -128,7 +113,12 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
       setBusy(true);
       try {
         const value = await operation();
-        setState(value);
+        store(queryKeys.revisions(bookId), {
+          items: value.items,
+          counts: value.counts,
+          pages: value.pages,
+          auto_revise: value.auto_revise,
+        });
         setError(null);
         done?.(value);
         reload();
@@ -138,7 +128,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         setBusy(false);
       }
     },
-    [reload],
+    [reload, store, bookId],
   );
 
   const labels = useMemo(
@@ -443,7 +433,7 @@ function ItemCard({
   item: RevisionItem;
   labels: Record<string, string>;
   busy: boolean;
-  onStatus: (status: RevisionStatus) => void;
+  onStatus: (status: HumanRevisionStatus) => void;
   onEditRequest: (request: string) => void;
   onAsk: () => void;
 }) {

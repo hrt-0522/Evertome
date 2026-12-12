@@ -1,7 +1,8 @@
 import { ClipboardCheck } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
-import type { Book, EvaluationRun, Evaluations, PublishTarget } from "../../api/types";
+import { useEvaluations } from "../../api/hooks";
+import type { Book, EvaluationRun, PublishTarget } from "../../api/models";
 import { formatDateTime } from "../../lib/format";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
@@ -27,9 +28,6 @@ const LABEL_STYLE: Record<string, string> = {
   needs_human: "text-amber-300",
 };
 
-// LLM の採点が動いているあいだ、結果を読み直す間隔
-const POLL_MILLISECONDS = 3000;
-
 /**
  * 採点（#356。評価の移り方 4）：公開の先に今出ている本を、あとから採点する。
  * 機械の採点はすぐ終わり、利用枠を使わない。LLM の採点は本番と同じサブスクで、押したときだけ動く（数分かかる）。
@@ -37,24 +35,13 @@ const POLL_MILLISECONDS = 3000;
  */
 export function EvaluationPanel({ book }: { book: Book }) {
   const [target, setTarget] = useState<PublishTarget>("production");
-  const [evaluations, setEvaluations] = useState<Evaluations | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const reload = useCallback(() => {
-    api
-      .evaluations(book.id)
-      .then(setEvaluations)
-      .catch((caught) => setError(errorText(caught)));
-  }, [book.id]);
-  useEffect(reload, [reload]);
-
+  const loaded = useEvaluations(book.id); // LLM の採点が動いているあいだは数秒おきに読み直す
+  const evaluations = loaded.data;
+  const reload = loaded.reload;
   const running = evaluations?.llm_running ?? false;
-  useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(reload, POLL_MILLISECONDS);
-    return () => window.clearInterval(timer);
-  }, [running, reload]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loaded.error;
 
   const run = async (key: string, action: () => Promise<unknown>) => {
     setBusy(key);

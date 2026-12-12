@@ -1,9 +1,10 @@
 import { History } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
-import type { BackupStatus, Book, VersionEntry } from "../../api/types";
+import { useBackup, useInvalidate, useStore, useVersions } from "../../api/hooks";
+import type { BackupStatus, Book } from "../../api/models";
+import { queryKeys } from "../../api/queries";
 import { formatDateTime } from "../../lib/format";
-import { useReloadOn } from "../../api/useEvents";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -19,55 +20,26 @@ const SHOWN_AT_FIRST = 8;
  * バージョンの記録（#86）：本のフォルダの git に、区切りのたびに道具が記録する。
  * 控えとして、本ごとの非公開の GitHub リポジトリにも送る。リポジトリは本を作ったときに道具が作る。
  * 作れなかった本や前からある本は、ここで作るか URL を入れる（#100）。
- * 記録は区切って読む（最初のページは記録が増えた知らせで読み直し、古い記録は「さらに古い記録」で足す。#148・#150）。
+ * 記録は区切って読む（古い記録は「さらに古い記録」で足す。記録が増えた知らせで、読んだページを読み直す。#148・#150・#352）。
  */
 export function VersionHistoryPanel({ book }: { book: Book }) {
-  const [entries, setEntries] = useState<VersionEntry[] | null>(null);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [olderLoaded, setOlderLoaded] = useState(false);
-  const [backup, setBackup] = useState<BackupStatus | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const versions = useVersions(book.id);
+  const backupQuery = useBackup(book.id);
+  const backup = backupQuery.data;
+  const store = useStore();
+  const invalidate = useInvalidate();
   const [showAll, setShowAll] = useState(false);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-
-  const load = useCallback(() => {
-    Promise.all([api.backup(book.id), olderLoaded ? null : api.versions(book.id)])
-      .then(([backupValue, page]) => {
-        setBackup(backupValue);
-        // 古い記録まで読んだあとは、一覧を最初のページに戻さない（控えの状態だけ読み直す）
-        if (page) {
-          setEntries(page.items);
-          setNextCursor(page.next_cursor);
-        }
-        setError(null);
-      })
-      .catch((caught) => setError(errorText(caught)));
-  }, [book.id, olderLoaded]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-  useReloadOn({ bookId: book.id, types: ["versions.updated"] }, load);
+  const { entries, hasOlder, loadingOlder } = versions;
+  const error = versions.error ?? backupQuery.error;
 
   const loadOlder = async () => {
-    if (!nextCursor) return;
-    setLoadingOlder(true);
-    try {
-      const page = await api.versions(book.id, nextCursor);
-      setEntries((current) => [...(current ?? []), ...page.items]);
-      setNextCursor(page.next_cursor);
-      setOlderLoaded(true);
-      setShowAll(true);
-    } catch (caught) {
-      setError(errorText(caught));
-    } finally {
-      setLoadingOlder(false);
-    }
+    await versions.loadOlder();
+    setShowAll(true);
   };
 
   const changeBackup = (value: BackupStatus) => {
-    setBackup(value);
-    load(); // 控えの先を決めると記録が始まるので、一覧も読み直す
+    store(queryKeys.backup(book.id), value);
+    invalidate(queryKeys.versions(book.id)); // 控えの先を決めると記録が始まるので、一覧も読み直す
   };
 
   const list = entries ?? [];
@@ -107,12 +79,12 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
         </ol>
       )}
       <div className="flex gap-2">
-        {list.length > SHOWN_AT_FIRST && !olderLoaded && (
+        {list.length > SHOWN_AT_FIRST && (
           <button type="button" className={QUIET_BUTTON} onClick={() => setShowAll(!showAll)}>
             {showAll ? "新しい記録だけにする" : `もっと見る（${list.length} 件）`}
           </button>
         )}
-        {showAll && nextCursor && (
+        {showAll && hasOlder && (
           <button type="button" disabled={loadingOlder} className={QUIET_BUTTON} onClick={() => void loadOlder()}>
             {loadingOlder ? "読んでいます…" : "さらに古い記録を読む"}
           </button>

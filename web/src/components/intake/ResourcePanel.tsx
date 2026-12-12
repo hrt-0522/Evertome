@@ -1,7 +1,7 @@
 import { File, FileImage, FileText, Loader2, Paperclip, TriangleAlert, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
-import type { IntakeResource, IntakeState } from "../../api/types";
+import type { IntakeResource, IntakeState } from "../../api/models";
 
 /**
  * 要件定義の資料（#71）：試験ガイドの PDF など、エージェントに読ませたいファイルを置く。

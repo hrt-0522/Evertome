@@ -1,6 +1,6 @@
 import { CheckCircle2, CircleAlert, CircleDashed } from "lucide-react";
 import type { RunData } from "../api/useRunData";
-import type { GraphDefinition, Metrics, RoleDescription } from "../api/types";
+import type { GraphDefinition, Metrics, RoleDescription } from "../api/models";
 
 type SkillUsage = Metrics["skills"][string];
 import { Pill } from "../components/ui/Badge";

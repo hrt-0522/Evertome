@@ -1,18 +1,8 @@
 import { FileText, RefreshCw } from "lucide-react";
-import {
-  Children,
-  isValidElement,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { Children, isValidElement, useMemo, type CSSProperties, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { api } from "../api/client";
-import type { DomainDocument } from "../api/types";
+import { useDocuments } from "../api/hooks";
 import { EmptyState } from "../components/ui/EmptyState";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatDateTime } from "../lib/format";
@@ -105,20 +95,7 @@ const TOC_WIDTH: PaneWidthRule = {
 };
 
 export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string | null }) {
-  const [documents, setDocuments] = useState<DomainDocument[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    api
-      .documents(bookId)
-      .then((value) => {
-        setDocuments(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(load, [load]);
+  const { data: documents, error, reload: load } = useDocuments(bookId);
 
   const current = documents?.find((item) => item.id === docId) ?? documents?.[0];
   const [tocWidth, setTocWidth] = usePaneWidth(TOC_WIDTH);

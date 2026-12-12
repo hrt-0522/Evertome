@@ -8,9 +8,10 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../api/client";
-import type { IntakeState, BookSummary } from "../api/types";
+import { useIntake } from "../api/hooks";
+import type { BookSummary } from "../api/models";
 import { AssetTasks } from "../components/book/AssetTasks";
 import { ControlBar } from "../components/book/ControlBar";
 import { statusLabel } from "../components/ui/Badge";
@@ -23,14 +24,7 @@ import { type PageLink, documentsLink, finishLink, intakeLink, revisionsLink, ru
 /** 本のトップ：5 つのフェーズ（要件定義 → 計画 → 実行 → 仕上げ → 修正）と、Start・Stop。 */
 export function BookPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
   const { book, status, writing, revisions } = summary;
-  const [intake, setIntake] = useState<IntakeState | null>(null);
-
-  useEffect(() => {
-    api
-      .intake(book.id)
-      .then(setIntake)
-      .catch(() => setIntake(null));
-  }, [book.id]);
+  const { data: intake } = useIntake(book.id);
 
   const committed = (intake?.versions.length ?? 0) > 0;
   const latest = status?.latest_run;

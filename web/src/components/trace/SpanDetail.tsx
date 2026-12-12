@@ -1,7 +1,7 @@
 import { FileText, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
-import type { Span } from "../../api/types";
+import type { Span } from "../../api/models";
 import { formatClock, formatDuration, secondsBetween } from "../../lib/format";
 import { ATTR, kindOf } from "../../lib/spans";
 import { KIND_STYLE } from "./Waterfall";

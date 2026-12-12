@@ -1,4 +1,4 @@
-import type { Span } from "../api/types";
+import type { Span } from "../api/models";
 
 export const ATTR = {
   kind: "graphloop.kind",

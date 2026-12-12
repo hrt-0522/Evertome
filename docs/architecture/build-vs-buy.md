@@ -52,8 +52,8 @@
 | トークンの確かめ | authlib、PyJWT | authlib（`adapters/auth/oidc.py`） | 既製 | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md) |
 | ID 提供元の設定 | Terraform | Terraform（`infra/auth0/`） | 既製 | 2 | [0045](../adr/0045-auth0-configured-with-terraform.md) |
 | 画面の土台 | React＋Vite＋Tailwind CSS | 同じ（`web/`） | 既製 | 1 | [design/ui.md](../design/ui.md) |
-| 画面の API の型 | openapi-typescript＋openapi-fetch | openapi-typescript（`schema.d.ts`）。openapi-fetch に移り手書きの `types.ts` をなくすのは #352 | 既製 | 1 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
-| 画面のデータの取得と控え | TanStack Query、SWR | 自作（`api/client.ts` と `useState`／`useEffect`）。TanStack Query に移すのは #352 | 自作 → 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
+| 画面の API の型 | openapi-typescript＋openapi-fetch | openapi-typescript（`schema.d.ts`）と openapi-fetch（`api/http.ts`）。手書きの型はない（`models.ts` は名前を付けるだけ） | 既製 | 1 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
+| 画面のデータの取得と控え | TanStack Query、SWR | TanStack Query（`api/hooks.ts`・`api/queries.ts`）。知らせから控えへの対応は自作の表。実行のスパンの追記だけは自作（`useRunData`） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | 画面の場所 | TanStack Router、React Router | TanStack Router とパスの URL（`web/src/routes.tsx`。#353） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md)・[0048](../adr/0048-two-level-navigation-and-path-urls.md) |
 | 画面の部品と表 | shadcn/ui（Base UI）、TanStack Table | 自作（`components/ui/` に少し）。移すのは #354 | 自作 → 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | 図とグラフ | React Flow、Recharts | 同じ | 既製 | 1 | [design/ui.md](../design/ui.md) |

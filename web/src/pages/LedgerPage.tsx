@@ -1,9 +1,10 @@
 import { RefreshCw, Replace } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { api } from "../api/client";
-import type { LedgerEntry, LedgerState } from "../api/types";
+import { useInvalidate, useLedger, useStore } from "../api/hooks";
+import type { LedgerEntry } from "../api/models";
+import { queryKeys } from "../api/queries";
 import { LedgerCandidates } from "../components/LedgerCandidates";
-import { REVISIONS_CHANGED } from "../components/layout/ChatPanel";
 import { Pill } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 
@@ -34,38 +35,27 @@ function matches(entry: LedgerEntry, query: string): boolean {
 /** 決めごと台帳：本全体でぶれてはいけないこと（決定）を種類ごとに見る。
  *  値を差し替えると、前の値を「使ってはいけない言い方」にし、本文をそろえる修正項目（採用）を足す（#58）。 */
 export function LedgerPage({ bookId }: { bookId: string }) {
-  const [state, setState] = useState<LedgerState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: state, error: loadError, reload: load } = useLedger(bookId);
+  const store = useStore();
+  const invalidate = useInvalidate();
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? loadError;
   const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [showRejected, setShowRejected] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback(() => {
-    api
-      .ledger(bookId)
-      .then((value) => {
-        setState(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const replace = useCallback(
     async (entry: LedgerEntry, value: string, avoid: string[], done: () => void) => {
       setBusy(true);
       try {
         const result = await api.replaceLedgerValue(bookId, entry, { value, avoid });
-        setState(result);
+        store(queryKeys.ledger(bookId), { entries: result.entries, counts: result.counts });
         setError(null);
         setNotice(
           `${entry.id} の値を「${value}」に差し替えました。本文をそろえる修正項目を ${result.revisions_added} 件足しました（採用。直すループが直します）。`,
         );
-        window.dispatchEvent(new Event(REVISIONS_CHANGED));
+        invalidate(queryKeys.revisions(bookId)); // 足した修正項目を一覧に出す
         done();
       } catch (caught) {
         setError(caught instanceof Error ? caught.message : String(caught));
@@ -73,7 +63,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
         setBusy(false);
       }
     },
-    [bookId],
+    [bookId, store, invalidate],
   );
 
   const groups = useMemo(() => {

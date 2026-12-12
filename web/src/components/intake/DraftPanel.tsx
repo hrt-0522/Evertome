@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, Plus, Save, X } from "lucide-react";
 import { useState } from "react";
-import type { JsonSchema } from "../../api/types";
+import type { JsonSchema } from "./jsonSchema";
 
 type Draft = Record<string, unknown>;
 

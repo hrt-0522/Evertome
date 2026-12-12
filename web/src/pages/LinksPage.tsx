@@ -1,7 +1,7 @@
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "../api/client";
-import type { LinkOutcome, LinkSummary, LinksState } from "../api/types";
+import { useMemo, useState } from "react";
+import { useLinks } from "../api/hooks";
+import type { LinkOutcome, LinkSummary } from "../api/models";
 import { Pill } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
@@ -52,28 +52,11 @@ function passes(link: LinkSummary, filter: Filter, role: string, place: string, 
 /** 参照したリンク（#168）：エージェントが本を作るなかで見に行った URL と検索語、その結果。
  *  Web 上の文書をちゃんと読めているか（取れたか・失敗したか、どの章のどの役か）を確かめる。 */
 export function LinksPage({ bookId }: { bookId: string }) {
-  const [state, setState] = useState<LinksState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: state, error, fetching: loading, reload } = useLinks(bookId);
   const [filter, setFilter] = useState<Filter>("all");
   const [role, setRole] = useState("");
   const [place, setPlace] = useState("");
   const [query, setQuery] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(() => {
-    api
-      .links(bookId)
-      .then((value) => {
-        setState(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)))
-      .finally(() => setLoading(false));
-  }, [bookId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const places = useMemo(
     () => [...new Set((state?.links ?? []).flatMap((link) => [...link.places, ...(link.cited_in ?? [])]))].sort(),
@@ -96,16 +79,7 @@ export function LinksPage({ bookId }: { bookId: string }) {
             どの章のどの役が見に行ったかで、Web 上の文書を読めているかを確かめられます。
           </p>
         </div>
-        <button
-          type="button"
-          className={BUTTON}
-          onClick={() => {
-            setLoading(true);
-            load();
-          }}
-          disabled={loading}
-          title="読み直す"
-        >
+        <button type="button" className={BUTTON} onClick={reload} disabled={loading} title="読み直す">
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
         </button>
       </div>

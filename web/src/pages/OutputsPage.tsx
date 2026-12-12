@@ -1,5 +1,5 @@
 import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
-import type { BookSummary, ChapterStatus } from "../api/types";
+import type { BookSummary, ChapterStatus } from "../api/models";
 import { EvaluationPanel } from "../components/book/EvaluationPanel";
 import { PublishPanel } from "../components/book/PublishPanel";
 import { VersionHistoryPanel } from "../components/book/VersionHistoryPanel";

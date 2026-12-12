@@ -1,5 +1,5 @@
 import { ArrowLeft, Bot, Hammer, Loader2, Sparkles, User } from "lucide-react";
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type {
   IntakeActivity,
@@ -8,9 +8,10 @@ import type {
   IntakeQuestion,
   IntakeState,
   BookSummary,
-} from "../api/types";
+} from "../api/models";
 import { ChangePanel } from "../components/intake/ChangePanel";
 import { DraftPanel } from "../components/intake/DraftPanel";
+import { readJsonSchema } from "../components/intake/jsonSchema";
 import { RequirementsDocument } from "../components/intake/RequirementsDocument";
 import { ResourcePanel } from "../components/intake/ResourcePanel";
 import { Composer, QuestionCards, useQuestionAnswers } from "../components/intake/QuestionForm";
@@ -20,7 +21,8 @@ import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui
 import { formatClock, formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
 import { bookLink } from "../lib/router";
-import { useReloadOn } from "../api/useEvents";
+import { useIntake, useStore } from "../api/hooks";
+import { queryKeys } from "../api/queries";
 
 /**
  * 要件定義：左でエージェントと対話し、右で要件書の下書きを見る・直す。
@@ -37,8 +39,12 @@ const DRAFT_WIDTH: PaneWidthRule = {
 export function IntakePage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
   const bookId = summary.book.id;
   const spec = summary.intake;
-  const [state, setState] = useState<IntakeState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const intake = useIntake(bookId);
+  const state = intake.data;
+  const store = useStore();
+  const setState = (value: IntakeState) => store(queryKeys.intake(bookId), value);
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? intake.error;
   const [committing, setCommitting] = useState(false);
   const [draftWidth, setDraftWidth] = usePaneWidth(DRAFT_WIDTH);
   const [notice, setNotice] = useState<string | null>(null);
@@ -46,20 +52,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
   const bottom = useRef<HTMLDivElement>(null);
   const form = useQuestionAnswers(state?.pending_questions ?? NO_QUESTIONS);
 
-  const load = useCallback(() => {
-    api
-      .intake(bookId)
-      .then((value) => {
-        setState(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(load, [load]);
-
-  // 会話・考えている様子・仕事が変わったら読み直す
-  useReloadOn({ bookId, types: ["intake.updated", "job.updated"] }, load);
+  // 会話・考えている様子・仕事が変わったら、知らせで読み直す（queries.ts）
+  const load = intake.reload;
 
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -67,6 +61,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
 
   if (!spec) return <div className="text-[13px] text-slate-500">この本には要件定義がありません。</div>;
   if (!state) return <div className="text-[13px] text-slate-500">{error ?? "読み込み中…"}</div>;
+  const schema = readJsonSchema(spec.schema);
 
   const committed = state.versions.length > 0;
   const busy = state.busy;
@@ -130,7 +125,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
         {changePanel}
         <RequirementsDocument
           title={spec.title}
-          schema={spec.schema}
+          schema={schema}
           requirements={state.committed}
           version={latestVersion.number}
           committedAt={latestVersion.committed_at}
@@ -210,7 +205,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
           />
           <Card title={spec.title} bodyClassName="h-[calc(100vh-200px)] min-h-[420px] overflow-y-auto p-4">
             <DraftPanel
-              schema={spec.schema}
+              schema={schema}
               draft={state.draft}
               problems={state.problems}
               disabled={busy}

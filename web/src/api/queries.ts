@@ -1,0 +1,140 @@
+import { QueryClient, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import type { EventMessage, EventType } from "./models";
+import { useEvents } from "./useEvents";
+
+/**
+ * 取得と控え（TanStack Query。#352、ADR 0049）。
+ *
+ * 控えの鍵は資源の階層にそろえる（本の中の資源は ["book", 本, 資源, …]）。
+ * 変化の知らせ（/api/v1/events）が来たら、その資源の控えだけを読み直す（keysForEvent）。
+ * 知らせで読み直すので、時間で古くする必要はない（staleTime は無限。つながり直したら全部読み直す）。
+ */
+
+export const queryKeys = {
+  server: () => ["server"] as const,
+  session: () => ["session"] as const,
+  agentLogin: () => ["agent-login"] as const,
+  publishSettings: () => ["publish-settings"] as const,
+  libraryLinks: () => ["links"] as const,
+  books: () => ["books"] as const,
+  job: (jobId: string) => ["job", jobId] as const,
+  book: (bookId: string) => ["book", bookId, "summary"] as const,
+  settings: (bookId: string) => ["book", bookId, "settings"] as const,
+  intake: (bookId: string) => ["book", bookId, "intake"] as const,
+  documents: (bookId: string) => ["book", bookId, "documents"] as const,
+  finish: (bookId: string) => ["book", bookId, "finish"] as const,
+  revisions: (bookId: string) => ["book", bookId, "revisions"] as const,
+  ledger: (bookId: string) => ["book", bookId, "ledger"] as const,
+  links: (bookId: string) => ["book", bookId, "links"] as const,
+  chat: (bookId: string) => ["book", bookId, "chat"] as const,
+  versions: (bookId: string) => ["book", bookId, "versions"] as const,
+  backup: (bookId: string) => ["book", bookId, "versions", "backup"] as const,
+  delivery: (bookId: string) => ["book", bookId, "delivery"] as const,
+  evaluations: (bookId: string) => ["book", bookId, "evaluations"] as const,
+  runs: (bookId: string) => ["book", bookId, "runs"] as const,
+  run: (bookId: string, runId: string) => ["book", bookId, "runs", runId] as const,
+};
+
+export type QueryKey = readonly unknown[];
+
+/** 知らせの種類ごとに、読み直す控え（本のない知らせは、本の外の控えだけ） */
+const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
+  "book.updated": (bookId) => [queryKeys.books(), queryKeys.book(bookId)],
+  "loop.changed": (bookId) => [queryKeys.books(), queryKeys.book(bookId)],
+  "run.updated": (bookId) => [
+    queryKeys.books(),
+    queryKeys.runs(bookId),
+    queryKeys.book(bookId),
+    queryKeys.finish(bookId),
+    queryKeys.documents(bookId),
+  ],
+  "run.spans_appended": (bookId) => [queryKeys.runs(bookId)],
+  // 仕事（要件定義のターン・チャットの返事）が進んだら、仕事の様子と、それを映す対話を読み直す
+  "job.updated": (bookId) => [["job"], queryKeys.intake(bookId), queryKeys.chat(bookId)],
+  "intake.updated": (bookId) => [queryKeys.intake(bookId), queryKeys.book(bookId)],
+  "chat.updated": (bookId) => [queryKeys.chat(bookId)],
+  "revisions.updated": (bookId) => [queryKeys.revisions(bookId), queryKeys.book(bookId)],
+  "ledger.updated": (bookId) => [queryKeys.ledger(bookId), queryKeys.book(bookId)],
+  "versions.updated": (bookId) => [queryKeys.books(), queryKeys.versions(bookId), queryKeys.delivery(bookId)],
+  "notification.created": (bookId) => [queryKeys.book(bookId)],
+  "server.updated": () => [queryKeys.server(), queryKeys.agentLogin()],
+};
+
+const LIBRARY_KEYS: Partial<Record<EventType, QueryKey[]>> = {
+  "book.updated": [queryKeys.books()],
+  "loop.changed": [queryKeys.books()],
+  "job.updated": [["job"]],
+  "server.updated": [queryKeys.server(), queryKeys.agentLogin()],
+};
+
+export function keysForEvent(event: EventMessage): QueryKey[] {
+  if (event.book_id) return BOOK_KEYS[event.type](event.book_id);
+  return LIBRARY_KEYS[event.type] ?? [];
+}
+
+const ALL_TYPES = Object.keys(BOOK_KEYS) as EventType[];
+
+export function createQueryClient(): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: Number.POSITIVE_INFINITY,
+        retry: 1,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
+}
+
+/** 続けて来た知らせをまとめる間（ループが書いている間は、同じファイルが何度も変わる） */
+export const EVENT_BATCH_MILLISECONDS = 300;
+
+/**
+ * 続けて来た知らせの読み直しを、delayMs の間まとめて、同じ控えは 1 回にする。
+ * flush で今までの分をすぐ捨てる（全部を読み直すとき）。
+ */
+export function createInvalidationBatcher(
+  invalidate: (queryKey: QueryKey) => void,
+  delayMs = EVENT_BATCH_MILLISECONDS,
+) {
+  const pending = new Map<string, QueryKey>();
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  return {
+    add(keys: QueryKey[]) {
+      for (const queryKey of keys) pending.set(JSON.stringify(queryKey), queryKey);
+      if (timer) return;
+      timer = setTimeout(() => {
+        timer = null;
+        const keys = [...pending.values()];
+        pending.clear();
+        for (const queryKey of keys) invalidate(queryKey);
+      }, delayMs);
+    },
+    clear() {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      pending.clear();
+    },
+  };
+}
+
+/**
+ * 画面全体で 1 回だけ置く：知らせが来たら、その資源の控えを読み直す（続けて来た知らせはまとめる）。
+ * resync（サーバーが覚えていない範囲からのつなぎ直し）なら、全部を読み直す。
+ */
+export function useInvalidateOnEvents() {
+  const queryClient = useQueryClient();
+  const [batcher] = useState(() =>
+    createInvalidationBatcher((queryKey) => void queryClient.invalidateQueries({ queryKey })),
+  );
+  useEffect(() => () => batcher.clear(), [batcher]);
+  useEvents({ types: ALL_TYPES }, (event) => {
+    if (event === null) {
+      batcher.clear();
+      void queryClient.invalidateQueries();
+      return;
+    }
+    batcher.add(keysForEvent(event));
+  });
+}

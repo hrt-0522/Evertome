@@ -1,8 +1,9 @@
 import { BookCheck } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../api/client";
-import type { LedgerBulkResult, LedgerEntry, LedgerState } from "../api/types";
-import { REVISIONS_CHANGED } from "./layout/ChatPanel";
+import { useCallback, useState } from "react";
+import { api, type LedgerBulkResult, type LedgerState } from "../api/client";
+import { useInvalidate, useLedger, useStore } from "../api/hooks";
+import type { LedgerEntry } from "../api/models";
+import { queryKeys } from "../api/queries";
 import { Pill } from "./ui/Badge";
 import { Card } from "./ui/Card";
 
@@ -26,40 +27,33 @@ function splitPhrases(text: string): string[] {
  *  承認すると決定になり、以後のすべてのフェーズで守られる。本文がずれていれば、直す修正項目（採用済み）が
  *  修正の一覧に足される。候補がなければ何も出さない。 */
 export function LedgerCandidates({ bookId }: { bookId: string }) {
-  const [state, setState] = useState<LedgerState | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const ledger = useLedger(bookId);
+  const state = ledger.data;
+  const store = useStore();
+  const invalidate = useInvalidate();
+  const [actionError, setError] = useState<string | null>(null);
+  const error = actionError ?? ledger.error;
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const load = useCallback(() => {
-    api
-      .ledger(bookId)
-      .then((value) => {
-        setState(value);
+  const run = useCallback(
+    async (operation: () => Promise<LedgerState | LedgerBulkResult>) => {
+      setBusy(true);
+      try {
+        const value = await operation();
+        store(queryKeys.ledger(bookId), { entries: value.entries, counts: value.counts });
         setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const run = useCallback(async (operation: () => Promise<LedgerState | LedgerBulkResult>) => {
-    setBusy(true);
-    try {
-      const value = await operation();
-      setState(value);
-      setError(null);
-      setNotice(bulkNotice(value));
-      // 承認すると、本文を直す修正項目が足されることがある
-      window.dispatchEvent(new Event(REVISIONS_CHANGED));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : String(caught));
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+        setNotice(bulkNotice(value));
+        // 承認すると、本文を直す修正項目が足されることがある
+        invalidate(queryKeys.revisions(bookId));
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : String(caught));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [bookId, store, invalidate],
+  );
 
   const candidates = (state?.entries ?? []).filter((entry) => entry.status === "candidate");
   if (!state || (candidates.length === 0 && !error && !notice)) return null;

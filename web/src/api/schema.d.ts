@@ -1554,13 +1554,13 @@ export interface components {
              * @description 作り物のセッションで動かす
              * @default false
              */
-            simulate: boolean;
+            simulate?: boolean;
             /**
              * Slug
              * @description 英語の名前
              * @default
              */
-            slug: string;
+            slug?: string;
         };
         /**
          * BookIdChange
@@ -1900,12 +1900,12 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            page: "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links";
+            page?: "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links";
             /**
              * Text
              * @default
              */
-            text: string;
+            text?: string;
         } | {
             text: unknown;
         } | {
@@ -2192,7 +2192,7 @@ export interface components {
              * @description 採点する公開の先。production は公開、preview はテスト公開に今出ている本
              * @default production
              */
-            target: components["schemas"]["PublishTarget"];
+            target?: components["schemas"]["PublishTarget"];
         };
         /**
          * EvaluationRun
@@ -2842,7 +2842,7 @@ export interface components {
              * Text
              * @default
              */
-            text: string;
+            text?: string;
         };
         /**
          * InvalidField
@@ -2947,7 +2947,7 @@ export interface components {
              * @description 矛盾する決定を取り消して（却下にして）承認する
              * @default false
              */
-            replace: boolean;
+            replace?: boolean;
         };
         /** LedgerBulkApproval */
         LedgerBulkApproval: {
@@ -3315,7 +3315,7 @@ export interface components {
              * @description 最初から動かす
              * @default false
              */
-            fresh: boolean;
+            fresh?: boolean;
         };
         /**
          * LoopStatus
@@ -3565,7 +3565,7 @@ export interface components {
              * @description サイトの本番の URL
              * @default
              */
-            site_url: string;
+            site_url?: string;
         };
         /**
          * PublishTarget
@@ -3835,13 +3835,13 @@ export interface components {
              * @default fix
              * @enum {string}
              */
-            kind: "fix" | "rewrite";
+            kind?: "fix" | "rewrite";
             /**
              * Location
              * @description 節の番号や、選んだ本文
              * @default
              */
-            location: string;
+            location?: string;
             /**
              * Pages
              * @description 直すページの ID
@@ -3857,7 +3857,7 @@ export interface components {
              * @description どう直してほしいか
              * @default
              */
-            request: string;
+            request?: string;
         };
         /** RevisionHistoryEntry */
         RevisionHistoryEntry: {
@@ -3926,7 +3926,7 @@ export interface components {
              * @description 状態を移す理由（経過に残す）
              * @default
              */
-            note: string;
+            note?: string;
             /** Pages */
             pages?: string[] | null;
             /** Request */
