@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { ArrowLeft, Bot, Hammer, Loader2, Sparkles, User } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
@@ -37,6 +38,7 @@ const DRAFT_WIDTH: PaneWidthRule = {
 };
 
 export function IntakePage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
+  const { t } = useTranslation();
   const bookId = summary.book.id;
   const spec = summary.intake;
   const intake = useIntake(bookId);
@@ -59,8 +61,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [state?.conversation.length, state?.busy, state?.activity?.count, editing]);
 
-  if (!spec) return <div className="text-muted-foreground text-[13px]">この本には要件定義がありません。</div>;
-  if (!state) return <div className="text-muted-foreground text-[13px]">{error ?? "読み込み中…"}</div>;
+  if (!spec) return <div className="text-muted-foreground text-[13px]">{t("intake.none")}</div>;
+  if (!state) return <div className="text-muted-foreground text-[13px]">{error ?? t("common.loading")}</div>;
   const schema = readJsonSchema(spec.schema);
 
   const committed = state.versions.length > 0;
@@ -77,12 +79,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
   };
 
   const commit = async () => {
-    if (
-      committed &&
-      !window.confirm(
-        "新しいバージョンを作ります。設計書がある本では、影響を見積もってから、一部を直すか計画からやり直すかを選びます。よいですか。",
-      )
-    ) {
+    if (committed && !window.confirm(t("intake.confirmNewVersion"))) {
       return;
     }
     setCommitting(true);
@@ -91,8 +88,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
       const result = await api.commit(bookId, state.draft_etag);
       setNotice(
         result.status.graph === "plan"
-          ? `要件書のバージョン ${result.version.number} を作りました。ループが始まります。`
-          : `要件書のバージョン ${result.version.number} を作りました。影響を見積もっています。`,
+          ? t("intake.createdStarts", { number: result.version.number })
+          : t("intake.createdAssessing", { number: result.version.number }),
       );
       setEditing(false);
       load();
@@ -147,27 +144,30 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
           onClick={() => setEditing(false)}
           className="mb-3 inline-flex items-center gap-1.5 text-[12px] text-slate-400 hover:text-cyan-200"
         >
-          <ArrowLeft size={13} /> 確定した要件書に戻る
+          <ArrowLeft size={13} /> {t("intake.backToDocument")}
         </button>
       )}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.intake}</h1>
           <p className="text-muted-foreground text-[13px]">
-            エージェントの質問に答えていくと、右の{spec.title}ができていきます。
+            {t("intake.about", { title: spec.title })}
             {committed &&
-              ` 確定したバージョン：${state.versions.length}（最新 ${formatDateTime(state.versions.at(-1)?.committed_at)}）`}
+              t("intake.versions", {
+                count: state.versions.length,
+                time: formatDateTime(state.versions.at(-1)?.committed_at),
+              })}
           </p>
         </div>
         <button
           type="button"
           onClick={commit}
           disabled={!state.can_commit || busy || committing || unchanged}
-          title={unchanged ? "確定したバージョンから変わっていません" : undefined}
+          title={unchanged ? t("intake.unchanged") : undefined}
           className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-400 px-5 py-2.5 text-[14px] font-bold text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.25)] hover:brightness-110 disabled:cursor-not-allowed disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 disabled:shadow-none"
         >
           {committing ? <Loader2 size={16} className="animate-spin" /> : <Hammer size={16} />}
-          {committed ? "この内容で新しいバージョンを作る" : "作る"}
+          {committed ? t("intake.createNewVersion") : t("intake.create")}
         </button>
       </div>
       {notice && <Notice text={notice} bookId={bookId} />}
@@ -180,7 +180,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
         style={{ "--draft-width": `${draftWidth}px` } as CSSProperties}
         className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_min(var(--draft-width),60%)]"
       >
-        <Panel title="対話" bodyClassName="flex h-[calc(100vh-200px)] min-h-[420px] flex-col">
+        <Panel title={t("intake.conversation")} bodyClassName="flex h-[calc(100vh-200px)] min-h-[420px] flex-col">
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {state.conversation.map((entry, index) => (
               <Message key={`${entry.time}-${index}`} entry={entry} />
@@ -199,7 +199,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
             width={draftWidth}
             onResize={setDraftWidth}
             side="left"
-            label="要件書の欄の幅を変える"
+            label={t("intake.resizeDraft")}
             inGap
             className="hidden xl:block"
           />
@@ -219,11 +219,12 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
 }
 
 function Notice({ text, bookId }: { text: string; bookId: string }) {
+  const { t } = useTranslation();
   return (
     <div className="mb-4 flex items-center justify-between rounded-xl bg-lime-400/10 px-4 py-2.5 text-[13px] text-lime-100 ring-1 ring-lime-400/30">
       {text}
       <Link {...bookLink(bookId)} className="font-semibold text-lime-200 underline-offset-2 hover:underline">
-        概要を見る →
+        {t("intake.viewOverview")}
       </Link>
     </div>
   );
@@ -231,8 +232,14 @@ function Notice({ text, bookId }: { text: string; bookId: string }) {
 
 const NO_QUESTIONS: IntakeQuestion[] = [];
 
+/** 調べ役の動き（サーバーは役の名前を日本語で返す。#440 で ID にする） */
+function isResearch(step: { who: string }): boolean {
+  return step.who === "調査"; // i18n-ignore
+}
+
 /** 考えている最中：経過時間と、エージェントが今していること（検索・読んでいるページ）。 */
 function Thinking({ activity }: { activity: IntakeActivity | null }) {
+  const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
@@ -246,12 +253,14 @@ function Thinking({ activity }: { activity: IntakeActivity | null }) {
     <div className="rounded-xl bg-cyan-400/[0.04] p-3 ring-1 ring-cyan-400/15">
       <div className="flex items-center gap-2 text-[13px] text-cyan-200">
         <Sparkles size={14} className="blink" />
-        {steps.some((step) => step.who === "調査") ? "調査エージェントが調べています" : "エージェントが考えています"}
-        {seconds !== null && <span className="font-mono text-[11px] text-cyan-300/70">{seconds} 秒</span>}
+        {steps.some(isResearch) ? t("intake.researching") : t("intake.thinking")}
+        {seconds !== null && (
+          <span className="font-mono text-[11px] text-cyan-300/70">{t("intake.seconds", { count: seconds })}</span>
+        )}
       </div>
       {steps.length > 0 && (
         <ul className="mt-2 space-y-1 text-[12px] text-slate-400">
-          {hidden > 0 && <li className="text-muted-foreground">…ほか {hidden} 件</li>}
+          {hidden > 0 && <li className="text-muted-foreground">{t("intake.more", { count: hidden })}</li>}
           {steps.map((step, index) => (
             <li key={`${step.time}-${index}`} className="flex gap-2">
               <span className="text-muted-foreground shrink-0 font-mono text-[10px]">{formatClock(step.time)}</span>
@@ -266,14 +275,15 @@ function Thinking({ activity }: { activity: IntakeActivity | null }) {
 }
 
 function Message({ entry }: { entry: IntakeEntry }) {
+  const { t } = useTranslation();
   if (entry.role === "system") {
     return <div className="text-muted-foreground text-center text-[12px]">— {entry.text} —</div>;
   }
   const agent = entry.role === "agent";
   const answers = Object.entries(entry.answers ?? {})
-    .map(([, value]) => (Array.isArray(value) ? value.join("、") : String(value)))
+    .map(([, value]) => (Array.isArray(value) ? value.join(t("intake.valueSeparator")) : String(value)))
     .filter(Boolean);
-  const body = agent ? (entry.text ?? "") : [...answers, entry.text].filter(Boolean).join(" ／ ");
+  const body = agent ? (entry.text ?? "") : [...answers, entry.text].filter(Boolean).join(t("intake.answerSeparator"));
   return (
     <div className={`flex gap-2.5 ${agent ? "" : "flex-row-reverse"}`}>
       <div
@@ -291,7 +301,10 @@ function Message({ entry }: { entry: IntakeEntry }) {
           {agent && entry.questions && entry.questions.length > 0 && (
             <ul className="mt-2 space-y-1 text-[13px] text-slate-400">
               {entry.questions.map((question) => (
-                <li key={question.id}>・{question.text}</li>
+                <li key={question.id}>
+                  {t("intake.bullet")}
+                  {question.text}
+                </li>
               ))}
             </ul>
           )}
