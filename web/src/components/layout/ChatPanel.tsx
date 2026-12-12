@@ -73,6 +73,7 @@ export function ChatPanel({
   // 広い画面では本文の横に並べ、狭い画面（1024px 未満）では本文の上に重ねる
   return (
     <aside
+      aria-label={SHELL_LABELS.chat}
       style={{ width: `min(${width}px, 100vw)` }}
       className="fixed inset-y-0 right-0 z-40 flex shrink-0 flex-col border-l border-white/5 bg-slate-950/95 shadow-2xl backdrop-blur lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:bg-black/20 lg:shadow-none"
     >
@@ -90,6 +91,7 @@ export function ChatPanel({
           type="button"
           onClick={onClose}
           title="閉じる"
+          aria-label="閉じる"
           className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5"
         >
           <X size={16} />
