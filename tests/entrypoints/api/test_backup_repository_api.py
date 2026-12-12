@@ -5,7 +5,16 @@ GitHub の代わりに、手元のフォルダに bare リポジトリを作る�
 
 import subprocess
 
-from .conftest import NO_KEY
+import pytest
+
+from .conftest import NO_KEY, run_job
+
+
+@pytest.fixture
+def client(client):
+    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
+    with client:
+        yield client
 
 
 def remote_head(remote) -> str:
@@ -76,11 +85,14 @@ def test_an_existing_book_can_make_its_repository_later(client, headers, library
     library.set_publish_slug(book, "old-book")
     assert client.post(url, headers={**NO_KEY, **etag}).status_code == 401
     assert client.post(url, headers=headers).status_code == 422  # If-Match がない
-    response = client.post(url, headers={**headers, **etag})
-    assert response.status_code == 200, response.text
+    # リポジトリを作って送るのは数十秒かかることがあるので、仕事（202）にする（#269）
+    job = run_job(client, client.post(url, headers={**headers, **etag}))
+    assert (job["kind"], job["result_url"]) == (
+        "backup_repository",
+        f"/api/v1/books/{book.id}/backup",
+    )
     remote = backup_root / "book-old-book.git"
-    assert response.json()["remote_url"] == f"file://{remote}"
-    assert response.headers["ETag"] == response.json()["etag"]
+    assert client.get(f"/api/v1/books/{book.id}/backup").json()["remote_url"] == f"file://{remote}"
     newest = client.get(f"/api/v1/books/{book.id}/versions").json()["items"][0]
     assert remote_head(remote) == newest["commit"]
 
@@ -93,9 +105,10 @@ def test_a_failure_to_make_the_repository_is_reported(client, headers, library, 
         f"/api/v1/books/{book.id}/backup:create-repository",
         headers={**headers, "If-Match": etag},
     )
-    assert response.status_code == 502
-    assert response.json()["code"] == "backup_repository_failed"
-    assert "Bad credentials" in response.json()["detail"]
+    job = run_job(client, response, succeeded=False)
+    assert job["state"] == "failed"
+    assert "控えのリポジトリを作れませんでした" in job["error"]
+    assert "Bad credentials" in job["error"]
 
 
 def test_making_the_repository_needs_the_current_etag(client, headers, library, backup_root):

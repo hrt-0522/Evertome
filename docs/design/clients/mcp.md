@@ -45,12 +45,12 @@ API の全部の操作を出す。トークンの範囲は既定で read・opera
 | `book_settings` | update | operate |
 | `loop` | start・stop・restart | operate |
 | `intake` | answer（仕事）・edit_draft・place_resource・remove_resource・commit・assess_change（仕事）・decide_change | operate |
-| `chapters` | check（仕事） | operate |
+| `chapters` | check（仕事。API は `revisions:import-checks`） | operate |
 | `revisions` | add・update・set_status・import_checks・set_auto | operate |
 | `ledger` | approve・approve_all・reject・replace_value・edit・triage（仕事） | operate |
 | `chat` | send（仕事）・accept_proposal | operate |
 | `backup` | set・push（仕事）・create_repository（仕事） | operate（create_repository は admin） |
-| `publish` | publish（仕事）・update_settings | admin |
+| `publish` | publish（仕事）・rollback（仕事）・update_settings | admin |
 | `runs` | spans・metrics・session_log（大きいので区切って読む） | read |
 | `jobs` | get・cancel・wait（終わるか時間切れまで待つ） | read・operate |
 | `agent_login` | status・save・clear・verify | admin |

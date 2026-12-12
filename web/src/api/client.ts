@@ -240,6 +240,7 @@ export const api = {
   /** 公開の設定を置き換える。etag は読んだときの印（ほかで変えられていたら 412 で断られる） */
   savePublishSettings: (settings: PublishSettingsUpdate, etag: string) =>
     unwrap(http.PUT("/api/v1/publish-settings", { params: { header: { "If-Match": etag } }, body: settings })),
+  /** テスト公開・公開の仕事を始める（202。結果は仕事の summary と deployments で読む。#269） */
   publish: (bookId: string, target: PublishTarget) =>
     unwrap(http.POST("/api/v1/books/{book_id}:publish", { ...book(bookId), body: { target } })),
   /** 公開の先ごとに今出ているものと、戻せるリリース、配布の記録（#319） */
@@ -250,7 +251,7 @@ export const api = {
     unwrap(http.POST("/api/v1/books/{book_id}:evaluate", { ...book(bookId), body: { target } })),
   evaluateWithLlm: (bookId: string, target: PublishTarget) =>
     unwrap(http.POST("/api/v1/books/{book_id}:evaluate-with-llm", { ...book(bookId), body: { target } })),
-  /** 前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319） */
+  /** 前にその公開の先に出したリリースを、作り直さずにもう一度出す仕事を始める（#319・#269） */
   rollback: (bookId: string, target: PublishTarget, releaseId: string) =>
     unwrap(http.POST("/api/v1/books/{book_id}:rollback", { ...book(bookId), body: { target, release_id: releaseId } })),
   /** 章の一覧（設計書の並び順。#359）。cursor は前のページの next_cursor */
@@ -308,8 +309,9 @@ export const api = {
         body: { remote_url: remoteUrl },
       }),
     ),
+  /** まだ送っていない記録を控えに送る仕事を始める（202。#269） */
   pushBackup: (bookId: string) => unwrap(http.POST("/api/v1/books/{book_id}/backup:push", book(bookId))),
-  /** GitHub に book-<公開用の名前> の非公開リポジトリを作り、控えの先にして送る（#100）。 */
+  /** GitHub に book-<公開用の名前> の非公開リポジトリを作り、控えの先にして送る仕事を始める（#100・#269）。 */
   createBackupRepository: (bookId: string, etag: string) =>
     unwrap(
       http.POST("/api/v1/books/{book_id}/backup:create-repository", {
@@ -317,9 +319,14 @@ export const api = {
       }),
     ),
   chat: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}/chat", book(bookId))),
-  /** 発言（または聞き返しへの答え）を送る。答えはエージェントが裏で考えるので、chat を読み直して待つ */
-  sendChat: (bookId: string, body: ChatMessage) =>
-    unwrap(http.POST("/api/v1/books/{book_id}/chat/messages", { ...book(bookId), body })),
+  /**
+   * 発言（または聞き返しへの答え）を送る。答えはエージェントが仕事として裏で考える（202。#269）ので、
+   * 考えている途中の chat を返す。終わりは仕事の知らせで chat を読み直して見る（queries.ts）
+   */
+  sendChat: async (bookId: string, body: ChatMessage) => {
+    await unwrap(http.POST("/api/v1/books/{book_id}/chat/messages", { ...book(bookId), body }));
+    return unwrap(http.GET("/api/v1/books/{book_id}/chat", book(bookId)));
+  },
   acceptChatProposal: (bookId: string, proposalId: string) =>
     unwrap(
       http.POST("/api/v1/books/{book_id}/chat/proposals/{proposal_id}:accept", {
@@ -342,10 +349,8 @@ export const api = {
     const result = await unwrap(http.POST("/api/v1/books/{book_id}/ledger:approve-all", book(bookId)));
     return { ...result, ...(await ledgerState(bookId)) };
   },
-  triageLedger: async (bookId: string) => {
-    const result = await unwrap(http.POST("/api/v1/books/{book_id}/ledger:triage", book(bookId)));
-    return { ...result, ...(await ledgerState(bookId)) };
-  },
+  /** 候補を振り分け直す仕事を始める（202。報告は仕事の summary に出る。#269） */
+  triageLedger: (bookId: string) => unwrap(http.POST("/api/v1/books/{book_id}/ledger:triage", book(bookId))),
   rejectLedgerEntry: async (bookId: string, entry: LedgerEntry) => {
     await unwrap(http.POST("/api/v1/books/{book_id}/ledger/entries/{entry_id}:reject", entryPath(bookId, entry)));
     return ledgerState(bookId);
@@ -369,11 +374,9 @@ export const api = {
     );
     return ledgerState(bookId);
   },
-  /** 機械の検査の誤りを、採用の修正項目として足す。added は足した数 */
-  importCheckRevisions: async (bookId: string) => {
-    const result = await unwrap(http.POST("/api/v1/books/{book_id}/revisions:import-checks", book(bookId)));
-    return { ...(await revisionsState(bookId)), added: result.added };
-  },
+  /** 機械の検査の誤りを、採用の修正項目として足す仕事を始める（202。足した数は仕事の summary。#269） */
+  importCheckRevisions: (bookId: string) =>
+    unwrap(http.POST("/api/v1/books/{book_id}/revisions:import-checks", book(bookId))),
 
   runs: allRuns,
   detail: (bookId: string, runId: string) =>
@@ -408,7 +411,6 @@ export const api = {
   eventStreamUrl: (after: number) => `/api/v1/events?after=${after}`,
 };
 
-export type LedgerBulkResult = Awaited<ReturnType<typeof api.approveAllLedgerEntries>> &
-  Partial<Awaited<ReturnType<typeof api.triageLedger>>>;
+export type LedgerBulkResult = Awaited<ReturnType<typeof api.approveAllLedgerEntries>>;
 export type LedgerReplaceResult = Awaited<ReturnType<typeof api.replaceLedgerValue>>;
 export type NewBookSummary = Awaited<ReturnType<typeof api.createBook>>;

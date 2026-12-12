@@ -49,6 +49,10 @@ INTAKE_LANE: tuple[JobKind, ...] = (
 )
 CHAT_LANE: tuple[JobKind, ...] = ("chat_turn",)
 EVALUATION_LANE: tuple[JobKind, ...] = ("llm_evaluation",)
+# 公開・戻す・控え（どれも本の記録と公開用リポジトリに git で書くので、本ごとに 1 つずつ。#269）
+DELIVERY_LANE: tuple[JobKind, ...] = ("publish", "rollback", "backup_repository", "backup_push")
+# どちらも修正項目を足すので、同じ本で 1 つずつ動かす
+IMPORT_LANE: tuple[JobKind, ...] = ("ledger_triage", "check_import")
 
 # 画面のサーバーを起こし直すコマンド（launchd で常駐させているとき）
 RESTART_SERVER = "launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server"
@@ -87,6 +91,8 @@ class ApiContext:
     intake_jobs: JobLane = field(init=False)  # 要件定義のターン・見積もり・設計書の書き換え
     chat_jobs: JobLane = field(init=False)  # チャット欄のターン
     evaluation_jobs: JobLane = field(init=False)  # LLM の採点（#346）
+    delivery_jobs: JobLane = field(init=False)  # 公開・戻す・控え（#269）
+    import_jobs: JobLane = field(init=False)  # 台帳の振り分け・機械の検査の取り込み（#269）
     # 変化のイベント（#150）。見回り役が本のフォルダの変化を見て、イベントの列に出す
     events: EventLog = field(default_factory=EventLog)
     watcher: ChangeWatcher = field(init=False)
@@ -99,6 +105,8 @@ class ApiContext:
         self.intake_jobs = JobLane(self.jobs, INTAKE_LANE, self.services_by_id)
         self.chat_jobs = JobLane(self.jobs, CHAT_LANE, self.services_by_id)
         self.evaluation_jobs = JobLane(self.jobs, EVALUATION_LANE, self.services_by_id)
+        self.delivery_jobs = JobLane(self.jobs, DELIVERY_LANE, self.services_by_id)
+        self.import_jobs = JobLane(self.jobs, IMPORT_LANE, self.services_by_id)
         self.watcher = ChangeWatcher(
             self.events,
             self.catalog,

@@ -1,7 +1,6 @@
 """公開に出ている本を、あとから機械の採点役で採点する（#343）。"""
 
 import json
-import time
 
 import pytest
 from fastapi.testclient import TestClient
@@ -33,7 +32,7 @@ from textbook_creator.entrypoints.evaluating import Evaluations, evaluate_publis
 from textbook_creator.evaluations.adapters.run_store import JsonlRunStore
 from textbook_creator.evaluations.adapters.telemetry import OpenTelemetrySink
 
-from .conftest import AUTH, fake_access
+from .conftest import AUTH, fake_access, wait_for_job
 
 PUBLISHED = "<h2>1.1 一</h2><p>道具を使う。{{a}}</p><h2>1.2 二</h2><p>結果を見る。{{b}}</p>"
 
@@ -213,15 +212,6 @@ def llm_client(library, backup, dialog) -> TestClient:
         **fake_access(library.books_dir),
     )
     return TestClient(app, headers=AUTH)
-
-
-def wait_for_job(client: TestClient, location: str) -> dict:
-    for _ in range(200):
-        job = client.get(location).json()
-        if job["state"] not in ("queued", "running"):
-            return job
-        time.sleep(0.05)
-    raise AssertionError("仕事が終わりませんでした")
 
 
 def test_the_llm_grades_once_per_chapter_and_the_run_is_kept(llm_client, headers, library, dialog):

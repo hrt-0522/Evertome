@@ -2361,7 +2361,7 @@ window.TC_DOCS.generated = {
    "function": "push_backup",
    "protected": true,
    "summary": "Push Backup",
-   "description": "まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。"
+   "description": "まだ送っていない記録を控えに送る（202 と仕事。#269）。"
   },
   {
    "method": "GET",
@@ -2397,7 +2397,7 @@ window.TC_DOCS.generated = {
    "function": "send_chat_message",
    "protected": true,
    "summary": "Send Chat Message",
-   "description": "発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。"
+   "description": "発言（または聞き返しへの答え）を送り、エージェントのターンを仕事として裏で始める（202 と"
   },
   {
    "method": "POST",
@@ -2874,7 +2874,7 @@ window.TC_DOCS.generated = {
    "function": "publish_book",
    "protected": true,
    "summary": "Publish Book",
-   "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。"
+   "description": "テスト公開（preview ブランチ）か公開（main ブランチ）を始める（202 と仕事）。"
   },
   {
    "method": "POST",
@@ -2883,7 +2883,7 @@ window.TC_DOCS.generated = {
    "function": "roll_back_book",
    "protected": true,
    "summary": "Roll Back Book",
-   "description": "前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319）。"
+   "description": "前にその公開の先に出したリリースを、作り直さずにもう一度出す（202 と仕事。#319・#269）。"
   },
   {
    "method": "GET",
@@ -6584,30 +6584,6 @@ window.TC_DOCS.generated = {
       "title": "Health",
       "type": "object"
      },
-     "ImportedRevisions": {
-      "additionalProperties": false,
-      "description": "機械の検査から足した修正項目（はじめから採用）。",
-      "properties": {
-       "added": {
-        "title": "Added",
-        "type": "integer"
-       },
-       "items": {
-        "description": "足した修正項目",
-        "items": {
-         "$ref": "#/components/schemas/Revision"
-        },
-        "title": "Items",
-        "type": "array"
-       }
-      },
-      "required": [
-       "added",
-       "items"
-      ],
-      "title": "ImportedRevisions",
-      "type": "object"
-     },
      "IntakeEntry": {
       "additionalProperties": false,
       "description": "要件定義の会話の 1 件。",
@@ -7078,7 +7054,13 @@ window.TC_DOCS.generated = {
          "requirements_assessment",
          "requirements_update",
          "chat_turn",
-         "llm_evaluation"
+         "llm_evaluation",
+         "publish",
+         "rollback",
+         "backup_repository",
+         "backup_push",
+         "ledger_triage",
+         "check_import"
         ],
         "title": "Kind",
         "type": "string"
@@ -7109,6 +7091,18 @@ window.TC_DOCS.generated = {
         ],
         "title": "State",
         "type": "string"
+       },
+       "summary": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "何をしたかの一言（公開した URL・振り分けた数など。終わるまでは null）",
+        "title": "Summary"
        }
       },
       "required": [
@@ -7120,6 +7114,7 @@ window.TC_DOCS.generated = {
        "started_at",
        "finished_at",
        "error",
+       "summary",
        "result_url"
       ],
       "title": "JobInfo",
@@ -7663,27 +7658,6 @@ window.TC_DOCS.generated = {
        "added"
       ],
       "title": "LedgerTally",
-      "type": "object"
-     },
-     "LedgerTriage": {
-      "additionalProperties": false,
-      "properties": {
-       "revisions_added": {
-        "description": "本文を直すために足した修正項目（採用）の数",
-        "title": "Revisions Added",
-        "type": "integer"
-       },
-       "summary": {
-        "description": "振り分けの報告（人が読む一言）",
-        "title": "Summary",
-        "type": "string"
-       }
-      },
-      "required": [
-       "summary",
-       "revisions_added"
-      ],
-      "title": "LedgerTriage",
       "type": "object"
      },
      "LedgerValueReplacement": {
@@ -8465,80 +8439,6 @@ window.TC_DOCS.generated = {
        "target"
       ],
       "title": "PublishRequest",
-      "type": "object"
-     },
-     "PublishResult": {
-      "additionalProperties": false,
-      "properties": {
-       "action": {
-        "$ref": "#/components/schemas/DeploymentAction",
-        "description": "deploy は作って出した、promote はテスト公開から上げた、rollback は戻した"
-       },
-       "book_version": {
-        "description": "リリースのもとにした本のバージョン（git の commit）",
-        "title": "Book Version",
-        "type": "string"
-       },
-       "branch": {
-        "description": "置いた公開用リポジトリのブランチ",
-        "title": "Branch",
-        "type": "string"
-       },
-       "changed": {
-        "description": "false なら、前と同じ中身で何もしていない",
-        "title": "Changed",
-        "type": "boolean"
-       },
-       "commit": {
-        "anyOf": [
-         {
-          "type": "string"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "description": "ブランチの先頭の commit",
-        "title": "Commit"
-       },
-       "release_id": {
-        "description": "出したリリース（約束 5 の、中身の指紋で決まる名前）",
-        "title": "Release Id",
-        "type": "string"
-       },
-       "target": {
-        "$ref": "#/components/schemas/PublishTarget"
-       },
-       "target_label": {
-        "description": "画面に出す名前（テスト公開・公開）",
-        "title": "Target Label",
-        "type": "string"
-       },
-       "url": {
-        "anyOf": [
-         {
-          "type": "string"
-         },
-         {
-          "type": "null"
-         }
-        ],
-        "description": "公開した本の URL（サイトの URL がなければ null）",
-        "title": "Url"
-       }
-      },
-      "required": [
-       "target",
-       "target_label",
-       "branch",
-       "changed",
-       "commit",
-       "url",
-       "release_id",
-       "book_version",
-       "action"
-      ],
-      "title": "PublishResult",
       "type": "object"
      },
      "PublishSettings": {
@@ -11987,7 +11887,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/backup:create-repository": {
      "post": {
-      "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。\n\n控えの先を書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ 412）。\n公開用の名前がまだなければ 400、リポジトリを作れなければ 502。",
+      "description": "book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。\n\nGitHub に問い合わせて送るので数十秒かかることがあり、仕事（202）にする（#269）。控えの先を\n書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ受け付けずに 412）。\n公開用の名前がまだなければ 400。リポジトリを作れなかった理由は仕事の error に出る。",
       "operationId": "create_backup_repository",
       "parameters": [
        {
@@ -12010,14 +11910,27 @@ window.TC_DOCS.generated = {
          "title": "If-Match",
          "type": "string"
         }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
+         "type": "string"
+        }
        }
       ],
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/BackupStatus"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -12051,7 +11964,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/backup:push": {
      "post": {
-      "description": "まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。",
+      "description": "まだ送っていない記録を控えに送る（202 と仕事。#269）。\n\n送れなかった理由は控えの状態の last_error と、仕事の summary に出る。",
       "operationId": "push_backup",
       "parameters": [
        {
@@ -12062,14 +11975,27 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
+         "type": "string"
+        }
        }
       ],
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/BackupStatus"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -12353,7 +12279,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/chat/messages": {
      "post": {
-      "description": "発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。\n答えは GET /chat で読む。考えている途中なら 409。",
+      "description": "発言（または聞き返しへの答え）を送り、エージェントのターンを仕事として裏で始める（202 と\nLocation。#269）。答えは GET /chat で読む。考えている途中なら 409。",
       "operationId": "send_chat_message",
       "parameters": [
        {
@@ -12362,6 +12288,19 @@ window.TC_DOCS.generated = {
         "required": true,
         "schema": {
          "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
          "type": "string"
         }
        }
@@ -12381,7 +12320,7 @@ window.TC_DOCS.generated = {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/ChatState"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -13732,7 +13671,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/ledger:triage": {
      "post": {
-      "description": "候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。\n\n今は要求の中で終わるまで待つ（仕事にするのは #149）。",
+      "description": "候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。\n\n候補が多いと時間がかかるので、仕事（202）にする（#269）。振り分けの報告は仕事の summary に出る。",
       "operationId": "triage_ledger",
       "parameters": [
        {
@@ -13743,14 +13682,27 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
+         "type": "string"
+        }
        }
       ],
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/LedgerTriage"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -14539,7 +14491,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}/revisions:import-checks": {
      "post": {
-      "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。\n前に同じ項目を作っていれば作り直さない。",
+      "description": "機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。\n\n前に同じ項目を作っていれば作り直さない。全章の原稿と参考文献を読むので、仕事（202）にする\n（#269）。足した数は仕事の summary に出る。",
       "operationId": "import_check_revisions",
       "parameters": [
        {
@@ -14550,14 +14502,27 @@ window.TC_DOCS.generated = {
          "title": "Book Id",
          "type": "string"
         }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
+         "type": "string"
+        }
        }
       ],
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/ImportedRevisions"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -15988,7 +15953,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}:publish": {
      "post": {
-      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。\n\nテスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが\n最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに\n上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ 400、\ngit が失敗したら 502。",
+      "description": "テスト公開（preview ブランチ）か公開（main ブランチ）を始める（202 と仕事）。\n\n押したときだけ出す。\n\nテスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが\n最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに\n上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ、\n受け付けずに 400。公開・戻す・控えが動いていれば 409。git の失敗は仕事の error に出る。",
       "operationId": "publish_book",
       "parameters": [
        {
@@ -15997,6 +15962,19 @@ window.TC_DOCS.generated = {
         "required": true,
         "schema": {
          "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
          "type": "string"
         }
        }
@@ -16012,11 +15990,11 @@ window.TC_DOCS.generated = {
        "required": true
       },
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/PublishResult"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -16050,7 +16028,7 @@ window.TC_DOCS.generated = {
     },
     "/api/v1/books/{book_id}:rollback": {
      "post": {
-      "description": "前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319）。\n\nそのリリースを前に出したことがないか、置き場に残っていなければ 400、git が失敗したら 502。",
+      "description": "前にその公開の先に出したリリースを、作り直さずにもう一度出す（202 と仕事。#319・#269）。\n\nそのリリースを前に出したことがないか、置き場に残っていなければ、受け付けずに 400。",
       "operationId": "roll_back_book",
       "parameters": [
        {
@@ -16059,6 +16037,19 @@ window.TC_DOCS.generated = {
         "required": true,
         "schema": {
          "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+        "in": "header",
+        "name": "Idempotency-Key",
+        "required": false,
+        "schema": {
+         "default": "",
+         "description": "送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない）",
+         "pattern": "^(?:[A-Za-z0-9._:-]{8,200})?$",
+         "title": "Idempotency-Key",
          "type": "string"
         }
        }
@@ -16074,11 +16065,11 @@ window.TC_DOCS.generated = {
        "required": true
       },
       "responses": {
-       "200": {
+       "202": {
         "content": {
          "application/json": {
           "schema": {
-           "$ref": "#/components/schemas/PublishResult"
+           "$ref": "#/components/schemas/JobInfo"
           }
          }
         },
@@ -19154,6 +19145,8 @@ window.TC_DOCS.generated = {
     "intake_jobs: JobLane",
     "chat_jobs: JobLane",
     "evaluation_jobs: JobLane",
+    "delivery_jobs: JobLane",
+    "import_jobs: JobLane",
     "events: EventLog",
     "watcher: ChangeWatcher",
     "started_at: float"

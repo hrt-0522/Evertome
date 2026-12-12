@@ -74,3 +74,14 @@ def test_retry_a_stuck_item_from_the_chat(page, server, library):
     ).wait_for()
     item = open_book(book.root).revisions.find(stuck.id)
     assert (item.status, item.request) == ("accepted", "（作り物）直し方を書き直した")
+
+
+def test_import_checks_waits_for_the_job_and_shows_what_it_added(page, server, library):
+    """機械の検査の取り込みは仕事（202）。終わるまで待ち、足した数を出す（#269）。"""
+    book, _ = book_with_items(library)
+    page.goto(f"{server.url}/books/{book.id}/revisions")
+    page.get_by_role("button", name="機械の検査から取り込む").click()
+    page.get_by_text("機械の検査の誤りを、採用の修正項目として 2 件足しました").wait_for(
+        timeout=30_000
+    )
+    assert len(open_book(book.root).revisions.items()) == 5

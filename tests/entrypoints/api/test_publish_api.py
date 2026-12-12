@@ -6,7 +6,15 @@ import pytest
 
 from textbook_creator.common.files import read_json
 
-from .conftest import NO_KEY, patch_settings
+from .conftest import NO_KEY, patch_settings, run_job
+
+
+@pytest.fixture
+def client(client):
+    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
+    with client:
+        yield client
+
 
 SETTINGS = "/api/v1/publish-settings"
 
@@ -94,25 +102,34 @@ def test_preview_then_production_push_to_their_own_branches(client, headers, lib
     url = f"/api/v1/books/{book.id}:publish"
     assert client.post(url, json={"target": "preview"}, headers=NO_KEY).status_code == 401
 
-    preview = client.post(url, json={"target": "preview"}, headers=headers)
-    assert preview.status_code == 200, preview.text
-    assert preview.json()["branch"] == "preview"
-    assert preview.json()["changed"] is True
-    assert preview.json()["url"] == "https://preview.x.pages.dev/devops/"
+    # 公開は git の clone・push を待つので、仕事（202）にして裏で動かす（#269）
+    preview_job = run_job(client, client.post(url, json={"target": "preview"}, headers=headers))
+    assert preview_job["kind"] == "publish"
+    assert preview_job["result_url"] == f"/api/v1/books/{book.id}/deployments"
+    assert "テスト公開しました" in preview_job["summary"]
+    assert "https://preview.x.pages.dev/devops/" in preview_job["summary"]
     assert "devops/index.html" in git_files(remote, "preview")
+    preview = latest_deployment(client, book.id)
+    assert (preview["environment"], preview["changed"]) == ("preview", True)
 
-    production = client.post(url, json={"target": "production"}, headers=headers)
-    assert production.status_code == 200, production.text
-    assert production.json()["branch"] == "main"
-    assert production.json()["url"] == "https://x.pages.dev/devops/"
+    production_job = run_job(
+        client, client.post(url, json={"target": "production"}, headers=headers)
+    )
+    assert "https://x.pages.dev/devops/" in production_job["summary"]
     assert "devops/index.html" in git_files(remote, "main")
 
     # 公開は、テスト公開に出したリリースを作り直さずに上げる（#319）
-    assert production.json()["action"] == "promote"
-    assert production.json()["release_id"] == preview.json()["release_id"]
+    production = latest_deployment(client, book.id)
+    assert production["action"] == "promote"
+    assert production["release_id"] == preview["release_id"]
 
-    again = client.post(url, json={"target": "production"}, headers=headers)
-    assert again.json()["changed"] is False
+    again = run_job(client, client.post(url, json={"target": "production"}, headers=headers))
+    assert "何もしませんでした" in again["summary"]
+    assert latest_deployment(client, book.id)["changed"] is False
+
+
+def latest_deployment(client, book_id: str) -> dict:
+    return client.get(f"/api/v1/books/{book_id}/deployments").json()["history"][0]
 
 
 def test_production_without_a_preview_is_refused(client, headers, library, remote):
@@ -136,10 +153,12 @@ def test_deployments_and_roll_back(client, headers, library, remote):
     save_settings(client, headers, str(remote), "")
     patch_settings(client, book.id, headers, publish_slug="devops")
     url = f"/api/v1/books/{book.id}:publish"
-    first = client.post(url, json={"target": "preview"}, headers=headers).json()
+    run_job(client, client.post(url, json={"target": "preview"}, headers=headers))
+    first = latest_deployment(client, book.id)
     draft = book.paths.draft_path("ch01")
     draft.write_text(draft.read_text(encoding="utf-8") + "\n\n直した段落", encoding="utf-8")
-    second = client.post(url, json={"target": "preview"}, headers=headers).json()
+    run_job(client, client.post(url, json={"target": "preview"}, headers=headers))
+    second = latest_deployment(client, book.id)
     assert first["release_id"] != second["release_id"]
 
     view = client.get(deployments).json()
@@ -150,12 +169,10 @@ def test_deployments_and_roll_back(client, headers, library, remote):
     rollback = f"/api/v1/books/{book.id}:rollback"
     body = {"target": "preview", "release_id": first["release_id"]}
     assert client.post(rollback, json=body, headers=NO_KEY).status_code == 401
-    response = client.post(rollback, json=body, headers=headers)
-    assert response.status_code == 200, response.text
-    assert (response.json()["action"], response.json()["release_id"]) == (
-        "rollback",
-        first["release_id"],
-    )
+    rolled = run_job(client, client.post(rollback, json=body, headers=headers))
+    assert (rolled["kind"], "テスト公開を戻しました" in rolled["summary"]) == ("rollback", True)
+    latest = latest_deployment(client, book.id)
+    assert (latest["action"], latest["release_id"]) == ("rollback", first["release_id"])
     never = client.post(
         rollback, json={"target": "production", "release_id": first["release_id"]}, headers=headers
     )
@@ -189,6 +206,21 @@ def test_a_git_failure_is_reported_as_it_is(client, headers, library, tmp_path):
     response = client.post(
         f"/api/v1/books/{book.id}:publish", json={"target": "preview"}, headers=headers
     )
-    assert response.status_code == 502
-    assert response.json()["code"] == "publish_failed"
-    assert "git clone" in response.json()["detail"]
+    job = run_job(client, response, succeeded=False)
+    assert job["state"] == "failed"
+    assert "公開に失敗しました" in job["error"] and "git clone" in job["error"]
+
+
+def test_sending_the_same_publish_twice_returns_the_same_job(client, headers, library, remote):
+    """利用者が押し直しても、同じ Idempotency-Key なら同じ仕事を返す（#269）。"""
+    book = book_with_site(library)
+    save_settings(client, headers, str(remote), "")
+    patch_settings(client, book.id, headers, publish_slug="devops")
+    url = f"/api/v1/books/{book.id}:publish"
+    keyed = {**headers, "Idempotency-Key": "publish-0001"}
+    first = client.post(url, json={"target": "preview"}, headers=keyed)
+    run_job(client, first)
+    again = client.post(url, json={"target": "preview"}, headers=keyed)
+    assert again.status_code == 202
+    assert again.json()["id"] == first.json()["id"]
+    assert len(client.get(f"/api/v1/books/{book.id}/deployments").json()["history"]) == 1

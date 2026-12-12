@@ -16,6 +16,12 @@ JobKind = Literal[
     "requirements_update",  # 「一部を直す」の設計書の書き換え
     "chat_turn",  # チャット欄の 1 ターン
     "llm_evaluation",  # LLM の採点役で、公開に出ている本を採点する（#346）
+    "publish",  # テスト公開・公開（git の clone・push を待つ。#269）
+    "rollback",  # 前に出したリリースに戻す（#269）
+    "backup_repository",  # 控えのリポジトリを作って送る（#269）
+    "backup_push",  # 控えに送る（#269）
+    "ledger_triage",  # 決めごと台帳の候補の振り分け（#269）
+    "check_import",  # 機械の検査を全章に通し、誤りを修正項目に取り込む（#269）
 ]
 JobState = Literal["queued", "running", "succeeded", "failed", "canceled"]
 ACTIVE_STATES: tuple[JobState, ...] = ("queued", "running")
@@ -38,6 +44,7 @@ class Job:
     finished_at: str | None = None
     error: str | None = None  # 失敗の理由（人に見せる文）
     idempotency_key: str | None = None  # 同じ要求の送り直しを見分ける鍵（Idempotency-Key）
+    summary: str | None = None  # 何をしたかの一言（人に見せる文。結果の資源に残らないこと。#269）
 
     @property
     def active(self) -> bool:
@@ -46,8 +53,10 @@ class Job:
     def running(self, at: str) -> "Job":
         return replace(self, state="running", started_at=at)
 
-    def finished(self, state: JobState, at: str, error: str | None = None) -> "Job":
-        return replace(self, state=state, finished_at=at, error=error)
+    def finished(
+        self, state: JobState, at: str, error: str | None = None, summary: str | None = None
+    ) -> "Job":
+        return replace(self, state=state, finished_at=at, error=error, summary=summary)
 
     def to_json(self) -> dict[str, Any]:
         return {
@@ -59,6 +68,7 @@ class Job:
             "finished_at": self.finished_at,
             "error": self.error,
             "idempotency_key": self.idempotency_key,
+            "summary": self.summary,
         }
 
     @staticmethod
@@ -72,4 +82,5 @@ class Job:
             finished_at=data.get("finished_at"),
             error=data.get("error"),
             idempotency_key=data.get("idempotency_key"),
+            summary=data.get("summary"),
         )

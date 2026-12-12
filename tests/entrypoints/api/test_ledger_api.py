@@ -3,10 +3,19 @@
 1 つの決めごとを変える操作は If-Match が要る。
 """
 
+import pytest
+
 from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
 from textbook_creator.entrypoints.bootstrap import open_book
 
-from .conftest import NO_KEY
+from .conftest import NO_KEY, run_job
+
+
+@pytest.fixture
+def client(client):
+    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
+    with client:
+        yield client
 
 
 def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:
@@ -104,8 +113,10 @@ def test_remaining_candidates_can_be_approved_together(client, library, headers)
 
 def test_triage_approves_candidates_that_do_not_clash_with_the_book(client, library, headers):
     book_id = make_book(library)
-    triaged = client.post(f"/api/v1/books/{book_id}/ledger:triage", headers=headers).json()
-    assert triaged["summary"].startswith("台帳の候補：自動で承認 1 件")
+    response = client.post(f"/api/v1/books/{book_id}/ledger:triage", headers=headers)
+    job = run_job(client, response)  # 振り分けは仕事（202）にする（#269）
+    assert (job["kind"], job["result_url"]) == ("ledger_triage", f"/api/v1/books/{book_id}/ledger")
+    assert job["summary"].startswith("台帳の候補：自動で承認 1 件")
     counts = client.get(f"/api/v1/books/{book_id}/ledger/entries").json()["counts"]
     assert counts["candidate"] == 0
 

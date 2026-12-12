@@ -4,6 +4,7 @@
 1 つの決めごとを変える操作（PATCH・:approve・:reject・:replace-value）は If-Match が要る。
 """
 
+import asyncio
 from collections.abc import Callable
 
 from fastapi import APIRouter, Response
@@ -13,6 +14,7 @@ from textbook_creator.application.services import BookServices
 from textbook_creator.domain.ledger import LedgerError
 from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
+from textbook_creator.entrypoints.api.jobs import accepted
 from textbook_creator.entrypoints.api.pagination import (
     DEFAULT_LIMIT,
     Cursor,
@@ -21,6 +23,7 @@ from textbook_creator.entrypoints.api.pagination import (
     paginate,
 )
 from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
 from textbook_creator.entrypoints.api.schemas.ledger import (
     LedgerApproval,
     LedgerBulkApproval,
@@ -28,7 +31,6 @@ from textbook_creator.entrypoints.api.schemas.ledger import (
     LedgerEntryChange,
     LedgerEntryPage,
     LedgerEntryUpdate,
-    LedgerTriage,
     LedgerValueReplacement,
 )
 
@@ -169,12 +171,26 @@ def approve_all_ledger_entries(ctx: Context, book_id: str) -> LedgerBulkApproval
     return LedgerBulkApproval(approved=approved, held=held, revisions_added=revisions_added)
 
 
-@router.post("/books/{book_id}/ledger:triage")
-def triage_ledger(ctx: Context, book_id: str) -> LedgerTriage:
+@router.post("/books/{book_id}/ledger:triage", status_code=202)
+async def triage_ledger(
+    ctx: Context, book_id: str, response: Response, idempotency_key: IdempotencyKey = ""
+) -> JobInfo:
     """候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。
 
-    今は要求の中で終わるまで待つ（仕事にするのは #149）。
+    候補が多いと時間がかかるので、仕事（202）にする（#269）。振り分けの報告は仕事の summary に出る。
     """
     services = ctx.services(ctx.book_or_404(book_id))
-    report, revisions_added = ledger.triage_and_import(services)
-    return LedgerTriage(summary=report.summary(), revisions_added=revisions_added)
+
+    async def job() -> str:
+        report, revisions_added = await asyncio.to_thread(ledger.triage_and_import, services)
+        return triage_summary(report.summary(), revisions_added)
+
+    started = await ctx.import_jobs.start(book_id, job, "ledger_triage", idempotency_key or None)
+    return accepted(started, book_id, response)
+
+
+def triage_summary(report: str, revisions_added: int) -> str:
+    """振り分けの報告に、本文を直すために足した修正項目の数を添える。"""
+    if not revisions_added:
+        return report
+    return f"{report}（本文を直す修正項目を {revisions_added} 件足しました）"

@@ -4,7 +4,7 @@ import time
 
 from book_fixtures import write_two_chapter_book
 
-from .conftest import NO_KEY
+from .conftest import NO_KEY, run_job
 
 
 def wait_until_idle(client, base):
@@ -38,7 +38,9 @@ def test_chat_proposal_becomes_an_accepted_revision_item(client, library, header
         json={"text": "ch01 の説明が短い", "page": "revise"},
         headers=headers,
     )
-    assert sent.status_code == 202, sent.text
+    # 答えは仕事（202 と Location）で受け付け、終わったら GET /chat で読む（#269）
+    job = run_job(client, sent)
+    assert (job["kind"], job["result_url"]) == ("chat_turn", f"{base}/chat")
     state = wait_until_idle(client, base)
     assert state["error"] is None
     user, agent = state["conversation"]

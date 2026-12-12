@@ -138,8 +138,9 @@ export interface paths {
          * Create Backup Repository
          * @description book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
          *
-         *     控えの先を書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ 412）。
-         *     公開用の名前がまだなければ 400、リポジトリを作れなければ 502。
+         *     GitHub に問い合わせて送るので数十秒かかることがあり、仕事（202）にする（#269）。控えの先を
+         *     書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ受け付けずに 412）。
+         *     公開用の名前がまだなければ 400。リポジトリを作れなかった理由は仕事の error に出る。
          */
         post: operations["create_backup_repository"];
         delete?: never;
@@ -159,7 +160,9 @@ export interface paths {
         put?: never;
         /**
          * Push Backup
-         * @description まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。
+         * @description まだ送っていない記録を控えに送る（202 と仕事。#269）。
+         *
+         *     送れなかった理由は控えの状態の last_error と、仕事の summary に出る。
          */
         post: operations["push_backup"];
         delete?: never;
@@ -239,8 +242,8 @@ export interface paths {
         put?: never;
         /**
          * Send Chat Message
-         * @description 発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。
-         *     答えは GET /chat で読む。考えている途中なら 409。
+         * @description 発言（または聞き返しへの答え）を送り、エージェントのターンを仕事として裏で始める（202 と
+         *     Location。#269）。答えは GET /chat で読む。考えている途中なら 409。
          */
         post: operations["send_chat_message"];
         delete?: never;
@@ -633,7 +636,7 @@ export interface paths {
          * Triage Ledger
          * @description 候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。
          *
-         *     今は要求の中で終わるまで待つ（仕事にするのは #149）。
+         *     候補が多いと時間がかかるので、仕事（202）にする（#269）。振り分けの報告は仕事の summary に出る。
          */
         post: operations["triage_ledger"];
         delete?: never;
@@ -859,7 +862,9 @@ export interface paths {
         /**
          * Import Check Revisions
          * @description 機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。
-         *     前に同じ項目を作っていれば作り直さない。
+         *
+         *     前に同じ項目を作っていれば作り直さない。全章の原稿と参考文献を読むので、仕事（202）にする
+         *     （#269）。足した数は仕事の summary に出る。
          */
         post: operations["import_check_revisions"];
         delete?: never;
@@ -1235,12 +1240,14 @@ export interface paths {
         put?: never;
         /**
          * Publish Book
-         * @description テスト公開（preview ブランチ）か公開（main ブランチ）。押したときだけ出す。
+         * @description テスト公開（preview ブランチ）か公開（main ブランチ）を始める（202 と仕事）。
+         *
+         *     押したときだけ出す。
          *
          *     テスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが
          *     最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに
-         *     上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ 400、
-         *     git が失敗したら 502。
+         *     上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ、
+         *     受け付けずに 400。公開・戻す・控えが動いていれば 409。git の失敗は仕事の error に出る。
          */
         post: operations["publish_book"];
         delete?: never;
@@ -1260,9 +1267,9 @@ export interface paths {
         put?: never;
         /**
          * Roll Back Book
-         * @description 前にその公開の先に出したリリースを、作り直さずにもう一度出す（#319）。
+         * @description 前にその公開の先に出したリリースを、作り直さずにもう一度出す（202 と仕事。#319・#269）。
          *
-         *     そのリリースを前に出したことがないか、置き場に残っていなければ 400、git が失敗したら 502。
+         *     そのリリースを前に出したことがないか、置き場に残っていなければ、受け付けずに 400。
          */
         post: operations["roll_back_book"];
         delete?: never;
@@ -3142,19 +3149,6 @@ export interface components {
             ok: boolean;
         };
         /**
-         * ImportedRevisions
-         * @description 機械の検査から足した修正項目（はじめから採用）。
-         */
-        ImportedRevisions: {
-            /** Added */
-            added: number;
-            /**
-             * Items
-             * @description 足した修正項目
-             */
-            items: components["schemas"]["Revision"][];
-        };
-        /**
          * IntakeEntry
          * @description 要件定義の会話の 1 件。
          */
@@ -3347,7 +3341,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "intake_turn" | "requirements_assessment" | "requirements_update" | "chat_turn" | "llm_evaluation";
+            kind: "intake_turn" | "requirements_assessment" | "requirements_update" | "chat_turn" | "llm_evaluation" | "publish" | "rollback" | "backup_repository" | "backup_push" | "ledger_triage" | "check_import";
             /**
              * Result Url
              * @description 終わったら読みに行く資源
@@ -3360,6 +3354,11 @@ export interface components {
              * @enum {string}
              */
             state: "queued" | "running" | "succeeded" | "failed" | "canceled";
+            /**
+             * Summary
+             * @description 何をしたかの一言（公開した URL・振り分けた数など。終わるまでは null）
+             */
+            summary: string | null;
         };
         /** JobPage */
         JobPage: {
@@ -3595,19 +3594,6 @@ export interface components {
              * @description 台帳と食い違った数
              */
             conflicts: number | null;
-        };
-        /** LedgerTriage */
-        LedgerTriage: {
-            /**
-             * Revisions Added
-             * @description 本文を直すために足した修正項目（採用）の数
-             */
-            revisions_added: number;
-            /**
-             * Summary
-             * @description 振り分けの報告（人が読む一言）
-             */
-            summary: string;
         };
         /**
          * LedgerValueReplacement
@@ -4005,47 +3991,6 @@ export interface components {
         PublishRequest: {
             /** @description preview はテスト公開（本のバージョンからリリースを作り、preview ブランチに出す）、production は公開（テスト公開に出ているリリースを、作り直さずに main ブランチに上げる） */
             target: components["schemas"]["PublishTarget"];
-        };
-        /** PublishResult */
-        PublishResult: {
-            /** @description deploy は作って出した、promote はテスト公開から上げた、rollback は戻した */
-            action: components["schemas"]["DeploymentAction"];
-            /**
-             * Book Version
-             * @description リリースのもとにした本のバージョン（git の commit）
-             */
-            book_version: string;
-            /**
-             * Branch
-             * @description 置いた公開用リポジトリのブランチ
-             */
-            branch: string;
-            /**
-             * Changed
-             * @description false なら、前と同じ中身で何もしていない
-             */
-            changed: boolean;
-            /**
-             * Commit
-             * @description ブランチの先頭の commit
-             */
-            commit: string | null;
-            /**
-             * Release Id
-             * @description 出したリリース（約束 5 の、中身の指紋で決まる名前）
-             */
-            release_id: string;
-            target: components["schemas"]["PublishTarget"];
-            /**
-             * Target Label
-             * @description 画面に出す名前（テスト公開・公開）
-             */
-            target_label: string;
-            /**
-             * Url
-             * @description 公開した本の URL（サイトの URL がなければ null）
-             */
-            url: string | null;
         };
         /**
          * PublishSettings
@@ -5868,6 +5813,8 @@ export interface operations {
             header: {
                 /** @description 読んだときの etag（必ず付ける）。今の印と合わなければ 412 */
                 "If-Match": string;
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
             };
             path: {
                 book_id: string;
@@ -5877,12 +5824,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BackupStatus"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -5908,7 +5855,10 @@ export interface operations {
     push_backup: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -5917,12 +5867,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BackupStatus"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -6080,7 +6030,10 @@ export interface operations {
     send_chat_message: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -6098,7 +6051,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChatState"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -6991,7 +6944,10 @@ export interface operations {
     triage_ledger: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -7000,12 +6956,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LedgerTriage"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -7539,7 +7495,10 @@ export interface operations {
     import_check_revisions: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -7548,12 +7507,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportedRevisions"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -8372,7 +8331,10 @@ export interface operations {
     publish_book: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -8385,12 +8347,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublishResult"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
@@ -8416,7 +8378,10 @@ export interface operations {
     roll_back_book: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description 送り直しを見分ける鍵（同じ鍵なら、前に受け付けた仕事を返し、二度動かさない） */
+                "Idempotency-Key"?: string;
+            };
             path: {
                 book_id: string;
             };
@@ -8429,12 +8394,12 @@ export interface operations {
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublishResult"];
+                    "application/json": components["schemas"]["JobInfo"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

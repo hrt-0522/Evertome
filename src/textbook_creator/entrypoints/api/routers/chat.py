@@ -3,7 +3,7 @@
 使い方の説明役。「修正」のページでは修正の聞き取り役も兼ね、修正項目の案を返す（docs/design/chat.md）。
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Response
 
 from textbook_creator.application.chat.turn import (
     ChatError,
@@ -14,8 +14,10 @@ from textbook_creator.application.chat.turn import (
 from textbook_creator.domain.book import Book
 from textbook_creator.domain.revisions import RevisionError
 from textbook_creator.entrypoints.api.deps import ApiContext, Context
+from textbook_creator.entrypoints.api.jobs import accepted
 from textbook_creator.entrypoints.api.problems import ApiProblem
 from textbook_creator.entrypoints.api.schemas.chat import ChatMessageCreate, ChatState
+from textbook_creator.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
 
 router = APIRouter()
 
@@ -38,18 +40,22 @@ def get_chat(ctx: Context, book_id: str) -> ChatState:
 
 
 @router.post("/books/{book_id}/chat/messages", status_code=202)
-async def send_chat_message(ctx: Context, book_id: str, request: ChatMessageCreate) -> ChatState:
-    """発言（または聞き返しへの答え）を送り、エージェントのターンを裏で始める（202）。
-    答えは GET /chat で読む。考えている途中なら 409。"""
+async def send_chat_message(
+    ctx: Context,
+    book_id: str,
+    request: ChatMessageCreate,
+    response: Response,
+    idempotency_key: IdempotencyKey = "",
+) -> JobInfo:
+    """発言（または聞き返しへの答え）を送り、エージェントのターンを仕事として裏で始める（202 と
+    Location。#269）。答えは GET /chat で読む。考えている途中なら 409。"""
     book = ctx.book_or_404(book_id)
-    if ctx.chat_jobs.busy(book.id):
-        raise ApiProblem(409, "chat_busy", "エージェントが考えている途中です")
 
     async def turn() -> None:
         await chat_runner(ctx, book).send(request.text.strip(), request.answers, request.page)
 
-    await ctx.chat_jobs.start(book.id, turn)
-    return chat_state(ctx, book)
+    started = await ctx.chat_jobs.start(book.id, turn, "chat_turn", idempotency_key or None)
+    return accepted(started, book.id, response)
 
 
 @router.post("/books/{book_id}/chat/proposals/{proposal_id}:accept")
