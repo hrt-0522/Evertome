@@ -1,20 +1,13 @@
 import { LogOut } from "lucide-react";
-import { useEffect, useState } from "react";
-import { api } from "../../api/client";
+import { useSession } from "../../api/hooks";
 
 /**
  * ログアウト（#283）。ID 提供元でログインした画面だけに出す。この Mac の上の画面は
  * ログインを使わずに開けるので出さない。押すと、提供元の側のログインも終える。
  */
 export function LogoutButton({ collapsed }: { collapsed: boolean }) {
-  const [signedIn, setSignedIn] = useState(false);
-
-  useEffect(() => {
-    api
-      .session()
-      .then((session) => setSignedIn(session.kind === "token"))
-      .catch(() => setSignedIn(false));
-  }, []);
+  const { data: session } = useSession();
+  const signedIn = session?.kind === "token";
 
   if (!signedIn) return null;
   return (

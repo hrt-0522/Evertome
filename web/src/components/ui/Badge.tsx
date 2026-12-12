@@ -1,5 +1,5 @@
 import { CheckCircle2, CircleDot, Hourglass, OctagonX, PauseCircle, Square } from "lucide-react";
-import type { RunStatus } from "../../api/types";
+import type { RunStatus } from "../../api/models";
 
 const STATUS: Record<RunStatus, { label: string; className: string; icon: typeof CircleDot }> = {
   running: { label: "実行中", className: "text-cyan-300 bg-cyan-400/10 ring-cyan-400/30", icon: CircleDot },

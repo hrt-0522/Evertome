@@ -1,5 +1,5 @@
 import { CheckCircle2, CircleAlert } from "lucide-react";
-import type { AssetTask } from "../../api/types";
+import type { AssetTask } from "../../api/models";
 import { Card } from "../ui/Card";
 
 /** あなたがやること：設計書が求める素材を、どこから取ってきてどこに置くか。 */

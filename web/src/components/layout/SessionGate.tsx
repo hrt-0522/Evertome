@@ -1,6 +1,6 @@
 import { LockKeyhole, LogIn } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { onUnauthenticated } from "../../api/client";
+import { onUnauthenticated } from "../../api/http";
 
 /** 外から開いた画面のログインを始める場所（サーバーが提供元に飛ばす。#283） */
 export const loginUrl = (returnTo: string) => `/api/v1/session:login?return_to=${encodeURIComponent(returnTo)}`;

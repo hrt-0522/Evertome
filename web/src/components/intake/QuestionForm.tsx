@@ -1,6 +1,6 @@
 import { Check, Send } from "lucide-react";
 import { useState } from "react";
-import type { IntakeQuestion } from "../../api/types";
+import type { IntakeQuestion } from "../../api/models";
 
 export type Answers = Record<string, string | string[]>;
 

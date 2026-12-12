@@ -11,7 +11,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useEffect, useMemo } from "react";
-import type { Checkpoint, GraphDefinition, Metrics, Span } from "../../api/types";
+import type { Checkpoint, GraphDefinition, Metrics, Span } from "../../api/models";
 import { NODE_HEIGHT, NODE_WIDTH, layoutGraph } from "../../lib/graphLayout";
 import { secondsBetween } from "../../lib/format";
 import { ATTR } from "../../lib/spans";

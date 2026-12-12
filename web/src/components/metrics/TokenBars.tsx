@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { Bucket } from "../../api/types";
+import type { Bucket } from "../../api/models";
 import { formatTokens } from "../../lib/format";
 import { AXIS, SERIES } from "../../lib/palette";
 

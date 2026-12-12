@@ -1,7 +1,7 @@
 import { Trash2, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
-import type { BookSummary } from "../../api/types";
+import type { BookSummary } from "../../api/models";
 
 /** 本を消す：本のフォルダを books/.trash/ に移す（消さないので、フォルダを戻せば元どおり）。
  *  間違えて押さないよう、本のフォルダ名を入れるまで移すボタンを押せない。 */

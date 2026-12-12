@@ -1,5 +1,5 @@
 import { graphlib, layout as runLayout } from "@dagrejs/dagre";
-import type { GraphDefinition } from "../api/types";
+import type { GraphDefinition } from "../api/models";
 
 export const NODE_WIDTH = 196;
 export const NODE_HEIGHT = 76;

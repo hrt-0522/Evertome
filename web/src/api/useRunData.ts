@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./client";
-import type { Metrics, RunDetail, Span } from "./types";
+import type { Metrics, RunDetail, Span } from "./models";
 import { useEvents, useEventsConnected } from "./useEvents";
 
 export interface RunData {

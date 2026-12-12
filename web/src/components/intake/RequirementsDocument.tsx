@@ -1,5 +1,5 @@
 import { FileText, Pencil } from "lucide-react";
-import type { JsonSchema } from "../../api/types";
+import type { JsonSchema } from "./jsonSchema";
 import { formatDateTime } from "../../lib/format";
 
 type Requirements = Record<string, unknown>;

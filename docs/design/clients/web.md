@@ -55,7 +55,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 6. 切れたとき・失敗したとき
 
-- 変化は `/api/v1/events`（SSE）で受け、知らせが来た資源だけ GET で読み直す。数秒おきの問い合わせはなくした（#150。受け取りは `web/src/api/useEvents.ts` の 1 本）
+- 変化は `/api/v1/events`（SSE）で受け、知らせが来た資源の控えだけ読み直す。数秒おきの問い合わせはなくした（#150。受け取りは `web/src/api/useEvents.ts` の 1 本。知らせの種類ごとに読み直す控えは `web/src/api/queries.ts` の表。続けて来た知らせは 300 ミリ秒まとめ、同じ控えは 1 回だけ読み直す）。例外は LLM の採点で、終わりの知らせがないので、動いているあいだだけ数秒おきに読む
 - 切れたら、ブラウザの EventSource が `Last-Event-ID` を付けてつなぎ直す。つなぎ直すまでの間は画面の上に「つながっていません」を出し、ボタンは押せるままにする（押した操作は API が受け付けるか断るかを決める）
 - 長い処理（要件定義やチャットのターン、公開など）は、押したら仕事の帯を出し、終わりのイベントで結果を読み直す。画面を閉じても仕事は続く
 - 失敗は Problem Details の `detail` を、その操作の近くに出す。`code` が `unauthenticated` ならログインし直す案内、`conflict` なら「ほかで変わりました。読み直す」を出す
@@ -63,10 +63,13 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 7. 作り
 
-- 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作。データの取得は移るあいだ、今の自作の `api/client.ts` と並ぶ（#352）
+- 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作
 - 画面の場所は TanStack Router（`web/src/routes.tsx` にルートの木、`web/src/lib/router.ts` にリンクの作り方・パンくず・前の URL の読み替え）。リンクは `<Link {...runLink(...)}>` のように型付きで作り、`<a href>` で画面の中へ飛ばない（ページを読み込み直してしまう）
-- web/（React・TypeScript・Vite）。型は `npm run api:types` で api/openapi.json から作った `src/api/schema.d.ts` を使い、呼び出しは openapi-fetch で型付きにする（手書きの types.ts はなくす）
-- イベントの受け取りは 1 か所（`useEvents`）にまとめ、各画面は「どの資源の知らせで読み直すか」だけを書く
+- web/（React・TypeScript・Vite）。型は `npm run api:types` で api/openapi.json から作った `src/api/schema.d.ts` だけ。`src/api/models.ts` はその型に名前を付けるだけで、形を手で書かない（`models.test.ts` が確かめる）。答えの形の決まりは [api.md](../api.md) の「型」
+- 呼び出しは openapi-fetch（`src/api/http.ts`）で、道と引数と答えが型付き。失敗は Problem Details から `ApiError` にし、401 ならこの Mac の画面のセッションを作り直して 1 回だけやり直す。`src/api/client.ts` は操作ごとの関数（`api.*`）を並べる
+- 読む資源は TanStack Query で控える（`src/api/hooks.ts` の `useBooks`・`useRevisions` など。鍵は `src/api/queries.ts` の `queryKeys`、本の中の資源は `["book", 本, 資源]`）。控えは時間では古くせず、知らせで読み直す。操作の答えが資源の新しい形なら `useStore` で控えに入れ、ほかの資源に響くなら `useInvalidate` で読み直させる。バージョンの記録のように区切って読むものは無限の一覧（`useVersions`）
+- 例外：実行 1 つのスパンは追記だけの流れなので、`useRunData` が前回の位置から先だけを読んでつなげる（控えに入れると全部を読み直してしまう）
+- イベントの受け取りは 1 か所（`useEvents`）にまとめ、知らせから控えへの対応は `queries.ts` の表だけに書く。各画面は読み直しを書かない
 - 画面は、API の答えにある「状態」と「できる操作」でボタンを出し分ける。状態の移り方を画面で決め打ちしない
 - ビルドしたファイルは `src/textbook_creator/entrypoints/api/static/` に置き、サーバーは書き換えずにそのまま配る
 
@@ -76,8 +79,8 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | --- | --- |
 | 型・書き方・整形・ビルド | tsc・ESLint・Prettier・Vite（CI の web） |
 | 型が openapi.json と合うか | `npm run api:types` を CI で作り直して差を見る |
-| 部品 | Vitest＋Testing Library |
-| 画面が動くか | Playwright で、作り物の本を持つサーバーを動かし、主な流れ（本を作る→要件定義→Start→修正項目を採用）を通す |
+| 画面の中の決まり（URL・知らせと控えの対応・型の名前） | Vitest（`web/src/**/*.test.ts`。`npm run test`、`npm run check` に入っている）。部品を描いて確かめるのは Testing Library を足してから（#354） |
+| 画面が動くか | Playwright（`tests/entrypoints/api/test_screen_*.py`。pytest の中で、作り物の本を持つサーバーを動かして画面を操作する。Chromium がなければ飛ばすので、手元でも入れて動かす） |
 | 見た目 | 主な画面のスクリーンショットを Playwright で撮り、PR で見比べる |
 
 ## 9. 未決事項

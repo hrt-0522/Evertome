@@ -1,7 +1,5 @@
 import { ArrowRight, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../api/client";
-import type { RunListItem } from "../api/types";
+import { useRuns } from "../api/hooks";
 import { useNow } from "../api/useRunData";
 import { StatusBadge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
@@ -9,30 +7,13 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime, formatDuration, formatTokens, formatUsd, secondsBetween } from "../lib/format";
 import { useNavigate } from "@tanstack/react-router";
 import { runLink } from "../lib/router";
-import { useReloadOn } from "../api/useEvents";
 
 const LIVE = new Set(["running", "waiting"]);
 
 export function RunsPage({ bookId }: { bookId: string }) {
   const navigate = useNavigate();
-  const [runs, setRuns] = useState<RunListItem[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: runs, error, reload: load } = useRuns(bookId);
   const now = useNow();
-
-  const load = useCallback(() => {
-    api
-      .runs(bookId)
-      .then((value) => {
-        setRuns(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-  useReloadOn({ bookId, types: ["run.updated", "loop.changed"] }, load);
 
   return (
     <div className="mx-auto max-w-6xl">

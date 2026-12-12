@@ -1,4 +1,4 @@
-import type { RunRecord } from "../../api/types";
+import type { RunRecord } from "../../api/models";
 import { formatDateTime } from "../../lib/format";
 import { StatusBadge } from "../ui/Badge";
 

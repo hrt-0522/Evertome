@@ -1,16 +1,16 @@
 import { Globe } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../../api/client";
+import { useDeployments, useInvalidate, usePublishConditions, usePublishSettings, useStore } from "../../api/hooks";
+import { queryKeys } from "../../api/queries";
 import type {
   Book,
   Deployment,
-  Deployments,
   PreviewConditions,
-  PublishConditions,
   PublishResult,
   PublishSettings,
   PublishTarget,
-} from "../../api/types";
+} from "../../api/models";
 import { formatDateTime } from "../../lib/format";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
@@ -26,15 +26,9 @@ const QUIET_BUTTON =
  * 公開は、テスト公開に出ているものを作り直さずに上げる。前に出したものに戻せる（#319）。
  */
 export function PublishPanel({ book, onChange }: { book: Book; onChange: () => void }) {
-  const [settings, setSettings] = useState<PublishSettings | null>(null);
-  const [settingsError, setSettingsError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .publishSettings()
-      .then(setSettings)
-      .catch((caught) => setSettingsError(errorText(caught)));
-  }, []);
+  const { data: settings, error: settingsError } = usePublishSettings();
+  const store = useStore();
+  const setSettings = (value: PublishSettings) => store(queryKeys.publishSettings(), value);
 
   const configured = !!settings?.repo_url;
   return (
@@ -178,6 +172,7 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
   const [draft, setDraft] = useState(book.publish_slug);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const invalidate = useInvalidate();
 
   const save = async () => {
     setBusy(true);
@@ -185,6 +180,7 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
     try {
       await api.updateSettings(book.id, { publish_slug: draft });
       onChange();
+      invalidate(queryKeys.delivery(book.id)); // 公開の条件は名前で変わる
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -246,21 +242,15 @@ function deploymentLine(deployment: Deployment) {
 function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet: boolean; blocker: string | null }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [result, setResult] = useState<PublishResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [deployments, setDeployments] = useState<Deployments | null>(null);
-  const [conditions, setConditions] = useState<PublishConditions | null>(null);
-
-  const reload = useCallback(() => {
-    api
-      .deployments(book.id)
-      .then(setDeployments)
-      .catch((caught) => setError(errorText(caught)));
-    api
-      .publishConditions(book.id)
-      .then(setConditions)
-      .catch((caught) => setError(errorText(caught)));
-  }, [book.id]);
-  useEffect(reload, [reload, book.publish_slug]);
+  const [actionError, setError] = useState<string | null>(null);
+  // 公開の先の様子と条件。公開・バージョンの記録が変わった知らせで読み直す（queries.ts）
+  const deploymentsQuery = useDeployments(book.id);
+  const conditionsQuery = usePublishConditions(book.id);
+  const deployments = deploymentsQuery.data;
+  const conditions = conditionsQuery.data;
+  const error = actionError ?? deploymentsQuery.error ?? conditionsQuery.error;
+  const invalidate = useInvalidate();
+  const reload = () => invalidate(queryKeys.delivery(book.id));
 
   const run = async (key: string, action: () => Promise<PublishResult>) => {
     setBusy(key);

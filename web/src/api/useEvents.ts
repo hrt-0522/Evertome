@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { api } from "./client";
-import type { EventMessage, EventType } from "./types";
+import type { EventMessage, EventType } from "./models";
 
 /**
  * 変化のイベント（/api/v1/events の SSE）の受け取りを 1 か所にまとめる（#150）。
@@ -115,28 +115,6 @@ export function useEvents(filter: EventFilter, handle: (event: EventMessage | nu
       handleRef.current(event);
     });
   }, [bookId, typesKey]);
-}
-
-/**
- * 合う知らせが来たら reload を呼ぶ。続けて来た知らせは delayMs の間まとめて 1 回にする
- * （ループが書いている間は、同じファイルが何度も変わる）。
- */
-export function useReloadOn(filter: EventFilter, reload: () => void, delayMs = 300) {
-  const timer = useRef<number | null>(null);
-  const reloadRef = useRef(reload);
-  useEffect(() => {
-    reloadRef.current = reload;
-  });
-  useEffect(
-    () => () => {
-      if (timer.current) window.clearTimeout(timer.current);
-    },
-    [],
-  );
-  useEvents(filter, () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => reloadRef.current(), delayMs);
-  });
 }
 
 /** イベントの流れにつながっているか（つながっていない間は、画面の中身が古いかもしれない）。 */

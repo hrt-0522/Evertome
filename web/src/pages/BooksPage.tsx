@@ -1,7 +1,7 @@
 import { ArrowRight, BookOpen, FlaskConical, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../api/client";
-import type { BookSummary } from "../api/types";
+import { useState } from "react";
+import { useBooks } from "../api/hooks";
+import type { BookSummary } from "../api/models";
 import { DeleteBookDialog } from "../components/book/DeleteBookDialog";
 import { NewBookDialog } from "../components/book/NewBookDialog";
 import { LoginPanel } from "../components/layout/LoginPanel";
@@ -10,28 +10,11 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
 import { bookLink } from "../lib/router";
-import { useReloadOn } from "../api/useEvents";
 
 export function BooksPage() {
-  const [books, setProjects] = useState<BookSummary[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: books, error, reload: load } = useBooks();
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<BookSummary["book"] | null>(null);
-
-  const load = useCallback(() => {
-    api
-      .books()
-      .then((value) => {
-        setProjects(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-  useReloadOn({ types: ["book.updated", "loop.changed", "run.updated", "versions.updated"] }, load);
 
   return (
     <div className="mx-auto max-w-6xl">

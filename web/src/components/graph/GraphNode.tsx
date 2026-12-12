@@ -1,6 +1,6 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { Bot, Boxes, CircleStop, FunctionSquare } from "lucide-react";
-import type { GraphNode as GraphNodeDef } from "../../api/types";
+import type { GraphNode as GraphNodeDef } from "../../api/models";
 import { formatDuration } from "../../lib/format";
 
 export type NodeState = "running" | "active" | "visited" | "idle";

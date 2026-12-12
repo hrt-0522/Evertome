@@ -1,7 +1,7 @@
 import { Loader2, RotateCcw, Scissors } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
-import type { RequirementsChange } from "../../api/types";
+import type { RequirementsChange } from "../../api/models";
 
 const BUTTON =
   "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40";

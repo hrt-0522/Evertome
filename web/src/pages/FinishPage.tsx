@@ -1,7 +1,6 @@
 import { CheckCircle2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../api/client";
-import type { BookSummary, FinishFinding, FinishInfo } from "../api/types";
+import { useFinish } from "../api/hooks";
+import type { BookSummary, FinishFinding } from "../api/models";
 import { LedgerCandidates } from "../components/LedgerCandidates";
 import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
@@ -9,7 +8,6 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
 import { revisionsLink } from "../lib/router";
-import { useReloadOn } from "../api/useEvents";
 
 /** 仕上げ：報告を読む。人には返さないので、ここで決めることはない（#41）。
  *  仕上げのグラフは、部ごとの一貫性レビューと図のレビュー → 全体を照らすレビュー → 仕上げエージェント
@@ -17,23 +15,7 @@ import { useReloadOn } from "../api/useEvents";
  *  判断の要る指摘は、修正項目の候補になる。 */
 export function FinishPage({ summary }: { summary: BookSummary }) {
   const bookId = summary.book.id;
-  const [info, setInfo] = useState<FinishInfo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = useCallback(() => {
-    api
-      .finish(bookId)
-      .then((value) => {
-        setInfo(value);
-        setError(null);
-      })
-      .catch((caught) => setError(String(caught)));
-  }, [bookId]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-  useReloadOn({ bookId, types: ["book.updated", "run.updated", "loop.changed"] }, load);
+  const { data: info, error } = useFinish(bookId);
 
   const report = info?.report;
 

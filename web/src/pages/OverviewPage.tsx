@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { type ReactNode, useMemo, useState } from "react";
 import type { RunData } from "../api/useRunData";
-import type { GraphDefinition, RunDetail, Span } from "../api/types";
+import type { GraphDefinition, RunDetail, Span } from "../api/models";
 import { GraphView } from "../components/graph/GraphView";
 import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";

@@ -1,4 +1,4 @@
-import type { Bucket } from "../../api/types";
+import type { Bucket } from "../../api/models";
 import { formatDuration, formatTokens, formatUsd } from "../../lib/format";
 
 /** 表で見る（チャートの代わりにも、数を正確に読みたいときにも） */
