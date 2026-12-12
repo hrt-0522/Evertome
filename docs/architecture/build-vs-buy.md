@@ -51,7 +51,13 @@
 | ログイン（ID の提供元） | Auth0、Google（OIDC） | Auth0 | 既製（外に任せる） | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md)・[0045](../adr/0045-auth0-configured-with-terraform.md) |
 | トークンの確かめ | authlib、PyJWT | authlib（`adapters/auth/oidc.py`） | 既製 | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md) |
 | ID 提供元の設定 | Terraform | Terraform（`infra/auth0/`） | 既製 | 2 | [0045](../adr/0045-auth0-configured-with-terraform.md) |
-| 画面 | React＋Vite、React Flow | 同じ（`web/`）。API の型は openapi-typescript で作る | 既製 | 1 | [design/ui.md](../design/ui.md) |
+| 画面の土台 | React＋Vite＋Tailwind CSS | 同じ（`web/`） | 既製 | 1 | [design/ui.md](../design/ui.md) |
+| 画面の API の型 | openapi-typescript＋openapi-fetch | openapi-typescript（`schema.d.ts`）。openapi-fetch に移り手書きの `types.ts` をなくすのは #352 | 既製 | 1 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
+| 画面のデータの取得と控え | TanStack Query、SWR | 自作（`api/client.ts` と `useState`／`useEffect`）。TanStack Query に移すのは #352 | 自作 → 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
+| 画面の場所 | TanStack Router、React Router | 自作（`lib/router.ts` のハッシュ）。TanStack Router とパスの URL に移すのは #353 | 自作 → 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md)・[0048](../adr/0048-two-level-navigation-and-path-urls.md) |
+| 画面の部品と表 | shadcn/ui（Base UI）、TanStack Table | 自作（`components/ui/` に少し）。移すのは #354 | 自作 → 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
+| 図とグラフ | React Flow、Recharts | 同じ | 既製 | 1 | [design/ui.md](../design/ui.md) |
+| 本の見せ方（ループの図・トレースの読み方） | ― | 自作 | 自作 | 3 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | コマンド | Typer、Click | 標準ライブラリの argparse（`entrypoints/cli.py`） | 既製（標準ライブラリ） | ― | ― |
 
 ### 保存・プロセス・本の書き出し
