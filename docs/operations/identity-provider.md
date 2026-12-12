@@ -95,6 +95,7 @@ Google のログインには、自分の Google の OAuth クライアントを�
 - Terraform と auth0 プロバイダーの版を上げる：公開日と、その版に侵入などの告知がないかを確かめ、2 の手順で署名と照らしてから `versions.tf` を直し、`terraform init -upgrade` で変わった `.terraform.lock.hcl` も同じ PR に入れる
 - ログインしてよい人を変える：`auth0.tfvars` の `allowed_emails` を直し、`allowed_emails_version` を 1 つ上げて当てる（値は状態に残さないので、変わったことを番号で知らせる）
 - Tailscale の名前で画面を開く：`auth0.tfvars` の `screen_origins` に足して当てる。サーバーの `--allow-host` にも同じ名前を足す
+- 道具の名前を変えた（[ADR 0075](../adr/0075-rename-to-evertome.md)・#448）：クライアント・API・Action の表示名、ログインを断る文、デスクトップとスマホの戻り先（`evertome-desktop://`・`evertome-mobile://`。まだ使うアプリはない）を変えた。クライアントと API は名前だけの書き換えで、ID は変わらない（Action の名前が作り直しになったら、`plan` で付け替え（`auth0_trigger_actions`）も一緒に出るのを確かめる）。当てたあとサーバーの設定（`identity-provider.json`）の書き出しとログインのやり直しは要らない
 - Google の OAuth クライアントの秘密を入れ替える：Google Cloud で新しい秘密を作り、`auth0.tfvars` の `google_client_secret` を直して当ててから、古い秘密を消す
 
 ## 壊れたとき・戻すとき
