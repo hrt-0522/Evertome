@@ -59,7 +59,14 @@ shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここ�
 - 行を押して開く形にはしない。開くものは、行の中の名前をリンクにする（キーボードと読み上げで使えるように）
 - 使っているところ：実行の一覧、参照したリンク、実行のメトリクスの集計（役ごと・道具ごとなど）
 
-## 5. テスト
+## 5. 本の概要の部品
+
+- `components/book/LoopDiagram.tsx`：本をつくるループの図（[ADR 0055](../adr/0055-book-overview-hub-loop-diagram.md)）。SVG ではなく番号付きの一覧（`ol`）で描き、フェーズと輪の段を文として読めるようにする。今ここは `aria-current="step"`。状態は色だけでなく文字（「済み」「今ここ」など）でも出す
+- `components/book/YourTurnPanel.tsx`：あなたの番。`region`「あなたの番」の中にリンクの一覧
+- 何を出すかは `lib/bookOverview.ts`（`overviewPhases`・`currentStep`・`yourTurnItems`）が本の状態から決める。部品は描くだけ
+- テストは `lib/bookOverview.test.ts`（決め方）と `components/book/BookOverview.test.tsx`（役割・今ここ・リンク・axe）、画面は `tests/entrypoints/api/test_screen_book_overview.py`
+
+## 6. テスト
 
 - 主な画面（本の一覧・設定と、本の中の 10 ページ）は、幅 1440 px と 375 px で axe の違反がなく、375 px で横にはみ出さないことを、Playwright の画面テスト（`tests/entrypoints/api/test_screen_narrow_and_axe.py`）で確かめる。色の見え方（コントラスト）もここで見る
 - 一覧の表は `web/src/components/ui/DataTable.test.tsx`（並べ替え・aria-sort・探す欄・空のとき・axe）
@@ -67,7 +74,7 @@ shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここ�
 - jsdom では色の見え方（コントラスト）を計れないので、部品のテストでは axe のその規則を外している
 - 部品の見本（Storybook）は #372
 
-## 6. まだのこと
+## 7. まだのこと
 
 - ボタン・入力・印の書き方が、ページごとの Tailwind のクラスのまま残っている。ページを作り直すとき（#358〜#360）に部品へ置き換える。ダイアログ（新しい本・本を消す）は置き換えた（#370）
 - 部品の見本（#372）
