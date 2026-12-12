@@ -146,6 +146,15 @@ class GitBookVersioning:
             raise UnknownVersionError(f"この本の記録にありません：{after}")
         return self.read_entries(limit, after)
 
+    def records_since(self, commit: str) -> int | None:
+        try:
+            check_commit(commit)
+        except UnknownVersionError:
+            return None
+        if self.head() is None or not self.is_recorded(commit):
+            return None
+        return int(self.git("rev-list", "--count", f"{commit}..HEAD").strip() or 0)
+
     def is_recorded(self, commit: str) -> bool:
         """commit が今の記録（HEAD から辿れるもの）に入っているか。"""
         try:

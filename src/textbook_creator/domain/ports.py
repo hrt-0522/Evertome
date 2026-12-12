@@ -488,6 +488,13 @@ class BookVersioning(Protocol):
         """
         ...
 
+    def records_since(self, commit: str) -> int | None:
+        """記録 commit より新しい記録の数（公開したあとに直した数。#101）。
+
+        差分は計算せず記録を数えるだけなので軽い。記録にない commit なら None。
+        """
+        ...
+
     def backup_status(self) -> BackupStatus: ...
 
     def set_remote(self, url: str) -> BackupStatus:

@@ -110,6 +110,8 @@ export type StatusBoard = Schemas["StatusBoard"];
 export type BookStatusRow = Schemas["BookStatusRow"];
 export type StatusWaitItem = Schemas["Wait"];
 export type StatusPlace = Schemas["Place"];
+export type StatusBackup = Schemas["BackupFacts"];
+export type StatusPublish = Schemas["PublishFacts"];
 export type YourTurn = Schemas["YourTurnItem"];
 /** 状態の絞り込み（GET /status の query） */
 export type StatusQuery = NonNullable<operations["get_status"]["parameters"]["query"]>;

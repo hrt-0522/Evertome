@@ -231,3 +231,22 @@ def test_export_refuses_an_unknown_version_and_a_non_empty_target(book, tmp_path
     (tmp_path / "full" / "old.txt").write_text("old", encoding="utf-8")
     with pytest.raises(VersioningError, match="空ではありません"):
         versioning.export(entry.commit, tmp_path / "full")
+
+
+def test_records_since_counts_the_records_after_a_version(book):
+    """公開した版より新しい記録の数（#101）。差分は計算せず、記録を数えるだけ。"""
+    versioning = GitBookVersioning(BookPaths(book))
+    published = versioning.record("公開する")
+    assert published is not None
+    assert versioning.records_since(published.commit) == 0
+    (book / "book.json").write_text('{"name": "本 2"}\n', encoding="utf-8")
+    versioning.record("名前を変える")
+    versioning.record("区切り", allow_empty=True)
+    assert versioning.records_since(published.commit) == 2
+
+
+def test_records_since_an_unknown_version_is_none(book):
+    versioning = GitBookVersioning(BookPaths(book))
+    assert versioning.records_since("a" * 40) is None  # 記録がまだない
+    versioning.record("最初")
+    assert versioning.records_since("b" * 40) is None  # この本の記録にない

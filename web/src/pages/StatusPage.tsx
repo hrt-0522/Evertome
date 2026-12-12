@@ -3,8 +3,16 @@ import { useStatus } from "../api/hooks";
 import type { BookStatusRow } from "../api/models";
 import { DataTable, dataColumns } from "../components/ui/DataTable";
 import { yourTurnTarget } from "../lib/bookOverview";
-import { STATUS_WAITS, type StatusSearch, type StatusWait, bookLink, chaptersLink, tracesLink } from "../lib/router";
-import { placeText, waitText } from "../lib/statusBoard";
+import {
+  STATUS_WAITS,
+  type StatusSearch,
+  type StatusWait,
+  bookLink,
+  chaptersLink,
+  releasesLink,
+  tracesLink,
+} from "../lib/router";
+import { backupText, placeText, publishText, waitText } from "../lib/statusBoard";
 
 export const WAIT_LABELS: Record<StatusWait, string> = {
   quota: "利用枠の戻り待ち",
@@ -25,6 +33,13 @@ function phaseText(row: BookStatusRow): string {
   if (row.alive) return `${phase}：動いている`;
   return row.desired === "running" ? `${phase}：動かしたいが止まっている` : `${phase}：止まっている`;
 }
+
+const BACKUP_STYLE: Record<BookStatusRow["backup"]["state"], string> = {
+  none: "text-muted-foreground",
+  ok: "text-slate-300",
+  behind: "text-amber-200",
+  error: "text-rose-300",
+};
 
 const COLUMNS = [
   column.accessor("title", {
@@ -114,6 +129,38 @@ const COLUMNS = [
         </ul>
       ),
   }),
+  column.display({
+    id: "backup",
+    header: "控え",
+    meta: { className: "text-[12.5px]" },
+    cell: ({ row: { original: row } }) => (
+      <Link {...releasesLink(row.book_id)} className={`hover:underline ${BACKUP_STYLE[row.backup.state]}`}>
+        {backupText(row.backup)}
+        {row.backup.error && <span className="block text-[11px] text-rose-300/80">{row.backup.error}</span>}
+      </Link>
+    ),
+  }),
+  column.display({
+    id: "publish",
+    header: "公開",
+    meta: { className: "text-[12.5px]" },
+    cell: ({ row: { original: row } }) =>
+      row.publish_slug === null ? (
+        <span className="text-muted-foreground">公開用の名前なし</span>
+      ) : (
+        <Link {...releasesLink(row.book_id)} className="block text-slate-300 hover:underline">
+          <span className="font-mono text-[11.5px] text-slate-400">{row.publish_slug}</span>
+          <dl className="mt-0.5 space-y-0.5">
+            {row.publish.map((item) => (
+              <div key={item.target} className="flex gap-1.5">
+                <dt className="text-muted-foreground">{item.label}</dt>
+                <dd className={item.changes_since ? "text-amber-200" : undefined}>{publishText(item)}</dd>
+              </div>
+            ))}
+          </dl>
+        </Link>
+      ),
+  }),
 ];
 
 const SELECT_CLASS = "border-input bg-background rounded-md border px-2 py-1.5 text-slate-100";
@@ -134,7 +181,7 @@ export function StatusPage({ search }: { search: StatusSearch }) {
       <div>
         <h1 className="text-xl font-semibold text-slate-100">状態</h1>
         <p className="text-muted-foreground text-[13px]">
-          全部の本の、今のフェーズと場所、待っているもの、あなたの番です。行の本から本の概要へ、今の場所からその本のトレースへ移れます。
+          全部の本の、今のフェーズと場所、待っているもの、あなたの番、控えと公開の状態です。行の本から本の概要へ、今の場所からその本のトレースへ移れます。
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3 text-[12.5px]">

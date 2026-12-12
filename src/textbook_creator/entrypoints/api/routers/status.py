@@ -1,4 +1,4 @@
-"""本をまたいだ状態（#379）：本ごとに、今どこで何を待っているか。
+"""本をまたいだ状態（#379）：本ごとに、今どこで何を待っているか。控えと公開の状態も並べる（#101）。
 
 読むだけ。型は schemas/status.py。"""
 
@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query
 
 from textbook_creator.application import status
 from textbook_creator.application.status import WaitKind
+from textbook_creator.delivery.domain.deployments import Deployment
 from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.api.deps import ApiContext, Context
 from textbook_creator.entrypoints.api.routers.books import summary_data
@@ -29,10 +30,11 @@ def running_detail(book: Book, summary: dict[str, Any]) -> dict[str, Any] | None
         return None
 
 
-def book_row(ctx: ApiContext, book: Book) -> dict[str, Any]:
+def book_row(ctx: ApiContext, book: Book, history: list[Deployment]) -> dict[str, Any]:
     summary = summary_data(ctx, book)
     services = ctx.services(book)
-    return status.book_status(summary, status.intake_facts(services), running_detail(book, summary))
+    row = status.book_status(summary, status.intake_facts(services), running_detail(book, summary))
+    return {**row, **status.pipeline_facts(services, history, book.publish_slug)}
 
 
 @router.get("/status")
@@ -46,5 +48,6 @@ def get_status(
     ordered = sorted(
         ctx.catalog.books(), key=lambda book: f"{book.created_at}\x00{book.id}", reverse=True
     )
-    rows = [book_row(ctx, book) for book in ordered]
+    history = ctx.delivery.deployments.history()  # 配布の記録は全部の本で 1 回だけ読む
+    rows = [book_row(ctx, book, history) for book in ordered]
     return StatusBoard.of(status.board(rows, wait))

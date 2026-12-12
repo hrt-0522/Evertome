@@ -3,12 +3,18 @@
 「あなたの番」（人の答えを待っているもの。ui.md 5 節）の決め方はここだけにする。本の概要（ハブ）・
 状態の画面・ほかの入口（CLI・MCP・スマホ）は、どれも API の答えを読む。
 入力は本のまとめ（books.book_summary＋ループの状態）、要件定義の状態、動いている実行の様子。読むだけ。
+控えと公開（#101、ADR 0062）は、本の記録の控えの状態と配布の記録から、パイプラインのどこまで
+進んだかを並べる。
 """
 
+from collections.abc import Callable
 from typing import Any, Literal
 
 from textbook_creator.application.requirements_change import latest_change
 from textbook_creator.application.services import BookServices
+from textbook_creator.delivery.domain.deployments import Deployment, current_deployment
+from textbook_creator.delivery.domain.publishing import TARGET_LABELS, PublishTarget
+from textbook_creator.domain.versioning import BackupStatus
 
 YourTurnId = Literal["questions", "requirements", "change", "revisions", "assets"]
 WaitKind = Literal["quota", "person", "assets"]
@@ -17,6 +23,13 @@ WAIT_LABELS: dict[str, str] = {
     "quota": "利用枠の戻り待ち",
     "person": "あなたの番",
     "assets": "素材待ち",
+}
+BackupState = Literal["none", "ok", "behind", "error"]
+BACKUP_LABELS: dict[str, str] = {
+    "none": "未設定",
+    "ok": "済み",
+    "behind": "送っていない記録あり",
+    "error": "送れなかった",
 }
 # 実行が戻る時刻を待っているとき（利用枠の上限、人の対応が要る上限）
 WAITING_RUN = frozenset({"waiting", "paused"})
@@ -138,3 +151,59 @@ def board(rows: list[dict[str, Any]], wait: WaitKind | None) -> dict[str, Any]:
         row for row in rows if wait is None or any(item["kind"] == wait for item in row["waits"])
     ]
     return {"items": shown, "your_turn": sum(len(row["your_turn"]) for row in rows)}
+
+
+# ---- 控えと公開（#101） ----
+
+
+def backup_state(backup: BackupStatus) -> BackupState:
+    if not backup.remote_url:
+        return "none"
+    if backup.last_error:
+        return "error"
+    return "behind" if backup.unpushed else "ok"
+
+
+def backup_facts(backup: BackupStatus) -> dict[str, Any]:
+    """控えの状態の行（未設定・済み・送っていない記録あり・送れなかった）。"""
+    state = backup_state(backup)
+    return {
+        "state": state,
+        "label": BACKUP_LABELS[state],
+        "last_push_at": backup.last_push_at,
+        "unpushed": backup.unpushed,
+        "error": backup.last_error,
+    }
+
+
+def publish_facts(
+    history: list[Deployment], slug: str, records_since: Callable[[str], int | None]
+) -> list[dict[str, Any]]:
+    """公開の先ごとに、今出ている本のバージョンと、そのあとに直した記録の数。
+
+    history は配布の記録（古い順、全部の本）。slug が空なら出していない。
+    records_since は本のバージョンより新しい記録の数（記録にない版なら None）。
+    """
+    facts = []
+    for target in PublishTarget:
+        current = current_deployment(history, target, slug) if slug else None
+        facts.append(
+            {
+                "target": target.value,
+                "label": TARGET_LABELS[target],
+                "deployed_at": current.finished_at if current else None,
+                "book_version": current.book_version if current else None,
+                "changes_since": records_since(current.book_version) if current else None,
+            }
+        )
+    return facts
+
+
+def pipeline_facts(services: BookServices, history: list[Deployment], slug: str) -> dict[str, Any]:
+    """本 1 冊の控えと公開（状態の行に足す）。git は数えるだけで、差分は計算しない。"""
+    versioning = services.versioning
+    return {
+        "publish_slug": slug or None,
+        "backup": backup_facts(versioning.backup_status()),
+        "publish": publish_facts(history, slug, versioning.records_since),
+    }
