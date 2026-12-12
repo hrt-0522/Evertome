@@ -1,8 +1,8 @@
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { useRuns } from "../api/hooks";
 import { useNow } from "../api/useRunData";
-import { StatusBadge } from "../components/ui/Badge";
-import { Card } from "../components/ui/Card";
+import { StatusBadge } from "../components/ui/StatusBadge";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime, formatDuration, formatTokens, formatUsd, secondsBetween } from "../lib/format";
 import { useNavigate } from "@tanstack/react-router";
@@ -37,7 +37,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
         </EmptyState>
       )}
       {runs && runs.length > 0 && (
-        <Card bodyClassName="p-0">
+        <Panel bodyClassName="p-0">
           <table className="w-full text-[13px]">
             <thead className="text-[11px] text-slate-500">
               <tr className="border-b border-white/5">
@@ -96,7 +96,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
               })}
             </tbody>
           </table>
-        </Card>
+        </Panel>
       )}
     </div>
   );

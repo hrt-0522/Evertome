@@ -55,9 +55,13 @@ cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | recharts | グラフ（数字） | MIT |
 | react-markdown・remark-gfm | Markdown の表示 | MIT |
 | lucide-react | アイコン | ISC |
+| @tanstack/react-router | 画面の場所（パスの URL。ADR 0048・0049） | MIT |
+| @tanstack/react-query・openapi-fetch | データの取得と控え、型付きの API の呼び出し（ADR 0049・0050） | MIT |
+| @base-ui/react | 基本の部品の中身（ダイアログ・タブなど。shadcn/ui の Base UI 版、ADR 0051） | MIT |
+| class-variance-authority・clsx・tailwind-merge | 部品の見た目の出し分けとクラスのまとめ（shadcn/ui の決まり） | Apache-2.0・MIT・MIT |
 | @fontsource-variable/inter・jetbrains-mono・noto-sans-jp | 画面の書体 | OFL-1.1 |
 
-間接の依存を含め、本番に入るものは MIT・ISC・BSD-3-Clause と、書体の OFL-1.1 だけです（package-lock.json で数えた）。
+間接の依存を含め、本番に入るものは MIT・ISC・BSD-3-Clause と、書体の OFL-1.1、class-variance-authority の Apache-2.0、isbot（TanStack Router が使う）の Unlicense だけです（package-lock.json で数えた）。どれも MIT の道具に入れてよいライセンスです（Apache-2.0 は、配るときに著作権の表示とライセンスの文を残す）。
 
 ### 3.2 開発だけで使うもの（devDependencies）
 

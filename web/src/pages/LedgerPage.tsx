@@ -5,7 +5,7 @@ import { useInvalidate, useLedger, useStore } from "../api/hooks";
 import type { LedgerEntry } from "../api/models";
 import { queryKeys } from "../api/queries";
 import { LedgerCandidates } from "../components/LedgerCandidates";
-import { Pill } from "../components/ui/Badge";
+import { Pill } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 
 // 種類の並び（domain/ledger.py の LedgerKind と同じ）

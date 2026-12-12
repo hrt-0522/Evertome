@@ -2,7 +2,7 @@ import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { BookSummary } from "../../api/models";
-import { StatusBadge } from "../ui/Badge";
+import { StatusBadge } from "../ui/StatusBadge";
 
 const DESIRED_LABEL = { running: "動かす", stopped: "止める", idle: "待機" } as const;
 const RESUMABLE = ["running", "waiting", "paused", "stopped"];

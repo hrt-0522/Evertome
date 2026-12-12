@@ -1,6 +1,6 @@
 import type { RunRecord } from "../../api/models";
 import { formatDateTime } from "../../lib/format";
-import { StatusBadge } from "../ui/Badge";
+import { StatusBadge } from "../ui/StatusBadge";
 
 export function RunHeader({ run }: { run: RunRecord }) {
   return (

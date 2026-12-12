@@ -3,8 +3,8 @@ import type { RunData } from "../api/useRunData";
 import type { GraphDefinition, Metrics, RoleDescription } from "../api/models";
 
 type SkillUsage = Metrics["skills"][string];
-import { Pill } from "../components/ui/Badge";
-import { Card } from "../components/ui/Card";
+import { Pill } from "../components/ui/StatusBadge";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 
 // グラフの名前を、画面のフェーズの名前にする（知らないグラフは名前のまま）
@@ -88,7 +88,7 @@ export function RolesPage({ data }: { data: RunData }) {
 function RoleCard({ role, label, usage }: { role: RoleDescription; label: string; usage: SkillUsage | undefined }) {
   const model = modelLabel(role.model);
   return (
-    <Card
+    <Panel
       className="min-w-0"
       title={
         <span className="flex min-w-0 flex-col">
@@ -129,7 +129,7 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
           <Row term="指示文" value={role.prompt ?? "—"} mono />
         </dl>
       </div>
-    </Card>
+    </Panel>
   );
 }
 

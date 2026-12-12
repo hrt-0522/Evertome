@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-interface CardProps {
+interface PanelProps {
   title?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -8,7 +8,7 @@ interface CardProps {
   children: ReactNode;
 }
 
-export function Card({ title, actions, className = "", bodyClassName = "p-4", children }: CardProps) {
+export function Panel({ title, actions, className = "", bodyClassName = "p-4", children }: PanelProps) {
   return (
     <section className={`glass rounded-2xl ${className}`}>
       {(title || actions) && (

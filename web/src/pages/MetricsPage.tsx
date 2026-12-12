@@ -2,7 +2,7 @@ import type { RunData } from "../api/useRunData";
 import { BucketTable } from "../components/metrics/BucketTable";
 import { DurationBars } from "../components/metrics/DurationBars";
 import { TokenBars } from "../components/metrics/TokenBars";
-import { Card } from "../components/ui/Card";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDuration } from "../lib/format";
 
@@ -17,39 +17,39 @@ export function MetricsPage({ data }: { data: RunData }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="役ごとのトークン">
+        <Panel title="役ごとのトークン">
           <TokenBars buckets={metrics.by_role} />
-        </Card>
-        <Card title="役ごとの作業時間">
+        </Panel>
+        <Panel title="役ごとの作業時間">
           <DurationBars values={seconds} />
-        </Card>
+        </Panel>
       </div>
-      <Card title="役ごと（表）">
+      <Panel title="役ごと（表）">
         <BucketTable buckets={metrics.by_role} nameLabel="役" />
-      </Card>
+      </Panel>
       {Object.entries(metrics.by_context).map(([key, buckets]) => (
-        <Card key={key} title={`${key} ごと`}>
+        <Panel key={key} title={`${key} ごと`}>
           <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
             <TokenBars buckets={buckets} />
             <BucketTable buckets={buckets} nameLabel={key} />
           </div>
-        </Card>
+        </Panel>
       ))}
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <Card title="ツール">
+        <Panel title="ツール">
           <BucketTable buckets={metrics.tools} nameLabel="ツール" timeOnly />
-        </Card>
-        <Card title={`利用枠の上限で待った時間（計 ${formatDuration(waitTotal)}）`}>
+        </Panel>
+        <Panel title={`利用枠の上限で待った時間（計 ${formatDuration(waitTotal)}）`}>
           {waitTotal === 0 ? (
             <div className="text-[12px] text-slate-500">待ちはありません</div>
           ) : (
             <DurationBars values={metrics.waits} />
           )}
-        </Card>
+        </Panel>
       </div>
-      <Card title="ノードごと">
+      <Panel title="ノードごと">
         <BucketTable buckets={metrics.by_node} nameLabel="グラフ:ノード" />
-      </Card>
+      </Panel>
     </div>
   );
 }

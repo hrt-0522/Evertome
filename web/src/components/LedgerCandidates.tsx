@@ -4,8 +4,8 @@ import { api, type LedgerBulkResult, type LedgerState } from "../api/client";
 import { useInvalidate, useLedger, useStore } from "../api/hooks";
 import type { LedgerEntry } from "../api/models";
 import { queryKeys } from "../api/queries";
-import { Pill } from "./ui/Badge";
-import { Card } from "./ui/Card";
+import { Pill } from "./ui/StatusBadge";
+import { Panel } from "./ui/Panel";
 
 const FIELD =
   "w-full rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
@@ -59,7 +59,7 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
   if (!state || (candidates.length === 0 && !error && !notice)) return null;
 
   return (
-    <Card
+    <Panel
       title={
         <span className="inline-flex items-center gap-2">
           <BookCheck size={14} /> 決めごと台帳の候補 {candidates.length} 件
@@ -100,7 +100,7 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
           />
         ))}
       </ul>
-    </Card>
+    </Panel>
   );
 }
 

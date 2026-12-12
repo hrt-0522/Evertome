@@ -1,5 +1,5 @@
 import type { RunData } from "../api/useRunData";
-import { Card } from "../components/ui/Card";
+import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 
 const TONES: Record<string, string> = {
@@ -19,7 +19,7 @@ export function DomainPage({ data }: { data: RunData }) {
   if (!table || table.rows.length === 0)
     return <EmptyState title="本の状態はまだありません">計画が進むと、ここに章の表が出ます。</EmptyState>;
   return (
-    <Card title={table.title ?? "本の状態"} bodyClassName="overflow-x-auto p-0">
+    <Panel title={table.title ?? "本の状態"} bodyClassName="overflow-x-auto p-0">
       <table className="w-full text-[12.5px]">
         <thead className="text-[11px] text-slate-500">
           <tr className="border-b border-white/5">
@@ -48,6 +48,6 @@ export function DomainPage({ data }: { data: RunData }) {
           ))}
         </tbody>
       </table>
-    </Card>
+    </Panel>
   );
 }

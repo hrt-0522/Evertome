@@ -1,0 +1,59 @@
+# 画面の部品と見た目の決まり
+
+この文書は、画面（`web/`）の部品集と見た目の決まり（デザイントークン）を表す。今を表すので、部品や決まりを変えたら同じ PR で直す。なぜこの形にしたかは [ADR 0051](../adr/0051-design-tokens-and-shadcn-kit.md)、使う道具を選んだ理由は [ADR 0049](../adr/0049-standard-web-foundation-libraries.md)。画面の並びとページの型は [ui.md](ui.md)。
+
+## 1. 層
+
+| 層 | 置き場 | 中身 | 本のことを知るか |
+| --- | --- | --- | --- |
+| 見た目の決まり | `web/src/styles.css` | 色・角の丸み・文字。意味の名前で 1 か所に | 知らない |
+| 基本の部品 | `web/src/components/ui/`（小文字のファイル名） | shadcn/ui（Base UI 版）を手元に持ったもの：ボタン・入力・ダイアログ・タブ・印・カード・お知らせ・表 | 知らない |
+| 画面の部品 | `web/src/components/ui/`（大文字のファイル名）、`components/layout/` | 欄（Panel）・状態の印（StatusBadge）・空のとき（EmptyState）など、ページの型を作る部品 | 少し（実行の状態の名前など） |
+| 本の部品とページ | `web/src/components/book/` ほか、`web/src/pages/` | 本の見せ方（ループの図・トレース）とページ | 知る |
+
+上の層は下の層だけを使う。ページで色の値（`#22d3ee` や `cyan-400`）を書かず、意味の名前を使う（移るあいだは前の書き方が残っている。#370 で置き換える）。
+
+## 2. 見た目の決まり（デザイントークン）
+
+名前は shadcn/ui と同じにし、`bg-primary`・`text-muted-foreground`・`border-border` のように使う。画面は暗い色だけなので、明るい色の組は持たない（`index.html` の `html` に `dark` を付けている）。
+
+| 名前 | 使いどころ |
+| --- | --- |
+| `background`・`foreground` | 画面の地と、ふつうの文字 |
+| `card`・`popover` | 区切った面と、浮いた面（ダイアログ・選択肢） |
+| `primary` | いちばんの操作・選んでいるもの。エージェントの色（水色）と同じ |
+| `secondary`・`muted`・`accent` | 二番目の操作、控えめな面と文字（`muted-foreground`）、指したときの面 |
+| `destructive`・`success`・`warning` | 消す・失敗、終わった・合格、待ち・注意 |
+| `border`・`input`・`ring` | 線、入力の枠、キーボードで選んでいる印 |
+| `radius`（`rounded-sm`〜`rounded-4xl`） | 角の丸み。`--radius` から計算する |
+
+ループの図の色（`agent`・`function`）と書体は、前からの `@theme` にある。
+
+部品が使う色の名前が全部決めてあるかは `web/src/components/ui/tokens.test.ts` が確かめる（決めていない名前は、色が付かないまま黙って抜けるため）。
+
+## 3. 基本の部品
+
+| 部品 | ファイル | 中身（Base UI） | キーボード・読み上げ |
+| --- | --- | --- | --- |
+| ボタン | `button.tsx` | `Button`。見た目は default・outline・secondary・ghost・destructive・link、大きさは xs〜lg と icon | 止めたら押せない。選ぶと輪が出る |
+| 入力 | `input.tsx`・`textarea.tsx` | `Input` | 名札（`label` か `aria-label`）を必ず付ける |
+| ダイアログ | `dialog.tsx` | `Dialog`（題・説明・閉じる） | 開くと中に閉じ込め、Escape で閉じる。題と説明が読み上げの名前と説明になる。閉じるボタンの名前は「閉じる」 |
+| タブ | `tabs.tsx` | `Tabs` | 矢印のキーで移る。選んだタブの中身だけを出す |
+| 印 | `badge.tsx` | 見た目だけ | ― |
+| カード | `card.tsx` | 見た目だけ（題・説明・中身・下） | ― |
+| お知らせ | `alert.tsx` | `role="alert"` | 出ると読み上げる |
+| 表 | `table.tsx` | ふつうの `table` | 列の見出しを `th` にする。並べ替え・絞り込みは TanStack Table と一緒に #371 で足す |
+
+shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここで直してよい。取り込んだときの見た目は shadcn/ui の style-vega（shadcn の CLI が組み立てる形と同じに、`cn-*` のクラスを中身に置き換えた）。直したら、この表とテストも直す。
+
+## 4. テスト
+
+- 部品は `web/src/components/ui/kit.test.tsx`（Vitest・Testing Library・jsdom）。役割と名前で見つかること、キーボードで使えること、axe（`web/src/test/axe.ts`）で違反がないことを確かめる。`npm run test`（`npm run check` の中）で動き、CI の画面のジョブで通る
+- jsdom では色の見え方（コントラスト）を計れないので、axe のその規則は外している。実際の画面の axe は Playwright の画面テストで見る（#370）
+- 部品の見本（Storybook）は #372
+
+## 5. まだのこと
+
+- ページを新しい部品に置き換え、狭い画面で案内をたたむ（#370）
+- 一覧を表の部品にそろえる（#371）
+- 部品の見本（#372）

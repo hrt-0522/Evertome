@@ -63,7 +63,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 7. 作り
 
-- 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作
+- 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI。見た目の決まりと部品は [components.md](../components.md)）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作
 - 画面の場所は TanStack Router（`web/src/routes.tsx` にルートの木、`web/src/lib/router.ts` にリンクの作り方・パンくず・前の URL の読み替え）。リンクは `<Link {...runLink(...)}>` のように型付きで作り、`<a href>` で画面の中へ飛ばない（ページを読み込み直してしまう）
 - web/（React・TypeScript・Vite）。型は `npm run api:types` で api/openapi.json から作った `src/api/schema.d.ts` だけ。`src/api/models.ts` はその型に名前を付けるだけで、形を手で書かない（`models.test.ts` が確かめる）。答えの形の決まりは [api.md](../api.md) の「型」
 - 呼び出しは openapi-fetch（`src/api/http.ts`）で、道と引数と答えが型付き。失敗は Problem Details から `ApiError` にし、401 ならこの Mac の画面のセッションを作り直して 1 回だけやり直す。`src/api/client.ts` は操作ごとの関数（`api.*`）を並べる
@@ -79,7 +79,8 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | --- | --- |
 | 型・書き方・整形・ビルド | tsc・ESLint・Prettier・Vite（CI の web） |
 | 型が openapi.json と合うか | `npm run api:types` を CI で作り直して差を見る |
-| 画面の中の決まり（URL・知らせと控えの対応・型の名前） | Vitest（`web/src/**/*.test.ts`。`npm run test`、`npm run check` に入っている）。部品を描いて確かめるのは Testing Library を足してから（#354） |
+| 画面の中の決まり（URL・知らせと控えの対応・型の名前） | Vitest（`web/src/**/*.test.ts(x)`。`npm run test`、`npm run check` に入っている） |
+| 部品 | Vitest＋Testing Library＋jsdom と axe（`web/src/components/ui/kit.test.tsx`。[components.md](../components.md) 4 節） |
 | 画面が動くか | Playwright（`tests/entrypoints/api/test_screen_*.py`。pytest の中で、作り物の本を持つサーバーを動かして画面を操作する。Chromium がなければ飛ばすので、手元でも入れて動かす） |
 | 見た目 | 主な画面のスクリーンショットを Playwright で撮り、PR で見比べる |
 
