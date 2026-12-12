@@ -52,6 +52,9 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 pythonpath = ["src", "tests"]
 addopts = "--import-mode=importlib"
+markers = [
+    "needs_tools(*names): 道具（chromium・tailwind）が要る。ないと手元では飛ばし、REQUIRE_TEST_TOOLS=1 では落とす（tests/tools.py）",
+]
 
 # 型の検査（CI で動かす）。ports の約束（Protocol）と adapters の実装が型まで合っているかも、
 # entrypoints/bootstrap.py の open_book で組み立てるところで確かめる。

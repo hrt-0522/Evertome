@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   type ColumnDef,
   type RowData,
@@ -81,6 +82,7 @@ export function DataTable<TData extends RowData>({
   empty,
   className,
 }: DataTableProps<TData>) {
+  const { t } = useTranslation();
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [globalFilter, setGlobalFilter] = useState("");
   const table = useTable({
@@ -108,7 +110,7 @@ export function DataTable<TData extends RowData>({
             className="max-w-xs"
           />
           <span role="status" className="text-muted-foreground text-[12px]">
-            {rows.length} 件
+            {t("table.rows", { count: rows.length })}
           </span>
         </div>
       )}

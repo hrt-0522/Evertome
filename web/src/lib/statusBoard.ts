@@ -1,5 +1,6 @@
 import type { StatusBackup, StatusPlace, StatusPublish, StatusWaitItem } from "../api/models";
 import { roleLabel } from "./bookOverview";
+import { i18n } from "../i18n";
 import { formatDateTime } from "./format";
 
 /**
@@ -9,26 +10,27 @@ import { formatDateTime } from "./format";
 
 /** 今の場所：章・ノードの名前・役 */
 export function placeText(place: StatusPlace | null): string {
-  if (!place) return "ノードの切れ目";
-  const parts = [place.chapter_id, place.label].filter(Boolean).join("・");
-  return place.role ? `${parts}（${roleLabel(place.role)}）` : parts;
+  if (!place) return i18n.t("status.place.between");
+  const parts = [place.chapter_id, place.label].filter(Boolean).join(i18n.t("status.place.separator"));
+  return place.role ? i18n.t("status.place.withRole", { place: parts, role: roleLabel(place.role) }) : parts;
 }
 
 /** 待ち 1 つ。利用枠は戻る時刻を添える */
 export function waitText(wait: StatusWaitItem): string {
-  return wait.until ? `${wait.label}（${formatDateTime(wait.until)} まで）` : wait.label;
+  return wait.until ? i18n.t("status.waitUntil", { label: wait.label, time: formatDateTime(wait.until) }) : wait.label;
 }
 
 /** 控え（#101）：未設定・済み（最後に送った時刻）・送っていない記録の数・送れなかった */
 export function backupText(backup: StatusBackup): string {
-  if (backup.state === "behind") return `送っていない記録 ${backup.unpushed} 件`;
-  if (backup.state === "ok" && backup.last_push_at) return `${backup.label}（${formatDateTime(backup.last_push_at)}）`;
+  if (backup.state === "behind") return i18n.t("status.backupBehind", { count: backup.unpushed });
+  if (backup.state === "ok" && backup.last_push_at)
+    return i18n.t("status.backupAt", { label: backup.label, time: formatDateTime(backup.last_push_at) });
   return backup.label;
 }
 
 /** 公開の先 1 つ（#101）：出した時刻と、そのあとに直した記録の数 */
 export function publishText(item: StatusPublish): string {
-  if (!item.deployed_at) return "まだ出していない";
+  if (!item.deployed_at) return i18n.t("status.notDeployed");
   const at = formatDateTime(item.deployed_at);
-  return item.changes_since ? `${at}・あとで直した記録 ${item.changes_since} 件` : at;
+  return item.changes_since ? i18n.t("status.changesSince", { time: at, count: item.changes_since }) : at;
 }
