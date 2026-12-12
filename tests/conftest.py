@@ -31,7 +31,7 @@ def isolated_git_config(monkeypatch, tmp_path_factory):
 @pytest.fixture(autouse=True)
 def isolated_app_data(monkeypatch, tmp_path_factory):
     """アプリ専用のログインの置き場所（adapters/claude/login.py）を、テストごとの一時フォルダにする。"""
-    monkeypatch.setenv("TEXTBOOK_APP_DATA_DIR", str(tmp_path_factory.mktemp("app-data")))
+    monkeypatch.setenv("EVERTOME_APP_DATA_DIR", str(tmp_path_factory.mktemp("app-data")))
 
 
 @pytest.fixture(autouse=True)
@@ -41,7 +41,7 @@ def short_simulated_steps(monkeypatch):
     作り物のセッションは画面で本物らしく見せるために 1 歩 0.4 秒待つ。テストではその待ちが
     pytest の時間の 6 割を占めていた。確かめる中身は変えず、待ち時間だけを縮める。
     """
-    monkeypatch.setenv("TEXTBOOK_SIMULATE_STEP_SECONDS", "0")
+    monkeypatch.setenv("EVERTOME_SIMULATE_STEP_SECONDS", "0")
 
 
 def pytest_runtest_setup(item):

@@ -104,7 +104,7 @@ flowchart LR
 - **本のバージョンの写しから作る。** 本のフォルダの今の `site/` ではなく、記録した本のバージョンを一時の場所に取り出し、そこで今の道具で組み直す。だからループを止めずに作れる（今の困りごと 2 が消える）。
 - **公開の前に必ず組み直す今の決まり（#82）は残す。** 道具を直したら、次に作るパッケージに入る。違うのは、作るのはリリースを作るときの一度だけで、上げるときには作り直さないこと。
 - **本のサイトの決まり**（ADR 0066）：中身は Reading Room の `<公開用の名前>/` の下に置かれるので、その下だけで完結させる（ほかの本やサイトの根を指す道を使わない）。外のサイトを読み込まない（サイト全体の CSP は `'self'` だけ）。サイトの根のファイル（`/favicon.ico`・`/robots.txt`・`/_headers` など）は Reading Room が出し、本は持たない。
-- **説明書きの形は JSON Schema でも渡す**（#415）：型（`contracts/delivery.py` の `release_manifest_json_schema`）から、リポジトリの [contracts/release-manifest.v1.schema.json](../../contracts/release-manifest.v1.schema.json) に書き出す（`uv run textbook contract-schemas`）。書き出しが型と合っているか、型が作る説明書きが通るか、型が受け付けないものを JSON Schema も受け付けないかは、`tests/contracts/test_release_manifest_schema.py` が確かめる。ファイルの名前に約束のバージョンを入れ、バージョンを上げたら新しいファイルにする。
+- **説明書きの形は JSON Schema でも渡す**（#415）：型（`contracts/delivery.py` の `release_manifest_json_schema`）から、リポジトリの [contracts/release-manifest.v1.schema.json](../../contracts/release-manifest.v1.schema.json) に書き出す（`uv run evertome contract-schemas`）。書き出しが型と合っているか、型が作る説明書きが通るか、型が受け付けないものを JSON Schema も受け付けないかは、`tests/contracts/test_release_manifest_schema.py` が確かめる。ファイルの名前に約束のバージョンを入れ、バージョンを上げたら新しいファイルにする。
 
 ## 流れ
 
