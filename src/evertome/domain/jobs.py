@@ -1,13 +1,14 @@
 """仕事（job）：受け付けてから裏で動く、数秒より長い処理の記録（#149）。
 
 入口は受け付けたら 202 と仕事を返し、終わったかどうかは仕事を読んで見る。仕事は本のフォルダ
-（jobs/<ID>.json）に記録し、サーバーのメモリーだけに置かない。ループは仕事にしない（何日も動き、
+（jobs/<ID>.json）に記録し、サーバーのメモリーだけに置かない。動かすのは API とは別のワーカーで、
+API は仕事の列に積むだけ（#270）。ループは仕事にしない（何日も動き、
 待ちと再開を繰り返すため。進行と実行の記録で表す）。
 """
 
 import secrets
 import time
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Literal
 
 JobKind = Literal[
@@ -26,7 +27,19 @@ JobKind = Literal[
 JobState = Literal["queued", "running", "succeeded", "failed", "canceled"]
 ACTIVE_STATES: tuple[JobState, ...] = ("queued", "running")
 JOB_ID_PATTERN = r"^job-[0-9a-f]{16}-[0-9a-f]{8}$"
-INTERRUPTED = "サーバーが止まったため、途中で終わりました。もう一度やり直してください"
+# ワーカーが止まって、借りていた仕事を返さなかった（借りる期限が切れた。#270）
+WORKER_STOPPED = (
+    "仕事を動かすワーカーが止まったため、途中で終わりました。もう一度やり直してください"
+)
+
+
+@dataclass(frozen=True)
+class Claim:
+    """ワーカーが列から取り出した仕事（どの本の、どの仕事を、どのワーカーが借りているか）。"""
+
+    book_id: str
+    job_id: str
+    worker_id: str | None = None  # まだ列で待っているあいだは None
 
 
 def new_job_id() -> str:
@@ -45,6 +58,8 @@ class Job:
     error: str | None = None  # 失敗の理由（人に見せる文）
     idempotency_key: str | None = None  # 同じ要求の送り直しを見分ける鍵（Idempotency-Key）
     summary: str | None = None  # 何をしたかの一言（人に見せる文。結果の資源に残らないこと。#269）
+    # 仕事の中身を決める値（ワーカーが仕事の種類ごとの手順に渡す。JSON にできる値だけ。#270）
+    params: dict[str, Any] = field(default_factory=dict)
 
     @property
     def active(self) -> bool:
@@ -69,6 +84,7 @@ class Job:
             "error": self.error,
             "idempotency_key": self.idempotency_key,
             "summary": self.summary,
+            "params": self.params,
         }
 
     @staticmethod
@@ -83,4 +99,5 @@ class Job:
             error=data.get("error"),
             idempotency_key=data.get("idempotency_key"),
             summary=data.get("summary"),
+            params=dict(data.get("params") or {}),
         )

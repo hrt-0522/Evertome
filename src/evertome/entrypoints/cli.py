@@ -15,7 +15,9 @@ import argparse
 import asyncio
 import logging
 import os
+import signal
 import sys
+import time
 from pathlib import Path
 
 from evertome.adapters.storage.library import Library
@@ -32,16 +34,20 @@ from evertome.entrypoints.bootstrap import (
     make_backup_repositories,
     make_delivery,
     make_evaluations,
+    make_job_queue,
     make_login,
     make_runner,
     make_supervisor,
     open_book,
 )
-from evertome.entrypoints.launchd import current_path_env, render_launchd_plist
+from evertome.entrypoints.launchd import ProcessType, current_path_env, render_launchd_plist
 from evertome.entrypoints.telemetry import configure_telemetry
 from evertome.workflow.runtime.reader import RunReader
 
+logger = logging.getLogger(__name__)
+
 SERVER_LABEL = "local.textbook-creator.server"
+WORKER_LABEL = "local.textbook-creator.worker"  # 仕事を動かすワーカー（#270）
 REPOSITORY = Path(__file__).resolve().parents[3]  # evertome のフォルダ（src の 1 つ上）
 # 作り物のセッションの 1 歩の待ち時間。画面で本物らしく動いて見えるように待つ。
 # テストは環境変数で縮める（tests/conftest.py。待つだけで CI の時間を使っていた。#406）
@@ -74,7 +80,14 @@ def main(argv: list[str] | None = None) -> int:
         default=[],
         help="127.0.0.1・localhost のほかに受け付ける名前（Tailscale の名前など。何度でも）",
     )
-    launchd_parser = commands.add_parser("launchd", help="画面のサーバーを常駐させる設定")
+    serve_parser.add_argument(
+        "--with-worker",
+        action="store_true",
+        help="仕事を動かすワーカーも、このサーバーの中で動かす（ワーカーを別に常駐させないとき）",
+    )
+    worker_parser = commands.add_parser("worker", help="仕事（長い処理）を動かすワーカーを動かす")
+    worker_parser.add_argument("--poll", type=float, default=0.5, help="列を見る間（秒）")
+    launchd_parser = commands.add_parser("launchd", help="画面のサーバーとワーカーを常駐させる設定")
     launchd_parser.add_argument("--write", action="store_true")
     commands.add_parser("books", help="本の一覧")
     loop_parser = commands.add_parser("loop", help="1 冊のループを動かす")
@@ -99,10 +112,14 @@ def main(argv: list[str] | None = None) -> int:
     arguments = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
-    if arguments.command in ("serve", "loop"):
-        configure_telemetry("server" if arguments.command == "serve" else "loop")
+    if arguments.command in ("serve", "loop", "worker"):
+        configure_telemetry({"serve": "server"}.get(arguments.command, arguments.command))
     if arguments.command == "serve":
-        return serve(arguments.host, arguments.port, tuple(arguments.allow_host))
+        return serve(
+            arguments.host, arguments.port, tuple(arguments.allow_host), arguments.with_worker
+        )
+    if arguments.command == "worker":
+        return run_worker(arguments.poll)
     if arguments.command == "launchd":
         return write_server_launchd(arguments.write)
     if arguments.command == "books":
@@ -177,7 +194,9 @@ def write_openapi(check: bool) -> int:
     return 0
 
 
-def serve(host: str, port: int, allowed_hosts: tuple[str, ...] = ()) -> int:
+def serve(
+    host: str, port: int, allowed_hosts: tuple[str, ...] = (), with_worker: bool = False
+) -> int:
     import uvicorn
 
     from evertome.entrypoints.api.app import create_app
@@ -193,6 +212,8 @@ def serve(host: str, port: int, allowed_hosts: tuple[str, ...] = ()) -> int:
         agent_login=make_login(),
         backup_repositories=make_backup_repositories(),
         evaluations=make_evaluations(library.books_dir),
+        job_queue=make_job_queue(library.books_dir),
+        inline_worker=with_worker,
         **make_access(library.books_dir),
     )
     print(f"画面：http://{host}:{port}（本の置き場所：{library.books_dir}）")
@@ -200,28 +221,81 @@ def serve(host: str, port: int, allowed_hosts: tuple[str, ...] = ()) -> int:
     return 0
 
 
-def write_server_launchd(write: bool) -> int:
-    log_directory = REPOSITORY / "logs"
-    log_directory.mkdir(parents=True, exist_ok=True)
-    plist = render_launchd_plist(
-        SERVER_LABEL,
-        [os.path.normpath(Path(sys.executable).absolute()), "-m", "evertome", "serve"],
-        REPOSITORY,
-        log_directory,
-        "server",
-        current_path_env(),
-        keep_alive_always=True,
-        process_type="Interactive",
+def run_worker(poll_seconds: float) -> int:
+    """仕事の列を見て、仕事を動かす（#270）。道具を更新したら、手の空いたときに止まる。
+
+    launchd がいつでも起こし直すので、止まると新しいコードで起き上がる。SIGTERM（launchctl の
+    bootout・kickstart -k）を受けたら、動いている仕事を失敗にして止まる。
+    """
+    from evertome.entrypoints.worker import JobDeps, clear_stale_busy_marks, make_worker
+
+    library = Library()
+    supervisor = make_supervisor(library)
+    deps = JobDeps(
+        library,
+        open_book,
+        supervisor,
+        make_delivery(library.books_dir),
+        make_backup_repositories(),
+        make_evaluations(library.books_dir),
     )
+    clear_stale_busy_marks(deps)
+    worker = make_worker(deps, make_job_queue(library.books_dir))
+    started_at = time.time()
+    worker.stop_when_idle = lambda: supervisor.code_changed_since(started_at)
+    print(f"ワーカー：{worker.worker_id}（本の置き場所：{library.books_dir}）")
+
+    async def main_loop() -> None:
+        task = asyncio.current_task()
+        assert task is not None
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, task.cancel)
+        try:
+            await worker.run_forever(poll_seconds)
+        except asyncio.CancelledError:
+            logger.info("ワーカーを止めました（SIGTERM）")
+
+    asyncio.run(main_loop())
+    return 0
+
+
+def launchd_plists() -> dict[str, str]:
+    """常駐させるもの（画面のサーバーとワーカー）の plist。どちらも落ちたら、いつでも起こし直す。"""
+    log_directory = REPOSITORY / "logs"
+    python = os.path.normpath(Path(sys.executable).absolute())
+
+    def plist(label: str, command: str, log_name: str, process_type: ProcessType) -> str:
+        return render_launchd_plist(
+            label,
+            [python, "-m", "evertome", command],
+            REPOSITORY,
+            log_directory,
+            log_name,
+            current_path_env(),
+            keep_alive_always=True,
+            process_type=process_type,
+        )
+
+    return {
+        SERVER_LABEL: plist(SERVER_LABEL, "serve", "server", "Interactive"),
+        # ワーカーは人が待つ仕事（要件定義の返事など）を動かすので、絞られすぎない Standard にする
+        WORKER_LABEL: plist(WORKER_LABEL, "worker", "worker", "Standard"),
+    }
+
+
+def write_server_launchd(write: bool) -> int:
+    """書き出さなければ、画面のサーバーの plist を見せる。書き出すときは、ワーカーの分も書く。"""
+    plists = launchd_plists()
     if not write:
-        print(plist)
+        print(plists[SERVER_LABEL])
         return 0
-    target = Path.home() / "Library" / "LaunchAgents" / f"{SERVER_LABEL}.plist"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(plist, encoding="utf-8")
-    print(f"書きました：{target}")
-    print(f"有効にする：launchctl bootstrap gui/$(id -u) {target}")
-    print(f"再起動：    launchctl kickstart -k gui/$(id -u)/{SERVER_LABEL}")
+    (REPOSITORY / "logs").mkdir(parents=True, exist_ok=True)
+    for label, text in plists.items():
+        target = Path.home() / "Library" / "LaunchAgents" / f"{label}.plist"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        print(f"書きました：{target}")
+        print(f"  有効にする：launchctl bootstrap gui/$(id -u) {target}")
+        print(f"  再起動：    launchctl kickstart -k gui/$(id -u)/{label}")
+        print(f"  止める：    launchctl bootout gui/$(id -u)/{label}")
     print("（ProcessType などを変えたら kickstart でなく bootout して bootstrap し直す）")
-    print(f"止める：    launchctl bootout gui/$(id -u)/{SERVER_LABEL}")
     return 0

@@ -8,8 +8,7 @@
 裏で動かす（#269）。結果は GET /deployments と、仕事の summary（出した URL など）で読む。
 """
 
-import asyncio
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from contextlib import contextmanager
 
 from fastapi import APIRouter, Response
@@ -20,8 +19,6 @@ from evertome.delivery.application import publishing
 from evertome.delivery.application.deployments import deployments_view
 from evertome.delivery.domain.publishing import (
     PublishError,
-    PublishFailedError,
-    PublishResult,
     PublishTarget,
 )
 from evertome.delivery.domain.publishing import PublishSettings as DomainPublishSettings
@@ -77,33 +74,16 @@ def publish_problems() -> Iterator[None]:
         raise ApiProblem(404, "book_missing", str(error)) from error
 
 
-class PublishJobError(RuntimeError):
-    """仕事の中で公開に失敗した（仕事の error に、人に見せる文として残る）。"""
-
-
-async def run_publish(work: Callable[[], PublishResult]) -> str:
-    """公開の流れを裏のスレッドで動かし、結果の一言を返す。失敗は人に見せる文にする。"""
-    try:
-        result = await asyncio.to_thread(work)
-    except PublishFailedError as error:
-        raise PublishJobError(f"公開に失敗しました：{error}") from error
-    except (PublishError, NotReadyToPublishError) as error:  # 受け付けたあとに変わったとき
-        raise PublishJobError(str(error)) from error
-    return publish_flow.result_summary(result)
-
-
-async def start_delivery_job(
+def accepted_delivery_job(
     ctx: ApiContext,
     book_id: str,
     kind: JobKind,
-    work: Callable[[], PublishResult],
+    params: dict[str, str],
     idempotency_key: str,
     response: Response,
 ) -> JobInfo:
-    async def job() -> str:
-        return await run_publish(work)
-
-    started = await ctx.delivery_jobs.start(book_id, job, kind, idempotency_key or None)
+    """公開・戻すの仕事を列に積む（動かすのはワーカー。entrypoints/worker.py。#270）。"""
+    started = ctx.delivery_jobs.start(book_id, kind, params, idempotency_key or None)
     return accepted(started, book_id, response)
 
 
@@ -127,11 +107,8 @@ async def publish_book(
     book = ctx.book_or_404(book_id)
     with publish_problems():
         publish_flow.check_publish(ctx.delivery, book, request.target)
-
-    def work() -> PublishResult:
-        return publish_flow.publish_book(ctx.supervisor, ctx.delivery, book, request.target)
-
-    return await start_delivery_job(ctx, book.id, "publish", work, idempotency_key, response)
+    params = {"target": request.target.value}
+    return accepted_delivery_job(ctx, book.id, "publish", params, idempotency_key, response)
 
 
 @router.post("/books/{book_id}:rollback", status_code=202)
@@ -149,11 +126,8 @@ async def roll_back_book(
     book = ctx.book_or_404(book_id)
     with publish_problems():
         publish_flow.check_roll_back_book(ctx.delivery, book, request.target, request.release_id)
-
-    def work() -> PublishResult:
-        return publish_flow.roll_back_book(ctx.delivery, book, request.target, request.release_id)
-
-    return await start_delivery_job(ctx, book.id, "rollback", work, idempotency_key, response)
+    params = {"target": request.target.value, "release_id": request.release_id}
+    return accepted_delivery_job(ctx, book.id, "rollback", params, idempotency_key, response)
 
 
 @router.get("/books/{book_id}/deployments")

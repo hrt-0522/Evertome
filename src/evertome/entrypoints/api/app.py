@@ -20,7 +20,7 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from starlette.convertors import Convertor, register_url_convertor
 
-from evertome.application.jobs import fail_interrupted
+from evertome.application.jobs import JobBoard
 from evertome.application.services import BookServices
 from evertome.application.supervisor import Supervisor
 from evertome.common.files import now_iso
@@ -31,8 +31,10 @@ from evertome.domain.ports import (
     BackupRepositories,
     BookCatalog,
     BrowserLogin,
+    JobQueue,
     TokenVerifier,
 )
+from evertome.entrypoints import worker as job_worker
 from evertome.entrypoints.api.deps import (
     RESTART_SERVER,
     SERVER_OUTDATED,
@@ -155,6 +157,8 @@ def create_app(
     audit: AuditLog,
     browser_login: BrowserLogin | None = None,
     evaluations: Evaluations | None = None,
+    job_queue: JobQueue,
+    inline_worker: bool = False,
 ) -> FastAPI:
     """画面のサーバー。
 
@@ -169,9 +173,18 @@ def create_app(
     （#151。bootstrap.py の make_access）。browser_login は外から開いた画面のログイン（BFF。
     #283。提供元の画面のクライアントがなければ None）。evaluations は評価の基盤の部品（採点の
     記録の置き場と LLM の採点役の Claude。bootstrap.py の make_evaluations。#346）。なければ記録の
-    置き場だけ books/.evaluations/ に作り、LLM の採点はできない。
+    置き場だけ books/.evaluations/ に作り、LLM の採点はできない。job_queue は仕事の列（#270。
+    bootstrap.py の make_job_queue）。仕事を動かすのは別のプロセスのワーカー
+    （`evertome worker`）で、inline_worker なら同じワーカーをこのサーバーの中でも動かす
+    （テストと、ワーカーを別に常駐させないとき）。
     """
     guard = guard or RequestGuard(port=8765)
+    queue = job_queue  # ワーカーと同じ置き場を見る
+    wake_worker = asyncio.Event()
+    evaluations = evaluations or Evaluations(
+        store=JsonlRunStore(library.books_dir / ".evaluations"),
+        logs_dir=library.books_dir / ".evaluations" / "logs",
+    )
     context = ApiContext(
         library,
         supervisor,
@@ -183,29 +196,29 @@ def create_app(
         verifier=verifier,
         audit=audit,
         browser_login=browser_login,
-        evaluations=evaluations
-        or Evaluations(
-            store=JsonlRunStore(library.books_dir / ".evaluations"),
-            logs_dir=library.books_dir / ".evaluations" / "logs",
-        ),
+        evaluations=evaluations,
+        jobs=JobBoard(queue, wake=wake_worker.set if inline_worker else lambda: None),
+        job_queue=queue,
     )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # 前にサーバーが落ちたとき、考えている途中の印が残っていれば消す
-        # （要件定義とチャット欄の対話は、このサーバーの中でしか動かない）
-        # 仕事も同じで、途中だったものは失敗にする（#149）
-        for book in library.books():
-            services = context.services(book)
-            services.intake.busy_path.unlink(missing_ok=True)
-            services.chat.busy_path.unlink(missing_ok=True)
-            fail_interrupted(services)
+        # 仕事は別のプロセスのワーカーが動かすので、このサーバーを起こし直しても止まらない（#270）
         tasks = [asyncio.create_task(context.watcher.run_forever(poll_seconds))]
         if supervise:
             tasks.append(asyncio.create_task(supervisor.run_forever()))
+        if inline_worker:
+            deps = job_worker.JobDeps(
+                library, open_book, supervisor, delivery, backup_repositories, evaluations
+            )
+            job_worker.clear_stale_busy_marks(deps)
+            worker = job_worker.make_worker(deps, queue)
+            await worker.tick()  # 起きたらすぐ印を打ち、待っている仕事を取り出す
+            tasks.append(asyncio.create_task(worker.run_forever(poll_seconds, wake_worker)))
         yield
         for task in tasks:
             task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
     app = FastAPI(
         title="Textbook Creator",

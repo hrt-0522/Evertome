@@ -36,6 +36,7 @@ from evertome.adapters.storage.book_meta import BookMetaFile
 from evertome.adapters.storage.changes import BookChangeProbe
 from evertome.adapters.storage.conversations import ChatStore, IntakeStore
 from evertome.adapters.storage.finish import FinishFile
+from evertome.adapters.storage.job_queue import FileJobQueue
 from evertome.adapters.storage.jobs import JobStore
 from evertome.adapters.storage.ledger import LedgerFile
 from evertome.adapters.storage.link_visits import LinkVisitLog
@@ -141,6 +142,11 @@ def make_access(books_dir: Path) -> dict[str, Any]:
         "audit": AuditFile(books_dir),
         "browser_login": make_browser_login(),
     }
+
+
+def make_job_queue(books_dir: Path) -> FileJobQueue:
+    """仕事の列（books/.server/queue/。#270）。画面のサーバーとワーカーが同じ置き場を見る。"""
+    return FileJobQueue(books_dir / ".server" / "queue")
 
 
 def make_supervisor(catalog: BookCatalog) -> Supervisor:

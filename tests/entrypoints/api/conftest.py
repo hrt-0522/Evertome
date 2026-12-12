@@ -28,6 +28,7 @@ from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.security import RequestGuard
 from evertome.entrypoints.bootstrap import (
     make_delivery,
+    make_job_queue,
     make_login,
     make_supervisor,
     open_book,
@@ -61,8 +62,13 @@ def fake_verifier() -> OidcTokenVerifier:
 
 
 def fake_access(books_dir: Path) -> dict:
-    """create_app に渡す、テストの提供元と監査の記録。"""
-    return {"verifier": fake_verifier(), "audit": AuditFile(books_dir)}
+    """create_app に渡す、テストの提供元と監査の記録と、仕事の列（ワーカーはサーバーの中）。"""
+    return {
+        "verifier": fake_verifier(),
+        "audit": AuditFile(books_dir),
+        "job_queue": make_job_queue(books_dir),
+        "inline_worker": True,
+    }
 
 
 TOKEN = make_token()
@@ -88,7 +94,7 @@ def backup(backup_root) -> LocalBackupRepositories:
 
 
 @pytest.fixture
-def client(library, backup) -> TestClient:
+def client(library, backup) -> Iterator[TestClient]:
     app = create_app(
         library,
         make_supervisor(library),
@@ -101,7 +107,9 @@ def client(library, backup) -> TestClient:
         backup_repositories=backup,
         **fake_access(library.books_dir),
     )
-    return TestClient(app, headers=AUTH)
+    # 起動したまま渡す（仕事を動かすワーカーは、起動のときにサーバーの中で動き始める。#270）
+    with TestClient(app, headers=AUTH) as started:
+        yield started
 
 
 @pytest.fixture
