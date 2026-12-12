@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { AlertTriangle, CheckCircle2, Plus, Save, X } from "lucide-react";
 import { useState } from "react";
 import type { JsonSchema } from "./jsonSchema";
@@ -20,6 +21,7 @@ export function DraftPanel({
 }) {
   // あなたが直しはじめるまでは、エージェントの下書きをそのまま出す。
   // 直しはじめたら、その写し（local）を出し、エージェントの更新では上書きしない
+  const { t } = useTranslation();
   const [local, setLocal] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
   const edited = local !== null;
@@ -37,7 +39,7 @@ export function DraftPanel({
             className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-slate-300"
           >
             {field.title ?? key}
-            {required.has(key) && <span className="text-[10px] text-rose-300">必須</span>}
+            {required.has(key) && <span className="text-[10px] text-rose-300">{t("draft.required")}</span>}
           </label>
           {field.description && <div className="text-muted-foreground mb-1 text-[11px]">{field.description}</div>}
           <FieldEditor
@@ -66,7 +68,7 @@ export function DraftPanel({
           }}
           className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-[12px] text-slate-100 hover:bg-white/15"
         >
-          <Save size={13} /> 直したところを保存
+          <Save size={13} /> {t("draft.save")}
         </button>
       )}
       {edited && (
@@ -75,7 +77,7 @@ export function DraftPanel({
           onClick={() => setLocal(null)}
           className="text-muted-foreground ml-2 text-[12px] hover:text-slate-300"
         >
-          直したのをやめる
+          {t("draft.discard")}
         </button>
       )}
       <div
@@ -84,7 +86,7 @@ export function DraftPanel({
         {problems.length ? (
           <>
             <div className="mb-1 flex items-center gap-1.5 font-medium text-amber-200">
-              <AlertTriangle size={13} /> 検査でまだ足りないこと
+              <AlertTriangle size={13} /> {t("draft.problems")}
             </div>
             <ul className="list-disc space-y-0.5 pl-5 text-amber-100/80">
               {problems.map((problem) => (
@@ -94,7 +96,7 @@ export function DraftPanel({
           </>
         ) : (
           <div className="flex items-center gap-1.5 text-lime-200">
-            <CheckCircle2 size={13} /> 検査を通りました
+            <CheckCircle2 size={13} /> {t("draft.passed")}
           </div>
         )}
       </div>
@@ -116,6 +118,7 @@ function FieldEditor({
   disabled: boolean;
   onChange: (value: unknown) => void;
 }) {
+  const { t } = useTranslation();
   const inputClass =
     "w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:outline-none focus:ring-cyan-400/50";
 
@@ -128,7 +131,7 @@ function FieldEditor({
         onChange={(event) => onChange(event.target.value || undefined)}
         className={inputClass}
       >
-        <option value="">（まだ決めていない）</option>
+        <option value="">{t("draft.undecided")}</option>
         {field.enum.map((option) => (
           <option key={option} value={option}>
             {option}
@@ -155,7 +158,7 @@ function FieldEditor({
       disabled={disabled}
       rows={text.length > 60 ? 3 : 1}
       onChange={(event) => onChange(event.target.value || undefined)}
-      placeholder="（まだ決めていない）"
+      placeholder={t("draft.undecided")}
       className={`${inputClass} resize-y`}
     />
   );
@@ -172,6 +175,7 @@ function ListEditor({
   disabled: boolean;
   onChange: (value: string[]) => void;
 }) {
+  const { t } = useTranslation();
   const [entry, setEntry] = useState("");
   return (
     <div className="space-y-1.5">
@@ -184,7 +188,7 @@ function ListEditor({
           <button
             type="button"
             disabled={disabled}
-            aria-label="外す"
+            aria-label={t("draft.remove")}
             onClick={() => onChange(values.filter((_, i) => i !== index))}
             className="text-muted-foreground hover:text-rose-300"
           >
@@ -205,7 +209,7 @@ function ListEditor({
               setEntry("");
             }
           }}
-          placeholder="足す（Enter）"
+          placeholder={t("draft.addPlaceholder")}
           className="flex-1 rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
         />
         <button
@@ -216,7 +220,7 @@ function ListEditor({
             setEntry("");
           }}
           className="rounded-lg bg-white/5 px-2 text-slate-300 ring-1 ring-white/10 hover:bg-white/10 disabled:text-slate-600"
-          aria-label="足す"
+          aria-label={t("draft.add")}
         >
           <Plus size={14} />
         </button>

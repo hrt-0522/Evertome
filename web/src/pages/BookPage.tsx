@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { useAgentLogin, useIntake, useRunDetail } from "../api/hooks";
 import type { BookSummary } from "../api/models";
@@ -16,6 +17,7 @@ import { SECTION_LABELS, bookSettingsLink, runLink } from "../lib/router";
  * 決め方は lib/bookOverview.ts にあり、ここは並べて描くだけ。
  */
 export function BookPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
+  const { t } = useTranslation();
   const { book, status } = summary;
   const { data: intake } = useIntake(book.id);
   const { data: login } = useAgentLogin();
@@ -33,11 +35,11 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
       {!ENGLISH_NAME_PATTERN.test(book.id) && (
         <Alert role="status" data-book-id-notice>
           <AlertDescription>
-            フォルダ名（books/{book.id}/）が英語の名前になっていません。{" "}
+            {t("bookPage.idNotice", { id: book.id })}{" "}
             <Link {...bookSettingsLink(book.id)} className="text-cyan-300 underline">
               {SECTION_LABELS.bookSettings}
             </Link>
-            で英語の名前に移せます。
+            {t("bookPage.idNoticeAfter")}
           </AlertDescription>
         </Alert>
       )}
@@ -53,7 +55,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         <AssetTasks assets={summary.assets ?? []} />
       </div>
       {latest?.error && (
-        <Panel title="いちばん新しい実行のエラー">
+        <Panel title={t("bookPage.latestError")}>
           <pre className="font-mono text-[12px] whitespace-pre-wrap text-rose-200">{latest.error}</pre>
         </Panel>
       )}

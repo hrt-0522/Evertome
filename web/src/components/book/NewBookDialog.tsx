@@ -1,7 +1,8 @@
+import { useTranslation } from "react-i18next";
 import { FlaskConical, FolderPlus } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
-import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../../lib/bookId";
+import { ENGLISH_NAME_PATTERN, englishNameRule } from "../../lib/bookId";
 import { useNavigate } from "@tanstack/react-router";
 import { intakeLink } from "../../lib/router";
 import { Alert, AlertDescription } from "../ui/alert";
@@ -16,6 +17,7 @@ import { Input } from "../ui/input";
  * 作ったら要件定義へ進む。控えのリポジトリを作れなかったときは、理由を見せてから進む。
  */
 export function NewBookDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -55,20 +57,18 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderPlus size={18} className="text-primary" />
-            新しい本
+            {t("newBook.title")}
           </DialogTitle>
         </DialogHeader>
         {backupError ? (
           <div className="space-y-4">
             <div className="rounded-lg bg-amber-400/10 px-3 py-2 text-[12.5px] whitespace-pre-wrap text-amber-200">
-              本は作りましたが、控えのリポジトリを作れませんでした：{backupError.message}
+              {t("newBook.backupFailed", { message: backupError.message })}
             </div>
-            <p className="text-[12px] text-slate-400">
-              直したあと、成果物のページの「バージョンの記録」から「控えのリポジトリを作る」でもう一度作れます。
-            </p>
+            <p className="text-[12px] text-slate-400">{t("newBook.backupRetry")}</p>
             <DialogFooter>
               <Button type="button" onClick={() => openIntake(backupError.bookId)}>
-                要件定義へ進む
+                {t("newBook.toRequirements")}
               </Button>
             </DialogFooter>
           </div>
@@ -81,34 +81,32 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
             }}
           >
             <label className="block">
-              <span className="mb-1 block text-[12px] text-slate-400">題（仮でよい。要件定義で変えられます）</span>
+              <span className="mb-1 block text-[12px] text-slate-400">{t("newBook.name")}</span>
               <Input
                 autoFocus
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                placeholder="例：DevOps 入門"
+                placeholder={t("newBook.namePlaceholder")}
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] text-slate-400">
-                英語の名前（フォルダ名・公開用の名前。英小文字・数字・ハイフン）
-              </span>
+              <span className="mb-1 block text-[12px] text-slate-400">{t("newBook.slug")}</span>
               <Input
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
-                placeholder="例：devops"
-                aria-label="英語の名前"
+                placeholder={t("newBook.slugPlaceholder")}
+                aria-label={t("newBook.slugLabel")}
                 className="font-mono"
               />
               <span className="text-muted-foreground mt-1 block text-[11px]">
                 {slugText && !slugValid
-                  ? ENGLISH_NAME_RULE
+                  ? englishNameRule()
                   : simulate && !slugText
-                    ? "作り物の本は、なくてもかまいません（フォルダ名は道具が付けます）。控えのリポジトリは作りません。"
-                    : `books/${slugText || "<名前>"}/ に作ります。作ったあとは変えません。公開した本の URL のフォルダ名になり、` +
+                    ? t("newBook.simulatedNoSlug")
+                    : t("newBook.where", { slug: slugText || t("newBook.slugPlaceholderName") }) +
                       (simulate
-                        ? "作り物の本なので控えのリポジトリは作りません。"
-                        : `GitHub に非公開の控えのリポジトリ book-${slugText || "<名前>"} を作ります。`)}
+                        ? t("newBook.simulatedNoBackup")
+                        : t("newBook.backupRepo", { slug: slugText || t("newBook.slugPlaceholderName") }))}
               </span>
             </label>
             <label className="flex items-start gap-2 text-[13px] text-slate-300">
@@ -120,11 +118,9 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
               />
               <span>
                 <span className="inline-flex items-center gap-1">
-                  <FlaskConical size={12} className="text-amber-300" /> 作り物で動かす
+                  <FlaskConical size={12} className="text-amber-300" /> {t("newBook.simulate")}
                 </span>
-                <span className="text-muted-foreground block text-[12px]">
-                  利用枠を使わず、画面と流れだけを試します。
-                </span>
+                <span className="text-muted-foreground block text-[12px]">{t("newBook.simulateAbout")}</span>
               </span>
             </label>
             {error && (
@@ -134,10 +130,10 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
             )}
             <DialogFooter>
               <Button type="button" variant="ghost" onClick={onClose}>
-                やめる
+                {t("newBook.cancel")}
               </Button>
               <Button type="submit" disabled={!canCreate}>
-                {busy ? "作っています…" : "作って要件定義へ"}
+                {busy ? t("newBook.creating") : t("newBook.create")}
               </Button>
             </DialogFooter>
           </form>

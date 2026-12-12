@@ -92,6 +92,21 @@ const TRANSLATED_FILES = [
   "components/ui/ResizeHandle.tsx",
   "pages/SettingsPage.tsx",
   "routes.tsx",
+  "components/book/AssetTasks.tsx",
+  "components/book/ControlBar.tsx",
+  "components/book/LoopDiagram.tsx",
+  "components/book/NewBookDialog.tsx",
+  "components/book/YourTurnPanel.tsx",
+  "components/intake/ChangePanel.tsx",
+  "components/intake/DraftPanel.tsx",
+  "components/intake/QuestionForm.tsx",
+  "components/intake/RequirementsDocument.tsx",
+  "components/intake/ResourcePanel.tsx",
+  "lib/bookId.ts",
+  "lib/bookOverview.ts",
+  "pages/BookPage.tsx",
+  "pages/DocumentsPage.tsx",
+  "pages/IntakePage.tsx",
 ];
 
 /** コメント（// と /* … *\/ と {/* … *\/}）を除いた中身 */
@@ -110,7 +125,12 @@ describe("訳し終えたファイル（#394）", () => {
   it.each(TRANSLATED_FILES)("%s に、画面に出す日本語の直書きがない", (file) => {
     const raw = SOURCES[`../${file}`];
     expect(raw, file).toBeDefined();
-    const source = withoutComments(raw);
+    // サーバーが返す値との比べ合わせなど、画面に出さない日本語は行末の「// i18n-ignore」で除く（#440 で ID にするまで）
+    const kept = raw
+      .split("\n")
+      .filter((line) => !line.includes("// i18n-ignore"))
+      .join("\n");
+    const source = withoutComments(kept);
     const lines = source.split("\n").filter((line) => JAPANESE.test(line));
     expect(lines).toEqual([]);
   });
