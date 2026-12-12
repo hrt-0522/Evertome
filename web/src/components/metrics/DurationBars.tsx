@@ -1,3 +1,4 @@
+import { i18n } from "../../i18n";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatDuration } from "../../lib/format";
 import { AXIS, SINGLE } from "../../lib/palette";
@@ -36,7 +37,7 @@ export function DurationBars({ values }: { values: Record<string, number> }) {
           }}
           labelStyle={{ color: "#e2e8f0" }}
           itemStyle={{ color: "#cbd5e1" }}
-          formatter={(value) => [formatDuration(Number(value)), "時間"]}
+          formatter={(value) => [formatDuration(Number(value)), i18n.t("metrics.time")]}
         />
         <Bar
           dataKey="seconds"

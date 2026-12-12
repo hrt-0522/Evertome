@@ -1,3 +1,4 @@
+import { i18n } from "../../i18n";
 import {
   Background,
   BackgroundVariant,
@@ -124,7 +125,7 @@ export function GraphView({
         target: edge.target,
         type: "smoothstep",
         animated: isLast,
-        label: `${edge.label || (edge.on === "*" ? "それ以外" : edge.on)}${condition}${count ? `  ×${count}` : ""}`,
+        label: `${edge.label || (edge.on === "*" ? i18n.t("graph.otherwise") : edge.on)}${condition}${count ? `  ×${count}` : ""}`,
         labelStyle: { fill: isLast ? "#a5f3fc" : "#94a3b8", fontSize: 10, fontFamily: "JetBrains Mono Variable" },
         labelBgStyle: { fill: "#0a0e16", fillOpacity: 0.9 },
         labelBgPadding: [4, 2] as [number, number],

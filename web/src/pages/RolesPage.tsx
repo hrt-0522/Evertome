@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n } from "../i18n";
 import { CheckCircle2, CircleAlert, CircleDashed } from "lucide-react";
 import type { RunData } from "../api/useRunData";
 import type { GraphDefinition, Metrics, RoleDescription } from "../api/models";
@@ -8,14 +10,13 @@ import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 
 // グラフの名前を、画面のフェーズの名前にする（知らないグラフは名前のまま）
-const PHASE_OF_GRAPH: Record<string, string> = {
-  plan: "計画",
-  write: "実行",
-  chapter: "実行（章ごと）",
-  finish: "仕上げ",
-  revise: "修正",
-  revision: "修正（項目ごと）",
-};
+const PHASES_WITH_NAMES = new Set(["plan", "write", "chapter", "finish", "revise", "revision"]);
+
+function phaseOfGraph(name: string): string {
+  return PHASES_WITH_NAMES.has(name)
+    ? i18n.t(`roles.phase.${name as "plan" | "write" | "chapter" | "finish" | "revise" | "revision"}`)
+    : name;
+}
 
 /** claude-opus-5-5 → Opus 5.5 */
 function modelLabel(model: string | null): string | null {
@@ -28,8 +29,8 @@ function modelLabel(model: string | null): string | null {
 /** Bash(<長いパス>/python -m evertome chapter --book .:*) のような許可を、短い名前にする。 */
 function toolLabel(tool: string): string {
   if (!tool.startsWith("Bash(")) return tool;
-  if (tool.includes("evertome chapter")) return "Bash（機械の検査のコマンドだけ）";
-  return "Bash（決まったコマンドだけ）";
+  if (tool.includes("evertome chapter")) return i18n.t("roles.bashCheck");
+  return i18n.t("roles.bashFixed");
 }
 
 interface RoleGroup {
@@ -48,31 +49,32 @@ function groupRoles(graphs: Record<string, GraphDefinition>, roles: Record<strin
         placed.add(node.role as string);
         return { role: roles[node.role as string], label: node.label || node.role || "" };
       });
-    if (members.length) groups.push({ title: PHASE_OF_GRAPH[graph.name] ?? graph.name, roles: members });
+    if (members.length) groups.push({ title: phaseOfGraph(graph.name), roles: members });
   }
   const rest = Object.values(roles).filter((role) => !placed.has(role.name));
-  if (rest.length) groups.push({ title: "その他", roles: rest.map((role) => ({ role, label: role.name })) });
+  if (rest.length)
+    groups.push({ title: i18n.t("roles.other"), roles: rest.map((role) => ({ role, label: role.name })) });
   return groups;
 }
 
 /** 役とスキル：この実行のグラフで動く役（エージェント）の設定。フェーズごとに並べる。 */
 export function RolesPage({ data }: { data: RunData }) {
+  const { t } = useTranslation();
   const roles = data.detail?.graph?.roles ?? {};
   const graphs = data.detail?.graph?.graphs ?? {};
   const skills = data.metrics?.skills ?? {};
-  if (Object.keys(roles).length === 0) return <EmptyState title="役が登録されていません" />;
+  if (Object.keys(roles).length === 0) return <EmptyState title={t("roles.empty")} />;
 
   return (
     <div className="space-y-6">
-      <p className="text-[12.5px] text-slate-400">
-        この実行のグラフで動くエージェント（役）の設定です。どの役も、許したツールしか使えず、守るパスは書き換えられません。
-        画面の対話で動く役（要件定義・調査・右のチャット欄）は、グラフの外なのでここには出ません。
-      </p>
+      <p className="text-[12.5px] text-slate-400">{t("roles.about")}</p>
       {groupRoles(graphs, roles).map((group) => (
         <section key={group.title} className="space-y-3">
           <h2 className="text-[13px] font-semibold tracking-wide text-slate-300">
             {group.title}
-            <span className="text-muted-foreground ml-2 text-[11.5px] font-normal">{group.roles.length} 役</span>
+            <span className="text-muted-foreground ml-2 text-[11.5px] font-normal">
+              {t("roles.count", { count: group.roles.length })}
+            </span>
           </h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
             {group.roles.map(({ role, label }) => (
@@ -86,6 +88,7 @@ export function RolesPage({ data }: { data: RunData }) {
 }
 
 function RoleCard({ role, label, usage }: { role: RoleDescription; label: string; usage: SkillUsage | undefined }) {
+  const { t } = useTranslation();
   const model = modelLabel(role.model);
   return (
     <Panel
@@ -107,7 +110,7 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
       <div className="space-y-3 text-[12px]">
         {role.description && <p className="text-slate-300">{role.description}</p>}
         <div>
-          <div className="text-muted-foreground mb-1 text-[11px]">許したツール</div>
+          <div className="text-muted-foreground mb-1 text-[11px]">{t("roles.tools")}</div>
           <div className="flex flex-wrap gap-1">
             {role.allowed_tools.map((tool) => (
               <span key={tool} title={tool} className="max-w-full truncate">
@@ -119,14 +122,17 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
         <Skills role={role} usage={usage} />
         <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[11px]">
           <Row
-            term="権限"
-            value={role.permission_mode === "dontAsk" ? "許したもの以外は聞かずに断る" : role.permission_mode}
+            term={t("roles.permission")}
+            value={role.permission_mode === "dontAsk" ? t("roles.dontAsk") : role.permission_mode}
           />
-          <Row term="最大ターン・上限額" value={`${role.max_turns ?? "—"}・$${role.max_budget_usd ?? "—"}`} />
-          <Row term="守るパス" value={role.protected_paths ?? "なし"} mono />
-          <Row term="出力の形" value={role.output_schema ?? "—"} mono />
-          <Row term="受け取る関数" value={role.output_handler ?? "—"} mono />
-          <Row term="指示文" value={role.prompt ?? "—"} mono />
+          <Row
+            term={t("roles.limits")}
+            value={t("roles.limitsValue", { turns: role.max_turns ?? "—", budget: role.max_budget_usd ?? "—" })}
+          />
+          <Row term={t("roles.protected")} value={role.protected_paths ?? t("roles.none")} mono />
+          <Row term={t("roles.outputSchema")} value={role.output_schema ?? "—"} mono />
+          <Row term={t("roles.outputHandler")} value={role.output_handler ?? "—"} mono />
+          <Row term={t("roles.prompt")} value={role.prompt ?? "—"} mono />
         </dl>
       </div>
     </Panel>
@@ -146,12 +152,13 @@ function Row({ term, value, mono = false }: { term: string; value: string; mono?
 
 /** スキルが「設定 → 読み込み → 使用」まで届いたか。スキルのない役は 1 行で済ませる。 */
 function Skills({ role, usage }: { role: RoleDescription; usage: SkillUsage | undefined }) {
+  const { t } = useTranslation();
   if (role.skills.length === 0) {
-    return <div className="text-muted-foreground text-[11px]">スキル：なし</div>;
+    return <div className="text-muted-foreground text-[11px]">{t("roles.noSkills")}</div>;
   }
   return (
     <div>
-      <div className="text-muted-foreground mb-1 text-[11px]">スキル</div>
+      <div className="text-muted-foreground mb-1 text-[11px]">{t("roles.skills")}</div>
       <ul className="space-y-1">
         {role.skills.map((skill) => {
           const loaded = usage ? usage.loaded.includes(skill) : null;
@@ -168,19 +175,19 @@ function Skills({ role, usage }: { role: RoleDescription; usage: SkillUsage | un
                   : "text-slate-400";
           const label =
             usage === undefined
-              ? "まだ動いていない"
+              ? t("roles.skill.notRun")
               : loaded === false
-                ? "読み込まれていない"
+                ? t("roles.skill.notLoaded")
                 : used
-                  ? "使われた"
+                  ? t("roles.skill.used")
                   : required
-                    ? "必須なのに使われていない"
-                    : "読み込み済み・未使用";
+                    ? t("roles.skill.requiredUnused")
+                    : t("roles.skill.unused");
           return (
             <li key={skill} className="flex min-w-0 items-center gap-2">
               <Icon size={13} className={`shrink-0 ${tone}`} />
               <span className="truncate font-mono text-slate-200">{skill}</span>
-              {required && <Pill tone="amber">必須</Pill>}
+              {required && <Pill tone="amber">{t("roles.required")}</Pill>}
               <span className={`ml-auto shrink-0 text-[11px] ${tone}`}>{label}</span>
             </li>
           );
