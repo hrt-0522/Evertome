@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
@@ -18,6 +19,7 @@ export function DeleteBookDialog({
   onClose: () => void;
   onDeleted: () => void;
 }) {
+  const { t } = useTranslation();
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,13 +46,9 @@ export function DeleteBookDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Trash2 size={18} className="text-destructive" />
-            本をごみ箱に移す
+            {t("deleteBook.title")}
           </DialogTitle>
-          <DialogDescription>
-            「{book.name}」を本の一覧から外し、本のフォルダを books/.trash/
-            に移します。ファイルは消えません。戻すときは、そのフォルダを books/
-            に戻します。動いている本は移せません（先に Stop で止めます）。
-          </DialogDescription>
+          <DialogDescription>{t("deleteBook.about", { name: book.name })}</DialogDescription>
         </DialogHeader>
         <form
           className="space-y-4"
@@ -61,8 +59,9 @@ export function DeleteBookDialog({
         >
           <label className="block">
             <span className="mb-1 block text-[12px] text-slate-400">
-              確かめるため、本のフォルダ名（<span className="font-mono text-slate-200">{book.id}</span>
-              ）を入れてください
+              {t("deleteBook.confirmBefore")}
+              <span className="font-mono text-slate-200">{book.id}</span>
+              {t("deleteBook.confirmAfter")}
             </span>
             <Input autoFocus value={typed} onChange={(event) => setTyped(event.target.value)} className="font-mono" />
           </label>
@@ -73,10 +72,10 @@ export function DeleteBookDialog({
           )}
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={onClose}>
-              やめる
+              {t("deleteBook.cancel")}
             </Button>
             <Button type="submit" variant="destructive" disabled={!canDelete}>
-              {busy ? "移しています…" : "ごみ箱に移す"}
+              {busy ? t("deleteBook.moving") : t("deleteBook.move")}
             </Button>
           </DialogFooter>
         </form>

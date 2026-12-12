@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n } from "../../i18n";
 import { ClipboardCheck } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
@@ -10,18 +12,18 @@ const errorText = (caught: unknown) => (caught instanceof Error ? caught.message
 const QUIET_BUTTON =
   "rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50";
 
-const TARGET_LABELS: Record<PublishTarget, string> = { production: "公開", preview: "テスト公開" };
+const CRITERIA = new Set(["citation_density", "section_structure", "sentence_length", "accuracy", "clarity", "flow"]);
+type CriterionId = "citation_density" | "section_structure" | "sentence_length" | "accuracy" | "clarity" | "flow";
+const LABELS = new Set(["pass", "fail", "needs_human"]);
 
-const CRITERION_LABELS: Record<string, string> = {
-  citation_density: "出典の密度",
-  section_structure: "節の見出し",
-  sentence_length: "一文の長さ",
-  accuracy: "内容の正しさ",
-  clarity: "分かりやすさ",
-  flow: "説明の流れ",
-};
+function criterionLabel(name: string): string {
+  return CRITERIA.has(name) ? i18n.t(`evaluation.criterion.${name as CriterionId}`) : name;
+}
 
-const LABEL_TEXT: Record<string, string> = { pass: "合格", fail: "不合格", needs_human: "人の確認" };
+function scoreLabel(label: string): string {
+  return LABELS.has(label) ? i18n.t(`evaluation.label.${label as "pass" | "fail" | "needs_human"}`) : label;
+}
+
 const LABEL_STYLE: Record<string, string> = {
   pass: "text-emerald-300",
   fail: "text-rose-300",
@@ -34,6 +36,7 @@ const LABEL_STYLE: Record<string, string> = {
  * 物差しごとに、いちばん新しい採点を章ごとに並べる。
  */
 export function EvaluationPanel({ book }: { book: Book }) {
+  const { t } = useTranslation();
   const [target, setTarget] = useState<PublishTarget>("production");
   const loaded = useEvaluations(book.id); // LLM の採点が動いているあいだは数秒おきに読み直す
   const evaluations = loaded.data;
@@ -63,23 +66,21 @@ export function EvaluationPanel({ book }: { book: Book }) {
           <ClipboardCheck size={20} />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-slate-100">採点する</div>
-          <div className="text-[12.5px] text-slate-400">
-            出ている本を、関門とは別の物差しであとから採点します。本は変えません。
-          </div>
+          <div className="text-[15px] font-semibold text-slate-100">{t("evaluation.title")}</div>
+          <div className="text-[12.5px] text-slate-400">{t("evaluation.about")}</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-1.5 text-[12.5px] text-slate-400">
-          採点するもの
+          {t("evaluation.what")}
           <select
-            aria-label="採点する公開の先"
+            aria-label={t("evaluation.target")}
             className="rounded-lg border border-white/10 bg-slate-950/60 px-2 py-1 text-[12.5px] text-slate-100"
             value={target}
             onChange={(event) => setTarget(event.target.value as PublishTarget)}
           >
-            <option value="production">公開に出ている本</option>
-            <option value="preview">テスト公開に出ている本</option>
+            <option value="production">{t("evaluation.production")}</option>
+            <option value="preview">{t("evaluation.preview")}</option>
           </select>
         </label>
         <button
@@ -88,7 +89,7 @@ export function EvaluationPanel({ book }: { book: Book }) {
           className={QUIET_BUTTON}
           onClick={() => void run("machine", () => api.evaluate(book.id, target))}
         >
-          {busy === "machine" ? "採点しています…" : "機械で採点する"}
+          {busy === "machine" ? t("evaluation.scoring") : t("evaluation.machine")}
         </button>
         <button
           type="button"
@@ -96,24 +97,21 @@ export function EvaluationPanel({ book }: { book: Book }) {
           className={QUIET_BUTTON}
           onClick={() => void run("llm", () => api.evaluateWithLlm(book.id, target))}
         >
-          {running ? "LLM が採点しています…" : "LLM で採点する"}
+          {running ? t("evaluation.llmRunning") : t("evaluation.llm")}
         </button>
       </div>
-      <p className="text-muted-foreground text-[11.5px]">
-        機械の採点はすぐ終わり、利用枠を使いません。LLM の採点は本番と同じ利用枠を使い、章ごとに 1
-        回ずつ聞くので数分かかります。
-      </p>
+      <p className="text-muted-foreground text-[11.5px]">{t("evaluation.hint")}</p>
       {evaluations && !evaluations.llm_available && (
-        <p className="text-muted-foreground text-[12px]">このサーバーでは LLM の採点役を動かせません。</p>
+        <p className="text-muted-foreground text-[12px]">{t("evaluation.llmUnavailable")}</p>
       )}
       {evaluations?.llm_error && (
         <p className="text-[12px] whitespace-pre-wrap text-rose-400">
-          前の LLM の採点が失敗しました：{evaluations.llm_error}
+          {t("evaluation.llmFailed", { error: evaluations.llm_error })}
         </p>
       )}
       {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}
       {evaluations && evaluations.runs.length === 0 && (
-        <p className="text-muted-foreground text-[12.5px]">まだ採点していません。</p>
+        <p className="text-muted-foreground text-[12.5px]">{t("evaluation.none")}</p>
       )}
       {evaluations?.runs.map((item) => (
         <RunTable key={item.id} run={item} />
@@ -124,6 +122,7 @@ export function EvaluationPanel({ book }: { book: Book }) {
 
 /** 採点の 1 回を、章ごとの行・物差しの項目ごとの列で並べる。説明はマウスを乗せると出る。 */
 function RunTable({ run }: { run: EvaluationRun }) {
+  const { t } = useTranslation();
   const criteria = [...new Set(run.scores.map((score) => score.name))];
   const chapters = [...new Set(run.scores.map((score) => score.chapter_id))];
   const find = (chapter: string, name: string) =>
@@ -132,19 +131,22 @@ function RunTable({ run }: { run: EvaluationRun }) {
     <div className="rounded-xl border border-white/5 p-3 text-[12.5px]">
       <div className="mb-2 text-slate-300">
         <span className="mr-2 font-semibold">{run.rubric}</span>
-        {TARGET_LABELS[run.target]}に出ていた本のバージョン {run.book_version.slice(0, 7)}（
-        {formatDateTime(run.finished_at)} に採点）
+        {t("evaluation.run", {
+          target: t(`publish.target.${run.target}`),
+          version: run.book_version.slice(0, 7),
+          time: formatDateTime(run.finished_at),
+        })}
       </div>
       {chapters.length === 0 ? (
-        <p className="text-muted-foreground">採点できる章がありませんでした。</p>
+        <p className="text-muted-foreground">{t("evaluation.noChapters")}</p>
       ) : (
-        <table aria-label={`${run.rubric}の結果`} className="w-full text-left">
+        <table aria-label={t("evaluation.results", { rubric: run.rubric })} className="w-full text-left">
           <thead>
             <tr className="text-muted-foreground text-[11.5px]">
-              <th className="py-1 pr-2 font-normal">章</th>
+              <th className="py-1 pr-2 font-normal">{t("evaluation.chapter")}</th>
               {criteria.map((name) => (
                 <th key={name} className="py-1 pr-2 font-normal">
-                  {CRITERION_LABELS[name] ?? name}
+                  {criterionLabel(name)}
                 </th>
               ))}
             </tr>
@@ -158,8 +160,8 @@ function RunTable({ run }: { run: EvaluationRun }) {
                   if (!score) return <td key={name} />;
                   return (
                     <td key={name} title={score.explanation} className={`py-1 pr-2 ${LABEL_STYLE[score.score_label]}`}>
-                      {LABEL_TEXT[score.score_label]}
-                      {score.score_value !== null && `（${score.score_value.toFixed(2)}）`}
+                      {scoreLabel(score.score_label)}
+                      {score.score_value !== null && t("evaluation.value", { value: score.score_value.toFixed(2) })}
                     </td>
                   );
                 })}

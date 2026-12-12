@@ -8,7 +8,7 @@ locals {
 }
 
 resource "auth0_resource_server" "api" {
-  name        = "Textbook Creator API"
+  name        = "Evertome API"
   identifier  = var.api_identifier
   signing_alg = "RS256"
 

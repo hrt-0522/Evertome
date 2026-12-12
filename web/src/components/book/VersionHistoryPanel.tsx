@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { History } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
@@ -23,6 +24,7 @@ const SHOWN_AT_FIRST = 8;
  * 記録は区切って読む（古い記録は「さらに古い記録」で足す。記録が増えた知らせで、読んだページを読み直す。#148・#150・#352）。
  */
 export function VersionHistoryPanel({ book }: { book: Book }) {
+  const { t } = useTranslation();
   const versions = useVersions(book.id);
   const backupQuery = useBackup(book.id);
   const backup = backupQuery.data;
@@ -51,27 +53,21 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
           <History size={20} />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-slate-100">バージョンの記録</div>
-          <div className="text-[12.5px] text-slate-400">
-            要件書や設計書の確定、章の結果、仕上げ、修正項目、公開、ループの前後で、本をまるごと記録します。
-          </div>
+          <div className="text-[15px] font-semibold text-slate-100">{t("versions.title")}</div>
+          <div className="text-[12.5px] text-slate-400">{t("versions.about")}</div>
         </div>
       </div>
       {error && <p className="text-[12px] text-rose-400">{error}</p>}
       {backup && <BackupForm book={book} backup={backup} onChange={changeBackup} />}
-      {entries && list.length === 0 && (
-        <p className="text-muted-foreground text-[12.5px]">
-          まだ記録はありません。ループを動かすか、控えの先を入れると記録が始まります。
-        </p>
-      )}
+      {entries && list.length === 0 && <p className="text-muted-foreground text-[12.5px]">{t("versions.empty")}</p>}
       {shown.length > 0 && (
-        <ol aria-label="バージョンの記録" className="divide-y divide-white/5 rounded-xl border border-white/5">
+        <ol aria-label={t("versions.title")} className="divide-y divide-white/5 rounded-xl border border-white/5">
           {shown.map((entry) => (
             <li key={entry.commit} className="flex items-baseline gap-3 px-3 py-2 text-[12.5px]">
               <span className="text-muted-foreground w-36 shrink-0">{formatDateTime(entry.recorded_at)}</span>
               <span className="min-w-0 flex-1 text-slate-200">{entry.message}</span>
               <span className="text-muted-foreground shrink-0 text-[11.5px]">
-                {entry.files_changed > 0 && `${entry.files_changed} ファイル・`}
+                {entry.files_changed > 0 && t("versions.files", { count: entry.files_changed })}
                 <span className="font-mono">{entry.short}</span>
               </span>
             </li>
@@ -81,19 +77,20 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
       <div className="flex gap-2">
         {list.length > SHOWN_AT_FIRST && (
           <button type="button" className={QUIET_BUTTON} onClick={() => setShowAll(!showAll)}>
-            {showAll ? "新しい記録だけにする" : `もっと見る（${list.length} 件）`}
+            {showAll ? t("versions.newestOnly") : t("versions.more", { count: list.length })}
           </button>
         )}
         {showAll && hasOlder && (
           <button type="button" disabled={loadingOlder} className={QUIET_BUTTON} onClick={() => void loadOlder()}>
-            {loadingOlder ? "読んでいます…" : "さらに古い記録を読む"}
+            {loadingOlder ? t("versions.loading") : t("versions.older")}
           </button>
         )}
       </div>
       {list.length > 0 && (
         <p className="text-muted-foreground text-[11.5px]">
-          差分は、控えのリポジトリの GitHub で見られます（本のフォルダで <span className="font-mono">git log -p</span>{" "}
-          でも見られます）。
+          {t("versions.diffBefore")}
+          <span className="font-mono">git log -p</span>
+          {t("versions.diffAfter")}
         </p>
       )}
     </div>
@@ -110,6 +107,7 @@ function BackupForm({
   backup: BackupStatus;
   onChange: (value: BackupStatus) => void;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(!backup.remote_url);
   const [draft, setDraft] = useState(backup.remote_url);
   const [busy, setBusy] = useState<"save" | "push" | "create" | null>(null);
@@ -145,14 +143,9 @@ function BackupForm({
       {!backup.remote_url && (
         <div className="flex items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-400/5 p-3 text-[12.5px] text-slate-300">
           <div className="min-w-0 flex-1">
-            {book.publish_slug ? (
-              <>
-                GitHub に非公開のリポジトリ <span className="font-mono">book-{book.publish_slug}</span>{" "}
-                を作って控えの先にし、すぐに送ります。
-              </>
-            ) : (
-              "公開用の名前（英語）を決めると、ここから GitHub に控えのリポジトリを作れます。名前は成果物のページの「公開する」で決めます。"
-            )}
+            {book.publish_slug
+              ? t("versions.createAbout", { repo: `book-${book.publish_slug}` })
+              : t("versions.needSlug")}
           </div>
           {book.publish_slug && (
             <button
@@ -161,7 +154,7 @@ function BackupForm({
               className="shrink-0 rounded-lg bg-violet-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
               onClick={() => void run("create")}
             >
-              {busy === "create" ? "作っています…" : "控えのリポジトリを作る"}
+              {busy === "create" ? t("versions.creating") : t("versions.create")}
             </button>
           )}
         </div>
@@ -175,28 +168,24 @@ function BackupForm({
           }}
         >
           <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
-            <span className="w-40 shrink-0">控えのリポジトリの URL</span>
+            <span className="w-40 shrink-0">{t("versions.url")}</span>
             <input
-              aria-label="控えのリポジトリの URL"
+              aria-label={t("versions.url")}
               className={INPUT}
               value={draft}
               disabled={busy !== null}
-              placeholder="https://github.com/<あなた>/<本の名前>.git"
+              placeholder={t("versions.placeholder")}
               onChange={(event) => setDraft(event.target.value)}
             />
           </label>
-          <p className="text-muted-foreground text-[11.5px]">
-            自分で作ったリポジトリを使うときは、GitHub で非公開のリポジトリを空のまま（README などを付けずに）作り、その
-            URL
-            を入れます。保存するとすぐに送ります。空にして保存すると、控えを送るのをやめます（記録は手元に残ります）。
-          </p>
+          <p className="text-muted-foreground text-[11.5px]">{t("versions.urlHint")}</p>
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={busy !== null || draft.trim() === backup.remote_url}
               className="rounded-lg bg-violet-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
             >
-              {busy === "save" ? "送っています…" : "保存して送る"}
+              {busy === "save" ? t("versions.sending") : t("versions.saveAndSend")}
             </button>
             {backup.remote_url && (
               <button
@@ -209,7 +198,7 @@ function BackupForm({
                   setError(null);
                 }}
               >
-                やめる
+                {t("versions.cancel")}
               </button>
             )}
           </div>
@@ -218,27 +207,28 @@ function BackupForm({
         <div className="flex items-center gap-3 text-[12.5px] text-slate-400">
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="truncate">
-              控え：<span className="font-mono text-slate-300">{backup.remote_url}</span>
+              {t("versions.backup")}
+              <span className="font-mono text-slate-300">{backup.remote_url}</span>
             </div>
             <div>
               {backup.unpushed === 0
-                ? `すべて送りました（最後に送ったのは ${formatDateTime(backup.last_push_at)}）`
-                : `まだ送っていない記録が ${backup.unpushed} 件あります`}
+                ? t("versions.allSent", { time: formatDateTime(backup.last_push_at) })
+                : t("versions.unsent", { count: backup.unpushed })}
             </div>
           </div>
           {backup.unpushed > 0 && (
             <button type="button" disabled={busy !== null} className={QUIET_BUTTON} onClick={() => void run("push")}>
-              {busy === "push" ? "送っています…" : "今すぐ送る"}
+              {busy === "push" ? t("versions.sending") : t("versions.sendNow")}
             </button>
           )}
           <button type="button" disabled={busy !== null} className={QUIET_BUTTON} onClick={() => setOpen(true)}>
-            控えの先を変える
+            {t("versions.change")}
           </button>
         </div>
       )}
       {backup.last_error && (
         <p className="text-[12px] whitespace-pre-wrap text-amber-300">
-          控えを送れませんでした（記録は手元に残っています。次に記録したときにまた送ります）：{backup.last_error}
+          {t("versions.failed", { error: backup.last_error })}
         </p>
       )}
       {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}

@@ -20,7 +20,7 @@ resource "auth0_connection_clients" "google" {
 # 許した人（メールアドレスを確かめ済み）でなければ、ログインを断る。
 # Google のアカウントを持つ人ならだれでもログインできてしまうのを止める
 resource "auth0_action" "allow_listed_users" {
-  name    = "Textbook Creator：許した人だけ"
+  name    = "Evertome：許した人だけ"
   runtime = "node22"
   deploy  = true
   code    = file("${path.module}/actions/allow-listed-users.js")
