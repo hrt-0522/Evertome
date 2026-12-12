@@ -1,6 +1,6 @@
 # 配布（delivery）
 
-本のサイトを公開の先へ出す流れを、生成から切り離した 4 つめの基盤にする設計。決めたことは [ADR 0047](../adr/0047-split-delivery-platform.md)。ほかの基盤との分け方は [architecture/solution-strategy.md](../architecture/solution-strategy.md)、記録の形は [observability.md](observability.md)、評価は [evaluation.md](evaluation.md)。
+本のサイトを公開の先へ出す流れを、生成から切り離した 4 つめの基盤にする設計。決めたことは [ADR 0047](../adr/0047-split-delivery-platform.md)。Reading Room を別のリポジトリにすることは [ADR 0066](../adr/0066-split-reading-room-repository.md)。ほかの基盤との分け方は [architecture/solution-strategy.md](../architecture/solution-strategy.md)、記録の形は [observability.md](observability.md)、評価は [evaluation.md](evaluation.md)。
 
 この文書は「これから」の形を書く。今の公開の動きは [book-site.md](book-site.md) と [ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)。
 
@@ -68,6 +68,8 @@ flowchart LR
 |---|---|---|
 | 生成 | 本のフォルダ、本のバージョンの記録と控え、ページの組み方（テンプレート・CSS・図）、**公開できる本のバージョンを作ること** | どこへ出すか、いつ出すか、上げる・戻す、公開用リポジトリ、トップのページ |
 | 配布 | 成果物の置き場、公開の先（環境）、出す・上げる・戻す、承認、配布の記録、トップのページ（本をまたいだ目次）、公開の設定、公開用リポジトリと Cloudflare Pages とのつながり | ページの組み方、本のフォルダ、本の git、関門の判定や採点の中身（読むだけ） |
+
+配布のうち、トップのページ・望む状態・組み立て・Cloudflare Pages へ出すことは、別のリポジトリ Reading Room に移す（[ADR 0066](../adr/0066-split-reading-room-repository.md)。下の「Reading Room を別のリポジトリにする」）。
 
 境目の決まり：
 
@@ -192,6 +194,78 @@ import-linter に足す約束：
 8. 道具のリリース（#237・#287）を同じ言葉と記録にそろえる。
 9. プロセスを分ける（最後。仕事をワーカーに移す #270 と一緒に考える）。
 
+## Reading Room を別のリポジトリにする（ADR 0066、提案）
+
+配布用のサイト Reading Room を、TC から別のリポジトリ `hrt-0522/reading-room`（Mac では `~/Private/Tech/Dev/reading-room`）に分ける。決めたことと理由は [ADR 0066](../adr/0066-split-reading-room-repository.md)。ここでは形と移り方を書く。
+
+```mermaid
+flowchart LR
+    subgraph tc["Textbook Creator（作る側）"]
+        build["リリースを作る<br>（本のバージョンの写しから）"]
+        ask["画面のボタン<br>テスト公開・公開・戻す"]
+    end
+    registry[("リリースの置き場<br>book-名前 の GitHub Release<br>（書き換えない・名前は指紋）")]
+    subgraph rr["Reading Room（並べて配る側）"]
+        desired[("望む状態<br>environments/staging.json<br>environments/production.json")]
+        shell["殻<br>トップ・見た目・ファビコン<br>_headers・robots.txt"]
+        assemble["組み立て<br>リリースを引いて指紋を確かめ<br>dist/ に写す"]
+        desired --> assemble
+        shell --> assemble
+    end
+    pages["Cloudflare Pages"]
+    build -->|"押す：置く"| registry
+    ask -->|"押す：望む状態を変えるコミット"| desired
+    registry -->|"引く"| assemble
+    assemble --> pages
+    desired -.->|"git の履歴＝配布の記録"| ask
+```
+
+### 望む状態の形
+
+公開の先ごとに 1 ファイル。本の公開用の名前ごとに、出すリリースを 1 つ書く。
+
+```json
+{
+  "schema_version": "1",
+  "books": {
+    "llm-intro": {
+      "release_id": "<SHA-256>",
+      "store": "github-release:hrt-0522/book-llm-intro@release-<指紋の頭 12 文字>"
+    }
+  }
+}
+```
+
+- 本の題・紹介・本のバージョンは、ここに写さない。リリースの説明書き（約束 5）から読む
+- 「公開した日時」は、その本の行を最後に変えたコミットの時刻
+- 上げる＝`staging.json` の行を `production.json` に写すコミット。戻す＝前のコミットの行に戻すコミット。どちらも 1 コミット 1 冊にする
+- 殻（トップ・見た目）の変更は、ふつうのコードの変更として PR で入れる。本の行の変更と混ぜない
+
+### 組み立ての決まり
+
+- 望む状態に書いたリリースを全部引き、説明書きを JSON Schema（約束 5 の写し）で確かめ、ファイルごとの指紋を確かめる。1 つでも合わなければ、何も出さずに失敗する
+- 受け取ったファイルは書き換えない。`dist/<公開用の名前>/` にそのまま写す
+- トップの一覧（今の `catalog.json`）は、望む状態と説明書きから組み立てのたびに作る。git には入れない
+- 組み立ての結果（`dist/`）は git に入れない
+
+### 約束 5 の共有
+
+- TC：`contracts/release-manifest.v1.schema.json` を型から書き出して置く。型と食い違えば TC のテストが落ちる
+- Reading Room：同じファイルの写しを持つ。TC の main と違えば Reading Room の CI が落ちる（作り手と受け手の両方で守る）
+- 約束 5 に「本のサイトの決まり」を足す：中身は `<公開用の名前>/` の下で完結する。外のサイトを読み込まない。サイトの根のファイル（`/favicon.ico` など）は Reading Room が出す
+
+### 移り方
+
+どの段も、戻すときはその段の PR だけを戻せば済む大きさにする。
+
+1. 【本人】`hrt-0522/reading-room` を作る（クラウドの gh では作れないため、Mac の gh で）
+2. TC：約束 5 の JSON Schema を書き出し、契約テストを足す
+3. Reading Room：土台（uv・ruff・pytest・CI）、殻（今の `top_page.py` の中身・ファビコン）、組み立て。手元の置き場のフォルダから組み立てて、今の `textbook_site` と同じ中身ができることを確かめる
+4. TC：テスト公開・公開・戻すを「置き場に置く＋Reading Room の望む状態を変えるコミット」に替える。組み立てと push は Reading Room の組み立てを呼ぶ。`top_page.py`・`git_publisher.py`・`books/.publish/repo` を消す
+5. 置き場を `book-<名前>` の GitHub Release に替える
+6. Reading Room から Cloudflare Pages に直に出す（下の未決）。`textbook_site` を書庫にする
+7. 公開の先への変更に PR とレビューを必須にする（承認を GitHub の仕組みに移す）
+
 ## 未決事項と推奨
 
 | 未決 | 推奨 | 決める時期 |
@@ -201,11 +275,13 @@ import-linter に足す約束：
 | `books/.publish/` の移し先 | 配布の置き場に移す（設定・公開用リポジトリの写し） | 移り方の 3 |
 | 公開の条件で止めるか | 最初は見せるだけ。止める条件は、評価の採点役を確かめてから | 移り方の 7 |
 | 古いリリースを消す決まり | 公開の先に出ているものと、その前の 5 つは残す。ほかは消してよい | 移り方の 5 |
-| 公開の先への出し方 | 今の git のまま（ブランチ＝公開の先の望む状態。履歴が残り、戻すのも同じ手順）。Cloudflare Pages に直に上げる形は、git が遅くて困ったら比べる | 移り方の 5 |
+| 公開の先への出し方 | Reading Room に移す（ADR 0066）。それまでは今の git のまま（ブランチ＝公開の先の望む状態。履歴が残り、戻すのも同じ手順）。Cloudflare Pages に直に上げる形は、git が遅くて困ったら比べる | 移り方の 5 |
+| Reading Room から Cloudflare Pages への出し方 | Cloudflare Pages の git の組み立て（Reading Room の main を見て組み立てる。GitHub Actions の分を使わない）。置き場の非公開リポジトリを読む鍵を Pages の設定に置く。組み立ては Pages が渡すブランチの名前で公開の先を選ぶ（`main` は `production.json`、`preview` は `staging.json`）か、公開の先ごとに Pages のプロジェクトを分けるかを、ここで比べる。組み立ての道具（Python・uv）が使えなければ、GitHub Actions から直に上げる形と比べる | 移り方（Reading Room）の 6 |
+| 本のページにファビコンの link を書くか | 書かない。ブラウザはサイトの根の `/favicon.ico` を探す。SVG を使いたくなったら約束 5 の「本のサイトの決まり」に `/favicon.svg` を足す | 移り方（Reading Room）の 3 |
 
 ## 出典
 
-- [#314](https://github.com/hrt-0522/textbook-creator/issues/314)
+- [#314](https://github.com/hrt-0522/textbook-creator/issues/314)、[#410](https://github.com/hrt-0522/textbook-creator/issues/410)
 - 2026-12-11 本人：「デプロイのパイプラインもちゃんと分離した方がいい。生成の中にある必要はない。責任分離した方がいい」「本来あるべき設計の姿は切り離した存在」
 - [OpenTelemetry の CI/CD のスパンの規約](https://opentelemetry.io/docs/specs/semconv/cicd/cicd-spans/)、[deployment の属性](https://opentelemetry.io/docs/specs/semconv/registry/attributes/deployment/)（2026-12-11 に確かめた）
 - [OpenTelemetry が CI/CD の観測に広がる（2025）](https://opentelemetry.io/ja/blog/2025/otel-cicd-sig/)
