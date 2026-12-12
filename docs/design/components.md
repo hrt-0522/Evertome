@@ -57,13 +57,13 @@ shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここ�
 - 並べ替えの向きは、見出しの `aria-sort` で読み上げに伝える。見出しの中のボタンで切り替えるので、キーボードでも並べ替えられる
 - `searchLabel` を渡すと探す欄を出し、全部の列の文字から絞り込んで件数を出す。ページに固有の絞り込み（結果・役・章など）は、ページで絞ってから `data` に渡す
 - 行を押して開く形にはしない。開くものは、行の中の名前をリンクにする（キーボードと読み上げで使えるように）
-- 使っているところ：実行の一覧、参照したリンク、実行のメトリクスの集計（役ごと・道具ごとなど）
+- 使っているところ：実行の一覧、参照したリンク、実行のメトリクスの集計（役ごと・道具ごとなど）、トレースの一覧、状態（`pages/StatusPage.tsx`。行の言葉は `lib/statusBoard.ts`）
 
 ## 5. 本の概要の部品
 
 - `components/book/LoopDiagram.tsx`：本をつくるループの図（[ADR 0055](../adr/0055-book-overview-hub-loop-diagram.md)）。SVG ではなく番号付きの一覧（`ol`）で描き、フェーズと輪の段を文として読めるようにする。今ここは `aria-current="step"`。状態は色だけでなく文字（「済み」「今ここ」など）でも出す
 - `components/book/YourTurnPanel.tsx`：あなたの番。`region`「あなたの番」の中にリンクの一覧
-- 何を出すかは `lib/bookOverview.ts`（`overviewPhases`・`currentStep`・`yourTurnItems`）が本の状態から決める。部品は描くだけ
+- 何を出すかは `lib/bookOverview.ts`（`overviewPhases`・`currentStep`・`yourTurnItems`）が本の状態から決める。部品は描くだけ。あなたの番の決め方だけはサーバー（`application/status.py`、[ADR 0059](../adr/0059-status-board-and-your-turn-on-the-server.md)）で、`yourTurnItems` は行き先（`yourTurnTarget`）を付ける
 - テストは `lib/bookOverview.test.ts`（決め方）と `components/book/BookOverview.test.tsx`（役割・今ここ・リンク・axe）、画面は `tests/entrypoints/api/test_screen_book_overview.py`
 
 ### 5.1 トレースの部品
@@ -73,7 +73,7 @@ shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここ�
 
 ## 6. テスト
 
-- 主な画面（本の一覧・設定・トレースと、本の中の 12 ページ）は、幅 1440 px と 375 px で axe の違反がなく、375 px で横にはみ出さないことを、Playwright の画面テスト（`tests/entrypoints/api/test_screen_narrow_and_axe.py`）で確かめる。色の見え方（コントラスト）もここで見る
+- 主な画面（本の一覧・状態・設定・トレースと、本の中の 12 ページ）は、幅 1440 px と 375 px で axe の違反がなく、375 px で横にはみ出さないことを、Playwright の画面テスト（`tests/entrypoints/api/test_screen_narrow_and_axe.py`）で確かめる。色の見え方（コントラスト）もここで見る
 - 一覧の表は `web/src/components/ui/DataTable.test.tsx`（並べ替え・aria-sort・探す欄・空のとき・axe）
 - 部品は `web/src/components/ui/kit.test.tsx`（Vitest・Testing Library・jsdom）。役割と名前で見つかること、キーボードで使えること、axe（`web/src/test/axe.ts`）で違反がないことを確かめる。`npm run test`（`npm run check` の中）で動き、CI の画面のジョブで通る
 - jsdom では色の見え方（コントラスト）を計れないので、部品のテストでは axe のその規則を外している

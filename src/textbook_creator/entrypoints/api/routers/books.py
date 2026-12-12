@@ -4,7 +4,7 @@
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import FileResponse
 
-from textbook_creator.application import book_ids, book_settings, books
+from textbook_creator.application import book_ids, book_settings, books, status
 from textbook_creator.application.new_book import create_book as create_new_book
 from textbook_creator.application.publishing import SlugTakenError
 from textbook_creator.application.supervisor import (
@@ -44,7 +44,9 @@ router = APIRouter()
 
 
 def summary_data(ctx: ApiContext, book: Book) -> dict:
-    data = books.book_summary(ctx.services(book), book)
+    services = ctx.services(book)
+    data = books.book_summary(services, book)
+    data["your_turn"] = status.your_turn(data, status.intake_facts(services))
     try:
         data["status"] = ctx.supervisor.status(book).to_json()
     except Exception as error:  # 一覧は、壊れた本があっても出す

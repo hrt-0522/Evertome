@@ -17,7 +17,15 @@ import { AppShell } from "./components/layout/AppShell";
 import { RunHeader } from "./components/layout/RunHeader";
 import { RunTabs } from "./components/layout/RunTabs";
 import { EmptyState } from "./components/ui/EmptyState";
-import { CHAPTER_TABS, type ChapterTab, type Section, TABS, type Tab, parseTraceSearch } from "./lib/router";
+import {
+  CHAPTER_TABS,
+  type ChapterTab,
+  type Section,
+  TABS,
+  type Tab,
+  parseStatusSearch,
+  parseTraceSearch,
+} from "./lib/router";
 import { BookPage } from "./pages/BookPage";
 import { BookSettingsPage } from "./pages/BookSettingsPage";
 import { ChapterPage } from "./pages/ChapterPage";
@@ -37,6 +45,7 @@ import { RevisePage } from "./pages/RevisePage";
 import { RolesPage } from "./pages/RolesPage";
 import { RunsPage } from "./pages/RunsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StatusPage } from "./pages/StatusPage";
 import { TraceDetailPage } from "./pages/TraceDetailPage";
 import { TracePage } from "./pages/TracePage";
 import { TracesPage } from "./pages/TracesPage";
@@ -212,6 +221,15 @@ function RunScreen() {
   );
 }
 
+function StatusScreen() {
+  const search = statusRoute.useSearch();
+  return (
+    <AppShell section="status">
+      <StatusPage search={search} />
+    </AppShell>
+  );
+}
+
 function TracesScreen() {
   const search = tracesRoute.useSearch();
   return (
@@ -281,6 +299,15 @@ const settingsRoute = createRoute({
       <SettingsPage />
     </AppShell>
   ),
+});
+
+// 状態（全体の画面。全部の本を見張る。#379）。待ちの種類は URL の search に残す
+const statusRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/status",
+  staticData: { section: "status" },
+  validateSearch: parseStatusSearch,
+  component: StatusScreen,
 });
 
 // トレース（全体の画面。本で絞る。#349）。絞り込みは URL の search に残す
@@ -438,6 +465,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   booksRoute,
   settingsRoute,
+  statusRoute,
   tracesRoute,
   traceRoute,
   bookRoute.addChildren([

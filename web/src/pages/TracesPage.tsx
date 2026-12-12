@@ -83,7 +83,7 @@ const SELECT_CLASS = "border-input bg-background rounded-md border px-2 py-1.5 t
 
 /**
  * トレース（全体の画面。#349、docs/design/ui.md 9 節）。仕事の単位（章の 1 試行・修正項目の 1 試行）を
- * 新しい順に並べ、本・章・役・結果・期間で絞る。絞り込みは URL に残す。本をまたいで並べるのは #350。
+ * 新しい順に並べ、本・章・役・結果・期間で絞る。絞り込みは URL に残す。本をまたいで並べるのは #380。
  */
 export function TracesPage({ search }: { search: TraceSearch }) {
   const navigate = useNavigate();

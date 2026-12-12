@@ -1,7 +1,7 @@
 import { type QueryKey, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api } from "./client";
-import type { ChapterQuery, TraceQuery } from "./models";
+import type { ChapterQuery, StatusQuery, TraceQuery } from "./models";
 import { queryKeys } from "./queries";
 
 /**
@@ -72,6 +72,9 @@ export const useServer = () => useLoaded(queryKeys.server(), api.health);
 export const useAgentLogin = () => useLoaded(queryKeys.agentLogin(), api.loginStatus);
 export const usePublishSettings = () => useLoaded(queryKeys.publishSettings(), api.publishSettings);
 export const useBooks = () => useLoaded(queryKeys.books(), api.books);
+/** 全部の本の状態（#379）。全体の案内のあなたの番の数も、絞らない形を読む */
+export const useStatus = (filter: StatusQuery = {}) =>
+  useLoaded(queryKeys.status(filter.wait ?? undefined), () => api.status(filter));
 export const useBookSummary = (bookId: string | null) =>
   useLoaded(queryKeys.book(bookId ?? NO_BOOK), () => api.book(bookId ?? NO_BOOK), bookId !== null);
 export const useIntake = (bookId: string) => useLoaded(queryKeys.intake(bookId), () => api.intake(bookId));

@@ -1459,6 +1459,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Status
+         * @description 全部の本の状態（新しく作った順）。あなたの番の数は全部の本で数える。
+         */
+        get: operations["get_status"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1775,6 +1795,47 @@ export interface components {
             verify_domains?: string[] | null;
         };
         /**
+         * BookStatusRow
+         * @description 本 1 冊の状態の行。
+         */
+        BookStatusRow: {
+            /**
+             * Alive
+             * @description ループのプロセスが動いているか
+             */
+            alive: boolean;
+            /** Book Id */
+            book_id: string;
+            /** Desired */
+            desired: ("running" | "stopped" | "idle") | null;
+            /**
+             * Error
+             * @description 本の状態を読めなかった理由
+             */
+            error: string | null;
+            latest_run: components["schemas"]["LatestRun"] | null;
+            /**
+             * Phase
+             * @description 見ているフェーズ（読めなければ null）
+             */
+            phase: string | null;
+            /** Phase Label */
+            phase_label: string | null;
+            /** @description 動いていて、ノードの中にいるときだけ */
+            place: components["schemas"]["Place"] | null;
+            /**
+             * Set Aside
+             * @description 脇に置いた章（要確認）の数
+             */
+            set_aside: number;
+            /** Title */
+            title: string;
+            /** Waits */
+            waits: components["schemas"]["Wait"][];
+            /** Your Turn */
+            your_turn: components["schemas"]["YourTurnItem"][];
+        };
+        /**
          * BookSummary
          * @description 本 1 冊のまとめ（本の一覧と本の画面に出す）。
          */
@@ -1797,6 +1858,11 @@ export interface components {
             /** @description 読めなかったときは error に理由 */
             status: components["schemas"]["LoopStatus"] | null;
             writing: components["schemas"]["WritingProgress"] | null;
+            /**
+             * Your Turn
+             * @description あなたの番（ループを止めているものから順に）
+             */
+            your_turn: components["schemas"]["YourTurnItem"][];
         };
         /** BookTrashed */
         BookTrashed: {
@@ -2066,7 +2132,7 @@ export interface components {
              * Page
              * @description 発言したときに開いていた画面のページ
              */
-            page: ("books" | "settings" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
+            page: ("books" | "settings" | "status" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
             /**
              * Proposal
              * @description system：反映した案の ID
@@ -2104,7 +2170,7 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            page?: "books" | "settings" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
+            page?: "books" | "settings" | "status" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
             /**
              * Text
              * @default
@@ -2238,6 +2304,11 @@ export interface components {
             /** @description 読めなかったときは error に理由 */
             status: components["schemas"]["LoopStatus"] | null;
             writing: components["schemas"]["WritingProgress"] | null;
+            /**
+             * Your Turn
+             * @description あなたの番（ループを止めているものから順に）
+             */
+            your_turn: components["schemas"]["YourTurnItem"][];
         };
         /**
          * CriterionSummary
@@ -3618,6 +3689,31 @@ export interface components {
              */
             "\u8EE2\u9001": number;
         };
+        /**
+         * Place
+         * @description 動いている実行の今のノード。
+         */
+        Place: {
+            /**
+             * Chapter Id
+             * @description 章の中なら章の ID
+             */
+            chapter_id: string | null;
+            /** Graph */
+            graph: string;
+            /**
+             * Label
+             * @description ノードの名前
+             */
+            label: string;
+            /** Node */
+            node: string;
+            /**
+             * Role
+             * @description エージェントのノードなら役の名前
+             */
+            role: string | null;
+        };
         /** PlanDocument */
         PlanDocument: {
             /**
@@ -4662,6 +4758,19 @@ export interface components {
             next_cursor: string;
         };
         /**
+         * StatusBoard
+         * @description 本をまたいだ状態。
+         */
+        StatusBoard: {
+            /** Items */
+            items: components["schemas"]["BookStatusRow"][];
+            /**
+             * Your Turn
+             * @description 全部の本のあなたの番の数（絞り込みにかかわらない）
+             */
+            your_turn: number;
+        };
+        /**
          * TraceDetail
          * @description 単位 1 つ：要約・スパン（頭と入れ子、始めた順）・章の試行なら周ごとの判定。
          */
@@ -4976,6 +5085,30 @@ export interface components {
             unwritten: string[];
         };
         /**
+         * Wait
+         * @description 本が待っているもの 1 つ。
+         */
+        Wait: {
+            /**
+             * Kind
+             * @description 利用枠（quota）・あなたの番（person）・素材（assets）
+             * @enum {string}
+             */
+            kind: "quota" | "person" | "assets";
+            /** Label */
+            label: string;
+            /**
+             * Reason
+             * @description 待つわけ（利用枠だけ）
+             */
+            reason: string | null;
+            /**
+             * Until
+             * @description 戻る時刻（利用枠だけ）
+             */
+            until: string | null;
+        };
+        /**
          * WritingProgress
          * @description 実行フェーズの進み具合。
          */
@@ -5001,6 +5134,24 @@ export interface components {
              * @description 素材待ちの章の数
              */
             waiting: number;
+        };
+        /**
+         * YourTurnItem
+         * @description あなたの番 1 つ（人の答えを待っているもの。決め方は application/status.py）。
+         */
+        YourTurnItem: {
+            /**
+             * Count
+             * @description 件数（数えられないものは null）
+             */
+            count: number | null;
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "questions" | "requirements" | "change" | "revisions" | "assets";
+            /** Title */
+            title: string;
         };
     };
     responses: never;
@@ -8486,6 +8637,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionInfo"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_status: {
+        parameters: {
+            query?: {
+                /** @description 待ちの種類で絞る（利用枠・あなたの番・素材） */
+                wait?: ("quota" | "person" | "assets") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusBoard"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

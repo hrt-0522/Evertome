@@ -69,6 +69,12 @@ const ROLE_STEPS: Record<string, StepId> = {
   revision_citation_reviewer: "review",
 };
 
+/** 役の名前（図の輪の段と同じ言葉。輪にない役は役の ID のまま） */
+export function roleLabel(role: string): string {
+  const step = ROLE_STEPS[role];
+  return [...WRITE_LOOP, ...REVISE_LOOP].find((item) => item.id === step)?.label ?? role;
+}
+
 /** 輪のあるグラフ（章の試行・修正の項目・修正の振り分け） */
 const LOOP_GRAPHS = new Set(["chapter", "write", "revision", "revise"]);
 
@@ -226,43 +232,31 @@ export interface YourTurnItem {
   anchor?: string;
 }
 
+/** あなたの番 1 つの行き先（素材は本の概要の下の欄） */
+export function yourTurnTarget(bookId: string, id: YourTurnItem["id"]): Pick<YourTurnItem, "link" | "anchor"> {
+  if (id === "login") return { link: settingsLink() };
+  if (id === "revisions") return { link: revisionsLink(bookId) };
+  if (id === "assets") return { anchor: "assets" };
+  return { link: intakeLink(bookId) };
+}
+
 /**
- * あなたの番（人の答えを待っているもの。ui.md 5 節）。ループを止めているものから順に並べる。
- * 仕上げにはあなたが決めることがなく、要確認の章は修正のフェーズで自動で修正項目になるので、ここには出さない。
+ * あなたの番（人の答えを待っているもの。ui.md 5 節）。決め方はサーバー（application/status.py。#379）で、
+ * ここでは行き先を付けるだけ。エージェントのログインは本ごとでないので、画面が先頭に足す。
  */
-export function yourTurnItems(
-  summary: BookSummary,
-  intake: IntakeState | null,
-  loginState: LoginStatus["state"] | null,
-): YourTurnItem[] {
-  const { book, revisions, assets } = summary;
+export function yourTurnItems(summary: BookSummary, loginState: LoginStatus["state"] | null): YourTurnItem[] {
+  const bookId = summary.book.id;
   const items: YourTurnItem[] = [];
   if (loginState && loginState !== "ok") {
-    items.push({ id: "login", title: "エージェントのログインを入れる", count: null, link: settingsLink() });
+    items.push({
+      id: "login",
+      title: "エージェントのログインを入れる",
+      count: null,
+      ...yourTurnTarget(bookId, "login"),
+    });
   }
-  const committed = (intake?.versions.length ?? 0) > 0;
-  const questions = intake?.pending_questions.length ?? 0;
-  if (questions > 0) {
-    items.push({ id: "questions", title: "要件定義の質問に答える", count: questions, link: intakeLink(book.id) });
-  } else if (intake && !committed) {
-    items.push({ id: "requirements", title: "要件定義を進めて要件書を作る", count: null, link: intakeLink(book.id) });
-  }
-  const change = intake?.change;
-  const working = change?.status === "assessing" || change?.status === "applying";
-  if (
-    change &&
-    !working &&
-    change.decision !== "whole" &&
-    (change.decision === "" || change.status === "apply_failed")
-  ) {
-    items.push({ id: "change", title: "要件の変更の進め方を選ぶ", count: null, link: intakeLink(book.id) });
-  }
-  if (revisions?.yours) {
-    items.push({ id: "revisions", title: "修正項目を判断する", count: revisions.yours, link: revisionsLink(book.id) });
-  }
-  const unplaced = (assets ?? []).filter((asset) => !asset.placed).length;
-  if (unplaced > 0) {
-    items.push({ id: "assets", title: "素材を置く", count: unplaced, anchor: "assets" });
+  for (const item of summary.your_turn ?? []) {
+    items.push({ id: item.id, title: item.title, count: item.count, ...yourTurnTarget(bookId, item.id) });
   }
   return items;
 }

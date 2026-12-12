@@ -293,6 +293,7 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/books/{book_id}/finish"),
     ("GET", "/api/v1/books/{book_id}/chapters"),
     ("GET", "/api/v1/books/{book_id}/chapters/{chapter_id}"),
+    ("GET", "/api/v1/status"),
     ("GET", "/api/v1/books/{book_id}/traces"),
     ("GET", "/api/v1/books/{book_id}/traces/{trace_id}"),
     ("GET", "/api/v1/books/{book_id}/revisions"),

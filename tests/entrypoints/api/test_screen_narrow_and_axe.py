@@ -90,7 +90,7 @@ def test_main_pages_pass_axe(page, server, library, viewport):
     page.set_viewport_size(viewport)
     found: dict[str, list[str]] = {}
     book_pages = [f"/books/{book.id}/{name}".rstrip("/") for name in PAGES]
-    global_pages = ["/books", "/settings", "/traces", f"/traces?book={book.id}"]
+    global_pages = ["/books", "/settings", "/status", "/traces", f"/traces?book={book.id}"]
     for path in [*global_pages, *book_pages]:
         page.goto(server.url + path)
         page.get_by_role("main").wait_for()
