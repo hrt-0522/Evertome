@@ -1,6 +1,6 @@
 """本文の差分（#239）：章の原稿を段落などのまとまりに分け、まとまりごとに比べる。"""
 
-from textbook_creator.domain.changes import blocks_of, count_changes, diff_blocks
+from evertome.domain.changes import blocks_of, count_changes, diff_blocks
 
 
 def test_blocks_are_headings_paragraphs_list_items_and_code():

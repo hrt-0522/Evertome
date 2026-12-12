@@ -1011,7 +1011,7 @@ window.TC_DOCS.detailed = {
     {
      "from": "launcher",
      "to": "loop",
-     "text": "Popen(python -m textbook_creator loop --book … run --graph plan)",
+     "text": "Popen(python -m evertome loop --book … run --graph plan)",
      "kind": "async",
      "explain": "別のセッションで起こし、出力は runs/loop.log に足す。サーバーとは別のプロセスになる。"
     },

@@ -25,10 +25,10 @@ function modelLabel(model: string | null): string | null {
   return `${match[1][0].toUpperCase()}${match[1].slice(1)} ${match[2]}.${match[3]}`;
 }
 
-/** Bash(<長いパス>/python -m textbook_creator chapter --book .:*) のような許可を、短い名前にする。 */
+/** Bash(<長いパス>/python -m evertome chapter --book .:*) のような許可を、短い名前にする。 */
 function toolLabel(tool: string): string {
   if (!tool.startsWith("Bash(")) return tool;
-  if (tool.includes("textbook_creator chapter")) return "Bash（機械の検査のコマンドだけ）";
+  if (tool.includes("evertome chapter")) return "Bash（機械の検査のコマンドだけ）";
   return "Bash（決まったコマンドだけ）";
 }
 

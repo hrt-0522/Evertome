@@ -1,7 +1,7 @@
 import pytest
 from support import FakeClock, book_registry
 
-from textbook_creator.workflow.model import Registry
+from evertome.workflow.model import Registry
 
 
 @pytest.fixture

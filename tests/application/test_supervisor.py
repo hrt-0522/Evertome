@@ -6,10 +6,10 @@
 import json
 import time
 
-from textbook_creator.adapters.process.launcher import ProcessLauncher, loop_command
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.supervisor import Supervisor
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.adapters.process.launcher import ProcessLauncher, loop_command
+from evertome.adapters.storage.library import Library
+from evertome.application.supervisor import Supervisor
+from evertome.entrypoints.bootstrap import open_book
 
 
 def wait_while(predicate, timeout=90.0):
@@ -153,8 +153,8 @@ def finished_book(tmp_path):
     """設計書と原稿があり、全章を書き終えた本（修正の自動起動の判断を試す）。"""
     from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
-    from textbook_creator.adapters.storage.progress import ProgressStore
-    from textbook_creator.domain.book import ChapterProgress, Progress
+    from evertome.adapters.storage.progress import ProgressStore
+    from evertome.domain.book import ChapterProgress, Progress
 
     library = Library(tmp_path / "books")
     book = library.create("本", simulate=True)
@@ -171,7 +171,7 @@ def finished_book(tmp_path):
             ],
         )
     )
-    from textbook_creator.common.files import write_json_atomic
+    from evertome.common.files import write_json_atomic
 
     write_json_atomic(book.paths.finish_state_path, {"status": "completed"})
     return library, book
@@ -219,8 +219,8 @@ def test_revisions_waiting_decides_when_to_start_the_revise_loop(tmp_path):
 
 def test_the_loop_command_accepts_every_graph_the_supervisor_starts(tmp_path):
     """見回りが起こすコマンドの --graph は、どのフェーズのグラフも受け付ける（修正を含む）。"""
-    from textbook_creator.application.app import PHASE_LABELS
-    from textbook_creator.entrypoints.cli import main
+    from evertome.application.app import PHASE_LABELS
+    from evertome.entrypoints.cli import main
 
     library, book = finished_book(tmp_path)
     for graph in PHASE_LABELS:
@@ -230,7 +230,7 @@ def test_the_loop_command_accepts_every_graph_the_supervisor_starts(tmp_path):
 
 def test_chapters_set_aside_are_picked_up_by_the_patrol(tmp_path):
     """要確認で止まった章は、見回りが「章を書き直す」項目にして修正のループを起こす（#265）。"""
-    from textbook_creator.adapters.storage.progress import ProgressStore
+    from evertome.adapters.storage.progress import ProgressStore
 
     library, book = finished_book(tmp_path)
     supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)

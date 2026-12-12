@@ -16,13 +16,13 @@ from process_workers import (
     screen_edits_candidate,
 )
 
-from textbook_creator.application import revisions as revisions_module
-from textbook_creator.application.ledger import triage_candidates
-from textbook_creator.application.records import Ledger, Revisions
-from textbook_creator.application.revisions import import_check_candidates
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ledger import LedgerCandidate
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.application import revisions as revisions_module
+from evertome.application.ledger import triage_candidates
+from evertome.application.records import Ledger, Revisions
+from evertome.application.revisions import import_check_candidates
+from evertome.domain.layout import BookPaths
+from evertome.domain.ledger import LedgerCandidate
+from evertome.entrypoints.bootstrap import open_book
 
 ADDS = 60
 LOOP_ROUNDS = 400

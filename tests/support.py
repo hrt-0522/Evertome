@@ -2,8 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 
-from textbook_creator.workflow.model import Edge, Graph, Node, NodeResult, Registry, Role
-from textbook_creator.workflow.runtime import RateLimited
+from evertome.workflow.model import Edge, Graph, Node, NodeResult, Registry, Role
+from evertome.workflow.runtime import RateLimited
 
 
 class FakeAgent:

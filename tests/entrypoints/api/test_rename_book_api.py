@@ -1,6 +1,6 @@
 """本の名前を変える（#72）。ID（フォルダ名）は変えない。読んだあとに直されていたら断る（#144）。"""
 
-from textbook_creator.common.files import read_json
+from evertome.common.files import read_json
 
 from .conftest import NO_KEY
 

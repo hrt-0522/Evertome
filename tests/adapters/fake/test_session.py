@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
-from textbook_creator.adapters.claude import AgentNodeExecutor
-from textbook_creator.adapters.fake.session import SimulatedSession
-from textbook_creator.workflow.model import NodeContext, Role
-from textbook_creator.workflow.tracing import Tracer, semconv
+from evertome.adapters.claude import AgentNodeExecutor
+from evertome.adapters.fake.session import SimulatedSession
+from evertome.workflow.model import NodeContext, Role
+from evertome.workflow.tracing import Tracer, semconv
 
 
 def make_context(tmp_path: Path) -> NodeContext:

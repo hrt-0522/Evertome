@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from textbook_creator.workflow.runtime import RateLimited, WaitPolicy, decide_wait
+from evertome.workflow.runtime import RateLimited, WaitPolicy, decide_wait
 
 NOW = datetime(2026, 11, 7, 1, 0, tzinfo=UTC)
 

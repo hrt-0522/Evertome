@@ -2,15 +2,15 @@
 
 import json
 
-from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-from textbook_creator.contracts.artifacts import (
+from evertome.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.contracts.artifacts import (
     BookVersionChapters,
     BookVersionProgress,
     ChapterSummary,
     ChapterText,
 )
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.api.schemas.versions import (
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.api.schemas.versions import (
     VersionChapter,
     VersionChapters,
     VersionChapterText,

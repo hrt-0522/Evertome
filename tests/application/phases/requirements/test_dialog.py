@@ -2,12 +2,12 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.application.dialog import Question
-from textbook_creator.application.phases.requirements.model import IntakeSpec, TurnResult
-from textbook_creator.application.phases.requirements.turn import IntakeTurnRunner
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.claude.session import SessionOutcome
+from evertome.adapters.storage.conversations import IntakeStore
+from evertome.application.dialog import Question
+from evertome.application.phases.requirements.model import IntakeSpec, TurnResult
+from evertome.application.phases.requirements.turn import IntakeTurnRunner
 
 SCHEMA = {
     "type": "object",

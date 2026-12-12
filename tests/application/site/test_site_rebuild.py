@@ -5,10 +5,10 @@ from pathlib import Path
 
 from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.site.rebuild import rebuild_site
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.adapters.storage.library import Library
+from evertome.application.site.rebuild import rebuild_site
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import open_book
 
 CODE = "<pre><code>print(1)\n</code></pre>"
 

@@ -5,11 +5,11 @@
 
 from book_fixtures import write_text, write_two_chapter_book
 
-from textbook_creator.application.revisions import revision_pages
-from textbook_creator.application.site.pages import chapter_links, kind_label, page_label
-from textbook_creator.common.files import read_json, write_json_atomic
-from textbook_creator.domain.design import Outline, PartDetail, chapter_numbers, check_part
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.application.revisions import revision_pages
+from evertome.application.site.pages import chapter_links, kind_label, page_label
+from evertome.common.files import read_json, write_json_atomic
+from evertome.domain.design import Outline, PartDetail, chapter_numbers, check_part
+from evertome.entrypoints.bootstrap import open_book
 
 
 def inserted_outline() -> dict:

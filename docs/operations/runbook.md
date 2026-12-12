@@ -1,6 +1,6 @@
 # 運用の手順
 
-この文書は、道具（Textbook Creator）を動かし続けるための今の手順を表す。コードや動かし方を変えた PR で一緒に直す。なぜそう決めたかは [adr/](../adr/README.md)、何を見てどうなったら知らせるかは [slo.md](slo.md)、起きた障害の記録は [incidents/](incidents/README.md) にある。画面の操作の細かいところは、同梱の使い方（[manual/index.md](../../src/textbook_creator/manual/index.md)）に任せる。
+この文書は、道具（Textbook Creator）を動かし続けるための今の手順を表す。コードや動かし方を変えた PR で一緒に直す。なぜそう決めたかは [adr/](../adr/README.md)、何を見てどうなったら知らせるかは [slo.md](slo.md)、起きた障害の記録は [incidents/](incidents/README.md) にある。画面の操作の細かいところは、同梱の使い方（[manual/index.md](../../src/evertome/manual/index.md)）に任せる。
 
 ## 決まり
 
@@ -15,7 +15,7 @@
 | もの | 何か | 場所・名前 |
 |---|---|---|
 | 画面のサーバー | 画面と API を出し、5 秒ごとに本を見回ってループを起こす・起こし直す | launchd のラベル `local.textbook-creator.server`、`http://127.0.0.1:8765` |
-| ループのプロセス | 本 1 冊につき 1 つ。サーバーとは別のセッションで動くので、サーバーが落ちても動き続ける。動いているあいだは caffeinate で Mac を眠らせない | `python -m textbook_creator loop --book books/<本> …` |
+| ループのプロセス | 本 1 冊につき 1 つ。サーバーとは別のセッションで動くので、サーバーが落ちても動き続ける。動いているあいだは caffeinate で Mac を眠らせない | `python -m evertome loop --book books/<本> …` |
 | 本のフォルダ | 本のファイル一式と実行の記録（[data.md](../design/data.md)） | `books/<本>/` |
 | 本のバージョンの記録と控え | 本ごとの git。区切りのたびに記録し、非公開の GitHub リポジトリに送る（ADR 0030） | `books/<本>/.git` → `hrt-0522/book-<公開用の名前>` |
 | 公開 | リリースを作り、Reading Room の望む状態を書き換え、`reading-room deploy` で組み立てて push する。Cloudflare Pages が出す（ADR 0028・0066） | `books/.publish/releases/` → `reading-room`（`environments/*.json`）→ `hrt-0522/textbook_site`（`preview`・`main`）→ `*.pages.dev` |
@@ -133,8 +133,8 @@ main に入った変更で道具が壊れたときは、その PR を戻す PR�
 
 ## 出典
 
-- [entrypoints/launchd.py](../../src/textbook_creator/entrypoints/launchd.py)・[entrypoints/cli.py](../../src/textbook_creator/entrypoints/cli.py)（launchd の設定と再起動のコマンド）
-- [application/supervisor.py](../../src/textbook_creator/application/supervisor.py)（見回り・起こし直し・古いコードの見分け）
-- [workflow/runtime/limits.py](../../src/textbook_creator/workflow/runtime/limits.py)（利用枠の待ちと通知）
-- [adapters/versioning/git_versioning.py](../../src/textbook_creator/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/git_publisher.py](../../src/textbook_creator/delivery/adapters/git_publisher.py)（公開）
+- [entrypoints/launchd.py](../../src/evertome/entrypoints/launchd.py)・[entrypoints/cli.py](../../src/evertome/entrypoints/cli.py)（launchd の設定と再起動のコマンド）
+- [application/supervisor.py](../../src/evertome/application/supervisor.py)（見回り・起こし直し・古いコードの見分け）
+- [workflow/runtime/limits.py](../../src/evertome/workflow/runtime/limits.py)（利用枠の待ちと通知）
+- [adapters/versioning/git_versioning.py](../../src/evertome/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/git_publisher.py](../../src/evertome/delivery/adapters/git_publisher.py)（公開）
 - [#194](https://github.com/hrt-0522/textbook-creator/issues/194)

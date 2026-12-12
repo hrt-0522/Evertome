@@ -165,7 +165,7 @@ flowchart LR
 ## モジュールの形（推奨）
 
 ```text
-src/textbook_creator/
+src/evertome/
 ├── contracts/           基盤どうしの約束の型（Pydantic）。どの基盤からも import してよく、ほかの基盤を import しない
 │   └── delivery.py      約束 5
 └── delivery/            配布の基盤。中は domain・application・adapters に分ける
@@ -176,8 +176,8 @@ src/textbook_creator/
 
 import-linter に足す約束：
 
-- `textbook_creator.delivery` は、`application`・`domain`・`workflow`・`adapters`（生成の部品）を import しない。
-- 生成の部品は `textbook_creator.delivery` を import しない。
+- `evertome.delivery` は、`application`・`domain`・`workflow`・`adapters`（生成の部品）を import しない。
+- 生成の部品は `evertome.delivery` を import しない。
 - 組み立て（`entrypoints/bootstrap.py`）と API の入口だけが、両方を知ってよい。
 
 評価と観測の基盤のモジュールも、同じ形（`contracts/` と基盤ごとのパッケージ）にそろえる（推奨）。

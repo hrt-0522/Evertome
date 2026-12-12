@@ -18,14 +18,14 @@ from fastapi.testclient import TestClient
 from joserfc import jwt
 from joserfc.jwk import KeySet, RSAKey
 
-from textbook_creator.adapters.auth.oidc import OidcTokenVerifier
-from textbook_creator.adapters.fake.backup import LocalBackupRepositories
-from textbook_creator.adapters.storage.audit import AuditFile
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.domain.auth import SCOPES
-from textbook_creator.entrypoints.api.app import create_app
-from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import (
+from evertome.adapters.auth.oidc import OidcTokenVerifier
+from evertome.adapters.fake.backup import LocalBackupRepositories
+from evertome.adapters.storage.audit import AuditFile
+from evertome.adapters.storage.library import Library
+from evertome.domain.auth import SCOPES
+from evertome.entrypoints.api.app import create_app
+from evertome.entrypoints.api.security import RequestGuard
+from evertome.entrypoints.bootstrap import (
     make_delivery,
     make_login,
     make_supervisor,
@@ -215,7 +215,7 @@ def reading_room(monkeypatch, tmp_path) -> tuple[Path, Path]:
     """
     from reading_room_fakes import make_reading_room, simulate_reading_room_deploy
 
-    import textbook_creator.delivery.adapters.reading_room as adapter
+    import evertome.delivery.adapters.reading_room as adapter
 
     clone, origin = make_reading_room(tmp_path)
     monkeypatch.setenv("TEXTBOOK_READING_ROOM_DIR", str(clone))

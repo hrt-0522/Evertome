@@ -3,8 +3,8 @@
 import asyncio
 import json
 
-from textbook_creator.application.events import EventLog
-from textbook_creator.entrypoints.api.routers.events import stream
+from evertome.application.events import EventLog
+from evertome.entrypoints.api.routers.events import stream
 
 
 def scan(client):

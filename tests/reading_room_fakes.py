@@ -12,8 +12,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from textbook_creator.contracts.delivery import extract_release
-from textbook_creator.delivery.adapters.reading_room import run_command
+from evertome.contracts.delivery import extract_release
+from evertome.delivery.adapters.reading_room import run_command
 
 
 def git(*args: str, cwd: Path) -> str:

@@ -33,7 +33,7 @@
 | [0016](0016-model-per-role.md) | 2026-11-08 | 役ごとにモデルを選ぶ | 採用 |
 | [0017](0017-ui-driven-resident-server.md) | 2026-11-08 | 本を作る操作はすべて画面から：常駐のサーバーがループを持つ | 採用 |
 | [0018](0018-one-repo-three-layers.md) | 2026-11-08 | graphloop と本の作り方を 1 つのリポジトリにまとめ、層は engine ← book ← server | 採用 |
-| [0019](0019-rename-and-domain-settings.md) | 2026-11-09 | 名前を Textbook Creator にし、分野の違いは「分野の設定」に分ける | 採用 |
+| [0019](0019-rename-and-domain-settings.md) | 2026-11-09 | 名前を Textbook Creator にし、分野の違いは「分野の設定」に分ける | 採用（名前は置き換えられた → [0075](0075-rename-to-evertome.md)） |
 | [0020](0020-book-site-html-tailwind.md) | 2026-11-09 | 本のサイトは Astro をやめて HTML ＋ Tailwind で作る | 採用 |
 | [0021](0021-chat-agent-only-proposes.md) | 2026-11-09 | チャットのエージェントは案を出すだけで、原稿は直さない | 採用 |
 | [0022](0022-clean-architecture-import-linter.md) | 2026-11-11 | ポートとアダプターの形に移し、層の向きを import-linter で CI が検査する | 採用 |
@@ -88,3 +88,4 @@
 | [0071](0071-ci-minutes-fewer-jobs-shorter-waits.md) | 2026-12-12 | CI の分を、検査を減らさずにジョブの数と待ち時間で減らす | 採用 |
 | [0072](0072-adr-numbers-checked-in-ci.md) | 2026-12-12 | ADR の番号は、開いている PR も見る道具で決め、重なりは CI で落とす | 採用 |
 | [0074](0074-react-i18next-with-typed-dictionaries.md) | 2026-12-12 | 画面の多言語化は react-i18next で、型で形をそろえた言語ごとの辞書から引く | 採用 |
+| [0075](0075-rename-to-evertome.md) | 2026-12-12 | 道具の名前を Evertome にする（長い文書を作る道具。識別子は小文字の evertome） | 採用 |

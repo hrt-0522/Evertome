@@ -10,9 +10,9 @@ import pytest
 from joserfc import jwt
 from joserfc.jwk import KeySet, OctKey, RSAKey
 
-from textbook_creator.adapters.auth import oidc
-from textbook_creator.adapters.auth.oidc import NoTokenVerifier, OidcTokenVerifier, make_verifier
-from textbook_creator.domain.auth import InvalidTokenError
+from evertome.adapters.auth import oidc
+from evertome.adapters.auth.oidc import NoTokenVerifier, OidcTokenVerifier, make_verifier
+from evertome.domain.auth import InvalidTokenError
 
 ISSUER = "https://idp.test/"
 AUDIENCE = "https://textbook.test/api/v1"

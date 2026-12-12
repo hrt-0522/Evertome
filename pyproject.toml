@@ -1,5 +1,5 @@
 [project]
-name = "textbook-creator"
+name = "evertome"
 version = "0.1.0"
 description = "要件定義から計画・執筆・仕上げまでを、エージェントのループで自動で回して教科書を作る"
 readme = "README.md"
@@ -21,7 +21,9 @@ dependencies = [
 ]
 
 [project.scripts]
-textbook = "textbook_creator.entrypoints.cli:main"
+evertome = "evertome.entrypoints.cli:main"
+# 移るあいだの古い名前（ADR 0075・#444）。使うと evertome を使うよう警告する
+textbook = "evertome.entrypoints.cli:legacy_main"
 
 [dependency-groups]
 dev = [
@@ -42,7 +44,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/textbook_creator"]
+packages = ["src/evertome"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -70,12 +72,12 @@ select = ["E", "F", "B", "UP", "I"]
 
 [tool.ruff.lint.per-file-ignores]
 # エージェントに渡す指示の文面は、渡す形のまま 1 行で持つ
-"src/textbook_creator/**/prompts.py" = ["E501"]
-"src/textbook_creator/application/phases/requirements/turn.py" = ["E501"]
+"src/evertome/**/prompts.py" = ["E501"]
+"src/evertome/application/phases/requirements/turn.py" = ["E501"]
 
 # 層の向き。CI の lint-imports で検査する（docs/architecture/layers.md）。
 [tool.importlinter]
-root_package = "textbook_creator"
+root_package = "evertome"
 # 外部のパッケージも依存の図に入れる（内側が SDK などを直接使わないことを検査するため）
 include_external_packages = true
 
@@ -83,58 +85,58 @@ include_external_packages = true
 name = "層の向き：entrypoints → application → domain・workflow → common"
 type = "layers"
 layers = [
-    "textbook_creator.entrypoints",
-    "textbook_creator.application",
+    "evertome.entrypoints",
+    "evertome.application",
     # domain と workflow は互いを知らない
-    "textbook_creator.domain | textbook_creator.workflow",
-    "textbook_creator.common",
+    "evertome.domain | evertome.workflow",
+    "evertome.common",
 ]
 
 [[tool.importlinter.contracts]]
 name = "内側は外部とのつながり（adapters）を知らない"
 type = "forbidden"
 source_modules = [
-    "textbook_creator.application",
-    "textbook_creator.domain",
-    "textbook_creator.workflow",
-    "textbook_creator.common",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.common",
 ]
-forbidden_modules = ["textbook_creator.adapters"]
+forbidden_modules = ["evertome.adapters"]
 
 [[tool.importlinter.contracts]]
 name = "内側は外部のライブラリ（SDK・ブラウザ・CSS・Web サーバー）を直接使わない"
 type = "forbidden"
 source_modules = [
-    "textbook_creator.application",
-    "textbook_creator.domain",
-    "textbook_creator.workflow",
-    "textbook_creator.common",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.common",
 ]
 forbidden_modules = ["claude_agent_sdk", "playwright", "pytailwindcss", "fastapi", "uvicorn", "pypdf"]
 
 [[tool.importlinter.contracts]]
 name = "画面の API は adapters を直接使わない（部品は bootstrap と cli で組み立てて渡す）"
 type = "forbidden"
-source_modules = ["textbook_creator.entrypoints.api"]
-forbidden_modules = ["textbook_creator.adapters", "textbook_creator.delivery.adapters"]
+source_modules = ["evertome.entrypoints.api"]
+forbidden_modules = ["evertome.adapters", "evertome.delivery.adapters"]
 
 [[tool.importlinter.contracts]]
 name = "adapters は内側の約束だけを使う"
 type = "forbidden"
-source_modules = ["textbook_creator.adapters"]
-forbidden_modules = ["textbook_creator.entrypoints", "textbook_creator.application"]
+source_modules = ["evertome.adapters"]
+forbidden_modules = ["evertome.entrypoints", "evertome.application"]
 
 [[tool.importlinter.contracts]]
 name = "基盤どうしの約束（contracts）は、標準ライブラリと Pydantic だけを使う（docs/design/delivery.md）"
 type = "forbidden"
-source_modules = ["textbook_creator.contracts"]
+source_modules = ["evertome.contracts"]
 forbidden_modules = [
-    "textbook_creator.entrypoints",
-    "textbook_creator.application",
-    "textbook_creator.domain",
-    "textbook_creator.workflow",
-    "textbook_creator.adapters",
-    "textbook_creator.common",
+    "evertome.entrypoints",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.adapters",
+    "evertome.common",
     "claude_agent_sdk",
     "playwright",
     "pytailwindcss",
@@ -146,32 +148,32 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "配布の基盤（delivery）は生成を知らない（docs/design/delivery.md、ADR 0047）"
 type = "forbidden"
-source_modules = ["textbook_creator.delivery"]
+source_modules = ["evertome.delivery"]
 forbidden_modules = [
-    "textbook_creator.entrypoints",
-    "textbook_creator.application",
-    "textbook_creator.domain",
-    "textbook_creator.workflow",
-    "textbook_creator.adapters",
+    "evertome.entrypoints",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.adapters",
 ]
 
 [[tool.importlinter.contracts]]
 name = "生成は配布の基盤（delivery）を知らない（両方を知るのは entrypoints だけ）"
 type = "forbidden"
 source_modules = [
-    "textbook_creator.application",
-    "textbook_creator.domain",
-    "textbook_creator.workflow",
-    "textbook_creator.adapters",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.adapters",
 ]
-forbidden_modules = ["textbook_creator.delivery"]
+forbidden_modules = ["evertome.delivery"]
 
 [[tool.importlinter.contracts]]
 name = "配布の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
 type = "forbidden"
-source_modules = ["textbook_creator.delivery.domain", "textbook_creator.delivery.application"]
+source_modules = ["evertome.delivery.domain", "evertome.delivery.application"]
 forbidden_modules = [
-    "textbook_creator.delivery.adapters",
+    "evertome.delivery.adapters",
     "claude_agent_sdk",
     "playwright",
     "pytailwindcss",
@@ -183,40 +185,40 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "配布の domain は手順を知らず、adapters は手順を使わない"
 type = "forbidden"
-source_modules = ["textbook_creator.delivery.domain", "textbook_creator.delivery.adapters"]
-forbidden_modules = ["textbook_creator.delivery.application"]
+source_modules = ["evertome.delivery.domain", "evertome.delivery.adapters"]
+forbidden_modules = ["evertome.delivery.application"]
 
 [[tool.importlinter.contracts]]
 name = "評価の基盤（evaluations）は生成と配布を知らない（docs/design/evaluation.md、ADR 0038）"
 type = "forbidden"
-source_modules = ["textbook_creator.evaluations"]
+source_modules = ["evertome.evaluations"]
 forbidden_modules = [
-    "textbook_creator.entrypoints",
-    "textbook_creator.application",
-    "textbook_creator.domain",
-    "textbook_creator.workflow",
-    "textbook_creator.adapters",
-    "textbook_creator.delivery",
+    "evertome.entrypoints",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.adapters",
+    "evertome.delivery",
 ]
 
 [[tool.importlinter.contracts]]
 name = "生成と配布は評価の基盤（evaluations）を知らない（約束を通して話す）"
 type = "forbidden"
 source_modules = [
-    "textbook_creator.application",
-    "textbook_creator.domain",
-    "textbook_creator.workflow",
-    "textbook_creator.adapters",
-    "textbook_creator.delivery",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.adapters",
+    "evertome.delivery",
 ]
-forbidden_modules = ["textbook_creator.evaluations"]
+forbidden_modules = ["evertome.evaluations"]
 
 [[tool.importlinter.contracts]]
 name = "評価の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
 type = "forbidden"
-source_modules = ["textbook_creator.evaluations.domain", "textbook_creator.evaluations.application"]
+source_modules = ["evertome.evaluations.domain", "evertome.evaluations.application"]
 forbidden_modules = [
-    "textbook_creator.evaluations.adapters",
+    "evertome.evaluations.adapters",
     "opentelemetry",
     "claude_agent_sdk",
     "playwright",
@@ -229,16 +231,16 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "評価の domain は手順を知らず、adapters は手順を使わない"
 type = "forbidden"
-source_modules = ["textbook_creator.evaluations.domain", "textbook_creator.evaluations.adapters"]
-forbidden_modules = ["textbook_creator.evaluations.application"]
+source_modules = ["evertome.evaluations.domain", "evertome.evaluations.adapters"]
+forbidden_modules = ["evertome.evaluations.application"]
 
 [[tool.importlinter.contracts]]
 name = "フェーズどうしは互いを知らない"
 type = "independence"
 modules = [
-    "textbook_creator.application.phases.requirements",
-    "textbook_creator.application.phases.plan",
-    "textbook_creator.application.phases.write",
-    "textbook_creator.application.phases.finish",
-    "textbook_creator.application.phases.revise",
+    "evertome.application.phases.requirements",
+    "evertome.application.phases.plan",
+    "evertome.application.phases.write",
+    "evertome.application.phases.finish",
+    "evertome.application.phases.revise",
 ]

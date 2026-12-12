@@ -1,4 +1,4 @@
-"""使い方（アプリに同梱した src/textbook_creator/manual/index.md）が、今の画面とずれていないか。
+"""使い方（アプリに同梱した src/evertome/manual/index.md）が、今の画面とずれていないか。
 
 チャット欄のエージェントは、この文書を読んで画面のことを答える。画面の言葉が変わったのに
 文書が古いままだと、ないボタンを案内してしまう。そこで次を確かめる。
@@ -14,12 +14,12 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.domain.revisions import SOURCE_LABELS, STATUS_LABELS
-from textbook_creator.workflow.runtime.run_store import RunStatus
+from evertome.domain.revisions import SOURCE_LABELS, STATUS_LABELS
+from evertome.workflow.runtime.run_store import RunStatus
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-MANUAL = REPOSITORY / "src" / "textbook_creator" / "manual" / "index.md"
-SOURCE_FOLDERS = [REPOSITORY / "web" / "src", REPOSITORY / "src" / "textbook_creator"]
+MANUAL = REPOSITORY / "src" / "evertome" / "manual" / "index.md"
+SOURCE_FOLDERS = [REPOSITORY / "web" / "src", REPOSITORY / "src" / "evertome"]
 SOURCE_SUFFIXES = {".ts", ".tsx", ".py"}
 
 # 画面の札（web/src/components/ui/Badge.tsx）。実行の状態の値と画面の言葉

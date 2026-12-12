@@ -3,7 +3,7 @@
 画面の部品を足したら `npm run build` で entrypoints/api/static を作り直すこと（CI が確かめる）。
 """
 
-from textbook_creator.entrypoints.bootstrap import make_supervisor
+from evertome.entrypoints.bootstrap import make_supervisor
 
 from .conftest import needs_chromium
 

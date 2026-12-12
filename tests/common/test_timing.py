@@ -2,7 +2,7 @@
 
 import pytest
 
-from textbook_creator.common.timing import StepTime, StepTimer
+from evertome.common.timing import StepTime, StepTimer
 
 
 class FakeClock:

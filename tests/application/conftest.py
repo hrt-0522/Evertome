@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from book_fixtures import REQUIREMENTS
 
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import book_app, make_runner
+from evertome.adapters.storage.conversations import IntakeStore
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import book_app, make_runner
 
 
 @pytest.fixture

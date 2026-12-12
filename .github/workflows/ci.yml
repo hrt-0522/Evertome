@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md"]
-  # PR は文書だけの変更でも動かす（使い方（src/textbook_creator/manual/）は tests/docs が画面のソースと突き合わせる。
+  # PR は文書だけの変更でも動かす（使い方（src/evertome/manual/）は tests/docs が画面のソースと突き合わせる。
   # 動かないと、自動マージ（automerge.yml）もされない。#76）
   pull_request:
     # edited：本文の Closes #番号 を直したら、PR の決まりを確かめ直す（#116）
@@ -224,9 +224,9 @@ jobs:
         working-directory: web
         run: |
           npm run build
-          changes="$(git status --porcelain -- ../src/textbook_creator/entrypoints/api/static)"
+          changes="$(git status --porcelain -- ../src/evertome/entrypoints/api/static)"
           if [ -n "$changes" ]; then
-            echo "::error::src/textbook_creator/entrypoints/api/static がソースと合っていません。web/ で npm run build してからコミットしてください。"
+            echo "::error::src/evertome/entrypoints/api/static がソースと合っていません。web/ で npm run build してからコミットしてください。"
             echo "$changes"
             exit 1
           fi

@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from textbook_creator.application.site.pages import build_all_pages
-from textbook_creator.domain.design import Outline, check_outline
-from textbook_creator.domain.layout import BookPaths
+from evertome.application.site.pages import build_all_pages
+from evertome.domain.design import Outline, check_outline
+from evertome.domain.layout import BookPaths
 
 REFERENCES = "キー\t題\t発行元と日付\tURL\t確認日\t補足\n"
 OUTLINE = {

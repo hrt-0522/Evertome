@@ -39,9 +39,9 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 
   | 変えたもの | 一緒に直す文書（どれか 1 つ） |
   | --- | --- |
-  | 画面（web/src/、entrypoints/api/） | 同梱の使い方（src/textbook_creator/manual/）か docs/design/ |
-  | 層の構成（src/textbook_creator/ の .py を足す・消す・名前を変える、pyproject.toml） | docs/architecture/ |
-  | 振る舞い（src/textbook_creator/ の .py を変える） | docs/design/・docs/architecture/・docs/adr/・同梱の使い方 |
+  | 画面（web/src/、entrypoints/api/） | 同梱の使い方（src/evertome/manual/）か docs/design/ |
+  | 層の構成（src/evertome/ の .py を足す・消す・名前を変える、pyproject.toml） | docs/architecture/ |
+  | 振る舞い（src/evertome/ の .py を変える） | docs/design/・docs/architecture/・docs/adr/・同梱の使い方 |
   | 開発の決まり（.github/、scripts/） | docs/development/ |
 
   tests/ と書き出したデータだけの変更は対象にしない。直す必要がないときは、PR の本文に `文書の変更なし：<理由>` を 1 行書く（理由が空なら通らない）
@@ -82,7 +82,7 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 
 | scope | 場所 |
 | --- | --- |
-| workflow・application・adapters・entrypoints・common・domain | src/textbook_creator/ の同じ名前のフォルダ |
+| workflow・application・adapters・entrypoints・common・domain | src/evertome/ の同じ名前のフォルダ |
 | web | 画面（web/） |
 | genres | ジャンルの設定（移行の PR 5 から） |
 
@@ -143,13 +143,13 @@ npm run check
 npm run build
 ```
 
-画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
+画面のソースを変えたら、`npm run build` で作り直した `src/evertome/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
 
 ファビコン（`web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直してから `npm run build` し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
 
 設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。クラス図に出すクラスを足す・名前を変えたときは、`scripts/build_docs_data.py` のクラスの一覧（名前と、それがあるモジュール）も直す。
 
-API（`src/textbook_creator/entrypoints/api/`）を変えたら：
+API（`src/evertome/entrypoints/api/`）を変えたら：
 
 ```bash
 uv run textbook openapi          # api/openapi.json を書き出す
@@ -157,7 +157,7 @@ cd web && npm run api:types      # 画面の API の型を作り直す
 npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../api/spectral.json
 ```
 
-約束の型（`src/textbook_creator/contracts/delivery.py` の説明書き）を変えたら、`uv run textbook contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
+約束の型（`src/evertome/contracts/delivery.py` の説明書き）を変えたら、`uv run textbook contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
 
 ## 5. API を変えるときの決まり
 

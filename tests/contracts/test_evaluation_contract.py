@@ -3,8 +3,8 @@
 import pytest
 from pydantic import ValidationError
 
-from textbook_creator.contracts import evaluation
-from textbook_creator.contracts.evaluation import (
+from evertome.contracts import evaluation
+from evertome.contracts.evaluation import (
     EvaluationResult,
     EvaluationSubject,
     EvaluatorKind,

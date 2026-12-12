@@ -11,8 +11,8 @@ Spectral（CI の api ジョブ）が型・失敗の形・operation_id の決ま
 import json
 import re
 
-from textbook_creator.entrypoints.api.schemas.common import FREE_FORM_SCHEMAS
-from textbook_creator.entrypoints.openapi_document import (
+from evertome.entrypoints.api.schemas.common import FREE_FORM_SCHEMAS
+from evertome.entrypoints.openapi_document import (
     OPENAPI_PATH,
     openapi_document,
     render_openapi,
