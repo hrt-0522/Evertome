@@ -23,6 +23,8 @@ PAGES = [
     "",
     "requirements",
     "documents",
+    "chapters",
+    "chapters/ch01/rounds",
     "runs",
     "outputs",
     "releases",

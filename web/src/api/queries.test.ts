@@ -14,11 +14,19 @@ function event(type: EventMessage["type"], bookId: string | null = "b1"): EventM
 
 describe("keysForEvent（知らせが来たら、その資源の控えだけ読み直す。#352）", () => {
   it("修正項目の知らせは、その本の修正項目と本のまとめ", () => {
-    expect(keysForEvent(event("revisions.updated"))).toEqual([queryKeys.revisions("b1"), queryKeys.book("b1")]);
+    expect(keysForEvent(event("revisions.updated"))).toEqual([
+      queryKeys.revisions("b1"),
+      queryKeys.book("b1"),
+      queryKeys.chapters("b1"),
+    ]);
   });
 
   it("本の知らせは、本の一覧とその本", () => {
-    expect(keysForEvent(event("book.updated"))).toEqual([queryKeys.books(), queryKeys.book("b1")]);
+    expect(keysForEvent(event("book.updated"))).toEqual([
+      queryKeys.books(),
+      queryKeys.book("b1"),
+      queryKeys.chapters("b1"),
+    ]);
   });
 
   it("スパンが増えた知らせは、その本の実行", () => {

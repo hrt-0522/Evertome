@@ -291,6 +291,8 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/jobs/{job_id}"),
     ("POST", "/api/v1/jobs/{job_id}:cancel"),
     ("GET", "/api/v1/books/{book_id}/finish"),
+    ("GET", "/api/v1/books/{book_id}/chapters"),
+    ("GET", "/api/v1/books/{book_id}/chapters/{chapter_id}"),
     ("GET", "/api/v1/books/{book_id}/revisions"),
     ("POST", "/api/v1/books/{book_id}/revisions"),
     ("GET", "/api/v1/books/{book_id}/revisions/{item_id}"),
@@ -337,7 +339,16 @@ def test_every_operation_needs_a_key(client):
     for method, path in guarded:
         concrete = path.replace("{book_id}", "ない本")
         concrete = concrete.replace("{job_id}", "job-0000000000000000-00000000")
-        for name in ("item_id", "entry_id", "proposal_id", "run_id", "log_name", "number", "name"):
+        for name in (
+            "item_id",
+            "chapter_id",
+            "entry_id",
+            "proposal_id",
+            "run_id",
+            "log_name",
+            "number",
+            "name",
+        ):
             concrete = concrete.replace("{" + name + "}", "x")
         if path.endswith("/events"):
             continue  # SSE でなく JSON で答えるが、ほかと同じ依存関係を通る（下で確かめる）

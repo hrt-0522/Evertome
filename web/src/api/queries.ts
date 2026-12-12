@@ -32,6 +32,8 @@ export const queryKeys = {
   backup: (bookId: string) => ["book", bookId, "versions", "backup"] as const,
   delivery: (bookId: string) => ["book", bookId, "delivery"] as const,
   evaluations: (bookId: string) => ["book", bookId, "evaluations"] as const,
+  chapters: (bookId: string) => ["book", bookId, "chapters"] as const,
+  chapter: (bookId: string, chapterId: string) => ["book", bookId, "chapters", "detail", chapterId] as const,
   runs: (bookId: string) => ["book", bookId, "runs"] as const,
   run: (bookId: string, runId: string) => ["book", bookId, "runs", runId] as const,
 };
@@ -40,7 +42,8 @@ export type QueryKey = readonly unknown[];
 
 /** 知らせの種類ごとに、読み直す控え（本のない知らせは、本の外の控えだけ） */
 const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
-  "book.updated": (bookId) => [queryKeys.books(), queryKeys.book(bookId)],
+  // 章の進み具合（write/progress.json）は本の知らせで変わる
+  "book.updated": (bookId) => [queryKeys.books(), queryKeys.book(bookId), queryKeys.chapters(bookId)],
   "loop.changed": (bookId) => [queryKeys.books(), queryKeys.book(bookId)],
   "run.updated": (bookId) => [
     queryKeys.books(),
@@ -48,13 +51,15 @@ const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
     queryKeys.book(bookId),
     queryKeys.finish(bookId),
     queryKeys.documents(bookId),
+    // 周の記録（write/rounds/）は実行が進むと増える
+    queryKeys.chapters(bookId),
   ],
   "run.spans_appended": (bookId) => [queryKeys.runs(bookId)],
   // 仕事（要件定義のターン・チャットの返事）が進んだら、仕事の様子と、それを映す対話を読み直す
   "job.updated": (bookId) => [["job"], queryKeys.intake(bookId), queryKeys.chat(bookId)],
   "intake.updated": (bookId) => [queryKeys.intake(bookId), queryKeys.book(bookId)],
   "chat.updated": (bookId) => [queryKeys.chat(bookId)],
-  "revisions.updated": (bookId) => [queryKeys.revisions(bookId), queryKeys.book(bookId)],
+  "revisions.updated": (bookId) => [queryKeys.revisions(bookId), queryKeys.book(bookId), queryKeys.chapters(bookId)],
   "ledger.updated": (bookId) => [queryKeys.ledger(bookId), queryKeys.book(bookId)],
   "versions.updated": (bookId) => [queryKeys.books(), queryKeys.versions(bookId), queryKeys.delivery(bookId)],
   "notification.created": (bookId) => [queryKeys.book(bookId)],

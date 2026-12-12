@@ -12,7 +12,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 3. 一覧（画面）
 
-案内の 2 段・ページの型・URL の決まりの正本は [../ui.md](../ui.md) の 2〜4 節（[ADR 0048](../../adr/0048-two-level-navigation-and-path-urls.md)）。ここには、画面ごとに主に使う API の資源を書く。URL はふつうのパス（#353）。前の `#/books/...` の URL は、開いたときに新しいパスへ置き換える（`web/src/lib/router.ts` の `legacyHashToPath`）。サーバーは `/api/`・`/assets/`・`/.well-known/` 以外のパスに画面の index.html を返す。まだないページ（状態・トレース・品質と費用・評価・章）は、作る Issue で足す。
+案内の 2 段・ページの型・URL の決まりの正本は [../ui.md](../ui.md) の 2〜4 節（[ADR 0048](../../adr/0048-two-level-navigation-and-path-urls.md)）。ここには、画面ごとに主に使う API の資源を書く。URL はふつうのパス（#353）。前の `#/books/...` の URL は、開いたときに新しいパスへ置き換える（`web/src/lib/router.ts` の `legacyHashToPath`）。サーバーは `/api/`・`/assets/`・`/.well-known/` 以外のパスに画面の index.html を返す。まだないページ（状態・トレース・品質と費用・評価）は、作る Issue で足す。
 
 | 画面 | URL | 主に使う資源 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | 本の概要（ループの図・あなたの番・Start・Stop） | `/books/{b}` | books・loop・chapters・revisions |
 | 要件定義（会話・下書き・資料・変更の見積もり） | `/books/{b}/requirements` | intake・requirements・jobs |
 | 設計書 | `/books/{b}/documents/{doc}` | documents |
-| 章 | `/books/{b}/chapters`・`/books/{b}/chapters/{chapter}/{tab}` | chapters・spans |
+| 章 | `/books/{b}/chapters`・`/books/{b}/chapters/{chapter}/{tab}` | chapters（トレースのタブを足すとき spans） |
 | 実行 | `/books/{b}/runs`・`/books/{b}/runs/{run}/{tab}` | runs・spans・metrics・sessions |
 | 仕上げの報告 | `/books/{b}/finish` | finish-report |
 | 修正項目 | `/books/{b}/revisions` | revisions |

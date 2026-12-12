@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbsFor, sectionLink, settingsLink, legacyHashToPath } from "./router";
+import { breadcrumbsFor, chapterLink, sectionLink, settingsLink, legacyHashToPath } from "./router";
 
 describe("legacyHashToPath（古い #/ のブックマークを新しいパスへ。#353）", () => {
   it.each([
@@ -35,6 +35,29 @@ describe("sectionLink（本の中の項目へのリンク。#360）", () => {
 
   it("全体の設定のパス", () => {
     expect(settingsLink()).toMatchObject({ to: "/settings" });
+  });
+});
+
+describe("章のリンク（#359）", () => {
+  it("章の一覧と、章 1 つのタブ", () => {
+    expect(sectionLink("chapters", "b")).toMatchObject({ to: "/books/$bookId/chapters", params: { bookId: "b" } });
+    expect(chapterLink("b", "ch03")).toMatchObject({
+      to: "/books/$bookId/chapters/$chapterId/$tab",
+      params: { bookId: "b", chapterId: "ch03", tab: "draft" },
+    });
+    expect(chapterLink("b", "ch03", "rounds")).toMatchObject({ params: { tab: "rounds" } });
+  });
+
+  it("章 1 つのパンくずは 章 › 章の ID › タブ", () => {
+    const crumbs = breadcrumbsFor({
+      section: "chapter",
+      bookId: "b",
+      bookName: "題",
+      chapterId: "ch03",
+      chapterTab: "rounds",
+    });
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "題", "章", "ch03", "試行と判定"]);
+    expect(crumbs[2].link).toMatchObject({ to: "/books/$bookId/chapters" });
   });
 });
 

@@ -168,6 +168,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Chapters
+         * @description 章の一覧（設計書の並び順）。数（counts）は絞り込みによらず本の全部。
+         */
+        get: operations["list_chapters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/chapters/{chapter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Chapter
+         * @description 章 1 つ：今の様子・周ごとの判定・この章の修正項目。
+         */
+        get: operations["get_chapter"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/chat": {
         parameters: {
             query?: never;
@@ -1789,6 +1829,89 @@ export interface components {
             /** Todo */
             todo: number;
         };
+        /**
+         * ChapterCountsAll
+         * @description 状態ごとの章の数（絞り込みによらず本の全部）。waiting は todo のうち素材待ち。
+         */
+        ChapterCountsAll: {
+            /** Needs Human */
+            needs_human: number;
+            /** Passed */
+            passed: number;
+            /** Todo */
+            todo: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /**
+         * ChapterDetail
+         * @description 章 1 つ：今の様子、周ごとの判定、この章を直す修正項目。
+         */
+        ChapterDetail: {
+            chapter: components["schemas"]["ChapterItem"];
+            /**
+             * Revisions
+             * @description この章を直す修正項目（古い順）
+             */
+            revisions: components["schemas"]["Revision"][];
+            /**
+             * Rounds
+             * @description 試行と周の順
+             */
+            rounds: components["schemas"]["ChapterRound"][];
+        };
+        /**
+         * ChapterItem
+         * @description 章 1 つの今の様子（write/progress.json）。
+         */
+        ChapterItem: {
+            /**
+             * Attempts
+             * @description 終えた試行の数
+             */
+            attempts: number;
+            /**
+             * Id
+             * @description 章の ID（ch01 など）
+             */
+            id: string;
+            /**
+             * Note
+             * @description 最後の結果
+             */
+            note: string;
+            /**
+             * Page
+             * @description 成果物（site/）に章のページがあるか
+             */
+            page: boolean;
+            /**
+             * Part Id
+             * @description 部の ID
+             */
+            part_id: string;
+            /**
+             * Status
+             * @description 合格・要確認・これから
+             * @enum {string}
+             */
+            status: "todo" | "passed" | "needs_human";
+            /**
+             * Status Label
+             * @description 画面に出す状態の名前（素材待ちを含む）
+             */
+            status_label: string;
+            /**
+             * Title
+             * @description 章の題
+             */
+            title: string;
+            /**
+             * Waiting For
+             * @description まだ置かれていない素材の ID
+             */
+            waiting_for: string[];
+        };
         /** ChapterNote */
         ChapterNote: {
             /** Id */
@@ -1798,12 +1921,53 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * ChapterPage
+         * @description 章の一覧の 1 ページ（設計書の並び順）。
+         */
+        ChapterPage: {
+            counts: components["schemas"]["ChapterCountsAll"];
+            /** Items */
+            items: components["schemas"]["ChapterItem"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次に cursor に渡す値
+             */
+            next_cursor: string | null;
+        };
         /** ChapterRewrite */
         ChapterRewrite: {
             /** Chapter Id */
             chapter_id: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * ChapterRound
+         * @description 周 1 つの記録（write/rounds/<章>/<試行>-<周>/）。判定がまだなければ null。
+         */
+        ChapterRound: {
+            /**
+             * Attempt
+             * @description 試行
+             */
+            attempt: number;
+            /** @description 出典の検査 */
+            citations: components["schemas"]["RoundReview"] | null;
+            /** @description 内容の検査 */
+            content: components["schemas"]["RoundReview"] | null;
+            /**
+             * Round
+             * @description 周
+             */
+            round: number;
+            /** @description コードの検証（入れた本だけ） */
+            verify: components["schemas"]["RoundReview"] | null;
+            /**
+             * Writer Summary
+             * @description 執筆役の要約
+             */
+            writer_summary: string;
         };
         /** ChapterSummary */
         ChapterSummary: {
@@ -1862,7 +2026,7 @@ export interface components {
              * Page
              * @description 発言したときに開いていた画面のページ
              */
-            page: ("books" | "settings" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
+            page: ("books" | "settings" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
             /**
              * Proposal
              * @description system：反映した案の ID
@@ -1900,7 +2064,7 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            page?: "books" | "settings" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
+            page?: "books" | "settings" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
             /**
              * Text
              * @default
@@ -3723,6 +3887,27 @@ export interface components {
             next_cursor: string | null;
         };
         /**
+         * ReviewFinding
+         * @description 合格を止めた指摘 1 つ。
+         */
+        ReviewFinding: {
+            /**
+             * Fix
+             * @description 直し方
+             */
+            fix: string;
+            /**
+             * Location
+             * @description 場所（節・図・ファイルと行）
+             */
+            location: string;
+            /**
+             * Problem
+             * @description 何が問題か
+             */
+            problem: string;
+        };
+        /**
          * Revision
          * @description 修正項目。直すときは etag を If-Match に入れる。
          */
@@ -4012,6 +4197,24 @@ export interface components {
             release_id: string;
             /** @description 戻す公開の先 */
             target: components["schemas"]["PublishTarget"];
+        };
+        /**
+         * RoundReview
+         * @description 検査役の判定かコードの検証の結果。
+         */
+        RoundReview: {
+            /**
+             * Errors
+             * @description 合格を止めた指摘
+             */
+            errors: components["schemas"]["ReviewFinding"][];
+            /** Passed */
+            passed: boolean;
+            /**
+             * Summary
+             * @description 要約（ないときは空）
+             */
+            summary: string;
         };
         /**
          * RunDetail
@@ -5180,6 +5383,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BackupStatus"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_chapters: {
+        parameters: {
+            query?: {
+                /** @description 状態（waiting は素材待ち） */
+                status?: ("passed" | "needs_human" | "todo" | "waiting") | null;
+                /** @description 試行の数がこれ以上 */
+                min_attempts?: number;
+                /** @description ID・題・最後の結果に含む言葉 */
+                q?: string;
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterPage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_chapter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                chapter_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChapterDetail"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

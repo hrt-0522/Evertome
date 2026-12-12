@@ -16,9 +16,11 @@ import { AppShell } from "./components/layout/AppShell";
 import { RunHeader } from "./components/layout/RunHeader";
 import { RunTabs } from "./components/layout/RunTabs";
 import { EmptyState } from "./components/ui/EmptyState";
-import { type Section, TABS, type Tab } from "./lib/router";
+import { CHAPTER_TABS, type ChapterTab, type Section, TABS, type Tab } from "./lib/router";
 import { BookPage } from "./pages/BookPage";
 import { BookSettingsPage } from "./pages/BookSettingsPage";
+import { ChapterPage } from "./pages/ChapterPage";
+import { ChaptersPage } from "./pages/ChaptersPage";
 import { BooksPage } from "./pages/BooksPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { DomainPage } from "./pages/DomainPage";
@@ -87,7 +89,9 @@ function BookLayout() {
     bookId,
     bookName: summary?.book.name,
     runId: params.runId,
-    tab: params.tab as Tab | undefined,
+    tab: section === "run" ? (params.tab as Tab | undefined) : undefined,
+    chapterId: params.chapterId,
+    chapterTab: section === "chapter" ? (params.tab as ChapterTab | undefined) : undefined,
     docId: params.docId ?? null,
   };
   if (!summary) {
@@ -138,6 +142,16 @@ function DocumentsScreen() {
 function RunsScreen() {
   const { bookId } = bookRoute.useParams();
   return <RunsPage bookId={bookId} />;
+}
+
+function ChaptersScreen() {
+  const { bookId } = bookRoute.useParams();
+  return <ChaptersPage bookId={bookId} />;
+}
+
+function ChapterScreen() {
+  const { bookId, chapterId, tab } = chapterRoute.useParams();
+  return <ChapterPage bookId={bookId} chapterId={chapterId} tab={tab} />;
 }
 
 function OutputsScreen() {
@@ -264,6 +278,37 @@ const documentRoute = createRoute({
   staticData: { section: "docs" },
   component: DocumentsScreen,
 });
+const chaptersRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "chapters",
+  staticData: { section: "chapters" },
+  component: ChaptersScreen,
+});
+const chapterRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "chapters/$chapterId/$tab",
+  staticData: { section: "chapter" },
+  params: {
+    parse: (raw: { chapterId: string; tab: string }) => ({
+      chapterId: raw.chapterId,
+      tab: (CHAPTER_TABS as string[]).includes(raw.tab) ? (raw.tab as ChapterTab) : ("draft" as ChapterTab),
+    }),
+    stringify: (params: { chapterId: string; tab: ChapterTab }) => ({ chapterId: params.chapterId, tab: params.tab }),
+  },
+  component: ChapterScreen,
+});
+// タブのない章の URL は「原稿」へ
+const chapterWithoutTabRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "chapters/$chapterId",
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: "/books/$bookId/chapters/$chapterId/$tab",
+      params: { bookId: params.bookId, chapterId: params.chapterId, tab: "draft" },
+      replace: true,
+    });
+  },
+});
 const runsRoute = createRoute({
   getParentRoute: () => bookRoute,
   path: "runs",
@@ -349,6 +394,9 @@ const routeTree = rootRoute.addChildren([
     intakeRoute,
     documentsRoute,
     documentRoute,
+    chaptersRoute,
+    chapterWithoutTabRoute,
+    chapterRoute,
     runsRoute,
     runWithoutTabRoute,
     runRoute,

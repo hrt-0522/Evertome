@@ -8,6 +8,8 @@ import { linkOptions } from "@tanstack/react-router";
  *   /books/<本>                            本の概要（状態と Start・Stop）
  *   /books/<本>/requirements               要件定義
  *   /books/<本>/documents[/<文書>]         設計書
+ *   /books/<本>/chapters                   章の一覧
+ *   /books/<本>/chapters/<章>/<タブ>       章 1 つ（原稿・試行と判定・修正項目）
  *   /books/<本>/runs                       実行の一覧
  *   /books/<本>/runs/<実行>/<タブ>         実行の中身
  *   /books/<本>/finish                     仕上げ
@@ -22,6 +24,15 @@ import { linkOptions } from "@tanstack/react-router";
 
 export type Tab = "overview" | "trace" | "metrics" | "roles" | "domain";
 export const TABS: Tab[] = ["overview", "trace", "metrics", "roles", "domain"];
+
+/** 章 1 つの中のタブ（#359）。トレースのタブは、トレースを仕事の単位で読めるようになってから足す（#349） */
+export type ChapterTab = "draft" | "rounds" | "revisions";
+export const CHAPTER_TABS: ChapterTab[] = ["draft", "rounds", "revisions"];
+export const CHAPTER_TAB_LABELS: Record<ChapterTab, string> = {
+  draft: "原稿",
+  rounds: "試行と判定",
+  revisions: "修正項目",
+};
 
 export const TAB_LABELS: Record<Tab, string> = {
   overview: "概要",
@@ -38,6 +49,8 @@ export type Section =
   | "book"
   | "intake"
   | "docs"
+  | "chapters"
+  | "chapter"
   | "runs"
   | "run"
   | "outputs"
@@ -49,9 +62,10 @@ export type Section =
   | "bookSettings";
 
 /** 左の案内・パンくず・見出しで同じ名前を使う（ui.md 5 節） */
-export const SECTION_LABELS: Record<Exclude<Section, "books" | "settings" | "book" | "run">, string> = {
+export const SECTION_LABELS: Record<Exclude<Section, "books" | "settings" | "book" | "run" | "chapter">, string> = {
   intake: "要件定義",
   docs: "設計書",
+  chapters: "章",
   runs: "実行",
   outputs: "成果物",
   releases: "公開",
@@ -82,6 +96,17 @@ export function documentsLink(bookId: string, docId?: string) {
   return docId
     ? linkOptions({ to: "/books/$bookId/documents/$docId", params: { bookId, docId } })
     : linkOptions({ to: "/books/$bookId/documents", params: { bookId } });
+}
+
+export function chaptersLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/chapters", params: { bookId } });
+}
+
+export function chapterLink(bookId: string, chapterId: string, tab: ChapterTab = "draft") {
+  return linkOptions({
+    to: "/books/$bookId/chapters/$chapterId/$tab",
+    params: { bookId, chapterId, tab },
+  });
 }
 
 export function runsLink(bookId: string) {
@@ -127,6 +152,8 @@ export function sectionLink(section: keyof typeof SECTION_LABELS, bookId: string
       return intakeLink(bookId);
     case "docs":
       return documentsLink(bookId);
+    case "chapters":
+      return chaptersLink(bookId);
     case "runs":
       return runsLink(bookId);
     case "outputs":
@@ -153,6 +180,7 @@ export type PageLink =
   | ReturnType<typeof bookLink>
   | ReturnType<typeof documentsLink>
   | ReturnType<typeof runLink>
+  | ReturnType<typeof chapterLink>
   | ReturnType<typeof sectionLink>;
 
 /** 書き出した本（site/）のページ。API が本のフォルダから出す（画面の外なので、ふつうの a で開く） */
@@ -176,6 +204,8 @@ export interface PlaceInBook {
   runId?: string;
   tab?: Tab;
   docId?: string | null;
+  chapterId?: string;
+  chapterTab?: ChapterTab;
 }
 
 /** パンくず。本の一覧より下のページに出す。名前は左の案内と同じにする（ui.md 5 節） */
@@ -186,7 +216,13 @@ export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
     { label: "本の一覧", link: booksLink() },
     { label: place.bookName ?? bookId, link: bookLink(bookId) },
   ];
-  if (section === "run") {
+  if (section === "chapter") {
+    crumbs.push({ label: SECTION_LABELS.chapters, link: chaptersLink(bookId) });
+    if (place.chapterId) {
+      crumbs.push({ label: place.chapterId, link: chapterLink(bookId, place.chapterId) });
+      crumbs.push({ label: CHAPTER_TAB_LABELS[place.chapterTab ?? "draft"] });
+    }
+  } else if (section === "run") {
     crumbs.push({ label: SECTION_LABELS.runs, link: runsLink(bookId) });
     if (place.runId) {
       crumbs.push({ label: place.runId, link: runLink(bookId, place.runId) });
