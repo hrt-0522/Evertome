@@ -179,11 +179,11 @@ def test_a_denied_login_returns_to_the_screen_with_the_reason(browser):
         params={
             "state": state,
             "error": "access_denied",
-            "error_description": "このアカウントでは Textbook Creator を使えません",
+            "error_description": "このアカウントでは Evertome を使えません",
         },
     )
     assert query_of(back.headers["location"]) == {
-        "login_error": "このアカウントでは Textbook Creator を使えません"
+        "login_error": "このアカウントでは Evertome を使えません"
     }
     assert browser.get("/api/v1/session").status_code == 401
 
