@@ -7,6 +7,8 @@ textbook loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simul
                                  1 冊のループを動かす（ふだんは画面のサーバーが呼ぶ）
 textbook chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
 textbook openapi [--check]       API の約束を api/openapi.json に書き出す（--check は差を見るだけ）
+textbook contract-schemas [--check]
+                                 基盤どうしの約束の JSON Schema を contracts/ に書き出す
 """
 
 import argparse
@@ -73,6 +75,10 @@ def main(argv: list[str] | None = None) -> int:
     chapter_parser.add_argument("chapter_id")
     openapi_parser = commands.add_parser("openapi", help="API の約束を api/openapi.json に書き出す")
     openapi_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
+    schemas_parser = commands.add_parser(
+        "contract-schemas", help="基盤どうしの約束の JSON Schema を contracts/ に書き出す"
+    )
+    schemas_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
     arguments = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
@@ -91,6 +97,10 @@ def main(argv: list[str] | None = None) -> int:
         return chapter(arguments.book, arguments.chapter_id)
     if arguments.command == "openapi":
         return write_openapi(arguments.check)
+    if arguments.command == "contract-schemas":
+        from textbook_creator.entrypoints.contract_schemas import write_contract_schemas
+
+        return write_contract_schemas(arguments.check)
     return loop(arguments)
 
 
