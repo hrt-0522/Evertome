@@ -86,7 +86,7 @@ export function LinksPage({ bookId }: { bookId: string }) {
 
       {error && <div className="rounded-xl bg-rose-500/10 px-4 py-2 text-[13px] text-rose-200">{error}</div>}
       {!state && !error && (
-        <div className="text-[13px] text-slate-500">
+        <div className="text-muted-foreground text-[13px]">
           読み込み中…（初めて開くときは生ログを読むので時間がかかります）
         </div>
       )}
@@ -119,14 +119,24 @@ export function LinksPage({ bookId }: { bookId: string }) {
 
       {state && (
         <div className="flex flex-wrap items-center gap-2">
-          <select className={FIELD} value={filter} onChange={(event) => setFilter(event.target.value as Filter)}>
+          <select
+            aria-label="結果で絞る"
+            className={FIELD}
+            value={filter}
+            onChange={(event) => setFilter(event.target.value as Filter)}
+          >
             {FILTERS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </select>
-          <select className={FIELD} value={role} onChange={(event) => setRole(event.target.value)}>
+          <select
+            aria-label="役で絞る"
+            className={FIELD}
+            value={role}
+            onChange={(event) => setRole(event.target.value)}
+          >
             <option value="">すべての役</option>
             {Object.entries(state.roles).map(([name, count]) => (
               <option key={name} value={name}>
@@ -134,7 +144,12 @@ export function LinksPage({ bookId }: { bookId: string }) {
               </option>
             ))}
           </select>
-          <select className={FIELD} value={place} onChange={(event) => setPlace(event.target.value)}>
+          <select
+            aria-label="章で絞る"
+            className={FIELD}
+            value={place}
+            onChange={(event) => setPlace(event.target.value)}
+          >
             <option value="">すべての章</option>
             {places.map((name) => (
               <option key={name} value={name}>
@@ -146,9 +161,10 @@ export function LinksPage({ bookId }: { bookId: string }) {
             className={`${FIELD} min-w-56 flex-1`}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            aria-label="URL・題で探す"
             placeholder="URL・題で探す"
           />
-          <span className="text-[12px] text-slate-500">{shown.length} 件</span>
+          <span className="text-muted-foreground text-[12px]">{shown.length} 件</span>
         </div>
       )}
 
@@ -216,7 +232,7 @@ function LinkRow({ link }: { link: LinkSummary }) {
           {link.visits === 0 && <Pill tone="amber">見に行った記録なし</Pill>}
         </div>
         {link.last_status !== null && (
-          <div className="mt-1 font-mono text-[11px] text-slate-500">最後 HTTP {link.last_status}</div>
+          <div className="text-muted-foreground mt-1 font-mono text-[11px]">最後 HTTP {link.last_status}</div>
         )}
       </td>
       <td className="px-3 py-2 font-mono text-[11.5px] text-slate-300">{link.places.join(" ")}</td>

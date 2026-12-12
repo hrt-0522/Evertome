@@ -9,6 +9,7 @@ import { Button } from "./button";
 import { Card, CardContent, CardHeader, CardTitle } from "./card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./dialog";
 import { Input } from "./input";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
@@ -83,6 +84,25 @@ describe("ダイアログ", () => {
       </Dialog>,
     );
     expect(await screen.findByRole("button", { name: "閉じる" })).toBeInTheDocument();
+  });
+});
+
+describe("引き出し（Sheet）", () => {
+  it("横から開き、題で見つかり、Escape で閉じる。違反がない", async () => {
+    render(
+      <Sheet>
+        <SheetTrigger render={<Button aria-label="メニューを開く" />} />
+        <SheetContent side="left">
+          <SheetTitle>メニュー</SheetTitle>
+          <a href="#x">修正</a>
+        </SheetContent>
+      </Sheet>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "メニューを開く" }));
+    expect(await screen.findByRole("dialog", { name: "メニュー" })).toHaveAttribute("data-side", "left");
+    expect(await accessibilityViolations(document.body)).toEqual([]);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });
 

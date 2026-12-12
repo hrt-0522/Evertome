@@ -8,6 +8,7 @@ import {
   Gauge,
   GitBranch,
   LayoutGrid,
+  Menu,
   Link2,
   MessageCircle,
   MessagesSquare,
@@ -17,7 +18,7 @@ import {
   Sparkles,
   Wrench,
 } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   type PageLink,
   SECTION_LABELS,
@@ -29,7 +30,9 @@ import {
   sectionLink,
 } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
+import { Button } from "../ui/button";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "../ui/sheet";
 import { CHAT_INSERT, ChatPanel, useChatOpen, useChatWidth } from "./ChatPanel";
 import { LogoutButton } from "./LogoutButton";
 import { ServerNotice } from "./ServerNotice";
@@ -96,10 +99,11 @@ export function AppShell(props: AppShellProps) {
     return () => window.removeEventListener(CHAT_INSERT, open);
   }, [setChatOpen]);
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <PhoneBar section={section} bookId={bookId} bookName={bookName} onChat={() => setChatOpen(!chatOpen)} />
       <aside
         style={navCollapsed ? undefined : { width: navWidth }}
-        className={`sticky top-0 flex h-screen shrink-0 flex-col border-r border-white/5 bg-black/20 py-5 backdrop-blur transition-[width] ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/5 bg-black/20 py-5 backdrop-blur transition-[width] md:flex ${
           navCollapsed ? "w-14 px-2" : "px-3"
         }`}
       >
@@ -119,58 +123,11 @@ export function AppShell(props: AppShellProps) {
           {!navCollapsed && (
             <div>
               <div className="text-sm font-semibold tracking-wide text-slate-100">Textbook Creator</div>
-              <div className="text-[10px] text-slate-500">本をつくるループ</div>
+              <div className="text-muted-foreground text-[10px]">本をつくるループ</div>
             </div>
           )}
         </Link>
-        <nav aria-label="案内" className="flex flex-col gap-1 text-[13px]">
-          {bookId ? (
-            <>
-              <NavItem collapsed={navCollapsed} link={booksLink()} active={false} icon={ArrowLeft} label="すべての本" />
-              {navCollapsed ? (
-                <div className="mx-2 my-3 border-t border-white/10" />
-              ) : (
-                <div className="mt-4 mb-1 truncate px-2 text-[12px] font-semibold text-slate-200" title={bookName}>
-                  {bookName ?? bookId}
-                </div>
-              )}
-              <NavItem
-                collapsed={navCollapsed}
-                link={bookLink(bookId)}
-                active={section === "book"}
-                icon={Gauge}
-                label="概要"
-              />
-              {BOOK_NAV.map((group) => (
-                <div key={group.heading} className="flex flex-col gap-1">
-                  {navCollapsed ? (
-                    <div className="mx-2 my-2 border-t border-white/5" />
-                  ) : (
-                    <div className="mt-3 mb-0.5 px-2.5 text-[11px] text-slate-400">{group.heading}</div>
-                  )}
-                  {group.items.map((item) => (
-                    <NavItem
-                      key={item.section}
-                      collapsed={navCollapsed}
-                      link={sectionLink(item.section, bookId)}
-                      active={section === item.section || (item.section === "runs" && section === "run")}
-                      icon={item.icon}
-                      label={SECTION_LABELS[item.section]}
-                    />
-                  ))}
-                </div>
-              ))}
-            </>
-          ) : (
-            <NavItem
-              collapsed={navCollapsed}
-              link={booksLink()}
-              active={section === "books"}
-              icon={LayoutGrid}
-              label="本の一覧"
-            />
-          )}
-        </nav>
+        <ShellNav section={section} bookId={bookId} bookName={bookName} collapsed={navCollapsed} />
         <div className="mt-auto flex flex-col gap-3">
           <button
             type="button"
@@ -190,14 +147,14 @@ export function AppShell(props: AppShellProps) {
             type="button"
             onClick={() => setNavCollapsed(!navCollapsed)}
             title={navCollapsed ? "メニューを広げる" : "メニューをたたむ"}
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-slate-500 hover:bg-white/5 hover:text-slate-300"
+            className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] hover:bg-white/5 hover:text-slate-300"
           >
             {navCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
             {!navCollapsed && "たたむ"}
           </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-6 py-5">
+      <main className="min-w-0 flex-1 px-4 py-4 md:px-6 md:py-5">
         <ServerNotice />
         {crumbs.length > 0 && <Breadcrumbs crumbs={crumbs} />}
         {header}
@@ -216,7 +173,131 @@ export function AppShell(props: AppShellProps) {
   );
 }
 
+/** 左の案内の中身。広い画面の左の欄と、狭い画面の引き出しで同じものを使う（#370） */
+function ShellNav({
+  section,
+  bookId,
+  bookName,
+  collapsed,
+  onNavigate,
+}: {
+  section: Section;
+  bookId?: string;
+  bookName?: string;
+  collapsed: boolean;
+  /** 案内を選んだとき（引き出しを閉じる） */
+  onNavigate?: () => void;
+}) {
+  return (
+    <nav aria-label="案内" className="flex flex-col gap-1 text-[13px]">
+      {bookId ? (
+        <>
+          <NavItem
+            onNavigate={onNavigate}
+            collapsed={collapsed}
+            link={booksLink()}
+            active={false}
+            icon={ArrowLeft}
+            label="すべての本"
+          />
+          {collapsed ? (
+            <div className="mx-2 my-3 border-t border-white/10" />
+          ) : (
+            <div className="mt-4 mb-1 truncate px-2 text-[12px] font-semibold text-slate-200" title={bookName}>
+              {bookName ?? bookId}
+            </div>
+          )}
+          <NavItem
+            onNavigate={onNavigate}
+            collapsed={collapsed}
+            link={bookLink(bookId)}
+            active={section === "book"}
+            icon={Gauge}
+            label="概要"
+          />
+          {BOOK_NAV.map((group) => (
+            <div key={group.heading} className="flex flex-col gap-1">
+              {collapsed ? (
+                <div className="mx-2 my-2 border-t border-white/5" />
+              ) : (
+                <div className="mt-3 mb-0.5 px-2.5 text-[11px] text-slate-400">{group.heading}</div>
+              )}
+              {group.items.map((item) => (
+                <NavItem
+                  onNavigate={onNavigate}
+                  key={item.section}
+                  collapsed={collapsed}
+                  link={sectionLink(item.section, bookId)}
+                  active={section === item.section || (item.section === "runs" && section === "run")}
+                  icon={item.icon}
+                  label={SECTION_LABELS[item.section]}
+                />
+              ))}
+            </div>
+          ))}
+        </>
+      ) : (
+        <NavItem
+          onNavigate={onNavigate}
+          collapsed={collapsed}
+          link={booksLink()}
+          active={section === "books"}
+          icon={LayoutGrid}
+          label="本の一覧"
+        />
+      )}
+    </nav>
+  );
+}
+
+/**
+ * 狭い画面（md より狭い）の上の帯。案内は画面を占めないよう引き出しにたたむ（#370、ui.md 7 節）。
+ * 引き出しの中は広い画面の案内と同じ。選ぶと閉じる。
+ */
+function PhoneBar({
+  section,
+  bookId,
+  bookName,
+  onChat,
+}: {
+  section: Section;
+  bookId?: string;
+  bookName?: string;
+  onChat: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <header className="border-border bg-background/90 sticky top-0 z-30 flex items-center gap-2 border-b px-3 py-2 backdrop-blur md:hidden">
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="メニューを開く" />}>
+          <Menu />
+        </SheetTrigger>
+        <SheetContent side="left" className="w-72 overflow-y-auto p-3">
+          <SheetTitle className="px-1.5 text-sm">メニュー</SheetTitle>
+          <ShellNav
+            section={section}
+            bookId={bookId}
+            bookName={bookName}
+            collapsed={false}
+            onNavigate={() => setOpen(false)}
+          />
+        </SheetContent>
+      </Sheet>
+      <Link {...booksLink()} className="flex min-w-0 items-center gap-2">
+        <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
+          <GitBranch size={15} strokeWidth={2.5} />
+        </div>
+        <span className="truncate text-sm font-semibold text-slate-100">{bookName ?? "Textbook Creator"}</span>
+      </Link>
+      <Button variant="ghost" size="icon" aria-label="チャット" className="ml-auto" onClick={onChat}>
+        <MessageCircle />
+      </Button>
+    </header>
+  );
+}
+
 interface NavLinkProps {
+  onNavigate?: () => void;
   link: PageLink;
   active: boolean;
   icon: typeof Gauge;
@@ -224,10 +305,11 @@ interface NavLinkProps {
 }
 
 /** 左のメニューの 1 行。たたんでいるときはアイコンだけにし、名前はマウスを載せると出す。 */
-function NavItem({ link, active, icon: Icon, label, collapsed }: NavLinkProps & { collapsed: boolean }) {
+function NavItem({ link, active, icon: Icon, label, collapsed, onNavigate }: NavLinkProps & { collapsed: boolean }) {
   return (
     <Link
       {...link}
+      onClick={onNavigate}
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       aria-current={active ? "page" : undefined}
@@ -250,7 +332,7 @@ function Breadcrumbs({ crumbs }: { crumbs: ReturnType<typeof breadcrumbsFor> }) 
       <ol className="flex flex-wrap items-center gap-1">
         {crumbs.map((crumb, index) => (
           <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-1">
-            {index > 0 && <ChevronRight size={12} aria-hidden="true" className="shrink-0 text-slate-600" />}
+            {index > 0 && <ChevronRight size={12} aria-hidden="true" className="text-muted-foreground shrink-0" />}
             {crumb.current || !crumb.link ? (
               <span aria-current={crumb.current ? "page" : undefined} className="truncate text-slate-200">
                 {crumb.label}

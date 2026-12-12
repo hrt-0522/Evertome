@@ -99,12 +99,12 @@ export function EvaluationPanel({ book }: { book: Book }) {
           {running ? "LLM が採点しています…" : "LLM で採点する"}
         </button>
       </div>
-      <p className="text-[11.5px] text-slate-500">
+      <p className="text-muted-foreground text-[11.5px]">
         機械の採点はすぐ終わり、利用枠を使いません。LLM の採点は本番と同じ利用枠を使い、章ごとに 1
         回ずつ聞くので数分かかります。
       </p>
       {evaluations && !evaluations.llm_available && (
-        <p className="text-[12px] text-slate-500">このサーバーでは LLM の採点役を動かせません。</p>
+        <p className="text-muted-foreground text-[12px]">このサーバーでは LLM の採点役を動かせません。</p>
       )}
       {evaluations?.llm_error && (
         <p className="text-[12px] whitespace-pre-wrap text-rose-400">
@@ -113,7 +113,7 @@ export function EvaluationPanel({ book }: { book: Book }) {
       )}
       {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}
       {evaluations && evaluations.runs.length === 0 && (
-        <p className="text-[12.5px] text-slate-500">まだ採点していません。</p>
+        <p className="text-muted-foreground text-[12.5px]">まだ採点していません。</p>
       )}
       {evaluations?.runs.map((item) => (
         <RunTable key={item.id} run={item} />
@@ -136,11 +136,11 @@ function RunTable({ run }: { run: EvaluationRun }) {
         {formatDateTime(run.finished_at)} に採点）
       </div>
       {chapters.length === 0 ? (
-        <p className="text-slate-500">採点できる章がありませんでした。</p>
+        <p className="text-muted-foreground">採点できる章がありませんでした。</p>
       ) : (
         <table aria-label={`${run.rubric}の結果`} className="w-full text-left">
           <thead>
-            <tr className="text-[11.5px] text-slate-500">
+            <tr className="text-muted-foreground text-[11.5px]">
               <th className="py-1 pr-2 font-normal">章</th>
               {criteria.map((name) => (
                 <th key={name} className="py-1 pr-2 font-normal">
@@ -152,7 +152,7 @@ function RunTable({ run }: { run: EvaluationRun }) {
           <tbody className="divide-y divide-white/5">
             {chapters.map((chapter) => (
               <tr key={chapter}>
-                <td className="py-1 pr-2 font-mono text-slate-500">{chapter}</td>
+                <td className="text-muted-foreground py-1 pr-2 font-mono">{chapter}</td>
                 {criteria.map((name) => {
                   const score = find(chapter, name);
                   if (!score) return <td key={name} />;

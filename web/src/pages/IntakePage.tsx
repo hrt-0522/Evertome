@@ -59,8 +59,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [state?.conversation.length, state?.busy, state?.activity?.count, editing]);
 
-  if (!spec) return <div className="text-[13px] text-slate-500">この本には要件定義がありません。</div>;
-  if (!state) return <div className="text-[13px] text-slate-500">{error ?? "読み込み中…"}</div>;
+  if (!spec) return <div className="text-muted-foreground text-[13px]">この本には要件定義がありません。</div>;
+  if (!state) return <div className="text-muted-foreground text-[13px]">{error ?? "読み込み中…"}</div>;
   const schema = readJsonSchema(spec.schema);
 
   const committed = state.versions.length > 0;
@@ -153,7 +153,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold text-slate-100">要件定義</h1>
-          <p className="text-[13px] text-slate-500">
+          <p className="text-muted-foreground text-[13px]">
             エージェントの質問に答えていくと、右の{spec.title}ができていきます。
             {committed &&
               ` 確定したバージョン：${state.versions.length}（最新 ${formatDateTime(state.versions.at(-1)?.committed_at)}）`}
@@ -251,11 +251,11 @@ function Thinking({ activity }: { activity: IntakeActivity | null }) {
       </div>
       {steps.length > 0 && (
         <ul className="mt-2 space-y-1 text-[12px] text-slate-400">
-          {hidden > 0 && <li className="text-slate-600">…ほか {hidden} 件</li>}
+          {hidden > 0 && <li className="text-muted-foreground">…ほか {hidden} 件</li>}
           {steps.map((step, index) => (
             <li key={`${step.time}-${index}`} className="flex gap-2">
-              <span className="shrink-0 font-mono text-[10px] text-slate-600">{formatClock(step.time)}</span>
-              <span className="shrink-0 text-slate-500">{step.who}</span>
+              <span className="text-muted-foreground shrink-0 font-mono text-[10px]">{formatClock(step.time)}</span>
+              <span className="text-muted-foreground shrink-0">{step.who}</span>
               <span className="truncate">{step.what}</span>
             </li>
           ))}
@@ -267,7 +267,7 @@ function Thinking({ activity }: { activity: IntakeActivity | null }) {
 
 function Message({ entry }: { entry: IntakeEntry }) {
   if (entry.role === "system") {
-    return <div className="text-center text-[12px] text-slate-500">— {entry.text} —</div>;
+    return <div className="text-muted-foreground text-center text-[12px]">— {entry.text} —</div>;
   }
   const agent = entry.role === "agent";
   const answers = Object.entries(entry.answers ?? {})
@@ -296,7 +296,7 @@ function Message({ entry }: { entry: IntakeEntry }) {
             </ul>
           )}
         </div>
-        <div className="mt-0.5 font-mono text-[11px] text-slate-600">{formatClock(entry.time)}</div>
+        <div className="text-muted-foreground mt-0.5 font-mono text-[11px]">{formatClock(entry.time)}</div>
       </div>
     </div>
   );

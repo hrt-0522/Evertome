@@ -58,6 +58,8 @@ describe("デザイントークン", () => {
       "x",
       "y",
       "b",
+      "l",
+      "r",
       "t",
     ]);
     const undefinedNames = [...used].filter((name) => !builtIn.has(name) && !styles.includes(`--color-${name}:`));

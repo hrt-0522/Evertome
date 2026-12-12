@@ -9,9 +9,9 @@ export function RunHeader({ run }: { run: RunRecord }) {
         <div className="flex items-center gap-3">
           <h1 className="text-xl font-semibold text-slate-100">{run.graph}</h1>
           <StatusBadge status={run.status} />
-          <span className="font-mono text-[11px] text-slate-500">v{run.graph_version}</span>
+          <span className="text-muted-foreground font-mono text-[11px]">v{run.graph_version}</span>
         </div>
-        <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+        <div className="text-muted-foreground mt-0.5 font-mono text-[11px]">
           {run.run_id} · 開始 {formatDateTime(run.started_at)}
           {run.resumed_at.length > 0 && ` · 再開 ${run.resumed_at.length} 回`}
         </div>

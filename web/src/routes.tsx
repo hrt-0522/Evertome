@@ -93,7 +93,7 @@ function BookLayout() {
         {error ? (
           <EmptyState title="本を読めませんでした">{error}</EmptyState>
         ) : (
-          <div className="text-[13px] text-slate-500">読み込み中…</div>
+          <div className="text-muted-foreground text-[13px]">読み込み中…</div>
         )}
       </AppShell>
     );
@@ -172,7 +172,7 @@ function RunScreen() {
       {detail ? <RunHeader run={detail.run} /> : null}
       <RunTabs bookId={bookId} runId={runId} tab={tab} connected={connected} />
       {error && <EmptyState title="実行を読めませんでした">{error}</EmptyState>}
-      {!error && !detail && <div className="text-[13px] text-slate-500">読み込み中…</div>}
+      {!error && !detail && <div className="text-muted-foreground text-[13px]">読み込み中…</div>}
       {detail && tab === "overview" && <OverviewPage data={data} now={now} />}
       {detail && tab === "trace" && <TracePage bookId={bookId} runId={runId} data={data} now={now} />}
       {detail && tab === "metrics" && <MetricsPage data={data} />}

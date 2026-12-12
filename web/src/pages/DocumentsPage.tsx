@@ -69,7 +69,7 @@ const components: Components = {
   ul: ({ children }) => <ul className="my-2 list-disc space-y-1 pl-5 marker:text-slate-500">{children}</ul>,
   ol: ({ children }) => <ol className="my-2 list-decimal space-y-1 pl-5 marker:text-slate-500">{children}</ol>,
   strong: ({ children }) => <strong className="font-semibold text-slate-50">{children}</strong>,
-  em: ({ children }) => <em className="text-slate-500 not-italic">{children}</em>,
+  em: ({ children }) => <em className="text-muted-foreground not-italic">{children}</em>,
   a: ({ children, href }) => (
     <a href={href} target="_blank" rel="noreferrer" className="text-cyan-300 underline-offset-2 hover:underline">
       {children}
@@ -102,7 +102,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
   const headings = useMemo(() => (current ? headingsOf(current.markdown) : []), [current]);
 
   if (error) return <EmptyState title="設計書を読めませんでした">{error}</EmptyState>;
-  if (!documents) return <div className="text-[13px] text-slate-500">読み込み中…</div>;
+  if (!documents) return <div className="text-muted-foreground text-[13px]">読み込み中…</div>;
   if (!current) {
     return <EmptyState title="まだ設計書がありません">計画が進むと、ここに設計書が出ます。</EmptyState>;
   }
@@ -145,7 +145,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
             inGap
           />
           <div className="sticky top-6 max-h-[calc(100vh-48px)] overflow-y-auto pr-2 text-[12px]">
-            <div className="mb-2 text-[11px] font-medium text-slate-500">目次</div>
+            <div className="text-muted-foreground mb-2 text-[11px] font-medium">目次</div>
             <ul className="space-y-0.5">
               {headings.map((heading, index) => (
                 <li key={`${heading.id}-${index}`}>
@@ -156,7 +156,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
                       document.getElementById(heading.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
                     className={`block truncate rounded px-2 py-1 hover:bg-white/5 hover:text-cyan-200 ${
-                      heading.level === 2 ? "font-medium text-slate-300" : "pl-4 text-slate-500"
+                      heading.level === 2 ? "font-medium text-slate-300" : "text-muted-foreground pl-4"
                     }`}
                     title={heading.text}
                   >
@@ -169,7 +169,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
         </nav>
         <article className="glass min-w-0 rounded-2xl px-8 py-7 text-[14px] text-slate-200">
           {current.updated_at && (
-            <div className="mb-3 text-[11px] text-slate-500">更新 {formatDateTime(current.updated_at)}</div>
+            <div className="text-muted-foreground mb-3 text-[11px]">更新 {formatDateTime(current.updated_at)}</div>
           )}
           <Markdown remarkPlugins={[remarkGfm]} components={components}>
             {current.markdown}

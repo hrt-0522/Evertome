@@ -38,7 +38,11 @@ ALLOWED = {
     "BlueOak-1.0.0",
 }
 # 名前 → 理由。許す一覧から外れても使ってよいと決めたもの
-EXCEPTIONS: dict[str, str] = {}
+EXCEPTIONS: dict[str, str] = {
+    # LICENSE のファイルは MIT だが、メタデータに書いていない。中の axe-core は MPL-2.0。
+    # 開発だけで使い（画面のテストの axe.min.js）、配布物に入らない（#370）
+    "axe-playwright-python": "MIT（メタデータなし）。開発の画面のテストだけで使う",
+}
 
 # メタデータの書き方の揺れを、SPDX の名前にそろえる
 ALIASES = {

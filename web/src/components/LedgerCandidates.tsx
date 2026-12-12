@@ -139,7 +139,7 @@ function CandidateRow({
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone="violet">{entry.kind}</Pill>
             <span className="font-medium text-slate-100">{entry.subject}</span>
-            <span className="text-[11.5px] text-slate-500">
+            <span className="text-muted-foreground text-[11.5px]">
               {entry.id}・{entry.decided_in}
             </span>
           </div>
@@ -158,7 +158,7 @@ function CandidateRow({
             <div className="mt-1 space-y-0.5 text-slate-300">
               <div>正しい値：{entry.value}</div>
               <div>使ってはいけない言い方：{entry.avoid.length ? entry.avoid.join("、") : "—"}</div>
-              {entry.basis && <div className="text-[12px] text-slate-500">根拠：{entry.basis}</div>}
+              {entry.basis && <div className="text-muted-foreground text-[12px]">根拠：{entry.basis}</div>}
               {(entry.conflicts ?? []).map((conflict) => (
                 <div key={conflict.id} className="rounded-lg bg-rose-500/10 px-2 py-1 text-[12px] text-rose-100">
                   決定 {conflict.id}（{conflict.subject}：「{conflict.value}」）と矛盾する。{conflict.reason}

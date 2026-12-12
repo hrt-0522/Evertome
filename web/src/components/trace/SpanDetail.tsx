@@ -44,7 +44,7 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
     <div className="flex h-full flex-col">
       <div className="flex items-start justify-between gap-2 border-b border-white/5 px-4 py-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-[11px] text-slate-500">
+          <div className="text-muted-foreground flex items-center gap-2 text-[11px]">
             <span className={`h-2 w-2 rounded-full ${KIND_STYLE[kind].dot}`} />
             {KIND_STYLE[kind].label}
             {running && <span className="text-cyan-300">● 実行中</span>}
@@ -52,13 +52,18 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
           <div className="mt-0.5 truncate text-sm font-semibold text-slate-100" title={span.name}>
             {span.name}
           </div>
-          <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+          <div className="text-muted-foreground mt-0.5 font-mono text-[11px]">
             {formatClock(span.start_time)} → {running ? "…" : formatClock(span.end_time)} ·{" "}
             {formatDuration(secondsBetween(span.start_time, running ? null : span.end_time, now))} ·{" "}
             {span.status ?? "open"}
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="閉じる" className="text-slate-500 hover:text-slate-200">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="閉じる"
+          className="text-muted-foreground hover:text-slate-200"
+        >
           <X size={16} />
         </button>
       </div>
@@ -68,7 +73,7 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
           <dl className="grid grid-cols-[minmax(0,44%)_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
             {attributes.map(([key, value]) => (
               <div key={key} className="contents">
-                <dt className="truncate text-slate-500" title={key}>
+                <dt className="text-muted-foreground truncate" title={key}>
                   {key}
                 </dt>
                 <dd className="break-all text-slate-200">
@@ -86,7 +91,7 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
                 <li key={`${event.name}-${index}`} className="rounded-lg bg-white/[0.03] px-2.5 py-1.5">
                   <div className="flex justify-between font-mono text-[11px]">
                     <span className="text-amber-200">{event.name}</span>
-                    <span className="text-slate-500">{formatClock(event.time)}</span>
+                    <span className="text-muted-foreground">{formatClock(event.time)}</span>
                   </div>
                   <pre className="mt-1 font-mono text-[10.5px] break-all whitespace-pre-wrap text-slate-400">
                     {JSON.stringify(event.attributes, null, 1)}

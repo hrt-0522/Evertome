@@ -9,7 +9,7 @@ function isEmpty(value: unknown): boolean {
 }
 
 function Value({ value }: { value: unknown }) {
-  if (isEmpty(value)) return <p className="text-slate-500">（なし）</p>;
+  if (isEmpty(value)) return <p className="text-muted-foreground">（なし）</p>;
   if (Array.isArray(value)) {
     return (
       <ul className="list-disc space-y-1 pl-5 marker:text-slate-500">
@@ -52,7 +52,7 @@ export function RequirementsDocument({
           <FileText size={20} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[12px] text-slate-500">
+          <div className="text-muted-foreground text-[12px]">
             {title}　バージョン {version}
             {committedAt && `（${formatDateTime(committedAt)} に確定）`}
           </div>

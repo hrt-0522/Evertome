@@ -136,7 +136,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
           onChange={(event) => setDraft({ ...draft, site_url: event.target.value })}
         />
       </label>
-      <p className="text-[11.5px] text-slate-500">
+      <p className="text-muted-foreground text-[11.5px]">
         サイトの URL は Cloudflare Pages のプロジェクトを作ると決まります。入れておくと、公開した本の URL を出します。
       </p>
       <div className="flex gap-2">
@@ -213,7 +213,7 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
           名前を保存
         </button>
       </label>
-      <p className="mt-1 text-[11.5px] text-slate-500">
+      <p className="text-muted-foreground mt-1 text-[11.5px]">
         英小文字・数字・ハイフンで決めます。公開した本の URL は「サイトの URL/この名前/」になります。
       </p>
       {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
@@ -288,11 +288,13 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
         >
           {busy === "production" ? "公開しています…" : "公開"}
         </button>
-        {busy && <span className="text-[12px] text-slate-500">push が終わるまで、数十秒から数分かかります。</span>}
+        {busy && (
+          <span className="text-muted-foreground text-[12px]">push が終わるまで、数十秒から数分かかります。</span>
+        )}
       </div>
-      {blocker && <p className="text-[12px] text-slate-500">{blocker}</p>}
+      {blocker && <p className="text-muted-foreground text-[12px]">{blocker}</p>}
       {!blocker && (
-        <p className="text-[11.5px] text-slate-500">
+        <p className="text-muted-foreground text-[11.5px]">
           {previewNow
             ? `「公開」は、テスト公開に出ているもの（${deploymentLine(previewNow)}）を作り直さずに本番に出します。`
             : "「公開」は、先に「テスト公開」で出して確かめてから押せます。テスト公開で見たものを、そのまま本番に出します。"}
@@ -311,11 +313,11 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
                 {item.current ? (
                   deploymentLine(item.current)
                 ) : (
-                  <span className="text-slate-500">まだ出していません</span>
+                  <span className="text-muted-foreground">まだ出していません</span>
                 )}
               </div>
               {item.rollback_candidates.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 pl-2 text-[11.5px] text-slate-500">
+                <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 pl-2 text-[11.5px]">
                   前に出したものに戻す：
                   {item.rollback_candidates.map((candidate) => {
                     const key = `rollback-${item.target}-${candidate.release_id}`;
@@ -361,7 +363,7 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
               {result.url}
             </a>
           ) : (
-            <p className="mt-1 text-slate-500">
+            <p className="text-muted-foreground mt-1">
               {siteUrlSet
                 ? "テスト公開の URL は、サイトの URL が *.pages.dev のときだけ出せます。"
                 : "サイトの URL を「公開の設定」に入れると、ここに本の URL を出します。"}
@@ -417,7 +419,7 @@ function ConditionsList({ conditions }: { conditions: PreviewConditions }) {
           <div className={progress.finished ? "" : warn}>仕上げ：{progress.finished ? "済み" : "まだ"}</div>
         </>
       ) : (
-        <div className="text-slate-500">このバージョンには進み具合の記録がありません。</div>
+        <div className="text-muted-foreground">このバージョンには進み具合の記録がありません。</div>
       )}
       <div>機械の採点（{conditions.rubric}）：</div>
       <ul className="space-y-0.5 pl-3">
@@ -428,7 +430,7 @@ function ConditionsList({ conditions }: { conditions: PreviewConditions }) {
           </li>
         ))}
       </ul>
-      <p className="text-[11.5px] text-slate-500">見せるだけで、「公開」は止めません。</p>
+      <p className="text-muted-foreground text-[11.5px]">見せるだけで、「公開」は止めません。</p>
     </div>
   );
 }

@@ -66,7 +66,7 @@ export function ResourcePanel({
       }`}
     >
       <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
-        <Paperclip size={13} className="text-slate-500" />
+        <Paperclip size={13} className="text-muted-foreground" />
         <span className="font-semibold text-slate-300">資料</span>
         <span>{over ? "ここで離すと置きます" : "ファイルをここにドロップ、または"}</span>
         <button
@@ -77,7 +77,7 @@ export function ResourcePanel({
         >
           ファイルを選ぶ
         </button>
-        <span className="text-slate-600">（試験ガイドの PDF など。エージェントが読みます）</span>
+        <span className="text-muted-foreground">（試験ガイドの PDF など。エージェントが読みます）</span>
         <input
           ref={input}
           type="file"
@@ -111,10 +111,10 @@ function ResourceRow({ resource, onRemove }: { resource: IntakeResource; onRemov
   const Icon = resource.kind === "image" ? FileImage : resource.kind === "other" ? File : FileText;
   return (
     <li className="flex items-start gap-2 text-[12px]">
-      <Icon size={13} className="mt-0.5 shrink-0 text-slate-500" />
+      <Icon size={13} className="text-muted-foreground mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
         <span className="break-all text-slate-200">{resource.name}</span>
-        <span className="ml-2 text-slate-600">{formatSize(resource.size)}</span>
+        <span className="text-muted-foreground ml-2">{formatSize(resource.size)}</span>
         <div className={resource.readable ? "text-lime-300/80" : "text-amber-300"}>
           {!resource.readable && <TriangleAlert size={12} className="mr-1 inline -translate-y-px" />}
           {resource.summary}
@@ -125,7 +125,7 @@ function ResourceRow({ resource, onRemove }: { resource: IntakeResource; onRemov
         onClick={onRemove}
         title="外す"
         aria-label={`${resource.name} を外す`}
-        className="rounded p-0.5 text-slate-500 hover:bg-white/5 hover:text-rose-300"
+        className="text-muted-foreground rounded p-0.5 hover:bg-white/5 hover:text-rose-300"
       >
         <X size={13} />
       </button>

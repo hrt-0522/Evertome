@@ -123,7 +123,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
           <div className="flex flex-wrap items-center gap-1.5">
             {frames.map((frame, index) => (
               <span key={`${frame.graph}-${index}`} className="flex items-center gap-1.5">
-                {index > 0 && <ChevronRight size={12} className="text-slate-600" />}
+                {index > 0 && <ChevronRight size={12} className="text-muted-foreground" />}
                 <button
                   type="button"
                   onClick={() => {
@@ -133,7 +133,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
                   className={`rounded-md px-1.5 py-0.5 font-mono text-[11.5px] ${frame.graph === graphName ? "bg-cyan-400/10 text-cyan-200" : "text-slate-400 hover:text-slate-200"}`}
                 >
                   {frame.graph}
-                  <span className="text-slate-500">.{frame.node}</span>
+                  <span className="text-muted-foreground">.{frame.node}</span>
                 </button>
               </span>
             ))}
@@ -181,7 +181,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
               focusNodeId={focusNode}
               height={460}
             />
-            <p className="px-2 pt-2 text-[11.5px] text-slate-500">
+            <p className="text-muted-foreground px-2 pt-2 text-[11.5px]">
               光っている線が最後に通った道、実線は通ったことのある道、点線はまだ通っていない道です。ドラッグで動かし、右下の
               □ で全体を見られます。ノードを押すと、役と返した札の回数が出ます。
             </p>
@@ -197,7 +197,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
           actions={
             <button
               type="button"
-              className="text-[11px] text-slate-500 hover:text-slate-300"
+              className="text-muted-foreground text-[11px] hover:text-slate-300"
               onClick={() => setSelectedNode(null)}
             >
               閉じる
@@ -212,7 +212,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
               {selectedDef.subgraph && <Pill tone="amber">→ {selectedDef.subgraph}</Pill>}
             </div>
             <div>
-              <div className="mb-1 text-[11px] text-slate-500">返す札と回数</div>
+              <div className="text-muted-foreground mb-1 text-[11px]">返す札と回数</div>
               <div className="flex flex-wrap gap-1.5">
                 {selectedDef.outcomes.map((outcome) => (
                   <Pill key={outcome} tone={selectedOutcomes?.[outcome] ? "lime" : "slate"}>
@@ -224,7 +224,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
             {selectedRole && (
               <div className="text-[11.5px] text-slate-400">
                 {selectedRole.description}
-                <div className="mt-1 font-mono text-[10.5px] text-slate-500">
+                <div className="text-muted-foreground mt-1 font-mono text-[10.5px]">
                   ツール {selectedRole.allowed_tools.length} · スキル {selectedRole.skills.join(", ") || "なし"}
                 </div>
               </div>
@@ -399,7 +399,7 @@ function EventList({ spans }: { spans: Span[] }) {
       bodyClassName="px-2 py-2"
     >
       {shown.length === 0 ? (
-        <div className="px-2 py-1 text-[12px] text-slate-500">
+        <div className="text-muted-foreground px-2 py-1 text-[12px]">
           {onlyAttention ? "注意の出来事はありません" : "まだありません"}
         </div>
       ) : (
@@ -414,7 +414,7 @@ function EventList({ spans }: { spans: Span[] }) {
                   onClick={() => setOpened(open ? null : key)}
                   className="grid w-full grid-cols-[64px_84px_minmax(0,1fr)] items-baseline gap-2 rounded-lg px-2 py-1 text-left text-[12px] hover:bg-white/[0.03]"
                 >
-                  <span className="font-mono text-[11px] text-slate-500">{formatClock(event.time)}</span>
+                  <span className="text-muted-foreground font-mono text-[11px]">{formatClock(event.time)}</span>
                   <span className={`truncate ${EVENT_TONE[event.kind]}`}>{EVENT_LABEL[event.kind]}</span>
                   <span
                     className={`${open ? "break-all whitespace-pre-wrap" : "truncate"} ${ATTENTION.has(event.kind) ? EVENT_TONE[event.kind] : "text-slate-300"}`}
@@ -460,7 +460,7 @@ function AgentStrip({ spans }: { spans: Span[] }) {
       bodyClassName={open ? "overflow-x-auto p-0" : "hidden"}
     >
       <table className="w-full min-w-[560px] text-[12px]">
-        <thead className="text-[11px] text-slate-500">
+        <thead className="text-muted-foreground text-[11px]">
           <tr className="border-b border-white/5">
             <th className="px-4 py-2 text-left font-medium">役</th>
             <th className="px-3 text-left font-medium">ノード</th>

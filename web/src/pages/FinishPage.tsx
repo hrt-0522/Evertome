@@ -139,7 +139,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
                 </li>
               ))}
             </ul>
-            <div className="mt-3 text-[11.5px] text-slate-500">
+            <div className="text-muted-foreground mt-3 text-[11.5px]">
               報告を作った時刻：{formatDateTime(report.created_at)}
             </div>
           </Panel>

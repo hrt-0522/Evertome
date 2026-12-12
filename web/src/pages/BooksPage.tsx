@@ -21,7 +21,9 @@ export function BooksPage() {
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="text-xl font-semibold text-slate-100">本の一覧</h1>
-          <p className="text-[13px] text-slate-500">本ごとに、要件定義・Start と Stop・実行の様子を見られます。</p>
+          <p className="text-muted-foreground text-[13px]">
+            本ごとに、要件定義・Start と Stop・実行の様子を見られます。
+          </p>
         </div>
         <div className="flex gap-2">
           <button
@@ -43,7 +45,7 @@ export function BooksPage() {
       <LoginPanel />
       {error && <div className="mb-4 rounded-lg bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{error}</div>}
       {books === null && !error && (
-        <div className="py-10 text-center text-[13px] text-slate-500" role="status">
+        <div className="text-muted-foreground py-10 text-center text-[13px]" role="status">
           本の一覧を読み込んでいます…
         </div>
       )}
@@ -99,9 +101,9 @@ function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: ()
                 </span>
               )}
             </div>
-            <div className="truncate text-[12px] text-slate-500">{book.id}</div>
+            <div className="text-muted-foreground truncate text-[12px]">{book.id}</div>
           </div>
-          <ArrowRight size={16} className="mt-1 text-slate-600 group-hover:text-cyan-300" />
+          <ArrowRight size={16} className="text-muted-foreground mt-1 group-hover:text-cyan-300" />
         </div>
         {summary.error ? (
           <div className="pr-16 text-[12px] text-rose-300">{summary.error}</div>
@@ -110,8 +112,8 @@ function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: ()
             <span className={`h-2 w-2 rounded-full ${status?.alive ? "blink bg-cyan-300" : "bg-slate-600"}`} />
             {status?.alive ? "動いています" : "止まっています"}
             {latest && <StatusBadge status={latest.status} />}
-            {latest && <span className="text-slate-500">更新 {formatDateTime(latest.updated_at)}</span>}
-            {!latest && <span className="text-slate-500">要件定義から始めます</span>}
+            {latest && <span className="text-muted-foreground">更新 {formatDateTime(latest.updated_at)}</span>}
+            {!latest && <span className="text-muted-foreground">要件定義から始めます</span>}
           </div>
         )}
       </Link>
@@ -119,7 +121,7 @@ function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: ()
         type="button"
         onClick={onDelete}
         title="本をごみ箱に移す"
-        className="absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-slate-500 hover:bg-rose-500/10 hover:text-rose-200"
+        className="text-muted-foreground absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] hover:bg-rose-500/10 hover:text-rose-200"
       >
         <Trash2 size={12} /> 消す
       </button>

@@ -60,7 +60,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
         </span>
         {status.latest_run && <StatusBadge status={status.latest_run.status} />}
       </div>
-      {status.message && <span className="text-[12px] text-slate-500">{status.message}</span>}
+      {status.message && <span className="text-muted-foreground text-[12px]">{status.message}</span>}
       <div className="ml-auto flex items-center gap-2">
         <button
           type="button"
