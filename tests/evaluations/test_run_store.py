@@ -2,14 +2,14 @@
 
 import pytest
 
-from textbook_creator.contracts.evaluation import (
+from evertome.contracts.evaluation import (
     EvaluationResult,
     EvaluationSubject,
     EvaluatorKind,
     ScoreLabel,
 )
-from textbook_creator.evaluations.adapters.run_store import JsonlRunStore
-from textbook_creator.evaluations.domain.runs import EvaluationRun, RunStore, latest_by_rubric
+from evertome.evaluations.adapters.run_store import JsonlRunStore
+from evertome.evaluations.domain.runs import EvaluationRun, RunStore, latest_by_rubric
 
 
 def run(run_id: str, rubric: str, book_id: str = "hon") -> EvaluationRun:

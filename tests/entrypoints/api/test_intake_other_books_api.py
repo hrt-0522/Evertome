@@ -6,12 +6,12 @@ from dataclasses import replace
 from book_fixtures import REQUIREMENTS
 from fastapi.testclient import TestClient
 
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.adapters.fake.backup import LocalBackupRepositories
-from textbook_creator.entrypoints.api.app import create_app
-from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import (
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.claude.session import SessionOutcome
+from evertome.adapters.fake.backup import LocalBackupRepositories
+from evertome.entrypoints.api.app import create_app
+from evertome.entrypoints.api.security import RequestGuard
+from evertome.entrypoints.bootstrap import (
     make_delivery,
     make_login,
     make_supervisor,

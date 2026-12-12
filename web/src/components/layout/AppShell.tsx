@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import {
   ArrowLeft,
   BookMarked,
@@ -114,6 +115,7 @@ interface AppShellProps {
 
 export function AppShell(props: AppShellProps) {
   const { section, bookId, bookName, header, children } = props;
+  const { t } = useTranslation();
   const crumbs = breadcrumbsFor(props);
   const [chatOpen, setChatOpen] = useChatOpen();
   const [chatWidth, setChatWidth] = useChatWidth();
@@ -140,7 +142,7 @@ export function AppShell(props: AppShellProps) {
             width={navWidth}
             onResize={setNavWidth}
             side="right"
-            label="メニューの幅を変える"
+            label={t("shell.resizeNav")}
           />
         )}
         <Link {...booksLink()} className="mb-6 flex items-center gap-2 px-1.5" title="Textbook Creator">
@@ -150,7 +152,7 @@ export function AppShell(props: AppShellProps) {
           {!navCollapsed && (
             <div>
               <div className="text-sm font-semibold tracking-wide text-slate-100">Textbook Creator</div>
-              <div className="text-muted-foreground text-[10px]">本をつくるループ</div>
+              <div className="text-muted-foreground text-[10px]">{t("shell.tagline")}</div>
             </div>
           )}
         </Link>
@@ -163,7 +165,7 @@ export function AppShell(props: AppShellProps) {
           <button
             type="button"
             onClick={() => setNavCollapsed(!navCollapsed)}
-            title={navCollapsed ? "メニューを広げる" : "メニューをたたむ"}
+            title={navCollapsed ? t("shell.expandNav") : t("shell.collapseNav")}
             className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] hover:bg-white/5 hover:text-slate-300"
           >
             {navCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
@@ -207,8 +209,9 @@ function ShellNav({
   /** 案内を選んだとき（引き出しを閉じる） */
   onNavigate?: () => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <nav aria-label="案内" className="flex flex-col gap-1 text-[13px]">
+    <nav aria-label={t("shell.navigation")} className="flex flex-col gap-1 text-[13px]">
       {bookId ? (
         <>
           <NavItem
@@ -297,11 +300,12 @@ function ShellNav({
  * 引き出しの中は広い画面の案内と同じ。選ぶと閉じる。
  */
 function PhoneBar({ section, bookId, bookName }: { section: Section; bookId?: string; bookName?: string }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <header className="border-border bg-background/90 sticky top-0 z-30 flex items-center gap-2 border-b px-3 py-2 backdrop-blur md:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label="メニューを開く" />}>
+        <SheetTrigger render={<Button variant="ghost" size="icon" aria-label={t("shell.openMenu")} />}>
           <Menu />
         </SheetTrigger>
         <SheetContent side="left" className="w-72 overflow-y-auto p-3">
@@ -330,12 +334,13 @@ function PhoneBar({ section, bookId, bookName }: { section: Section; bookId?: st
  * 欄を開いているあいだは、欄の「閉じる」と重ならないよう出さない。
  */
 function ChatLauncher({ onOpen }: { onOpen: () => void }) {
+  const { t } = useTranslation();
   return (
     <button
       type="button"
       onClick={onOpen}
       aria-label={SHELL_LABELS.chat}
-      title="チャットを開く（使い方を聞く・修正を頼む）"
+      title={t("shell.openChat")}
       className="fixed right-5 bottom-5 z-30 grid size-12 place-items-center rounded-full bg-cyan-400 text-slate-950 shadow-lg ring-1 shadow-black/40 ring-cyan-200/40 transition-colors hover:bg-cyan-300 focus-visible:ring-2 focus-visible:ring-cyan-100 focus-visible:outline-none"
     >
       <MessageCircle size={22} />
@@ -385,8 +390,10 @@ function NavItem({
   onNavigate,
   badge = 0,
 }: NavLinkProps & { collapsed: boolean; badge?: number }) {
+  const { t } = useTranslation();
   // 数は「あなたの番」。読み上げでは名前に続けて言う
-  const spoken = badge > 0 ? `${label}（あなたの番 ${badge} つ）` : label;
+  const yourTurn = t("shell.yourTurn", { count: badge });
+  const spoken = badge > 0 ? `${label}${yourTurn}` : label;
   return (
     <Link
       {...link}
@@ -407,7 +414,7 @@ function NavItem({
           <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-amber-300" />
         ) : (
           <>
-            <span className="sr-only">（あなたの番 {badge} つ）</span>
+            <span className="sr-only">{yourTurn}</span>
             <span aria-hidden="true" className="ml-auto rounded-full bg-amber-400/15 px-1.5 text-[11px] text-amber-200">
               {badge}
             </span>
@@ -419,8 +426,9 @@ function NavItem({
 
 /** パンくず（本の一覧より下のページ。名前は左の案内と同じ。docs/design/ui.md 5 節） */
 function Breadcrumbs({ crumbs }: { crumbs: ReturnType<typeof breadcrumbsFor> }) {
+  const { t } = useTranslation();
   return (
-    <nav aria-label="パンくず" className="mb-3 text-[12px] text-slate-400">
+    <nav aria-label={t("shell.breadcrumbs")} className="mb-3 text-[12px] text-slate-400">
       <ol className="flex flex-wrap items-center gap-1">
         {crumbs.map((crumb, index) => (
           <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-1">

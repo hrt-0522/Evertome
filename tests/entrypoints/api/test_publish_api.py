@@ -1,12 +1,18 @@
-"""本のサイトを公開する API（#74）。公開用リポジトリは、手元に作った bare リポジトリにする。"""
+"""本のサイトを公開する API（#74）。公開用リポジトリは、手元に作った bare リポジトリにする。
+
+出す先は Reading Room（#416）。その手元の写しは作り物で、reading-room deploy も作り物
+（tests/reading_room_fakes.py）が、望む状態に書いたリリースを公開用リポジトリに置く。
+"""
 
 import subprocess
 
 import pytest
 
-from textbook_creator.common.files import read_json
+from evertome.common.files import read_json
 
 from .conftest import NO_KEY, patch_settings, run_job
+
+pytestmark = pytest.mark.usefixtures("git_identity", "reading_room")
 
 
 @pytest.fixture

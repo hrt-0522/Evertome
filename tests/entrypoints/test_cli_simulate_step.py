@@ -1,6 +1,6 @@
 """作り物のセッションの 1 歩の待ち時間（textbook loop --simulate-step の既定。#406）。"""
 
-from textbook_creator.entrypoints.cli import (
+from evertome.entrypoints.cli import (
     DEFAULT_SIMULATE_STEP_SECONDS,
     SIMULATE_STEP_ENV,
     default_simulate_step,

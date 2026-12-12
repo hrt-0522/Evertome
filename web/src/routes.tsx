@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   Outlet,
   createRootRoute,
@@ -78,7 +79,7 @@ const BookContext = createContext<BookContextValue | null>(null);
 
 function useBookContext(): BookContextValue {
   const value = useContext(BookContext);
-  if (!value) throw new Error("本の枠の外で本の状態を読もうとしました");
+  if (!value) throw new Error("useBookContext must be used inside BookLayout");
   return value;
 }
 
@@ -93,6 +94,7 @@ function useSection(): Section {
 }
 
 function BookLayout() {
+  const { t } = useTranslation();
   const { bookId } = bookRoute.useParams();
   const { summary, error, reload } = useBook(bookId);
   const section = useSection();
@@ -112,9 +114,9 @@ function BookLayout() {
     return (
       <AppShell {...shell}>
         {error ? (
-          <EmptyState title="本を読めませんでした">{error}</EmptyState>
+          <EmptyState title={t("routes.bookUnreadable")}>{error}</EmptyState>
         ) : (
-          <div className="text-muted-foreground text-[13px]">読み込み中…</div>
+          <div className="text-muted-foreground text-[13px]">{t("common.loading")}</div>
         )}
       </AppShell>
     );
@@ -210,6 +212,7 @@ function LinksScreen() {
 }
 
 function RunScreen() {
+  const { t } = useTranslation();
   const { bookId, runId, tab } = runRoute.useParams();
   const data = useRunData(bookId, runId);
   const now = useNow();
@@ -218,8 +221,8 @@ function RunScreen() {
     <>
       {detail ? <RunHeader run={detail.run} /> : null}
       <RunTabs bookId={bookId} runId={runId} tab={tab} connected={connected} />
-      {error && <EmptyState title="実行を読めませんでした">{error}</EmptyState>}
-      {!error && !detail && <div className="text-muted-foreground text-[13px]">読み込み中…</div>}
+      {error && <EmptyState title={t("routes.runUnreadable")}>{error}</EmptyState>}
+      {!error && !detail && <div className="text-muted-foreground text-[13px]">{t("common.loading")}</div>}
       {detail && tab === "overview" && <OverviewPage data={data} now={now} />}
       {detail && tab === "trace" && <TracePage bookId={bookId} runId={runId} data={data} now={now} />}
       {detail && tab === "metrics" && <MetricsPage data={data} />}
@@ -248,6 +251,7 @@ function TracesScreen() {
 }
 
 function TraceScreen() {
+  const { t } = useTranslation();
   const { traceId } = traceRoute.useParams();
   const { book } = traceRoute.useSearch();
   const now = useNow();
@@ -255,22 +259,23 @@ function TraceScreen() {
   return (
     <AppShell section="trace" traceBookId={book} traceLabel={detail?.trace.label}>
       {!book ? (
-        <EmptyState title="本が分かりません">トレースの一覧から、本を選んで開き直してください。</EmptyState>
+        <EmptyState title={t("routes.unknownBook")}>{t("routes.unknownBookHint")}</EmptyState>
       ) : error ? (
-        <EmptyState title="トレースを読めませんでした">{error}</EmptyState>
+        <EmptyState title={t("routes.traceUnreadable")}>{error}</EmptyState>
       ) : detail ? (
         <TraceDetailPage bookId={book} detail={detail} now={now} />
       ) : (
-        <div className="text-muted-foreground text-[13px]">読み込み中…</div>
+        <div className="text-muted-foreground text-[13px]">{t("common.loading")}</div>
       )}
     </AppShell>
   );
 }
 
 function NotFoundScreen() {
+  const { t } = useTranslation();
   return (
     <AppShell section="books">
-      <EmptyState title="このページはありません">左の「Books」から開き直してください。</EmptyState>
+      <EmptyState title={t("routes.notFound")}>{t("routes.notFoundHint")}</EmptyState>
     </AppShell>
   );
 }

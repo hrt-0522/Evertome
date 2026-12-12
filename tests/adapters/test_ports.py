@@ -6,26 +6,26 @@ Protocol は runtime_checkable なので isinstance で確かめられる。た�
 
 import pytest
 
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.fake.rendering import SimulatedRenderer
-from textbook_creator.adapters.process.launcher import ProcessLauncher
-from textbook_creator.adapters.rendering.browser import BrowserRenderer
-from textbook_creator.adapters.storage.book_files import BookFileStore
-from textbook_creator.adapters.storage.conversations import ChatStore, IntakeStore
-from textbook_creator.adapters.storage.finish import FinishFile
-from textbook_creator.adapters.storage.ledger import LedgerFile
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.adapters.storage.progress import (
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.fake.rendering import SimulatedRenderer
+from evertome.adapters.process.launcher import ProcessLauncher
+from evertome.adapters.rendering.browser import BrowserRenderer
+from evertome.adapters.storage.book_files import BookFileStore
+from evertome.adapters.storage.conversations import ChatStore, IntakeStore
+from evertome.adapters.storage.finish import FinishFile
+from evertome.adapters.storage.ledger import LedgerFile
+from evertome.adapters.storage.library import Library
+from evertome.adapters.storage.plan import PlanStore
+from evertome.adapters.storage.progress import (
     ChapterRounds,
     FinishSnapshot,
     ProgressStore,
     RevisionRounds,
 )
-from textbook_creator.adapters.storage.revisions import RevisionFile
-from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.ports import (
+from evertome.adapters.storage.revisions import RevisionFile
+from evertome.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.domain.layout import BookPaths
+from evertome.domain.ports import (
     AgentDialog,
     BookCatalog,
     BookFiles,
@@ -43,7 +43,7 @@ from textbook_creator.domain.ports import (
     RevisionRepository,
     RoundsRepository,
 )
-from textbook_creator.entrypoints.bootstrap import BookRenderer, make_supervisor, open_book
+from evertome.entrypoints.bootstrap import BookRenderer, make_supervisor, open_book
 
 
 @pytest.fixture

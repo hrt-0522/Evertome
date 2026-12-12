@@ -123,7 +123,7 @@ def test_revision_operations_need_a_key(client, library, headers):
 def test_human_statuses_in_the_contract_match_the_domain():
     from typing import get_args
 
-    from textbook_creator.domain.revisions import ALLOWED_BY_HUMAN
-    from textbook_creator.entrypoints.api.schemas.revisions import HumanStatus
+    from evertome.domain.revisions import ALLOWED_BY_HUMAN
+    from evertome.entrypoints.api.schemas.revisions import HumanStatus
 
     assert set(get_args(HumanStatus)) == set().union(*ALLOWED_BY_HUMAN.values())

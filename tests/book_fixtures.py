@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from textbook_creator.adapters.storage.book_files import BookFileStore
-from textbook_creator.common.files import write_json_atomic
-from textbook_creator.domain.layout import BookPaths
+from evertome.adapters.storage.book_files import BookFileStore
+from evertome.common.files import write_json_atomic
+from evertome.domain.layout import BookPaths
 
 REQUIREMENTS = {
     "title": "AI エージェントの教科書",

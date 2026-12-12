@@ -4,8 +4,8 @@ import asyncio
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from textbook_creator.application.events import ChangeWatcher, EventLog
-from textbook_creator.domain.book import Book
+from evertome.application.events import ChangeWatcher, EventLog
+from evertome.domain.book import Book
 
 
 def test_the_log_numbers_events_and_replays_what_it_still_remembers():

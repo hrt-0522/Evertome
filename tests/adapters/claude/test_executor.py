@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.claude import AgentNodeExecutor, SessionOutcome
-from textbook_creator.adapters.claude.session import ModelTurn
-from textbook_creator.workflow.model import NodeContext, NodeResult, Registry, Role
-from textbook_creator.workflow.runtime import RateLimited
-from textbook_creator.workflow.tracing import Tracer, semconv
+from evertome.adapters.claude import AgentNodeExecutor, SessionOutcome
+from evertome.adapters.claude.session import ModelTurn
+from evertome.workflow.model import NodeContext, NodeResult, Registry, Role
+from evertome.workflow.runtime import RateLimited
+from evertome.workflow.tracing import Tracer, semconv
 
 
 def make_context(tmp_path: Path) -> NodeContext:
@@ -263,7 +263,7 @@ async def test_structured_output_goes_to_handler(tmp_path):
 
 
 def test_preflight_reports_missing_skill_files(tmp_path):
-    from textbook_creator.workflow.model import Edge, Graph, Node
+    from evertome.workflow.model import Edge, Graph, Node
 
     registry = Registry()
     registry.add_role(writer_role(tmp_path))
@@ -325,9 +325,9 @@ async def test_roles_without_a_sandbox_do_not_set_one(tmp_path):
 
 async def test_a_dialog_in_a_traced_job_records_agent_tool_and_chat_spans(tmp_path):
     """チャット欄・要件定義の対話（#376）：仕事のトレースの中なら、実行と同じ形のスパンを書く。"""
-    from textbook_creator.adapters.claude.dialog import ClaudeDialog
-    from textbook_creator.domain.ports import DialogRequest
-    from textbook_creator.workflow.tracing import Tracer, span_in_context
+    from evertome.adapters.claude.dialog import ClaudeDialog
+    from evertome.domain.ports import DialogRequest
+    from evertome.workflow.tracing import Tracer, span_in_context
 
     async def fake_session(prompt, options, log_path):
         pre = options.hooks["PreToolUse"][0].hooks[0]
@@ -362,8 +362,8 @@ async def test_a_dialog_in_a_traced_job_records_agent_tool_and_chat_spans(tmp_pa
 
 
 async def test_a_dialog_outside_a_trace_writes_no_spans(tmp_path):
-    from textbook_creator.adapters.claude.dialog import ClaudeDialog
-    from textbook_creator.domain.ports import DialogRequest
+    from evertome.adapters.claude.dialog import ClaudeDialog
+    from evertome.domain.ports import DialogRequest
 
     async def fake_session(prompt, options, log_path):
         assert not options.hooks

@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { BarChart3, Bot, ListTree, Table2, Waypoints } from "lucide-react";
 import { TABS, TAB_LABELS, type Tab, runLink } from "../../lib/router";
 
@@ -25,9 +26,10 @@ export function RunTabs({
   tab: Tab;
   connected: boolean;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mb-4 flex items-end justify-between border-b border-white/10">
-      <nav aria-label="実行の中のタブ" className="flex gap-1 text-[13px]">
+      <nav aria-label={t("run.tabs")} className="flex gap-1 text-[13px]">
         {TABS.map((key) => {
           const Icon = TAB_ICONS[key];
           const active = key === tab;
@@ -53,7 +55,7 @@ export function RunTabs({
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-lime-400 shadow-[0_0_8px_#a3e635]" : "bg-slate-600"}`}
         />
-        {connected ? "ライブ接続中" : "接続していない"}
+        {connected ? t("run.live") : t("run.offline")}
       </div>
     </div>
   );

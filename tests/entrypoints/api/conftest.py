@@ -18,14 +18,14 @@ from fastapi.testclient import TestClient
 from joserfc import jwt
 from joserfc.jwk import KeySet, RSAKey
 
-from textbook_creator.adapters.auth.oidc import OidcTokenVerifier
-from textbook_creator.adapters.fake.backup import LocalBackupRepositories
-from textbook_creator.adapters.storage.audit import AuditFile
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.domain.auth import SCOPES
-from textbook_creator.entrypoints.api.app import create_app
-from textbook_creator.entrypoints.api.security import RequestGuard
-from textbook_creator.entrypoints.bootstrap import (
+from evertome.adapters.auth.oidc import OidcTokenVerifier
+from evertome.adapters.fake.backup import LocalBackupRepositories
+from evertome.adapters.storage.audit import AuditFile
+from evertome.adapters.storage.library import Library
+from evertome.domain.auth import SCOPES
+from evertome.entrypoints.api.app import create_app
+from evertome.entrypoints.api.security import RequestGuard
+from evertome.entrypoints.bootstrap import (
     make_delivery,
     make_login,
     make_supervisor,
@@ -198,9 +198,26 @@ def page(server):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        opened = browser.new_page()
+        # 画面の初めの言語はブラウザの言語で決まる（#429）。テストは日本語の画面で確かめる
+        opened = browser.new_page(locale="ja-JP")
         errors: list[str] = []
         opened.on("pageerror", lambda error: errors.append(str(error)))
         yield opened
         browser.close()
         assert not errors, errors
+
+
+@pytest.fixture
+def reading_room(monkeypatch, tmp_path) -> tuple[Path, Path]:
+    """Reading Room の手元の写し（作り物）を置き、reading-room deploy を作り物にする（#416）。
+
+    公開を試すテストで使う。git の名前は、使う側のモジュールの git_identity で入れる。
+    """
+    from reading_room_fakes import make_reading_room, simulate_reading_room_deploy
+
+    import evertome.delivery.adapters.reading_room as adapter
+
+    clone, origin = make_reading_room(tmp_path)
+    monkeypatch.setenv("TEXTBOOK_READING_ROOM_DIR", str(clone))
+    monkeypatch.setattr(adapter, "run_command", simulate_reading_room_deploy)
+    return clone, origin

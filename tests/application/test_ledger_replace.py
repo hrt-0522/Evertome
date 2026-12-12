@@ -3,9 +3,9 @@
 import pytest
 from book_fixtures import write_text, write_two_chapter_book
 
-from textbook_creator.application.ledger import replace_and_align
-from textbook_creator.domain.ledger import LedgerEntry, LedgerError, replace_decided
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.application.ledger import replace_and_align
+from evertome.domain.ledger import LedgerEntry, LedgerError, replace_decided
+from evertome.entrypoints.bootstrap import open_book
 
 
 def entry(entry_id, subject, value, status="decided", avoid=(), decided_in="ch01"):

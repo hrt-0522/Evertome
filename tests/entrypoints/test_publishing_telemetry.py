@@ -13,15 +13,15 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.application.supervisor import Supervisor
-from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
-from textbook_creator.delivery.application import telemetry
-from textbook_creator.delivery.application.deployments import Delivery
-from textbook_creator.delivery.domain.deployments import NothingToPromoteError
-from textbook_creator.delivery.domain.publishing import PublishTarget
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.entrypoints.publishing import publish_book, roll_back_book
+from evertome.adapters.storage.library import Library
+from evertome.application.supervisor import Supervisor
+from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
+from evertome.delivery.application import telemetry
+from evertome.delivery.application.deployments import Delivery
+from evertome.delivery.domain.deployments import NothingToPromoteError
+from evertome.delivery.domain.publishing import PublishTarget
+from evertome.entrypoints.bootstrap import open_book
+from evertome.entrypoints.publishing import publish_book, roll_back_book
 
 from .test_publishing import SETTINGS, IdleLauncher, RecordingPublisher, book_with_site
 

@@ -1,6 +1,6 @@
 """見に行ったリンクの記録の規則：取得の結果の見分け方、URL のそろえ方、URL ごとのまとめ（#168）。"""
 
-from textbook_creator.domain.link_visits import (
+from evertome.domain.link_visits import (
     CitedSource,
     LinkVisit,
     classify_result,
