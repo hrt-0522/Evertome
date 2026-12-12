@@ -12,6 +12,8 @@ from textbook_creator.common.files import read_json
 
 from .conftest import NO_KEY, patch_settings, run_job
 
+pytestmark = pytest.mark.usefixtures("git_identity", "reading_room")
+
 
 @pytest.fixture
 def client(client):
@@ -30,19 +32,6 @@ def git_identity(monkeypatch, tmp_path):
     for role in ("AUTHOR", "COMMITTER"):
         monkeypatch.setenv(f"GIT_{role}_NAME", "テスト")
         monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
-
-
-@pytest.fixture(autouse=True)
-def reading_room(git_identity, monkeypatch, tmp_path):
-    """Reading Room の手元の写し（作り物）を置き、reading-room deploy を作り物にする。"""
-    from reading_room_fakes import make_reading_room, simulate_reading_room_deploy
-
-    import textbook_creator.delivery.adapters.reading_room as adapter
-
-    clone, origin = make_reading_room(tmp_path)
-    monkeypatch.setenv("TEXTBOOK_READING_ROOM_DIR", str(clone))
-    monkeypatch.setattr(adapter, "run_command", simulate_reading_room_deploy)
-    return clone, origin
 
 
 @pytest.fixture
