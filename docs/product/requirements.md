@@ -1,6 +1,6 @@
 # 機能の要件
 
-この文書は、Textbook Creator ができることの全部を表す正本。今を表す文書なので、できることが変わったらコードと同じ PR で直す。なぜそう決めたかは [adr/](../adr/README.md) にある。
+この文書は、Evertome ができることの全部を表す正本。今を表す文書なので、できることが変わったらコードと同じ PR で直す。なぜそう決めたかは [adr/](../adr/README.md) にある。
 
 - 何を作り、何をやらないか：[vision.md](vision.md)
 - 誰が使うか：[stakeholders.md](stakeholders.md)

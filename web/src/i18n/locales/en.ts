@@ -47,7 +47,7 @@ export const en: Messages = {
     roleRevise: "Usage help and revision intake",
     roleDefault: "Usage help",
     noBook: "Open a book to use chat. Conversations are kept per book.",
-    intro: "Ask how to use Textbook Creator or about this book's state.",
+    intro: "Ask how to use Evertome or about this book's state.",
     introRevise:
       " Describe what you want fixed and I'll draft a revision item. For items needing review, I'll propose retrying, rewriting the chapter, or declining. Nothing changes until you press a button.",
     introDefault: " To revise the book, talk to me on the “Revisions” page.",

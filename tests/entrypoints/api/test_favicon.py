@@ -57,4 +57,4 @@ def test_icon_is_the_book_and_loop_not_the_graph(client):
     svg_href = next(href for href in links["icon"] if href.endswith(".svg"))
     svg = client.get(svg_href).text
     assert "<circle" not in svg  # 前の絵（2 つの点を線で結んだグラフ）ではない
-    assert "<title>Textbook Creator</title>" in svg
+    assert "<title>Evertome</title>" in svg
