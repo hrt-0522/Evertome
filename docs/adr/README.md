@@ -94,3 +94,4 @@
 | [0077](0077-cn-package-for-class-merging.md) | 2026-12-12 | クラスをつなぐ関数 cn の中身を、clsx＋tailwind-merge から npm の cn に替える | 採用 |
 | [0079](0079-run-jobs-in-a-worker-process.md) | 2026-12-12 | 仕事を API の外のワーカーのプロセスで動かし、ファイルの列でつなぐ | 採用 |
 | [0080](0080-shadcn-parts-via-cli.md) | 2026-12-12 | shadcn/ui の基本の部品は、CLI で入れたままの形で持ち、上流との差を CLI で見る | 採用 |
+| [0084](0084-new-book-event-rereads-whole-book.md) | 2026-12-12 | 初めて見えた本の知らせでは、その本の控えを全部と、待っている仕事を読み直す | 採用 |
