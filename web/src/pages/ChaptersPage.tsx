@@ -5,7 +5,7 @@ import type { ChapterItem, ChapterQuery } from "../api/models";
 import { Button } from "../components/ui/button";
 import { DataTable, dataColumns } from "../components/ui/DataTable";
 import { Input } from "../components/ui/input";
-import { chapterLink } from "../lib/router";
+import { SECTION_LABELS, chapterLink } from "../lib/router";
 
 const STATUS_STYLE: Record<ChapterItem["status"], string> = {
   passed: "bg-lime-400/10 text-lime-300",
@@ -80,7 +80,7 @@ export function ChaptersPage({ bookId }: { bookId: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">章</h1>
+        <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.chapters}</h1>
         <p className="text-muted-foreground text-[13px]">
           {counts
             ? `合格 ${counts.passed}・要確認 ${counts.needs_human}・これから ${counts.todo}（うち素材待ち ${counts.waiting}）。設計書の並び順です。`

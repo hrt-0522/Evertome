@@ -101,7 +101,7 @@ function DraftTab({ bookId, chapter }: { bookId: string; chapter: ChapterItem })
   if (!chapter.page) {
     return (
       <EmptyState title="まだ章のページがありません">
-        合格すると、成果物に章のページができます。書いている途中の様子は「試行と判定」で見られます。
+        合格すると、成果物に章のページができます。書いている途中の様子は「Attempts」で見られます。
       </EmptyState>
     );
   }
@@ -173,7 +173,9 @@ function RevisionsTab({ bookId, detail }: { bookId: string; detail: ChapterDetai
   return (
     <div className="space-y-3">
       {detail.revisions.length === 0 ? (
-        <EmptyState title="この章の修正項目はありません">本を読んで気になったところは「修正」から足せます。</EmptyState>
+        <EmptyState title="この章の修正項目はありません">
+          本を読んで気になったところは「Revisions」から足せます。
+        </EmptyState>
       ) : (
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
           {detail.revisions.map((revision) => (

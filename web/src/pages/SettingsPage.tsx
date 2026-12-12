@@ -3,6 +3,7 @@ import { useServer } from "../api/hooks";
 import { PublishSettingsPanel } from "../components/book/PublishPanel";
 import { LoginPanel } from "../components/layout/LoginPanel";
 import { formatDateTime } from "../lib/format";
+import { SHELL_LABELS } from "../lib/router";
 
 /**
  * 全体の設定（#360、docs/design/ui.md 2 節）：全部の本で共通のもの。
@@ -12,9 +13,9 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">設定</h1>
+        <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.settings}</h1>
         <p className="text-muted-foreground text-[13px]">
-          全部の本で共通の設定です。本ごとの設定は、本の「本の設定」にあります。
+          全部の本で共通の設定です。本ごとの設定は、本の中の「Settings」にあります。
         </p>
       </div>
       <LoginPanel />

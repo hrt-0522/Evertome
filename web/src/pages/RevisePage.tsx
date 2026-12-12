@@ -9,6 +9,7 @@ import { Pill } from "../components/ui/StatusBadge";
 import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
+import { SECTION_LABELS } from "../lib/router";
 
 const STATUS_ORDER: RevisionStatus[] = ["candidate", "accepted", "fixing", "needs_human", "fixed", "declined"];
 const STATUS_LABEL: Record<RevisionStatus, string> = {
@@ -147,7 +148,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-slate-50">修正</h1>
+          <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.revise}</h1>
           <p className="mt-1 text-[13px] text-slate-400">
             直すのは直すループの仕事です。読者・仕上げ・機械の検査から届いたものは、振り分け役が直し方を決めて採用し（あなたには聞きません。本の方針は要件書に従います）、直すループが
             1

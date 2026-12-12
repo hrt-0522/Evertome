@@ -84,3 +84,30 @@ def test_pages_in_the_contract_match_the_page_labels():
     from textbook_creator.application.chat.context import PAGE_LABELS, ChatPage
 
     assert set(get_args(ChatPage)) == set(PAGE_LABELS)
+
+
+def test_page_labels_start_with_the_english_menu_names():
+    """チャット欄の役は、画面の左の案内と同じ英語の名前でページを呼ぶ（#393、ADR 0064）。"""
+    from textbook_creator.application.chat.context import PAGE_LABELS
+
+    expected = {
+        "books": "Books",
+        "settings": "Settings",
+        "status": "Status",
+        "traces": "Traces",
+        "book": "Overview",
+        "intake": "Requirements",
+        "docs": "Design docs",
+        "chapters": "Chapters",
+        "runs": "Runs",
+        "outputs": "Artifacts",
+        "releases": "Releases",
+        "changes": "Changelog",
+        "finish": "Polish",
+        "revise": "Revisions",
+        "ledger": "Decisions",
+        "links": "Visited links",
+        "bookSettings": "Settings",
+    }
+    for page, name in expected.items():
+        assert PAGE_LABELS[page].startswith(f"{name}（"), page

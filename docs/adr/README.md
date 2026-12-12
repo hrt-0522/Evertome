@@ -78,3 +78,4 @@
 | [0061](0061-trace-chat-and-intake-turns.md) | 2026-12-12 | チャット欄と要件定義の 1 回のやり取りを、仕事の記録の隣に 1 トレースずつ書く | 採用 |
 | [0062](0062-backup-and-publish-on-the-status-board.md) | 2026-12-12 | 状態の画面に、本ごとの控えと公開の状態を並べる | 採用 |
 | [0063](0063-change-log-by-record-with-paragraph-diff.md) | 2026-12-12 | 本の変更の記録を、記録ごとに章の本文のまとまりで比べて見せる | 採用 |
+| [0064](0064-english-place-names-japanese-content.md) | 2026-12-12 | 画面の場所の名前は IT で定番の英語にし、中身は日本語のままにする | 採用 |

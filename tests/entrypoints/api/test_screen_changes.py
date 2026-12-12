@@ -31,9 +31,9 @@ def test_pick_a_record_and_read_the_chapter_diff(page, server, library):
     assert second is not None
 
     page.goto(f"{server.url}/books/first-book")
-    page.get_by_role("navigation", name="案内").get_by_role("link", name="変更の記録").click()
+    page.get_by_role("navigation", name="案内").get_by_role("link", name="Changelog").click()
     page.wait_for_url("**/books/first-book/changes")
-    page.get_by_role("heading", name="変更の記録").wait_for()
+    page.get_by_role("heading", name="Changelog").wait_for()
 
     records = page.get_by_role("navigation", name="記録の一覧")
     records.get_by_role("link", name=re.compile("ch01 を直す")).click()

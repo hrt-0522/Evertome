@@ -9,7 +9,7 @@ import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import type { RunListItem } from "../api/models";
 import { DataTable, dataColumns } from "../components/ui/DataTable";
-import { runLink } from "../lib/router";
+import { SECTION_LABELS, runLink } from "../lib/router";
 
 const LIVE = new Set(["running", "waiting"]);
 
@@ -72,7 +72,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
     <div className="mx-auto max-w-6xl">
       <div className="mb-5 flex items-end justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-100">実行の一覧</h1>
+          <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.runs}</h1>
           <p className="text-muted-foreground text-[13px]">新しい順。変わると自動で出ます。</p>
         </div>
         <button

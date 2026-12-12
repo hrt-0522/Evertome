@@ -6,6 +6,7 @@ import type { BookSummary } from "../api/models";
 import { DeleteBookDialog } from "../components/book/DeleteBookDialog";
 import { Button } from "../components/ui/button";
 import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../lib/bookId";
+import { SECTION_LABELS } from "../lib/router";
 
 /**
  * 本の設定（#360、docs/design/ui.md 2 節）：名前・ID（フォルダ名）・コードの検証・データの置き場・本を消す。
@@ -18,7 +19,7 @@ export function BookSettingsPage({ summary, reload }: { summary: BookSummary; re
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">本の設定</h1>
+        <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.bookSettings}</h1>
         <p className="text-muted-foreground font-mono text-[11px]">{book.root}</p>
       </div>
       <SettingsSection title="名前">

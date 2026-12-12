@@ -5,7 +5,7 @@ import { useChat, useInvalidate, useStore } from "../../api/hooks";
 import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../../api/models";
 import { queryKeys } from "../../api/queries";
 import { Link } from "@tanstack/react-router";
-import { revisionsLink } from "../../lib/router";
+import { SHELL_LABELS, revisionsLink } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
 import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionForm";
 import { AgentMessage } from "../ui/AgentMessage";
@@ -80,7 +80,7 @@ export function ChatPanel({
       <header className="flex items-center justify-between border-b border-white/5 px-4 py-3">
         <div>
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-100">
-            <Bot size={15} /> チャット
+            <Bot size={15} /> {SHELL_LABELS.chat}
           </div>
           <div className="text-muted-foreground text-[11px]">
             {section === "revise" ? "使い方の説明と、修正の聞き取り" : "使い方の説明"}
@@ -157,7 +157,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
             Textbook Creator の使い方や、この本の状態を聞けます。
             {section === "revise"
               ? " 直したいところを書くと、修正項目の案にします。要確認の項目は、やり直す・章を書き直す・見送るの案にします。案はボタンを押すまで何も変えません。"
-              : " 本を直したいときは、「修正」のページで話しかけてください。"}
+              : " 本を直したいときは、「Revisions」のページで話しかけてください。"}
           </div>
         )}
         {state?.conversation.map((entry, index) => (

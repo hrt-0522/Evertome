@@ -7,7 +7,7 @@ import { Panel } from "../components/ui/Panel";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
-import { revisionsLink } from "../lib/router";
+import { SECTION_LABELS, revisionsLink } from "../lib/router";
 
 /** 仕上げ：報告を読む。人には返さないので、ここで決めることはない（#41）。
  *  仕上げのグラフは、部ごとの一貫性レビューと図のレビュー → 全体を照らすレビュー → 仕上げエージェント
@@ -22,7 +22,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
   return (
     <div className="mx-auto max-w-5xl space-y-4">
       <div>
-        <h1 className="text-[22px] font-semibold text-slate-50">仕上げ</h1>
+        <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.finish}</h1>
         <p className="mt-1 text-[13px] text-slate-400">
           本を部ごとに通して読み、表記・用語・言い回し・図をそろえます。内容の正しさは実行フェーズで確かめ済みなので、ここでは見直しません。章をまたぐ食い違いは直さず、あなたが判断します。
         </p>
@@ -45,7 +45,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
             ) : (
               <>
                 <p className="mb-3 text-[12.5px] text-slate-400">
-                  どれも「修正」の一覧に候補として足しました。直すなら、修正のページで採用します。
+                  どれも「Revisions」の一覧に候補として足しました。直すなら、修正のページで採用します。
                 </p>
                 <FindingList findings={report.human} />
               </>
@@ -180,7 +180,7 @@ function Finished({ completedAt, bookId }: { completedAt?: string; bookId: strin
       <div className="flex flex-wrap items-center gap-2 text-[13px] text-lime-300">
         <CheckCircle2 size={16} />
         {completedAt ? `${formatDateTime(completedAt)} に仕上げました。` : "仕上げました。"}
-        ここからは修正のフェーズです。判断の要る指摘は修正項目にしたので、「修正」のページで直します。
+        ここからは修正のフェーズです。判断の要る指摘は修正項目にしたので、「Revisions」のページで直します。
         <Link className="text-cyan-300 hover:underline" {...revisionsLink(bookId)}>
           修正の一覧を開く
         </Link>

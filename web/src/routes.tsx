@@ -270,7 +270,7 @@ function TraceScreen() {
 function NotFoundScreen() {
   return (
     <AppShell section="books">
-      <EmptyState title="このページはありません">左の「本の一覧」から開き直してください。</EmptyState>
+      <EmptyState title="このページはありません">左の「Books」から開き直してください。</EmptyState>
     </AppShell>
   );
 }

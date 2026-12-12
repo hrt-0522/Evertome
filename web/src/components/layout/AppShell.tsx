@@ -29,7 +29,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import {
   type ChapterTab,
   type PageLink,
+  NAV_GROUP_LABELS,
   SECTION_LABELS,
+  SHELL_LABELS,
   type Section,
   type Tab,
   bookLink,
@@ -66,7 +68,7 @@ type BookSection = keyof typeof SECTION_LABELS;
  */
 const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof Gauge }[] }[] = [
   {
-    heading: "つくる",
+    heading: NAV_GROUP_LABELS.build,
     items: [
       { section: "intake", icon: MessagesSquare },
       { section: "docs", icon: FileText },
@@ -75,7 +77,7 @@ const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof 
     ],
   },
   {
-    heading: "確かめて直す",
+    heading: NAV_GROUP_LABELS.review,
     items: [
       { section: "finish", icon: Sparkles },
       { section: "revise", icon: Wrench },
@@ -84,7 +86,7 @@ const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof 
     ],
   },
   {
-    heading: "届ける",
+    heading: NAV_GROUP_LABELS.deliver,
     items: [
       { section: "outputs", icon: BookOpen },
       { section: "releases", icon: Rocket },
@@ -168,7 +170,7 @@ export function AppShell(props: AppShellProps) {
             }`}
           >
             <MessageCircle size={16} className="shrink-0" />
-            {!navCollapsed && "チャット"}
+            {!navCollapsed && SHELL_LABELS.chat}
           </button>
           <LogoutButton collapsed={navCollapsed} />
           <button
@@ -178,7 +180,7 @@ export function AppShell(props: AppShellProps) {
             className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] hover:bg-white/5 hover:text-slate-300"
           >
             {navCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-            {!navCollapsed && "たたむ"}
+            {!navCollapsed && SHELL_LABELS.collapse}
           </button>
         </div>
       </aside>
@@ -226,7 +228,7 @@ function ShellNav({
             link={booksLink()}
             active={false}
             icon={ArrowLeft}
-            label="すべての本"
+            label={SHELL_LABELS.allBooks}
           />
           {collapsed ? (
             <div className="mx-2 my-3 border-t border-white/10" />
@@ -241,7 +243,7 @@ function ShellNav({
             link={bookLink(bookId)}
             active={section === "book"}
             icon={Gauge}
-            label="概要"
+            label={SHELL_LABELS.overview}
           />
           {BOOK_NAV.map((group) => (
             <div key={group.heading ?? group.items[0].section} className="flex flex-col gap-1">
@@ -276,7 +278,7 @@ function ShellNav({
             link={booksLink()}
             active={section === "books"}
             icon={LayoutGrid}
-            label="本の一覧"
+            label={SHELL_LABELS.books}
           />
           <StatusNavItem onNavigate={onNavigate} collapsed={collapsed} active={section === "status"} />
           <NavItem
@@ -285,7 +287,7 @@ function ShellNav({
             link={tracesLink()}
             active={section === "traces" || section === "trace"}
             icon={ListTree}
-            label="トレース"
+            label={SHELL_LABELS.traces}
           />
           <NavItem
             onNavigate={onNavigate}
@@ -293,7 +295,7 @@ function ShellNav({
             link={settingsLink()}
             active={section === "settings"}
             icon={Settings}
-            label="設定"
+            label={SHELL_LABELS.settings}
           />
         </>
       )}
@@ -324,7 +326,7 @@ function PhoneBar({
           <Menu />
         </SheetTrigger>
         <SheetContent side="left" className="w-72 overflow-y-auto p-3">
-          <SheetTitle className="px-1.5 text-sm">メニュー</SheetTitle>
+          <SheetTitle className="px-1.5 text-sm">{SHELL_LABELS.menu}</SheetTitle>
           <ShellNav
             section={section}
             bookId={bookId}
@@ -340,7 +342,7 @@ function PhoneBar({
         </div>
         <span className="truncate text-sm font-semibold text-slate-100">{bookName ?? "Textbook Creator"}</span>
       </Link>
-      <Button variant="ghost" size="icon" aria-label="チャット" className="ml-auto" onClick={onChat}>
+      <Button variant="ghost" size="icon" aria-label={SHELL_LABELS.chat} className="ml-auto" onClick={onChat}>
         <MessageCircle />
       </Button>
     </header>
@@ -374,7 +376,7 @@ function StatusNavItem({
       link={statusLink()}
       active={active}
       icon={Activity}
-      label="状態"
+      label={SHELL_LABELS.status}
       badge={data?.your_turn ?? 0}
     />
   );
