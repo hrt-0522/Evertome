@@ -27,8 +27,8 @@ from opentelemetry.sdk.trace.export import BatchSpanProcessor, SpanExporter
 
 logger = logging.getLogger(__name__)
 
-PACKAGE_NAME = "textbook-creator"
-SERVICE = "textbook-creator"
+PACKAGE_NAME = "evertome"
+SERVICE = "evertome"
 ENDPOINT_VARIABLES = ("OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
 # このプロセスが何か（画面のサーバー・ループ）。OpenTelemetry の service.instance の代わりに付ける
 PROCESS_ROLE = "textbook.process.role"

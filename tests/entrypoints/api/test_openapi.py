@@ -26,7 +26,7 @@ METHODS = ("get", "put", "post", "delete", "patch")
 
 def test_openapi_file_matches_the_code():
     assert OPENAPI_PATH.read_text(encoding="utf-8") == render_openapi(openapi_document()), (
-        "api/openapi.json がコードと合っていません。uv run textbook openapi で書き出してください"
+        "api/openapi.json がコードと合っていません。uv run evertome openapi で書き出してください"
     )
 
 
