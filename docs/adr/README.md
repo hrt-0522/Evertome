@@ -84,3 +84,4 @@
 | [0067](0067-protect-main-with-ruleset.md) | 2026-12-12 | GitHub を Pro にし、main をルールセットで守る。必須の検査は CI が出す 1 つの印にする | 採用 |
 | [0069](0069-floating-chat-button.md) | 2026-12-12 | チャット欄の入口を、画面の右下に浮かぶボタン 1 つにする | 採用 |
 | [0070](0070-pr-title-is-the-commit.md) | 2026-12-12 | main のコミットは PR ごとに 1 つ（squash）とし、決まりの中心を PR の題に移す | 採用 |
+| [0071](0071-ci-minutes-fewer-jobs-shorter-waits.md) | 2026-12-12 | CI の分を、検査を減らさずにジョブの数と待ち時間で減らす | 採用 |
