@@ -2,7 +2,7 @@ import type { Schemas } from "../../api/models";
 import { readJsonSchema, type JsonSchema } from "./jsonSchema";
 
 /**
- * 要件書の形を画面の言語で言う（#460、ADR 0080）。日本語は分野の設定の schema のまま。
+ * 要件書の形を画面の言語で言う（#460、ADR 0081）。日本語は分野の設定の schema のまま。
  * ほかの言語は、同じ分野の設定が持つ言い方（translations）で、項目の名前・説明・選択肢の言い方・
  * 最初の質問・検査の文を置き換える。要件書の中身（値）は本の言語のまま。
  */

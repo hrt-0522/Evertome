@@ -39,7 +39,7 @@ def cell(text: str) -> str:
 
 DocumentLanguage = Literal["ja", "en"]
 
-# 計画の文書を人が読む Markdown にするときの言葉（#460、ADR 0080）。本の中身（題・範囲・
+# 計画の文書を人が読む Markdown にするときの言葉（#460、ADR 0081）。本の中身（題・範囲・
 # 合格の条件など）は本の言語のまま
 DOCUMENT_WORDS: dict[DocumentLanguage, dict[str, str]] = {
     "ja": {

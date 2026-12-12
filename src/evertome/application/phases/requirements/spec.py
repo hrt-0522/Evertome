@@ -69,7 +69,7 @@ def validate(draft: dict[str, Any]) -> list[str]:
     return problems
 
 
-# 日本語でない画面のための言い方（#460、ADR 0080）。要件書の中身（値）は本の言語のまま
+# 日本語でない画面のための言い方（#460、ADR 0081）。要件書の中身（値）は本の言語のまま
 ENGLISH: dict[str, Any] = {
     "title": "Requirements doc",
     "first_message": (
