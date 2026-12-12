@@ -1,7 +1,7 @@
 [project]
 name = "evertome"
 version = "0.1.0"
-description = "要件定義から計画・執筆・仕上げまでを、エージェントのループで自動で回して教科書を作る"
+description = "要件書から、本のような長くて正確な文書を、エージェントのループで作り、直し続ける"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

@@ -29,7 +29,7 @@ IGNORED_PATHS: tuple[tuple[str, str], ...] = (
 
 def gitignore_text() -> str:
     """本のフォルダに置く .gitignore の中身（道具が書く。手で直しても次の記録で戻る）。"""
-    lines = ["# Textbook Creator が書くファイル（#86）。記録に入れないもの"]
+    lines = ["# Evertome が書くファイル（#86）。記録に入れないもの"]
     for pattern, reason in IGNORED_PATHS:
         lines.append(f"# {reason}")
         lines.append(pattern)
