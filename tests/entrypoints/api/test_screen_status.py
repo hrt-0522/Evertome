@@ -36,3 +36,14 @@ def test_watch_every_book_and_filter_by_what_it_waits_for(page, server, library)
         "link", name="要件定義を進めて要件書を作る"
     ).click()
     page.wait_for_url("**/books/second-book/requirements")
+
+
+def test_backup_and_publish_show_on_each_row(page, server, library):
+    """控えと公開の状態を本ごとに並べ、公開の画面へ移る（#101）。"""
+    library.create("一冊め", simulate=True, book_id="first-book")
+    page.goto(f"{server.url}/status")
+    row = page.get_by_role("table", name="本の状態").get_by_role("row", name=re.compile("一冊め"))
+    row.get_by_role("link", name="未設定").wait_for()
+    row.get_by_text("公開用の名前なし").wait_for()
+    row.get_by_role("link", name="未設定").click()
+    page.wait_for_url("**/books/first-book/releases")

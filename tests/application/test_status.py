@@ -1,6 +1,7 @@
 """本をまたいだ状態（#379）：あなたの番・待ち・今の場所を、本のまとめと要件定義の状態から決める。"""
 
 from textbook_creator.application import status
+from textbook_creator.domain.versioning import BackupStatus
 
 
 def summary_of(**overrides):
@@ -149,3 +150,30 @@ def test_the_board_filters_by_wait_but_counts_your_turn_over_all_books():
     assert board["your_turn"] == 2
     everything = status.board([waiting, calm], wait=None)
     assert [row["book_id"] for row in everything["items"]] == ["a", "b"]
+
+
+# ---- 控え（#101） ----
+
+
+def test_backup_without_a_remote_is_not_set_up():
+    backup = status.backup_facts(BackupStatus())
+    assert backup["state"] == "none" and backup["label"] == "未設定"
+
+
+def test_backup_with_records_left_to_send_is_behind():
+    backup = status.backup_facts(
+        BackupStatus(remote_url="https://github.com/o/b.git", last_push_at="t", unpushed=3)
+    )
+    assert (backup["state"], backup["unpushed"], backup["last_push_at"]) == ("behind", 3, "t")
+
+
+def test_backup_that_failed_to_send_keeps_the_reason():
+    backup = status.backup_facts(
+        BackupStatus(remote_url="https://github.com/o/b.git", last_error="拒否", unpushed=1)
+    )
+    assert (backup["state"], backup["error"]) == ("error", "拒否")
+
+
+def test_backup_all_sent_is_done():
+    backup = status.backup_facts(BackupStatus(remote_url="https://github.com/o/b.git"))
+    assert backup["state"] == "ok" and backup["label"] == "済み"

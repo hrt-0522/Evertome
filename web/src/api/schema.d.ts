@@ -1613,6 +1613,35 @@ export interface components {
             title: string;
         };
         /**
+         * BackupFacts
+         * @description 本の記録の控え（非公開の GitHub リポジトリ）の状態（#101）。
+         */
+        BackupFacts: {
+            /**
+             * Error
+             * @description 最後に送れなかった理由
+             */
+            error: string | null;
+            /** Label */
+            label: string;
+            /**
+             * Last Push At
+             * @description 最後に送った時刻
+             */
+            last_push_at: string | null;
+            /**
+             * State
+             * @description 未設定（none）・済み（ok）・送っていない記録あり（behind）・送れなかった（error）
+             * @enum {string}
+             */
+            state: "none" | "ok" | "behind" | "error";
+            /**
+             * Unpushed
+             * @description まだ送っていない記録の数
+             */
+            unpushed: number;
+        };
+        /**
          * BackupStatus
          * @description 控えの状態。remote_url が空なら控えを送らない（記録は手元にだけ残る）。
          */
@@ -1824,6 +1853,7 @@ export interface components {
              * @description ループのプロセスが動いているか
              */
             alive: boolean;
+            backup: components["schemas"]["BackupFacts"];
             /** Book Id */
             book_id: string;
             /** Desired */
@@ -1843,6 +1873,16 @@ export interface components {
             phase_label: string | null;
             /** @description 動いていて、ノードの中にいるときだけ */
             place: components["schemas"]["Place"] | null;
+            /**
+             * Publish
+             * @description テスト公開・公開の順
+             */
+            publish: components["schemas"]["PublishFacts"][];
+            /**
+             * Publish Slug
+             * @description 公開用の名前（決めていなければ null）
+             */
+            publish_slug: string | null;
             /**
              * Set Aside
              * @description 脇に置いた章（要確認）の数
@@ -3813,6 +3853,33 @@ export interface components {
          */
         PublishConditions: {
             preview: components["schemas"]["PreviewConditions"] | null;
+        };
+        /**
+         * PublishFacts
+         * @description 公開の先 1 つに今出ているもの（#101）。
+         */
+        PublishFacts: {
+            /**
+             * Book Version
+             * @description 今出ている本のバージョン（記録の commit）
+             */
+            book_version: string | null;
+            /**
+             * Changes Since
+             * @description 出したバージョンより新しい記録の数（公開したあとに直した数）
+             */
+            changes_since: number | null;
+            /**
+             * Deployed At
+             * @description 今出ているものを出した時刻（出していなければ null）
+             */
+            deployed_at: string | null;
+            /**
+             * Label
+             * @description テスト公開・公開
+             */
+            label: string;
+            target: components["schemas"]["PublishTarget"];
         };
         /** PublishRequest */
         PublishRequest: {

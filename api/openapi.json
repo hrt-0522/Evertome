@@ -264,6 +264,65 @@
         "title": "AssetTask",
         "type": "object"
       },
+      "BackupFacts": {
+        "additionalProperties": false,
+        "description": "本の記録の控え（非公開の GitHub リポジトリ）の状態（#101）。",
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "最後に送れなかった理由",
+            "title": "Error"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_push_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "最後に送った時刻",
+            "title": "Last Push At"
+          },
+          "state": {
+            "description": "未設定（none）・済み（ok）・送っていない記録あり（behind）・送れなかった（error）",
+            "enum": [
+              "none",
+              "ok",
+              "behind",
+              "error"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "unpushed": {
+            "description": "まだ送っていない記録の数",
+            "title": "Unpushed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "state",
+          "label",
+          "last_push_at",
+          "unpushed",
+          "error"
+        ],
+        "title": "BackupFacts",
+        "type": "object"
+      },
       "BackupStatus": {
         "additionalProperties": false,
         "description": "控えの状態。remote_url が空なら控えを送らない（記録は手元にだけ残る）。",
@@ -690,6 +749,9 @@
             "title": "Alive",
             "type": "boolean"
           },
+          "backup": {
+            "$ref": "#/components/schemas/BackupFacts"
+          },
           "book_id": {
             "title": "Book Id",
             "type": "string"
@@ -766,6 +828,26 @@
             ],
             "description": "動いていて、ノードの中にいるときだけ"
           },
+          "publish": {
+            "description": "テスト公開・公開の順",
+            "items": {
+              "$ref": "#/components/schemas/PublishFacts"
+            },
+            "title": "Publish",
+            "type": "array"
+          },
+          "publish_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "公開用の名前（決めていなければ null）",
+            "title": "Publish Slug"
+          },
           "set_aside": {
             "description": "脇に置いた章（要確認）の数",
             "title": "Set Aside",
@@ -802,7 +884,10 @@
           "waits",
           "set_aside",
           "your_turn",
-          "error"
+          "error",
+          "publish_slug",
+          "backup",
+          "publish"
         ],
         "title": "BookStatusRow",
         "type": "object"
@@ -5106,6 +5191,65 @@
           "preview"
         ],
         "title": "PublishConditions",
+        "type": "object"
+      },
+      "PublishFacts": {
+        "additionalProperties": false,
+        "description": "公開の先 1 つに今出ているもの（#101）。",
+        "properties": {
+          "book_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "今出ている本のバージョン（記録の commit）",
+            "title": "Book Version"
+          },
+          "changes_since": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "出したバージョンより新しい記録の数（公開したあとに直した数）",
+            "title": "Changes Since"
+          },
+          "deployed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "今出ているものを出した時刻（出していなければ null）",
+            "title": "Deployed At"
+          },
+          "label": {
+            "description": "テスト公開・公開",
+            "title": "Label",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/PublishTarget"
+          }
+        },
+        "required": [
+          "target",
+          "label",
+          "deployed_at",
+          "book_version",
+          "changes_since"
+        ],
+        "title": "PublishFacts",
         "type": "object"
       },
       "PublishRequest": {
