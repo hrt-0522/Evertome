@@ -11,7 +11,9 @@ import type {
   PublishSettings,
   PublishTarget,
 } from "../../api/models";
+import { Link } from "@tanstack/react-router";
 import { formatDateTime } from "../../lib/format";
+import { settingsLink } from "../../lib/router";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -24,11 +26,10 @@ const QUIET_BUTTON =
  * 公開（#74）：本のサイトを公開用の GitHub リポジトリに push し、Cloudflare Pages が出す。
  * テスト公開は preview ブランチ（確認用の URL）、公開は main ブランチ（本番の URL）。押したときだけ出す。
  * 公開は、テスト公開に出ているものを作り直さずに上げる。前に出したものに戻せる（#319）。
+ * 全部の本で共通の「公開の設定」は、全体の設定（/settings）で変える（#360）。ここでは今の値を見せるだけ。
  */
 export function PublishPanel({ book, onChange }: { book: Book; onChange: () => void }) {
   const { data: settings, error: settingsError } = usePublishSettings();
-  const store = useStore();
-  const setSettings = (value: PublishSettings) => store(queryKeys.publishSettings(), value);
 
   const configured = !!settings?.repo_url;
   return (
@@ -46,7 +47,7 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
         </div>
       </div>
       {settingsError && <p className="text-[12px] text-rose-400">{settingsError}</p>}
-      {settings && <SettingsForm settings={settings} onSaved={setSettings} />}
+      {settings && <SettingsSummary settings={settings} />}
       {/* 保存した名前が変わったら、欄を新しい名前で作り直す */}
       <SlugForm key={book.publish_slug} book={book} onChange={onChange} />
       <PublishButtons
@@ -54,7 +55,7 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
         siteUrlSet={!!settings?.site_url}
         blocker={
           !configured
-            ? "先に「公開の設定」で公開用リポジトリの URL を入れてください。"
+            ? "先に「設定」の「公開の設定」で公開用リポジトリの URL を入れてください。"
             : !book.publish_slug
               ? "先に公開用の名前を決めてください。"
               : null
@@ -64,7 +65,52 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
   );
 }
 
-/** 公開の設定（全部の本で共通）。入れてあれば畳んでおく。 */
+/** 公開の設定の今の値と、変える場所（全体の設定）へのリンク。 */
+function SettingsSummary({ settings }: { settings: PublishSettings }) {
+  return (
+    <div className="text-muted-foreground flex items-center gap-3 text-[12.5px]">
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="truncate">
+          公開用リポジトリ：
+          <span className="font-mono text-slate-300">{settings.repo_url || "（まだ入れていません）"}</span>
+        </div>
+        <div className="truncate">
+          サイト：
+          <span className="font-mono text-slate-300">{settings.site_url || "（まだ入れていません）"}</span>
+        </div>
+      </div>
+      <Link {...settingsLink()} className={QUIET_BUTTON}>
+        公開の設定を変える
+      </Link>
+    </div>
+  );
+}
+
+/** 全体の設定のページに置く「公開の設定」（全部の本で共通。#360）。 */
+export function PublishSettingsPanel() {
+  const { data: settings, error } = usePublishSettings();
+  const store = useStore();
+  const setSettings = (value: PublishSettings) => store(queryKeys.publishSettings(), value);
+  return (
+    <section aria-label="公開の設定" className="glass space-y-3 rounded-2xl p-4">
+      <div className="flex items-center gap-3">
+        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+          <Globe size={17} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-semibold text-slate-100">公開の設定</div>
+          <div className="text-muted-foreground text-[12px]">
+            全部の本で共通です。本ごとの公開は、本の「公開」のページで行います。
+          </div>
+        </div>
+      </div>
+      {error && <p className="text-[12px] text-rose-400">{error}</p>}
+      {settings && <SettingsForm settings={settings} onSaved={setSettings} />}
+    </section>
+  );
+}
+
+/** 公開の設定の欄。入れてあれば畳んでおく。 */
 function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSaved: (value: PublishSettings) => void }) {
   const [open, setOpen] = useState(!settings.repo_url);
   const [draft, setDraft] = useState({ repo_url: settings.repo_url, site_url: settings.site_url });
@@ -113,7 +159,6 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
         void save();
       }}
     >
-      <div className="text-[13px] font-semibold text-slate-200">公開の設定（全部の本で共通）</div>
       <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
         <span className="w-40 shrink-0">公開用リポジトリの URL</span>
         <input
@@ -366,7 +411,7 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
             <p className="text-muted-foreground mt-1">
               {siteUrlSet
                 ? "テスト公開の URL は、サイトの URL が *.pages.dev のときだけ出せます。"
-                : "サイトの URL を「公開の設定」に入れると、ここに本の URL を出します。"}
+                : "サイトの URL を「設定」の「公開の設定」に入れると、ここに本の URL を出します。"}
             </p>
           )}
         </div>

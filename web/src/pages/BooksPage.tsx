@@ -1,20 +1,18 @@
-import { ArrowRight, BookOpen, FlaskConical, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowRight, BookOpen, FlaskConical, Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { useBooks } from "../api/hooks";
+import { useAgentLogin, useBooks } from "../api/hooks";
 import type { BookSummary } from "../api/models";
-import { DeleteBookDialog } from "../components/book/DeleteBookDialog";
 import { NewBookDialog } from "../components/book/NewBookDialog";
-import { LoginPanel } from "../components/layout/LoginPanel";
+import { Alert, AlertDescription } from "../components/ui/alert";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
-import { bookLink } from "../lib/router";
+import { bookLink, settingsLink } from "../lib/router";
 
 export function BooksPage() {
   const { data: books, error, reload: load } = useBooks();
   const [creating, setCreating] = useState(false);
-  const [deleting, setDeleting] = useState<BookSummary["book"] | null>(null);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -42,7 +40,7 @@ export function BooksPage() {
           </button>
         </div>
       </div>
-      <LoginPanel />
+      <LoginNotice />
       {error && <div className="mb-4 rounded-lg bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{error}</div>}
       {books === null && !error && (
         <div className="text-muted-foreground py-10 text-center text-[13px]" role="status">
@@ -62,29 +60,42 @@ export function BooksPage() {
           }}
         />
       )}
-      {deleting && (
-        <DeleteBookDialog
-          book={deleting}
-          onClose={() => setDeleting(null)}
-          onDeleted={() => {
-            setDeleting(null);
-            load();
-          }}
-        />
-      )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {books?.map((summary) => (
-          <ProjectCard key={summary.book.id} summary={summary} onDelete={() => setDeleting(summary.book)} />
+          <ProjectCard key={summary.book.id} summary={summary} />
         ))}
       </div>
     </div>
   );
 }
 
-function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: () => void }) {
+/**
+ * エージェントのログインが使えないときだけ、全体の設定へ案内する（ログインの欄は /settings。#360）。
+ * 使えるあいだは何も出さない。
+ */
+function LoginNotice() {
+  const { data: login } = useAgentLogin();
+  if (!login || login.state === "ok") return null;
+  return (
+    <Alert role="status" className="mb-5" data-login-notice={login.state}>
+      <AlertDescription>
+        {login.state === "missing"
+          ? "エージェントのログインをまだ入れていません。入れるまで、エージェントは動けません。"
+          : login.state === "renew_soon"
+            ? "エージェントのログインが、もうすぐ切れる目安です。"
+            : "エージェントのログインが使えませんでした。"}{" "}
+        <Link {...settingsLink()} className="text-cyan-300 underline">
+          設定
+        </Link>
+        で入れてください。
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function ProjectCard({ summary }: { summary: BookSummary }) {
   const { book, status } = summary;
   const latest = status?.latest_run;
-  // 消すボタンはリンクの外に置く（リンクの中のボタンは、押すと本のページに移ってしまう）
   return (
     <div data-book-card className="glass group relative rounded-2xl transition hover:ring-1 hover:ring-cyan-400/30">
       <Link {...bookLink(book.id)} className="flex flex-col gap-3 p-4">
@@ -106,9 +117,9 @@ function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: ()
           <ArrowRight size={16} className="text-muted-foreground mt-1 group-hover:text-cyan-300" />
         </div>
         {summary.error ? (
-          <div className="pr-16 text-[12px] text-rose-300">{summary.error}</div>
+          <div className="text-[12px] text-rose-300">{summary.error}</div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 pr-16 text-[12px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
             <span className={`h-2 w-2 rounded-full ${status?.alive ? "blink bg-cyan-300" : "bg-slate-600"}`} />
             {status?.alive ? "動いています" : "止まっています"}
             {latest && <StatusBadge status={latest.status} />}
@@ -117,14 +128,6 @@ function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: ()
           </div>
         )}
       </Link>
-      <button
-        type="button"
-        onClick={onDelete}
-        title="本をごみ箱に移す"
-        className="text-muted-foreground absolute right-3 bottom-3 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] hover:bg-rose-500/10 hover:text-rose-200"
-      >
-        <Trash2 size={12} /> 消す
-      </button>
     </div>
   );
 }

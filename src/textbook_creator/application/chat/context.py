@@ -34,29 +34,35 @@ DOCUMENTS = {
 # 画面のページ（右のチャット欄を開いているところ。web の AppShell の Section と同じ）
 ChatPage = Literal[
     "books",
+    "settings",
     "book",
     "intake",
     "docs",
     "runs",
     "run",
     "outputs",
+    "releases",
     "finish",
     "revise",
     "ledger",
     "links",
+    "bookSettings",
 ]
 PAGE_LABELS: dict[str, str] = {  # 鍵は ChatPage と同じ（テストが確かめる）
     "books": "本の一覧",
+    "settings": "設定（エージェントのログイン・公開の設定・サーバーの状態）",
     "book": "状態と操作（本のトップ）",
     "intake": "要件定義",
     "docs": "設計書",
     "runs": "実行の一覧",
     "run": "実行の中身（概要・トレース・メトリクスなど）",
-    "outputs": "成果物",
+    "outputs": "成果物（本を読む・採点）",
+    "releases": "公開（テスト公開・公開・戻す、バージョンの記録）",
     "finish": "仕上げ",
     "revise": "修正",
     "ledger": "決めごと台帳",
     "links": "参照したリンク",
+    "bookSettings": "本の設定（名前・ID・コードの検証・本を消す）",
 }
 
 

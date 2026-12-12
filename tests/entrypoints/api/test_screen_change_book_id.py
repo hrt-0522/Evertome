@@ -1,4 +1,4 @@
-"""本のトップで、題から作ったフォルダ名を英語の名前に移す（#207）。"""
+"""本の設定で、題から作ったフォルダ名を英語の名前に移す（#207・#360）。本のトップは案内だけ出す。"""
 
 import json
 from urllib.parse import unquote
@@ -16,10 +16,11 @@ def test_move_a_legacy_folder_to_its_english_name(page, server, library):
         encoding="utf-8",
     )
     page.goto(f"{server.url}/books/LLM_入門")
-    page.get_by_text("英語の名前になっていません").wait_for()
+    page.locator("[data-book-id-notice]").get_by_role("link", name="本の設定").click()
+    page.wait_for_url("**/settings")
     page.get_by_label("移す先の英語の名前").fill("llm-intro")
     page.get_by_role("button", name="英語の名前に移す").click()
-    page.wait_for_url("**/books/llm-intro")
+    page.wait_for_url("**/books/llm-intro/settings")
     assert (library.books_dir / "llm-intro" / "book.json").exists()
     assert not root.exists()
     assert page.get_by_text("英語の名前になっていません").count() == 0

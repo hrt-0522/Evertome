@@ -1862,7 +1862,7 @@ export interface components {
              * Page
              * @description 発言したときに開いていた画面のページ
              */
-            page: ("books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links") | null;
+            page: ("books" | "settings" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
             /**
              * Proposal
              * @description system：反映した案の ID
@@ -1900,7 +1900,7 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            page?: "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links";
+            page?: "books" | "settings" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
             /**
              * Text
              * @default

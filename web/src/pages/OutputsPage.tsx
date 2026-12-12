@@ -1,9 +1,8 @@
 import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
 import type { BookSummary, ChapterStatus } from "../api/models";
 import { EvaluationPanel } from "../components/book/EvaluationPanel";
-import { PublishPanel } from "../components/book/PublishPanel";
-import { VersionHistoryPanel } from "../components/book/VersionHistoryPanel";
-import { siteHref } from "../lib/router";
+import { Link } from "@tanstack/react-router";
+import { releasesLink, siteHref } from "../lib/router";
 
 const LATER: { icon: LucideIcon; title: string; body: string }[] = [
   { icon: FileDown, title: "PDF", body: "同じ HTML を印刷して、1 冊の PDF にします（仕上げで作ります）。" },
@@ -15,8 +14,11 @@ const STATUS_STYLE: Record<ChapterStatus, string> = {
   todo: "bg-white/5 text-slate-400",
 };
 
-/** 成果物：書き出した本（site/）と公開（#74）。章は検査に合格すると「合格」になる。人はまだ読んでいない。 */
-export function OutputsPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
+/**
+ * 成果物：書き出した本（site/）を読むことと、機械の採点。章は検査に合格すると「合格」になる。人はまだ読んでいない。
+ * 公開とバージョンの記録は「公開」のページ（#360）。
+ */
+export function OutputsPage({ summary }: { summary: BookSummary }) {
   const { book, writing } = summary;
   return (
     <div className="mx-auto max-w-4xl space-y-5">
@@ -25,7 +27,12 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
         <p className="mt-1 text-[13px] text-slate-400">
           {writing?.site
             ? "書き出した本を開けます。合格した章も、人はまだ読んでいません。"
-            : "まだ章がありません。実行フェーズで章を書くと、ここから読めるようになります。"}
+            : "まだ章がありません。実行フェーズで章を書くと、ここから読めるようになります。"}{" "}
+          外に出すのは
+          <Link {...releasesLink(book.id)} className="text-cyan-300 underline">
+            公開
+          </Link>
+          のページです。
         </p>
       </div>
       <div className="glass rounded-2xl p-5">
@@ -112,9 +119,7 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
           </p>
         )}
       </div>
-      <PublishPanel book={book} onChange={reload} />
       <EvaluationPanel book={book} />
-      <VersionHistoryPanel book={book} />
       <div className="grid gap-4 md:grid-cols-2">
         {LATER.map(({ icon: Icon, title, body }) => (
           <div key={title} className="border-border flex flex-col rounded-2xl border border-dashed p-5">
