@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n } from "../i18n";
 import { BookCheck } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api, type LedgerBulkResult, type LedgerState } from "../api/client";
@@ -17,7 +19,7 @@ const PRIMARY =
 /** 「使ってはいけない言い方」を画面で書くときの区切り（読点・カンマ・改行）。 */
 function splitPhrases(text: string): string[] {
   return text
-    .split(/[、,\n]/)
+    .split(/[\u3001,\n]/)
     .map((phrase) => phrase.trim())
     .filter(Boolean);
 }
@@ -27,6 +29,7 @@ function splitPhrases(text: string): string[] {
  *  承認すると決定になり、以後のすべてのフェーズで守られる。本文がずれていれば、直す修正項目（採用済み）が
  *  修正の一覧に足される。候補がなければ何も出さない。 */
 export function LedgerCandidates({ bookId }: { bookId: string }) {
+  const { t } = useTranslation();
   const ledger = useLedger(bookId);
   const state = ledger.data;
   const store = useStore();
@@ -79,14 +82,12 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
     <Panel
       title={
         <span className="inline-flex items-center gap-2">
-          <BookCheck size={14} /> 決めごと台帳の候補 {candidates.length} 件
+          <BookCheck size={14} /> {t("ledger.candidates", { count: candidates.length })}
         </span>
       }
     >
       <p className="mb-3 text-[12.5px] text-slate-400">
-        仕上げと修正で見つかった「本全体でぶれてはいけないこと」のうち、人が決めるべきものです。本の多数派に合うものは自動で承認し、重複・正反対は自動で却下しています（いま決定
-        {state.counts.decided} 件、却下 {state.counts.rejected}{" "}
-        件）。承認すると、本文をそろえる修正項目が採用済みで足されます。「使ってはいけない言い方」は本文から文字列で探すので、普通の言葉としても使う語が入っていたら、削ってから承認してください。
+        {t("ledger.candidatesAbout", { decided: state.counts.decided, rejected: state.counts.rejected })}
       </p>
       {candidates.length > 0 && (
         <div className="mb-3 flex flex-wrap gap-1.5">
@@ -96,10 +97,10 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
             disabled={busy}
             onClick={() => run(() => api.approveAllLedgerEntries(bookId))}
           >
-            まとめて承認する（{candidates.length} 件）
+            {t("ledger.approveAll", { count: candidates.length })}
           </button>
           <button type="button" className={BUTTON} disabled={busy} onClick={() => void triage()}>
-            振り分け直す
+            {t("ledger.retriage")}
           </button>
         </div>
       )}
@@ -125,10 +126,10 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
 function bulkNotice(value: LedgerState | LedgerBulkResult): string | null {
   if (!("revisions_added" in value)) return null;
   const parts: string[] = [];
-  parts.push(`${value.approved} 件を承認しました`);
-  if (value.held) parts.push(`決定と矛盾する ${value.held} 件は残しました（理由は各候補のメモ）`);
-  parts.push(`本文をそろえる修正項目を ${value.revisions_added} 件足しました`);
-  return `${parts.join("。")}。`;
+  parts.push(i18n.t("ledger.bulkApproved", { count: value.approved }));
+  if (value.held) parts.push(i18n.t("ledger.bulkHeld", { count: value.held }));
+  parts.push(i18n.t("ledger.bulkRevisions", { count: value.revisions_added }));
+  return parts.join(i18n.t("ledger.sentenceSeparator")) + i18n.t("overview.period");
 }
 
 function CandidateRow({
@@ -144,9 +145,10 @@ function CandidateRow({
   onReject: () => void;
   onEdit: (body: { value: string; avoid: string[] }) => void;
 }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(entry.value);
-  const [avoid, setAvoid] = useState(entry.avoid.join("、"));
+  const [avoid, setAvoid] = useState(entry.avoid.join(t("ledger.phraseSeparator")));
 
   return (
     <li className="rounded-xl bg-white/[0.03] px-3 py-2.5 ring-1 ring-white/5">
@@ -156,28 +158,39 @@ function CandidateRow({
             <Pill tone="violet">{entry.kind}</Pill>
             <span className="font-medium text-slate-100">{entry.subject}</span>
             <span className="text-muted-foreground text-[11.5px]">
-              {entry.id}・{entry.decided_in}
+              {t("ledger.idAndPlace", { id: entry.id, place: entry.decided_in })}
             </span>
           </div>
           {editing ? (
             <div className="mt-2 space-y-2">
               <label className="block text-[12px] text-slate-400">
-                正しい値
+                {t("ledger.value")}
                 <input className={FIELD} value={value} onChange={(event) => setValue(event.target.value)} />
               </label>
               <label className="block text-[12px] text-slate-400">
-                使ってはいけない言い方（読点で区切る。空にすると、機械の検査では探さない）
+                {t("ledger.avoidEdit")}
                 <input className={FIELD} value={avoid} onChange={(event) => setAvoid(event.target.value)} />
               </label>
             </div>
           ) : (
             <div className="mt-1 space-y-0.5 text-slate-300">
-              <div>正しい値：{entry.value}</div>
-              <div>使ってはいけない言い方：{entry.avoid.length ? entry.avoid.join("、") : "—"}</div>
-              {entry.basis && <div className="text-muted-foreground text-[12px]">根拠：{entry.basis}</div>}
+              <div>{t("ledger.valueShown", { value: entry.value })}</div>
+              <div>
+                {t("ledger.avoidShown", {
+                  phrases: entry.avoid.length ? entry.avoid.join(t("ledger.phraseSeparator")) : "—",
+                })}
+              </div>
+              {entry.basis && (
+                <div className="text-muted-foreground text-[12px]">{t("ledger.basis", { basis: entry.basis })}</div>
+              )}
               {(entry.conflicts ?? []).map((conflict) => (
                 <div key={conflict.id} className="rounded-lg bg-rose-500/10 px-2 py-1 text-[12px] text-rose-100">
-                  決定 {conflict.id}（{conflict.subject}：「{conflict.value}」）と矛盾する。{conflict.reason}
+                  {t("ledger.conflict", {
+                    id: conflict.id,
+                    subject: conflict.subject,
+                    value: conflict.value,
+                    reason: conflict.reason,
+                  })}
                 </div>
               ))}
               {entry.note && !(entry.conflicts ?? []).length && (
@@ -198,18 +211,18 @@ function CandidateRow({
                   setEditing(false);
                 }}
               >
-                保存
+                {t("ledger.save")}
               </button>
               <button
                 type="button"
                 className={BUTTON}
                 onClick={() => {
                   setValue(entry.value);
-                  setAvoid(entry.avoid.join("、"));
+                  setAvoid(entry.avoid.join(t("ledger.phraseSeparator")));
                   setEditing(false);
                 }}
               >
-                やめる
+                {t("ledger.cancel")}
               </button>
             </>
           ) : (
@@ -220,20 +233,20 @@ function CandidateRow({
                   className={PRIMARY}
                   disabled={busy}
                   onClick={() => onApprove(true)}
-                  title="矛盾する決定を却下にして、この候補を決定にする"
+                  title={t("ledger.replaceTitle")}
                 >
-                  決定を置き換えて承認する
+                  {t("ledger.replaceApprove")}
                 </button>
               ) : (
                 <button type="button" className={PRIMARY} disabled={busy} onClick={() => onApprove(false)}>
-                  承認する
+                  {t("ledger.approve")}
                 </button>
               )}
               <button type="button" className={BUTTON} disabled={busy} onClick={() => setEditing(true)}>
-                書き換える
+                {t("ledger.edit")}
               </button>
               <button type="button" className={BUTTON} disabled={busy} onClick={onReject}>
-                却下する
+                {t("ledger.reject")}
               </button>
             </>
           )}

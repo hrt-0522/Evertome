@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n } from "../i18n";
 import { ListPlus, MessageSquare, RefreshCw, ScanSearch } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { api, type NewRevision, type RevisionsState } from "../api/client";
@@ -12,14 +14,6 @@ import { formatDateTime } from "../lib/format";
 import { SECTION_LABELS } from "../lib/router";
 
 const STATUS_ORDER: RevisionStatus[] = ["candidate", "accepted", "fixing", "needs_human", "fixed", "declined"];
-const STATUS_LABEL: Record<RevisionStatus, string> = {
-  candidate: "候補",
-  accepted: "採用",
-  fixing: "直し中",
-  fixed: "直した",
-  needs_human: "要確認",
-  declined: "見送り",
-};
 const STATUS_TONE: Record<RevisionStatus, "slate" | "cyan" | "lime" | "amber" | "rose" | "violet"> = {
   candidate: "violet",
   accepted: "cyan",
@@ -28,22 +22,18 @@ const STATUS_TONE: Record<RevisionStatus, "slate" | "cyan" | "lime" | "amber" | 
   needs_human: "amber",
   declined: "slate",
 };
-// 人が押す操作の名前（移る先の状態ごと）
-const ACTION_LABEL: Record<RevisionStatus, string> = {
-  accepted: "採用する",
-  declined: "見送る",
-  candidate: "候補に戻す",
-  fixing: "",
-  fixed: "",
-  needs_human: "",
-};
+// 人が押す操作（移る先の状態ごと）
+type ActionStatus = "accepted" | "declined" | "candidate";
+const ACTIONS = new Set<RevisionStatus>(["accepted", "declined", "candidate"]);
 
 type Filter = RevisionStatus | "yours" | "all";
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "yours", label: "あなたの判断待ち" },
-  ...STATUS_ORDER.map((status) => ({ id: status as Filter, label: STATUS_LABEL[status] })),
-  { id: "all", label: "すべて" },
-];
+const FILTERS: Filter[] = ["yours", ...STATUS_ORDER, "all"];
+
+function filterLabel(filter: Filter): string {
+  if (filter === "yours") return i18n.t("revise.yours");
+  if (filter === "all") return i18n.t("revise.all");
+  return i18n.t(`revise.status.${filter}`);
+}
 // 振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）。直すループが先に振り分ける
 const JUDGED_SOURCES = ["feedback", "finish"];
 function waitingForJudge(item: RevisionItem): boolean {
@@ -60,11 +50,11 @@ function isYours(item: RevisionItem): boolean {
 function progressOf(items: RevisionItem[]): { label: string; count: number }[] {
   const count = (test: (item: RevisionItem) => boolean) => items.filter(test).length;
   return [
-    { label: "振り分け待ち", count: count(waitingForJudge) },
-    { label: "直す待ち", count: count((item) => item.status === "accepted") },
-    { label: "直し中", count: count((item) => item.status === "fixing") },
-    { label: "直した", count: count((item) => item.status === "fixed") },
-    { label: "見送り", count: count((item) => item.status === "declined") },
+    { label: i18n.t("revise.progress.judge"), count: count(waitingForJudge) },
+    { label: i18n.t("revise.progress.accepted"), count: count((item) => item.status === "accepted") },
+    { label: i18n.t("revise.progress.fixing"), count: count((item) => item.status === "fixing") },
+    { label: i18n.t("revise.progress.fixed"), count: count((item) => item.status === "fixed") },
+    { label: i18n.t("revise.progress.declined"), count: count((item) => item.status === "declined") },
   ];
 }
 
@@ -72,17 +62,27 @@ function progressOf(items: RevisionItem[]): { label: string; count: number }[] {
 function chatPromptFor(item: RevisionItem, labels: Record<string, string>): string {
   const last = item.history.at(-1);
   const lines = [
-    `修正項目 ${item.id}（${item.status_label}${item.kind === "rewrite" ? "、章を書き直す" : ""}）について相談したい。`,
-    `- ページ：${item.pages.map((page) => labels[page] ?? page).join("、")}${item.location ? `（${item.location}）` : ""}`,
-    `- 何が問題か：${item.problem}`,
-    `- 直し方：${item.request || "（まだ書いていない）"}`,
+    i18n.t("revise.chat.head", {
+      id: item.id,
+      status: item.status_label,
+      rewrite: item.kind === "rewrite" ? i18n.t("revise.chat.rewrite") : "",
+    }),
+    i18n.t("revise.chat.pages", {
+      pages: item.pages.map((page) => labels[page] ?? page).join(i18n.t("revise.pageSeparator")),
+      location: item.location ? i18n.t("revise.chat.location", { location: item.location }) : "",
+    }),
+    i18n.t("revise.chat.problem", { problem: item.problem }),
+    i18n.t("revise.chat.request", { request: item.request || i18n.t("revise.chat.noRequest") }),
   ];
-  if (last) lines.push(`- 最後の経過：${last.event}${last.note ? `（${last.note}）` : ""}`);
-  lines.push(
-    item.status === "needs_human"
-      ? "直らなかった理由を確かめて、どうすればよいか（直し方を変えてやり直す・章を書き直す・見送る）の案を出してほしい。"
-      : "どうすればよいかの案を出してほしい。",
-  );
+  if (last) {
+    lines.push(
+      i18n.t("revise.chat.last", {
+        event: last.event,
+        note: last.note ? i18n.t("revise.chat.note", { note: last.note }) : "",
+      }),
+    );
+  }
+  lines.push(item.status === "needs_human" ? i18n.t("revise.chat.askNeedsHuman") : i18n.t("revise.chat.ask"));
   return lines.join("\n");
 }
 
@@ -97,6 +97,7 @@ const PRIMARY =
  *  採用した項目は、直すループ（グラフ revise）が 1 件ずつ直す。自動で直すがオンなら、
  *  画面のサーバーの見回りが、何も動いていないときに直すループを起こす。 */
 export function RevisePage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
+  const { t } = useTranslation();
   const bookId = summary.book.id;
   const { data: state, error: loadError, reload: load } = useRevisions(bookId);
   const store = useStore();
@@ -161,11 +162,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.revise}</h1>
-          <p className="mt-1 text-[13px] text-slate-400">
-            直すのは直すループの仕事です。読者・仕上げ・機械の検査から届いたものは、振り分け役が直し方を決めて採用し（あなたには聞きません。本の方針は要件書に従います）、直すループが
-            1
-            件ずつ直します。ここに出るのは、あなたが見るもの（直らなかった要確認と、あなたが候補に戻した項目）だけです。どうすればよいか迷ったら「チャットで相談する」を押してください。直したいところは、チャットに書くか「修正項目を足す」で足します。
-          </p>
+          <p className="mt-1 text-[13px] text-slate-400">{t("revise.about")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {state && (
@@ -182,15 +179,15 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
                 }
                 className="accent-cyan-400"
               />
-              採用したら自動で直す
+              {t("revise.autoRevise")}
             </label>
           )}
           <button type="button" className={BUTTON} disabled={busy} onClick={() => void importChecks()}>
             <span className="inline-flex items-center gap-1.5">
-              <ScanSearch size={14} /> 機械の検査から取り込む
+              <ScanSearch size={14} /> {t("revise.importChecks")}
             </span>
           </button>
-          <button type="button" className={BUTTON} onClick={load} title="読み直す">
+          <button type="button" className={BUTTON} onClick={load} title={t("revise.reload")}>
             <RefreshCw size={14} />
           </button>
         </div>
@@ -212,7 +209,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
           data-revise-progress
           className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white/[0.03] px-4 py-2 text-[12.5px] text-slate-400 ring-1 ring-white/5"
         >
-          <span className="text-muted-foreground">直すループの仕事</span>
+          <span className="text-muted-foreground">{t("revise.loopWork")}</span>
           {progressOf(state.items).map((part) => (
             <span key={part.label}>
               {part.label} {part.count}
@@ -224,7 +221,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
             onClick={() => setShowAll((value) => !value)}
             className="ml-auto text-[12px] text-cyan-300 hover:underline"
           >
-            {showAll ? "あなたが見るものだけにする" : "すべての修正項目を見る"}
+            {showAll ? t("revise.onlyYours") : t("revise.showAll")}
           </button>
         </div>
       )}
@@ -233,35 +230,31 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         <div className="flex flex-wrap gap-1.5">
           {FILTERS.map((option) => {
             const count =
-              option.id === "all"
+              option === "all"
                 ? state?.items.length
-                : option.id === "yours"
+                : option === "yours"
                   ? state?.items.filter(isYours).length
-                  : state?.counts[option.id];
+                  : state?.counts[option];
             return (
               <button
-                key={option.id}
+                key={option}
                 type="button"
-                onClick={() => setFilter(option.id)}
+                onClick={() => setFilter(option)}
                 className={`rounded-full px-3 py-1 text-[12px] ring-1 ${
-                  filter === option.id
-                    ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40"
-                    : "text-slate-400 ring-white/10"
+                  filter === option ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
                 }`}
               >
-                {option.label} {count ?? 0}
+                {filterLabel(option)} {count ?? 0}
               </button>
             );
           })}
         </div>
       )}
 
-      {!state && !error && <div className="text-muted-foreground text-[13px]">読み込み中…</div>}
+      {!state && !error && <div className="text-muted-foreground text-[13px]">{t("common.loading")}</div>}
       {state && shown.length === 0 && (
-        <EmptyState title={showAll ? "ここに出す修正項目はありません" : "あなたが見るものはありません"}>
-          {showAll
-            ? "上の欄から足すか、「機械の検査から取り込む」で修正項目を作れます。"
-            : "直すループに任せて大丈夫です。直したいところがあれば、チャットに書くか「修正項目を足す」で足します。"}
+        <EmptyState title={showAll ? t("revise.emptyAll") : t("revise.emptyYours")}>
+          {showAll ? t("revise.emptyAllHint") : t("revise.emptyYoursHint")}
         </EmptyState>
       )}
       <div className="space-y-3">
@@ -290,6 +283,7 @@ function AddForm({
   busy: boolean;
   onSubmit: (body: NewRevision, clear: () => void) => void;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   // 直す：指摘のところを直す役が直す。章を書き直す：章を 1 つ、執筆役が書き直す（#41）
   const [kind, setKind] = useState<RevisionKind>("fix");
@@ -314,13 +308,13 @@ function AddForm({
     return (
       <button type="button" className={BUTTON} onClick={() => setOpen(true)}>
         <span className="inline-flex items-center gap-1.5">
-          <ListPlus size={14} /> 修正項目を足す
+          <ListPlus size={14} /> {t("revise.add")}
         </span>
       </button>
     );
   }
   return (
-    <Panel title="修正項目を足す（足したものは、はじめから採用になります）">
+    <Panel title={t("revise.addTitle")}>
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -330,12 +324,7 @@ function AddForm({
         }}
       >
         <div className="flex gap-1.5">
-          {(
-            [
-              ["fix", "直す"],
-              ["rewrite", "章を書き直す"],
-            ] as const
-          ).map(([value, label]) => (
+          {(["fix", "rewrite"] as const).map((value) => (
             <button
               key={value}
               type="button"
@@ -348,18 +337,14 @@ function AddForm({
                 kind === value ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
               }`}
             >
-              {label}
+              {t(`revise.kind.${value}`)}
             </button>
           ))}
         </div>
-        {rewrite && (
-          <p className="text-[12px] leading-relaxed text-slate-400">
-            選んだ章だけを、執筆役が書き直します。内容の検査と出典の検査に合格したら差し替え、合格しなければ書き直す前に戻します。本全体の仕上げはやり直しません。
-          </p>
-        )}
+        {rewrite && <p className="text-[12px] leading-relaxed text-slate-400">{t("revise.rewriteAbout")}</p>}
         <div>
           <div className="mb-1 text-[12px] text-slate-400">
-            {rewrite ? "書き直す章か表紙（1 つ選びます）" : "直すページ（いくつ選んでもかまいません）"}
+            {rewrite ? t("revise.rewriteTarget") : t("revise.fixTarget")}
           </div>
           <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
             {choices.map((page) => {
@@ -390,29 +375,27 @@ function AddForm({
             className={FIELD}
             value={location}
             onChange={(event) => setLocation(event.target.value)}
-            placeholder="場所（節の番号や、気になった文。なくてもかまいません）"
+            placeholder={t("revise.location")}
           />
         )}
         <textarea
           className={`${FIELD} min-h-[64px]`}
           value={problem}
           onChange={(event) => setProblem(event.target.value)}
-          placeholder={rewrite ? "なぜ書き直すか（執筆役に渡します）" : "何が問題か"}
+          placeholder={rewrite ? t("revise.rewriteReason") : t("revise.problem")}
         />
         <textarea
           className={`${FIELD} min-h-[48px]`}
           value={request}
           onChange={(event) => setRequest(event.target.value)}
-          placeholder={
-            rewrite ? "どう書き直してほしいか（なくてもかまいません）" : "どう直してほしいか（なくてもかまいません）"
-          }
+          placeholder={rewrite ? t("revise.rewriteRequest") : t("revise.fixRequest")}
         />
         <div className="flex justify-end gap-2">
           <button type="button" className={BUTTON} onClick={clear}>
-            やめる
+            {t("revise.cancel")}
           </button>
           <button type="submit" className={PRIMARY} disabled={!ready || busy}>
-            足す
+            {t("revise.submit")}
           </button>
         </div>
       </form>
@@ -435,6 +418,7 @@ function ItemCard({
   onEditRequest: (request: string) => void;
   onAsk: () => void;
 }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [request, setRequest] = useState(item.request);
   const [showHistory, setShowHistory] = useState(false);
@@ -447,13 +431,13 @@ function ItemCard({
         <Pill tone={STATUS_TONE[item.status]}>{item.status_label}</Pill>
         <span className="text-[12px] text-slate-400">{item.source_label}</span>
         <span className="text-muted-foreground text-[12px]">{formatDateTime(item.updated_at)}</span>
-        {item.kind === "rewrite" && <Pill tone="slate">章を書き直す</Pill>}
-        {waitingForJudge(item) && <Pill tone="slate">振り分け待ち</Pill>}
+        {item.kind === "rewrite" && <Pill tone="slate">{t("revise.rewriteTag")}</Pill>}
+        {waitingForJudge(item) && <Pill tone="slate">{t("revise.progress.judge")}</Pill>}
         <div className="ml-auto flex flex-wrap gap-1.5">
           {isYours(item) && (
-            <button type="button" className={BUTTON} onClick={onAsk} title="この項目の内容をチャットの入力欄に入れる">
+            <button type="button" className={BUTTON} onClick={onAsk} title={t("revise.askTitle")}>
               <span className="inline-flex items-center gap-1.5">
-                <MessageSquare size={14} /> チャットで相談する
+                <MessageSquare size={14} /> {t("revise.askChat")}
               </span>
             </button>
           )}
@@ -466,10 +450,12 @@ function ItemCard({
               className={status === "accepted" ? PRIMARY : BUTTON}
             >
               {item.status === "needs_human" && status === "accepted"
-                ? "やり直す"
+                ? t("revise.retry")
                 : item.status === "fixed" && status === "accepted"
-                  ? "もう一度直す"
-                  : ACTION_LABEL[status]}
+                  ? t("revise.fixAgain")
+                  : ACTIONS.has(status)
+                    ? t(`revise.action.${status as ActionStatus}`)
+                    : ""}
             </button>
           ))}
         </div>
@@ -485,7 +471,7 @@ function ItemCard({
       <div className="mt-2 text-[13.5px] leading-relaxed whitespace-pre-wrap text-slate-100">
         {item.quoted ? (
           <blockquote className="border-l-2 border-violet-400/50 pl-3 text-slate-200">
-            <div className="text-muted-foreground mb-0.5 text-[11px]">読者の文（そのまま）</div>
+            <div className="text-muted-foreground mb-0.5 text-[11px]">{t("revise.quoted")}</div>
             {item.problem}
           </blockquote>
         ) : (
@@ -494,7 +480,7 @@ function ItemCard({
       </div>
       {item.ask && item.status === "candidate" && (
         <div className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-[13px] whitespace-pre-wrap text-amber-100 ring-1 ring-amber-400/20">
-          <div className="mb-0.5 text-[11.5px] font-semibold text-amber-300">あなたに決めてほしいこと</div>
+          <div className="mb-0.5 text-[11.5px] font-semibold text-amber-300">{t("revise.decide")}</div>
           {item.ask}
         </div>
       )}
@@ -505,7 +491,7 @@ function ItemCard({
               className={`${FIELD} min-h-[48px]`}
               value={request}
               onChange={(event) => setRequest(event.target.value)}
-              placeholder="どう直してほしいか"
+              placeholder={t("revise.request")}
             />
             <div className="flex justify-end gap-2">
               <button
@@ -516,7 +502,7 @@ function ItemCard({
                   setEditing(false);
                 }}
               >
-                やめる
+                {t("revise.cancel")}
               </button>
               <button
                 type="button"
@@ -527,21 +513,21 @@ function ItemCard({
                   setEditing(false);
                 }}
               >
-                保存
+                {t("revise.save")}
               </button>
             </div>
           </div>
         ) : (
           <div className="flex items-start gap-2">
-            <span className="text-muted-foreground shrink-0">直し方：</span>
-            <span className="flex-1 whitespace-pre-wrap">{item.request || "（まだ書いていません）"}</span>
+            <span className="text-muted-foreground shrink-0">{t("revise.requestLabel")}</span>
+            <span className="flex-1 whitespace-pre-wrap">{item.request || t("revise.noRequest")}</span>
             {item.editable && (
               <button
                 type="button"
                 className="text-[12px] text-cyan-300 hover:underline"
                 onClick={() => setEditing(true)}
               >
-                書き直す
+                {t("revise.editRequest")}
               </button>
             )}
           </div>
@@ -553,15 +539,23 @@ function ItemCard({
           className="text-muted-foreground mt-2 text-[11.5px] hover:text-slate-300"
           onClick={() => setShowHistory((value) => !value)}
         >
-          {showHistory ? "経過を閉じる" : `経過：${last.event}${last.note ? `（${last.note}）` : ""}`}
+          {showHistory
+            ? t("revise.closeHistory")
+            : t("revise.history", {
+                event: last.event,
+                note: last.note ? t("revise.historyNote", { note: last.note }) : "",
+              })}
         </button>
       )}
       {showHistory && (
         <ul className="mt-1 space-y-0.5 text-[12px] text-slate-400">
           {item.history.map((entry, index) => (
             <li key={index}>
-              {formatDateTime(entry.time)}　{entry.event}
-              {entry.note ? `：${entry.note}` : ""}
+              {t("revise.historyEntry", {
+                time: formatDateTime(entry.time),
+                event: entry.event,
+                note: entry.note ? t("revise.historyEntryNote", { note: entry.note }) : "",
+              })}
             </li>
           ))}
         </ul>
