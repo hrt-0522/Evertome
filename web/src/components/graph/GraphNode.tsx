@@ -62,7 +62,7 @@ export function GraphNodeView({ data, selected }: NodeProps) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate text-[12.5px] font-semibold text-slate-100">{def.label || def.id}</div>
-          <div className="truncate text-[10px] text-slate-500">
+          <div className="text-muted-foreground truncate text-[10px]">
             {KIND_LABEL[def.kind]}
             {def.role ? ` · ${def.role}` : def.subgraph ? ` · ${def.subgraph}` : ""}
           </div>

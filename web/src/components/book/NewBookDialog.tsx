@@ -1,9 +1,13 @@
-import { FlaskConical, FolderPlus, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { FlaskConical, FolderPlus } from "lucide-react";
+import { useState } from "react";
 import { api } from "../../api/client";
 import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../../lib/bookId";
 import { useNavigate } from "@tanstack/react-router";
 import { intakeLink } from "../../lib/router";
+import { Alert, AlertDescription } from "../ui/alert";
+import { Button } from "../ui/button";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
+import { Input } from "../ui/input";
 
 /**
  * 新しい本：題と英語の名前を決めると、books/<英語の名前>/ にその本のフォルダを作る（#207）。
@@ -20,12 +24,6 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   // 本は作れたが、控えのリポジトリを作れなかったとき：その理由と、作った本
   const [backupError, setBackupError] = useState<{ bookId: string; message: string } | null>(null);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const slugText = slug.trim();
   const slugValid = ENGLISH_NAME_PATTERN.test(slugText);
@@ -50,29 +48,16 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
     }
   }
 
+  // 閉じ込め・Escape・外を押して閉じるは、部品（Dialog）に任せる（#370、ADR 0051）
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4" onMouseDown={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="new-book-title"
-        className="glass w-full max-w-lg rounded-2xl p-5"
-        onMouseDown={(event) => event.stopPropagation()}
-      >
-        <div className="mb-4 flex items-center gap-2">
-          <FolderPlus size={18} className="text-cyan-300" />
-          <h2 id="new-book-title" className="flex-1 text-[16px] font-semibold text-slate-100">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <FolderPlus size={18} className="text-primary" />
             新しい本
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="閉じる"
-            className="rounded-md p-1 text-slate-400 hover:bg-white/10"
-          >
-            <X size={16} />
-          </button>
-        </div>
+          </DialogTitle>
+        </DialogHeader>
         {backupError ? (
           <div className="space-y-4">
             <div className="rounded-lg bg-amber-400/10 px-3 py-2 text-[12.5px] whitespace-pre-wrap text-amber-200">
@@ -81,15 +66,11 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
             <p className="text-[12px] text-slate-400">
               直したあと、成果物のページの「バージョンの記録」から「控えのリポジトリを作る」でもう一度作れます。
             </p>
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={() => openIntake(backupError.bookId)}
-                className="rounded-lg bg-cyan-400/90 px-4 py-1.5 text-[13px] font-medium text-slate-950 hover:bg-cyan-300"
-              >
+            <DialogFooter>
+              <Button type="button" onClick={() => openIntake(backupError.bookId)}>
                 要件定義へ進む
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </div>
         ) : (
           <form
@@ -101,26 +82,25 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
           >
             <label className="block">
               <span className="mb-1 block text-[12px] text-slate-400">題（仮でよい。要件定義で変えられます）</span>
-              <input
+              <Input
                 autoFocus
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 placeholder="例：DevOps 入門"
-                className="w-full rounded-lg bg-white/5 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
               />
             </label>
             <label className="block">
               <span className="mb-1 block text-[12px] text-slate-400">
                 英語の名前（フォルダ名・公開用の名前。英小文字・数字・ハイフン）
               </span>
-              <input
+              <Input
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
                 placeholder="例：devops"
                 aria-label="英語の名前"
-                className="w-full rounded-lg bg-white/5 px-3 py-2 font-mono text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
+                className="font-mono"
               />
-              <span className="mt-1 block text-[11px] text-slate-500">
+              <span className="text-muted-foreground mt-1 block text-[11px]">
                 {slugText && !slugValid
                   ? ENGLISH_NAME_RULE
                   : simulate && !slugText
@@ -142,29 +122,27 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
                 <span className="inline-flex items-center gap-1">
                   <FlaskConical size={12} className="text-amber-300" /> 作り物で動かす
                 </span>
-                <span className="block text-[12px] text-slate-500">利用枠を使わず、画面と流れだけを試します。</span>
+                <span className="text-muted-foreground block text-[12px]">
+                  利用枠を使わず、画面と流れだけを試します。
+                </span>
               </span>
             </label>
-            {error && <div className="rounded-lg bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{error}</div>}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-lg px-3 py-1.5 text-[13px] text-slate-300 hover:bg-white/10"
-              >
+            {error && (
+              <Alert variant="destructive">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={onClose}>
                 やめる
-              </button>
-              <button
-                type="submit"
-                disabled={!canCreate}
-                className="rounded-lg bg-cyan-400/90 px-4 py-1.5 text-[13px] font-medium text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
-              >
+              </Button>
+              <Button type="submit" disabled={!canCreate}>
                 {busy ? "作っています…" : "作って要件定義へ"}
-              </button>
-            </div>
+              </Button>
+            </DialogFooter>
           </form>
         )}
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

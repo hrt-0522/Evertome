@@ -18,7 +18,7 @@ export function AssetTasks({ assets }: { assets: AssetTask[] }) {
         ))}
       </ul>
       {left > 0 && (
-        <p className="mt-4 text-[12px] leading-relaxed text-slate-500">
+        <p className="text-muted-foreground mt-4 text-[12px] leading-relaxed">
           置くまで、その素材を使う章は書かずに後回しにし、ほかの章を進めます（似たものを描いて代えません）。置いたら、後回しにした章に戻ります。
         </p>
       )}
@@ -59,7 +59,7 @@ function AssetTaskItem({ asset }: { asset: AssetTask }) {
           置く場所：<span className="font-mono text-[12px] break-all text-slate-200">{asset.folder}</span>
         </li>
       </ol>
-      <div className="ml-6 text-[12px] text-slate-500">
+      <div className="text-muted-foreground ml-6 text-[12px]">
         状態：
         {asset.placed ? (
           <span className="text-lime-300">

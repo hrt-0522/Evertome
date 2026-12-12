@@ -72,7 +72,7 @@ export function RolesPage({ data }: { data: RunData }) {
         <section key={group.title} className="space-y-3">
           <h2 className="text-[13px] font-semibold tracking-wide text-slate-300">
             {group.title}
-            <span className="ml-2 text-[11.5px] font-normal text-slate-500">{group.roles.length} 役</span>
+            <span className="text-muted-foreground ml-2 text-[11.5px] font-normal">{group.roles.length} 役</span>
           </h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
             {group.roles.map(({ role, label }) => (
@@ -93,7 +93,7 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
       title={
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-slate-100">{label}</span>
-          <span className="truncate font-mono text-[10.5px] font-normal text-slate-500">{role.name}</span>
+          <span className="text-muted-foreground truncate font-mono text-[10.5px] font-normal">{role.name}</span>
         </span>
       }
       actions={
@@ -107,7 +107,7 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
       <div className="space-y-3 text-[12px]">
         {role.description && <p className="text-slate-300">{role.description}</p>}
         <div>
-          <div className="mb-1 text-[11px] text-slate-500">許したツール</div>
+          <div className="text-muted-foreground mb-1 text-[11px]">許したツール</div>
           <div className="flex flex-wrap gap-1">
             {role.allowed_tools.map((tool) => (
               <span key={tool} title={tool} className="max-w-full truncate">
@@ -136,7 +136,7 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
 function Row({ term, value, mono = false }: { term: string; value: string; mono?: boolean }) {
   return (
     <>
-      <dt className="text-slate-500">{term}</dt>
+      <dt className="text-muted-foreground">{term}</dt>
       <dd className={`truncate text-slate-300 ${mono ? "font-mono" : ""}`} title={value}>
         {value}
       </dd>
@@ -147,11 +147,11 @@ function Row({ term, value, mono = false }: { term: string; value: string; mono?
 /** スキルが「設定 → 読み込み → 使用」まで届いたか。スキルのない役は 1 行で済ませる。 */
 function Skills({ role, usage }: { role: RoleDescription; usage: SkillUsage | undefined }) {
   if (role.skills.length === 0) {
-    return <div className="text-[11px] text-slate-500">スキル：なし</div>;
+    return <div className="text-muted-foreground text-[11px]">スキル：なし</div>;
   }
   return (
     <div>
-      <div className="mb-1 text-[11px] text-slate-500">スキル</div>
+      <div className="text-muted-foreground mb-1 text-[11px]">スキル</div>
       <ul className="space-y-1">
         {role.skills.map((skill) => {
           const loaded = usage ? usage.loaded.includes(skill) : null;

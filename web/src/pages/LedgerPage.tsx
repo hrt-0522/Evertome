@@ -87,7 +87,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
         </div>
         <div className="flex items-center gap-2">
           {state && (
-            <span className="text-[12px] text-slate-500">
+            <span className="text-muted-foreground text-[12px]">
               決定 {state.counts.decided}・候補 {state.counts.candidate}・却下 {state.counts.rejected}
             </span>
           )}
@@ -120,7 +120,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
         </label>
       </div>
 
-      {!state && !error && <div className="text-[13px] text-slate-500">読み込み中…</div>}
+      {!state && !error && <div className="text-muted-foreground text-[13px]">読み込み中…</div>}
       {state && groups.length === 0 && (
         <EmptyState title={query ? "合う決めごとはありません" : "決まった決めごとはまだありません"}>
           計画と執筆で決めたことが、ここに入ります。
@@ -129,7 +129,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
       {groups.map((group) => (
         <section key={group.kind} data-ledger-kind={group.kind} className="space-y-2">
           <h2 className="text-[13px] font-semibold text-slate-300">
-            {group.kind} <span className="font-normal text-slate-500">{group.entries.length}</span>
+            {group.kind} <span className="text-muted-foreground font-normal">{group.entries.length}</span>
           </h2>
           <div className="space-y-2">
             {group.entries.map((entry) => (
@@ -164,10 +164,10 @@ function EntryCard({
   return (
     <div data-ledger-entry={entry.id} className="glass rounded-2xl px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[12px] text-slate-500">{entry.id}</span>
+        <span className="text-muted-foreground font-mono text-[12px]">{entry.id}</span>
         {!decided && <Pill tone="slate">却下</Pill>}
         <span className="text-[13px] text-slate-300">{entry.subject}</span>
-        <span className="text-[12px] text-slate-500">決めた場所：{entry.decided_in}</span>
+        <span className="text-muted-foreground text-[12px]">決めた場所：{entry.decided_in}</span>
         {decided && !editing && (
           <button type="button" className={`${BUTTON} ml-auto`} disabled={busy} onClick={() => setEditing(true)}>
             <span className="inline-flex items-center gap-1.5">
@@ -196,7 +196,7 @@ function EntryCard({
             onChange={(event) => setAvoid(event.target.value)}
             placeholder="使ってはいけない言い方（読点で区切る。前の値は自動で足します）"
           />
-          <p className="text-[12px] text-slate-500">
+          <p className="text-muted-foreground text-[12px]">
             前の値「{entry.value}
             」は、使ってはいけない言い方に足します（新しい値の中に入っているときは足さず、前の値のままの章に、そろえる修正項目を
             1 件足します）。
@@ -216,8 +216,8 @@ function EntryCard({
           {entry.avoid.length > 0 && (
             <div className="text-slate-400">使ってはいけない言い方：{entry.avoid.join("、")}</div>
           )}
-          <div className="text-[12px] text-slate-500">根拠：{entry.basis}</div>
-          {entry.note && <div className="text-[12px] text-slate-500">メモ：{entry.note}</div>}
+          <div className="text-muted-foreground text-[12px]">根拠：{entry.basis}</div>
+          {entry.note && <div className="text-muted-foreground text-[12px]">メモ：{entry.note}</div>}
         </div>
       )}
     </div>

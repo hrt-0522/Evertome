@@ -66,3 +66,4 @@
 | [0049](0049-standard-web-foundation-libraries.md) | 2026-12-12 | 画面の土台（場所・データの取得・部品）は定番の既製のものに任せる | 採用 |
 | [0050](0050-query-cache-invalidated-by-events.md) | 2026-12-12 | 画面の控えは変化の知らせで読み直し、時間では古くしない | 採用 |
 | [0051](0051-design-tokens-and-shadcn-kit.md) | 2026-12-12 | 見た目の決まりは shadcn/ui の名前で 1 か所に持ち、基本の部品は Base UI 版を手元に置く | 採用 |
+| [0052](0052-narrow-screen-drawer-and-contrast.md) | 2026-12-12 | 狭い画面では案内を引き出しにたたみ、文字の見え方の比は 4.5 以上にする | 採用 |

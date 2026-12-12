@@ -45,7 +45,7 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
 
   return (
     <div className="text-[12px]">
-      <div className="sticky top-0 z-10 grid grid-cols-[minmax(260px,34%)_1fr_88px] border-b border-white/5 bg-[#0c111b]/95 py-2 text-[10.5px] text-slate-500 backdrop-blur">
+      <div className="text-muted-foreground sticky top-0 z-10 grid grid-cols-[minmax(260px,34%)_1fr_88px] border-b border-white/5 bg-[#0c111b]/95 py-2 text-[10.5px] backdrop-blur">
         <div className="px-3">スパン</div>
         <div className="relative h-4">
           {ticks.map((tick) => (
@@ -83,7 +83,7 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
                     event.stopPropagation();
                     onToggle(span.span_id);
                   }}
-                  className="text-slate-500 hover:text-slate-200"
+                  className="text-muted-foreground hover:text-slate-200"
                 >
                   {collapsed.has(span.span_id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
                 </button>
@@ -100,7 +100,9 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
                 </span>
               )}
               {tokens > 0 && kind === "agent" && (
-                <span className="shrink-0 font-mono text-[10px] text-slate-500">{Math.round(tokens / 1000)}K tok</span>
+                <span className="text-muted-foreground shrink-0 font-mono text-[10px]">
+                  {Math.round(tokens / 1000)}K tok
+                </span>
               )}
             </div>
             <div className="relative h-4">

@@ -21,7 +21,7 @@ export function DomainPage({ data }: { data: RunData }) {
   return (
     <Panel title={table.title ?? "本の状態"} bodyClassName="overflow-x-auto p-0">
       <table className="w-full text-[12.5px]">
-        <thead className="text-[11px] text-slate-500">
+        <thead className="text-muted-foreground text-[11px]">
           <tr className="border-b border-white/5">
             {table.columns.map((column) => (
               <th key={column} className="px-4 py-2.5 text-left font-medium">

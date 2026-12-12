@@ -15,7 +15,7 @@ export function BucketTable({
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-[12px]">
-        <thead className="text-[11px] text-slate-500">
+        <thead className="text-muted-foreground text-[11px]">
           <tr className="border-b border-white/5">
             <th className="py-2 pr-3 text-left font-medium">{nameLabel}</th>
             <th className="px-3 text-right font-medium">回数</th>
@@ -41,7 +41,9 @@ export function BucketTable({
                   <td className="px-3 text-right tabular-nums">{formatUsd(bucket.cost_usd)}</td>
                 </>
               )}
-              <td className={`pl-3 text-right tabular-nums ${bucket.errors ? "text-rose-300" : "text-slate-500"}`}>
+              <td
+                className={`pl-3 text-right tabular-nums ${bucket.errors ? "text-rose-300" : "text-muted-foreground"}`}
+              >
                 {bucket.errors}
               </td>
             </tr>

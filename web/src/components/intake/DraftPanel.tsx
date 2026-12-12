@@ -32,12 +32,16 @@ export function DraftPanel({
     <div className="space-y-4">
       {properties.map(([key, field]) => (
         <div key={key}>
-          <label className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-slate-300">
+          <label
+            htmlFor={`draft-field-${key}`}
+            className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-slate-300"
+          >
             {field.title ?? key}
             {required.has(key) && <span className="text-[10px] text-rose-300">必須</span>}
           </label>
-          {field.description && <div className="mb-1 text-[11px] text-slate-500">{field.description}</div>}
+          {field.description && <div className="text-muted-foreground mb-1 text-[11px]">{field.description}</div>}
           <FieldEditor
+            id={`draft-field-${key}`}
             field={field}
             value={shown[key]}
             disabled={disabled}
@@ -69,7 +73,7 @@ export function DraftPanel({
         <button
           type="button"
           onClick={() => setLocal(null)}
-          className="ml-2 text-[12px] text-slate-500 hover:text-slate-300"
+          className="text-muted-foreground ml-2 text-[12px] hover:text-slate-300"
         >
           直したのをやめる
         </button>
@@ -99,11 +103,14 @@ export function DraftPanel({
 }
 
 function FieldEditor({
+  id,
   field,
   value,
   disabled,
   onChange,
 }: {
+  /** 項目の名札（label）とつなぐ。入力の名前として読み上げられる */
+  id: string;
   field: JsonSchema;
   value: unknown;
   disabled: boolean;
@@ -115,6 +122,7 @@ function FieldEditor({
   if (field.enum) {
     return (
       <select
+        id={id}
         value={(value as string) ?? ""}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value || undefined)}
@@ -131,12 +139,18 @@ function FieldEditor({
   }
   if (field.type === "array") {
     return (
-      <ListEditor values={Array.isArray(value) ? (value as string[]) : []} disabled={disabled} onChange={onChange} />
+      <ListEditor
+        id={id}
+        values={Array.isArray(value) ? (value as string[]) : []}
+        disabled={disabled}
+        onChange={onChange}
+      />
     );
   }
   const text = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value);
   return (
     <textarea
+      id={id}
       value={text}
       disabled={disabled}
       rows={text.length > 60 ? 3 : 1}
@@ -148,10 +162,12 @@ function FieldEditor({
 }
 
 function ListEditor({
+  id,
   values,
   disabled,
   onChange,
 }: {
+  id: string;
   values: string[];
   disabled: boolean;
   onChange: (value: string[]) => void;
@@ -170,7 +186,7 @@ function ListEditor({
             disabled={disabled}
             aria-label="外す"
             onClick={() => onChange(values.filter((_, i) => i !== index))}
-            className="text-slate-500 hover:text-rose-300"
+            className="text-muted-foreground hover:text-rose-300"
           >
             <X size={13} />
           </button>
@@ -178,6 +194,7 @@ function ListEditor({
       ))}
       <div className="flex gap-2">
         <input
+          id={id}
           value={entry}
           disabled={disabled}
           onChange={(event) => setEntry(event.target.value)}

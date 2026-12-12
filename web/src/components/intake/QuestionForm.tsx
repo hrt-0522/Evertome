@@ -94,7 +94,7 @@ export function QuestionCards({ form, disabled }: { form: QuestionAnswers; disab
             </div>
           )}
           {question.kind === "multiple" && (
-            <div className="mt-1.5 text-[11px] text-slate-500">いくつ選んでもかまいません</div>
+            <div className="text-muted-foreground mt-1.5 text-[11px]">いくつ選んでもかまいません</div>
           )}
           {(question.kind === "text" || question.allow_other) && (
             <input

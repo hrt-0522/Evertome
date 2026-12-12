@@ -14,7 +14,7 @@ export function LogoutButton({ collapsed }: { collapsed: boolean }) {
     <a
       href="/api/v1/session:logout"
       title="ログアウト（ID 提供元のログインも終える）"
-      className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] text-slate-500 hover:bg-white/5 hover:text-slate-300"
+      className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] hover:bg-white/5 hover:text-slate-300"
     >
       <LogOut size={16} className="shrink-0" />
       {!collapsed && "ログアウト"}

@@ -60,7 +60,7 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
       {error && <p className="text-[12px] text-rose-400">{error}</p>}
       {backup && <BackupForm book={book} backup={backup} onChange={changeBackup} />}
       {entries && list.length === 0 && (
-        <p className="text-[12.5px] text-slate-500">
+        <p className="text-muted-foreground text-[12.5px]">
           まだ記録はありません。ループを動かすか、控えの先を入れると記録が始まります。
         </p>
       )}
@@ -68,9 +68,9 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
         <ol aria-label="バージョンの記録" className="divide-y divide-white/5 rounded-xl border border-white/5">
           {shown.map((entry) => (
             <li key={entry.commit} className="flex items-baseline gap-3 px-3 py-2 text-[12.5px]">
-              <span className="w-36 shrink-0 text-slate-500">{formatDateTime(entry.recorded_at)}</span>
+              <span className="text-muted-foreground w-36 shrink-0">{formatDateTime(entry.recorded_at)}</span>
               <span className="min-w-0 flex-1 text-slate-200">{entry.message}</span>
-              <span className="shrink-0 text-[11.5px] text-slate-500">
+              <span className="text-muted-foreground shrink-0 text-[11.5px]">
                 {entry.files_changed > 0 && `${entry.files_changed} ファイル・`}
                 <span className="font-mono">{entry.short}</span>
               </span>
@@ -91,7 +91,7 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
         )}
       </div>
       {list.length > 0 && (
-        <p className="text-[11.5px] text-slate-500">
+        <p className="text-muted-foreground text-[11.5px]">
           差分は、控えのリポジトリの GitHub で見られます（本のフォルダで <span className="font-mono">git log -p</span>{" "}
           でも見られます）。
         </p>
@@ -180,7 +180,7 @@ function BackupForm({
               onChange={(event) => setDraft(event.target.value)}
             />
           </label>
-          <p className="text-[11.5px] text-slate-500">
+          <p className="text-muted-foreground text-[11.5px]">
             自分で作ったリポジトリを使うときは、GitHub で非公開のリポジトリを空のまま（README などを付けずに）作り、その
             URL
             を入れます。保存するとすぐに送ります。空にして保存すると、控えを送るのをやめます（記録は手元に残ります）。

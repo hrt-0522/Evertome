@@ -26,7 +26,7 @@ export function StatCard({ label, value, sub, icon: Icon, accent = "slate" }: St
       <div className="min-w-0">
         <div className="text-[11px] tracking-wide text-slate-400">{label}</div>
         <div className="font-mono text-xl leading-tight font-semibold text-slate-100 tabular-nums">{value}</div>
-        {sub && <div className="truncate text-[11px] text-slate-500">{sub}</div>}
+        {sub && <div className="text-muted-foreground truncate text-[11px]">{sub}</div>}
       </div>
     </div>
   );

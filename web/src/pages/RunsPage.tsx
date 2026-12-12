@@ -20,7 +20,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="text-xl font-semibold text-slate-100">実行の一覧</h1>
-          <p className="text-[13px] text-slate-500">新しい順。変わると自動で出ます。</p>
+          <p className="text-muted-foreground text-[13px]">新しい順。変わると自動で出ます。</p>
         </div>
         <button
           type="button"
@@ -39,7 +39,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
       {runs && runs.length > 0 && (
         <Panel bodyClassName="p-0">
           <table className="w-full text-[13px]">
-            <thead className="text-[11px] text-slate-500">
+            <thead className="text-muted-foreground text-[11px]">
               <tr className="border-b border-white/5">
                 <th className="px-4 py-2.5 text-left font-medium">状態</th>
                 <th className="px-3 text-left font-medium">実行</th>
@@ -66,7 +66,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
                     </td>
                     <td className="px-3">
                       <div className="font-medium text-slate-100">{run.graph}</div>
-                      <div className="font-mono text-[10.5px] text-slate-500">{run.run_id}</div>
+                      <div className="text-muted-foreground font-mono text-[10.5px]">{run.run_id}</div>
                       {(run.error || run.wait_reason) && (
                         <div className="mt-0.5 max-w-md truncate text-[11px] text-amber-200/80">
                           {run.error ?? run.wait_reason}
@@ -88,7 +88,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
                     <td className="px-3 text-right font-mono text-slate-300 tabular-nums">
                       {formatUsd(totals?.cost_usd)}
                     </td>
-                    <td className="px-4 text-slate-500">
+                    <td className="text-muted-foreground px-4">
                       <ArrowRight size={14} />
                     </td>
                   </tr>

@@ -134,7 +134,7 @@ export function ChangePanel({
               見積もり直す
             </button>
           )}
-          <span className="text-[12px] text-slate-500">選ぶまで、ループは今のフェーズを続けます。</span>
+          <span className="text-muted-foreground text-[12px]">選ぶまで、ループは今のフェーズを続けます。</span>
         </div>
       )}
       {error && <p className="mt-2 text-rose-200">{error}</p>}

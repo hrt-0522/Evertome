@@ -51,7 +51,7 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
         {writing && (
           <ul className="mt-4 divide-y divide-white/5">
             <li className="flex items-start gap-3 py-2 text-[13px]">
-              <span className="w-12 shrink-0 font-mono text-slate-500">index</span>
+              <span className="text-muted-foreground w-12 shrink-0 font-mono">index</span>
               <span className="flex-1">
                 {writing.cover.written && writing.site ? (
                   <a
@@ -65,7 +65,7 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
                 ) : (
                   <span className="text-slate-400">表紙の本文</span>
                 )}
-                <span className="mt-0.5 block text-[12px] text-slate-500">
+                <span className="text-muted-foreground mt-0.5 block text-[12px]">
                   {writing.cover.written
                     ? writing.cover.note || "目次のページに、本書の構成と読み方・全体像の図を載せています。"
                     : "まだありません。全章のあとに書きます。実行を終えた本は、修正項目の「章を書き直す」で表紙を選ぶと書きます。"}
@@ -80,7 +80,7 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
             </li>
             {writing.chapters.map((chapter) => (
               <li key={chapter.id} className="flex items-start gap-3 py-2 text-[13px]">
-                <span className="w-12 shrink-0 font-mono text-slate-500">{chapter.id}</span>
+                <span className="text-muted-foreground w-12 shrink-0 font-mono">{chapter.id}</span>
                 <span className="flex-1">
                   {chapter.page ? (
                     <a
@@ -95,7 +95,7 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
                     <span className="text-slate-400">{chapter.title}</span>
                   )}
                   {chapter.note && chapter.status !== "todo" && (
-                    <span className="mt-0.5 block text-[12px] text-slate-500">{chapter.note}</span>
+                    <span className="text-muted-foreground mt-0.5 block text-[12px]">{chapter.note}</span>
                   )}
                 </span>
                 <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[chapter.status]}`}>
@@ -117,12 +117,12 @@ export function OutputsPage({ summary, reload }: { summary: BookSummary; reload:
       <VersionHistoryPanel book={book} />
       <div className="grid gap-4 md:grid-cols-2">
         {LATER.map(({ icon: Icon, title, body }) => (
-          <div key={title} className="glass flex flex-col rounded-2xl p-5 opacity-60">
-            <div className="mb-3 grid h-10 w-10 place-items-center rounded-xl bg-white/5 text-slate-500">
+          <div key={title} className="border-border flex flex-col rounded-2xl border border-dashed p-5">
+            <div className="text-muted-foreground mb-3 grid h-10 w-10 place-items-center rounded-xl bg-white/5">
               <Icon size={20} />
             </div>
             <div className="text-[15px] font-semibold text-slate-300">{title}</div>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">{body}</p>
+            <p className="text-muted-foreground mt-1 text-[12.5px] leading-relaxed">{body}</p>
           </div>
         ))}
       </div>

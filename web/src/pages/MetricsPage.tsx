@@ -41,7 +41,7 @@ export function MetricsPage({ data }: { data: RunData }) {
         </Panel>
         <Panel title={`利用枠の上限で待った時間（計 ${formatDuration(waitTotal)}）`}>
           {waitTotal === 0 ? (
-            <div className="text-[12px] text-slate-500">待ちはありません</div>
+            <div className="text-muted-foreground text-[12px]">待ちはありません</div>
           ) : (
             <DurationBars values={metrics.waits} />
           )}

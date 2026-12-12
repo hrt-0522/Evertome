@@ -66,7 +66,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
                 onClick={() => setHidden((previous) => toggle(previous, kind))}
                 aria-pressed={!hidden.has(kind)}
                 className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] ring-1 ${
-                  hidden.has(kind) ? "text-slate-500 ring-white/5" : "bg-white/5 text-slate-200 ring-white/10"
+                  hidden.has(kind) ? "text-muted-foreground ring-white/5" : "bg-white/5 text-slate-200 ring-white/10"
                 }`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${KIND_STYLE[kind].dot}`} />

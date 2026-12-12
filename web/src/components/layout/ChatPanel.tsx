@@ -82,7 +82,7 @@ export function ChatPanel({
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-100">
             <Bot size={15} /> チャット
           </div>
-          <div className="text-[11px] text-slate-500">
+          <div className="text-muted-foreground text-[11px]">
             {section === "revise" ? "使い方の説明と、修正の聞き取り" : "使い方の説明"}
           </div>
         </div>
@@ -181,7 +181,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
             <div>
               考えています…
               {state?.activity?.steps.slice(-3).map((step, index) => (
-                <div key={index} className="truncate text-[12px] text-slate-500">
+                <div key={index} className="text-muted-foreground truncate text-[12px]">
                   {step.what}
                 </div>
               ))}
@@ -230,7 +230,7 @@ function Entry({
   onAccept: (proposal: ChatProposal) => void;
 }) {
   if (entry.role === "system") {
-    return <div className="text-center text-[12.5px] text-slate-500">{entry.text}</div>;
+    return <div className="text-muted-foreground text-center text-[12.5px]">{entry.text}</div>;
   }
   if (entry.role === "user") {
     const answers = Object.values(entry.answers ?? {})

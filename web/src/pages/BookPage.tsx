@@ -105,7 +105,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           }
         >
           {writing ? writingText(writing) : "章ごとに執筆し、内容の検査と出典の検査に合格するまで直します。"}
-          {writeRun && <div className="mt-1 text-slate-500">{latestText(writeRun)}</div>}
+          {writeRun && <div className="text-muted-foreground mt-1">{latestText(writeRun)}</div>}
         </PhaseCard>
         <PhaseCard
           step="4"
@@ -179,19 +179,19 @@ function PhaseCard(props: {
   const { step, title, done, icon: Icon, link, action, children } = props;
   if (!link) {
     return (
-      <div className="glass flex flex-col gap-3 rounded-2xl p-4 opacity-60">
+      <div className="border-border flex flex-col gap-3 rounded-2xl border border-dashed p-4">
         <div className="flex items-center gap-3">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-white/5 text-slate-500">
+          <div className="text-muted-foreground grid h-9 w-9 place-items-center rounded-xl bg-white/5">
             <Icon size={18} />
           </div>
           <div className="flex-1">
-            <div className="text-[11px] text-slate-500">フェーズ {step}</div>
+            <div className="text-muted-foreground text-[11px]">フェーズ {step}</div>
             <div className="text-[15px] font-semibold text-slate-300">{title}</div>
           </div>
-          <CircleDashed size={18} className="text-slate-600" />
+          <CircleDashed size={18} className="text-muted-foreground" />
         </div>
-        <div className="text-[13px] leading-relaxed text-slate-500">{children}</div>
-        <div className="text-[12px] text-slate-500">{action}</div>
+        <div className="text-muted-foreground text-[13px] leading-relaxed">{children}</div>
+        <div className="text-muted-foreground text-[12px]">{action}</div>
       </div>
     );
   }
@@ -205,13 +205,13 @@ function PhaseCard(props: {
           <Icon size={18} />
         </div>
         <div className="flex-1">
-          <div className="text-[11px] text-slate-500">フェーズ {step}</div>
+          <div className="text-muted-foreground text-[11px]">フェーズ {step}</div>
           <div className="text-[15px] font-semibold text-slate-100">{title}</div>
         </div>
         {done ? (
           <CheckCircle2 size={18} className="text-lime-300" />
         ) : (
-          <CircleDashed size={18} className="text-slate-500" />
+          <CircleDashed size={18} className="text-muted-foreground" />
         )}
       </div>
       <div className="text-[13px] leading-relaxed text-slate-400">{children}</div>
@@ -294,7 +294,7 @@ function BookTitle(props: { bookId: string; name: string; root: string; etag: st
         </form>
       )}
       {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
-      <p className="font-mono text-[11px] text-slate-500">{root}</p>
+      <p className="text-muted-foreground font-mono text-[11px]">{root}</p>
     </div>
   );
 }
@@ -404,7 +404,7 @@ function VerifyCodeToggle({
         />
         <span>
           章のコードをサンドボックスで動かして確かめる
-          <span className="mt-0.5 block text-[12px] text-slate-500">
+          <span className="text-muted-foreground mt-0.5 block text-[12px]">
             コードの検証役が、章のコード例を実際に動かし、終了コードが 0 でなければ関門で落とします。外の API
             やクラウドにはつながず、作り物に差し替えます（API キーは使いません）。出力は verify/
             に残り、執筆の役がそこから出力例・表・図の値を書き写します。次の章の周から効きます。

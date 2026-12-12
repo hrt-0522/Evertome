@@ -214,7 +214,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
           data-revise-progress
           className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white/[0.03] px-4 py-2 text-[12.5px] text-slate-400 ring-1 ring-white/5"
         >
-          <span className="text-slate-500">直すループの仕事</span>
+          <span className="text-muted-foreground">直すループの仕事</span>
           {progressOf(state.items).map((part) => (
             <span key={part.label}>
               {part.label} {part.count}
@@ -258,7 +258,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         </div>
       )}
 
-      {!state && !error && <div className="text-[13px] text-slate-500">読み込み中…</div>}
+      {!state && !error && <div className="text-muted-foreground text-[13px]">読み込み中…</div>}
       {state && shown.length === 0 && (
         <EmptyState title={showAll ? "ここに出す修正項目はありません" : "あなたが見るものはありません"}>
           {showAll
@@ -445,10 +445,10 @@ function ItemCard({
   return (
     <div data-revision={item.id} className="glass rounded-2xl p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-mono text-[12px] text-slate-500">{item.id}</span>
+        <span className="text-muted-foreground font-mono text-[12px]">{item.id}</span>
         <Pill tone={STATUS_TONE[item.status]}>{item.status_label}</Pill>
         <span className="text-[12px] text-slate-400">{item.source_label}</span>
-        <span className="text-[12px] text-slate-500">{formatDateTime(item.updated_at)}</span>
+        <span className="text-muted-foreground text-[12px]">{formatDateTime(item.updated_at)}</span>
         {item.kind === "rewrite" && <Pill tone="slate">章を書き直す</Pill>}
         {waitingForJudge(item) && <Pill tone="slate">振り分け待ち</Pill>}
         <div className="ml-auto flex flex-wrap gap-1.5">
@@ -487,7 +487,7 @@ function ItemCard({
       <div className="mt-2 text-[13.5px] leading-relaxed whitespace-pre-wrap text-slate-100">
         {item.quoted ? (
           <blockquote className="border-l-2 border-violet-400/50 pl-3 text-slate-200">
-            <div className="mb-0.5 text-[11px] text-slate-500">読者の文（そのまま）</div>
+            <div className="text-muted-foreground mb-0.5 text-[11px]">読者の文（そのまま）</div>
             {item.problem}
           </blockquote>
         ) : (
@@ -535,7 +535,7 @@ function ItemCard({
           </div>
         ) : (
           <div className="flex items-start gap-2">
-            <span className="shrink-0 text-slate-500">直し方：</span>
+            <span className="text-muted-foreground shrink-0">直し方：</span>
             <span className="flex-1 whitespace-pre-wrap">{item.request || "（まだ書いていません）"}</span>
             {item.editable && (
               <button
@@ -552,7 +552,7 @@ function ItemCard({
       {last && (
         <button
           type="button"
-          className="mt-2 text-[11.5px] text-slate-500 hover:text-slate-300"
+          className="text-muted-foreground mt-2 text-[11.5px] hover:text-slate-300"
           onClick={() => setShowHistory((value) => !value)}
         >
           {showHistory ? "経過を閉じる" : `経過：${last.event}${last.note ? `（${last.note}）` : ""}`}

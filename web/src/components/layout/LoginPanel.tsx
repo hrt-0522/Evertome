@@ -74,7 +74,7 @@ export function LoginPanel() {
           <div className="text-[14px] font-semibold text-slate-100">
             アプリのログイン：<span data-login-state={status.state}>{HEADLINE[status.state]}</span>
           </div>
-          <div className="text-[12px] text-slate-500">
+          <div className="text-muted-foreground text-[12px]">
             エージェントは、ターミナルの claude とは別の、このアプリ専用のログインで動きます。
             {status.configured && (
               <>
@@ -176,7 +176,7 @@ export function LoginPanel() {
             )}
           </div>
           {needsToken && status.state !== "missing" && (
-            <p className="text-[11.5px] text-slate-500">
+            <p className="text-muted-foreground text-[11.5px]">
               ループはログイン待ちのあいだも止まりません。入れ直すと、10 分以内に続きから動きます。
             </p>
           )}
