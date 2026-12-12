@@ -1,7 +1,7 @@
 # 0047. 公開の流れを、生成から切り離した 4 つめの基盤「配布（delivery）」にする
 
 - 日付：2026-12-11
-- 状態：採用（道具のリリースを入れるかは、本人の確認待ち。[design/delivery.md](../design/delivery.md) の未決事項）
+- 状態：採用（道具のリリースを入れるかは、本人の確認待ち。[design/delivery.md](../design/delivery.md) の未決事項）。トップのページと公開用リポジトリを TC が持つ点は [0066](0066-split-reading-room-repository.md) で改める
 
 ## 状況
 
