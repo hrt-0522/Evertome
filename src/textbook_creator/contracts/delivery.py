@@ -7,6 +7,16 @@
 - 一度作ったものは書き換えない。読む側は、読むたびに指紋を確かめる
 - 説明書きにはこの約束のバージョン（schema_version）を付ける。知らないバージョンは読まない
 
+本のサイトの決まり（Reading Room が並べて配るため。ADR 0066）：
+- 中身は Reading Room の `<公開用の名前>/` の下に置かれる。その下だけで完結させる
+  （ほかの本やサイトの根を指す道を使わない）
+- 外のサイトを読み込まない。埋め込みのスクリプトや装飾を使わない（サイト全体の CSP は 'self' だけ）
+- サイトの根のファイル（/favicon.ico・/robots.txt・/_headers など）は Reading Room が出す。
+  本は持たない
+
+Reading Room は textbook-creator を import しないので、説明書きの形は JSON Schema
+（release_manifest_json_schema。リポジトリの contracts/ に書き出す）で渡す。
+
 指紋に入れるもの：ファイル（道と中身の指紋）・本・紹介の項目。作った時刻と道具のバージョンは
 入れない（同じ中身を作り直しても、同じリリースとして扱うため）。
 """
@@ -17,7 +27,7 @@ import json
 import tarfile
 from datetime import datetime
 from pathlib import Path, PurePosixPath
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -85,6 +95,17 @@ class ReleaseManifest(ContractModel):
     built_at: datetime
     metadata: ReleaseMetadata = ReleaseMetadata()
     files: tuple[ReleaseFile, ...] = Field(min_length=1)
+
+
+def release_manifest_json_schema() -> dict[str, Any]:
+    """説明書きの JSON Schema（Draft 2020-12）。Reading Room はこの写しで説明書きを確かめる。"""
+    schema = ReleaseManifest.model_json_schema(mode="validation")
+    return {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": f"https://github.com/hrt-0522/textbook-creator/contracts/release-manifest.v{RELEASE_SCHEMA_VERSION}.schema.json",
+        **schema,
+        "description": "約束 5：公開できる本のバージョン（リリース）の説明書き manifest.json",
+    }
 
 
 def release_id_of(

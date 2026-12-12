@@ -7,6 +7,8 @@ textbook loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simul
                                  1 冊のループを動かす（ふだんは画面のサーバーが呼ぶ）
 textbook chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
 textbook openapi [--check]       API の約束を api/openapi.json に書き出す（--check は差を見るだけ）
+textbook contract-schemas [--check]
+                                 基盤どうしの約束の JSON Schema を contracts/ に書き出す
 """
 
 import argparse
@@ -41,6 +43,16 @@ from textbook_creator.workflow.runtime.reader import RunReader
 
 SERVER_LABEL = "local.textbook-creator.server"
 REPOSITORY = Path(__file__).resolve().parents[3]  # textbook_creator のフォルダ（src の 1 つ上）
+# 作り物のセッションの 1 歩の待ち時間。画面で本物らしく動いて見えるように待つ。
+# テストは環境変数で縮める（tests/conftest.py。待つだけで CI の時間を使っていた。#406）
+DEFAULT_SIMULATE_STEP_SECONDS = 0.4
+SIMULATE_STEP_ENV = "TEXTBOOK_SIMULATE_STEP_SECONDS"
+
+
+def default_simulate_step() -> float:
+    """--simulate-step の既定（環境変数 TEXTBOOK_SIMULATE_STEP_SECONDS があればその値）。"""
+    value = os.environ.get(SIMULATE_STEP_ENV)
+    return float(value) if value else DEFAULT_SIMULATE_STEP_SECONDS
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -64,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
     loop_parser.add_argument(
         "--simulate", action="store_true", help="作り物のセッションで動かす（利用枠を使わない）"
     )
-    loop_parser.add_argument("--simulate-step", type=float, default=0.4)
+    loop_parser.add_argument("--simulate-step", type=float, default=default_simulate_step())
     loop_parser.add_argument(
         "--graph", choices=sorted(PHASE_LABELS), help="動かすグラフ（なければ本の状態で決める）"
     )
@@ -73,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
     chapter_parser.add_argument("chapter_id")
     openapi_parser = commands.add_parser("openapi", help="API の約束を api/openapi.json に書き出す")
     openapi_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
+    schemas_parser = commands.add_parser(
+        "contract-schemas", help="基盤どうしの約束の JSON Schema を contracts/ に書き出す"
+    )
+    schemas_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
     arguments = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
@@ -91,6 +107,10 @@ def main(argv: list[str] | None = None) -> int:
         return chapter(arguments.book, arguments.chapter_id)
     if arguments.command == "openapi":
         return write_openapi(arguments.check)
+    if arguments.command == "contract-schemas":
+        from textbook_creator.entrypoints.contract_schemas import write_contract_schemas
+
+        return write_contract_schemas(arguments.check)
     return loop(arguments)
 
 

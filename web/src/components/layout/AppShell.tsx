@@ -127,7 +127,7 @@ export function AppShell(props: AppShellProps) {
   }, [setChatOpen]);
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
-      <PhoneBar section={section} bookId={bookId} bookName={bookName} onChat={() => setChatOpen(!chatOpen)} />
+      <PhoneBar section={section} bookId={bookId} bookName={bookName} />
       <aside
         style={navCollapsed ? undefined : { width: navWidth }}
         className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/5 bg-black/20 py-5 backdrop-blur transition-[width] md:flex ${
@@ -159,19 +159,6 @@ export function AppShell(props: AppShellProps) {
           <ShellNav section={section} bookId={bookId} bookName={bookName} collapsed={navCollapsed} />
         </div>
         <div className="mt-3 flex shrink-0 flex-col gap-3">
-          <button
-            type="button"
-            onClick={() => setChatOpen(!chatOpen)}
-            title={chatOpen ? "チャットを閉じる" : "チャットを開く（使い方を聞く・修正を頼む）"}
-            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] transition-colors ${
-              chatOpen
-                ? "bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/20"
-                : "text-slate-300 hover:bg-white/5 hover:text-slate-100"
-            }`}
-          >
-            <MessageCircle size={16} className="shrink-0" />
-            {!navCollapsed && SHELL_LABELS.chat}
-          </button>
           <LogoutButton collapsed={navCollapsed} />
           <button
             type="button"
@@ -184,12 +171,14 @@ export function AppShell(props: AppShellProps) {
           </button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-4 md:px-6 md:py-5">
+      {/* 浮かぶチャットのボタンが表や下のボタンを隠さないよう、本文の下に余白を取る */}
+      <main className="min-w-0 flex-1 px-4 pt-4 pb-24 md:px-6 md:pt-5">
         <ServerNotice />
         {crumbs.length > 0 && <Breadcrumbs crumbs={crumbs} />}
         {header}
         {children}
       </main>
+      {!chatOpen && <ChatLauncher onOpen={() => setChatOpen(true)} />}
       {chatOpen && (
         <ChatPanel
           bookId={bookId}
@@ -307,17 +296,7 @@ function ShellNav({
  * 狭い画面（md より狭い）の上の帯。案内は画面を占めないよう引き出しにたたむ（#370、ui.md 7 節）。
  * 引き出しの中は広い画面の案内と同じ。選ぶと閉じる。
  */
-function PhoneBar({
-  section,
-  bookId,
-  bookName,
-  onChat,
-}: {
-  section: Section;
-  bookId?: string;
-  bookName?: string;
-  onChat: () => void;
-}) {
+function PhoneBar({ section, bookId, bookName }: { section: Section; bookId?: string; bookName?: string }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="border-border bg-background/90 sticky top-0 z-30 flex items-center gap-2 border-b px-3 py-2 backdrop-blur md:hidden">
@@ -342,10 +321,25 @@ function PhoneBar({
         </div>
         <span className="truncate text-sm font-semibold text-slate-100">{bookName ?? "Textbook Creator"}</span>
       </Link>
-      <Button variant="ghost" size="icon" aria-label={SHELL_LABELS.chat} className="ml-auto" onClick={onChat}>
-        <MessageCircle />
-      </Button>
     </header>
+  );
+}
+
+/**
+ * チャット欄の入口（#395、ADR 0069）。どのページでも右下に浮かべ、同じ場所から呼べるようにする。
+ * 欄を開いているあいだは、欄の「閉じる」と重ならないよう出さない。
+ */
+function ChatLauncher({ onOpen }: { onOpen: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={SHELL_LABELS.chat}
+      title="チャットを開く（使い方を聞く・修正を頼む）"
+      className="fixed right-5 bottom-5 z-30 grid size-12 place-items-center rounded-full bg-cyan-400 text-slate-950 shadow-lg ring-1 shadow-black/40 ring-cyan-200/40 transition-colors hover:bg-cyan-300 focus-visible:ring-2 focus-visible:ring-cyan-100 focus-visible:outline-none"
+    >
+      <MessageCircle size={22} />
+    </button>
   );
 }
 
