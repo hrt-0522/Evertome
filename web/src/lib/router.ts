@@ -1,82 +1,202 @@
-import { useEffect, useState } from "react";
+import { linkOptions } from "@tanstack/react-router";
+
+/**
+ * 画面の場所（ふつうのパス。#353、ADR 0048、docs/design/ui.md 4 節）。
+ * ルートの木は routes.tsx にある。ここには、ページへのリンクの作り方と、パンくずと、
+ * 古い #/ のブックマークの読み替えを置く。
+ *   /books                                 本の一覧
+ *   /books/<本>                            本の概要（状態と Start・Stop）
+ *   /books/<本>/requirements               要件定義
+ *   /books/<本>/documents[/<文書>]         設計書
+ *   /books/<本>/runs                       実行の一覧
+ *   /books/<本>/runs/<実行>/<タブ>         実行の中身
+ *   /books/<本>/finish                     仕上げ
+ *   /books/<本>/revisions                  修正
+ *   /books/<本>/ledger                     決めごと台帳
+ *   /books/<本>/links                      参照したリンク
+ *   /books/<本>/outputs                    成果物
+ */
 
 export type Tab = "overview" | "trace" | "metrics" | "roles" | "domain";
 export const TABS: Tab[] = ["overview", "trace", "metrics", "roles", "domain"];
 
-/**
- * 画面の場所（URL の # のあと）。どれもブックマークできる。
- *   #/                         本の一覧
- *   #/books/<本>                    本のトップ（状態と Start・Stop）
- *   #/books/<本>/intake             要件定義
- *   #/books/<本>/docs/<文書>        設計書
- *   #/books/<本>/outputs            成果物（本の HTML・PDF・書き出し）
- *   #/books/<本>/finish             仕上げ（報告と、仕上げエージェントが直した差分）
- *   #/books/<本>/revise             修正（修正項目の一覧）
- *   #/books/<本>/ledger             決めごと台帳（決定の一覧と、値の差し替え）
- *   #/books/<本>/links              参照したリンク（エージェントが見に行った URL と結果。#168）
- *   #/books/<本>/runs               実行の一覧
- *   #/books/<本>/runs/<実行>/<タブ>  実行の中身
- */
-export type Route =
-  | { page: "books" }
-  | { page: "book"; bookId: string }
-  | { page: "intake"; bookId: string }
-  | { page: "docs"; bookId: string; docId: string | null }
-  | { page: "runs"; bookId: string }
-  | { page: "outputs"; bookId: string }
-  | { page: "finish"; bookId: string }
-  | { page: "revise"; bookId: string }
-  | { page: "ledger"; bookId: string }
-  | { page: "links"; bookId: string }
-  | { page: "run"; bookId: string; runId: string; tab: Tab };
+export const TAB_LABELS: Record<Tab, string> = {
+  overview: "概要",
+  trace: "トレース",
+  metrics: "メトリクス",
+  roles: "役とスキル",
+  domain: "本の状態",
+};
 
-export function parseHash(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
-  if (parts[0] !== "books" || !parts[1]) return { page: "books" };
-  const bookId = parts[1];
-  if (parts[2] === "intake") return { page: "intake", bookId };
-  if (parts[2] === "docs") return { page: "docs", bookId, docId: parts[3] ?? null };
-  if (parts[2] === "runs" && parts[3]) {
-    const tab = (TABS as string[]).includes(parts[4] ?? "") ? (parts[4] as Tab) : "overview";
-    return { page: "run", bookId, runId: parts[3], tab };
+/** 左の案内の項目（画面の中の名前。チャット欄にも今いるページとして渡す） */
+export type Section =
+  "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links";
+
+/** 左の案内・パンくず・見出しで同じ名前を使う（ui.md 5 節） */
+export const SECTION_LABELS: Record<Exclude<Section, "books" | "book" | "run">, string> = {
+  intake: "要件定義",
+  docs: "設計書",
+  runs: "実行",
+  outputs: "成果物",
+  finish: "仕上げ",
+  revise: "修正",
+  ledger: "決めごと台帳",
+  links: "参照したリンク",
+};
+
+export function booksLink() {
+  return linkOptions({ to: "/books" });
+}
+
+export function bookLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId", params: { bookId } });
+}
+
+export function intakeLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/requirements", params: { bookId } });
+}
+
+export function documentsLink(bookId: string, docId?: string) {
+  return docId
+    ? linkOptions({ to: "/books/$bookId/documents/$docId", params: { bookId, docId } })
+    : linkOptions({ to: "/books/$bookId/documents", params: { bookId } });
+}
+
+export function runsLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/runs", params: { bookId } });
+}
+
+export function runLink(bookId: string, runId: string, tab: Tab = "overview") {
+  return linkOptions({ to: "/books/$bookId/runs/$runId/$tab", params: { bookId, runId, tab } });
+}
+
+export function outputsLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/outputs", params: { bookId } });
+}
+
+export function finishLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/finish", params: { bookId } });
+}
+
+export function revisionsLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/revisions", params: { bookId } });
+}
+
+export function ledgerLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/ledger", params: { bookId } });
+}
+
+export function linksLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/links", params: { bookId } });
+}
+
+/** 本の中の項目へのリンク（左の案内とパンくずが使う） */
+export function sectionLink(section: keyof typeof SECTION_LABELS, bookId: string) {
+  switch (section) {
+    case "intake":
+      return intakeLink(bookId);
+    case "docs":
+      return documentsLink(bookId);
+    case "runs":
+      return runsLink(bookId);
+    case "outputs":
+      return outputsLink(bookId);
+    case "finish":
+      return finishLink(bookId);
+    case "revise":
+      return revisionsLink(bookId);
+    case "ledger":
+      return ledgerLink(bookId);
+    case "links":
+      return linksLink(bookId);
   }
-  if (parts[2] === "runs") return { page: "runs", bookId };
-  if (parts[2] === "outputs") return { page: "outputs", bookId };
-  if (parts[2] === "finish") return { page: "finish", bookId };
-  if (parts[2] === "revise") return { page: "revise", bookId };
-  if (parts[2] === "ledger") return { page: "ledger", bookId };
-  if (parts[2] === "links") return { page: "links", bookId };
-  return { page: "book", bookId };
 }
 
-const enc = encodeURIComponent;
+/** ページへのリンク（Link に広げて渡す） */
+export type PageLink =
+  | ReturnType<typeof booksLink>
+  | ReturnType<typeof bookLink>
+  | ReturnType<typeof documentsLink>
+  | ReturnType<typeof runLink>
+  | ReturnType<typeof sectionLink>;
 
-export function bookHref(
-  bookId: string,
-  view: "" | "intake" | "runs" | "outputs" | "finish" | "revise" | "ledger" | "links" = "",
-): string {
-  return `#/books/${enc(bookId)}${view ? `/${view}` : ""}`;
-}
-
-/** 書き出した本（site/）のページ。API が本のフォルダから出す。 */
+/** 書き出した本（site/）のページ。API が本のフォルダから出す（画面の外なので、ふつうの a で開く） */
 export function siteHref(bookId: string, path = "index.html"): string {
   return `/api/v1/books/${encodeURIComponent(bookId)}/site/${path}`;
 }
 
-export function docsHref(bookId: string, docId?: string): string {
-  return `#/books/${enc(bookId)}/docs${docId ? `/${enc(docId)}` : ""}`;
+// ---- パンくず ---------------------------------------------------------------
+
+export interface Crumb {
+  label: string;
+  link?: PageLink;
+  /** 今いるページ（リンクにせず、aria-current を付ける） */
+  current?: boolean;
 }
 
-export function runHref(bookId: string, runId: string, tab: Tab = "overview"): string {
-  return `#/books/${enc(bookId)}/runs/${enc(runId)}/${tab}`;
+export interface PlaceInBook {
+  section: Section;
+  bookId?: string;
+  bookName?: string;
+  runId?: string;
+  tab?: Tab;
+  docId?: string | null;
 }
 
-export function useRoute(): Route {
-  const [route, setRoute] = useState(() => parseHash(window.location.hash));
-  useEffect(() => {
-    const onChange = () => setRoute(parseHash(window.location.hash));
-    window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
-  }, []);
-  return route;
+/** パンくず。本の一覧より下のページに出す。名前は左の案内と同じにする（ui.md 5 節） */
+export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
+  const { section, bookId } = place;
+  if (section === "books" || !bookId) return [];
+  const crumbs: Crumb[] = [
+    { label: "本の一覧", link: booksLink() },
+    { label: place.bookName ?? bookId, link: bookLink(bookId) },
+  ];
+  if (section === "run") {
+    crumbs.push({ label: SECTION_LABELS.runs, link: runsLink(bookId) });
+    if (place.runId) {
+      crumbs.push({ label: place.runId, link: runLink(bookId, place.runId) });
+      crumbs.push({ label: TAB_LABELS[place.tab ?? "overview"] });
+    }
+  } else if (section !== "book") {
+    crumbs.push({ label: SECTION_LABELS[section], link: sectionLink(section, bookId) });
+    if (section === "docs" && place.docId) crumbs.push({ label: place.docId });
+  }
+  const last = crumbs[crumbs.length - 1];
+  crumbs[crumbs.length - 1] = { label: last.label, current: true };
+  return crumbs;
+}
+
+// ---- 古い #/ のブックマーク ---------------------------------------------------
+
+const LEGACY_VIEWS: Record<string, string> = {
+  intake: "requirements",
+  docs: "documents",
+  revise: "revisions",
+  runs: "runs",
+  outputs: "outputs",
+  finish: "finish",
+  ledger: "ledger",
+  links: "links",
+};
+
+/**
+ * 古い `#/books/...` の場所を、新しいパスに読み替える（ブックマークを壊さない）。
+ * ハッシュがないときは null。読めない形は本の一覧へ。
+ */
+export function legacyHashToPath(hash: string): string | null {
+  const body = hash.replace(/^#\/?/, "");
+  if (!hash.startsWith("#") || (body === "" && hash !== "#/")) return null;
+  const parts = body.split("/").filter(Boolean);
+  if (parts[0] !== "books" || !parts[1]) return "/books";
+  const book = `/books/${parts[1]}`;
+  const view = parts[2];
+  if (!view) return book;
+  if (view === "runs" && parts[3]) {
+    const tab = (TABS as string[]).includes(parts[4] ?? "") ? parts[4] : "overview";
+    return `${book}/runs/${parts[3]}/${tab}`;
+  }
+  const next = LEGACY_VIEWS[view];
+  if (!next) return book;
+  if (view === "docs" && parts[3]) return `${book}/documents/${parts[3]}`;
+  return `${book}/${next}`;
 }

@@ -9,14 +9,16 @@ entrypoints/bootstrap.py と entrypoints/cli.py の serve。ここからは adap
 """
 
 import asyncio
+import re
 from collections.abc import Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
+from starlette.convertors import Convertor, register_url_convertor
 
 from textbook_creator.application.jobs import fail_interrupted
 from textbook_creator.application.services import BookServices
@@ -71,6 +73,25 @@ from textbook_creator.entrypoints.evaluating import Evaluations
 from textbook_creator.evaluations.adapters.run_store import JsonlRunStore
 
 STATIC_DIR = Path(__file__).parent / "static"  # 画面（web/ をビルドしたもの）
+# 画面を返さないパスの頭（API・画面のファイル・OAuth の決まった場所）
+SERVER_ONLY_PREFIXES = ("api", "assets", ".well-known")
+
+
+class ScreenPathConvertor(Convertor[str]):
+    """画面の場所のパス。SERVER_ONLY_PREFIXES で始まるパスには当てはまらない。"""
+
+    regex = (
+        "(?!(?:" + "|".join(re.escape(prefix) for prefix in SERVER_ONLY_PREFIXES) + ")(?:/|$)).*"
+    )
+
+    def convert(self, value: str) -> str:
+        return value
+
+    def to_string(self, value: str) -> str:
+        return value
+
+
+register_url_convertor("screen_path", ScreenPathConvertor())
 # OpenAPI に載せる鍵の渡し方（操作ごとの security と x-required-scope は document_security で足す）
 SECURITY_SCHEMES = {
     "bearer": {
@@ -277,5 +298,13 @@ def create_app(
     app.add_api_route("/index.html", index, methods=["GET"], include_in_schema=False)
     if (static_dir / "assets").exists():
         app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+
+    # 画面の場所はふつうのパス（/books/<本>/runs など。#353、ADR 0048）。API と画面のファイル
+    # 以外のパスには画面を返し、画面がパスを読んでページを出す。API のパスはこのルートに
+    # かからないので、知らない場所は 404、ほかのメソッドだけある場所は 405 のまま
+    def screen_path(path: str) -> Response:
+        return index()
+
+    app.add_api_route("/{path:screen_path}", screen_path, methods=["GET"], include_in_schema=False)
 
     return app

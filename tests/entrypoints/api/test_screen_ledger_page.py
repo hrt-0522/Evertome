@@ -38,7 +38,7 @@ def book_with_ledger(library):
 
 def test_decisions_are_listed_by_kind_and_a_value_can_be_replaced(page, server, library):
     book = book_with_ledger(library)
-    page.goto(f"{server.url}/#/books/{book.id}")
+    page.goto(f"{server.url}/books/{book.id}")
     page.get_by_role("link", name="決めごと台帳").click()
     page.locator("[data-ledger-entry=L001]").wait_for()
 

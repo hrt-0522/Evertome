@@ -29,7 +29,7 @@ def book_with_items(library):
 
 def test_only_items_for_you_are_shown_with_a_count_of_the_rest(page, server, library):
     book, stuck = book_with_items(library)
-    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    page.goto(f"{server.url}/books/{book.id}/revisions")
     page.locator(f"[data-revision={stuck.id}]").wait_for()
     assert page.locator("[data-revision]").count() == 1  # 採用・直したは出さない
     progress = page.locator("[data-revise-progress]")
@@ -44,7 +44,7 @@ def test_only_items_for_you_are_shown_with_a_count_of_the_rest(page, server, lib
 
 def test_ask_the_chat_about_an_item(page, server, library):
     book, stuck = book_with_items(library)
-    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    page.goto(f"{server.url}/books/{book.id}/revisions")
     card = page.locator(f"[data-revision={stuck.id}]")
     card.get_by_role("button", name="チャットで相談する").click()
 
@@ -59,7 +59,7 @@ def test_ask_the_chat_about_an_item(page, server, library):
 def test_retry_a_stuck_item_from_the_chat(page, server, library):
     """チャットの案（作り物）で、要確認の項目をやり直す（#56、#47 の C2）。"""
     book, stuck = book_with_items(library)
-    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    page.goto(f"{server.url}/books/{book.id}/revisions")
     page.locator(f"[data-revision={stuck.id}]").get_by_role(
         "button", name="チャットで相談する"
     ).click()

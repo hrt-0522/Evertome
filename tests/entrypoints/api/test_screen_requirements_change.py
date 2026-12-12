@@ -28,7 +28,7 @@ def test_choose_to_replan_after_the_assessment(page, server, library):
     }
     write_json_atomic(requirements_change.record_path(services, 2), record)
 
-    page.goto(f"{server.url}/#/books/{book.id}/intake")
+    page.goto(f"{server.url}/books/{book.id}/requirements")
     panel = page.locator("[data-requirements-change='2']")
     panel.wait_for()
     assert "おすすめ：一部を直す" in panel.inner_text() and "ch01" in panel.inner_text()
@@ -69,7 +69,7 @@ def test_choose_a_partial_update(page, server, library):
     }
     write_json_atomic(requirements_change.record_path(services, 2), record)
 
-    page.goto(f"{server.url}/#/books/{book.id}/intake")
+    page.goto(f"{server.url}/books/{book.id}/requirements")
     panel = page.locator("[data-requirements-change='2']")
     panel.get_by_role("button", name="一部を直す").click()
     panel.wait_for(state="detached", timeout=30_000)

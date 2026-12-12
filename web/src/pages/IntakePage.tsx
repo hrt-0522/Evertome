@@ -18,7 +18,8 @@ import { AgentMessage } from "../components/ui/AgentMessage";
 import { Card } from "../components/ui/Card";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatClock, formatDateTime } from "../lib/format";
-import { bookHref } from "../lib/router";
+import { Link } from "@tanstack/react-router";
+import { bookLink } from "../lib/router";
 import { useReloadOn } from "../api/useEvents";
 
 /**
@@ -226,9 +227,9 @@ function Notice({ text, bookId }: { text: string; bookId: string }) {
   return (
     <div className="mb-4 flex items-center justify-between rounded-xl bg-lime-400/10 px-4 py-2.5 text-[13px] text-lime-100 ring-1 ring-lime-400/30">
       {text}
-      <a href={bookHref(bookId)} className="font-semibold text-lime-200 underline-offset-2 hover:underline">
-        状態と操作を見る →
-      </a>
+      <Link {...bookLink(bookId)} className="font-semibold text-lime-200 underline-offset-2 hover:underline">
+        概要を見る →
+      </Link>
     </div>
   );
 }

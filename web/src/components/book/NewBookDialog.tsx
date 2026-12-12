@@ -2,7 +2,8 @@ import { FlaskConical, FolderPlus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../../lib/bookId";
-import { bookHref } from "../../lib/router";
+import { useNavigate } from "@tanstack/react-router";
+import { intakeLink } from "../../lib/router";
 
 /**
  * 新しい本：題と英語の名前を決めると、books/<英語の名前>/ にその本のフォルダを作る（#207）。
@@ -11,6 +12,7 @@ import { bookHref } from "../../lib/router";
  * 作ったら要件定義へ進む。控えのリポジトリを作れなかったときは、理由を見せてから進む。
  */
 export function NewBookDialog({ onClose }: { onClose: () => void }) {
+  const navigate = useNavigate();
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [simulate, setSimulate] = useState(false);
@@ -30,7 +32,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
   const canCreate = name.trim() !== "" && (simulate ? slugText === "" || slugValid : slugValid) && !busy;
 
   const openIntake = (bookId: string) => {
-    window.location.hash = bookHref(bookId, "intake").replace(/^#/, "");
+    void navigate(intakeLink(bookId));
     onClose();
   };
 

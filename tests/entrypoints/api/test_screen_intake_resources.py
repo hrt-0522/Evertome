@@ -13,7 +13,7 @@ def test_place_files_by_choosing_and_by_dropping_then_remove_one(page, server, l
     book = library.create("本", simulate=True)
     guide = tmp_path / "試験ガイド.pdf"
     guide.write_bytes(make_pdf(["Exam Guide Version 1.1", "Domain 2"]))
-    page.goto(f"{server.url}/#/books/{book.id}/intake")
+    page.goto(f"{server.url}/books/{book.id}/requirements")
 
     # ファイルを選ぶ
     with page.expect_file_chooser() as chooser:

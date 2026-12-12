@@ -22,7 +22,7 @@ def test_backup_is_set_and_records_are_listed_on_the_outputs_page(page, server, 
     )
     book = library.create("DevOps", simulate=True)
 
-    page.goto(f"{server.url}/#/books/{book.id}/outputs")
+    page.goto(f"{server.url}/books/{book.id}/outputs")
     page.get_by_text("まだ記録はありません").wait_for()
     page.get_by_label("控えのリポジトリの URL").fill(f"file://{remote}")
     page.get_by_role("button", name="保存して送る").click()
@@ -49,7 +49,7 @@ def test_older_records_are_read_page_by_page(page, server, library):
         (book.root / "note.md").write_text(f"{number}", encoding="utf-8")
         versioning.record(f"記録 {number:02d}")
 
-    page.goto(f"{server.url}/#/books/{book.id}/outputs")
+    page.goto(f"{server.url}/books/{book.id}/outputs")
     records = page.get_by_role("list", name="バージョンの記録")
     records.get_by_text("記録 51").wait_for()
     page.get_by_role("button", name="もっと見る（50 件）").click()

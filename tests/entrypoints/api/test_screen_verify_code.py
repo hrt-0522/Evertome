@@ -9,7 +9,7 @@ pytestmark = needs_chromium
 
 def test_turn_on_code_verification(page, server, library):
     book = library.create("検証する本", simulate=True)
-    page.goto(f"{server.url}/#/books/{book.id}")
+    page.goto(f"{server.url}/books/{book.id}")
     toggle = page.get_by_label("章のコードをサンドボックスで動かして確かめる")
     toggle.wait_for()
     assert not toggle.is_checked()
@@ -23,7 +23,7 @@ def test_turn_on_code_verification(page, server, library):
 
 def test_add_a_data_domain_for_the_verifier(page, server, library):
     book = library.create("データを取る本", simulate=True)
-    page.goto(f"{server.url}/#/books/{book.id}")
+    page.goto(f"{server.url}/books/{book.id}")
     page.get_by_label("章のコードをサンドボックスで動かして確かめる").check()
     domains = page.locator("textarea[data-verify-domains]")
     domains.wait_for()

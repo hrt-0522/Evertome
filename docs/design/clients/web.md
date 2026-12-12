@@ -12,7 +12,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 3. 一覧（画面）
 
-案内の 2 段・ページの型・URL の決まりの正本は [../ui.md](../ui.md) の 2〜4 節（[ADR 0048](../../adr/0048-two-level-navigation-and-path-urls.md)）。ここには、画面ごとに主に使う API の資源を書く。URL はふつうのパス（移るあいだは今の `#/` の URL も動く。#353）。
+案内の 2 段・ページの型・URL の決まりの正本は [../ui.md](../ui.md) の 2〜4 節（[ADR 0048](../../adr/0048-two-level-navigation-and-path-urls.md)）。ここには、画面ごとに主に使う API の資源を書く。URL はふつうのパス（#353）。前の `#/books/...` の URL は、開いたときに新しいパスへ置き換える（`web/src/lib/router.ts` の `legacyHashToPath`）。サーバーは `/api/`・`/assets/`・`/.well-known/` 以外のパスに画面の index.html を返す。まだないページ（状態・トレース・章・公開・設定など）は、作る Issue で足す。
 
 | 画面 | URL | 主に使う資源 |
 | --- | --- | --- |
@@ -63,7 +63,8 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 7. 作り
 
-- 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作。移るあいだは、今の自作の `lib/router.ts`・`api/client.ts` と並ぶ
+- 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作。データの取得は移るあいだ、今の自作の `api/client.ts` と並ぶ（#352）
+- 画面の場所は TanStack Router（`web/src/routes.tsx` にルートの木、`web/src/lib/router.ts` にリンクの作り方・パンくず・前の URL の読み替え）。リンクは `<Link {...runLink(...)}>` のように型付きで作り、`<a href>` で画面の中へ飛ばない（ページを読み込み直してしまう）
 - web/（React・TypeScript・Vite）。型は `npm run api:types` で api/openapi.json から作った `src/api/schema.d.ts` を使い、呼び出しは openapi-fetch で型付きにする（手書きの types.ts はなくす）
 - イベントの受け取りは 1 か所（`useEvents`）にまとめ、各画面は「どの資源の知らせで読み直すか」だけを書く
 - 画面は、API の答えにある「状態」と「できる操作」でボタンを出し分ける。状態の移り方を画面で決め打ちしない

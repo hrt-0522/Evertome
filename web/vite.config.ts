@@ -5,7 +5,8 @@ import { defineConfig } from "vite";
 // ビルドした画面は Python のパッケージの中に置き、FastAPI が配る
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: "./",
+  // 画面の場所はふつうのパス（/books/...）。どの深さのページからも同じファイルを読むよう、根からのパスにする（#353）
+  base: "/",
   build: {
     outDir: "../src/textbook_creator/entrypoints/api/static",
     emptyOutDir: true,
