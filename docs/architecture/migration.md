@@ -12,7 +12,7 @@
 | 3b（#12） | 保存と書き出しの差し込み：約束を domain/ports.py に置き、entrypoints/bootstrap.py の open_book が組み立てた BookServices を外から渡す（ノードには workflow の NodeContext.services から。2026-11-12 決定）。台帳・修正項目・仕上げの状態のクラスから規則を domain に取り出す | 済み |
 | 3c（#13） | エージェントとの対話の差し込み：チャットと要件定義は domain/ports.py の AgentDialog（自前の DialogRequest）を通して動かし、ClaudeAgentOptions への組み替えは adapters/claude/dialog.py に置く。作り物の役には SimulatedRequest を渡す。外部のパッケージも見る契約を足す | 済み |
 | 4a | 見回り（Supervisor）を application/supervisor.py に移す。プロセスの起動・生存の確認・コードの更新時刻は adapters/process（約束は LoopLauncher）に、本（Book）は domain/book.py に、本の一覧の約束は BookCatalog にする。entrypoints/bootstrap.py の make_supervisor で組み立てる | 済み（#18） |
-| 4b | server を entrypoints/api のルーター（books・intake・finish・revisions・chat・ledger・runs）に分け、画面に返す形と手順（台帳の承認と取り込み、修正項目の追加と書き換えなど）を application の関数に移す。server/ をなくし、画面の API が adapters を直接使わないことも契約にする | この PR |
+| 4b | server を entrypoints/api のルーター（books・intake・finish・revisions・chat・ledger・runs）に分け、画面に返す形と手順（台帳の承認と取り込み、修正項目の追加と書き換えなど）を application の関数に移す。server/ をなくし、画面の API が adapters を直接使わないことも契約にする | 済み |
 | 5 | ジャンルの設定（GenreProfile と genres/tech_book.toml）。books/ の形にバージョンを付ける | まだ |
 | 6 | 更新のバッチ（参考文献の写しと確かめ直し、フィードバックの回収、entrypoints/batch.py） | まだ |
 
@@ -39,6 +39,10 @@ src/textbook_creator/
 │                   documents/（人が渡した文書を読める形にする：PDF の文字起こし。#71）・
                   versioning/（本のバージョンを本のフォルダの git で記録し、控えに送る。#86。
                   控えのリポジトリを gh で作る。#100）
+├── delivery/       配布の基盤（domain・application・adapters。生成を知らない。ADR 0047・design/delivery.md）
+├── evaluations/    評価の基盤（domain・application・adapters。生成と配布を知らない。ADR 0038）
+├── contracts/      基盤どうしの約束の型（標準ライブラリと Pydantic だけ。solution-strategy.md の約束 1〜5）
+├── manual/         アプリに同梱する使い方
 ├── common/         files.py
 └── entrypoints/    api/（画面のサーバー：app.py・deps.py・jobs.py・security.py・routers/・static/）・
                     cli.py・launchd.py・bootstrap.py（open_book：本 1 冊ぶんの置き場・書き出し・対話の口、

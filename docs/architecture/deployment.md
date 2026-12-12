@@ -61,7 +61,7 @@ flowchart TB
 | 道具のフォルダ（本人の Mac の作業フォルダ） | 道具のコード（GitHub の道具のリポジトリの写し）、`logs/` | GitHub の道具のリポジトリ |
 | `books/`（道具のフォルダの中。道具の git では無視） | 1 冊 1 フォルダ（[design/data.md](../design/data.md)）。置き場所は `TEXTBOOK_BOOKS_DIR` で変えられる | 本ごとの git → GitHub の非公開リポジトリ `book-<名前>`（[ADR 0030](../adr/0030-per-book-git-history.md)）。`runs/` などは控えに入らない |
 | `books/.evaluations/` | 採点の記録（本ごとの JSON Lines。追記だけ）と、LLM の採点役のセッションのログ（#346） | なし（採点し直せる。観測の基盤の置き場ができたらそちらへ移す） |
-| `books/.publish/` | 公開の設定と、公開用リポジトリの写し | 公開用リポジトリ（`textbook_site`）→ Cloudflare Pages（[ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)）。別のリポジトリ Reading Room（`~/Private/Tech/Dev/reading-room`）に移す（[ADR 0066](../adr/0066-split-reading-room-repository.md)） |
+| `books/.publish/` | 公開の設定と、公開用リポジトリの写し | 公開用リポジトリ（`textbook_site`）→ Cloudflare Pages（[ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)）。別のリポジトリ Reading Room（`hrt-0522/reading-room`）に移す（[ADR 0066](../adr/0066-split-reading-room-repository.md)） |
 | アプリのフォルダ（`~/Library/Application Support/Textbook Creator`。本人だけが読める） | 長期トークン `login.json`、アプリ専用の claude の設定 | なし（失ったら `claude setup-token` で作り直す。[ADR 0031](../adr/0031-separate-app-login.md)） |
 
 ### 道具を新しくするとき
