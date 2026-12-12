@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Textbook Creator</title>
+  <!-- 黒地に白い開いた本、まわりを水色のループの矢印が回る（#413）。Reading Room は同じ本を青の地に置く -->
+  <rect width="64" height="64" rx="14" fill="#0a0e16"/>
+  <path d="M32 9A23 23 0 1 1 13.2 18.8" stroke="#22d3ee" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <path fill="#22d3ee" d="M16.9 13.5L17.1 22.8L8.1 16.4z"/>
+  <path fill="#fff" d="M17 23q7.5-3 14 1.5v19q-6-4-14-1.5z M47 23q-7.5-3-14 1.5v19q6-4 14-1.5z"/>
+</svg>

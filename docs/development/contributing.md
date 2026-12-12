@@ -14,7 +14,7 @@
    - 振る舞いを変えないリファクタリングは、新しいテストの代わりに、今のテストが通り続けることで確かめる（足りなければ、先に今の振る舞いを押さえるテストを足す）
    - 文書だけの変更には、テストは要らない
 4. **出す前に確かめる**（4 節）
-5. **コミットしてプッシュし、PR を作る**：1 つの PR は 1 つのコミット。PR の本文に `Closes #番号` を書き（マージすると Issue が閉じる）、`automerge` のラベルを付ける
+5. **コミットしてプッシュし、PR を作る**：1 つの PR は 1 つの変更。main には squash で 1 つのコミットとして入り、その題は PR の題になる。だから PR の中で直しを追いコミットにしてよい（force push で 1 つにまとめなくてよい）。PR の本文に `Closes #番号` を書き（マージすると Issue が閉じる）、`automerge` のラベルを付ける
 6. **列の順にマージされる**：`automerge` のラベルがあれば、自動マージ（`.github/workflows/automerge.yml`、決め方は `scripts/automerge_queue.py`。#76・#236）が、ラベルの付いた PR を**番号の小さい順に 1 本ずつ**進める。先頭の PR だけに main を取り込み、CI を動かし、通れば squash でマージして次の先頭へ進む（マージキューの代わり。マージキューは個人の非公開リポジトリでは使えない）。main の取り込みと重い CI は一度に 1 本だけ動く
    - main はルールセットで守られている（[operations/github.md](../operations/github.md)）。main に直に push できず、CI の「CI（重い検査まで通った）」の印のない PR はマージできない。印は重いジョブまで全部通ったときだけ出る
    - ラベルの付いた PR は、push しても重い検査（Python・API・画面）を動かさない。動くのは軽い検査（PR の決まり・文書の鮮度）だけ。重い検査は列の先頭になってから 1 回だけ動く。だから出す前の確かめ（4 節）は手元で必ず済ませる。並べて出した PR がそれぞれ検査を動かすと、1 本マージするたびに全部やり直しになり、n 本で n×(n+1)/2 回 CI が動く（2026-12-09 に Actions の無料の分を使い切った）
@@ -26,7 +26,7 @@
    - 自動でマージしたくない PR にはラベルを付けない。ラベルのない PR は、push するたびに重い検査まで全部動く
    - 文書だけの PR（docs/ の下か .md だけ）は、重い検査の中身を tests/docs だけに縮める（scripts/ci_scope.py。#235。[testing.md](testing.md) の 4 節）
 
-Issue とのつながりは CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#116）。ブランチ名が 2 節の形でない、本文に `Closes #番号` がない、ブランチ名の番号を本文で閉じていない、その Issue がない・閉じている、のどれかなら CI が落ち、自動マージもされない。本文を直せば CI が動き直す。dependabot の PR は対象にしない。
+Issue とのつながりは CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#116）。ブランチ名が 2 節の形でない、PR の題が 1 節の形でない、本文に `Closes #番号` がない、ブランチ名の番号を本文で閉じていない、その Issue がない・閉じている、のどれかなら CI が落ち、自動マージもされない。本文を直せば CI が動き直す。dependabot の PR は対象にしない。
 
 大きな変更は、先に分け方を決めて、分けたものごとに Issue を作る。
 
@@ -76,7 +76,7 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 | build | 依存（pyproject.toml・uv.lock・package.json）やビルドの仕組みを変える |
 | chore | 上のどれにも当たらない片付け |
 
-1 つのコミットが 2 つの type にまたがるなら、コミットを分ける。
+1 つの PR が 2 つの type にまたがるなら、PR を分ける（main のコミットは PR ごとに 1 つで、type も 1 つになるため）。PR の中のコミットの題は、最初のものを PR の題と同じにし、追いコミットは短くてよい。
 
 ### 1.2 scope
 
@@ -118,7 +118,7 @@ ci: import-linter で層の向きを検査する
 
 ## 3. PR
 
-- **タイトル**：コミットと同じ形（`<type>(<scope>): <要約>`）。コミットが 1 つなら、`gh pr create --fill` でそのコミットの要約がタイトルになる。
+- **タイトル**：1 節の形（`<type>(<scope>): <要約>`）。squash のマージで main のコミットの題になり、道具のバージョンもこの type で決まる。形は CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#401）。題を直せば CI が動き直す。
 - **本文**：何を変えたか、なぜか、どう確かめたか。最後に `Closes #番号` を書く。
 - **ラベル**：`automerge` を付ける（列の順に CI を通して自動でマージする。0 節 6。止めたいときはラベルを外す）。
 - **マージ**：CI が全部通ってからマージする（自動マージは squash で、ブランチも消す）。自動マージは GitHub Actions の GITHUB_TOKEN で動くので、そのマージの push では main の CI は動かない。main より遅れていない PR だけをマージするので、main に入る中身は PR の CI で確かめたものと同じ。
@@ -144,6 +144,8 @@ npm run build
 ```
 
 画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
+
+ファビコン（`web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直してから `npm run build` し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
 
 設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。クラス図に出すクラスを足す・名前を変えたときは、`scripts/build_docs_data.py` のクラスの一覧（名前と、それがあるモジュール）も直す。
 

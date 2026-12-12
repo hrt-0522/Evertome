@@ -82,6 +82,8 @@
 | [0065](0065-english-place-names-japanese-content.md) | 2026-12-12 | 画面の場所の名前は IT で定番の英語にし、中身は日本語のままにする | 採用 |
 | [0066](0066-split-reading-room-repository.md) | 2026-12-12 | Reading Room を別のリポジトリにし、本はリリースで受け取って組み立てる | 採用 |
 | [0067](0067-protect-main-with-ruleset.md) | 2026-12-12 | GitHub を Pro にし、main をルールセットで守る。必須の検査は CI が出す 1 つの印にする | 採用 |
+| [0068](0068-app-favicon-book-and-loop.md) | 2026-12-12 | 画面のファビコンを「開いた本とループ」にし、SVG から作る | 採用 |
 | [0069](0069-floating-chat-button.md) | 2026-12-12 | チャット欄の入口を、画面の右下に浮かぶボタン 1 つにする | 採用 |
+| [0070](0070-pr-title-is-the-commit.md) | 2026-12-12 | main のコミットは PR ごとに 1 つ（squash）とし、決まりの中心を PR の題に移す | 採用 |
 | [0071](0071-ci-minutes-fewer-jobs-shorter-waits.md) | 2026-12-12 | CI の分を、検査を減らさずにジョブの数と待ち時間で減らす | 採用 |
 | [0072](0072-adr-numbers-checked-in-ci.md) | 2026-12-12 | ADR の番号は、開いている PR も見る道具で決め、重なりは CI で落とす | 採用 |
