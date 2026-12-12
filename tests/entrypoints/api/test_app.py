@@ -3,7 +3,7 @@ import time
 from joserfc import jwt
 from joserfc.jwk import RSAKey
 
-from textbook_creator.entrypoints.api.security import RequestGuard
+from evertome.entrypoints.api.security import RequestGuard
 
 from .conftest import AUDIENCE, AUTH, ISSUER, TOKEN, make_token
 
@@ -367,7 +367,7 @@ def test_every_operation_needs_a_key(client):
 def test_startup_clears_thinking_markers_left_by_a_crashed_server(client, library):
     from fastapi.testclient import TestClient
 
-    from textbook_creator.entrypoints.bootstrap import open_book
+    from evertome.entrypoints.bootstrap import open_book
 
     book = library.create("本")
     services = open_book(book.root)

@@ -6,14 +6,14 @@ from pathlib import Path
 
 from book_fixtures import require_icons
 
-from textbook_creator.adapters.storage.book_files import BookFileStore
-from textbook_creator.adapters.storage.progress import ProgressStore
-from textbook_creator.application.app import PLAN_GRAPH, WRITE_GRAPH, next_graph, respond
-from textbook_creator.application.books import progress_summary
-from textbook_creator.application.phases.write import simulated
-from textbook_creator.common.files import write_json_atomic
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import book_app, make_runner, open_book
+from evertome.adapters.storage.book_files import BookFileStore
+from evertome.adapters.storage.progress import ProgressStore
+from evertome.application.app import PLAN_GRAPH, WRITE_GRAPH, next_graph, respond
+from evertome.application.books import progress_summary
+from evertome.application.phases.write import simulated
+from evertome.common.files import write_json_atomic
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
 
 
 def simulated_book(root: Path) -> None:
@@ -159,8 +159,8 @@ def test_simulated_writer_finds_the_chapter_in_the_prompt():
 async def test_reopened_chapter_tells_the_writer_why_and_lists_assets(book, run_plan):
     from types import SimpleNamespace
 
-    from textbook_creator.adapters.storage.conversations import IntakeStore
-    from textbook_creator.application.phases.write import roles
+    from evertome.adapters.storage.conversations import IntakeStore
+    from evertome.application.phases.write import roles
 
     simulated_book(book)
     await run_plan(book)
@@ -187,7 +187,7 @@ async def test_reopened_chapter_tells_the_writer_why_and_lists_assets(book, run_
 
 
 async def test_chapters_wait_for_missing_assets_and_come_back_when_placed(book, run_plan):
-    from textbook_creator.application.assets import asset_tasks, waiting_chapters_ready
+    from evertome.application.assets import asset_tasks, waiting_chapters_ready
 
     simulated_book(book)
     await run_plan(book)
@@ -244,8 +244,8 @@ async def test_frozen_site_is_left_as_it_is(book, run_plan):
 
 def test_writer_uses_the_number_of_the_chapter_in_the_design(book, run_plan):
     """差し込んだ章（ID は ch03、2 番目）なら、見出しは 2、図のファイルは ID の 03（#60）。"""
-    from textbook_creator.application.checks import chapter_plan
-    from textbook_creator.application.phases.write.prompts import writer_prompt
+    from evertome.application.checks import chapter_plan
+    from evertome.application.phases.write.prompts import writer_prompt
 
     design = {
         "outline": {
@@ -318,7 +318,7 @@ def test_simulated_writer_finds_the_cover_in_the_prompt():
 async def test_the_machine_check_of_the_cover_needs_its_sections_a_figure_and_the_toc(
     book, run_plan
 ):
-    from textbook_creator.application.checks import machine_check
+    from evertome.application.checks import machine_check
 
     simulated_book(book)
     await run_plan(book)

@@ -13,10 +13,10 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import SpanKind, StatusCode
 
-from textbook_creator.entrypoints.telemetry import SERVICE, make_provider, wants_export
-from textbook_creator.workflow.tracing import Tracer, semconv
+from evertome.entrypoints.telemetry import SERVICE, make_provider, wants_export
+from evertome.workflow.tracing import Tracer, semconv
 
-SOURCE = Path(__file__).resolve().parents[3] / "src" / "textbook_creator"
+SOURCE = Path(__file__).resolve().parents[3] / "src" / "evertome"
 
 
 @pytest.fixture

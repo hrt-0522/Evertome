@@ -12,15 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.contracts.delivery import (
+from evertome.contracts.delivery import (
     ReleaseBook,
     ReleaseManifest,
     ReleaseMetadata,
     build_release,
 )
-from textbook_creator.delivery.adapters.reading_room import ReadingRoomPublisher, run_command
-from textbook_creator.delivery.domain.ports import SitePublisher
-from textbook_creator.delivery.domain.publishing import (
+from evertome.delivery.adapters.reading_room import ReadingRoomPublisher, run_command
+from evertome.delivery.domain.ports import SitePublisher
+from evertome.delivery.domain.publishing import (
     PublishFailedError,
     PublishSettings,
     PublishTarget,

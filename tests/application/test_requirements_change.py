@@ -5,12 +5,12 @@ from dataclasses import replace
 import pytest
 from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.application import requirements_change
-from textbook_creator.application.app import PLAN_GRAPH, next_graph
-from textbook_creator.application.requirements_change import ChangeError
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.claude.session import SessionOutcome
+from evertome.application import requirements_change
+from evertome.application.app import PLAN_GRAPH, next_graph
+from evertome.application.requirements_change import ChangeError
+from evertome.entrypoints.bootstrap import open_book
 
 
 def changed_book(tmp_path):
