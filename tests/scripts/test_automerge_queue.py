@@ -13,12 +13,19 @@ queue = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(queue)
 
 
-def pull(number, labels=("automerge",), draft=False, base="main"):
+GITHUB_REPOSITORY = "hrt-0522/Textbook-Creator"
+
+
+def pull(number, labels=("automerge",), draft=False, base="main", head_repo=GITHUB_REPOSITORY):
     return {
         "number": number,
         "title": f"PR {number}",
-        "head": {"ref": f"docs/{number}-x", "sha": f"sha{number}"},
-        "base": {"ref": base},
+        "head": {
+            "ref": f"docs/{number}-x",
+            "sha": f"sha{number}",
+            "repo": None if head_repo is None else {"full_name": head_repo},
+        },
+        "base": {"ref": base, "repo": {"full_name": GITHUB_REPOSITORY}},
         "draft": draft,
         "labels": [{"name": name} for name in labels],
     }
@@ -42,6 +49,13 @@ def test_the_queue_is_labelled_ready_pull_requests_oldest_first():
         pull(4, labels=("question", "automerge")),
     ]
     assert [entry.number for entry in queue.queued_pull_requests(pulls)] == [3, 4, 12]
+
+
+def test_pull_requests_from_forks_never_join_the_queue():
+    # 公開リポジトリでは、外の人のフォークから PR が来る。ラベルが付いていても、
+    # 書き込みの権限を持つ列からは進めない（#426）。フォークが消えた PR（repo が None）も同じ
+    pulls = [pull(2), pull(3, head_repo="someone/Textbook-Creator"), pull(4, head_repo=None)]
+    assert [entry.number for entry in queue.queued_pull_requests(pulls)] == [2]
 
 
 def test_all_required_checks_passing_is_passed():

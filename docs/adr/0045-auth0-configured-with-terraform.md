@@ -32,3 +32,4 @@
 - Google のログインは、当面 Auth0 の開発用の鍵で動かす（試す用途）。長く使うには自分の Google の OAuth クライアントを作って入れる
 - 提供元の無料の範囲の上限（機械どうしのトークンは月 1,000 回）を超えないよう、ワーカーはトークンを期限まで使い回す（#270）
 - 2026-12-12：CI で `terraform fmt -check` と `validate`（`init -backend=false`）を通すことにした。クラウドの開発環境が Terraform の置き場に届かず、Mac で `plan` するまで設定の誤りが分からなかったため（#399）。`plan`・`apply` は今までどおり Mac だけで行う
+- 2026-12-12：Google のログインを Auth0 の開発用の鍵から自分の Google の OAuth クライアントに替えることにし、`google_client_id`・`google_client_secret` の空を許さなくした（開発用の鍵では SSO と多要素認証が正しく働かないため。#402）

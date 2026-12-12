@@ -99,10 +99,12 @@ jobs:
       - name: 依存を入れる（uv.lock のとおり）
         run: uv sync --locked
 
-      # 図とページの書き出しのテストが Chromium を使う
-      - name: Chromium を入れる
+      # 図とページの書き出しと画面のテストが Chromium と Tailwind の CLI を使う（tests/tools.py。#398）
+      - name: Chromium と Tailwind の CLI を入れる
         if: steps.scope.outputs.code == 'true'
-        run: uv run playwright install --with-deps chromium
+        run: |
+          uv run playwright install --with-deps chromium
+          uv run python -c "import pytailwindcss; from evertome.adapters.rendering.browser import TAILWIND_VERSION; pytailwindcss.install(TAILWIND_VERSION)"
 
       - name: ruff check
         if: steps.scope.outputs.code == 'true'
@@ -120,8 +122,11 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: uv run ruff format --check src tests scripts
 
+      # 道具の要るテストを飛ばさず、道具がなければ落とす（tests/tools.py。#398）
       - name: pytest
         if: steps.scope.outputs.code == 'true'
+        env:
+          REQUIRE_TEST_TOOLS: "1"
         run: uv run pytest -q
 
       # ID 提供元の設定（infra/。ADR 0045）の書き方と中身の検査（#399）。状態と資格情報は Mac にだけあるので、

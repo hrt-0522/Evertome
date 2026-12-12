@@ -4,9 +4,10 @@ import shutil
 from pathlib import Path
 
 import pytest
+from tools import needs_tools
 
 from evertome.adapters.fake.rendering import SimulatedRenderer
-from evertome.adapters.rendering.browser import TAILWIND_VERSION, BrowserRenderer
+from evertome.adapters.rendering.browser import BrowserRenderer
 from evertome.adapters.storage.book_files import BookFileStore
 from evertome.application.checks import check_chapter, heading_numbers
 from evertome.application.reports import Review
@@ -284,21 +285,7 @@ def test_same_key_must_point_to_the_same_source_across_chapters(tmp_path):
 # ---- 本物の書き出し（Tailwind の単体の CLI と Chromium） ----
 
 
-def browser_tools_ready() -> bool:
-    try:
-        import pytailwindcss
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return False
-    if not pytailwindcss.get_bin_path(TAILWIND_VERSION).exists():
-        return False
-    with sync_playwright() as playwright:
-        return Path(playwright.chromium.executable_path).exists()
-
-
-@pytest.mark.skipif(
-    not browser_tools_ready(), reason="Tailwind の CLI か Chromium がまだ入っていない"
-)
+@needs_tools("chromium", "tailwind")
 def test_browser_renderer_builds_css_and_png(tmp_path):
     paths = write_chapter(tmp_path)
     problems = check_chapter(

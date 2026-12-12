@@ -27,7 +27,7 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 
 ## 初めて用意する
 
-人が行うのは 1 と 3 のブラウザの操作だけ。2 と 4 は開発のセッションが Mac で行う。
+人が行うのは 1 と 3 と、Google の OAuth クライアントを作る（下の「Google の OAuth クライアント」）ブラウザの操作だけ。2 と 4 は開発のセッションが Mac で行う。
 
 1. **Auth0 に登録する（人）**：<https://auth0.com/signup> で登録し、テナントを作る。地域はどこでもよい（今のテナントは米国。人の情報を預かる使い方なら日本などを選ぶ。地域はあとから変えられない）。無料の範囲（月 25,000 人まで、機械どうしのトークンは月 1,000 回まで）で足りる。
 2. **道具を入れる**：Terraform は `infra/auth0/versions.tf` の `required_version` と同じ版を、署名と照らしてアプリのデータの場所の `bin/` に置く。Homebrew の Terraform は、版が勝手に上がるので使わない。`gpg` がなければ `brew install gnupg` で入れる。
@@ -79,6 +79,15 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 
 5. **確かめる**：`curl -s http://127.0.0.1:8765/.well-known/oauth-protected-resource` に、提供元（`authorization_servers`）が出る。`identity-provider.json` の `clients.screen.client_secret` が空なら、3 の `--scopes` が足りない。
 
+### Google の OAuth クライアント（人）
+
+Google のログインには、自分の Google の OAuth クライアントを使う。Auth0 の開発用の鍵では SSO・多要素認証・黙ってのログインの確かめ直し（`prompt=none`）が正しく働かないので使わない（[Auth0 の文書](https://auth0.com/docs/authenticate/identity-providers/social-identity-providers/devkeys)。#402）。値がないと `plan` が断る。
+
+1. Google Cloud のコンソールでプロジェクトを作り、「OAuth 同意画面」を作る。User Type は「外部」、承認済みドメインに `auth0.com` を足す。範囲は足さない（email と profile は既定で使える）
+2. 「認証情報」→「OAuth クライアント ID を作成」で、種類を「ウェブ アプリケーション」にする。承認済みの JavaScript 生成元に `https://<テナント>.us.auth0.com`、承認済みのリダイレクト URI に `https://<テナント>.us.auth0.com/login/callback` を入れる（[Auth0 の手順](https://developer.auth0.com/resources/labs/authentication/google-social-connection-to-login)）
+3. 出たクライアント ID と秘密を、Mac の `auth0.tfvars` の `google_client_id`・`google_client_secret` に書く（見本は `infra/auth0/example.tfvars.txt`）。リポジトリやチャットには貼らない
+4. 4 の `plan` と `apply` で当てる。`plan` では `textbook-google` の接続だけが変わる
+
 ## 変える
 
 `infra/auth0/` を PR で直し、マージのあと Mac で 4 の `plan` と `apply` を行う。PR の CI（Python のジョブ）が `terraform fmt -check`・`init -backend=false`・`validate` を通すので、書き方の崩れと設定の誤りはマージの前に分かる（状態と資格情報を使う `plan` は CI ではしない。#399）。Terraform やプロバイダーのバージョンを変えたら、CI の `terraform_version` と、ロック（`.terraform.lock.hcl`）の Mac と Linux の両方の印を一緒に直す（`terraform providers lock -platform=darwin_arm64 -platform=linux_amd64`）。`plan` で消える・作り直されるものがあれば、当てる前に確かめる（クライアントを作り直すと ID が変わり、各入口のログインがやり直しになる）。
@@ -86,7 +95,7 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 - Terraform と auth0 プロバイダーの版を上げる：公開日と、その版に侵入などの告知がないかを確かめ、2 の手順で署名と照らしてから `versions.tf` を直し、`terraform init -upgrade` で変わった `.terraform.lock.hcl` も同じ PR に入れる
 - ログインしてよい人を変える：`auth0.tfvars` の `allowed_emails` を直し、`allowed_emails_version` を 1 つ上げて当てる（値は状態に残さないので、変わったことを番号で知らせる）
 - Tailscale の名前で画面を開く：`auth0.tfvars` の `screen_origins` に足して当てる。サーバーの `--allow-host` にも同じ名前を足す
-- Google のログインを長く使う：今は Auth0 の開発用の鍵（試す用途）。Google Cloud で OAuth クライアントを作り、`google_client_id`・`google_client_secret` に入れて当てる
+- Google の OAuth クライアントの秘密を入れ替える：Google Cloud で新しい秘密を作り、`auth0.tfvars` の `google_client_secret` を直して当ててから、古い秘密を消す
 
 ## 壊れたとき・戻すとき
 
