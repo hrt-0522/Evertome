@@ -34,7 +34,7 @@ src/textbook_creator/
 │   ├── domain/          rubric.py（物差し）・ports.py（章を読む口・採点役・結果を出す口）・machine.py（機械の採点役と最初の物差し。#343）・llm.py（LLM の採点役と、その物差し。#346）・runs.py（採点の 1 回と、その置き場の口。#346）
 │   ├── application/     grading.py（章を物差しの項目ごとに採点して、約束 3 の記録にする）
 │   └── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）
-└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）
+└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）
 
 infra/
 └── auth0/               ID 提供元（Auth0）の設定（Terraform。docs/operations/identity-provider.md）

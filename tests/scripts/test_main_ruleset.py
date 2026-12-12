@@ -60,7 +60,7 @@ def test_ci_reports_the_required_context_only_after_every_heavy_job_passed():
     assert f"context={required_context()['context']}" in block
     assert "statuses: write" in block
     # 飛ばした（skipped）ジョブは通ったと数えない。ラベル付きの PR の軽い CI では、印を出さない
-    for job_id in ("pr-rules", "docs-freshness", "python", "api", "web"):
+    for job_id in ("pr-checks", "python", "api-and-web"):
         assert f"needs.{job_id}.result == 'success'" in block
 
 
