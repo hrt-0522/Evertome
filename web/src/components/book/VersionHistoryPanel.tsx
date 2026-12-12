@@ -19,7 +19,7 @@ const SHOWN_AT_FIRST = 8;
  * バージョンの記録（#86）：本のフォルダの git に、区切りのたびに道具が記録する。
  * 控えとして、本ごとの非公開の GitHub リポジトリにも送る。リポジトリは本を作ったときに道具が作る。
  * 作れなかった本や前からある本は、ここで作るか URL を入れる（#100）。
- * 記録は区切って読む（最初のページを 15 秒ごとに読み直し、古い記録は「さらに古い記録」で足す。#148）。
+ * 記録は区切って読む（最初のページは記録が増えた知らせで読み直し、古い記録は「さらに古い記録」で足す。#148・#150）。
  */
 export function VersionHistoryPanel({ book }: { book: Book }) {
   const [entries, setEntries] = useState<VersionEntry[] | null>(null);

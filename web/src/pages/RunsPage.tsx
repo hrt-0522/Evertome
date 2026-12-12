@@ -37,7 +37,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
       <div className="mb-5 flex items-end justify-between">
         <div>
           <h1 className="text-xl font-semibold text-slate-100">実行の一覧</h1>
-          <p className="text-[13px] text-slate-500">新しい順。5 秒ごとに読み直します。</p>
+          <p className="text-[13px] text-slate-500">新しい順。変わると自動で出ます。</p>
         </div>
         <button
           type="button"
