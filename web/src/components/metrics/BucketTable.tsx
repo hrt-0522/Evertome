@@ -1,7 +1,8 @@
 import type { Bucket } from "../../api/models";
 import { formatDuration, formatTokens, formatUsd } from "../../lib/format";
+import { DataTable, dataColumns } from "../ui/DataTable";
 
-/** 表で見る（チャートの代わりにも、数を正確に読みたいときにも） */
+/** 表で見る（チャートの代わりにも、数を正確に読みたいときにも）。見出しを押すと並べ替える（#371） */
 export function BucketTable({
   buckets,
   nameLabel,
@@ -11,45 +12,43 @@ export function BucketTable({
   nameLabel: string;
   timeOnly?: boolean;
 }) {
-  const rows = Object.entries(buckets).sort(([, a], [, b]) => b.seconds - a.seconds);
+  const rows = Object.entries(buckets).map(([name, bucket]) => ({ name, ...bucket }));
+  const columns = [
+    column.accessor("name", { header: nameLabel, meta: { className: "text-slate-200" } }),
+    column.accessor("count", { header: "回数", meta: NUMBER }),
+    column.accessor("seconds", { header: "時間", meta: NUMBER, cell: (info) => formatDuration(info.getValue()) }),
+    ...(timeOnly ? [] : TOKEN_COLUMNS),
+    ERRORS_COLUMN,
+  ];
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-[12px]">
-        <thead className="text-muted-foreground text-[11px]">
-          <tr className="border-b border-white/5">
-            <th className="py-2 pr-3 text-left font-medium">{nameLabel}</th>
-            <th className="px-3 text-right font-medium">回数</th>
-            <th className="px-3 text-right font-medium">時間</th>
-            {!timeOnly && <th className="px-3 text-right font-medium">入力</th>}
-            {!timeOnly && <th className="px-3 text-right font-medium">うちキャッシュ読み</th>}
-            {!timeOnly && <th className="px-3 text-right font-medium">出力</th>}
-            {!timeOnly && <th className="px-3 text-right font-medium">額（参考）</th>}
-            <th className="pl-3 text-right font-medium">失敗</th>
-          </tr>
-        </thead>
-        <tbody className="font-mono text-slate-300">
-          {rows.map(([name, bucket]) => (
-            <tr key={name} className="border-b border-white/[0.03] hover:bg-white/[0.02]">
-              <td className="py-1.5 pr-3 font-sans text-slate-200">{name}</td>
-              <td className="px-3 text-right tabular-nums">{bucket.count}</td>
-              <td className="px-3 text-right tabular-nums">{formatDuration(bucket.seconds)}</td>
-              {!timeOnly && (
-                <>
-                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket.input_tokens)}</td>
-                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket.cache_read_tokens)}</td>
-                  <td className="px-3 text-right tabular-nums">{formatTokens(bucket.output_tokens)}</td>
-                  <td className="px-3 text-right tabular-nums">{formatUsd(bucket.cost_usd)}</td>
-                </>
-              )}
-              <td
-                className={`pl-3 text-right tabular-nums ${bucket.errors ? "text-rose-300" : "text-muted-foreground"}`}
-              >
-                {bucket.errors}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      label={`${nameLabel}ごとの集計`}
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.name}
+      initialSorting={[{ id: "seconds", desc: true }]}
+      className="text-[12px]"
+    />
   );
 }
+
+type BucketRow = Bucket & { name: string };
+const column = dataColumns<BucketRow>();
+const NUMBER = { align: "right", className: "font-mono text-slate-300 tabular-nums" } as const;
+const TOKEN_COLUMNS = [
+  column.accessor("input_tokens", { header: "入力", meta: NUMBER, cell: (info) => formatTokens(info.getValue()) }),
+  column.accessor("cache_read_tokens", {
+    header: "うちキャッシュ読み",
+    meta: NUMBER,
+    cell: (info) => formatTokens(info.getValue()),
+  }),
+  column.accessor("output_tokens", { header: "出力", meta: NUMBER, cell: (info) => formatTokens(info.getValue()) }),
+  column.accessor("cost_usd", { header: "額（参考）", meta: NUMBER, cell: (info) => formatUsd(info.getValue()) }),
+];
+const ERRORS_COLUMN = column.accessor("errors", {
+  header: "失敗",
+  meta: NUMBER,
+  cell: (info) => (
+    <span className={info.getValue() ? "text-rose-300" : "text-muted-foreground"}>{info.getValue()}</span>
+  ),
+});

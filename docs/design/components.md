@@ -45,19 +45,29 @@
 | カード | `card.tsx` | 見た目だけ（題・説明・中身・下） | ― |
 | お知らせ | `alert.tsx` | `role="alert"` | 出ると読み上げる |
 | 引き出し | `sheet.tsx` | `Dialog`（横から出る） | ダイアログと同じ。狭い画面の案内（#370） |
-| 表 | `table.tsx` | ふつうの `table` | 列の見出しを `th` にする。並べ替え・絞り込みは TanStack Table と一緒に #371 で足す |
+| 表 | `table.tsx` | ふつうの `table` | 列の見出しを `th` にする |
 
 shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここで直してよい。取り込んだときの見た目は shadcn/ui の style-vega（shadcn の CLI が組み立てる形と同じに、`cn-*` のクラスを中身に置き換えた）。直したら、この表とテストも直す。
 
-## 4. テスト
+## 4. 一覧の表（DataTable）
+
+一覧の型（[ui.md](ui.md) 3 節）の表は `web/src/components/ui/DataTable.tsx` を使う。TanStack Table の上に、基本の部品の表をかぶせたもの（[ADR 0053](../adr/0053-data-table-on-tanstack-table.md)）。
+
+- 列は `dataColumns<行の型>()` の `accessor`（値のある列。見出しを押すと並べ替え）と `display`（ボタンなど、並べ替えない列）で作る。数の列は `meta: { align: "right" }`
+- 並べ替えの向きは、見出しの `aria-sort` で読み上げに伝える。見出しの中のボタンで切り替えるので、キーボードでも並べ替えられる
+- `searchLabel` を渡すと探す欄を出し、全部の列の文字から絞り込んで件数を出す。ページに固有の絞り込み（結果・役・章など）は、ページで絞ってから `data` に渡す
+- 行を押して開く形にはしない。開くものは、行の中の名前をリンクにする（キーボードと読み上げで使えるように）
+- 使っているところ：実行の一覧、参照したリンク、実行のメトリクスの集計（役ごと・道具ごとなど）
+
+## 5. テスト
 
 - 主な画面（本の一覧と本の中の 9 ページ）は、幅 1440 px と 375 px で axe の違反がなく、375 px で横にはみ出さないことを、Playwright の画面テスト（`tests/entrypoints/api/test_screen_narrow_and_axe.py`）で確かめる。色の見え方（コントラスト）もここで見る
+- 一覧の表は `web/src/components/ui/DataTable.test.tsx`（並べ替え・aria-sort・探す欄・空のとき・axe）
 - 部品は `web/src/components/ui/kit.test.tsx`（Vitest・Testing Library・jsdom）。役割と名前で見つかること、キーボードで使えること、axe（`web/src/test/axe.ts`）で違反がないことを確かめる。`npm run test`（`npm run check` の中）で動き、CI の画面のジョブで通る
 - jsdom では色の見え方（コントラスト）を計れないので、部品のテストでは axe のその規則を外している
 - 部品の見本（Storybook）は #372
 
-## 5. まだのこと
+## 6. まだのこと
 
 - ボタン・入力・印の書き方が、ページごとの Tailwind のクラスのまま残っている。ページを作り直すとき（#358〜#360）に部品へ置き換える。ダイアログ（新しい本・本を消す）は置き換えた（#370）
-- 一覧を表の部品にそろえる（#371）
 - 部品の見本（#372）
