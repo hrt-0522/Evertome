@@ -41,14 +41,16 @@ from typing import Any, Literal
 LABEL = "automerge"
 BASE_BRANCH = "main"
 CI_WORKFLOW = "ci.yml"
-# マージの前に通っていなければならない CI のジョブ（ci.yml の name）
-REQUIRED_CHECKS = (
-    "PR の決まり（Issue とのつながり）",
-    "文書の鮮度（コードと文書を一緒に直す）",
+# マージの前に通っていなければならない CI のジョブ（ci.yml の name）。
+# 分はジョブごとに切り上げて数えるので、短い検査は 1 つのジョブにまとめてある（#407）。
+# 軽い検査：ラベルの付いた PR でも push のたびに動く
+LIGHT_CHECKS = ("PR の決まり・文書の鮮度",)
+# 重い検査：列の先頭になってから 1 回だけ動く
+HEAVY_CHECKS = (
     "Python（テスト・ruff）",
-    "API の約束（Spectral・壊す変更）",
-    "画面（型・書き方・整形・ビルド）",
+    "API の約束と画面（Spectral・壊す変更・型・ビルド）",
 )
+REQUIRED_CHECKS = LIGHT_CHECKS + HEAVY_CHECKS
 FAILED_CONCLUSIONS = ("failure", "timed_out", "action_required", "startup_failure")
 UPDATE_WAIT_SECONDS = 150
 

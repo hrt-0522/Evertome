@@ -155,6 +155,8 @@ cd web && npm run api:types      # 画面の API の型を作り直す
 npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../api/spectral.json
 ```
 
+約束の型（`src/textbook_creator/contracts/delivery.py` の説明書き）を変えたら、`uv run textbook contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
+
 ## 5. API を変えるときの決まり
 
 決まりの中身は [design/api.md](../design/api.md) の 2 節にある。抜けは人の注意ではなく CI で止める。

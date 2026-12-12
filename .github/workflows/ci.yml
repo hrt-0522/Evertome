@@ -29,10 +29,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # PR が Issue につながっているか（docs/development/contributing.md 0・2・3 節。#116）。
-  # 落ちれば CI が失敗になり、自動マージ（automerge.yml）もされない
-  pr-rules:
-    name: PR の決まり（Issue とのつながり）
+  # 軽い検査。分はジョブごとに切り上げて数える（10 秒でも 1 分）ので、1 つのジョブにまとめる（#407）。
+  # - PR が Issue につながっているか（docs/development/contributing.md 0・2・3 節。#116）
+  # - コードを変えた PR が、対応する「今を表す」文書も直しているか（docs/README.md の鮮度の決まり。#161）。
+  #   直す必要がなければ、PR の本文に「文書の変更なし：<理由>」を 1 行書く
+  # 片方が落ちても、もう片方も最後まで動かして結果を出す。落ちれば自動マージ（automerge.yml）もされない
+  pr-checks:
+    name: PR の決まり・文書の鮮度
     # 自動マージが遅れた PR に main を取り込んだあとの dispatch でも動かす（#159）
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref_name != 'main')
     runs-on: ubuntu-latest
@@ -45,7 +48,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: ブランチ名と本文と Issue を確かめる
+      - name: PR の決まり（ブランチ名と本文と Issue）
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -54,20 +57,8 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 scripts/check_pr_rules.py
 
-  # コードを変えた PR が、対応する「今を表す」文書も直しているか（docs/README.md の鮮度の決まり。#161）。
-  # 直す必要がなければ、PR の本文に「文書の変更なし：<理由>」を 1 行書く
-  docs-freshness:
-    name: 文書の鮮度（コードと文書を一緒に直す）
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref_name != 'main')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: 変えたファイルと文書を見比べる
+      - name: 文書の鮮度（変えたファイルと文書を見比べる）
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
@@ -134,22 +125,22 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: uv run python scripts/check_licenses.py
 
-  # API の約束（api/openapi.json）の検査（docs/design/api.md 2・3・7 節。#143）。
-  # 書き出しとコードのずれは pytest（tests/entrypoints/api/test_openapi.py）が見る
-
       - name: 文書の検査だけ（文書だけの PR）
         if: steps.scope.outputs.code != 'true'
         run: uv run pytest -q tests/docs
 
-  api:
-    name: API の約束（Spectral・壊す変更）
+  # API の約束（api/openapi.json）の検査（docs/design/api.md 2・3・7 節。#143）と、画面（web/）の検査。
+  # 書き出しとコードのずれは pytest（tests/entrypoints/api/test_openapi.py）が見る。
+  # どちらも 1 分足らずで終わり、分はジョブごとに切り上げるので、1 つのジョブにまとめる（#407）
+  api-and-web:
+    name: API の約束と画面（Spectral・壊す変更・型・ビルド）
     # 重い検査。動かすときはファイルの先頭の concurrency の説明のとおり（#236）
     if: >-
       github.event_name != 'pull_request'
       || (!contains(github.event.pull_request.labels.*.name, 'automerge')
           && contains(fromJSON('["opened", "synchronize", "reopened", "ready_for_review", "unlabeled"]'), github.event.action))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -167,6 +158,8 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       # 型・失敗の形・operation_id の決まり。型を付けていない操作は api/spectral.json の overrides に載せ、
       # 型を付けたら消す（消し忘れは pytest が落とす）
@@ -199,46 +192,15 @@ jobs:
             "$(go env GOPATH)/bin/oasdiff" breaking /tmp/base-openapi.json api/openapi.json --fail-on ERR
           fi
 
-  web:
-    name: 画面（型・書き方・整形・ビルド）
-    # 重い検査。動かすときはファイルの先頭の concurrency の説明のとおり（#236）
-    if: >-
-      github.event_name != 'pull_request'
-      || (!contains(github.event.pull_request.labels.*.name, 'automerge')
-          && contains(fromJSON('["opened", "synchronize", "reopened", "ready_for_review", "unlabeled"]'), github.event.action))
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
+      - name: 画面の依存を入れる（package-lock.json のとおり）
+        if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
         working-directory: web
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      # 文書だけの PR では重い検査を軽くする（scripts/ci_scope.py。#235）
-      - name: 変えたのが文書だけか
-        id: scope
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: origin/${{ github.base_ref || 'main' }}
-        run: python3 scripts/ci_scope.py
-        working-directory: .
-
-      - uses: actions/setup-node@v7
-        if: steps.scope.outputs.code == 'true'
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      - name: 依存を入れる（package-lock.json のとおり）
-        if: steps.scope.outputs.code == 'true'
         run: npm ci
 
       # API の型（src/api/schema.d.ts）は api/openapi.json から作る。作り直して差があれば落とす
       - name: API の型が api/openapi.json と合っているか
-        if: steps.scope.outputs.code == 'true'
+        if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
+        working-directory: web
         run: |
           npm run api:types
           if [ -n "$(git status --porcelain -- src/api/schema.d.ts)" ]; then
@@ -246,13 +208,15 @@ jobs:
             exit 1
           fi
 
-      - name: 型・書き方・整形
-        if: steps.scope.outputs.code == 'true'
+      - name: 画面の型・書き方・整形
+        if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
+        working-directory: web
         run: npm run check
 
       # ビルドした画面は git に入れて FastAPI が配るので、ソースと食い違っていないかを確かめる
       - name: ビルドした画面がソースと合っているか
-        if: steps.scope.outputs.code == 'true'
+        if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
+        working-directory: web
         run: |
           npm run build
           changes="$(git status --porcelain -- ../src/textbook_creator/entrypoints/api/static)"
@@ -267,14 +231,12 @@ jobs:
   # 数えられるので、ジョブの名前ではなくこの印を必須にする。ラベル付きの PR の軽い CI では出さない
   full-ci-status:
     name: CI の結果を main の保護に知らせる
-    needs: [pr-rules, docs-freshness, python, api, web]
+    needs: [pr-checks, python, api-and-web]
     if: >-
       always()
-      && needs.pr-rules.result == 'success'
-      && needs.docs-freshness.result == 'success'
+      && needs.pr-checks.result == 'success'
       && needs.python.result == 'success'
-      && needs.api.result == 'success'
-      && needs.web.result == 'success'
+      && needs.api-and-web.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -299,7 +261,7 @@ jobs:
   # 落ちたときも呼ばないと、列が先頭で止まる
   automerge:
     name: 自動マージ（列を進める）
-    needs: [pr-rules, docs-freshness, python, api, web, full-ci-status]
+    needs: [pr-checks, python, api-and-web, full-ci-status]
     if: always() && github.event_name == 'workflow_dispatch' && github.ref_name != 'main'
     permissions:
       contents: write

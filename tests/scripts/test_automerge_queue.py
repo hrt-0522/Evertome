@@ -1,6 +1,7 @@
 """自動マージの列の決め方（scripts/automerge_queue.py。#236）。"""
 
 import importlib.util
+import re
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -65,16 +66,36 @@ def test_a_running_ci_run_is_running_even_before_check_runs_exist():
     assert queue.check_state([], ci_running=True) == "running"
 
 
+def ci_job_names() -> list[str]:
+    """ci.yml の検査のジョブの name（jobs の下の 1 段目）。列を進める・知らせるジョブは除く。"""
+    text = (REPOSITORY / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    names = re.findall(r"^    name: (.+)$", text, flags=re.MULTILINE)
+    not_checks = ("自動マージ", "CI の結果を")
+    return [name for name in names if not name.startswith(not_checks)]
+
+
+def test_required_checks_are_the_jobs_of_the_ci():
+    """列がマージの前に待つジョブと、ci.yml のジョブが食い違わない（名前を変えたら両方直す）。"""
+    assert sorted(queue.REQUIRED_CHECKS) == sorted(ci_job_names())
+
+
+def test_light_and_heavy_checks_are_one_job_each_side():
+    """分はジョブごとに切り上げて数えるので、短い検査はまとめる（#407）。Python は分けたまま。"""
+    assert len(queue.LIGHT_CHECKS) == 1
+    assert len(queue.HEAVY_CHECKS) == 2
+    assert queue.REQUIRED_CHECKS == queue.LIGHT_CHECKS + queue.HEAVY_CHECKS
+
+
 def test_light_checks_only_is_missing():
     # ラベルの付いた PR の CI は重いジョブを飛ばす
-    runs = [check(queue.REQUIRED_CHECKS[0]), check(queue.REQUIRED_CHECKS[1])]
-    runs += [check(name, conclusion="skipped") for name in queue.REQUIRED_CHECKS[2:]]
+    runs = [check(name) for name in queue.LIGHT_CHECKS]
+    runs += [check(name, conclusion="skipped") for name in queue.HEAVY_CHECKS]
     assert queue.check_state(runs, ci_running=False) == "missing"
 
 
 def test_a_later_skipped_run_does_not_hide_an_earlier_pass():
     runs = all_passed(run_id=1)
-    runs += [check(name, conclusion="skipped", run_id=2) for name in queue.REQUIRED_CHECKS[2:]]
+    runs += [check(name, conclusion="skipped", run_id=2) for name in queue.HEAVY_CHECKS]
     assert queue.check_state(runs, ci_running=False) == "passed"
 
 
