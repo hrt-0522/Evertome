@@ -11609,7 +11609,7 @@ window.TC_DOCS.generated = {
      "session": {
       "description": "画面のログインで受け取るクッキー（HttpOnly・SameSite=Strict）",
       "in": "cookie",
-      "name": "textbook_session",
+      "name": "evertome_session",
       "type": "apiKey"
      }
     }
@@ -17977,6 +17977,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/common/__init__.py",
    "summary": "どの層からも使う道具（標準ライブラリだけで書く）。"
+  },
+  {
+   "path": "evertome/common/environment.py",
+   "summary": "道具の環境変数を読む（ADR 0075・#445）。"
   },
   {
    "path": "evertome/common/etags.py",

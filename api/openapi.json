@@ -8585,7 +8585,7 @@
       "session": {
         "description": "画面のログインで受け取るクッキー（HttpOnly・SameSite=Strict）",
         "in": "cookie",
-        "name": "textbook_session",
+        "name": "evertome_session",
         "type": "apiKey"
       }
     }

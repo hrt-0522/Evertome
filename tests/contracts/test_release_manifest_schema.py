@@ -40,7 +40,7 @@ def manifest_json(tmp_path: Path) -> dict:
 def test_schema_file_matches_the_type() -> None:
     assert RELEASE_MANIFEST_SCHEMA_PATH.read_text(encoding="utf-8") == render_json_schema(
         release_manifest_json_schema()
-    ), "contracts/ の JSON Schema が型と合っていません。uv run textbook contract-schemas で書き出す"
+    ), "contracts/ の JSON Schema が型と合っていません。uv run evertome contract-schemas で書き出す"
 
 
 def test_file_name_carries_the_contract_version() -> None:

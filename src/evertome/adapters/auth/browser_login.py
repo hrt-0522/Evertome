@@ -21,6 +21,7 @@ from authlib.oauth2.rfc7636 import create_s256_code_challenge
 
 from evertome.adapters.app_data import default_data_dir
 from evertome.adapters.auth.oidc import CONFIG_FILE, fetch_json, read_config
+from evertome.common.environment import setting
 from evertome.domain.auth import SCOPES, LoginFailedError, TokenSet
 
 # 求める範囲：人のこと（openid・profile・email）、取り直し（offline_access）、API の範囲の全部。
@@ -128,8 +129,8 @@ def make_browser_login(
     config = read_config(config_path or default_data_dir() / CONFIG_FILE)
     clients = config.get("clients")
     screen = clients.get("screen") if isinstance(clients, dict) else None
-    issuer = environ.get("TEXTBOOK_OIDC_ISSUER") or str(config.get("issuer", ""))
-    audience = environ.get("TEXTBOOK_OIDC_AUDIENCE") or str(config.get("audience", ""))
+    issuer = setting("OIDC_ISSUER", environ) or str(config.get("issuer", ""))
+    audience = setting("OIDC_AUDIENCE", environ) or str(config.get("audience", ""))
     if not isinstance(screen, dict) or not issuer or not audience:
         return None
     client_id = str(screen.get("client_id", ""))

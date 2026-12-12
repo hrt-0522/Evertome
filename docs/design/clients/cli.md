@@ -22,31 +22,31 @@ API の全部の操作。トークンの範囲は既定で read・operate。admi
 
 ## 3. 一覧（コマンド）
 
-コマンドは operation_id から作り、`textbook <資源> <動詞>` の形にそろえる。
+コマンドは operation_id から作り、`evertome <資源> <動詞>` の形にそろえる。
 
 | 資源 | コマンドの例 |
 | --- | --- |
-| 本 | `textbook books list`・`create --name …`・`show <本>`・`rename`・`delete` |
-| 本の設定 | `textbook settings show <本>`・`set <本> --verify-code on` |
-| 進行 | `textbook loop status <本>`・`start`・`stop`・`restart` |
-| 要件定義 | `textbook intake show <本>`・`answer <本> --file 答え.md --wait`・`draft edit`・`resources add <ファイル>`・`commit` |
-| 要件書・設計書・章 | `textbook requirements list <本>`・`documents show`・`chapters list`・`chapters check <本> <章> --wait` |
-| 実行 | `textbook runs list <本>`・`show <実行>`・`spans`・`metrics`・`logs` |
-| 仕上げ・修正項目 | `textbook finish show <本>`・`revisions list`・`add`・`update <項目> --status accepted`・`import-checks` |
-| 台帳 | `textbook ledger list <本>`・`approve <決めごと>`・`approve-all`・`triage --wait`・`reject`・`replace-value` |
-| チャット | `textbook chat show <本>`・`send <本> "…" --wait`・`accept <案>` |
-| バージョンの記録・公開 | `textbook versions list <本>`・`backup set`・`backup push --wait`・`publish <本> --preview --wait` |
-| 仕事・イベント | `textbook jobs show <仕事>`・`jobs cancel`・`textbook watch [<本>]`（イベントを流して出す） |
-| つなぎ先 | `textbook login --server <URL>`（デバイスフローで ID 提供元にログインする）・`textbook logout`・`textbook server`（バージョンを見る） |
+| 本 | `evertome books list`・`create --name …`・`show <本>`・`rename`・`delete` |
+| 本の設定 | `evertome settings show <本>`・`set <本> --verify-code on` |
+| 進行 | `evertome loop status <本>`・`start`・`stop`・`restart` |
+| 要件定義 | `evertome intake show <本>`・`answer <本> --file 答え.md --wait`・`draft edit`・`resources add <ファイル>`・`commit` |
+| 要件書・設計書・章 | `evertome requirements list <本>`・`documents show`・`chapters list`・`chapters check <本> <章> --wait` |
+| 実行 | `evertome runs list <本>`・`show <実行>`・`spans`・`metrics`・`logs` |
+| 仕上げ・修正項目 | `evertome finish show <本>`・`revisions list`・`add`・`update <項目> --status accepted`・`import-checks` |
+| 台帳 | `evertome ledger list <本>`・`approve <決めごと>`・`approve-all`・`triage --wait`・`reject`・`replace-value` |
+| チャット | `evertome chat show <本>`・`send <本> "…" --wait`・`accept <案>` |
+| バージョンの記録・公開 | `evertome versions list <本>`・`backup set`・`backup push --wait`・`publish <本> --preview --wait` |
+| 仕事・イベント | `evertome jobs show <仕事>`・`jobs cancel`・`evertome watch [<本>]`（イベントを流して出す） |
+| つなぎ先 | `evertome login --server <URL>`（デバイスフローで ID 提供元にログインする）・`evertome logout`・`evertome server`（バージョンを見る） |
 
 - 出力は、人が読む表を既定にし、`--json` で API の答えをそのまま出す（スクリプト・エージェント向け）
 - 仕事を返す操作は、既定では仕事の ID を出してすぐ戻る。`--wait` で終わるまで待ち、結果を出す
-- `textbook help <資源>` は openapi.json の説明から作る
+- `evertome help <資源>` は openapi.json の説明から作る
 
 ## 4. ログインと鍵
 
-- `textbook login --server <URL>` は、デバイスフロー（RFC 8628）で提供元にログインする。端末に出たコードを、ブラウザ（スマホでもよい）で入れる。リフレッシュトークンは OS のキーチェーンにしまい、つなぎ先の設定（`~/.config/textbook/config.toml`）には URL と名前だけを書く（`--profile` で切り替え）
-- CI やスクリプトなど人のいない使い方は、client credentials のクライアントで取ったトークンを環境変数 `TEXTBOOK_TOKEN` で渡す
+- `evertome login --server <URL>` は、デバイスフロー（RFC 8628）で提供元にログインする。端末に出たコードを、ブラウザ（スマホでもよい）で入れる。リフレッシュトークンは OS のキーチェーンにしまい、つなぎ先の設定（`~/.config/textbook/config.toml`）には URL と名前だけを書く（`--profile` で切り替え）
+- CI やスクリプトなど人のいない使い方は、client credentials のクライアントで取ったトークンを環境変数 `EVERTOME_TOKEN` で渡す
 - `textbook-server` はログインを使わない。サーバーの機械の上で、サーバーのファイルを直接扱う
 
 ## 5. つなぎ方
@@ -58,7 +58,7 @@ API の全部の操作。トークンの範囲は既定で read・operate。admi
 
 - 終わりのコードを決める：0 うまくいった、1 使い方の誤り、2 API が断った（4xx）、3 サーバーの失敗・つながらない（5xx・通信）、4 仕事が失敗した、5 待ちきれなかった（`--wait --timeout`）
 - 失敗は Problem Details の `detail` を標準エラーに出す。`--json` のときは Problem Details をそのまま出す
-- `--wait` の間に切れたら、仕事の ID を出し、`textbook jobs show <仕事>` で続きを見られるようにする。利用枠を使う操作は `Idempotency-Key` を付けて、通信の失敗では自動で送り直す
+- `--wait` の間に切れたら、仕事の ID を出し、`evertome jobs show <仕事>` で続きを見られるようにする。利用枠を使う操作は `Idempotency-Key` を付けて、通信の失敗では自動で送り直す
 
 ## 7. 作り
 

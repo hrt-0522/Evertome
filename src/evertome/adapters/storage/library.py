@@ -14,15 +14,14 @@ from pathlib import Path
 
 from evertome.adapters.storage.book_meta import BookMetaFile
 from evertome.adapters.storage.conversations import IntakeStore
+from evertome.common.environment import setting
 from evertome.common.files import now_iso
 from evertome.domain.book import Book, BookMeta, check_book_id
 from evertome.domain.layout import BookPaths
 
 # evertome のフォルダの books/（src/evertome/adapters/storage/ から 4 つ上）。
-# テストや別の置き場所で試すときは TEXTBOOK_BOOKS_DIR で変える
-DEFAULT_BOOKS_DIR = Path(
-    os.environ.get("TEXTBOOK_BOOKS_DIR", Path(__file__).resolve().parents[4] / "books")
-)
+# テストや別の置き場所で試すときは EVERTOME_BOOKS_DIR で変える
+DEFAULT_BOOKS_DIR = Path(setting("BOOKS_DIR") or Path(__file__).resolve().parents[4] / "books")
 
 TRASH_FOLDER = ".trash"
 VIRTUAL_ENV_MARKER = "pyvenv.cfg"  # Python の仮想環境のフォルダにあるファイル
