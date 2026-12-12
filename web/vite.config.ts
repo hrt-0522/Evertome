@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 // ビルドした画面は Python のパッケージの中に置き、FastAPI が配る
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // tsconfig.json の paths（@/ → src/）を読む。shadcn の CLI が出す部品は @/components/ui/... から読む（#400）
+  resolve: { tsconfigPaths: true },
   // 画面の場所はふつうのパス（/books/...）。どの深さのページからも同じファイルを読むよう、根からのパスにする（#353）
   base: "/",
   build: {
