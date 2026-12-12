@@ -56,6 +56,9 @@ def test_stop_then_start_resumes_and_goes_idle_when_done(tmp_path, monkeypatch):
     assert status.desired == "running"
     assert status.graph == "write"
     assert status.message == "計画が終わったので、実行を始めました"
+    # 画面が言語ごとに言い直すための code と値（フェーズはグラフの ID。#466）
+    assert status.message_code == "phase_continues"
+    assert status.message_values == {"phase": "plan", "following": "write"}
     supervisor.stop(book)
     wait_while(lambda: supervisor.status(book).alive)
 
@@ -75,6 +78,7 @@ def test_one_start_runs_plan_write_and_finish_then_enters_the_revise_phase(tmp_p
     assert sorted(graphs) == ["finish", "plan", "write"]
     assert status.latest_run["status"] == "completed"
     assert status.message == "仕上げが終わりました"
+    assert (status.message_code, status.message_values) == ("phase_finished", {"phase": "finish"})
     services = open_book(book.root)
     assert services.finish.completed()  # 「完成にする」を押さなくても、修正のフェーズに入る
     assert status.next_graph == "revise"

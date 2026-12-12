@@ -27,7 +27,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Literal
 
@@ -85,6 +85,8 @@ class BookStatus:
     code_outdated: bool = False
     restarting: bool = False  # 新しいコードで続きから動かすため、止めている途中
     message: str = ""
+    message_code: str | None = None  # 画面が言い直すための code と値（#466）
+    message_values: dict[str, str] = field(default_factory=dict)
 
     def to_json(self) -> dict[str, Any]:
         latest = self.latest_run
@@ -104,6 +106,8 @@ class BookStatus:
                     "updated_at",
                     "wait_until",
                     "wait_reason",
+                    "wait_code",
+                    "wait_values",
                     "outcome",
                     "graph_label",
                     "outcome_label",
@@ -118,7 +122,34 @@ class BookStatus:
             "code_outdated": self.code_outdated,
             "restarting": self.restarting,
             "message": self.message,
+            "message_code": self.message_code,
+            "message_values": self.message_values,
         }
+
+
+# 見回りが control.json に残す知らせ（日本語の文の型）。画面は code と値から言い直す（#466）。
+# phase・following はグラフの ID（文では PHASE_LABELS の名前にする）
+MESSAGES: dict[str, str] = {
+    "restarting": "新しいコードで続きから動かすため、ノードの切れ目で止めています",
+    "assets_placed": "素材が置かれたので、後回しにした章を書く実行を始めました",
+    "revisions_waiting": "採用した修正項目を直す実行を始めました",
+    "new_run": "新しい実行を始めました",
+    "resumed_new_code": "新しいコードで続きから動かしました",
+    "resumed": "続きから動かしました",
+    "phase_continues": "{phase}が終わったので、{following}を始めました",
+    "phase_finished": "{phase}が終わりました",
+    "phase_failed": "{phase}が失敗しました",
+}
+
+
+def said(code: str, **values: str) -> dict[str, Any]:
+    """知らせ 1 つ：日本語の文と、その code と値（save_state に渡す）。"""
+    names = {key: PHASE_LABELS.get(value, value) for key, value in values.items()}
+    return {
+        "message": MESSAGES[code].format(**names),
+        "message_code": code,
+        "message_values": values,
+    }
 
 
 class Supervisor:
@@ -145,6 +176,7 @@ class Supervisor:
         return read_json(book.paths.control_path) or {"desired": "idle"}
 
     def save_state(self, book: Book, **changes: Any) -> dict[str, Any]:
+        """control.json を書き換える。message を変えるときは said() で code と値も一緒に渡す。"""
         state = {**self.load_state(book), **changes, "updated_at": now_iso()}
         write_json_atomic(book.paths.control_path, state)
         return state
@@ -195,7 +227,7 @@ class Supervisor:
             desired="running",
             restart=True,
             last_spawn=0,
-            message="新しいコードで続きから動かすため、ノードの切れ目で止めています",
+            **said("restarting"),
         )
         return self.status(book)
 
@@ -290,6 +322,8 @@ class Supervisor:
             code_outdated=pid is not None and self.started_before_code_change(book),
             restarting=pid is not None and bool(state.get("restart")),
             message=state.get("message", ""),
+            message_code=state.get("message_code"),
+            message_values=state.get("message_values") or {},
         )
 
     def started_before_code_change(self, book: Book) -> bool:
@@ -340,13 +374,11 @@ class Supervisor:
         state = self.load_state(book)
         if self.assets_placed_after_finish(book, state):
             self.start(book, fresh=True, graph=WRITE_GRAPH)
-            self.save_state(
-                book, message="素材が置かれたので、後回しにした章を書く実行を始めました"
-            )
+            self.save_state(book, **said("assets_placed"))
             state = self.load_state(book)
         elif self.revisions_waiting(book, state):
             self.start(book, fresh=True, graph=REVISE_GRAPH)
-            self.save_state(book, message="採用した修正項目を直す実行を始めました")
+            self.save_state(book, **said("revisions_waiting"))
             state = self.load_state(book)
         if state["desired"] == "running" and self.live_pid(book) is None:
             book.paths.stop_file.unlink(missing_ok=True)
@@ -354,32 +386,26 @@ class Supervisor:
             latest = self.latest_run(book.paths.runs_dir, graph)
             if state.get("fresh") or latest is None:
                 self.spawn(book, "run", graph)
-                self.save_state(book, fresh=False, restart=False, message="新しい実行を始めました")
+                self.save_state(book, fresh=False, restart=False, **said("new_run"))
             elif latest["status"] in RESUMABLE:
                 if self.clock() - state.get("last_spawn", 0) >= RESPAWN_SECONDS:
                     self.spawn(book, "daemon", graph)
                     restarted = bool(state.get("restart"))
-                    message = (
-                        "新しいコードで続きから動かしました"
-                        if restarted
-                        else "続きから動かしました"
-                    )
-                    self.save_state(book, restart=False, message=message)
+                    message = said("resumed_new_code" if restarted else "resumed")
+                    self.save_state(book, restart=False, **message)
             else:
                 upcoming = next_graph(self.open_book(book.root))
                 if self.continues_to(latest, graph, upcoming):
                     self.spawn(book, "run", upcoming)
-                    phase, following = PHASE_LABELS[graph], PHASE_LABELS[upcoming]
                     self.save_state(
                         book,
                         graph=upcoming,
                         fresh=False,
-                        message=f"{phase}が終わったので、{following}を始めました",
+                        **said("phase_continues", phase=graph, following=upcoming),
                     )
                 else:
-                    label = "終わりました" if latest["status"] == "completed" else "失敗しました"
-                    phase = PHASE_LABELS.get(graph, graph)
-                    self.save_state(book, desired="idle", message=f"{phase}が{label}")
+                    code = "phase_finished" if latest["status"] == "completed" else "phase_failed"
+                    self.save_state(book, desired="idle", **said(code, phase=graph))
         return self.status(book)
 
     @staticmethod

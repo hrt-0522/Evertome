@@ -3460,10 +3460,22 @@ export interface components {
             status: "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
             /** Updated At */
             updated_at: string;
+            /**
+             * Wait Code
+             * @description 待ちの理由の code（#466）
+             */
+            wait_code: string | null;
             /** Wait Reason */
             wait_reason: string | null;
             /** Wait Until */
             wait_until: string | null;
+            /**
+             * Wait Values
+             * @description 待ちの理由の値
+             */
+            wait_values: {
+                [key: string]: string;
+            };
         };
         /** LedgerApproval */
         LedgerApproval: {
@@ -3859,6 +3871,18 @@ export interface components {
             latest_run: components["schemas"]["LatestRun"] | null;
             /** Message */
             message: string;
+            /**
+             * Message Code
+             * @description 知らせの code（#466）
+             */
+            message_code: string | null;
+            /**
+             * Message Values
+             * @description 知らせの値（phase・following はグラフの ID）
+             */
+            message_values: {
+                [key: string]: string;
+            };
             /**
              * Next Graph
              * @description 次に Start したら始まるフェーズ
@@ -4433,8 +4457,32 @@ export interface components {
              * @description 足した・採用・見送り・書き直し・直した など
              */
             event: string;
+            /**
+             * Event Code
+             * @description 出来事の code（added・状態の名前・rewrite）。読めない前の記録は null（#466）
+             */
+            event_code: string | null;
+            /**
+             * Event Values
+             * @description 出来事の値（added は source）
+             */
+            event_values: {
+                [key: string]: string;
+            };
             /** Note */
             note: string;
+            /**
+             * Note Code
+             * @description 決まった文のメモの code（attempt・judged_accepted など）。中身のメモは null
+             */
+            note_code: string | null;
+            /**
+             * Note Values
+             * @description メモの値（attempt は number、判断は reason）
+             */
+            note_values: {
+                [key: string]: string;
+            };
             /** Time */
             time: string;
         };
@@ -4652,13 +4700,28 @@ export interface components {
             totals: components["schemas"]["RunTotals"];
             /** Updated At */
             updated_at: string;
-            /** Wait Reason */
+            /**
+             * Wait Code
+             * @description 待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）
+             */
+            wait_code: string | null;
+            /**
+             * Wait Reason
+             * @description 待つわけ（日本語の文）
+             */
             wait_reason: string | null;
             /**
              * Wait Until
              * @description 利用枠が戻る時刻（待っているとき）
              */
             wait_until: string | null;
+            /**
+             * Wait Values
+             * @description 待つわけの値
+             */
+            wait_values: {
+                [key: string]: string;
+            };
         };
         /**
          * RunMetrics
@@ -4777,13 +4840,28 @@ export interface components {
             status: "running" | "waiting" | "completed" | "stopped" | "paused" | "failed";
             /** Updated At */
             updated_at: string;
-            /** Wait Reason */
+            /**
+             * Wait Code
+             * @description 待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）
+             */
+            wait_code: string | null;
+            /**
+             * Wait Reason
+             * @description 待つわけ（日本語の文）
+             */
             wait_reason: string | null;
             /**
              * Wait Until
              * @description 利用枠が戻る時刻（待っているとき）
              */
             wait_until: string | null;
+            /**
+             * Wait Values
+             * @description 待つわけの値
+             */
+            wait_values: {
+                [key: string]: string;
+            };
         };
         /**
          * RunTotals
@@ -5394,6 +5472,18 @@ export interface components {
              * @description 待つわけ（利用枠だけ）
              */
             reason: string | null;
+            /**
+             * Reason Code
+             * @description 待つわけの code（#466）
+             */
+            reason_code: string | null;
+            /**
+             * Reason Values
+             * @description 待つわけの値
+             */
+            reason_values: {
+                [key: string]: string;
+            };
             /**
              * Until
              * @description 戻る時刻（利用枠だけ）

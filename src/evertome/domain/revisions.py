@@ -16,7 +16,7 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from evertome.domain.layout import COVER_ID
 
@@ -72,9 +72,25 @@ EDITABLE: set[str] = {"candidate", "accepted", "needs_human", "declined"}
 
 
 class HistoryEntry(BaseModel):
+    """履歴 1 つ。event・note は日本語の文。画面が言い直せるよう、code と値も残す（#466）。
+
+    code のない前の記録は、event の文から読み替える（読み替えられなければ None で、文のまま出す）。
+    note の code は、決まった文のメモにだけ付ける（人や役が書いたメモは中身のまま）。
+    """
+
     time: str
     event: str  # 足した・採用・見送り・書き直し・直した など
     note: str = ""
+    event_code: str | None = None
+    event_values: dict[str, str] = {}
+    note_code: str | None = None
+    note_values: dict[str, str] = {}
+
+    @model_validator(mode="after")
+    def read_old_event(self) -> "HistoryEntry":
+        if self.event_code is None:
+            self.event_code, self.event_values = event_code_of(self.event)
+        return self
 
 
 class RevisionItem(BaseModel):
@@ -143,10 +159,39 @@ def pick_item(items: list[RevisionItem], item_id: str) -> RevisionItem:
     raise KeyError(item_id)
 
 
-def touch(item: RevisionItem, event: str, note: str = "", *, now: str) -> None:
+def event_code_of(event: str) -> tuple[str | None, dict[str, str]]:
+    """履歴の出来事の文から code と値を読む（足した・状態の名前・書き直し）。"""
+    for source, label in SOURCE_LABELS.items():
+        if event == f"{label}が足した":
+            return "added", {"source": source}
+    for status, label in STATUS_LABELS.items():
+        if event == label:
+            return status, {}
+    if event == "書き直し":
+        return "rewrite", {}
+    return None, {}
+
+
+def touch(
+    item: RevisionItem,
+    event: str,
+    note: str = "",
+    *,
+    now: str,
+    note_code: str | None = None,
+    note_values: dict[str, str] | None = None,
+) -> None:
     """更新した時刻と、履歴の 1 行を足す。時刻は呼ぶ側が渡す（domain は時計を読まない。#240）。"""
     item.updated_at = now
-    item.history.append(HistoryEntry(time=item.updated_at, event=event, note=note.strip()))
+    item.history.append(
+        HistoryEntry(
+            time=item.updated_at,
+            event=event,
+            note=note.strip(),
+            note_code=note_code,
+            note_values=note_values or {},
+        )
+    )
 
 
 def is_chapter(page: str) -> bool:
@@ -273,10 +318,24 @@ def apply_judgment(
         item.status = "accepted"
         if request.strip():
             item.request = request.strip()
-        touch(item, "採用", f"振り分け役が決めた：{reason}", now=now)
+        touch(
+            item,
+            "採用",
+            f"振り分け役が決めた：{reason}",
+            now=now,
+            note_code="judged_accepted",
+            note_values={"reason": reason},
+        )
     else:
         item.status = "declined"
-        touch(item, "見送り", f"振り分け役：{reason}", now=now)
+        touch(
+            item,
+            "見送り",
+            f"振り分け役：{reason}",
+            now=now,
+            note_code="judged_declined",
+            note_values={"reason": reason},
+        )
     return item
 
 
@@ -297,6 +356,7 @@ def decline_stale_checks(
                 "見送り",
                 "機械の検査でもう出てこない（直ったか、決めごとが変わった）",
                 now=now,
+                note_code="check_gone",
             )
             declined.append(item.id)
     return declined
@@ -314,7 +374,13 @@ def release_stale_fixing(items: list[RevisionItem], *, now: str) -> list[str]:
     for item in items:
         if item.status == "fixing":
             item.status = "accepted"
-            touch(item, "採用", "前の実行が途中で終わったので、もう一度直す", now=now)
+            touch(
+                item,
+                "採用",
+                "前の実行が途中で終わったので、もう一度直す",
+                now=now,
+                note_code="interrupted",
+            )
             released.append(item.id)
     return released
 
@@ -326,7 +392,15 @@ def start_fixing(
     item.status = "fixing"
     if rewrite_attempt is not None and item.rewrite_base_attempt is None:
         item.rewrite_base_attempt = rewrite_attempt
-    touch(item, "直し中", f"{item.attempts + 1} 回目の試行", now=now)
+    number = str(item.attempts + 1)
+    touch(
+        item,
+        "直し中",
+        f"{number} 回目の試行",
+        now=now,
+        note_code="attempt",
+        note_values={"number": number},
+    )
     return item
 
 

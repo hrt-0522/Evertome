@@ -23,6 +23,14 @@ class RevisionHistoryEntry(ApiModel):
     time: str
     event: str = Field(description="足した・採用・見送り・書き直し・直した など")
     note: str
+    event_code: str | None = Field(
+        description="出来事の code（added・状態の名前・rewrite）。読めない前の記録は null（#466）"
+    )
+    event_values: dict[str, str] = Field(description="出来事の値（added は source）")
+    note_code: str | None = Field(
+        description="決まった文のメモの code（attempt・judged_accepted など）。中身のメモは null"
+    )
+    note_values: dict[str, str] = Field(description="メモの値（attempt は number、判断は reason）")
 
 
 class Revision(ApiModel):

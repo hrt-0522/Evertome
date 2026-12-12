@@ -101,8 +101,21 @@ def current_place(detail: dict[str, Any] | None) -> dict[str, Any] | None:
     }
 
 
-def wait(kind: WaitKind, until: str | None = None, reason: str | None = None) -> dict[str, Any]:
-    return {"kind": kind, "label": WAIT_LABELS[kind], "until": until, "reason": reason}
+def wait(
+    kind: WaitKind,
+    until: str | None = None,
+    reason: str | None = None,
+    reason_code: str | None = None,
+    reason_values: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    return {
+        "kind": kind,
+        "label": WAIT_LABELS[kind],
+        "until": until,
+        "reason": reason,
+        "reason_code": reason_code,
+        "reason_values": reason_values or {},
+    }
 
 
 def waits(summary: dict[str, Any], turn_items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -110,7 +123,15 @@ def waits(summary: dict[str, Any], turn_items: list[dict[str, Any]]) -> list[dic
     found: list[dict[str, Any]] = []
     latest = (summary.get("status") or {}).get("latest_run") or {}
     if latest.get("status") in WAITING_RUN and latest.get("wait_until"):
-        found.append(wait("quota", latest["wait_until"], latest.get("wait_reason")))
+        found.append(
+            wait(
+                "quota",
+                latest["wait_until"],
+                latest.get("wait_reason"),
+                latest.get("wait_code"),
+                latest.get("wait_values"),
+            )
+        )
     if any(item["id"] != "assets" for item in turn_items):
         found.append(wait("person"))
     waiting_chapters = (summary.get("writing") or {}).get("waiting") or 0

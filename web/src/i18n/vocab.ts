@@ -67,6 +67,61 @@ export const backupName = (state: string) => pick("vocab.backup", state);
 export const publishTargetName = (target: string) => pick("vocab.publishTarget", target);
 export const yourTurnTitle = (id: string, fallback?: string) => pick("vocab.yourTurn", id, fallback);
 
+/**
+ * 実行の待つわけ。日本語は記録の文（細かい理由が入る）、ほかの言語は code の言い方（#466）。
+ * code のない前の記録は文のまま。
+ */
+export function waitReasonText(
+  reason: string | null | undefined,
+  code?: string | null,
+  values?: Record<string, string>,
+): string {
+  if (!reason) return "";
+  if (i18n.language === "ja" || !code) return reason;
+  const key = `vocab.waitReason.${code}`;
+  return i18n.exists(key) ? translate(key, values ?? {}) : reason;
+}
+
+/** ループの知らせ。code の言い方に、フェーズ（グラフの ID）の名前を差し込む。code がなければ文のまま（#466） */
+export function loopMessageText(status: {
+  message: string;
+  message_code?: string | null;
+  message_values?: Record<string, string>;
+}): string {
+  const code = status.message_code;
+  const key = code ? `vocab.loopMessage.${code}` : null;
+  if (!key || !i18n.exists(key)) return status.message;
+  const values = Object.fromEntries(
+    Object.entries(status.message_values ?? {}).map(([name, graph]) => [name, graphName(graph, graph)]),
+  );
+  return translate(key, values);
+}
+
+interface HistoryEntryWords {
+  event: string;
+  note: string;
+  event_code: string | null;
+  event_values: Record<string, string>;
+  note_code: string | null;
+  note_values: Record<string, string>;
+}
+
+/** 修正項目の履歴の出来事（足した・状態・書き直し）。code がなければ記録の文のまま（#466） */
+export function historyEventName(entry: HistoryEntryWords): string {
+  const code = entry.event_code;
+  if (code === "added")
+    return i18n.t("vocab.revisionEvent.added", { source: revisionSourceName(entry.event_values.source ?? "") });
+  if (code === "rewrite") return i18n.t("vocab.revisionEvent.rewrite");
+  if (code && i18n.exists(`vocab.revisionStatus.${code}`)) return revisionStatusName(code);
+  return entry.event;
+}
+
+/** 履歴のメモ。決まった文（code あり）は言語の言い方、人や役が書いたメモは中身のまま */
+export function historyNoteText(entry: HistoryEntryWords): string {
+  const key = entry.note_code ? `vocab.revisionNote.${entry.note_code}` : null;
+  return key && i18n.exists(key) ? translate(key, entry.note_values) : entry.note;
+}
+
 /** 修正項目で選べるページの名前（表紙・第 N 章 題・付録 A 題） */
 export function revisionPageName(page: {
   kind: string;
