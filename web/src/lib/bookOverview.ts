@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import type { BookSummary, IntakeState, LoginStatus, RunDetail } from "../api/models";
 import { statusLabel } from "../components/ui/StatusBadge";
 import { formatDateTime } from "./format";
@@ -44,18 +45,22 @@ export interface OverviewPhase {
   loopBack?: string;
 }
 
-const WRITE_LOOP: LoopStep[] = [
-  { id: "write", label: "書く役", about: "章を書く（執筆）" },
-  { id: "review", label: "確かめる役", about: "内容・出典を検査する（入れた本はコードも動かす）" },
-  { id: "gate", label: "関門", about: "機械の検査と検査役の判定で合否を決める" },
-];
+function writeLoop(): LoopStep[] {
+  return [
+    { id: "write", label: i18n.t("overview.step.write.label"), about: i18n.t("overview.step.write.about") },
+    { id: "review", label: i18n.t("overview.step.review.label"), about: i18n.t("overview.step.review.about") },
+    { id: "gate", label: i18n.t("overview.step.gate.label"), about: i18n.t("overview.step.gate.about") },
+  ];
+}
 
-const REVISE_LOOP: LoopStep[] = [
-  { id: "judge", label: "振り分け役", about: "修正項目を採用・却下・あなたの判断待ちに分ける" },
-  { id: "fix", label: "直す役", about: "採用した項目を 1 件ずつ直す" },
-  { id: "review", label: "確かめる役", about: "直したところの内容・出典を検査する" },
-  { id: "gate", label: "関門", about: "検査の判定で合否を決める" },
-];
+function reviseLoop(): LoopStep[] {
+  return [
+    { id: "judge", label: i18n.t("overview.step.judge.label"), about: i18n.t("overview.step.judge.about") },
+    { id: "fix", label: i18n.t("overview.step.fix.label"), about: i18n.t("overview.step.fix.about") },
+    { id: "review", label: i18n.t("overview.step.review.label"), about: i18n.t("overview.step.reviseReview.about") },
+    { id: "gate", label: i18n.t("overview.step.gate.label"), about: i18n.t("overview.step.reviseGate.about") },
+  ];
+}
 
 /** 動いている役（ノードの role）を、図の輪の段に読み替える */
 const ROLE_STEPS: Record<string, StepId> = {
@@ -72,7 +77,7 @@ const ROLE_STEPS: Record<string, StepId> = {
 /** 役の名前（図の輪の段と同じ言葉。輪にない役は役の ID のまま） */
 export function roleLabel(role: string): string {
   const step = ROLE_STEPS[role];
-  return [...WRITE_LOOP, ...REVISE_LOOP].find((item) => item.id === step)?.label ?? role;
+  return [...writeLoop(), ...reviseLoop()].find((item) => item.id === step)?.label ?? role;
 }
 
 /** 輪のあるグラフ（章の試行・修正の項目・修正の振り分け） */
@@ -90,26 +95,26 @@ type LatestRun = NonNullable<NonNullable<BookSummary["status"]>["latest_run"]>;
 
 function latestText(latest: LatestRun): string {
   const graph = latest.graph_label || latest.graph;
-  const parts = [`${graph}：${statusLabel(latest.status)}`];
-  if (latest.outcome_label) parts.push(`（${latest.outcome_label}）`);
-  if (latest.wait_until) parts.push(`（${formatDateTime(latest.wait_until)} まで待ち）`);
+  const parts = [i18n.t("overview.latest", { graph, status: statusLabel(latest.status) })];
+  if (latest.outcome_label) parts.push(i18n.t("overview.latestOutcome", { outcome: latest.outcome_label }));
+  if (latest.wait_until) parts.push(i18n.t("overview.latestWait", { time: formatDateTime(latest.wait_until) }));
   return parts.join("");
 }
 
 function writingText(writing: NonNullable<BookSummary["writing"]>): string {
   const { counts, chapters } = writing;
-  const parts = [`${chapters.length} 章のうち、合格 ${counts.passed}・これから ${counts.todo}`];
-  if (writing.waiting) parts.push(`（うち素材待ち ${writing.waiting}）`);
-  if (counts.needs_human) parts.push(`・要確認 ${counts.needs_human}`);
-  return parts.join("") + "。";
+  const parts = [i18n.t("overview.writing", { chapters: chapters.length, passed: counts.passed, todo: counts.todo })];
+  if (writing.waiting) parts.push(i18n.t("overview.writingWaiting", { count: writing.waiting }));
+  if (counts.needs_human) parts.push(i18n.t("overview.writingNeedsHuman", { count: counts.needs_human }));
+  return parts.join("") + i18n.t("overview.period");
 }
 
 function revisionText(revisions: NonNullable<BookSummary["revisions"]>): string {
   const { counts } = revisions;
-  const parts = [`あなたの判断待ち ${revisions.yours ?? 0}`];
-  if (revisions.unjudged) parts.push(`・振り分け待ち ${revisions.unjudged}`);
-  parts.push(`・直す待ち ${counts.accepted + counts.fixing}・直した ${counts.fixed}`);
-  return parts.join("") + "。";
+  const parts = [i18n.t("overview.revisionsYours", { count: revisions.yours ?? 0 })];
+  if (revisions.unjudged) parts.push(i18n.t("overview.revisionsUnjudged", { count: revisions.unjudged }));
+  parts.push(i18n.t("overview.revisionsRest", { waiting: counts.accepted + counts.fixing, fixed: counts.fixed }));
+  return parts.join("") + i18n.t("overview.period");
 }
 
 /** 要件定義 → 計画 → 実行 → 仕上げ → 修正 の 5 つのフェーズの今の様子 */
@@ -141,17 +146,20 @@ export function overviewPhases(summary: BookSummary, intake: IntakeState | null)
   return [
     {
       id: "requirements",
-      title: "要件定義",
+      title: i18n.t("overview.phase.requirements"),
       state: committed ? "done" : "yours",
       link: intakeLink(book.id),
-      action: committed ? "要件書を見る・変える" : "要件定義を始める",
+      action: committed ? i18n.t("overview.requirements.view") : i18n.t("overview.requirements.start"),
       summary: committed
-        ? `要件書のバージョン ${latestVersion?.number}（${formatDateTime(latestVersion?.committed_at)}）`
-        : "エージェントと対話して要件書を作ります。「作る」で計画が始まります。",
+        ? i18n.t("overview.requirements.version", {
+            number: latestVersion?.number,
+            time: formatDateTime(latestVersion?.committed_at),
+          })
+        : i18n.t("overview.requirements.about"),
     },
     {
       id: "plan",
-      title: "計画",
+      title: i18n.t("overview.phase.plan"),
       state: stateOf("plan", planDone),
       link: planDone
         ? documentsLink(book.id)
@@ -161,63 +169,64 @@ export function overviewPhases(summary: BookSummary, intake: IntakeState | null)
             ? runsLink(book.id)
             : undefined,
       action: planDone
-        ? "設計書を見る"
+        ? i18n.t("overview.plan.viewDocs")
         : planRun
-          ? "動いている様子を見る"
+          ? i18n.t("overview.plan.watch")
           : committed
-            ? "実行の一覧"
-            : "要件定義のあとに始めます",
+            ? i18n.t("overview.plan.runs")
+            : i18n.t("overview.plan.afterRequirements"),
       summary:
         planRun && !planDone
           ? latestText(planRun)
           : planDone
-            ? `設計書${status?.design_version ? ` ${status.design_version} ` : ""}が確定しています。` +
-              (writing ? "" : "続けて実行が始まります。")
+            ? i18n.t("overview.plan.fixed", {
+                version: status?.design_version ? ` ${status.design_version} ` : "",
+              }) + (writing ? "" : i18n.t("overview.plan.continues"))
             : !committed
-              ? "要件書を作ると始まります。"
-              : "まだ始まっていません。Start で始めます。",
+              ? i18n.t("overview.plan.waitRequirements")
+              : i18n.t("overview.plan.notStarted"),
     },
     {
       id: "write",
-      title: "実行",
+      title: i18n.t("overview.phase.write"),
       // 取り込んだ本のように実行の記録がなくても、全章を書き終えていれば済み
       state: stateOf("write", writeDone),
       link: writeRun ? runLink(book.id, writeRun.run_id) : planDone ? runsLink(book.id) : undefined,
       action: writeRun
-        ? "動いている様子を見る"
+        ? i18n.t("overview.write.watch")
         : writtenAll
-          ? "実行の一覧を見る"
+          ? i18n.t("overview.write.runs")
           : planDone
-            ? "計画のあとに続けて始まります"
-            : "計画のあとに始めます",
+            ? i18n.t("overview.write.continuesAfterPlan")
+            : i18n.t("overview.write.afterPlan"),
       summary:
-        (writing ? writingText(writing) : "章ごとに執筆し、内容の検査と出典の検査に合格するまで直します。") +
+        (writing ? writingText(writing) : i18n.t("overview.write.about")) +
         (writeRun ? ` ${latestText(writeRun)}` : ""),
-      loop: WRITE_LOOP,
-      loopBack: "関門で不合格なら、指摘を渡して書く役に戻ります（1 回の試行で 2 周まで、試行は 2 回まで）。",
+      loop: writeLoop(),
+      loopBack: i18n.t("overview.write.loopBack"),
     },
     {
       id: "finish",
-      title: "仕上げ",
+      title: i18n.t("overview.phase.finish"),
       state: stateOf("finish", finished),
       link: writtenAll ? finishLink(book.id) : undefined,
-      action: finished ? "報告を見る" : writtenAll ? "実行のあとに続けて始まります" : "実行のあとに始めます",
-      summary: finished
-        ? "仕上げました。ここからは修正のフェーズです。"
-        : "本を部ごとに通して読み、表記・用語・言い回し・図をそろえます。章をまたぐ食い違いは直さず、修正項目にします。",
+      action: finished
+        ? i18n.t("overview.finish.report")
+        : writtenAll
+          ? i18n.t("overview.finish.continuesAfterWrite")
+          : i18n.t("overview.finish.afterWrite"),
+      summary: finished ? i18n.t("overview.finish.done") : i18n.t("overview.finish.about"),
     },
     {
       id: "revise",
-      title: "修正",
+      title: i18n.t("overview.phase.revise"),
       // 修正に終わりはない（済みにしない）
       state: running === "revise" ? "now" : finished ? "next" : "later",
       link: writing ? revisionsLink(book.id) : undefined,
-      action: writing ? "修正項目を見る・足す" : "実行のあとに使えます",
-      summary: revisions
-        ? revisionText(revisions)
-        : "あなたの指摘・読者のフィードバック・機械の検査を修正項目にして、直し続けます。",
-      loop: REVISE_LOOP,
-      loopBack: "関門で不合格なら、指摘を渡して直す役に戻ります。",
+      action: writing ? i18n.t("overview.revise.view") : i18n.t("overview.revise.afterWrite"),
+      summary: revisions ? revisionText(revisions) : i18n.t("overview.revise.about"),
+      loop: reviseLoop(),
+      loopBack: i18n.t("overview.revise.loopBack"),
     },
   ];
 }
@@ -250,7 +259,7 @@ export function yourTurnItems(summary: BookSummary, loginState: LoginStatus["sta
   if (loginState && loginState !== "ok") {
     items.push({
       id: "login",
-      title: "エージェントのログインを入れる",
+      title: i18n.t("overview.login"),
       count: null,
       ...yourTurnTarget(bookId, "login"),
     });

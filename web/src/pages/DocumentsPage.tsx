@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { FileText, RefreshCw } from "lucide-react";
 import { Children, isValidElement, useMemo, type CSSProperties, type ReactNode } from "react";
 import Markdown, { type Components } from "react-markdown";
@@ -95,16 +96,17 @@ const TOC_WIDTH: PaneWidthRule = {
 };
 
 export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string | null }) {
+  const { t } = useTranslation();
   const { data: documents, error, reload: load } = useDocuments(bookId);
 
   const current = documents?.find((item) => item.id === docId) ?? documents?.[0];
   const [tocWidth, setTocWidth] = usePaneWidth(TOC_WIDTH);
   const headings = useMemo(() => (current ? headingsOf(current.markdown) : []), [current]);
 
-  if (error) return <EmptyState title="設計書を読めませんでした">{error}</EmptyState>;
-  if (!documents) return <div className="text-muted-foreground text-[13px]">読み込み中…</div>;
+  if (error) return <EmptyState title={t("documents.failed")}>{error}</EmptyState>;
+  if (!documents) return <div className="text-muted-foreground text-[13px]">{t("common.loading")}</div>;
   if (!current) {
-    return <EmptyState title="まだ設計書がありません">計画が進むと、ここに設計書が出ます。</EmptyState>;
+    return <EmptyState title={t("documents.empty")}>{t("documents.emptyHint")}</EmptyState>;
   }
 
   return (
@@ -128,7 +130,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
           onClick={load}
           className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-[12px] text-slate-300 hover:bg-white/10"
         >
-          <RefreshCw size={13} /> 読み直す
+          <RefreshCw size={13} /> {t("documents.reload")}
         </button>
       </div>
       <div
@@ -141,11 +143,11 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
             width={tocWidth}
             onResize={setTocWidth}
             side="right"
-            label="目次の幅を変える"
+            label={t("documents.resizeToc")}
             inGap
           />
           <div className="sticky top-6 max-h-[calc(100vh-48px)] overflow-y-auto pr-2 text-[12px]">
-            <div className="text-muted-foreground mb-2 text-[11px] font-medium">目次</div>
+            <div className="text-muted-foreground mb-2 text-[11px] font-medium">{t("documents.toc")}</div>
             <ul className="space-y-0.5">
               {headings.map((heading, index) => (
                 <li key={`${heading.id}-${index}`}>
@@ -169,7 +171,9 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
         </nav>
         <article className="glass min-w-0 rounded-2xl px-8 py-7 text-[14px] text-slate-200">
           {current.updated_at && (
-            <div className="text-muted-foreground mb-3 text-[11px]">更新 {formatDateTime(current.updated_at)}</div>
+            <div className="text-muted-foreground mb-3 text-[11px]">
+              {t("documents.updated", { time: formatDateTime(current.updated_at) })}
+            </div>
           )}
           <Markdown remarkPlugins={[remarkGfm]} components={components}>
             {current.markdown}

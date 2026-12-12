@@ -5,7 +5,7 @@ import { api } from "../api/client";
 import type { BookSummary } from "../api/models";
 import { DeleteBookDialog } from "../components/book/DeleteBookDialog";
 import { Button } from "../components/ui/button";
-import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../lib/bookId";
+import { ENGLISH_NAME_PATTERN, englishNameRule } from "../lib/bookId";
 import { SECTION_LABELS } from "../lib/router";
 
 /**
@@ -212,7 +212,7 @@ function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggest
           {busy ? "移しています…" : "英語の名前に移す"}
         </button>
       </form>
-      {text && !valid && <p className="mt-1 text-[12px] text-amber-300">{ENGLISH_NAME_RULE}</p>}
+      {text && !valid && <p className="mt-1 text-[12px] text-amber-300">{englishNameRule()}</p>}
       {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
     </div>
   );
