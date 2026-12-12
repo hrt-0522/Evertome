@@ -8,14 +8,18 @@ from textbook_creator.contracts.delivery import ReleaseManifest
 from textbook_creator.delivery.domain.deployments import Deployment
 from textbook_creator.delivery.domain.publishing import (
     PublishCommit,
-    PublishMetadata,
     PublishSettings,
+    PublishTarget,
 )
 
 
 @runtime_checkable
 class SitePublisher(Protocol):
-    """本のサイトを公開用リポジトリに置く（#74）。設定は 3 冊で共通。"""
+    """リリースを公開の先に出してもらう口（#74・#416）。設定は全部の本で共通。
+
+    出すのは配布用のサイト Reading Room（別のリポジトリ。ADR 0066）。実装は
+    delivery/adapters/reading_room.py。
+    """
 
     def settings(self) -> PublishSettings: ...
 
@@ -23,18 +27,17 @@ class SitePublisher(Protocol):
 
     def publish(
         self,
-        site: Path,
-        slug: str,
-        title: str,
-        branch: str,
+        package: Path,
+        manifest: ReleaseManifest,
+        target: PublishTarget,
         *,
-        metadata: PublishMetadata | None = None,
         timer: StepTimer | None = None,
     ) -> PublishCommit:
-        """site の中身を、branch の <slug>/ に置き換えて push する。トップの目次も作り直す。
+        """置き場のリリース package を、公開の先 target に出す（その本の行だけを替える）。
 
         前と同じ中身なら commit しない。timer があれば、段ごとの秒数をそこに足す（#312）。
-        失敗したら PublishFailedError（何が失敗したかと、git の出力）。
+        失敗したら PublishFailedError（何が失敗したかと、道具の出力）。出せなかったときは、
+        公開の先の望む状態も元のまま。
         """
         ...
 
