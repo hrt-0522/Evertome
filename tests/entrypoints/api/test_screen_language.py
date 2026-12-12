@@ -105,3 +105,21 @@ def test_review_pages_in_english(page, server, library):
     page.get_by_placeholder("Search decisions and values").wait_for()
     page.goto(f"{base}/links")
     page.get_by_text("raw run logs", exact=False).wait_for()
+
+
+def test_deliver_pages_in_english(page, server, library):
+    """Artifacts・Releases・Changelog・本の Settings も英語になる（#439）。"""
+    book = library.create("Deliver book", simulate=True, book_id="deliver-book")
+    page.goto(f"{server.url}/settings")
+    page.get_by_role("group", name="表示する言語").get_by_role("radio", name="English").check()
+    page.get_by_role("group", name="Display language").wait_for()
+    base = f"{server.url}/books/{book.id}"
+
+    page.goto(f"{base}/outputs")
+    page.get_by_text("Read as HTML").wait_for()
+    page.goto(f"{base}/releases")
+    page.get_by_text("Version history", exact=True).wait_for()
+    page.goto(f"{base}/changes")
+    page.get_by_text("For each version record", exact=False).wait_for()
+    page.goto(f"{base}/settings")
+    page.get_by_role("button", name="Move book to trash").wait_for()

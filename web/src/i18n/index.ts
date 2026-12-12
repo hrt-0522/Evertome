@@ -12,7 +12,7 @@ export const LANGUAGES = ["ja", "en"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
 /** 言語の名前は、その言語で書く（選ぶ人が読める名前。定番の形） */
-export const LANGUAGE_NAMES: Record<Language, string> = { ja: "日本語", en: "English" };
+export const LANGUAGE_NAMES: Record<Language, string> = { ja: "日本語", en: "English" }; // i18n-ignore（言語の名前はその言語で書く）
 
 export const LANGUAGE_KEY = "evertome.language";
 

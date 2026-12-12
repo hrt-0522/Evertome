@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { BookSummary } from "../api/models";
 import { PublishPanel } from "../components/book/PublishPanel";
 import { VersionHistoryPanel } from "../components/book/VersionHistoryPanel";
@@ -8,14 +9,13 @@ import { SECTION_LABELS } from "../lib/router";
  * 本を読む・書き出し・採点は「成果物」に置き、外に出す操作だけをここに集める。
  */
 export function ReleasesPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
+  const { t } = useTranslation();
   const { book } = summary;
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
         <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.releases}</h1>
-        <p className="mt-1 text-[13px] text-slate-400">
-          本のサイトをテスト公開で確かめてから、本番に公開します。前に出したものに戻せます。
-        </p>
+        <p className="mt-1 text-[13px] text-slate-400">{t("releases.about")}</p>
       </div>
       <PublishPanel book={book} onChange={reload} />
       <VersionHistoryPanel book={book} />

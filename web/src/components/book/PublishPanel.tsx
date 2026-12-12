@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { i18n } from "../../i18n";
 import { Globe } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
@@ -14,6 +16,9 @@ import type { Book, Deployment, JobInfo, PreviewConditions, PublishSettings, Pub
 import { Link } from "@tanstack/react-router";
 import { formatDateTime } from "../../lib/format";
 import { settingsLink } from "../../lib/router";
+
+/** サーバーが「何もしなかった」ときに返す文の一部（#440 で ID にする） */
+const NOTHING_DONE = "何もしませんでした"; // i18n-ignore
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
@@ -47,6 +52,7 @@ const QUIET_BUTTON =
  * 全部の本で共通の「公開の設定」は、全体の設定（/settings）で変える（#360）。ここでは今の値を見せるだけ。
  */
 export function PublishPanel({ book, onChange }: { book: Book; onChange: () => void }) {
+  const { t } = useTranslation();
   const { data: settings, error: settingsError } = usePublishSettings();
 
   const configured = !!settings?.repo_url;
@@ -57,11 +63,8 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
           <Globe size={20} />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-slate-100">公開する</div>
-          <div className="text-[12.5px] text-slate-400">
-            テスト公開は確認用の URL に出し、確かめたものを「公開」で本番の URL
-            に出します。ボタンを押したときだけ出ます。
-          </div>
+          <div className="text-[15px] font-semibold text-slate-100">{t("publish.title")}</div>
+          <div className="text-[12.5px] text-slate-400">{t("publish.about")}</div>
         </div>
       </div>
       {settingsError && <p className="text-[12px] text-rose-400">{settingsError}</p>}
@@ -71,13 +74,7 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
       <PublishButtons
         book={book}
         siteUrlSet={!!settings?.site_url}
-        blocker={
-          !configured
-            ? "先に「Settings」の「公開の設定」で公開用リポジトリの URL を入れてください。"
-            : !book.publish_slug
-              ? "先に公開用の名前を決めてください。"
-              : null
-        }
+        blocker={!configured ? t("publish.needRepo") : !book.publish_slug ? t("publish.needSlug") : null}
       />
     </div>
   );
@@ -85,20 +82,21 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
 
 /** 公開の設定の今の値と、変える場所（全体の設定）へのリンク。 */
 function SettingsSummary({ settings }: { settings: PublishSettings }) {
+  const { t } = useTranslation();
   return (
     <div className="text-muted-foreground flex items-center gap-3 text-[12.5px]">
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="truncate">
-          公開用リポジトリ：
-          <span className="font-mono text-slate-300">{settings.repo_url || "（まだ入れていません）"}</span>
+          {t("publish.repo")}
+          <span className="font-mono text-slate-300">{settings.repo_url || t("publish.notSet")}</span>
         </div>
         <div className="truncate">
-          サイト：
-          <span className="font-mono text-slate-300">{settings.site_url || "（まだ入れていません）"}</span>
+          {t("publish.site")}
+          <span className="font-mono text-slate-300">{settings.site_url || t("publish.notSet")}</span>
         </div>
       </div>
       <Link {...settingsLink()} className={QUIET_BUTTON}>
-        公開の設定を変える
+        {t("publish.change")}
       </Link>
     </div>
   );
@@ -106,20 +104,19 @@ function SettingsSummary({ settings }: { settings: PublishSettings }) {
 
 /** 全体の設定のページに置く「公開の設定」（全部の本で共通。#360）。 */
 export function PublishSettingsPanel() {
+  const { t } = useTranslation();
   const { data: settings, error } = usePublishSettings();
   const store = useStore();
   const setSettings = (value: PublishSettings) => store(queryKeys.publishSettings(), value);
   return (
-    <section aria-label="公開の設定" className="glass space-y-3 rounded-2xl p-4">
+    <section aria-label={t("publish.settings")} className="glass space-y-3 rounded-2xl p-4">
       <div className="flex items-center gap-3">
         <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
           <Globe size={17} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold text-slate-100">公開の設定</div>
-          <div className="text-muted-foreground text-[12px]">
-            全部の本で共通です。本ごとの公開は、本の「Releases」のページで行います。
-          </div>
+          <div className="text-[14px] font-semibold text-slate-100">{t("publish.settings")}</div>
+          <div className="text-muted-foreground text-[12px]">{t("publish.settingsAbout")}</div>
         </div>
       </div>
       {error && <p className="text-[12px] text-rose-400">{error}</p>}
@@ -130,6 +127,7 @@ export function PublishSettingsPanel() {
 
 /** 公開の設定の欄。入れてあれば畳んでおく。 */
 function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSaved: (value: PublishSettings) => void }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(!settings.repo_url);
   const [draft, setDraft] = useState({ repo_url: settings.repo_url, site_url: settings.site_url });
   const [busy, setBusy] = useState(false);
@@ -156,15 +154,16 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
       <div className="flex items-center gap-3 text-[12.5px] text-slate-400">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="truncate">
-            公開用リポジトリ：<span className="font-mono text-slate-300">{settings.repo_url}</span>
+            {t("publish.repo")}
+            <span className="font-mono text-slate-300">{settings.repo_url}</span>
           </div>
           <div className="truncate">
-            サイト：
-            <span className="font-mono text-slate-300">{settings.site_url || "（まだ入れていません）"}</span>
+            {t("publish.site")}
+            <span className="font-mono text-slate-300">{settings.site_url || t("publish.notSet")}</span>
           </div>
         </div>
         <button type="button" className={QUIET_BUTTON} onClick={() => setOpen(true)}>
-          公開の設定を変える
+          {t("publish.change")}
         </button>
       </div>
     );
@@ -178,37 +177,35 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
       }}
     >
       <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
-        <span className="w-40 shrink-0">公開用リポジトリの URL</span>
+        <span className="w-40 shrink-0">{t("publish.repoUrl")}</span>
         <input
-          aria-label="公開用リポジトリの URL"
+          aria-label={t("publish.repoUrl")}
           className={INPUT}
           value={draft.repo_url}
           disabled={busy}
-          placeholder="https://github.com/<あなた>/<リポジトリ>.git"
+          placeholder={t("publish.repoPlaceholder")}
           onChange={(event) => setDraft({ ...draft, repo_url: event.target.value })}
         />
       </label>
       <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
-        <span className="w-40 shrink-0">サイトの URL（任意）</span>
+        <span className="w-40 shrink-0">{t("publish.siteUrlOptional")}</span>
         <input
-          aria-label="サイトの URL"
+          aria-label={t("publish.siteUrl")}
           className={INPUT}
           value={draft.site_url}
           disabled={busy}
-          placeholder="https://<プロジェクト>.pages.dev"
+          placeholder={t("publish.sitePlaceholder")}
           onChange={(event) => setDraft({ ...draft, site_url: event.target.value })}
         />
       </label>
-      <p className="text-muted-foreground text-[11.5px]">
-        サイトの URL は Cloudflare Pages のプロジェクトを作ると決まります。入れておくと、公開した本の URL を出します。
-      </p>
+      <p className="text-muted-foreground text-[11.5px]">{t("publish.siteHint")}</p>
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={busy || !draft.repo_url.trim()}
           className="rounded-lg bg-cyan-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
         >
-          設定を保存
+          {t("publish.save")}
         </button>
         {settings.repo_url && (
           <button
@@ -221,7 +218,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
               setError(null);
             }}
           >
-            やめる
+            {t("publish.cancel")}
           </button>
         )}
       </div>
@@ -232,6 +229,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
 
 /** 本ごとの公開用の名前（URL のフォルダ名）。 */
 function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(book.publish_slug);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -259,9 +257,9 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
       }}
     >
       <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
-        <span className="w-40 shrink-0">公開用の名前（URL）</span>
+        <span className="w-40 shrink-0">{t("publish.slug")}</span>
         <input
-          aria-label="公開用の名前"
+          aria-label={t("publish.slugLabel")}
           className={INPUT}
           value={draft}
           disabled={busy}
@@ -273,29 +271,22 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
           disabled={busy || draft.trim() === book.publish_slug || !draft.trim()}
           className={QUIET_BUTTON}
         >
-          名前を保存
+          {t("publish.saveSlug")}
         </button>
       </label>
-      <p className="text-muted-foreground mt-1 text-[11.5px]">
-        英小文字・数字・ハイフンで決めます。公開した本の URL は「サイトの URL/この名前/」になります。
-      </p>
+      <p className="text-muted-foreground mt-1 text-[11.5px]">{t("publish.slugHint")}</p>
       {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
     </form>
   );
 }
 
-const TARGET_LABELS: Record<PublishTarget, string> = { preview: "テスト公開", production: "公開" };
-const ACTION_LABELS: Record<Deployment["action"], string> = {
-  deploy: "作って出した",
-  promote: "テスト公開から上げた",
-  rollback: "戻した",
-};
-
 /** 出した 1 回を 1 行で：本のバージョン・いつ・どうやって。 */
 function deploymentLine(deployment: Deployment) {
-  return `本のバージョン ${deployment.book_version.slice(0, 7)}（${formatDateTime(deployment.finished_at)} に${
-    ACTION_LABELS[deployment.action]
-  }）`;
+  return i18n.t("publish.deployment", {
+    version: deployment.book_version.slice(0, 7),
+    time: formatDateTime(deployment.finished_at),
+    action: i18n.t(`publish.action.${deployment.action}`),
+  });
 }
 
 /**
@@ -303,6 +294,7 @@ function deploymentLine(deployment: Deployment) {
  * テスト公開は本のバージョンからリリースを作って出し、公開はテスト公開に出ているリリースを作り直さずに上げる。
  */
 function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet: boolean; blocker: string | null }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
   const [actionError, setError] = useState<string | null>(null);
@@ -344,7 +336,7 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
           className="rounded-lg border border-cyan-400/40 px-3.5 py-1.5 text-[13px] font-semibold text-cyan-200 hover:bg-cyan-400/10 disabled:opacity-50"
           onClick={() => void run("preview", () => api.publish(book.id, "preview"))}
         >
-          {busy === "preview" ? "テスト公開しています…" : "テスト公開"}
+          {busy === "preview" ? t("publish.previewing") : t("publish.target.preview")}
         </button>
         <button
           type="button"
@@ -352,39 +344,37 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
           className="rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
           onClick={() => void run("production", () => api.publish(book.id, "production"))}
         >
-          {busy === "production" ? "公開しています…" : "公開"}
+          {busy === "production" ? t("publish.publishing") : t("publish.target.production")}
         </button>
-        {busy && (
-          <span className="text-muted-foreground text-[12px]">push が終わるまで、数十秒から数分かかります。</span>
-        )}
+        {busy && <span className="text-muted-foreground text-[12px]">{t("publish.wait")}</span>}
       </div>
       {blocker && <p className="text-muted-foreground text-[12px]">{blocker}</p>}
       {!blocker && (
         <p className="text-muted-foreground text-[11.5px]">
           {previewNow
-            ? `「公開」は、テスト公開に出ているもの（${deploymentLine(previewNow)}）を作り直さずに本番に出します。`
-            : "「公開」は、先に「テスト公開」で出して確かめてから押せます。テスト公開で見たものを、そのまま本番に出します。"}
+            ? t("publish.promoteHint", { deployment: deploymentLine(previewNow) })
+            : t("publish.promoteFirst")}
         </p>
       )}
       {conditions?.preview && !blocker && <ConditionsList conditions={conditions.preview} />}
       {deployments && !blocker && (
         <ul
-          aria-label="公開の先ごとの今の中身"
+          aria-label={t("publish.environments")}
           className="space-y-2 rounded-xl border border-white/5 p-3 text-[12.5px]"
         >
           {deployments.environments.map((item) => (
             <li key={item.target} className="space-y-1">
               <div className="text-slate-300">
-                <span className="mr-2 font-semibold">{TARGET_LABELS[item.target]}</span>
+                <span className="mr-2 font-semibold">{t(`publish.target.${item.target}`)}</span>
                 {item.current ? (
                   deploymentLine(item.current)
                 ) : (
-                  <span className="text-muted-foreground">まだ出していません</span>
+                  <span className="text-muted-foreground">{t("publish.notDeployed")}</span>
                 )}
               </div>
               {item.rollback_candidates.length > 0 && (
                 <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 pl-2 text-[11.5px]">
-                  前に出したものに戻す：
+                  {t("publish.rollbackTo")}
                   {item.rollback_candidates.map((candidate) => {
                     const key = `rollback-${item.target}-${candidate.release_id}`;
                     return (
@@ -396,7 +386,9 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
                         className={QUIET_BUTTON}
                         onClick={() => void run(key, () => api.rollback(book.id, item.target, candidate.release_id))}
                       >
-                        {busy === key ? "戻しています…" : `${candidate.book_version.slice(0, 7)} に戻す`}
+                        {busy === key
+                          ? t("publish.rollingBack")
+                          : t("publish.rollback", { version: candidate.book_version.slice(0, 7) })}
                       </button>
                     );
                   })}
@@ -410,11 +402,9 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
       {summary !== null && (
         <div className="rounded-xl border border-white/5 p-3 text-[12.5px] text-slate-300">
           <SummaryText text={summary} />
-          {!summary.includes("http") && !summary.includes("何もしませんでした") && (
+          {!summary.includes("http") && !summary.includes(NOTHING_DONE) && (
             <p className="text-muted-foreground mt-1">
-              {siteUrlSet
-                ? "テスト公開の URL は、サイトの URL が *.pages.dev のときだけ出せます。"
-                : "サイトの URL を「Settings」の「公開の設定」に入れると、ここに本の URL を出します。"}
+              {siteUrlSet ? t("publish.previewUrlHint") : t("publish.siteUrlHint")}
             </p>
           )}
         </div>
@@ -423,62 +413,76 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
   );
 }
 
-const CRITERION_LABELS: Record<string, string> = {
-  citation_density: "出典の密度",
-  section_structure: "節の見出し",
-  sentence_length: "一文の長さ",
-};
+const CRITERIA = new Set(["citation_density", "section_structure", "sentence_length"]);
 
-const chapterList = (ids: string[]) => (ids.length > 0 ? `（${ids.join("・")}）` : "");
+function criterionLabel(name: string): string {
+  return CRITERIA.has(name)
+    ? i18n.t(`publish.criterion.${name as "citation_density" | "section_structure" | "sentence_length"}`)
+    : name;
+}
+
+const chapterList = (ids: string[]) =>
+  ids.length > 0 ? i18n.t("publish.chapterList", { ids: ids.join(i18n.t("publish.chapterSeparator")) }) : "";
 
 /**
  * 公開の条件（#321）：「公開」で上げるもの（テスト公開に出ている本のバージョン）の進み具合と機械の採点。
  * 見せるだけで、公開は止めない。気になるところ（脇に置いた章・仕上げ前・不合格の項目）は色を変える。
  */
 function ConditionsList({ conditions }: { conditions: PreviewConditions }) {
+  const { t } = useTranslation();
   const { progress } = conditions;
   const warn = "text-amber-300";
   return (
     <div
       role="region"
-      aria-label="公開の条件"
+      aria-label={t("publish.conditions")}
       className="space-y-1 rounded-xl border border-white/5 p-3 text-[12.5px] text-slate-300"
     >
       <div className="font-semibold text-slate-200">
-        「公開」で上げるもの（本のバージョン {conditions.book_version.slice(0, 7)}）の条件
+        {t("publish.conditionsTitle", { version: conditions.book_version.slice(0, 7) })}
       </div>
       {progress.recorded ? (
         <>
           <div>
-            関門：合格 {progress.passed.length} 章
+            {t("publish.gate", { count: progress.passed.length })}
             {progress.set_aside.length > 0 && (
               <span className={warn}>
-                ・脇に置いた章 {progress.set_aside.length}
-                {chapterList(progress.set_aside)}
+                {t("publish.setAside", {
+                  count: progress.set_aside.length,
+                  list: chapterList(progress.set_aside),
+                })}
               </span>
             )}
             {progress.unwritten.length > 0 && (
               <span className={warn}>
-                ・まだ書いていない章 {progress.unwritten.length}
-                {chapterList(progress.unwritten)}
+                {t("publish.unwritten", {
+                  count: progress.unwritten.length,
+                  list: chapterList(progress.unwritten),
+                })}
               </span>
             )}
           </div>
-          <div className={progress.finished ? "" : warn}>仕上げ：{progress.finished ? "済み" : "まだ"}</div>
+          <div className={progress.finished ? "" : warn}>
+            {t("publish.finished", { state: progress.finished ? t("publish.done") : t("publish.notYet") })}
+          </div>
         </>
       ) : (
-        <div className="text-muted-foreground">このバージョンには進み具合の記録がありません。</div>
+        <div className="text-muted-foreground">{t("publish.noProgress")}</div>
       )}
-      <div>機械の採点（{conditions.rubric}）：</div>
+      <div>{t("publish.rubric", { rubric: conditions.rubric })}</div>
       <ul className="space-y-0.5 pl-3">
         {conditions.criteria.map((item) => (
           <li key={item.name} title={item.description} className={item.passed < item.graded ? warn : ""}>
-            {CRITERION_LABELS[item.name] ?? item.name}：合格 {item.passed} / {item.graded} 章
-            {item.average !== null && `（平均 ${item.average.toFixed(2)}）`}
+            {t("publish.criterionLine", {
+              name: criterionLabel(item.name),
+              passed: item.passed,
+              graded: item.graded,
+            })}
+            {item.average !== null && t("publish.average", { average: item.average.toFixed(2) })}
           </li>
         ))}
       </ul>
-      <p className="text-muted-foreground text-[11.5px]">見せるだけで、「公開」は止めません。</p>
+      <p className="text-muted-foreground text-[11.5px]">{t("publish.onlyShown")}</p>
     </div>
   );
 }
