@@ -28,7 +28,7 @@ router = APIRouter()
 # 提供元から戻る場所（infra/auth0/clients.tf の画面のクライアントの callbacks と同じ）
 CALLBACK_PATH = "/api/v1/session:callback"
 # ログインの途中の state を、提供元から戻るまでブラウザに持たせるクッキー
-LOGIN_STATE_COOKIE = "textbook_login_state"
+LOGIN_STATE_COOKIE = "evertome_login_state"
 LOGIN_STATE_PATH = "/api/v1"
 
 

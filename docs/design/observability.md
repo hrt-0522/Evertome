@@ -14,7 +14,7 @@
 ## 今あるもの
 
 - エンジン（`workflow/tracing/`）の Tracer が、終わったスパンを実行ごとの `runs/<実行>/spans.jsonl` に追記し、開いているスパンを `live.json` に書く。スパンの粒度は、実行・グラフ・ノード・エージェント・LLM の 1 往復・道具・待ち。
-- 同じスパンを OpenTelemetry の API にも出す（#334。移り方 2）。SDK と送り先は `entrypoints/telemetry.py` が組み立て、画面のサーバーとループのプロセス（`textbook serve`・`textbook loop`）で使う。送り先は標準の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（OTLP の HTTP。例：`http://127.0.0.1:4318`）で決め、なければ何も送らない。リソースは `service.name`＝`textbook-creator`・`service.version`（道具のパッケージのバージョン）・`textbook.process.role`（`server`・`loop`）。名前の一覧のバージョンは `schema_url`（`semconv.py` の `NAMES_VERSION`）。
+- 同じスパンを OpenTelemetry の API にも出す（#334。移り方 2）。SDK と送り先は `entrypoints/telemetry.py` が組み立て、画面のサーバーとループのプロセス（`evertome serve`・`evertome loop`）で使う。送り先は標準の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（OTLP の HTTP。例：`http://127.0.0.1:4318`）で決め、なければ何も送らない。リソースは `service.name`＝`textbook-creator`・`service.version`（道具のパッケージのバージョン）・`textbook.process.role`（`server`・`loop`）。名前の一覧のバージョンは `schema_url`（`semconv.py` の `NAMES_VERSION`）。
   - OpenTelemetry に出したスパンには、`spans.jsonl` の ID（`graphloop.record.trace_id`・`graphloop.record.span_id`）を付ける。トレースとスパンの ID 自体は OpenTelemetry が作るので、`spans.jsonl` とは別の値になる（`spans.jsonl` を書くのをやめる移り方 5 までは、この 2 つの属性で突き合わせる）。
   - 状態：`ok` は OK、`error` は ERROR、止めた（`interrupted`）・断った（`denied`）は失敗ではないので状態を付けず、`graphloop.status` に残す。エージェントと LLM の 1 往復のスパンは CLIENT、ほかは INTERNAL。
   - 入らない形の属性（辞書など）は JSON の文字列にする。

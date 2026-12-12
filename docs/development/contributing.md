@@ -152,12 +152,12 @@ npm run build
 API（`src/evertome/entrypoints/api/`）を変えたら：
 
 ```bash
-uv run textbook openapi          # api/openapi.json を書き出す
+uv run evertome openapi          # api/openapi.json を書き出す
 cd web && npm run api:types      # 画面の API の型を作り直す
 npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../api/spectral.json
 ```
 
-約束の型（`src/evertome/contracts/delivery.py` の説明書き）を変えたら、`uv run textbook contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
+約束の型（`src/evertome/contracts/delivery.py` の説明書き）を変えたら、`uv run evertome contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
 
 ## 5. API を変えるときの決まり
 
