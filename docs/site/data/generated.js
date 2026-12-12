@@ -7097,9 +7097,16 @@ window.TC_DOCS.generated = {
        "first_at",
        "last_at",
        "last_outcome",
+       "last_detail",
+       "last_status",
        "phases",
        "roles",
-       "places"
+       "places",
+       "books",
+       "cited",
+       "title",
+       "checked_on",
+       "cited_in"
       ],
       "title": "LinkSummary",
       "type": "object"
@@ -7399,6 +7406,13 @@ window.TC_DOCS.generated = {
         "type": "integer"
        }
       },
+      "required": [
+       "取れた",
+       "転送",
+       "失敗",
+       "空",
+       "結果なし"
+      ],
       "title": "OutcomeCounts",
       "type": "object"
      },
@@ -7551,7 +7565,8 @@ window.TC_DOCS.generated = {
        "title",
        "status",
        "detail",
-       "code"
+       "code",
+       "type"
       ],
       "title": "ProblemDetails",
       "type": "object"
