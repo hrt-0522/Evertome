@@ -10,6 +10,7 @@ import {
   GitBranch,
   LayoutGrid,
   ListTree,
+  Activity,
   Menu,
   Link2,
   MessageCircle,
@@ -35,8 +36,10 @@ import {
   breadcrumbsFor,
   sectionLink,
   settingsLink,
+  statusLink,
   tracesLink,
 } from "../../lib/router";
+import { useStatus } from "../../api/hooks";
 import { useStoredBoolean } from "../../lib/storage";
 import { Button } from "../ui/button";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
@@ -273,6 +276,7 @@ function ShellNav({
             icon={LayoutGrid}
             label="本の一覧"
           />
+          <StatusNavItem onNavigate={onNavigate} collapsed={collapsed} active={section === "status"} />
           <NavItem
             onNavigate={onNavigate}
             collapsed={collapsed}
@@ -350,13 +354,47 @@ interface NavLinkProps {
 }
 
 /** 左のメニューの 1 行。たたんでいるときはアイコンだけにし、名前はマウスを載せると出す。 */
-function NavItem({ link, active, icon: Icon, label, collapsed, onNavigate }: NavLinkProps & { collapsed: boolean }) {
+/** 全体の案内の「状態」。全部の本のあなたの番の数を添える（#379、ui.md 11 節） */
+function StatusNavItem({
+  active,
+  collapsed,
+  onNavigate,
+}: {
+  active: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
+  const { data } = useStatus();
+  return (
+    <NavItem
+      onNavigate={onNavigate}
+      collapsed={collapsed}
+      link={statusLink()}
+      active={active}
+      icon={Activity}
+      label="状態"
+      badge={data?.your_turn ?? 0}
+    />
+  );
+}
+
+function NavItem({
+  link,
+  active,
+  icon: Icon,
+  label,
+  collapsed,
+  onNavigate,
+  badge = 0,
+}: NavLinkProps & { collapsed: boolean; badge?: number }) {
+  // 数は「あなたの番」。読み上げでは名前に続けて言う
+  const spoken = badge > 0 ? `${label}（あなたの番 ${badge} つ）` : label;
   return (
     <Link
       {...link}
       onClick={onNavigate}
-      title={collapsed ? label : undefined}
-      aria-label={collapsed ? label : undefined}
+      title={collapsed ? spoken : undefined}
+      aria-label={collapsed ? spoken : undefined}
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
         active
@@ -366,6 +404,17 @@ function NavItem({ link, active, icon: Icon, label, collapsed, onNavigate }: Nav
     >
       <Icon size={16} className="shrink-0" />
       {!collapsed && label}
+      {badge > 0 &&
+        (collapsed ? (
+          <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-amber-300" />
+        ) : (
+          <>
+            <span className="sr-only">（あなたの番 {badge} つ）</span>
+            <span aria-hidden="true" className="ml-auto rounded-full bg-amber-400/15 px-1.5 text-[11px] text-amber-200">
+              {badge}
+            </span>
+          </>
+        ))}
     </Link>
   );
 }

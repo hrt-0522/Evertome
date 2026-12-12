@@ -11,6 +11,7 @@ import type {
   IntakeAnswers,
   ChatMessage,
   ChapterQuery,
+  StatusQuery,
   TraceQuery,
 } from "./models";
 
@@ -265,6 +266,8 @@ export const api = {
         params: { path: { book_id: bookId, chapter_id: chapterId } },
       }),
     ),
+  /** 全部の本の状態。待ちの種類で絞れる（#379） */
+  status: (filter: StatusQuery) => unwrap(http.GET("/api/v1/status", { params: { query: filter } })),
   /** 仕事の単位（章の 1 試行など）の一覧。新しい順（#349） */
   traces: (bookId: string, filter: TraceQuery, cursor?: string) =>
     unwrap(

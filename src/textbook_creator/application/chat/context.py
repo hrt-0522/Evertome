@@ -35,6 +35,7 @@ DOCUMENTS = {
 ChatPage = Literal[
     "books",
     "settings",
+    "status",
     "traces",
     "trace",
     "book",
@@ -55,6 +56,7 @@ ChatPage = Literal[
 PAGE_LABELS: dict[str, str] = {  # 鍵は ChatPage と同じ（テストが確かめる）
     "books": "本の一覧",
     "settings": "設定（エージェントのログイン・公開の設定・サーバーの状態）",
+    "status": "状態（全部の本の、今のノード・待ち・あなたの番）",
     "traces": "トレースの一覧（章の 1 試行・修正項目の 1 試行ごと）",
     "trace": "トレース 1 つ（試行のスパンの木と、周ごとの関門の判定）",
     "book": "状態と操作（本のトップ）",

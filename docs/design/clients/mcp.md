@@ -24,7 +24,8 @@ API の全部の操作を出す。トークンの範囲は既定で read・opera
 
 | URI | 中身 |
 | --- | --- |
-| `textbook://books`・`textbook://books/{b}` | 本の一覧・1 冊（進行・章・待っているもの） |
+| `textbook://books`・`textbook://books/{b}` | 本の一覧・1 冊（進行・章・あなたの番） |
+| `textbook://status` | 全部の本の状態（今の場所・待ち・あなたの番。`GET /status`） |
 | `textbook://books/{b}/requirements`・`…/requirements/{バージョン}` | 要件書のバージョン |
 | `textbook://books/{b}/documents/{文書}` | 設計書 |
 | `textbook://books/{b}/chapters`・`…/chapters/{章}` | 章の進み具合と原稿 |
@@ -56,7 +57,7 @@ API の全部の操作を出す。トークンの範囲は既定で read・opera
 - 道具の入力と出力の型は、openapi.json の型から作る（手で書かない）
 - 道具の説明には「いつ使うか」と「何が起きるか（利用枠を使う、取り消せない など）」を書く。取り消せない操作には MCP の注記（destructiveHint）を付ける
 
-**プロンプト（決まった流れ）**：`run_intake`（要件定義を進める）・`review_revisions`（修正項目を見て採用を決める）・`status_report`（全部の本の様子をまとめる）。
+**プロンプト（決まった流れ）**：`run_intake`（要件定義を進める）・`review_revisions`（修正項目を見て採用を決める）・`status_report`（全部の本の様子をまとめる。`textbook://status` を読む）。
 
 ## 4. ログインと鍵
 

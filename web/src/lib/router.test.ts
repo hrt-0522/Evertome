@@ -3,9 +3,11 @@ import {
   breadcrumbsFor,
   chapterLink,
   legacyHashToPath,
+  parseStatusSearch,
   parseTraceSearch,
   sectionLink,
   settingsLink,
+  statusLink,
   traceLink,
   tracesLink,
 } from "./router";
@@ -138,5 +140,17 @@ describe("トレースの場所（#349）", () => {
     expect(crumbs.map((crumb) => crumb.label)).toEqual(["トレース", "ch01 の試行 1"]);
     expect(crumbs[0].link).toMatchObject({ to: "/traces", search: { book: "b" } });
     expect(crumbs[1].current).toBe(true);
+  });
+});
+
+describe("状態（本をまたいで見張る。#379）", () => {
+  it("待ちの種類で絞り、URL の search に残す（知らない値は落とす）", () => {
+    expect(parseStatusSearch({ wait: "quota" })).toEqual({ wait: "quota" });
+    expect(parseStatusSearch({ wait: "nope", extra: 1 })).toEqual({});
+    expect(statusLink({ wait: "person" })).toMatchObject({ to: "/status", search: { wait: "person" } });
+  });
+
+  it("状態は全体の画面なので、パンくずを出さない", () => {
+    expect(breadcrumbsFor({ section: "status" })).toEqual([]);
   });
 });

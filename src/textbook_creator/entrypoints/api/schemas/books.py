@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import ConfigDict, Field, model_validator
 
+from textbook_creator.application.status import YourTurnId
 from textbook_creator.application.supervisor import Desired
 from textbook_creator.domain.book import ChapterStatus
 from textbook_creator.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument
@@ -173,6 +174,14 @@ class LoopStatus(ApiModel):
     message: str
 
 
+class YourTurnItem(ApiModel):
+    """あなたの番 1 つ（人の答えを待っているもの。決め方は application/status.py）。"""
+
+    id: YourTurnId
+    title: str
+    count: int | None = Field(description="件数（数えられないものは null）")
+
+
 class BookSummary(ApiModel):
     """本 1 冊のまとめ（本の一覧と本の画面に出す）。"""
 
@@ -184,6 +193,9 @@ class BookSummary(ApiModel):
     finish: FinishState | None = Field(description="まだ仕上げていなければ null")
     settings: BookSettings
     status: LoopStatus | None = Field(default=None, description="読めなかったときは error に理由")
+    your_turn: list[YourTurnItem] = Field(
+        default_factory=list, description="あなたの番（ループを止めているものから順に）"
+    )
     error: str | None = None
     etag: str = Field(description="本（book.json）の今の印。PATCH の If-Match に付ける")
 

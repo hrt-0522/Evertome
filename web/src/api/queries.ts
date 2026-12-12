@@ -18,6 +18,8 @@ export const queryKeys = {
   publishSettings: () => ["publish-settings"] as const,
   libraryLinks: () => ["links"] as const,
   books: () => ["books"] as const,
+  /** 本をまたいだ状態（#379）。絞り込みごとに控え、知らせでは頭の ["status"] で全部読み直す */
+  status: (wait?: string) => (wait ? (["status", wait] as const) : (["status"] as const)),
   job: (jobId: string) => ["job", jobId] as const,
   book: (bookId: string) => ["book", bookId, "summary"] as const,
   settings: (bookId: string) => ["book", bookId, "settings"] as const,
@@ -45,8 +47,13 @@ export type QueryKey = readonly unknown[];
 /** 知らせの種類ごとに、読み直す控え（本のない知らせは、本の外の控えだけ） */
 const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
   // 章の進み具合（write/progress.json）は本の知らせで変わる
-  "book.updated": (bookId) => [queryKeys.books(), queryKeys.book(bookId), queryKeys.chapters(bookId)],
-  "loop.changed": (bookId) => [queryKeys.books(), queryKeys.book(bookId)],
+  "book.updated": (bookId) => [
+    queryKeys.books(),
+    queryKeys.book(bookId),
+    queryKeys.chapters(bookId),
+    queryKeys.status(),
+  ],
+  "loop.changed": (bookId) => [queryKeys.books(), queryKeys.book(bookId), queryKeys.status()],
   "run.updated": (bookId) => [
     queryKeys.books(),
     queryKeys.runs(bookId),
@@ -56,14 +63,28 @@ const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
     // 周の記録（write/rounds/）は実行が進むと増える
     queryKeys.chapters(bookId),
     queryKeys.traces(bookId),
+    // 今のノード・利用枠の待ち（#379）
+    queryKeys.status(),
   ],
   // 仕事の単位のトレースもスパンから作る（#349）
   "run.spans_appended": (bookId) => [queryKeys.runs(bookId), queryKeys.traces(bookId)],
   // 仕事（要件定義のターン・チャットの返事）が進んだら、仕事の様子と、それを映す対話を読み直す
   "job.updated": (bookId) => [["job"], queryKeys.intake(bookId), queryKeys.chat(bookId)],
-  "intake.updated": (bookId) => [queryKeys.intake(bookId), queryKeys.book(bookId)],
+  // あなたの番（要件定義の質問・変更）は本のまとめと状態に出る（#379）
+  "intake.updated": (bookId) => [
+    queryKeys.intake(bookId),
+    queryKeys.book(bookId),
+    queryKeys.books(),
+    queryKeys.status(),
+  ],
   "chat.updated": (bookId) => [queryKeys.chat(bookId)],
-  "revisions.updated": (bookId) => [queryKeys.revisions(bookId), queryKeys.book(bookId), queryKeys.chapters(bookId)],
+  "revisions.updated": (bookId) => [
+    queryKeys.revisions(bookId),
+    queryKeys.book(bookId),
+    queryKeys.chapters(bookId),
+    queryKeys.books(),
+    queryKeys.status(),
+  ],
   "ledger.updated": (bookId) => [queryKeys.ledger(bookId), queryKeys.book(bookId)],
   "versions.updated": (bookId) => [queryKeys.books(), queryKeys.versions(bookId), queryKeys.delivery(bookId)],
   "notification.created": (bookId) => [queryKeys.book(bookId)],
@@ -71,8 +92,8 @@ const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
 };
 
 const LIBRARY_KEYS: Partial<Record<EventType, QueryKey[]>> = {
-  "book.updated": [queryKeys.books()],
-  "loop.changed": [queryKeys.books()],
+  "book.updated": [queryKeys.books(), queryKeys.status()],
+  "loop.changed": [queryKeys.books(), queryKeys.status()],
   "job.updated": [["job"]],
   "server.updated": [queryKeys.server(), queryKeys.agentLogin()],
 };

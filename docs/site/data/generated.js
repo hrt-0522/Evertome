@@ -2983,6 +2983,15 @@ window.TC_DOCS.generated = {
    "protected": true,
    "summary": "Create Local Session",
    "description": "この Mac の上の画面のログイン：提供元を通さずにクッキーを受け取る。外からは 403。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/status",
+   "router": "status",
+   "function": "get_status",
+   "protected": false,
+   "summary": "Get Status",
+   "description": "全部の本の状態（新しく作った順）。あなたの番の数は全部の本で数える。"
   }
  ],
  "reference": {
@@ -3669,6 +3678,132 @@ window.TC_DOCS.generated = {
       "title": "BookSettingsUpdate",
       "type": "object"
      },
+     "BookStatusRow": {
+      "additionalProperties": false,
+      "description": "本 1 冊の状態の行。",
+      "properties": {
+       "alive": {
+        "description": "ループのプロセスが動いているか",
+        "title": "Alive",
+        "type": "boolean"
+       },
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "desired": {
+        "anyOf": [
+         {
+          "enum": [
+           "running",
+           "stopped",
+           "idle"
+          ],
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Desired"
+       },
+       "error": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "本の状態を読めなかった理由",
+        "title": "Error"
+       },
+       "latest_run": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/LatestRun"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "phase": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "見ているフェーズ（読めなければ null）",
+        "title": "Phase"
+       },
+       "phase_label": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Phase Label"
+       },
+       "place": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Place"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "動いていて、ノードの中にいるときだけ"
+       },
+       "set_aside": {
+        "description": "脇に置いた章（要確認）の数",
+        "title": "Set Aside",
+        "type": "integer"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       },
+       "waits": {
+        "items": {
+         "$ref": "#/components/schemas/Wait"
+        },
+        "title": "Waits",
+        "type": "array"
+       },
+       "your_turn": {
+        "items": {
+         "$ref": "#/components/schemas/YourTurnItem"
+        },
+        "title": "Your Turn",
+        "type": "array"
+       }
+      },
+      "required": [
+       "book_id",
+       "title",
+       "phase",
+       "phase_label",
+       "desired",
+       "alive",
+       "latest_run",
+       "place",
+       "waits",
+       "set_aside",
+       "your_turn",
+       "error"
+      ],
+      "title": "BookStatusRow",
+      "type": "object"
+     },
      "BookSummary": {
       "additionalProperties": false,
       "description": "本 1 冊のまとめ（本の一覧と本の画面に出す）。",
@@ -3746,6 +3881,14 @@ window.TC_DOCS.generated = {
           "type": "null"
          }
         ]
+       },
+       "your_turn": {
+        "description": "あなたの番（ループを止めているものから順に）",
+        "items": {
+         "$ref": "#/components/schemas/YourTurnItem"
+        },
+        "title": "Your Turn",
+        "type": "array"
        }
       },
       "required": [
@@ -3757,6 +3900,7 @@ window.TC_DOCS.generated = {
        "finish",
        "settings",
        "status",
+       "your_turn",
        "error",
        "etag"
       ],
@@ -4308,6 +4452,7 @@ window.TC_DOCS.generated = {
           "enum": [
            "books",
            "settings",
+           "status",
            "traces",
            "trace",
            "book",
@@ -4442,6 +4587,7 @@ window.TC_DOCS.generated = {
         "enum": [
          "books",
          "settings",
+         "status",
          "traces",
          "trace",
          "book",
@@ -4794,6 +4940,14 @@ window.TC_DOCS.generated = {
           "type": "null"
          }
         ]
+       },
+       "your_turn": {
+        "description": "あなたの番（ループを止めているものから順に）",
+        "items": {
+         "$ref": "#/components/schemas/YourTurnItem"
+        },
+        "title": "Your Turn",
+        "type": "array"
        }
       },
       "required": [
@@ -4805,6 +4959,7 @@ window.TC_DOCS.generated = {
        "finish",
        "settings",
        "status",
+       "your_turn",
        "error",
        "etag",
        "backup_error"
@@ -7722,6 +7877,58 @@ window.TC_DOCS.generated = {
       "title": "OutcomeCounts",
       "type": "object"
      },
+     "Place": {
+      "additionalProperties": false,
+      "description": "動いている実行の今のノード。",
+      "properties": {
+       "chapter_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "章の中なら章の ID",
+        "title": "Chapter Id"
+       },
+       "graph": {
+        "title": "Graph",
+        "type": "string"
+       },
+       "label": {
+        "description": "ノードの名前",
+        "title": "Label",
+        "type": "string"
+       },
+       "node": {
+        "title": "Node",
+        "type": "string"
+       },
+       "role": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "エージェントのノードなら役の名前",
+        "title": "Role"
+       }
+      },
+      "required": [
+       "graph",
+       "node",
+       "label",
+       "role",
+       "chapter_id"
+      ],
+      "title": "Place",
+      "type": "object"
+     },
      "PlanDocument": {
       "additionalProperties": false,
       "properties": {
@@ -10063,6 +10270,30 @@ window.TC_DOCS.generated = {
       "title": "SpanPage",
       "type": "object"
      },
+     "StatusBoard": {
+      "additionalProperties": false,
+      "description": "本をまたいだ状態。",
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/BookStatusRow"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "your_turn": {
+        "description": "全部の本のあなたの番の数（絞り込みにかかわらない）",
+        "title": "Your Turn",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "items",
+       "your_turn"
+      ],
+      "title": "StatusBoard",
+      "type": "object"
+     },
      "TraceDetail": {
       "additionalProperties": false,
       "description": "単位 1 つ：要約・スパン（頭と入れ子、始めた順）・章の試行なら周ごとの判定。",
@@ -10591,6 +10822,58 @@ window.TC_DOCS.generated = {
       "title": "VersionProgress",
       "type": "object"
      },
+     "Wait": {
+      "additionalProperties": false,
+      "description": "本が待っているもの 1 つ。",
+      "properties": {
+       "kind": {
+        "description": "利用枠（quota）・あなたの番（person）・素材（assets）",
+        "enum": [
+         "quota",
+         "person",
+         "assets"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "label": {
+        "title": "Label",
+        "type": "string"
+       },
+       "reason": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待つわけ（利用枠だけ）",
+        "title": "Reason"
+       },
+       "until": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "戻る時刻（利用枠だけ）",
+        "title": "Until"
+       }
+      },
+      "required": [
+       "kind",
+       "label",
+       "until",
+       "reason"
+      ],
+      "title": "Wait",
+      "type": "object"
+     },
      "WritingProgress": {
       "additionalProperties": false,
       "description": "実行フェーズの進み具合。",
@@ -10638,6 +10921,46 @@ window.TC_DOCS.generated = {
        "conflicts"
       ],
       "title": "WritingProgress",
+      "type": "object"
+     },
+     "YourTurnItem": {
+      "additionalProperties": false,
+      "description": "あなたの番 1 つ（人の答えを待っているもの。決め方は application/status.py）。",
+      "properties": {
+       "count": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "件数（数えられないものは null）",
+        "title": "Count"
+       },
+       "id": {
+        "enum": [
+         "questions",
+         "requirements",
+         "change",
+         "revisions",
+         "assets"
+        ],
+        "title": "Id",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "title",
+       "count"
+      ],
+      "title": "YourTurnItem",
       "type": "object"
      }
     },
@@ -16004,6 +16327,72 @@ window.TC_DOCS.generated = {
       "summary": "Create Local Session",
       "x-required-scope": "none"
      }
+    },
+    "/api/v1/status": {
+     "get": {
+      "description": "全部の本の状態（新しく作った順）。あなたの番の数は全部の本で数える。",
+      "operationId": "get_status",
+      "parameters": [
+       {
+        "description": "待ちの種類で絞る（利用枠・あなたの番・素材）",
+        "in": "query",
+        "name": "wait",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "enum": [
+            "quota",
+            "person",
+            "assets"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "待ちの種類で絞る（利用枠・あなたの番・素材）",
+         "title": "Wait"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/StatusBoard"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Status",
+      "x-required-scope": "none"
+     }
     }
    }
   },
@@ -16495,6 +16884,10 @@ window.TC_DOCS.generated = {
    "summary": "ページと CSS を一緒に作り直す（#82）。"
   },
   {
+   "path": "textbook_creator/application/status.py",
+   "summary": "本をまたいだ状態（#379、ADR 0059）：本ごとに、今どこで何を待っているか。"
+  },
+  {
    "path": "textbook_creator/application/supervisor.py",
    "summary": "本ごとに「動かしたいか、止めたいか」を持ち、ループのプロセスを起こし・止め・起こし直す。"
   },
@@ -16755,6 +17148,10 @@ window.TC_DOCS.generated = {
    "summary": "画面のログイン（#151・#283。ADR 0044）。型は schemas/session.py。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/routers/status.py",
+   "summary": "本をまたいだ状態（#379）：本ごとに、今どこで何を待っているか。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/traces.py",
    "summary": "本 1 冊のトレース：仕事の単位の一覧（章・役・結果・期間で絞り込み、区切る）と単位 1 つ（#349）。"
   },
@@ -16829,6 +17226,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/schemas/session.py",
    "summary": "画面のログインの型（#151）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/status.py",
+   "summary": "本をまたいだ状態の型（#379）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/traces.py",

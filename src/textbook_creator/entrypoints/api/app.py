@@ -63,6 +63,7 @@ from textbook_creator.entrypoints.api.routers import (
     versions,
 )
 from textbook_creator.entrypoints.api.routers import evaluations as evaluation_routes
+from textbook_creator.entrypoints.api.routers import status as status_routes
 from textbook_creator.entrypoints.api.routers.runs import run_router
 from textbook_creator.entrypoints.api.security import (
     PROTECTED_RESOURCE_PATH,
@@ -248,6 +249,7 @@ def create_app(
         finish,
         chapters,
         traces,
+        status_routes,
         revisions,
         chat,
         ledger,
