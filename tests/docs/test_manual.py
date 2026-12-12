@@ -128,3 +128,10 @@ def test_value_mapping_matches_code(manual: str, row_name: str, labels: dict[str
     assert len(rows) == 1, f"22 節に「{row_name}」の行がない"
     written = dict(re.findall(r"([a-z_]+) →「([^」]+)」", rows[0]))
     assert written == labels
+
+
+def test_no_description_of_removed_polling(manual: str) -> None:
+    """数秒おきの問い合わせは #150 でなくした。画面と使い方に説明が残っていないこと（#361）。"""
+    removed = ["秒ごとに読み直します", "読み直す間隔は"]
+    leftovers = [phrase for phrase in removed if phrase in manual or phrase in source_text()]
+    assert not leftovers, f"なくした問い合わせの説明が残っている：{leftovers}"
