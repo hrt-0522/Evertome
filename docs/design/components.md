@@ -49,7 +49,12 @@
 
 クラスをつなぐ関数 `cn`（`web/src/lib/cn.ts`）は npm の `cn` を出し直したもの（clsx＋tailwind-merge と同じ使い方。[ADR 0077](../adr/0077-cn-package-for-class-merging.md)）。振る舞いは `web/src/lib/cn.test.ts` が押さえる。
 
-shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここで直してよい。取り込んだときの見た目は shadcn/ui の style-vega（shadcn の CLI が組み立てる形と同じに、`cn-*` のクラスを中身に置き換えた）。直したら、この表とテストも直す。
+shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここで直してよい。取り込みは shadcn の CLI でする（[ADR 0080](../adr/0080-shadcn-parts-via-cli.md)）。設定は `web/components.json`（Base UI 版・style-vega）。この 10 ファイルは CLI の出したままの形で持ち、prettier で整形しない（`.prettierignore`）。直したら、この表とテストも直す。
+
+- 部品を足す：`cd web && npm run ui -- add <部品>`（CLI の版は package.json で固定）。足したら `.prettierignore`・`package.json` の `ui:diff`・`shadcn.test.ts` の一覧にも足す
+- 上流との差を見る：`npm run ui:diff`。差が下の「手で直した点」だけなら揃っている。上流の直しを取り込むときは `npm run ui -- add <部品> -o` で上書きし、手で直した点を戻す
+- 手で直した点（その行にも「手で直した点」と書く）：閉じるボタンの言葉を今の言語にする（`dialog.tsx`・`sheet.tsx` の `CloseText`、#435）
+- 形が外れていないかは `web/src/components/ui/shadcn.test.ts` が確かめる（`cn` を `"cn"` から、ほかの部品を `@/components/ui` から読む、など）
 
 ## 4. 一覧の表（DataTable）
 
