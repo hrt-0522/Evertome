@@ -2,7 +2,7 @@ import { i18n } from ".";
 import graphsEnglish from "./locales/graphs.en.json";
 
 /**
- * サーバーが ID で返す言葉を、画面の言語で言う（#440、ADR 0077）。
+ * サーバーが ID で返す言葉を、画面の言語で言う（#440、ADR 0078）。
  *
  * API は日本語の名前（`*_label`）と ID の両方を返す。CLI・MCP は日本語の名前をそのまま使い、
  * 画面は ID から辞書で引く。グラフ・ノード・矢印の名前はグラフの定義が日本語を持つので、
