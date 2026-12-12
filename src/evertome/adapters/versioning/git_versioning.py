@@ -42,7 +42,7 @@ BACKUP_STATE_FILE = "textbook-creator-backup.json"
 FILE_COUNTS_FILE = "textbook-creator-file-counts.json"
 REMOTE_NAME = "origin"
 # git の設定に名前とメールがない Mac（と CI）でも記録できるようにする
-FALLBACK_NAME = "Textbook Creator"
+FALLBACK_NAME = "Evertome"
 FALLBACK_EMAIL = "textbook-creator@localhost"
 FIELD_SEPARATOR = "\x1f"
 RECORD_SEPARATOR = "\x1e"

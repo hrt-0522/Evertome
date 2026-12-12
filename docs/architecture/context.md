@@ -1,6 +1,6 @@
 # 文脈と範囲
 
-この文書は、道具（Textbook Creator）と外とのつながりを表す（arc42 3 節）。今あるものと、これから作るもの（「これから」と書く）を分けて書く。つながりを足す・変える PR で一緒に直す。なぜそう決めたかは [adr/](../adr/README.md) にある。中の分け方は [layers.md](layers.md)、どこで動くかは配置の文書（#184）。
+この文書は、道具（Evertome）と外とのつながりを表す（arc42 3 節）。今あるものと、これから作るもの（「これから」と書く）を分けて書く。つながりを足す・変える PR で一緒に直す。なぜそう決めたかは [adr/](../adr/README.md) にある。中の分け方は [layers.md](layers.md)、どこで動くかは配置の文書（#184）。
 
 ## 範囲
 
@@ -18,7 +18,7 @@
 ```mermaid
 flowchart LR
     person(["本人<br>（ブラウザ）"])
-    subgraph tc["Textbook Creator（本人の Mac）"]
+    subgraph tc["Evertome（本人の Mac）"]
         server["画面のサーバー<br>（/api/v1）"]
         subgraph loop["本ごとのループ"]
             writer["書き手のエージェント"] -->|原稿| reviewers["検査役のエージェント"]

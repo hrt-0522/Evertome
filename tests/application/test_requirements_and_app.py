@@ -21,11 +21,11 @@ def test_app_keeps_runs_inside_the_book(book):
     assert app.settings.stop_file == book.resolve() / "runs" / "STOP"
 
 
-def test_mac_notification_title_stays_textbook_creator(book, monkeypatch):
+def test_mac_notification_title_is_evertome(book, monkeypatch):
     monkeypatch.setattr(platform, "system", lambda: "Darwin")
     runner = make_runner(book_app(book))
     titles = [n.title for n in runner.notifier.notifiers if isinstance(n, MacNotifier)]
-    assert titles == ["Textbook Creator"]
+    assert titles == ["Evertome"]
 
 
 def test_library_lists_folders_with_book_json(tmp_path):
