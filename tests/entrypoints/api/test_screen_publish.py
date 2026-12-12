@@ -35,7 +35,7 @@ def test_set_up_then_preview_and_publish_from_the_outputs_page(page, server, lib
     book.paths.site_dir.mkdir(parents=True, exist_ok=True)
     (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
 
-    page.goto(f"{server.url}/#/books/{book.id}/outputs")
+    page.goto(f"{server.url}/books/{book.id}/outputs")
     page.get_by_label("公開用リポジトリの URL").fill(str(remote))
     page.get_by_label("サイトの URL", exact=True).fill("https://x.pages.dev")
     page.get_by_role("button", name="設定を保存").click()

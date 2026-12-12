@@ -2,12 +2,13 @@ import { Bot, Check, ListPlus, Loader2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../../api/types";
-import { bookHref } from "../../lib/router";
+import { Link } from "@tanstack/react-router";
+import { revisionsLink } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
 import { Composer, QuestionCards, useQuestionAnswers } from "../intake/QuestionForm";
 import { AgentMessage } from "../ui/AgentMessage";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../ui/ResizeHandle";
-import type { Section } from "./AppShell";
+import type { Section } from "../../lib/router";
 import { useReloadOn } from "../../api/useEvents";
 
 const OPEN_KEY = "textbook-creator.chat.open";
@@ -281,12 +282,9 @@ function Entry({
             {proposal.request && <div className="mt-1 text-slate-400">直し方：{proposal.request}</div>}
             <div className="mt-2">
               {itemId ? (
-                <a
-                  href={bookHref(bookId, "revise")}
-                  className="inline-flex items-center gap-1 text-[12px] text-lime-300"
-                >
+                <Link {...revisionsLink(bookId)} className="inline-flex items-center gap-1 text-[12px] text-lime-300">
                   <Check size={13} /> {onItem ? `${itemId} に反映しました` : `修正項目 ${itemId} にしました`}
-                </a>
+                </Link>
               ) : (
                 <button type="button" className={PRIMARY} disabled={disabled} onClick={() => onAccept(proposal)}>
                   <ListPlus size={13} /> {label.button}

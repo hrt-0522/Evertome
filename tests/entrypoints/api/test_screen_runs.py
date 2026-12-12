@@ -31,7 +31,7 @@ def finished_run(library, registry):
 
 def test_runs_pages_draw_from_the_typed_api(page, server, finished_run):
     book_id, run_id = finished_run
-    base = f"{server.url}/#/books/{book_id}"
+    base = f"{server.url}/books/{book_id}"
 
     page.goto(f"{base}/runs")
     row = page.locator("tr", has_text=run_id)
@@ -44,7 +44,11 @@ def test_runs_pages_draw_from_the_typed_api(page, server, finished_run):
 
     page.goto(f"{base}/runs/{run_id}/trace")
     page.get_by_text(re.compile(r"トレース（[1-9]\d* 本）")).wait_for()  # スパン（SpanPage）
-    page.get_by_text("ライブ接続中").wait_for()  # stream に cursor を渡してつながる
+    # stream に cursor を渡してつながる。ページを開き直すたびに出ること（描いてから受け取りを
+    # 登録するまでにつながると、「接続していない」のままになっていた。#353）
+    for _ in range(5):
+        page.reload()
+        page.get_by_text("ライブ接続中").wait_for(timeout=5000)
 
     page.goto(f"{base}/runs/{run_id}/metrics")
     page.get_by_text("writer").first.wait_for()  # 役ごとの集計（UsageBucket）

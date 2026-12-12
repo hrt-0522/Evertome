@@ -18,7 +18,7 @@ def test_visited_links_are_listed_and_failures_can_be_picked_out(page, server, l
         + reply("toolu_2", "getaddrinfo ENOTFOUND down.example.org", is_error=True),
         chapter_id="ch03",
     )
-    page.goto(f"{server.url}/#/books/{book.id}")
+    page.goto(f"{server.url}/books/{book.id}")
     page.get_by_role("link", name="参照したリンク").click()
     page.locator("[data-links-totals]").wait_for()
 

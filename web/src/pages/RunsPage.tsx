@@ -7,12 +7,14 @@ import { StatusBadge } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime, formatDuration, formatTokens, formatUsd, secondsBetween } from "../lib/format";
-import { runHref } from "../lib/router";
+import { useNavigate } from "@tanstack/react-router";
+import { runLink } from "../lib/router";
 import { useReloadOn } from "../api/useEvents";
 
 const LIVE = new Set(["running", "waiting"]);
 
 export function RunsPage({ bookId }: { bookId: string }) {
+  const navigate = useNavigate();
   const [runs, setRuns] = useState<RunListItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const now = useNow();
@@ -75,9 +77,7 @@ export function RunsPage({ bookId }: { bookId: string }) {
                 return (
                   <tr
                     key={run.run_id}
-                    onClick={() => {
-                      window.location.hash = runHref(bookId, run.run_id);
-                    }}
+                    onClick={() => void navigate(runLink(bookId, run.run_id))}
                     className={`cursor-pointer border-b border-white/[0.03] hover:bg-white/[0.03] ${LIVE.has(run.status) ? "bg-cyan-400/[0.03]" : ""}`}
                   >
                     <td className="px-4 py-3">

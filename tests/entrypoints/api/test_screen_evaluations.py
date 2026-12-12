@@ -8,7 +8,7 @@ pytestmark = needs_chromium
 
 def test_machine_grading_from_the_outputs_page(page, server, library):
     book, version = published_book(library)
-    page.goto(f"{server.url}/#/books/{book.id}/outputs")
+    page.goto(f"{server.url}/books/{book.id}/outputs")
     page.get_by_text("まだ採点していません。").wait_for()
     # このサーバーには LLM の採点役がつながっていないので、LLM のボタンは押せない
     assert page.get_by_role("button", name="LLM で採点する").is_disabled()

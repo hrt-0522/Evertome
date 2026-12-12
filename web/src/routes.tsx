@@ -1,0 +1,326 @@
+import {
+  Outlet,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  redirect,
+  useMatches,
+  useParams,
+} from "@tanstack/react-router";
+import { createContext, useContext } from "react";
+import type { BookSummary } from "./api/types";
+import { useBook } from "./api/useBook";
+import { useNow, useRunData } from "./api/useRunData";
+import { ControlBar } from "./components/book/ControlBar";
+import { AppShell } from "./components/layout/AppShell";
+import { RunHeader } from "./components/layout/RunHeader";
+import { RunTabs } from "./components/layout/RunTabs";
+import { EmptyState } from "./components/ui/EmptyState";
+import { type Section, TABS, type Tab } from "./lib/router";
+import { BookPage } from "./pages/BookPage";
+import { BooksPage } from "./pages/BooksPage";
+import { DocumentsPage } from "./pages/DocumentsPage";
+import { DomainPage } from "./pages/DomainPage";
+import { FinishPage } from "./pages/FinishPage";
+import { IntakePage } from "./pages/IntakePage";
+import { LedgerPage } from "./pages/LedgerPage";
+import { LinksPage } from "./pages/LinksPage";
+import { MetricsPage } from "./pages/MetricsPage";
+import { OutputsPage } from "./pages/OutputsPage";
+import { OverviewPage } from "./pages/OverviewPage";
+import { RevisePage } from "./pages/RevisePage";
+import { RolesPage } from "./pages/RolesPage";
+import { RunsPage } from "./pages/RunsPage";
+import { TracePage } from "./pages/TracePage";
+
+/**
+ * 画面の場所の木（TanStack Router。#353、ADR 0048・0049）。URL の形は lib/router.ts の頭にある。
+ * 本の中のページは、本の枠（BookLayout）が本の状態を読み、左の案内とパンくずを出す。
+ */
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+  interface StaticDataRouteOption {
+    /** 左の案内で「今ここ」にする項目 */
+    section?: Section;
+  }
+}
+
+// ---- 本の枠 -----------------------------------------------------------------
+
+interface BookContextValue {
+  summary: BookSummary;
+  reload: () => void;
+}
+
+const BookContext = createContext<BookContextValue | null>(null);
+
+function useBookContext(): BookContextValue {
+  const value = useContext(BookContext);
+  if (!value) throw new Error("本の枠の外で本の状態を読もうとしました");
+  return value;
+}
+
+/** 今のページの項目（いちばん深いルートの staticData.section） */
+function useSection(): Section {
+  const matches = useMatches();
+  for (let index = matches.length - 1; index >= 0; index -= 1) {
+    const section = matches[index].staticData.section;
+    if (section) return section;
+  }
+  return "book";
+}
+
+function BookLayout() {
+  const { bookId } = bookRoute.useParams();
+  const { summary, error, reload } = useBook(bookId);
+  const section = useSection();
+  const params = useParams({ strict: false });
+  const withControlBar = section === "runs" || section === "run";
+  const shell = {
+    section,
+    bookId,
+    bookName: summary?.book.name,
+    runId: params.runId,
+    tab: params.tab as Tab | undefined,
+    docId: params.docId ?? null,
+  };
+  if (!summary) {
+    return (
+      <AppShell {...shell}>
+        {error ? (
+          <EmptyState title="本を読めませんでした">{error}</EmptyState>
+        ) : (
+          <div className="text-[13px] text-slate-500">読み込み中…</div>
+        )}
+      </AppShell>
+    );
+  }
+  return (
+    <AppShell
+      {...shell}
+      header={
+        withControlBar ? (
+          <div className={`mb-4 ${section === "runs" ? "mx-auto max-w-6xl" : ""}`}>
+            <ControlBar summary={summary} onChange={reload} />
+          </div>
+        ) : undefined
+      }
+    >
+      <BookContext.Provider value={{ summary, reload }}>
+        <Outlet />
+      </BookContext.Provider>
+    </AppShell>
+  );
+}
+
+function BookOverviewScreen() {
+  const { summary, reload } = useBookContext();
+  return <BookPage summary={summary} reload={reload} />;
+}
+
+function IntakeScreen() {
+  const { summary, reload } = useBookContext();
+  return <IntakePage summary={summary} reload={reload} />;
+}
+
+function DocumentsScreen() {
+  const { bookId } = bookRoute.useParams();
+  const { docId } = useParams({ strict: false });
+  return <DocumentsPage bookId={bookId} docId={docId ?? null} />;
+}
+
+function RunsScreen() {
+  const { bookId } = bookRoute.useParams();
+  return <RunsPage bookId={bookId} />;
+}
+
+function OutputsScreen() {
+  const { summary, reload } = useBookContext();
+  return <OutputsPage summary={summary} reload={reload} />;
+}
+
+function FinishScreen() {
+  const { summary } = useBookContext();
+  return <FinishPage summary={summary} />;
+}
+
+function RevisionsScreen() {
+  const { summary, reload } = useBookContext();
+  return <RevisePage summary={summary} reload={reload} />;
+}
+
+function LedgerScreen() {
+  const { bookId } = bookRoute.useParams();
+  return <LedgerPage bookId={bookId} />;
+}
+
+function LinksScreen() {
+  const { bookId } = bookRoute.useParams();
+  return <LinksPage bookId={bookId} />;
+}
+
+function RunScreen() {
+  const { bookId, runId, tab } = runRoute.useParams();
+  const data = useRunData(bookId, runId);
+  const now = useNow();
+  const { detail, error, connected } = data;
+  return (
+    <>
+      {detail ? <RunHeader run={detail.run} /> : null}
+      <RunTabs bookId={bookId} runId={runId} tab={tab} connected={connected} />
+      {error && <EmptyState title="実行を読めませんでした">{error}</EmptyState>}
+      {!error && !detail && <div className="text-[13px] text-slate-500">読み込み中…</div>}
+      {detail && tab === "overview" && <OverviewPage data={data} now={now} />}
+      {detail && tab === "trace" && <TracePage bookId={bookId} runId={runId} data={data} now={now} />}
+      {detail && tab === "metrics" && <MetricsPage data={data} />}
+      {detail && tab === "roles" && <RolesPage data={data} />}
+      {detail && tab === "domain" && <DomainPage data={data} />}
+    </>
+  );
+}
+
+function NotFoundScreen() {
+  return (
+    <AppShell section="books">
+      <EmptyState title="このページはありません">左の「本の一覧」から開き直してください。</EmptyState>
+    </AppShell>
+  );
+}
+
+// ---- ルートの木 ---------------------------------------------------------------
+
+const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundScreen });
+
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/",
+  beforeLoad: () => {
+    throw redirect({ to: "/books", replace: true });
+  },
+});
+
+const booksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/books",
+  staticData: { section: "books" },
+  component: () => (
+    <AppShell section="books">
+      <BooksPage />
+    </AppShell>
+  ),
+});
+
+const bookRoute = createRoute({ getParentRoute: () => rootRoute, path: "/books/$bookId", component: BookLayout });
+
+// 本の中のページ。path は型の決め手なので、1 つずつ文字のまま書く
+const bookIndexRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "/",
+  staticData: { section: "book" },
+  component: BookOverviewScreen,
+});
+const intakeRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "requirements",
+  staticData: { section: "intake" },
+  component: IntakeScreen,
+});
+const documentsRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "documents",
+  staticData: { section: "docs" },
+  component: DocumentsScreen,
+});
+const documentRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "documents/$docId",
+  staticData: { section: "docs" },
+  component: DocumentsScreen,
+});
+const runsRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "runs",
+  staticData: { section: "runs" },
+  component: RunsScreen,
+});
+const outputsRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "outputs",
+  staticData: { section: "outputs" },
+  component: OutputsScreen,
+});
+const finishRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "finish",
+  staticData: { section: "finish" },
+  component: FinishScreen,
+});
+const revisionsRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "revisions",
+  staticData: { section: "revise" },
+  component: RevisionsScreen,
+});
+const ledgerRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "ledger",
+  staticData: { section: "ledger" },
+  component: LedgerScreen,
+});
+const linksRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "links",
+  staticData: { section: "links" },
+  component: LinksScreen,
+});
+
+const runRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "runs/$runId/$tab",
+  staticData: { section: "run" },
+  params: {
+    parse: (raw: { runId: string; tab: string }) => ({
+      runId: raw.runId,
+      tab: (TABS as string[]).includes(raw.tab) ? (raw.tab as Tab) : ("overview" as Tab),
+    }),
+    stringify: (params: { runId: string; tab: Tab }) => ({ runId: params.runId, tab: params.tab }),
+  },
+  component: RunScreen,
+});
+
+// タブのない実行の URL は「概要」へ
+const runWithoutTabRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "runs/$runId",
+  beforeLoad: ({ params }) => {
+    throw redirect({
+      to: "/books/$bookId/runs/$runId/$tab",
+      params: { bookId: params.bookId, runId: params.runId, tab: "overview" },
+      replace: true,
+    });
+  },
+});
+
+const routeTree = rootRoute.addChildren([
+  indexRoute,
+  booksRoute,
+  bookRoute.addChildren([
+    bookIndexRoute,
+    intakeRoute,
+    documentsRoute,
+    documentRoute,
+    runsRoute,
+    runWithoutTabRoute,
+    runRoute,
+    outputsRoute,
+    finishRoute,
+    revisionsRoute,
+    ledgerRoute,
+    linksRoute,
+  ]),
+]);
+
+export const router = createRouter({ routeTree });

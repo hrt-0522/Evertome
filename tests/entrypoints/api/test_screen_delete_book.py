@@ -33,7 +33,7 @@ def test_delete_a_book_after_typing_its_folder_name(page, server, library):
     assert card(page, "keep-me").count() == 1
     assert not book.root.exists()
     assert len(list((library.books_dir / ".trash").iterdir())) == 1
-    assert page.url == server.url + "/"  # 本のページに移っていない
+    assert page.url == server.url + "/books"  # 本のページに移っていない
 
 
 def test_cancel_keeps_the_book(page, server, library):

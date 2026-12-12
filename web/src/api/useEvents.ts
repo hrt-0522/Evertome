@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { api } from "./client";
 import type { EventMessage, EventType } from "./types";
 
@@ -141,12 +141,14 @@ export function useReloadOn(filter: EventFilter, reload: () => void, delayMs = 3
 
 /** イベントの流れにつながっているか（つながっていない間は、画面の中身が古いかもしれない）。 */
 export function useEventsConnected(): boolean {
-  const [value, setValue] = useState(connected);
-  useEffect(() => {
-    connectionListeners.add(setValue);
-    return () => {
-      connectionListeners.delete(setValue);
-    };
-  }, []);
-  return value;
+  // 描いてから受け取りを登録するまでの間につながっても取りこぼさないよう、外の状態として読む
+  // （useState に写すと、その間の変化を見落とし「接続していない」のままになった。#353）
+  return useSyncExternalStore(subscribeConnection, () => connected);
+}
+
+function subscribeConnection(listener: () => void): () => void {
+  connectionListeners.add(listener);
+  return () => {
+    connectionListeners.delete(listener);
+  };
 }

@@ -7,7 +7,8 @@ import { Pill } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
-import { bookHref } from "../lib/router";
+import { Link } from "@tanstack/react-router";
+import { revisionsLink } from "../lib/router";
 import { useReloadOn } from "../api/useEvents";
 
 /** 仕上げ：報告を読む。人には返さないので、ここで決めることはない（#41）。
@@ -198,9 +199,9 @@ function Finished({ completedAt, bookId }: { completedAt?: string; bookId: strin
         <CheckCircle2 size={16} />
         {completedAt ? `${formatDateTime(completedAt)} に仕上げました。` : "仕上げました。"}
         ここからは修正のフェーズです。判断の要る指摘は修正項目にしたので、「修正」のページで直します。
-        <a className="text-cyan-300 hover:underline" href={bookHref(bookId, "revise")}>
+        <Link className="text-cyan-300 hover:underline" {...revisionsLink(bookId)}>
           修正の一覧を開く
-        </a>
+        </Link>
       </div>
     </Card>
   );

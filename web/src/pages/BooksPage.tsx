@@ -8,7 +8,8 @@ import { LoginPanel } from "../components/layout/LoginPanel";
 import { StatusBadge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
 import { formatDateTime } from "../lib/format";
-import { bookHref } from "../lib/router";
+import { Link } from "@tanstack/react-router";
+import { bookLink } from "../lib/router";
 import { useReloadOn } from "../api/useEvents";
 
 export function BooksPage() {
@@ -101,7 +102,7 @@ function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: ()
   // 消すボタンはリンクの外に置く（リンクの中のボタンは、押すと本のページに移ってしまう）
   return (
     <div data-book-card className="glass group relative rounded-2xl transition hover:ring-1 hover:ring-cyan-400/30">
-      <a href={bookHref(book.id)} className="flex flex-col gap-3 p-4">
+      <Link {...bookLink(book.id)} className="flex flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-400/10 text-violet-300">
             <BookOpen size={18} />
@@ -130,7 +131,7 @@ function ProjectCard({ summary, onDelete }: { summary: BookSummary; onDelete: ()
             {!latest && <span className="text-slate-500">要件定義から始めます</span>}
           </div>
         )}
-      </a>
+      </Link>
       <button
         type="button"
         onClick={onDelete}

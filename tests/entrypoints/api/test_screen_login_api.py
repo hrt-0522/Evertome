@@ -114,7 +114,7 @@ def test_without_a_session_the_api_refuses_and_points_to_the_provider(browser):
 
 
 def test_logging_in_through_the_provider_gives_a_strict_httponly_cookie(browser, provider):
-    started = browser.get("/api/v1/session:login", params={"return_to": "/#/books/abc"})
+    started = browser.get("/api/v1/session:login", params={"return_to": "/books/abc"})
     assert started.status_code == 303
     location = started.headers["location"]
     assert location.startswith("https://idp.test/authorize")
@@ -129,7 +129,7 @@ def test_logging_in_through_the_provider_gives_a_strict_httponly_cookie(browser,
         params={"code": to_provider["code"], "state": to_provider["state"]},
     )
     assert back.status_code == 303
-    assert back.headers["location"] == f"{ORIGIN}/#/books/abc"
+    assert back.headers["location"] == f"{ORIGIN}/books/abc"
     cookies = back.headers.get_list("set-cookie")
     session_cookie = next(cookie for cookie in cookies if cookie.startswith(f"{SESSION_COOKIE}="))
     assert "HttpOnly" in session_cookie and "SameSite=strict" in session_cookie

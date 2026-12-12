@@ -59,7 +59,7 @@ def finished_book(library):
 
 def test_finish_page_has_no_human_decision(page, server, library):
     book = finished_book(library)
-    page.goto(f"{server.url}/#/books/{book.id}/finish")
+    page.goto(f"{server.url}/books/{book.id}/finish")
     page.get_by_text("用語の定義が章で違う").wait_for()
     assert page.get_by_role("button", name="完成にする").count() == 0
     assert page.get_by_text("章を実行に戻す").count() == 0
@@ -70,6 +70,6 @@ def test_finish_page_has_no_human_decision(page, server, library):
 
 def test_book_page_says_the_book_is_in_the_revise_phase(page, server, library):
     book = finished_book(library)
-    page.goto(f"{server.url}/#/books/{book.id}")
+    page.goto(f"{server.url}/books/{book.id}")
     page.get_by_text("仕上げました。ここからは修正のフェーズです。").wait_for()
     assert page.get_by_text("完成にしました").count() == 0

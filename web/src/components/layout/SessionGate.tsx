@@ -11,7 +11,7 @@ function takeLoginError(): string | null {
   const reason = params.get("login_error");
   if (reason !== null) {
     // 理由は 1 回だけ出す（読み込み直したら消える）
-    window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
+    window.history.replaceState(null, "", window.location.pathname);
   }
   return reason;
 }
@@ -39,7 +39,7 @@ export function SessionGate({ children }: { children: ReactNode }) {
   }, [locked]);
 
   if (!locked) return <>{children}</>;
-  const returnTo = `/${window.location.hash}`;
+  const returnTo = `${window.location.pathname}${window.location.search}`;
   return (
     <main className="grid min-h-screen place-items-center p-6">
       <section aria-label="画面のログイン" className="glass w-full max-w-md space-y-3 rounded-2xl p-5">

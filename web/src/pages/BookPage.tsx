@@ -17,7 +17,8 @@ import { statusLabel } from "../components/ui/Badge";
 import { Card } from "../components/ui/Card";
 import { ENGLISH_NAME_PATTERN, ENGLISH_NAME_RULE } from "../lib/bookId";
 import { formatDateTime } from "../lib/format";
-import { bookHref, docsHref, runHref } from "../lib/router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { type PageLink, documentsLink, finishLink, intakeLink, revisionsLink, runLink, runsLink } from "../lib/router";
 
 /** 本のトップ：5 つのフェーズ（要件定義 → 計画 → 実行 → 仕上げ → 修正）と、Start・Stop。 */
 export function BookPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
@@ -63,7 +64,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           title="要件定義"
           done={committed}
           icon={MessagesSquare}
-          href={bookHref(book.id, "intake")}
+          link={intakeLink(book.id)}
           action={committed ? "要件書を見る・変える" : "要件定義を始める"}
         >
           {committed
@@ -75,7 +76,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           title="計画"
           done={planned}
           icon={FileText}
-          href={planned ? docsHref(book.id) : planRun ? runHref(book.id, planRun.run_id) : bookHref(book.id, "runs")}
+          link={planned ? documentsLink(book.id) : planRun ? runLink(book.id, planRun.run_id) : runsLink(book.id)}
           action={planned ? "設計書を見る" : planRun ? "動いている様子を見る" : "実行の一覧"}
         >
           {planRun && !planned
@@ -98,7 +99,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
             (!writeRun || writeRun.status === "completed")
           }
           icon={PenLine}
-          href={writeRun ? runHref(book.id, writeRun.run_id) : planned ? bookHref(book.id, "runs") : undefined}
+          link={writeRun ? runLink(book.id, writeRun.run_id) : planned ? runsLink(book.id) : undefined}
           action={
             writeRun
               ? "動いている様子を見る"
@@ -117,7 +118,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           title="仕上げ"
           done={finished}
           icon={Sparkles}
-          href={writtenAll ? bookHref(book.id, "finish") : undefined}
+          link={writtenAll ? finishLink(book.id) : undefined}
           action={finished ? "報告を見る" : writtenAll ? "実行のあとに続けて始まります" : "実行のあとに始めます"}
         >
           {finished
@@ -129,7 +130,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
           title="修正"
           done={false}
           icon={Wrench}
-          href={writing ? bookHref(book.id, "revise") : undefined}
+          link={writing ? revisionsLink(book.id) : undefined}
           action={writing ? "修正項目を見る・足す" : "実行のあとに使えます"}
         >
           {revisions
@@ -177,12 +178,12 @@ function PhaseCard(props: {
   title: string;
   done: boolean;
   icon: typeof MessagesSquare;
-  href?: string; // ない＝まだ作っていないフェーズ
+  link?: PageLink; // ない＝まだ作っていないフェーズ
   action: string;
   children: React.ReactNode;
 }) {
-  const { step, title, done, icon: Icon, href, action, children } = props;
-  if (!href) {
+  const { step, title, done, icon: Icon, link, action, children } = props;
+  if (!link) {
     return (
       <div className="glass flex flex-col gap-3 rounded-2xl p-4 opacity-60">
         <div className="flex items-center gap-3">
@@ -201,8 +202,8 @@ function PhaseCard(props: {
     );
   }
   return (
-    <a
-      href={href}
+    <Link
+      {...link}
       className="glass group flex flex-col gap-3 rounded-2xl p-4 transition hover:ring-1 hover:ring-cyan-400/30"
     >
       <div className="flex items-center gap-3">
@@ -223,7 +224,7 @@ function PhaseCard(props: {
       <div className="flex items-center gap-1 text-[12px] text-cyan-300">
         {action} <ArrowRight size={13} className="transition group-hover:translate-x-0.5" />
       </div>
-    </a>
+    </Link>
   );
 }
 
@@ -310,6 +311,7 @@ function BookTitle(props: { bookId: string; name: string; root: string; etag: st
  * そのままで、前の ID の URL でも開ける。移したら新しい URL に移る。
  */
 function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggestion: string; etag: string }) {
+  const navigate = useNavigate();
   const [draft, setDraft] = useState(suggestion);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -321,7 +323,7 @@ function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggest
     setError(null);
     try {
       const moved = await api.changeBookId(bookId, text, etag);
-      window.location.hash = bookHref(moved.id).replace(/^#/, "");
+      void navigate({ to: "/books/$bookId", params: { bookId: moved.id } });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught));
     } finally {

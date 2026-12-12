@@ -16,7 +16,8 @@ import type { DomainDocument } from "../api/types";
 import { EmptyState } from "../components/ui/EmptyState";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatDateTime } from "../lib/format";
-import { docsHref } from "../lib/router";
+import { Link } from "@tanstack/react-router";
+import { documentsLink } from "../lib/router";
 
 /** 見出しの文字から、目次のリンク先にする ID を作る（日本語はそのまま使う）。 */
 function slug(text: string): string {
@@ -133,9 +134,9 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
     <div className="mx-auto max-w-6xl">
       <div className="mb-4 flex flex-wrap items-center gap-2">
         {documents.map((item) => (
-          <a
+          <Link
             key={item.id}
-            href={docsHref(bookId, item.id)}
+            {...documentsLink(bookId, item.id)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] ring-1 transition ${
               item.id === current.id
                 ? "bg-cyan-400/15 text-cyan-100 ring-cyan-400/40"
@@ -143,7 +144,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
             }`}
           >
             <FileText size={13} /> {item.title}
-          </a>
+          </Link>
         ))}
         <button
           type="button"

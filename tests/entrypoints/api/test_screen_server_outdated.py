@@ -25,5 +25,5 @@ def test_notice_with_the_restart_command_when_the_code_is_newer(page, server, li
     notice.get_by_text(NOTICE).wait_for()
     assert RESTART_SERVER in notice.inner_text()
     # 本のページでも出る（どのページにも出す）
-    page.goto(server.url + "/#/books/本")
+    page.goto(server.url + "/books/本")
     page.get_by_role("alert").get_by_text(NOTICE).wait_for()

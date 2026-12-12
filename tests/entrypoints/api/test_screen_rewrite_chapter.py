@@ -19,7 +19,7 @@ def finished_book(library):
 
 def test_add_a_rewrite_item_for_one_chapter(page, server, library):
     book = finished_book(library)
-    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    page.goto(f"{server.url}/books/{book.id}/revisions")
     page.get_by_role("button", name="修正項目を足す").click()
     page.get_by_role("button", name="章を書き直す", exact=True).click()
 
@@ -46,7 +46,7 @@ def test_add_a_rewrite_item_for_one_chapter(page, server, library):
 
 def test_a_plain_item_is_still_a_fix(page, server, library):
     book = finished_book(library)
-    page.goto(f"{server.url}/#/books/{book.id}/revise")
+    page.goto(f"{server.url}/books/{book.id}/revisions")
     page.get_by_role("button", name="修正項目を足す").click()
     form = page.locator("form", has_text="直すページ")
     form.get_by_role("button", name="表紙").click()
