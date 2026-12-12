@@ -1,0 +1,177 @@
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useChapterDiff, useDeployments, useVersionChanges, useVersions } from "../api/hooks";
+import type { ChapterChange, DiffBlock, VersionEntry } from "../api/models";
+import { changeText, publishedLabels } from "../lib/changeLog";
+import { formatDateTime } from "../lib/format";
+import { type ChangesSearch, changesLink, chapterLink } from "../lib/router";
+
+const BLOCK_STYLE: Record<DiffBlock["kind"], string> = {
+  same: "text-slate-400",
+  added: "border-l-2 border-emerald-400/70 bg-emerald-400/10 text-emerald-100",
+  removed: "border-l-2 border-rose-400/70 bg-rose-400/10 text-rose-100 line-through decoration-rose-300/50",
+  skipped: "text-muted-foreground italic",
+};
+const BLOCK_PREFIX: Record<DiffBlock["kind"], string> = {
+  same: "",
+  added: "足した：",
+  removed: "消した：",
+  skipped: "",
+};
+
+/** 章 1 つの本文の差分。開いたときだけ読む */
+function ChapterDiffView({ bookId, version, change }: { bookId: string; version: string; change: ChapterChange }) {
+  const [open, setOpen] = useState(false);
+  const diff = useChapterDiff(bookId, version, change.chapter_id, open);
+  const name = [change.chapter_id, change.title].filter(Boolean).join(" ");
+  return (
+    <li>
+      <details onToggle={(event) => setOpen(event.currentTarget.open)} className="rounded-lg border border-white/5">
+        <summary className="flex cursor-pointer items-baseline gap-3 px-3 py-2 text-[12.5px]">
+          <span className="min-w-0 flex-1 text-slate-100">{name}</span>
+          <span className="text-slate-300">{changeText(change)}</span>
+        </summary>
+        <div className="space-y-1 border-t border-white/5 px-3 py-2">
+          {diff.error && <p className="text-[12px] text-rose-400">{diff.error}</p>}
+          {diff.loading && <p className="text-muted-foreground text-[12px]">差分を読み込んでいます…</p>}
+          {diff.data && (
+            <ol aria-label={`${name} の差分`} className="space-y-1 text-[12.5px] leading-relaxed">
+              {diff.data.blocks.map((block, index) => (
+                <li key={index} className={`rounded px-2 py-1 whitespace-pre-wrap ${BLOCK_STYLE[block.kind]}`}>
+                  {block.kind === "skipped" ? (
+                    `…変わっていないまとまり ${block.count} 個…`
+                  ) : (
+                    <>
+                      {BLOCK_PREFIX[block.kind] && <span className="sr-only">{BLOCK_PREFIX[block.kind]}</span>}
+                      {block.text}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+          <Link
+            {...chapterLink(bookId, change.chapter_id)}
+            className="inline-block text-[12px] text-cyan-200 hover:underline"
+          >
+            今の原稿を開く
+          </Link>
+        </div>
+      </details>
+    </li>
+  );
+}
+
+function VersionChangesView({ bookId, entry }: { bookId: string; entry: VersionEntry }) {
+  const changes = useVersionChanges(bookId, entry.commit);
+  const data = changes.data;
+  return (
+    <section aria-label="この記録で変わったもの" className="glass space-y-3 rounded-2xl p-5">
+      <div>
+        <h2 className="text-[15px] font-semibold text-slate-100">{entry.message}</h2>
+        <p className="text-muted-foreground text-[12px]">
+          {formatDateTime(entry.recorded_at)}・<span className="font-mono">{entry.short}</span>
+          {data &&
+            (data.parent ? "・ひとつ前の記録と比べています" : "・初めの記録なので、全部を足したものとして見せます")}
+        </p>
+      </div>
+      {changes.error && <p className="text-[12px] text-rose-400">{changes.error}</p>}
+      {changes.loading && <p className="text-muted-foreground text-[12.5px]">変わったものを読み込んでいます…</p>}
+      {data && data.chapters.length === 0 && (
+        <p className="text-muted-foreground text-[12.5px]">この記録では、章の本文は変わっていません。</p>
+      )}
+      {data && data.chapters.length > 0 && (
+        <ul aria-label="本文が変わった章" className="space-y-1.5">
+          {data.chapters.map((change) => (
+            <ChapterDiffView key={change.chapter_id} bookId={bookId} version={entry.commit} change={change} />
+          ))}
+        </ul>
+      )}
+      {data && data.other_files > 0 && (
+        <p className="text-muted-foreground text-[12px]">
+          章の原稿のほかに {data.other_files} ファイル（設計書・進み具合の記録など）が変わりました。
+        </p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * 変更の記録（#239、docs/design/ui.md 2 節「届ける」）：本のバージョンの記録ごとに、直した章と本文の差分。
+ * 本は完成せず直し続けるので、いつ何を直したかを見せて鮮度を伝える。記録は新しい順で、公開に出した
+ * 記録には印を付ける。選んだ記録は URL に残す。
+ */
+export function ChangesPage({ bookId, search }: { bookId: string; search: ChangesSearch }) {
+  const versions = useVersions(bookId);
+  const deployments = useDeployments(bookId);
+  const entries = versions.entries ?? [];
+  const selected = entries.find((entry) => entry.commit === search.version) ?? entries[0] ?? null;
+  const history = deployments.data?.history ?? [];
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-4">
+      <div>
+        <h1 className="text-[22px] font-semibold text-slate-50">変更の記録</h1>
+        <p className="mt-1 text-[13px] text-slate-400">
+          本のバージョンの記録ごとに、本文を直した章と、その差分を見られます。公開に出した記録には印が付きます。
+        </p>
+      </div>
+      {versions.error && <p className="text-[12px] text-rose-400">{versions.error}</p>}
+      {versions.entries && entries.length === 0 && (
+        <p className="text-muted-foreground text-[12.5px]">
+          まだ記録はありません。ループを動かすと、区切りのたびに記録されます。
+        </p>
+      )}
+      {entries.length > 0 && (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <nav aria-label="記録の一覧" className="glass rounded-2xl p-2">
+            <ol className="divide-y divide-white/5">
+              {entries.map((entry) => {
+                const current = entry.commit === selected?.commit;
+                const published = publishedLabels(history, entry.commit);
+                return (
+                  <li key={entry.commit}>
+                    <Link
+                      {...changesLink(bookId, entry.commit)}
+                      replace
+                      aria-current={current ? "true" : undefined}
+                      className={`block rounded-lg px-3 py-2 text-[12.5px] hover:bg-white/5 ${current ? "bg-white/10" : ""}`}
+                    >
+                      <span className="text-muted-foreground block text-[11.5px]">
+                        {formatDateTime(entry.recorded_at)}
+                      </span>
+                      <span className="block text-slate-200">{entry.message}</span>
+                      {published.length > 0 && (
+                        <span className="mt-1 flex gap-1">
+                          {published.map((label) => (
+                            <span
+                              key={label}
+                              className="rounded bg-cyan-400/10 px-1.5 py-0.5 text-[11px] text-cyan-200"
+                            >
+                              {label}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+            {versions.hasOlder && (
+              <button
+                type="button"
+                onClick={() => void versions.loadOlder()}
+                disabled={versions.loadingOlder}
+                className="mt-2 w-full rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50"
+              >
+                さらに古い記録
+              </button>
+            )}
+          </nav>
+          {selected && <VersionChangesView key={selected.commit} bookId={bookId} entry={selected} />}
+        </div>
+      )}
+    </div>
+  );
+}

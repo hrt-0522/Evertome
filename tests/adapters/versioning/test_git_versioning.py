@@ -250,3 +250,19 @@ def test_records_since_an_unknown_version_is_none(book):
     assert versioning.records_since("a" * 40) is None  # 記録がまだない
     versioning.record("最初")
     assert versioning.records_since("b" * 40) is None  # この本の記録にない
+
+
+def test_parent_and_changed_paths_of_a_record(book):
+    """記録 1 件の、ひとつ前の記録と、変わったファイル（#239）。"""
+    versioning = GitBookVersioning(BookPaths(book))
+    first = versioning.record("最初")
+    assert first is not None
+    assert versioning.parent_of(first.commit) is None
+    assert "manuscript/ch01/draft.html" in versioning.changed_paths(first.commit)
+    (book / "manuscript" / "ch01" / "draft.html").write_text("<p>二</p>\n", encoding="utf-8")
+    second = versioning.record("ch01 を直す")
+    assert second is not None
+    assert versioning.parent_of(second.commit) == first.commit
+    assert versioning.changed_paths(second.commit) == ["manuscript/ch01/draft.html"]
+    with pytest.raises(UnknownVersionError):
+        versioning.changed_paths("c" * 40)

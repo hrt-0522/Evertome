@@ -82,3 +82,30 @@ def test_progress_is_read_at_a_book_version(client, library):
     assert response.json()["recorded"] is False
     missing = client.get(f"/api/v1/books/{book.id}/versions/{'0' * 40}/progress")
     assert missing.status_code == 404
+
+
+def test_a_version_shows_its_changes_and_a_chapter_diff(client, library):
+    """本の変更の記録（#239）：記録 1 件で変わった章と、本文の差分。"""
+    book, first = recorded_book(library)
+    (book.root / "manuscript" / "ch01" / "draft.html").write_text(
+        "<p>本文を直した</p>", encoding="utf-8"
+    )
+    entry = GitBookVersioning(BookPaths(book.root)).record("直す", push=False)
+    assert entry is not None
+    base = f"/api/v1/books/{book.id}/versions/{entry.commit}"
+
+    changes = client.get(f"{base}/changes")
+    assert changes.status_code == 200, changes.text
+    body = changes.json()
+    assert body["parent"] == first
+    assert [(item["chapter_id"], item["added"], item["removed"]) for item in body["chapters"]] == [
+        ("ch01", 1, 1)
+    ]
+    diff = client.get(f"{base}/chapters/ch01/diff")
+    assert diff.status_code == 200, diff.text
+    assert [(block["kind"], block["text"]) for block in diff.json()["blocks"]] == [
+        ("removed", "本文"),
+        ("added", "本文を直した"),
+    ]
+    assert client.get(f"{base}/chapters/ch09/diff").status_code == 404
+    assert client.get(f"/api/v1/books/{book.id}/versions/{'e' * 40}/changes").status_code == 404

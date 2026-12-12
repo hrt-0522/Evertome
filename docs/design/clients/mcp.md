@@ -32,7 +32,7 @@ API の全部の操作を出す。トークンの範囲は既定で read・opera
 | `textbook://books/{b}/chapters`・`…/chapters/{章}` | 章の進み具合と原稿 |
 | `textbook://books/{b}/finish-report` | 仕上げの報告 |
 | `textbook://books/{b}/revisions`・`…/ledger`・`…/chat` | 修正項目・台帳・会話 |
-| `textbook://books/{b}/versions`・`…/notifications` | バージョンの記録・知らせ |
+| `textbook://books/{b}/versions`・`…/versions/{v}/changes`・`…/notifications` | バージョンの記録・記録 1 件で変わった章と本文の差分（#239）・知らせ |
 | `textbook://books/{b}/runs`・`…/runs/{実行}` | 実行の一覧と詳細 |
 | `textbook://jobs/{仕事}` | 仕事の様子 |
 

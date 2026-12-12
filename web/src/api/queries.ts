@@ -32,6 +32,10 @@ export const queryKeys = {
   chat: (bookId: string) => ["book", bookId, "chat"] as const,
   versions: (bookId: string) => ["book", bookId, "versions"] as const,
   backup: (bookId: string) => ["book", bookId, "versions", "backup"] as const,
+  /** 記録 1 件で変わったもの（#239）。記録は変わらないので、知らせでは読み直さない（鍵を versions の外に置く） */
+  versionChanges: (bookId: string, version: string) => ["book", bookId, "changes", version] as const,
+  chapterDiff: (bookId: string, version: string, chapterId: string) =>
+    ["book", bookId, "changes", version, chapterId] as const,
   delivery: (bookId: string) => ["book", bookId, "delivery"] as const,
   evaluations: (bookId: string) => ["book", bookId, "evaluations"] as const,
   chapters: (bookId: string) => ["book", bookId, "chapters"] as const,

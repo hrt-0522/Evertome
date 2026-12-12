@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   breadcrumbsFor,
+  changesLink,
   chapterLink,
   legacyHashToPath,
+  parseChangesSearch,
   parseStatusSearch,
   parseTraceSearch,
   sectionLink,
@@ -152,5 +154,28 @@ describe("状態（本をまたいで見張る。#379）", () => {
 
   it("状態は全体の画面なので、パンくずを出さない", () => {
     expect(breadcrumbsFor({ section: "status" })).toEqual([]);
+  });
+});
+
+describe("変更の記録（#239）", () => {
+  it("記録を選ぶと URL の search に残し、記録の commit の形でなければ捨てる", () => {
+    const version = "a".repeat(40);
+    expect(changesLink("b", version)).toMatchObject({
+      to: "/books/$bookId/changes",
+      params: { bookId: "b" },
+      search: { version },
+    });
+    expect(sectionLink("changes", "b")).toMatchObject({ to: "/books/$bookId/changes" });
+    expect(parseChangesSearch({ version })).toEqual({ version });
+    expect(parseChangesSearch({ version: "../x" })).toEqual({});
+    expect(parseChangesSearch({})).toEqual({});
+  });
+
+  it("パンくずは、本の中の項目", () => {
+    expect(breadcrumbsFor({ section: "changes", bookId: "b", bookName: "題" }).map((crumb) => crumb.label)).toEqual([
+      "本の一覧",
+      "題",
+      "変更の記録",
+    ]);
   });
 });

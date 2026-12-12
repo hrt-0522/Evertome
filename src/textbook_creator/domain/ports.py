@@ -488,6 +488,20 @@ class BookVersioning(Protocol):
         """
         ...
 
+    def parent_of(self, commit: str) -> str | None:
+        """記録 commit のひとつ前の記録。いちばん初めの記録なら None（#239）。
+
+        記録にない commit は UnknownVersionError。
+        """
+        ...
+
+    def changed_paths(self, commit: str) -> list[str]:
+        """記録 commit で、ひとつ前の記録から変わったファイルの道（名前順。#239）。
+
+        いちばん初めの記録なら、記録した全部のファイル。記録にない commit は UnknownVersionError。
+        """
+        ...
+
     def records_since(self, commit: str) -> int | None:
         """記録 commit より新しい記録の数（公開したあとに直した数。#101）。
 

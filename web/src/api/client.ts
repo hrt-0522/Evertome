@@ -287,6 +287,18 @@ export const api = {
   /** バージョンの記録（新しい順）。cursor は前のページの next_cursor */
   versions: (bookId: string, cursor?: string) =>
     unwrap(http.GET("/api/v1/books/{book_id}/versions", { params: { path: { book_id: bookId }, query: { cursor } } })),
+  versionChanges: (bookId: string, version: string) =>
+    unwrap(
+      http.GET("/api/v1/books/{book_id}/versions/{book_version}/changes", {
+        params: { path: { book_id: bookId, book_version: version } },
+      }),
+    ),
+  chapterDiff: (bookId: string, version: string, chapterId: string) =>
+    unwrap(
+      http.GET("/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}/diff", {
+        params: { path: { book_id: bookId, book_version: version, chapter_id: chapterId } },
+      }),
+    ),
   backup: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}/backup", book(bookId))),
   /** 控えの先を決めてすぐ送る。etag は控えを読んだときの印 */
   setBackupRemote: (bookId: string, remoteUrl: string, etag: string) =>
