@@ -213,7 +213,7 @@ class ChatTurnRunner:
         return ChatTurn.from_json(outcome.structured_output)
 
     def request(self) -> DialogRequest:
-        page_ids = [page["id"] for page in revision_pages(self.services)]
+        page_ids = [str(page["id"]) for page in revision_pages(self.services)]
         return DialogRequest(
             system_prompt=INSTRUCTIONS,
             allowed_tools=READ_TOOLS,
