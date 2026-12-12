@@ -63,6 +63,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 ## 7. 作り
 
+- 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作。移るあいだは、今の自作の `lib/router.ts`・`api/client.ts` と並ぶ
 - web/（React・TypeScript・Vite）。型は `npm run api:types` で api/openapi.json から作った `src/api/schema.d.ts` を使い、呼び出しは openapi-fetch で型付きにする（手書きの types.ts はなくす）
 - イベントの受け取りは 1 か所（`useEvents`）にまとめ、各画面は「どの資源の知らせで読み直すか」だけを書く
 - 画面は、API の答えにある「状態」と「できる操作」でボタンを出し分ける。状態の移り方を画面で決め打ちしない
@@ -74,6 +75,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | --- | --- |
 | 型・書き方・整形・ビルド | tsc・ESLint・Prettier・Vite（CI の web） |
 | 型が openapi.json と合うか | `npm run api:types` を CI で作り直して差を見る |
+| 部品 | Vitest＋Testing Library |
 | 画面が動くか | Playwright で、作り物の本を持つサーバーを動かし、主な流れ（本を作る→要件定義→Start→修正項目を採用）を通す |
 | 見た目 | 主な画面のスクリーンショットを Playwright で撮り、PR で見比べる |
 
