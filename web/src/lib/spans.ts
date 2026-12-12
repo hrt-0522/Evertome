@@ -1,3 +1,4 @@
+import { i18n } from "../i18n";
 import type { Span } from "../api/models";
 
 export const ATTR = {
@@ -89,23 +90,34 @@ export function recentEvents(spans: Span[], limit = 14): TimelineEvent[] {
       const attributes = event.attributes ?? {};
       if (event.name === "edge.taken") {
         const note = span.attributes[ATTR.note] ? ` · ${String(span.attributes[ATTR.note]).slice(0, 60)}` : "";
-        events.push({ time: event.time, kind: "edge", text: `${attributes.edge}（${attributes.outcome}）${note}` });
+        events.push({
+          time: event.time,
+          kind: "edge",
+          text: i18n.t("timeline.edge", { edge: attributes.edge, outcome: attributes.outcome, note }),
+        });
       } else if (event.name === "guard.denied") {
         if (kindOf(span) === "agent") {
-          events.push({ time: event.time, kind: "denied", text: `${attributes.tool} を止めた：${attributes.reason}` });
+          events.push({
+            time: event.time,
+            kind: "denied",
+            text: i18n.t("timeline.denied", { tool: attributes.tool, reason: attributes.reason }),
+          });
         }
       } else if (event.name === "rate_limited") {
         events.push({
           time: event.time,
           kind: "rate",
-          text: `利用枠の上限 → ${attributes.action === "pause" ? "一時停止" : "待つ"}`,
+          text: i18n.t("timeline.rate", {
+            action: attributes.action === "pause" ? i18n.t("timeline.pause") : i18n.t("timeline.wait"),
+          }),
         });
       } else if (event.name === "skill.missing" || event.name === "skill.unused") {
-        const label = event.name === "skill.missing" ? "読み込まれていない" : "使われていない";
         events.push({
           time: event.time,
           kind: "skill",
-          text: `スキルが${label}：${(attributes.skills as string[] | undefined)?.join(", ")}`,
+          text: i18n.t(event.name === "skill.missing" ? "timeline.skillMissing" : "timeline.skillUnused", {
+            skills: (attributes.skills as string[] | undefined)?.join(", "),
+          }),
         });
       } else if (event.name === "role.violation") {
         events.push({ time: event.time, kind: "violation", text: String(attributes.reason) });

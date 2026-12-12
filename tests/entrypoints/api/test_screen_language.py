@@ -87,3 +87,21 @@ def test_book_overview_requirements_and_design_docs_in_english(page, server, lib
 
     page.goto(f"{server.url}/books/{book.id}/documents")
     page.get_by_text("No design docs yet").wait_for()
+
+
+def test_review_pages_in_english(page, server, library):
+    """Polish・Revisions・Decisions・Visited links も英語になる（#438）。"""
+    book = library.create("Review book", simulate=True, book_id="review-book")
+    page.goto(f"{server.url}/settings")
+    page.get_by_role("group", name="表示する言語").get_by_role("radio", name="English").check()
+    page.get_by_role("group", name="Display language").wait_for()
+    base = f"{server.url}/books/{book.id}"
+
+    page.goto(f"{base}/finish")
+    page.get_by_text("Not polished yet").wait_for()
+    page.goto(f"{base}/revisions")
+    page.get_by_role("button", name="Add revision item").wait_for()
+    page.goto(f"{base}/ledger")
+    page.get_by_placeholder("Search decisions and values").wait_for()
+    page.goto(f"{base}/links")
+    page.get_by_text("raw run logs", exact=False).wait_for()
