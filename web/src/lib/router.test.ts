@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbsFor, chapterLink, sectionLink, settingsLink, legacyHashToPath } from "./router";
+import {
+  breadcrumbsFor,
+  chapterLink,
+  legacyHashToPath,
+  parseTraceSearch,
+  sectionLink,
+  settingsLink,
+  traceLink,
+  tracesLink,
+} from "./router";
 
 describe("legacyHashToPath（古い #/ のブックマークを新しいパスへ。#353）", () => {
   it.each([
@@ -100,5 +109,34 @@ describe("breadcrumbsFor（パンくず。名前は左の案内と同じ）", ()
   it("題が読めていなければ ID を出す", () => {
     const crumbs = breadcrumbsFor({ section: "revise", bookId: "b" });
     expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "b", "修正"]);
+  });
+});
+
+describe("トレースの場所（#349）", () => {
+  it("一覧の絞り込みは URL の search に残す（知らない値・空の値は落とす）", () => {
+    expect(
+      parseTraceSearch({ book: "b", chapter: "ch01", role: "", result: "nope", since: "2026-12-01", extra: 1 }),
+    ).toEqual({ book: "b", chapter: "ch01", since: "2026-12-01" });
+    expect(parseTraceSearch({ result: "failed", until: "12/01" })).toEqual({ result: "failed" });
+  });
+
+  it("一覧は /traces、1 つは /traces/<単位>?book=<本>", () => {
+    expect(tracesLink({ book: "b", chapter: "ch01" })).toMatchObject({
+      to: "/traces",
+      search: { book: "b", chapter: "ch01" },
+    });
+    expect(traceLink("b", "s1")).toMatchObject({
+      to: "/traces/$traceId",
+      params: { traceId: "s1" },
+      search: { book: "b" },
+    });
+  });
+
+  it("全体のトレースは、トレース › 試行の名前（本の一覧の下ではない）", () => {
+    expect(breadcrumbsFor({ section: "traces" })).toEqual([]);
+    const crumbs = breadcrumbsFor({ section: "trace", traceBookId: "b", traceLabel: "ch01 の試行 1" });
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["トレース", "ch01 の試行 1"]);
+    expect(crumbs[0].link).toMatchObject({ to: "/traces", search: { book: "b" } });
+    expect(crumbs[1].current).toBe(true);
   });
 });

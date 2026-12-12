@@ -2,6 +2,7 @@ import { ChevronDown, ChevronRight } from "lucide-react";
 import { useMemo } from "react";
 import { formatDuration, secondsBetween } from "../../lib/format";
 import { ATTR, type SpanKind, type SpanRow, kindOf, num } from "../../lib/spans";
+import type { Verdict } from "../../lib/traceVerdicts";
 
 export const KIND_STYLE: Record<SpanKind, { bar: string; dot: string; label: string }> = {
   run: { bar: "bg-slate-400/40", dot: "bg-slate-300", label: "実行" },
@@ -20,9 +21,15 @@ interface WaterfallProps {
   collapsed: Set<string>;
   onToggle: (spanId: string) => void;
   onSelect: (spanId: string) => void;
+  /** スパンの名前の横に添える判定（関門と検査役。#349） */
+  verdictOf?: (span: SpanRow["span"]) => Verdict | null;
 }
 
-export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect }: WaterfallProps) {
+/**
+ * スパンの滝の図。行は一覧（list）で、スパンの名前はボタン（キーボードでも選べる）。
+ * 子のあるスパンは、左の矢印で開け閉めする。
+ */
+export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect, verdictOf }: WaterfallProps) {
   const range = useMemo(() => {
     if (rows.length === 0) return { start: now, end: now + 1 };
     let start = Infinity;
@@ -56,67 +63,89 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
         </div>
         <div className="pr-3 text-right">時間</div>
       </div>
-      {rows.map(({ span, depth, running, hasChildren }) => {
-        const kind = kindOf(span);
-        const style = KIND_STYLE[kind];
-        const startMs = Date.parse(span.start_time);
-        const endMs = running || !span.end_time ? now : Date.parse(span.end_time);
-        const left = ((startMs - range.start) / total) * 100;
-        const width = Math.max(((endMs - startMs) / total) * 100, 0.25);
-        const seconds = secondsBetween(span.start_time, running ? null : span.end_time, now);
-        const tokens = num(span, ATTR.input) + num(span, ATTR.output);
-        const failed = span.status === "error" || span.status === "denied";
-        return (
-          <div
-            key={span.span_id}
-            onClick={() => onSelect(span.span_id)}
-            className={`grid cursor-pointer grid-cols-[minmax(260px,34%)_1fr_88px] items-center border-b border-white/[0.03] py-1 hover:bg-white/[0.03] ${
-              selectedId === span.span_id ? "bg-cyan-400/[0.06]" : ""
-            }`}
-          >
-            <div className="flex min-w-0 items-center gap-1.5 px-3" style={{ paddingLeft: 12 + depth * 14 }}>
-              {hasChildren ? (
+      <div role="list" aria-label="スパン">
+        {rows.map(({ span, depth, running, hasChildren }) => {
+          const kind = kindOf(span);
+          const style = KIND_STYLE[kind];
+          const startMs = Date.parse(span.start_time);
+          const endMs = running || !span.end_time ? now : Date.parse(span.end_time);
+          const left = ((startMs - range.start) / total) * 100;
+          const width = Math.max(((endMs - startMs) / total) * 100, 0.25);
+          const seconds = secondsBetween(span.start_time, running ? null : span.end_time, now);
+          const tokens = num(span, ATTR.input) + num(span, ATTR.output);
+          const failed = span.status === "error" || span.status === "denied";
+          const verdict = verdictOf?.(span) ?? null;
+          return (
+            <div
+              key={span.span_id}
+              role="listitem"
+              onClick={() => onSelect(span.span_id)}
+              className={`grid cursor-pointer grid-cols-[minmax(260px,34%)_1fr_88px] items-center border-b border-white/[0.03] py-1 hover:bg-white/[0.03] ${
+                selectedId === span.span_id ? "bg-cyan-400/[0.06]" : ""
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-1.5 px-3" style={{ paddingLeft: 12 + depth * 14 }}>
+                {hasChildren ? (
+                  <button
+                    type="button"
+                    aria-label={collapsed.has(span.span_id) ? "開く" : "閉じる"}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggle(span.span_id);
+                    }}
+                    className="text-muted-foreground hover:text-slate-200"
+                  >
+                    {collapsed.has(span.span_id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                  </button>
+                ) : (
+                  <span className="w-[13px]" />
+                )}
+                <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
                 <button
                   type="button"
-                  aria-label={collapsed.has(span.span_id) ? "開く" : "閉じる"}
+                  aria-pressed={selectedId === span.span_id}
                   onClick={(event) => {
                     event.stopPropagation();
-                    onToggle(span.span_id);
+                    onSelect(span.span_id);
                   }}
-                  className="text-muted-foreground hover:text-slate-200"
+                  className={`min-w-0 truncate text-left hover:underline ${failed ? "text-rose-300" : "text-slate-200"}`}
+                  title={span.name}
                 >
-                  {collapsed.has(span.span_id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+                  {span.name}
                 </button>
-              ) : (
-                <span className="w-[13px]" />
-              )}
-              <span className={`h-2 w-2 shrink-0 rounded-full ${style.dot}`} />
-              <span className={`truncate ${failed ? "text-rose-300" : "text-slate-200"}`} title={span.name}>
-                {span.name}
-              </span>
-              {span.attributes[ATTR.outcome] != null && (
-                <span className="shrink-0 rounded bg-white/5 px-1 font-mono text-[10px] text-slate-400">
-                  {String(span.attributes[ATTR.outcome])}
-                </span>
-              )}
-              {tokens > 0 && kind === "agent" && (
-                <span className="text-muted-foreground shrink-0 font-mono text-[10px]">
-                  {Math.round(tokens / 1000)}K tok
-                </span>
-              )}
+                {span.attributes[ATTR.outcome] != null && (
+                  <span className="shrink-0 rounded bg-white/5 px-1 font-mono text-[10px] text-slate-400">
+                    {String(span.attributes[ATTR.outcome])}
+                  </span>
+                )}
+                {verdict && (
+                  <span
+                    className={`shrink-0 rounded px-1 text-[10.5px] ${
+                      verdict.passed ? "bg-lime-400/10 text-lime-300" : "bg-rose-400/10 text-rose-300"
+                    }`}
+                  >
+                    {verdict.text}
+                  </span>
+                )}
+                {tokens > 0 && kind === "agent" && (
+                  <span className="text-muted-foreground shrink-0 font-mono text-[10px]">
+                    {Math.round(tokens / 1000)}K tok
+                  </span>
+                )}
+              </div>
+              <div className="relative h-4">
+                <div
+                  className={`absolute top-0.5 h-3 rounded-[4px] ${style.bar} ${running ? "running-bar" : ""} ${failed ? "ring-1 ring-rose-400/70" : ""}`}
+                  style={{ left: `${left}%`, width: `${width}%` }}
+                />
+              </div>
+              <div className={`pr-3 text-right font-mono text-[11px] ${running ? "text-cyan-300" : "text-slate-400"}`}>
+                {formatDuration(seconds)}
+              </div>
             </div>
-            <div className="relative h-4">
-              <div
-                className={`absolute top-0.5 h-3 rounded-[4px] ${style.bar} ${running ? "running-bar" : ""} ${failed ? "ring-1 ring-rose-400/70" : ""}`}
-                style={{ left: `${left}%`, width: `${width}%` }}
-              />
-            </div>
-            <div className={`pr-3 text-right font-mono text-[11px] ${running ? "text-cyan-300" : "text-slate-400"}`}>
-              {formatDuration(seconds)}
-            </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }

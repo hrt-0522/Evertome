@@ -11,6 +11,7 @@ import type {
   IntakeAnswers,
   ChatMessage,
   ChapterQuery,
+  TraceQuery,
 } from "./models";
 
 /**
@@ -262,6 +263,19 @@ export const api = {
     unwrap(
       http.GET("/api/v1/books/{book_id}/chapters/{chapter_id}", {
         params: { path: { book_id: bookId, chapter_id: chapterId } },
+      }),
+    ),
+  /** 仕事の単位（章の 1 試行など）の一覧。新しい順（#349） */
+  traces: (bookId: string, filter: TraceQuery, cursor?: string) =>
+    unwrap(
+      http.GET("/api/v1/books/{book_id}/traces", {
+        params: { path: { book_id: bookId }, query: { ...filter, cursor } },
+      }),
+    ),
+  trace: (bookId: string, traceId: string) =>
+    unwrap(
+      http.GET("/api/v1/books/{book_id}/traces/{trace_id}", {
+        params: { path: { book_id: bookId, trace_id: traceId } },
       }),
     ),
   /** バージョンの記録（新しい順）。cursor は前のページの next_cursor */

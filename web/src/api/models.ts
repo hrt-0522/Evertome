@@ -105,3 +105,8 @@ export type ChapterRound = Schemas["ChapterRound"];
 export type RoundReview = Schemas["RoundReview"];
 /** 章の一覧の絞り込み（GET /books/{book_id}/chapters の query。cursor と limit は client が足す） */
 export type ChapterQuery = NonNullable<operations["list_chapters"]["parameters"]["query"]>;
+export type TraceItem = Schemas["TraceItem"];
+export type TracePage = Schemas["TracePage"];
+export type TraceDetail = Schemas["TraceDetail"];
+/** トレースの一覧の絞り込み（GET /books/{book_id}/traces の query。cursor と limit は client が足す） */
+export type TraceQuery = NonNullable<operations["list_traces"]["parameters"]["query"]>;

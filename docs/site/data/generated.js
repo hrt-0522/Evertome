@@ -2770,6 +2770,24 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/books/{book_id}/traces",
+   "router": "traces",
+   "function": "list_traces",
+   "protected": false,
+   "summary": "List Traces",
+   "description": "仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧。新しく始めた順。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/books/{book_id}/traces/{trace_id}",
+   "router": "traces",
+   "function": "get_trace",
+   "protected": false,
+   "summary": "Get Trace",
+   "description": "仕事の単位 1 つ：要約・スパン・章の試行なら周ごとの判定。trace_id は一覧の id。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/versions",
    "router": "versions",
    "function": "list_versions",
@@ -4290,6 +4308,8 @@ window.TC_DOCS.generated = {
           "enum": [
            "books",
            "settings",
+           "traces",
+           "trace",
            "book",
            "intake",
            "docs",
@@ -4422,6 +4442,8 @@ window.TC_DOCS.generated = {
         "enum": [
          "books",
          "settings",
+         "traces",
+         "trace",
          "book",
          "intake",
          "docs",
@@ -10041,6 +10063,208 @@ window.TC_DOCS.generated = {
       "title": "SpanPage",
       "type": "object"
      },
+     "TraceDetail": {
+      "additionalProperties": false,
+      "description": "単位 1 つ：要約・スパン（頭と入れ子、始めた順）・章の試行なら周ごとの判定。",
+      "properties": {
+       "rounds": {
+        "description": "この試行の周ごとの判定（章の試行だけ）",
+        "items": {
+         "$ref": "#/components/schemas/ChapterRound"
+        },
+        "title": "Rounds",
+        "type": "array"
+       },
+       "spans": {
+        "description": "終わったものと開いているもの。開いていれば end_time は null",
+        "items": {
+         "$ref": "#/components/schemas/Span"
+        },
+        "title": "Spans",
+        "type": "array"
+       },
+       "trace": {
+        "$ref": "#/components/schemas/TraceItem"
+       }
+      },
+      "required": [
+       "trace",
+       "spans",
+       "rounds"
+      ],
+      "title": "TraceDetail",
+      "type": "object"
+     },
+     "TraceItem": {
+      "additionalProperties": false,
+      "description": "仕事の単位 1 つ（章の 1 試行・修正項目の 1 試行）の要約。",
+      "properties": {
+       "attempt": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "試行の番号（分からなければ null）",
+        "title": "Attempt"
+       },
+       "chapter_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "章の ID（分からなければ null）",
+        "title": "Chapter Id"
+       },
+       "end_time": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "まだ動いていれば null",
+        "title": "End Time"
+       },
+       "id": {
+        "description": "単位の ID（頭のスパンの ID）",
+        "title": "Id",
+        "type": "string"
+       },
+       "label": {
+        "description": "画面に出す名前（例：ch02 の試行 1）",
+        "title": "Label",
+        "type": "string"
+       },
+       "result": {
+        "description": "合格・不合格・動いている・止めた・失敗",
+        "enum": [
+         "passed",
+         "failed",
+         "running",
+         "stopped",
+         "error"
+        ],
+        "title": "Result",
+        "type": "string"
+       },
+       "revision_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "修正項目の ID（修正項目の試行だけ）",
+        "title": "Revision Id"
+       },
+       "roles": {
+        "description": "動いた役",
+        "items": {
+         "type": "string"
+        },
+        "title": "Roles",
+        "type": "array"
+       },
+       "rounds": {
+        "anyOf": [
+         {
+          "type": "integer"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "使った周の数（分からなければ null）",
+        "title": "Rounds"
+       },
+       "run_id": {
+        "description": "単位を動かした実行",
+        "title": "Run Id",
+        "type": "string"
+       },
+       "span_count": {
+        "description": "スパンの数",
+        "minimum": 1.0,
+        "title": "Span Count",
+        "type": "integer"
+       },
+       "start_time": {
+        "title": "Start Time",
+        "type": "string"
+       },
+       "trace_id": {
+        "description": "トレースの ID（#348 より前の記録では実行のトレース）",
+        "title": "Trace Id",
+        "type": "string"
+       },
+       "unit": {
+        "description": "単位のグラフの名前（chapter・revision）",
+        "title": "Unit",
+        "type": "string"
+       }
+      },
+      "required": [
+       "id",
+       "run_id",
+       "trace_id",
+       "unit",
+       "label",
+       "chapter_id",
+       "revision_id",
+       "attempt",
+       "rounds",
+       "result",
+       "roles",
+       "start_time",
+       "end_time",
+       "span_count"
+      ],
+      "title": "TraceItem",
+      "type": "object"
+     },
+     "TracePage": {
+      "additionalProperties": false,
+      "description": "単位の一覧の 1 ページ（新しく始めた順）。",
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/TraceItem"
+        },
+        "title": "Items",
+        "type": "array"
+       },
+       "next_cursor": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "続きがあれば、次に cursor に渡す値",
+        "title": "Next Cursor"
+       }
+      },
+      "required": [
+       "items",
+       "next_cursor"
+      ],
+      "title": "TracePage",
+      "type": "object"
+     },
      "UsageBucket": {
       "additionalProperties": false,
       "description": "スパンをまとめた数（エージェント・ノード・道具ごとなど）。",
@@ -14142,6 +14366,273 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/books/{book_id}/traces": {
+     "get": {
+      "description": "仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧。新しく始めた順。",
+      "operationId": "list_traces",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "単位（chapter・revision）",
+        "in": "query",
+        "name": "unit",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 100,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "単位（chapter・revision）",
+         "title": "Unit"
+        }
+       },
+       {
+        "description": "章の ID",
+        "in": "query",
+        "name": "chapter_id",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 100,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "章の ID",
+         "title": "Chapter Id"
+        }
+       },
+       {
+        "description": "動いた役",
+        "in": "query",
+        "name": "role",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 100,
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "動いた役",
+         "title": "Role"
+        }
+       },
+       {
+        "description": "結果",
+        "in": "query",
+        "name": "result",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "enum": [
+            "passed",
+            "failed",
+            "running",
+            "stopped",
+            "error"
+           ],
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "結果",
+         "title": "Result"
+        }
+       },
+       {
+        "description": "この日（始めた日）から",
+        "in": "query",
+        "name": "since",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この日（始めた日）から",
+         "title": "Since"
+        }
+       },
+       {
+        "description": "この日（始めた日）まで",
+        "in": "query",
+        "name": "until",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "format": "date",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "この日（始めた日）まで",
+         "title": "Until"
+        }
+       },
+       {
+        "description": "前のページの next_cursor",
+        "in": "query",
+        "name": "cursor",
+        "required": false,
+        "schema": {
+         "anyOf": [
+          {
+           "maxLength": 1024,
+           "pattern": "^([0-9a-f]{2})*$",
+           "type": "string"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "description": "前のページの next_cursor",
+         "title": "Cursor"
+        }
+       },
+       {
+        "description": "1 ページの数",
+        "in": "query",
+        "name": "limit",
+        "required": false,
+        "schema": {
+         "default": 50,
+         "description": "1 ページの数",
+         "maximum": 200,
+         "minimum": 1,
+         "title": "Limit",
+         "type": "integer"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/TracePage"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "List Traces",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/traces/{trace_id}": {
+     "get": {
+      "description": "仕事の単位 1 つ：要約・スパン・章の試行なら周ごとの判定。trace_id は一覧の id。",
+      "operationId": "get_trace",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "in": "path",
+        "name": "trace_id",
+        "required": true,
+        "schema": {
+         "title": "Trace Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/TraceDetail"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Trace",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/books/{book_id}/versions": {
      "get": {
       "description": "記録の一覧（新しい順）。",
@@ -16008,6 +16499,10 @@ window.TC_DOCS.generated = {
    "summary": "本ごとに「動かしたいか、止めたいか」を持ち、ループのプロセスを起こし・止め・起こし直す。"
   },
   {
+   "path": "textbook_creator/application/traces.py",
+   "summary": "本 1 冊のトレース（#349）：仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧と、単位 1 つ。"
+  },
+  {
    "path": "textbook_creator/application/versioning.py",
    "summary": "本のバージョンの記録（#86）の手順：区切りで記録する、画面に記録と控えの状態を出す、控えの先を決める。"
   },
@@ -16260,6 +16755,10 @@ window.TC_DOCS.generated = {
    "summary": "画面のログイン（#151・#283。ADR 0044）。型は schemas/session.py。"
   },
   {
+   "path": "textbook_creator/entrypoints/api/routers/traces.py",
+   "summary": "本 1 冊のトレース：仕事の単位の一覧（章・役・結果・期間で絞り込み、区切る）と単位 1 つ（#349）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/api/routers/versions.py",
    "summary": "本のバージョンの記録（#86）：記録の一覧と、控え（非公開の GitHub リポジトリ）の先・作る・送る。"
   },
@@ -16330,6 +16829,10 @@ window.TC_DOCS.generated = {
   {
    "path": "textbook_creator/entrypoints/api/schemas/session.py",
    "summary": "画面のログインの型（#151）。"
+  },
+  {
+   "path": "textbook_creator/entrypoints/api/schemas/traces.py",
+   "summary": "本 1 冊のトレースの型（#349）。"
   },
   {
    "path": "textbook_creator/entrypoints/api/schemas/versions.py",
@@ -17810,7 +18313,8 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [
     "runs_dir",
-    "totals_cache"
+    "totals_cache",
+    "unit_cache"
    ],
    "methods": [
     "run_dir(run_id)",
@@ -17820,6 +18324,9 @@ window.TC_DOCS.generated = {
     "spans(run_id, offset)",
     "span_page(run_id, offset, limit)",
     "session_log(run_id, log_name, tail)",
+    "trace_units(run_id, unit_graphs)",
+    "unit_spans(run_id, span_id)",
+    "span_index(run_id)",
     "signature(run_id)"
    ],
    "summary": ""
