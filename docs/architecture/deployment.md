@@ -10,7 +10,7 @@
 flowchart TB
     browser(["ブラウザ<br>http://127.0.0.1:8765"])
     subgraph mac["本人の Mac（macOS）"]
-        launchd["launchd<br>local.textbook-creator.server"]
+        launchd["launchd<br>local.evertome.server"]
         subgraph serverP["画面のサーバー（1 プロセス）"]
             api["FastAPI（/api/v1）と画面の配信"]
             supervisor["見回り（5 秒ごと）"]
@@ -48,7 +48,7 @@ flowchart TB
 
 | もの | 動き方 | 起こすもの | 落ちたら | コード |
 | --- | --- | --- | --- | --- |
-| 画面のサーバー | `python -m evertome serve`。`127.0.0.1:8765` だけで待ち受ける。画面（`web/` を作ったもの）も配る | launchd（`~/Library/LaunchAgents/local.textbook-creator.server.plist`。ログイン時に起動、いつでも起こし直す、間は 60 秒） | launchd が起こし直す。ログは道具のフォルダの `logs/server.out`・`server.err` | `entrypoints/cli.py`、`entrypoints/launchd.py` |
+| 画面のサーバー | `python -m evertome serve`。`127.0.0.1:8765` だけで待ち受ける。画面（`web/` を作ったもの）も配る | launchd（`~/Library/LaunchAgents/local.evertome.server.plist`。ログイン時に起動、いつでも起こし直す、間は 60 秒） | launchd が起こし直す。ログは道具のフォルダの `logs/server.out`・`server.err` | `entrypoints/cli.py`、`entrypoints/launchd.py` |
 | 見回り | 画面のサーバーの中で 5 秒ごとに本を見て、動くべき本のループがなければ起こす。終わっていない実行は続きから動かし、フェーズが終われば次のフェーズを始める | 画面のサーバー | サーバーと一緒に起こし直される | `application/supervisor.py` |
 | 本ごとのループ | `python -m evertome loop --book <本> run\|daemon --graph <グラフ>`。本 1 冊に 1 プロセス。電源につながっているあいだは `caffeinate -is` の下で動き、Mac を眠らせない | 見回り（`adapters/process/launcher.py`） | 見回りが続きから起こし直す（チェックポイントから）。本人の Stop（STOP のファイル）のときは起こさない。出力は `runs/loop.log` | `application/loops.py`、`workflow/runtime/` |
 | エージェント | ループのプロセスから Claude Agent SDK が `claude` を子プロセスで動かす。役ごとに新しいセッション。アプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）と長期トークンを渡す | ループ | 利用枠の上限・ログイン切れは待ってやり直す（[never-stop](../design/never-stop.md)） | `adapters/claude/` |
@@ -59,10 +59,10 @@ flowchart TB
 | 置き場所 | 中身 | 控え |
 | --- | --- | --- |
 | 道具のフォルダ（本人の Mac の作業フォルダ） | 道具のコード（GitHub の道具のリポジトリの写し）、`logs/` | GitHub の道具のリポジトリ |
-| `books/`（道具のフォルダの中。道具の git では無視） | 1 冊 1 フォルダ（[design/data.md](../design/data.md)）。置き場所は `TEXTBOOK_BOOKS_DIR` で変えられる | 本ごとの git → GitHub の非公開リポジトリ `book-<名前>`（[ADR 0030](../adr/0030-per-book-git-history.md)）。`runs/` などは控えに入らない |
+| `books/`（道具のフォルダの中。道具の git では無視） | 1 冊 1 フォルダ（[design/data.md](../design/data.md)）。置き場所は `EVERTOME_BOOKS_DIR` で変えられる | 本ごとの git → GitHub の非公開リポジトリ `book-<名前>`（[ADR 0030](../adr/0030-per-book-git-history.md)）。`runs/` などは控えに入らない |
 | `books/.evaluations/` | 採点の記録（本ごとの JSON Lines。追記だけ）と、LLM の採点役のセッションのログ（#346） | なし（採点し直せる。観測の基盤の置き場ができたらそちらへ移す） |
 | `books/.publish/` | 公開の設定・リリース（`releases/`）・配布の記録 | 公開用リポジトリ（`textbook_site`）→ Cloudflare Pages（[ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)）。別のリポジトリ Reading Room（`~/Private/Tech/Dev/reading-room`）に移す（[ADR 0066](../adr/0066-split-reading-room-repository.md)） |
-| アプリのフォルダ（`~/Library/Application Support/Textbook Creator`。本人だけが読める） | 長期トークン `login.json`、アプリ専用の claude の設定 | なし（失ったら `claude setup-token` で作り直す。[ADR 0031](../adr/0031-separate-app-login.md)） |
+| アプリのフォルダ（`~/Library/Application Support/Evertome`。本人だけが読める） | 長期トークン `login.json`、アプリ専用の claude の設定 | なし（失ったら `claude setup-token` で作り直す。[ADR 0031](../adr/0031-separate-app-login.md)） |
 
 ### 道具を新しくするとき
 

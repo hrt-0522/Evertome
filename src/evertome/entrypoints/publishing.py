@@ -139,7 +139,7 @@ def build_and_deploy_preview(
     supervisor: Supervisor, delivery: Delivery, book: Book, timer: StepTimer
 ) -> PublishResult:
     target = PublishTarget.PREVIEW
-    with tempfile.TemporaryDirectory(prefix="textbook-publish-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="evertome-publish-") as temporary:
         package = Path(temporary) / "release.tar"
         build_release_from_version(
             supervisor,

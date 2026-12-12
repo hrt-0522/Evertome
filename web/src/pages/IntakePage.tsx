@@ -29,7 +29,7 @@ import { queryKeys } from "../api/queries";
  * 検査を通ったら「作る」で要件書のバージョンを確定し、ループ（計画フェーズ）が始まる。
  */
 const DRAFT_WIDTH: PaneWidthRule = {
-  storageKey: "textbook-creator.intake.draft.width",
+  storageKey: "evertome.intake.draft.width",
   defaultWidth: 420,
   minWidth: 320,
   maxWidth: 1000,

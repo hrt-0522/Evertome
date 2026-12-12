@@ -14,12 +14,12 @@
 
 | もの | 何か | 場所・名前 |
 |---|---|---|
-| 画面のサーバー | 画面と API を出し、5 秒ごとに本を見回ってループを起こす・起こし直す | launchd のラベル `local.textbook-creator.server`、`http://127.0.0.1:8765` |
+| 画面のサーバー | 画面と API を出し、5 秒ごとに本を見回ってループを起こす・起こし直す | launchd のラベル `local.evertome.server`、`http://127.0.0.1:8765` |
 | ループのプロセス | 本 1 冊につき 1 つ。サーバーとは別のセッションで動くので、サーバーが落ちても動き続ける。動いているあいだは caffeinate で Mac を眠らせない | `python -m evertome loop --book books/<本> …` |
 | 本のフォルダ | 本のファイル一式と実行の記録（[data.md](../design/data.md)） | `books/<本>/` |
 | 本のバージョンの記録と控え | 本ごとの git。区切りのたびに記録し、非公開の GitHub リポジトリに送る（ADR 0030） | `books/<本>/.git` → `hrt-0522/book-<公開用の名前>` |
 | 公開 | リリースを作り、Reading Room の望む状態を書き換え、`reading-room deploy` で組み立てて push する。Cloudflare Pages が出す（ADR 0028・0066） | `books/.publish/releases/` → `reading-room`（`environments/*.json`）→ `hrt-0522/textbook_site`（`preview`・`main`）→ `*.pages.dev` |
-| ログインの提供元 | 外から開いた画面・CLI・アプリ・MCP のログイン。設定は Terraform（[identity-provider.md](identity-provider.md)） | Auth0 のテナント、設定は `infra/auth0/`、サーバーが読む設定は `~/Library/Application Support/Textbook Creator/identity-provider.json` |
+| ログインの提供元 | 外から開いた画面・CLI・アプリ・MCP のログイン。設定は Terraform（[identity-provider.md](identity-provider.md)） | Auth0 のテナント、設定は `infra/auth0/`、サーバーが読む設定は `~/Library/Application Support/Evertome/identity-provider.json` |
 
 ### 記録とログの置き場
 
@@ -41,16 +41,16 @@
 curl -s http://127.0.0.1:8765/api/v1/health
 
 # 再起動する（道具を更新したあと・おかしいとき）
-launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server
+launchctl kickstart -k gui/$(id -u)/local.evertome.server
 
 # 止める（launchd から外す。次のログインまで起きない）
-launchctl bootout gui/$(id -u)/local.textbook-creator.server
+launchctl bootout gui/$(id -u)/local.evertome.server
 
 # 止めたものを戻す
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.textbook-creator.server.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.plist
 ```
 
-launchd の設定（plist）そのものを変えたとき（`ProcessType` など）は、kickstart では読み直されない。`uv run textbook launchd --write` で書き直し、bootout してから bootstrap し直す。サーバーは `ProcessType` を `Interactive` にしている。指定がないと macOS がディスクと CPU を絞り、本の一覧に 10 秒ほどかかった（#294）。
+launchd の設定（plist）そのものを変えたとき（`ProcessType` など）は、kickstart では読み直されない。`uv run evertome launchd --write` で書き直し、bootout してから、2 秒ほど待って bootstrap し直す（すぐに bootstrap すると失敗することがある。2026-12-12）。サーバーは `ProcessType` を `Interactive` にしている。指定がないと macOS がディスクと CPU を絞り、本の一覧に 10 秒ほどかかった（#294）。
 
 サーバーを再起動しても、ループのプロセスは止まらない。ループを止めるのは画面の Stop だけ（ノードの切れ目で止まる）。Mac を再起動したときは、ログインしたあとに見回りが、終わっていない実行を続きから動かす。
 
@@ -61,7 +61,7 @@ launchd の設定（plist）そのものを変えたとき（`ProcessType` な�
 1. Mac で取り込み、依存を入れ直し、サーバーを起こし直す。
 
    ```bash
-   cd ~/Private/Tech/Dev/textbook_creator && git pull && uv sync && launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server
+   cd ~/Private/Tech/Dev/textbook_creator && git pull && uv sync && launchctl kickstart -k gui/$(id -u)/local.evertome.server
    ```
 
 2. 画面のページを読み込み直す。サーバーを起こし直し忘れていると、どのページにも「古いコードで動いています」と再起動のコマンドが出る（10 秒ごとに確かめる）。

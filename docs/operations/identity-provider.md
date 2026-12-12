@@ -17,7 +17,7 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 
 ### 置き場所（Mac）
 
-アプリのデータの場所（`~/Library/Application Support/Textbook Creator/`）に置く。どれも秘密を含むので、リポジトリには置かない（`.gitignore` 済み）。
+アプリのデータの場所（`~/Library/Application Support/Evertome/`）に置く。どれも秘密を含むので、リポジトリには置かない（`.gitignore` 済み）。
 
 | ファイル | 中身 | 権限 |
 |---|---|---|
@@ -34,7 +34,7 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 
    ```bash
    VERSION=1.17.3
-   BIN="$HOME/Library/Application Support/Textbook Creator/bin"
+   BIN="$HOME/Library/Application Support/Evertome/bin"
    FILES="terraform_${VERSION}_darwin_arm64.zip terraform_${VERSION}_SHA256SUMS terraform_${VERSION}_SHA256SUMS.sig"
    cd "$(mktemp -d)"
    for file in ${=FILES}; do curl -fsSO "https://releases.hashicorp.com/terraform/$VERSION/$file"; done
@@ -55,7 +55,7 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
 4. **当てる**：
 
    ```bash
-   DATA="$HOME/Library/Application Support/Textbook Creator"
+   DATA="$HOME/Library/Application Support/Evertome"
    export PATH="$DATA/bin:$PATH"
    mkdir -p "$DATA/terraform" && chmod 700 "$DATA" "$DATA/terraform"
    cd infra/auth0
@@ -65,7 +65,7 @@ MCP のクライアント（Claude Code など）は自分でクライアント�
    terraform apply plan.out && rm plan.out
    (umask 077 && terraform output -json server_config > "$DATA/identity-provider.json")
    chmod 600 "$DATA/terraform/auth0.tfstate"
-   launchctl kickstart -k gui/$(id -u)/local.textbook-creator.server
+   launchctl kickstart -k gui/$(id -u)/local.evertome.server
    ```
 
    新しいテナントに初めて当てるときは、テナントに最初からあるログイン方法の付け替え（`auth0_connection_clients.tenant_default`）が「もうある」と断られる。先に取り込んでから、`plan` と `apply` をやり直す（#295）：

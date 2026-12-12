@@ -184,7 +184,7 @@ class GitBookVersioning:
         if destination.exists() and any(destination.iterdir()):
             raise VersioningError(f"取り出す先が空ではありません：{destination}")
         destination.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="textbook-export-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="evertome-export-") as temporary:
             archive_path = Path(temporary) / "version.tar"
             self.git("archive", "--format=tar", f"--output={archive_path}", commit)
             with tarfile.open(archive_path) as archive:
