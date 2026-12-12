@@ -12,7 +12,7 @@ from typing import Any
 
 # 名前の一覧のバージョンと、OpenTelemetry の計装の名前
 NAMES_VERSION = "1.0.0"
-SCHEMA_URL = f"https://github.com/hrt-0522/textbook-creator/schemas/graphloop/{NAMES_VERSION}"
+SCHEMA_URL = f"https://github.com/hrt-0522/evertome/schemas/graphloop/{NAMES_VERSION}"
 INSTRUMENTATION_NAME = "graphloop"
 
 # 規約の名前
