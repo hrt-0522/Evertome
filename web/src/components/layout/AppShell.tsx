@@ -55,7 +55,7 @@ import { ServerNotice } from "./ServerNotice";
 export type { Section } from "../../lib/router";
 
 const NAV_WIDTH: PaneWidthRule = {
-  storageKey: "textbook-creator.nav.width",
+  storageKey: "evertome.nav.width",
   defaultWidth: 240,
   minWidth: 180,
   maxWidth: 420,
@@ -119,7 +119,7 @@ export function AppShell(props: AppShellProps) {
   const crumbs = breadcrumbsFor(props);
   const [chatOpen, setChatOpen] = useChatOpen();
   const [chatWidth, setChatWidth] = useChatWidth();
-  const [navCollapsed, setNavCollapsed] = useStoredBoolean("textbook-creator.nav.collapsed", false);
+  const [navCollapsed, setNavCollapsed] = useStoredBoolean("evertome.nav.collapsed", false);
   const [navWidth, setNavWidth] = usePaneWidth(NAV_WIDTH);
   // ページがチャットに文を入れたら、欄を開く（入れるのは欄の中の入力欄）
   useEffect(() => {
