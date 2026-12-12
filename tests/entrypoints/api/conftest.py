@@ -204,3 +204,19 @@ def page(server):
         yield opened
         browser.close()
         assert not errors, errors
+
+
+@pytest.fixture
+def reading_room(monkeypatch, tmp_path) -> tuple[Path, Path]:
+    """Reading Room の手元の写し（作り物）を置き、reading-room deploy を作り物にする（#416）。
+
+    公開を試すテストで使う。git の名前は、使う側のモジュールの git_identity で入れる。
+    """
+    from reading_room_fakes import make_reading_room, simulate_reading_room_deploy
+
+    import textbook_creator.delivery.adapters.reading_room as adapter
+
+    clone, origin = make_reading_room(tmp_path)
+    monkeypatch.setenv("TEXTBOOK_READING_ROOM_DIR", str(clone))
+    monkeypatch.setattr(adapter, "run_command", simulate_reading_room_deploy)
+    return clone, origin

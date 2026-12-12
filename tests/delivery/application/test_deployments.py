@@ -5,13 +5,20 @@
 （delivery/adapters/release_store.py）。
 """
 
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
 from textbook_creator.common.timing import StepTimer
-from textbook_creator.contracts.delivery import ReleaseBook, ReleaseMetadata, build_release
+from textbook_creator.contracts.delivery import (
+    ReleaseBook,
+    ReleaseManifest,
+    ReleaseMetadata,
+    build_release,
+    extract_release,
+)
 from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
 from textbook_creator.delivery.application.deployments import (
     Delivery,
@@ -22,9 +29,9 @@ from textbook_creator.delivery.application.deployments import (
 )
 from textbook_creator.delivery.domain.deployments import CannotRollBackError, NothingToPromoteError
 from textbook_creator.delivery.domain.publishing import (
+    BRANCHES,
     PublishCommit,
     PublishError,
-    PublishMetadata,
     PublishSettings,
     PublishTarget,
     UnknownReleaseError,
@@ -48,20 +55,21 @@ class RecordingPublisher:
 
     def publish(
         self,
-        site: Path,
-        slug: str,
-        title: str,
-        branch: str,
+        package: Path,
+        manifest: ReleaseManifest,
+        target: PublishTarget,
         *,
-        metadata: PublishMetadata | None = None,
         timer: StepTimer | None = None,
     ) -> PublishCommit:
-        files = {
-            path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
-            for path in site.rglob("*")
-            if path.is_file()
-        }
-        self.calls.append((branch, slug, files))
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary) / "site"
+            extract_release(package, site)
+            files = {
+                path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
+                for path in site.rglob("*")
+                if path.is_file()
+            }
+        self.calls.append((BRANCHES[target], manifest.book.slug, files))
         return PublishCommit(changed=True, commit=f"c{len(self.calls)}")
 
 

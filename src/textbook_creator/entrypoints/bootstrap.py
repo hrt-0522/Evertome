@@ -13,6 +13,7 @@
   エージェントを動かす口（run_session）は、いつもこのログインで claude を起こす
 """
 
+import os
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -55,7 +56,7 @@ from textbook_creator.application.records import Finishing, Ledger, Revisions
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.supervisor import Supervisor
 from textbook_creator.common.file_lock import FileStateLock
-from textbook_creator.delivery.adapters.git_publisher import GitSitePublisher
+from textbook_creator.delivery.adapters.reading_room import ReadingRoomPublisher
 from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
 from textbook_creator.delivery.application.deployments import Delivery
 from textbook_creator.domain.layout import BookPaths
@@ -157,15 +158,28 @@ def make_evaluations(books_dir: Path) -> Evaluations:
     return Evaluations(store=JsonlRunStore(root), logs_dir=root / "logs", dialog=ClaudeDialog())
 
 
-def make_delivery(books_dir: Path) -> Delivery:
-    """配布の基盤の部品：公開用リポジトリに置く口・成果物の置き場・配布の記録（#319）。
+def reading_room_dir() -> Path:
+    """配布用のサイト Reading Room の手元の写し（ADR 0066）。
 
-    置き場所は books/.publish/（本としては出ない）。
+    TEXTBOOK_READING_ROOM_DIR があればそこ、なければ道具のフォルダの隣の reading-room
+    （Mac では ~/Private/Tech/Dev/reading-room）。
+    """
+    configured = os.environ.get("TEXTBOOK_READING_ROOM_DIR")
+    if configured:
+        return Path(configured).expanduser()
+    return Path(__file__).resolve().parents[3].parent / "reading-room"
+
+
+def make_delivery(books_dir: Path) -> Delivery:
+    """配布の基盤の部品：Reading Room に出す口・成果物の置き場・配布の記録（#319・#416）。
+
+    TC 側の置き場所は books/.publish/（本としては出ない）：公開の設定・リリース・配布の記録。
     """
     root = books_dir / ".publish"
+    releases = FileReleaseStore(root)
     return Delivery(
-        publisher=GitSitePublisher(root),
-        releases=FileReleaseStore(root),
+        publisher=ReadingRoomPublisher(root, reading_room_dir(), releases.directory),
+        releases=releases,
         deployments=JsonlDeploymentLedger(root),
     )
 
