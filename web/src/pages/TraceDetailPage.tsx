@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { type CSSProperties, useMemo, useState } from "react";
 import type { TraceDetail } from "../api/models";
 import { SpanDetail } from "../components/trace/SpanDetail";
@@ -11,7 +12,7 @@ import { runLink } from "../lib/router";
 import { type SpanKind, buildRows, kindOf } from "../lib/spans";
 import { verdictFor } from "../lib/traceVerdicts";
 import { ChapterRounds } from "./ChapterPage";
-import { RESULT_LABELS, RESULT_STYLE } from "./TracesPage";
+import { RESULT_STYLE } from "./TracesPage";
 
 const DETAIL_WIDTH: PaneWidthRule = {
   storageKey: "textbook-creator.trace-unit.detail.width",
@@ -34,6 +35,7 @@ function initiallyCollapsed(detail: TraceDetail): Set<string> {
  * スパンの横にその周の判定。右に、選んだスパンの中身（生ログへ）か、周ごとの判定と指摘。
  */
 export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detail: TraceDetail; now: number }) {
+  const { t } = useTranslation();
   const { trace } = detail;
   const [collapsed, setCollapsed] = useState<Set<string>>(() => initiallyCollapsed(detail));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -56,24 +58,28 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
       <header className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
           <span className={`rounded-md px-1.5 py-0.5 text-[11px] ${RESULT_STYLE[trace.result]}`}>
-            {RESULT_LABELS[trace.result]}
+            {t(`traces.result.${trace.result}`)}
           </span>
-          {trace.rounds !== null && <span>{trace.rounds} 周</span>}
-          <span>{formatDateTime(trace.start_time)} から</span>
+          {trace.rounds !== null && <span>{t("traces.detail.rounds", { count: trace.rounds })}</span>}
+          <span>{t("traces.detail.from", { time: formatDateTime(trace.start_time) })}</span>
           <span>{formatDuration(secondsBetween(trace.start_time, trace.end_time, now))}</span>
-          <span>スパン {trace.span_count}</span>
+          <span>{t("traces.detail.spans", { count: trace.span_count })}</span>
         </div>
         <h1 className="text-xl font-semibold text-slate-100">{trace.label}</h1>
         <p className="text-[12px] text-slate-400">
-          実行 <span className="font-mono">{trace.run_id}</span>・トレース ID{" "}
-          <span className="font-mono">{trace.trace_id}</span>（既製のトレースの道具で探すとき）
+          {t("traces.detail.run")} <span className="font-mono">{trace.run_id}</span> · {t("traces.detail.traceId")}{" "}
+          <span className="font-mono">{trace.trace_id}</span>
+          {t("traces.detail.traceIdHint")}
         </p>
       </header>
       <div
         style={{ "--detail-width": `${detailWidth}px` } as CSSProperties}
         className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_min(var(--detail-width),60%)]"
       >
-        <Panel title={`スパン（${rows.length} 行）`} bodyClassName="max-h-[calc(100vh-240px)] overflow-y-auto">
+        <Panel
+          title={t("traces.detail.spanPanel", { count: rows.length })}
+          bodyClassName="max-h-[calc(100vh-240px)] overflow-y-auto"
+        >
           <Waterfall
             rows={rows}
             now={now}
@@ -90,7 +96,7 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
             width={detailWidth}
             onResize={setDetailWidth}
             side="left"
-            label="右の欄の幅を変える"
+            label={t("traces.detail.resizeDetail")}
             inGap
             className="hidden xl:block"
           />
@@ -99,7 +105,7 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
               <div className="flex h-full flex-col">
                 <div className="border-b border-white/5 px-3 py-2 text-[12px]">
                   <Link {...runLink(bookId, trace.run_id, "trace")} className="text-cyan-300 hover:underline">
-                    この実行のトレースで開く
+                    {t("traces.detail.openRunTrace")}
                   </Link>
                 </div>
                 <div className="min-h-0 flex-1">
@@ -115,12 +121,12 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
               </div>
             </Panel>
           )}
-          <section aria-label="周ごとの判定" className="space-y-2">
-            <h2 className="text-[14px] font-semibold text-slate-100">周ごとの判定</h2>
+          <section aria-label={t("traces.detail.verdicts")} className="space-y-2">
+            <h2 className="text-[14px] font-semibold text-slate-100">{t("traces.detail.verdicts")}</h2>
             {trace.unit === "chapter" ? (
               <ChapterRounds rounds={detail.rounds} />
             ) : (
-              <EmptyState title="この試行の判定は、修正のページで見られます" />
+              <EmptyState title={t("traces.detail.verdictsElsewhere")} />
             )}
           </section>
         </div>

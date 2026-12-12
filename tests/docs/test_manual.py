@@ -109,10 +109,14 @@ def test_manual_has_no_images(manual: str) -> None:
     assert not re.search(r"!\[[^\]]*\]\(", manual), "AI が読む文書なので写真を貼らない"
 
 
-def test_run_status_labels_match_badge(sources: str) -> None:
+def test_run_status_labels_match_badge() -> None:
+    """画面の実行の状態の名前は日本語の辞書（ja.ts の runStatus）が正本（#435）。"""
     assert set(RUN_STATUS_LABELS) == set(typing.get_args(RunStatus))
-    for value, label in RUN_STATUS_LABELS.items():
-        assert f'{value}: {{ label: "{label}"' in sources
+    dictionary = (REPOSITORY / "web/src/i18n/locales/ja.ts").read_text(encoding="utf-8")
+    block = re.search(r"\n  runStatus: \{(.*?)\n  \}", dictionary, re.DOTALL)
+    assert block, "ja.ts に runStatus がない"
+    written = dict(re.findall(r'(\w+): "([^"]+)"', block.group(1)))
+    assert written == RUN_STATUS_LABELS
 
 
 @pytest.mark.parametrize(
