@@ -9,6 +9,7 @@ import {
 } from "@tanstack/react-router";
 import { createContext, useContext } from "react";
 import type { BookSummary } from "./api/models";
+import { useTrace } from "./api/hooks";
 import { useBook } from "./api/useBook";
 import { useNow, useRunData } from "./api/useRunData";
 import { ControlBar } from "./components/book/ControlBar";
@@ -16,7 +17,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { RunHeader } from "./components/layout/RunHeader";
 import { RunTabs } from "./components/layout/RunTabs";
 import { EmptyState } from "./components/ui/EmptyState";
-import { CHAPTER_TABS, type ChapterTab, type Section, TABS, type Tab } from "./lib/router";
+import { CHAPTER_TABS, type ChapterTab, type Section, TABS, type Tab, parseTraceSearch } from "./lib/router";
 import { BookPage } from "./pages/BookPage";
 import { BookSettingsPage } from "./pages/BookSettingsPage";
 import { ChapterPage } from "./pages/ChapterPage";
@@ -36,7 +37,9 @@ import { RevisePage } from "./pages/RevisePage";
 import { RolesPage } from "./pages/RolesPage";
 import { RunsPage } from "./pages/RunsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { TraceDetailPage } from "./pages/TraceDetailPage";
 import { TracePage } from "./pages/TracePage";
+import { TracesPage } from "./pages/TracesPage";
 
 /**
  * 画面の場所の木（TanStack Router。#353、ADR 0048・0049）。URL の形は lib/router.ts の頭にある。
@@ -209,6 +212,35 @@ function RunScreen() {
   );
 }
 
+function TracesScreen() {
+  const search = tracesRoute.useSearch();
+  return (
+    <AppShell section="traces">
+      <TracesPage search={search} />
+    </AppShell>
+  );
+}
+
+function TraceScreen() {
+  const { traceId } = traceRoute.useParams();
+  const { book } = traceRoute.useSearch();
+  const now = useNow();
+  const { data: detail, error } = useTrace(book ?? "", traceId);
+  return (
+    <AppShell section="trace" traceBookId={book} traceLabel={detail?.trace.label}>
+      {!book ? (
+        <EmptyState title="本が分かりません">トレースの一覧から、本を選んで開き直してください。</EmptyState>
+      ) : error ? (
+        <EmptyState title="トレースを読めませんでした">{error}</EmptyState>
+      ) : detail ? (
+        <TraceDetailPage bookId={book} detail={detail} now={now} />
+      ) : (
+        <div className="text-muted-foreground text-[13px]">読み込み中…</div>
+      )}
+    </AppShell>
+  );
+}
+
 function NotFoundScreen() {
   return (
     <AppShell section="books">
@@ -249,6 +281,23 @@ const settingsRoute = createRoute({
       <SettingsPage />
     </AppShell>
   ),
+});
+
+// トレース（全体の画面。本で絞る。#349）。絞り込みは URL の search に残す
+const tracesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/traces",
+  staticData: { section: "traces" },
+  validateSearch: parseTraceSearch,
+  component: TracesScreen,
+});
+
+const traceRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/traces/$traceId",
+  staticData: { section: "trace" },
+  validateSearch: (raw: Record<string, unknown>) => ({ book: parseTraceSearch(raw).book }),
+  component: TraceScreen,
 });
 
 const bookRoute = createRoute({ getParentRoute: () => rootRoute, path: "/books/$bookId", component: BookLayout });
@@ -389,6 +438,8 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   booksRoute,
   settingsRoute,
+  tracesRoute,
+  traceRoute,
   bookRoute.addChildren([
     bookIndexRoute,
     intakeRoute,

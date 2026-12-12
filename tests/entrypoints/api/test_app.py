@@ -293,6 +293,8 @@ SCREEN_OPERATIONS = {
     ("GET", "/api/v1/books/{book_id}/finish"),
     ("GET", "/api/v1/books/{book_id}/chapters"),
     ("GET", "/api/v1/books/{book_id}/chapters/{chapter_id}"),
+    ("GET", "/api/v1/books/{book_id}/traces"),
+    ("GET", "/api/v1/books/{book_id}/traces/{trace_id}"),
     ("GET", "/api/v1/books/{book_id}/revisions"),
     ("POST", "/api/v1/books/{book_id}/revisions"),
     ("GET", "/api/v1/books/{book_id}/revisions/{item_id}"),
@@ -342,6 +344,7 @@ def test_every_operation_needs_a_key(client):
         for name in (
             "item_id",
             "chapter_id",
+            "trace_id",
             "entry_id",
             "proposal_id",
             "run_id",

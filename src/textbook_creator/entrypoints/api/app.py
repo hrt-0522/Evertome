@@ -59,6 +59,7 @@ from textbook_creator.entrypoints.api.routers import (
     publish,
     revisions,
     session,
+    traces,
     versions,
 )
 from textbook_creator.entrypoints.api.routers import evaluations as evaluation_routes
@@ -246,6 +247,7 @@ def create_app(
         events,
         finish,
         chapters,
+        traces,
         revisions,
         chat,
         ledger,

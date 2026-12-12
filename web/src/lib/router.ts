@@ -20,12 +20,14 @@ import { linkOptions } from "@tanstack/react-router";
  *   /books/<本>/releases                   公開（テスト公開・公開・戻す、バージョンの記録と控え）
  *   /books/<本>/settings                   本の設定（名前・ID・コードの検証・データの置き場・本を消す）
  *   /settings                              全体の設定（エージェントのログイン・公開の設定・サーバー）
+ *   /traces?book=<本>&chapter=…            トレース（仕事の単位の一覧。絞り込みは search に残す）
+ *   /traces/<単位>?book=<本>               トレース 1 つ（章の 1 試行など）
  */
 
 export type Tab = "overview" | "trace" | "metrics" | "roles" | "domain";
 export const TABS: Tab[] = ["overview", "trace", "metrics", "roles", "domain"];
 
-/** 章 1 つの中のタブ（#359）。トレースのタブは、トレースを仕事の単位で読めるようになってから足す（#349） */
+/** 章 1 つの中のタブ（#359）。この章のトレースは、全体のトレースへ章で絞って飛ぶ（#349、ui.md 2 節） */
 export type ChapterTab = "draft" | "rounds" | "revisions";
 export const CHAPTER_TABS: ChapterTab[] = ["draft", "rounds", "revisions"];
 export const CHAPTER_TAB_LABELS: Record<ChapterTab, string> = {
@@ -46,6 +48,8 @@ export const TAB_LABELS: Record<Tab, string> = {
 export type Section =
   | "books"
   | "settings"
+  | "traces"
+  | "trace"
   | "book"
   | "intake"
   | "docs"
@@ -62,7 +66,10 @@ export type Section =
   | "bookSettings";
 
 /** 左の案内・パンくず・見出しで同じ名前を使う（ui.md 5 節） */
-export const SECTION_LABELS: Record<Exclude<Section, "books" | "settings" | "book" | "run" | "chapter">, string> = {
+export const SECTION_LABELS: Record<
+  Exclude<Section, "books" | "settings" | "traces" | "trace" | "book" | "run" | "chapter">,
+  string
+> = {
   intake: "要件定義",
   docs: "設計書",
   chapters: "章",
@@ -82,6 +89,50 @@ export function booksLink() {
 
 export function settingsLink() {
   return linkOptions({ to: "/settings" });
+}
+
+// ---- トレース（全体の画面。本で絞る。#349） ---------------------------------------
+
+export type TraceResult = "passed" | "failed" | "running" | "stopped" | "error";
+export const TRACE_RESULTS: TraceResult[] = ["passed", "failed", "running", "stopped", "error"];
+
+/** トレースの一覧の絞り込み（URL の search。ブックマーク・共有できる） */
+export interface TraceSearch {
+  book?: string;
+  chapter?: string;
+  role?: string;
+  result?: TraceResult;
+  since?: string;
+  until?: string;
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** URL の search を読む。知らない項目・形の合わない値・空の値は落とす */
+export function parseTraceSearch(raw: Record<string, unknown>): TraceSearch {
+  const text = (value: unknown) => (typeof value === "string" && value.trim() ? value.trim() : undefined);
+  const search: TraceSearch = {};
+  const book = text(raw.book);
+  const chapter = text(raw.chapter);
+  const role = text(raw.role);
+  const result = text(raw.result);
+  const since = text(raw.since);
+  const until = text(raw.until);
+  if (book) search.book = book;
+  if (chapter) search.chapter = chapter;
+  if (role) search.role = role;
+  if (result && (TRACE_RESULTS as string[]).includes(result)) search.result = result as TraceResult;
+  if (since && DAY.test(since)) search.since = since;
+  if (until && DAY.test(until)) search.until = until;
+  return search;
+}
+
+export function tracesLink(search: TraceSearch = {}) {
+  return linkOptions({ to: "/traces", search });
+}
+
+export function traceLink(bookId: string, traceId: string) {
+  return linkOptions({ to: "/traces/$traceId", params: { traceId }, search: { book: bookId } });
 }
 
 export function bookLink(bookId: string) {
@@ -178,6 +229,8 @@ export type PageLink =
   | ReturnType<typeof booksLink>
   | ReturnType<typeof settingsLink>
   | ReturnType<typeof bookLink>
+  | ReturnType<typeof tracesLink>
+  | ReturnType<typeof traceLink>
   | ReturnType<typeof documentsLink>
   | ReturnType<typeof runLink>
   | ReturnType<typeof chapterLink>
@@ -206,12 +259,22 @@ export interface PlaceInBook {
   docId?: string | null;
   chapterId?: string;
   chapterTab?: ChapterTab;
+  /** トレース 1 つ（全体の画面）：絞っている本と、試行の名前 */
+  traceBookId?: string;
+  traceLabel?: string;
 }
 
 /** パンくず。本の一覧より下のページに出す。名前は左の案内と同じにする（ui.md 5 節） */
 export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
   const { section, bookId } = place;
-  if (section === "books" || section === "settings" || !bookId) return [];
+  if (section === "trace") {
+    // 全体の画面なので、本の一覧の下ではなく、トレースの一覧の下
+    return [
+      { label: "トレース", link: tracesLink(place.traceBookId ? { book: place.traceBookId } : {}) },
+      { label: place.traceLabel ?? "トレース 1 つ", current: true },
+    ];
+  }
+  if (section === "books" || section === "settings" || section === "traces" || !bookId) return [];
   const crumbs: Crumb[] = [
     { label: "本の一覧", link: booksLink() },
     { label: place.bookName ?? bookId, link: bookLink(bookId) },

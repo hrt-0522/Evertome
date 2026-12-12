@@ -66,9 +66,14 @@ shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここ�
 - 何を出すかは `lib/bookOverview.ts`（`overviewPhases`・`currentStep`・`yourTurnItems`）が本の状態から決める。部品は描くだけ
 - テストは `lib/bookOverview.test.ts`（決め方）と `components/book/BookOverview.test.tsx`（役割・今ここ・リンク・axe）、画面は `tests/entrypoints/api/test_screen_book_overview.py`
 
+### 5.1 トレースの部品
+
+- `components/trace/Waterfall.tsx`：スパンの滝の図。行は一覧（`list`「スパン」）で、スパンの名前はボタン（キーボードで選べる。選んでいる行は `aria-pressed`）。子のあるスパンは左の矢印で開け閉めする。`verdictOf` を渡すと、名前の横に判定（関門・検査役。#349）を出す
+- 判定の決め方は `lib/traceVerdicts.ts`（`verdictFor`。関門はその周の合否と指摘の数、検査役はその役の判定）。テストは `lib/traceVerdicts.test.ts`、画面は `tests/entrypoints/api/test_screen_traces.py`（axe を含む）
+
 ## 6. テスト
 
-- 主な画面（本の一覧・設定と、本の中の 12 ページ）は、幅 1440 px と 375 px で axe の違反がなく、375 px で横にはみ出さないことを、Playwright の画面テスト（`tests/entrypoints/api/test_screen_narrow_and_axe.py`）で確かめる。色の見え方（コントラスト）もここで見る
+- 主な画面（本の一覧・設定・トレースと、本の中の 12 ページ）は、幅 1440 px と 375 px で axe の違反がなく、375 px で横にはみ出さないことを、Playwright の画面テスト（`tests/entrypoints/api/test_screen_narrow_and_axe.py`）で確かめる。色の見え方（コントラスト）もここで見る
 - 一覧の表は `web/src/components/ui/DataTable.test.tsx`（並べ替え・aria-sort・探す欄・空のとき・axe）
 - 部品は `web/src/components/ui/kit.test.tsx`（Vitest・Testing Library・jsdom）。役割と名前で見つかること、キーボードで使えること、axe（`web/src/test/axe.ts`）で違反がないことを確かめる。`npm run test`（`npm run check` の中）で動き、CI の画面のジョブで通る
 - jsdom では色の見え方（コントラスト）を計れないので、部品のテストでは axe のその規則を外している

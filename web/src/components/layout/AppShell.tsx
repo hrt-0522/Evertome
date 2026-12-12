@@ -9,6 +9,7 @@ import {
   Gauge,
   GitBranch,
   LayoutGrid,
+  ListTree,
   Menu,
   Link2,
   MessageCircle,
@@ -34,6 +35,7 @@ import {
   breadcrumbsFor,
   sectionLink,
   settingsLink,
+  tracesLink,
 } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
 import { Button } from "../ui/button";
@@ -97,6 +99,8 @@ interface AppShellProps {
   docId?: string | null;
   chapterId?: string;
   chapterTab?: ChapterTab;
+  traceBookId?: string;
+  traceLabel?: string;
   header?: ReactNode;
   children: ReactNode;
 }
@@ -268,6 +272,14 @@ function ShellNav({
             active={section === "books"}
             icon={LayoutGrid}
             label="本の一覧"
+          />
+          <NavItem
+            onNavigate={onNavigate}
+            collapsed={collapsed}
+            link={tracesLink()}
+            active={section === "traces" || section === "trace"}
+            icon={ListTree}
+            label="トレース"
           />
           <NavItem
             onNavigate={onNavigate}

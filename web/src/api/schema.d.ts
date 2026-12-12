@@ -994,6 +994,46 @@ export interface paths {
         patch: operations["update_book_settings"];
         trace?: never;
     };
+    "/api/v1/books/{book_id}/traces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Traces
+         * @description 仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧。新しく始めた順。
+         */
+        get: operations["list_traces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/books/{book_id}/traces/{trace_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Trace
+         * @description 仕事の単位 1 つ：要約・スパン・章の試行なら周ごとの判定。trace_id は一覧の id。
+         */
+        get: operations["get_trace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/versions": {
         parameters: {
             query?: never;
@@ -2026,7 +2066,7 @@ export interface components {
              * Page
              * @description 発言したときに開いていた画面のページ
              */
-            page: ("books" | "settings" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
+            page: ("books" | "settings" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
             /**
              * Proposal
              * @description system：反映した案の ID
@@ -2064,7 +2104,7 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            page?: "books" | "settings" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
+            page?: "books" | "settings" | "traces" | "trace" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
             /**
              * Text
              * @default
@@ -4620,6 +4660,110 @@ export interface components {
              * @description 次に cursor に渡す値（ここまで読んだ位置）
              */
             next_cursor: string;
+        };
+        /**
+         * TraceDetail
+         * @description 単位 1 つ：要約・スパン（頭と入れ子、始めた順）・章の試行なら周ごとの判定。
+         */
+        TraceDetail: {
+            /**
+             * Rounds
+             * @description この試行の周ごとの判定（章の試行だけ）
+             */
+            rounds: components["schemas"]["ChapterRound"][];
+            /**
+             * Spans
+             * @description 終わったものと開いているもの。開いていれば end_time は null
+             */
+            spans: components["schemas"]["Span"][];
+            trace: components["schemas"]["TraceItem"];
+        };
+        /**
+         * TraceItem
+         * @description 仕事の単位 1 つ（章の 1 試行・修正項目の 1 試行）の要約。
+         */
+        TraceItem: {
+            /**
+             * Attempt
+             * @description 試行の番号（分からなければ null）
+             */
+            attempt: number | null;
+            /**
+             * Chapter Id
+             * @description 章の ID（分からなければ null）
+             */
+            chapter_id: string | null;
+            /**
+             * End Time
+             * @description まだ動いていれば null
+             */
+            end_time: string | null;
+            /**
+             * Id
+             * @description 単位の ID（頭のスパンの ID）
+             */
+            id: string;
+            /**
+             * Label
+             * @description 画面に出す名前（例：ch02 の試行 1）
+             */
+            label: string;
+            /**
+             * Result
+             * @description 合格・不合格・動いている・止めた・失敗
+             * @enum {string}
+             */
+            result: "passed" | "failed" | "running" | "stopped" | "error";
+            /**
+             * Revision Id
+             * @description 修正項目の ID（修正項目の試行だけ）
+             */
+            revision_id: string | null;
+            /**
+             * Roles
+             * @description 動いた役
+             */
+            roles: string[];
+            /**
+             * Rounds
+             * @description 使った周の数（分からなければ null）
+             */
+            rounds: number | null;
+            /**
+             * Run Id
+             * @description 単位を動かした実行
+             */
+            run_id: string;
+            /**
+             * Span Count
+             * @description スパンの数
+             */
+            span_count: number;
+            /** Start Time */
+            start_time: string;
+            /**
+             * Trace Id
+             * @description トレースの ID（#348 より前の記録では実行のトレース）
+             */
+            trace_id: string;
+            /**
+             * Unit
+             * @description 単位のグラフの名前（chapter・revision）
+             */
+            unit: string;
+        };
+        /**
+         * TracePage
+         * @description 単位の一覧の 1 ページ（新しく始めた順）。
+         */
+        TracePage: {
+            /** Items */
+            items: components["schemas"]["TraceItem"][];
+            /**
+             * Next Cursor
+             * @description 続きがあれば、次に cursor に渡す値
+             */
+            next_cursor: string | null;
         };
         /**
          * UsageBucket
@@ -7319,6 +7463,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookSettings"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_traces: {
+        parameters: {
+            query?: {
+                /** @description 単位（chapter・revision） */
+                unit?: string | null;
+                /** @description 章の ID */
+                chapter_id?: string | null;
+                /** @description 動いた役 */
+                role?: string | null;
+                /** @description 結果 */
+                result?: ("passed" | "failed" | "running" | "stopped" | "error") | null;
+                /** @description この日（始めた日）から */
+                since?: string | null;
+                /** @description この日（始めた日）まで */
+                until?: string | null;
+                /** @description 前のページの next_cursor */
+                cursor?: string | null;
+                /** @description 1 ページの数 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TracePage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_trace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+                trace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TraceDetail"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

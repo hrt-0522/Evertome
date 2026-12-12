@@ -3,7 +3,15 @@ import { FileText, ListChecks, Wrench } from "lucide-react";
 import { useChapter } from "../api/hooks";
 import type { ChapterDetail, ChapterItem, ChapterRound, RoundReview } from "../api/models";
 import { EmptyState } from "../components/ui/EmptyState";
-import { CHAPTER_TABS, CHAPTER_TAB_LABELS, type ChapterTab, chapterLink, revisionsLink, siteHref } from "../lib/router";
+import {
+  CHAPTER_TABS,
+  CHAPTER_TAB_LABELS,
+  type ChapterTab,
+  chapterLink,
+  revisionsLink,
+  siteHref,
+  tracesLink,
+} from "../lib/router";
 
 const TAB_ICONS: Record<ChapterTab, typeof FileText> = {
   draft: FileText,
@@ -46,6 +54,12 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
             {chapter.status_label}
           </span>
           <span className="text-[12px] text-slate-400">試行 {chapter.attempts} 回</span>
+          <Link
+            {...tracesLink({ book: bookId, chapter: chapter.id })}
+            className="ml-auto text-[12.5px] text-cyan-300 hover:underline"
+          >
+            この章のトレース
+          </Link>
         </div>
         <h1 className="text-xl font-semibold text-slate-100">{chapter.title || chapter.id}</h1>
         {chapter.note && <p className="text-[13px] text-slate-300">最後の結果：{chapter.note}</p>}

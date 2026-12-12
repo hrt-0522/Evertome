@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from textbook_creator.common.files import read_json
+from textbook_creator.workflow.tracing import semconv
 from textbook_creator.workflow.tracing.metrics import summarize_run_totals
 
 RUN_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -25,6 +26,8 @@ class RunReader:
     def __init__(self, runs_dir: Path) -> None:
         self.runs_dir = runs_dir.resolve()
         self.totals_cache: dict[str, tuple[int, dict[str, Any]]] = {}
+        # 実行ごとのスパンの索引（spans.jsonl と live.json が変わったときだけ作り直す）
+        self.unit_cache: dict[str, tuple[Any, dict[str, Any]]] = {}
 
     def run_dir(self, run_id: str) -> Path:
         """実行 ID を検査してからフォルダを返す（runs/ の外は読ませない）。"""
@@ -102,6 +105,51 @@ class RunReader:
         lines = path.read_text(encoding="utf-8").splitlines()[-tail:]
         return [json.loads(line) for line in lines if line.strip()]
 
+    # ---- 仕事の単位のトレース（#348・#349） ----
+
+    def trace_units(self, run_id: str, unit_graphs: frozenset[str]) -> list[dict[str, Any]]:
+        """実行の中の仕事の単位（章の 1 試行など）の要約を、始めた順に返す。
+
+        単位の頭は、graphloop.trace.unit の付いたグラフのスパン。それがない前の記録（#348 より前）
+        では、unit_graphs のグラフに子グラフとして入ったスパン（親が subgraph のノード）を頭にする。
+        文脈（graphloop.context.*）は頭と入れ子から集め、数はいちばん大きい値、ほかは最初の値にする。
+        """
+        index = self.span_index(run_id)
+        units = index["units"].get(unit_graphs)
+        if units is None:
+            units = find_units(run_id, index["by_id"], index["children"], unit_graphs)
+            index["units"][unit_graphs] = units
+        return units
+
+    def unit_spans(self, run_id: str, span_id: str) -> list[dict[str, Any]]:
+        """単位 1 つのスパン（頭と入れ子。終わったものと開いているもの）を、始めた順に返す。"""
+        index = self.span_index(run_id)
+        if span_id not in index["by_id"]:
+            raise UnknownRunError(span_id)
+        return subtree(span_id, index["by_id"], index["children"])
+
+    def span_index(self, run_id: str) -> dict[str, Any]:
+        """実行のスパンの索引（ID ごと・子ごと）。spans.jsonl・live.json が変わったら作り直す。"""
+        run_dir = self.run_dir(run_id)
+        marks = tuple(file_mark(run_dir / name) for name in ("spans.jsonl", "live.json"))
+        cached = self.unit_cache.get(run_id)
+        if cached and cached[0] == marks:
+            return cached[1]
+        finished = self.spans(run_id)[0]
+        live = read_json(run_dir / "live.json") or {}
+        by_id: dict[str, dict[str, Any]] = {
+            span["span_id"]: span for span in live.get("open_spans", [])
+        }
+        by_id.update({span["span_id"]: span for span in finished})  # 終わったほうを使う
+        children: dict[str, list[str]] = {}
+        for span in by_id.values():
+            parent_id = span.get("parent_span_id")
+            if parent_id and parent_id in by_id:
+                children.setdefault(parent_id, []).append(span["span_id"])
+        index = {"by_id": by_id, "children": children, "units": {}}
+        self.unit_cache[run_id] = (marks, index)
+        return index
+
     def signature(self, run_id: str) -> dict[str, tuple[int, int]]:
         """ファイルが変わったかを見分ける印（更新時刻と大きさ）。"""
         run_dir = self.run_dir(run_id)
@@ -111,6 +159,92 @@ class RunReader:
             stat = path.stat() if path.exists() else None
             marks[name] = (stat.st_mtime_ns, stat.st_size) if stat else (0, 0)
         return marks
+
+
+def subtree(
+    root_id: str, by_id: dict[str, dict[str, Any]], children: dict[str, list[str]]
+) -> list[dict[str, Any]]:
+    """頭と、その入れ子のスパン（始めた順）。"""
+    found, stack = [], [root_id]
+    while stack:
+        span_id = stack.pop()
+        found.append(by_id[span_id])
+        stack.extend(children.get(span_id, []))
+    return sorted(found, key=lambda span: (span["start_time"], span["span_id"]))
+
+
+def is_unit_root(
+    span: dict[str, Any], parent: dict[str, Any] | None, unit_graphs: frozenset[str]
+) -> bool:
+    attributes = span.get("attributes", {})
+    if attributes.get(semconv.KIND) != semconv.KIND_GRAPH:
+        return False
+    if semconv.TRACE_UNIT in attributes:
+        return True
+    return (
+        parent is not None
+        and parent.get("attributes", {}).get(semconv.NODE_KIND) == "subgraph"
+        and attributes.get(semconv.GRAPH) in unit_graphs
+    )
+
+
+def unit_summary(run_id: str, root: dict[str, Any], spans: list[dict[str, Any]]) -> dict[str, Any]:
+    context: dict[str, Any] = {}
+    for span in spans:  # 頭が先（始めた順）
+        for key, value in span.get("attributes", {}).items():
+            if not key.startswith(semconv.CONTEXT_PREFIX):
+                continue
+            name = key.removeprefix(semconv.CONTEXT_PREFIX)
+            if name not in context:
+                context[name] = value
+            elif isinstance(value, int | float) and isinstance(context[name], int | float):
+                context[name] = max(context[name], value)
+    roles = sorted(
+        {
+            str(span["attributes"][semconv.AGENT_NAME])
+            for span in spans
+            if span.get("attributes", {}).get(semconv.KIND) == semconv.KIND_AGENT
+            and semconv.AGENT_NAME in span["attributes"]
+        }
+    )
+    attributes = root.get("attributes", {})
+    return {
+        "run_id": run_id,
+        "trace_id": root["trace_id"],
+        "span_id": root["span_id"],
+        "graph": str(attributes.get(semconv.GRAPH, "")),
+        "name": root["name"],
+        "start_time": root["start_time"],
+        "end_time": root.get("end_time"),
+        "status": root.get("status"),
+        "running": root.get("end_time") is None,
+        "outcome": attributes.get(semconv.OUTCOME),
+        "context": context,
+        "roles": roles,
+        "span_count": len(spans),
+    }
+
+
+def find_units(
+    run_id: str,
+    by_id: dict[str, dict[str, Any]],
+    children: dict[str, list[str]],
+    unit_graphs: frozenset[str],
+) -> list[dict[str, Any]]:
+    units = []
+    for span in by_id.values():
+        parent_id = span.get("parent_span_id")
+        if is_unit_root(span, by_id.get(parent_id) if parent_id else None, unit_graphs):
+            units.append(unit_summary(run_id, span, subtree(span["span_id"], by_id, children)))
+    return sorted(units, key=lambda unit: (unit["start_time"], unit["span_id"]))
+
+
+def file_mark(path: Path) -> tuple[int, int]:
+    """ファイルが変わったかを見分ける印（更新時刻と大きさ。なければ 0）。"""
+    if not path.exists():
+        return (0, 0)
+    stat = path.stat()
+    return (stat.st_mtime_ns, stat.st_size)
 
 
 _shared_readers: dict[Path, RunReader] = {}

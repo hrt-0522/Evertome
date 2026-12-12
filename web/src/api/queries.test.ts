@@ -29,8 +29,8 @@ describe("keysForEvent（知らせが来たら、その資源の控えだけ読�
     ]);
   });
 
-  it("スパンが増えた知らせは、その本の実行", () => {
-    expect(keysForEvent(event("run.spans_appended"))).toEqual([queryKeys.runs("b1")]);
+  it("スパンが増えた知らせは、その本の実行と、スパンから作る仕事の単位のトレース（#349）", () => {
+    expect(keysForEvent(event("run.spans_appended"))).toEqual([queryKeys.runs("b1"), queryKeys.traces("b1")]);
   });
 
   it("仕事の知らせは、仕事の様子と、要件定義とチャットの対話", () => {
