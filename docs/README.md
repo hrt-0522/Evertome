@@ -1,6 +1,6 @@
 # 開発の文書
 
-Textbook Creator そのものを作るための文書です。アプリの使い方は、アプリに同梱した [src/evertome/manual/](../src/evertome/manual/index.md) にあります（ADR 0033）。アプリのエージェントは docs/ を読みません。
+Evertome そのものを作るための文書です。アプリの使い方は、アプリに同梱した [src/evertome/manual/](../src/evertome/manual/index.md) にあります（ADR 0033）。アプリのエージェントは docs/ を読みません。
 
 ## 鮮度の決まり
 

@@ -202,7 +202,7 @@ import-linter に足す約束：
 
 ```mermaid
 flowchart LR
-    subgraph tc["Textbook Creator（作る側）"]
+    subgraph tc["Evertome（作る側）"]
         build["リリースを作る<br>（本のバージョンの写しから）"]
         ask["画面のボタン<br>テスト公開・公開・戻す"]
     end
