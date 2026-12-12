@@ -39,7 +39,7 @@ def book_with_ledger(library):
 def test_decisions_are_listed_by_kind_and_a_value_can_be_replaced(page, server, library):
     book = book_with_ledger(library)
     page.goto(f"{server.url}/books/{book.id}")
-    page.get_by_role("link", name="決めごと台帳").click()
+    page.get_by_role("link", name="Decisions").click()
     page.locator("[data-ledger-entry=L001]").wait_for()
 
     assert page.locator("[data-ledger-kind=用語] [data-ledger-entry]").count() == 1
@@ -70,7 +70,7 @@ def test_triage_waits_for_the_job_and_shows_the_report(page, server, library):
         status="candidate",
     )
     page.goto(f"{server.url}/books/{book.id}")
-    page.get_by_role("link", name="決めごと台帳").click()
+    page.get_by_role("link", name="Decisions").click()
     page.get_by_role("button", name="振り分け直す").click()
     page.get_by_text("台帳の候補：自動で承認 1 件").wait_for(timeout=30_000)
     assert all(entry.status != "candidate" for entry in open_book(book.root).ledger.all_entries())

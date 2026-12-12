@@ -4,7 +4,7 @@ import { useChapterDiff, useDeployments, useVersionChanges, useVersions } from "
 import type { ChapterChange, DiffBlock, VersionEntry } from "../api/models";
 import { changeText, publishedLabels } from "../lib/changeLog";
 import { formatDateTime } from "../lib/format";
-import { type ChangesSearch, changesLink, chapterLink } from "../lib/router";
+import { type ChangesSearch, SECTION_LABELS, changesLink, chapterLink } from "../lib/router";
 
 const BLOCK_STYLE: Record<DiffBlock["kind"], string> = {
   same: "text-slate-400",
@@ -111,7 +111,7 @@ export function ChangesPage({ bookId, search }: { bookId: string; search: Change
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-[22px] font-semibold text-slate-50">変更の記録</h1>
+        <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.changes}</h1>
         <p className="mt-1 text-[13px] text-slate-400">
           本のバージョンの記録ごとに、本文を直した章と、その差分を見られます。公開に出した記録には印が付きます。
         </p>

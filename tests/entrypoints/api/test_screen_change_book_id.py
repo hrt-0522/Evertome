@@ -16,7 +16,7 @@ def test_move_a_legacy_folder_to_its_english_name(page, server, library):
         encoding="utf-8",
     )
     page.goto(f"{server.url}/books/LLM_入門")
-    page.locator("[data-book-id-notice]").get_by_role("link", name="本の設定").click()
+    page.locator("[data-book-id-notice]").get_by_role("link", name="Settings").click()
     page.wait_for_url("**/settings")
     page.get_by_label("移す先の英語の名前").fill("llm-intro")
     page.get_by_role("button", name="英語の名前に移す").click()

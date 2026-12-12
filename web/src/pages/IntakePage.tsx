@@ -20,7 +20,7 @@ import { Panel } from "../components/ui/Panel";
 import { type PaneWidthRule, ResizeHandle, usePaneWidth } from "../components/ui/ResizeHandle";
 import { formatClock, formatDateTime } from "../lib/format";
 import { Link } from "@tanstack/react-router";
-import { bookLink } from "../lib/router";
+import { SECTION_LABELS, bookLink } from "../lib/router";
 import { useIntake, useStore } from "../api/hooks";
 import { queryKeys } from "../api/queries";
 
@@ -152,7 +152,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
       )}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-100">要件定義</h1>
+          <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.intake}</h1>
           <p className="text-muted-foreground text-[13px]">
             エージェントの質問に答えていくと、右の{spec.title}ができていきます。
             {committed &&

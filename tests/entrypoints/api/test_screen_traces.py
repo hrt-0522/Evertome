@@ -42,7 +42,7 @@ def traced_book(library, registry):
 
 def test_find_an_attempt_and_read_why_it_failed(page, server, traced_book):
     page.goto(f"{server.url}/books")
-    page.get_by_role("navigation", name="案内").get_by_role("link", name="トレース").click()
+    page.get_by_role("navigation", name="案内").get_by_role("link", name="Traces").click()
     page.wait_for_url("**/traces")
     page.get_by_role("table", name="トレースの一覧").get_by_role(
         "link", name="ch01 の試行 1"
@@ -65,7 +65,7 @@ def test_find_an_attempt_and_read_why_it_failed(page, server, traced_book):
     page.wait_for_url(f"**/traces/*?book={traced_book}")
     page.get_by_role("heading", name="ch01 の試行 1").wait_for()
     crumbs = page.get_by_role("navigation", name="パンくず")
-    assert "トレース" in crumbs.inner_text()
+    assert "Traces" in crumbs.inner_text()
 
     spans = page.get_by_role("list", name="スパン")
     spans.get_by_text("関門：不合格（指摘 1）").wait_for()

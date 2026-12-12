@@ -19,7 +19,7 @@ def test_visited_links_are_listed_and_failures_can_be_picked_out(page, server, l
         chapter_id="ch03",
     )
     page.goto(f"{server.url}/books/{book.id}")
-    page.get_by_role("link", name="参照したリンク").click()
+    page.get_by_role("link", name="Visited links").click()
     page.locator("[data-links-totals]").wait_for()
 
     assert page.locator("[data-link-target]").count() == 2
