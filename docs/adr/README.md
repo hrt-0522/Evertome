@@ -69,4 +69,5 @@
 | [0052](0052-narrow-screen-drawer-and-contrast.md) | 2026-12-12 | 狭い画面では案内を引き出しにたたみ、文字の見え方の比は 4.5 以上にする | 採用 |
 | [0053](0053-data-table-on-tanstack-table.md) | 2026-12-12 | 一覧の表は TanStack Table の上に 1 つの部品（DataTable）として作り、行は押させず名前をリンクにする | 採用 |
 | [0054](0054-split-book-settings-releases-and-global-settings.md) | 2026-12-12 | 本の設定・公開・全体の設定を別のページに分け、設定はそれぞれ 1 か所でだけ変える | 採用 |
+| [0055](0055-book-overview-hub-loop-diagram.md) | 2026-12-12 | 本の概要は「あなたの番」とループの図を置くハブにし、図は HTML の一覧で描く | 採用 |
 | [0057](0057-trace-per-unit-of-work.md) | 2026-12-12 | トレースは仕事の単位（章の 1 試行・修正項目の 1 試行）で切り、実行とリンクでつなぐ | 採用 |

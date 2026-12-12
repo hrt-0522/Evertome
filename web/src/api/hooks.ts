@@ -80,6 +80,9 @@ export const useRevisions = (bookId: string) => useLoaded(queryKeys.revisions(bo
 export const useLedger = (bookId: string) => useLoaded(queryKeys.ledger(bookId), () => api.ledger(bookId));
 export const useChat = (bookId: string) => useLoaded(queryKeys.chat(bookId), () => api.chat(bookId));
 export const useRuns = (bookId: string) => useLoaded(queryKeys.runs(bookId), () => api.runs(bookId));
+/** 実行 1 つの様子（今のノード・グラフ）。スパンは読まない（本の概要の図が使う）。runId がなければ読まない */
+export const useRunDetail = (bookId: string, runId: string | null) =>
+  useLoaded(queryKeys.run(bookId, runId ?? ""), () => api.detail(bookId, runId ?? ""), runId !== null);
 export const useBackup = (bookId: string) => useLoaded(queryKeys.backup(bookId), () => api.backup(bookId));
 export const useDeployments = (bookId: string) =>
   useLoaded([...queryKeys.delivery(bookId), "deployments"], () => api.deployments(bookId));
