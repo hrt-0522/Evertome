@@ -90,7 +90,7 @@ Google のログインには、自分の Google の OAuth クライアントを�
 
 ## 変える
 
-`infra/auth0/` を PR で直し、マージのあと Mac で 4 の `plan` と `apply` を行う。`plan` で消える・作り直されるものがあれば、当てる前に確かめる（クライアントを作り直すと ID が変わり、各入口のログインがやり直しになる）。
+`infra/auth0/` を PR で直し、マージのあと Mac で 4 の `plan` と `apply` を行う。PR の CI（Python のジョブ）が `terraform fmt -check`・`init -backend=false`・`validate` を通すので、書き方の崩れと設定の誤りはマージの前に分かる（状態と資格情報を使う `plan` は CI ではしない。#399）。Terraform やプロバイダーのバージョンを変えたら、CI の `terraform_version` と、ロック（`.terraform.lock.hcl`）の Mac と Linux の両方の印を一緒に直す（`terraform providers lock -platform=darwin_arm64 -platform=linux_amd64`）。`plan` で消える・作り直されるものがあれば、当てる前に確かめる（クライアントを作り直すと ID が変わり、各入口のログインがやり直しになる）。
 
 - Terraform と auth0 プロバイダーの版を上げる：公開日と、その版に侵入などの告知がないかを確かめ、2 の手順で署名と照らしてから `versions.tf` を直し、`terraform init -upgrade` で変わった `.terraform.lock.hcl` も同じ PR に入れる
 - ログインしてよい人を変える：`auth0.tfvars` の `allowed_emails` を直し、`allowed_emails_version` を 1 つ上げて当てる（値は状態に残さないので、変わったことを番号で知らせる）

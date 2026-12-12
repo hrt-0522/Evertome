@@ -129,6 +129,22 @@ jobs:
           REQUIRE_TEST_TOOLS: "1"
         run: uv run pytest -q
 
+      # ID 提供元の設定（infra/。ADR 0045）の書き方と中身の検査（#399）。状態と資格情報は Mac にだけあるので、
+      # CI では plan・apply をしない。バージョンは versions.tf の required_version と同じにする
+      - uses: hashicorp/setup-terraform@v4
+        if: steps.scope.outputs.code == 'true'
+        with:
+          terraform_version: "1.17.3"
+          terraform_wrapper: false
+
+      - name: Terraform（書き方と中身）
+        if: steps.scope.outputs.code == 'true'
+        working-directory: infra/auth0
+        run: |
+          terraform fmt -check -recursive ..
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+
       # 依存のライセンスが許す一覧に入っているか（scripts/check_licenses.py。#276）
       - name: 依存のライセンス
         if: steps.scope.outputs.code == 'true'
