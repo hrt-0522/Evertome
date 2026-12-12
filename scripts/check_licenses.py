@@ -47,6 +47,7 @@ EXCEPTIONS: dict[str, str] = {
 # メタデータの書き方の揺れを、SPDX の名前にそろえる
 ALIASES = {
     "MIT License": "MIT",
+    "MIT license": "MIT",  # rfc3339-validator（#415）
     "BSD License": "BSD",
     "BSD 2-Clause License": "BSD-2-Clause",
     "BSD 3-Clause License": "BSD-3-Clause",
