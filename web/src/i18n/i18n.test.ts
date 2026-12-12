@@ -121,6 +121,11 @@ const TRANSLATED_FILES = [
   "pages/RolesPage.tsx",
   "pages/RunsPage.tsx",
   "pages/TracePage.tsx",
+  "components/LedgerCandidates.tsx",
+  "pages/FinishPage.tsx",
+  "pages/LedgerPage.tsx",
+  "pages/LinksPage.tsx",
+  "pages/RevisePage.tsx",
 ];
 
 /** コメント（// と /* … *\/ と {/* … *\/}）を除いた中身 */

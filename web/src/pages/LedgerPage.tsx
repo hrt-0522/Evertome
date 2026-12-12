@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { RefreshCw, Replace } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { api } from "../api/client";
@@ -10,7 +11,7 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { SECTION_LABELS } from "../lib/router";
 
 // 種類の並び（domain/ledger.py の LedgerKind と同じ）
-const KINDS = ["用語", "定義", "数値", "バージョン", "名前", "命名の規則", "表記"];
+const KINDS = ["用語", "定義", "数値", "バージョン", "名前", "命名の規則", "表記"]; // i18n-ignore
 
 const FIELD =
   "w-full rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
@@ -22,7 +23,7 @@ const PRIMARY =
 /** 「使ってはいけない言い方」を画面で書くときの区切り（読点・カンマ・改行）。 */
 function splitPhrases(text: string): string[] {
   return text
-    .split(/[、,\n]/)
+    .split(/[\u3001,\n]/)
     .map((phrase) => phrase.trim())
     .filter(Boolean);
 }
@@ -36,6 +37,7 @@ function matches(entry: LedgerEntry, query: string): boolean {
 /** 決めごと台帳：本全体でぶれてはいけないこと（決定）を種類ごとに見る。
  *  値を差し替えると、前の値を「使ってはいけない言い方」にし、本文をそろえる修正項目（採用）を足す（#58）。 */
 export function LedgerPage({ bookId }: { bookId: string }) {
+  const { t } = useTranslation();
   const { data: state, error: loadError, reload: load } = useLedger(bookId);
   const store = useStore();
   const invalidate = useInvalidate();
@@ -53,9 +55,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
         const result = await api.replaceLedgerValue(bookId, entry, { value, avoid });
         store(queryKeys.ledger(bookId), { entries: result.entries, counts: result.counts });
         setError(null);
-        setNotice(
-          `${entry.id} の値を「${value}」に差し替えました。本文をそろえる修正項目を ${result.revisions_added} 件足しました（採用。直すループが直します）。`,
-        );
+        setNotice(t("ledger.replaced", { id: entry.id, value, count: result.revisions_added }));
         invalidate(queryKeys.revisions(bookId)); // 足した修正項目を一覧に出す
         done();
       } catch (caught) {
@@ -64,7 +64,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
         setBusy(false);
       }
     },
-    [bookId, store, invalidate],
+    [bookId, store, invalidate, t],
   );
 
   const groups = useMemo(() => {
@@ -82,17 +82,19 @@ export function LedgerPage({ bookId }: { bookId: string }) {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.ledger}</h1>
-          <p className="mt-1 text-[13px] text-slate-400">
-            本全体でぶれてはいけないこと（用語・定義・数値・バージョン・名前など）の一覧です。決定は、執筆・仕上げ・修正のすべての役と機械の検査が守ります。値を変えたいときは「値を差し替える」を押します。前の値は「使ってはいけない言い方」になり、本文をそろえる修正項目が採用で足されます。
-          </p>
+          <p className="mt-1 text-[13px] text-slate-400">{t("ledger.about")}</p>
         </div>
         <div className="flex items-center gap-2">
           {state && (
             <span className="text-muted-foreground text-[12px]">
-              決定 {state.counts.decided}・候補 {state.counts.candidate}・却下 {state.counts.rejected}
+              {t("ledger.counts", {
+                decided: state.counts.decided,
+                candidate: state.counts.candidate,
+                rejected: state.counts.rejected,
+              })}
             </span>
           )}
-          <button type="button" className={BUTTON} onClick={load} title="読み直す">
+          <button type="button" className={BUTTON} onClick={load} title={t("ledger.reload")}>
             <RefreshCw size={14} />
           </button>
         </div>
@@ -108,7 +110,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
           className={`${FIELD} max-w-sm`}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="決めごと・値で探す"
+          placeholder={t("ledger.search")}
         />
         <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-slate-300">
           <input
@@ -117,15 +119,13 @@ export function LedgerPage({ bookId }: { bookId: string }) {
             onChange={(event) => setShowRejected(event.target.checked)}
             className="accent-cyan-400"
           />
-          却下も見る
+          {t("ledger.showRejected")}
         </label>
       </div>
 
-      {!state && !error && <div className="text-muted-foreground text-[13px]">読み込み中…</div>}
+      {!state && !error && <div className="text-muted-foreground text-[13px]">{t("common.loading")}</div>}
       {state && groups.length === 0 && (
-        <EmptyState title={query ? "合う決めごとはありません" : "決まった決めごとはまだありません"}>
-          計画と執筆で決めたことが、ここに入ります。
-        </EmptyState>
+        <EmptyState title={query ? t("ledger.noMatch") : t("ledger.empty")}>{t("ledger.emptyHint")}</EmptyState>
       )}
       {groups.map((group) => (
         <section key={group.kind} data-ledger-kind={group.kind} className="space-y-2">
@@ -152,12 +152,13 @@ function EntryCard({
   busy: boolean;
   onReplace: (entry: LedgerEntry, value: string, avoid: string[], done: () => void) => void;
 }) {
+  const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(entry.value);
-  const [avoid, setAvoid] = useState(entry.avoid.join("、"));
+  const [avoid, setAvoid] = useState(entry.avoid.join(t("ledger.phraseSeparator")));
   const reset = () => {
     setValue(entry.value);
-    setAvoid(entry.avoid.join("、"));
+    setAvoid(entry.avoid.join(t("ledger.phraseSeparator")));
     setEditing(false);
   };
   const decided = entry.status === "decided";
@@ -166,13 +167,13 @@ function EntryCard({
     <div data-ledger-entry={entry.id} className="glass rounded-2xl px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted-foreground font-mono text-[12px]">{entry.id}</span>
-        {!decided && <Pill tone="slate">却下</Pill>}
+        {!decided && <Pill tone="slate">{t("ledger.rejected")}</Pill>}
         <span className="text-[13px] text-slate-300">{entry.subject}</span>
-        <span className="text-muted-foreground text-[12px]">決めた場所：{entry.decided_in}</span>
+        <span className="text-muted-foreground text-[12px]">{t("ledger.decidedIn", { place: entry.decided_in })}</span>
         {decided && !editing && (
           <button type="button" className={`${BUTTON} ml-auto`} disabled={busy} onClick={() => setEditing(true)}>
             <span className="inline-flex items-center gap-1.5">
-              <Replace size={13} /> 値を差し替える
+              <Replace size={13} /> {t("ledger.replace")}
             </span>
           </button>
         )}
@@ -189,25 +190,21 @@ function EntryCard({
             className={FIELD}
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            placeholder="新しい値"
+            placeholder={t("ledger.newValue")}
           />
           <input
             className={FIELD}
             value={avoid}
             onChange={(event) => setAvoid(event.target.value)}
-            placeholder="使ってはいけない言い方（読点で区切る。前の値は自動で足します）"
+            placeholder={t("ledger.avoidPlaceholder")}
           />
-          <p className="text-muted-foreground text-[12px]">
-            前の値「{entry.value}
-            」は、使ってはいけない言い方に足します（新しい値の中に入っているときは足さず、前の値のままの章に、そろえる修正項目を
-            1 件足します）。
-          </p>
+          <p className="text-muted-foreground text-[12px]">{t("ledger.previousValue", { value: entry.value })}</p>
           <div className="flex justify-end gap-2">
             <button type="button" className={BUTTON} onClick={reset}>
-              やめる
+              {t("ledger.cancel")}
             </button>
             <button type="submit" className={PRIMARY} disabled={busy || !value.trim() || value.trim() === entry.value}>
-              差し替えて本文をそろえる
+              {t("ledger.replaceSubmit")}
             </button>
           </div>
         </form>
@@ -215,10 +212,14 @@ function EntryCard({
         <div className="mt-1.5 space-y-0.5 text-[13px]">
           <div className="text-[15px] font-semibold text-slate-50">{entry.value}</div>
           {entry.avoid.length > 0 && (
-            <div className="text-slate-400">使ってはいけない言い方：{entry.avoid.join("、")}</div>
+            <div className="text-slate-400">
+              {t("ledger.avoidShown", { phrases: entry.avoid.join(t("ledger.phraseSeparator")) })}
+            </div>
           )}
-          <div className="text-muted-foreground text-[12px]">根拠：{entry.basis}</div>
-          {entry.note && <div className="text-muted-foreground text-[12px]">メモ：{entry.note}</div>}
+          <div className="text-muted-foreground text-[12px]">{t("ledger.basis", { basis: entry.basis })}</div>
+          {entry.note && (
+            <div className="text-muted-foreground text-[12px]">{t("ledger.note", { note: entry.note })}</div>
+          )}
         </div>
       )}
     </div>
