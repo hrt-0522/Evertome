@@ -7149,13 +7149,19 @@
             "description": "サーバーを起こした時刻（UNIX 時刻）",
             "title": "Started At",
             "type": "number"
+          },
+          "worker_running": {
+            "description": "仕事（202 で受け付けた長い処理）を動かすワーカーが動いているか。動いていなければ、受け付けた仕事は待ったまま進まない（#270）",
+            "title": "Worker Running",
+            "type": "boolean"
           }
         },
         "required": [
           "api_version",
           "books_dir",
           "started_at",
-          "code_outdated"
+          "code_outdated",
+          "worker_running"
         ],
         "title": "ServerInfo",
         "type": "object"
@@ -13444,7 +13450,7 @@
     },
     "/api/v1/jobs/{job_id}:cancel": {
       "post": {
-        "description": "動いている仕事を取り消す。終わった仕事は 409。",
+        "description": "仕事を取り消す。待っていればすぐ取り消し、動いていればワーカーに頼んで、止まるのを少し待つ\n（止まりきらなければ running のまま返し、終わりは仕事を読んで見る。#270）。終わった仕事は 409。",
         "operationId": "cancel_job",
         "parameters": [
           {
@@ -13721,7 +13727,7 @@
     },
     "/api/v1/server": {
       "get": {
-        "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。",
+        "description": "サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。worker_running が\nfalse なら、仕事を動かすワーカーが動いていないことを知らせる（#270）。",
         "operationId": "server",
         "responses": {
           "200": {

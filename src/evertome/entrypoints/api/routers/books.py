@@ -70,12 +70,14 @@ def health() -> Health:
 
 @router.get("/server")
 def server(ctx: Context) -> ServerInfo:
-    """サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。"""
+    """サーバーの様子。code_outdated なら、画面の上に起こし直すよう知らせる。worker_running が
+    false なら、仕事を動かすワーカーが動いていないことを知らせる（#270）。"""
     return ServerInfo(
         api_version=API_VERSION,
         books_dir=str(ctx.catalog.books_dir),
         started_at=ctx.started_at,
         code_outdated=ctx.code_outdated(),
+        worker_running=ctx.worker_running(),
     )
 
 

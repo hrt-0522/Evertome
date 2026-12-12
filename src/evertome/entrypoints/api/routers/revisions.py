@@ -4,8 +4,6 @@
 自動で直すか（auto_revise）は本の設定（PATCH /books/{id}/settings）で変える。
 """
 
-import asyncio
-
 from fastapi import APIRouter, Response
 
 from evertome.application import revisions
@@ -131,13 +129,6 @@ async def import_check_revisions(
     前に同じ項目を作っていれば作り直さない。全章の原稿と参考文献を読むので、仕事（202）にする
     （#269）。足した数は仕事の summary に出る。
     """
-    services = ctx.services(ctx.book_or_404(book_id))
-
-    async def job() -> str:
-        added = await asyncio.to_thread(revisions.import_check_candidates, services)
-        if not added:
-            return "機械の検査で、新しく足す誤りはありませんでした"
-        return f"機械の検査の誤りを、採用の修正項目として {len(added)} 件足しました"
-
-    started = await ctx.import_jobs.start(book_id, job, "check_import", idempotency_key or None)
+    ctx.book_or_404(book_id)
+    started = ctx.import_jobs.start(book_id, "check_import", {}, idempotency_key or None)
     return accepted(started, book_id, response)

@@ -75,3 +75,17 @@ def test_server_launchd_runs_in_the_repository_folder(capsys):
     plist = plistlib.loads(capsys.readouterr().out.encode())
     assert plist["WorkingDirectory"] == str(repository)
     assert plist["StandardErrorPath"] == str(repository / "logs" / "server.err")
+
+
+def test_the_worker_is_kept_alive_next_to_the_server():
+    # 仕事はワーカーが別のプロセスで動かす（#270）。道具を更新すると手の空いたときに
+    # 自分で止まるので、いつでも起こし直す
+    from evertome.entrypoints import cli
+
+    plists = {label: plistlib.loads(text.encode()) for label, text in cli.launchd_plists().items()}
+    assert set(plists) == {cli.SERVER_LABEL, cli.WORKER_LABEL}
+    worker = plists[cli.WORKER_LABEL]
+    assert worker["ProgramArguments"][-2:] == ["evertome", "worker"]
+    assert worker["KeepAlive"] is True
+    assert worker["StandardErrorPath"].endswith("logs/worker.err")
+    assert plists[cli.SERVER_LABEL]["ProgramArguments"][-1] == "serve"

@@ -31,6 +31,8 @@ export const en: Messages = {
   serverNotice: {
     outdated:
       "The server is running old code from before the tool was updated. Run the command below in a terminal to restart the server, then reload this page.",
+    workerStopped:
+      "The worker that runs jobs is not running. Replies in Requirements and the chat, publishing, backups and other jobs stay queued until it runs. Run the command below in a terminal to start the worker.",
   },
   run: {
     started: "Started {{time}}",

@@ -3,19 +3,10 @@
 1 つの決めごとを変える操作は If-Match が要る。
 """
 
-import pytest
-
 from evertome.domain.ledger import LedgerCandidate, LedgerEntry
 from evertome.entrypoints.bootstrap import open_book
 
 from .conftest import NO_KEY, run_job
-
-
-@pytest.fixture
-def client(client):
-    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
-    with client:
-        yield client
 
 
 def candidate(subject: str, value: str, avoid: list[str]) -> LedgerCandidate:
