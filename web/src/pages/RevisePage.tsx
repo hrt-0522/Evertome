@@ -1,3 +1,4 @@
+import { revisionPageName, revisionSourceName, revisionStatusName } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import { ListPlus, MessageSquare, RefreshCw, ScanSearch } from "lucide-react";
@@ -64,7 +65,7 @@ function chatPromptFor(item: RevisionItem, labels: Record<string, string>): stri
   const lines = [
     i18n.t("revise.chat.head", {
       id: item.id,
-      status: item.status_label,
+      status: revisionStatusName(item.status),
       rewrite: item.kind === "rewrite" ? i18n.t("revise.chat.rewrite") : "",
     }),
     i18n.t("revise.chat.pages", {
@@ -146,7 +147,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
   };
 
   const labels = useMemo(
-    () => Object.fromEntries((state?.pages ?? []).map((page) => [page.id, page.label])),
+    () => Object.fromEntries((state?.pages ?? []).map((page) => [page.id, revisionPageName(page)])),
     [state?.pages],
   );
   const shown = useMemo(() => {
@@ -364,7 +365,7 @@ function AddForm({
                     on ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
                   }`}
                 >
-                  {page.label}
+                  {revisionPageName(page)}
                 </button>
               );
             })}
@@ -428,8 +429,8 @@ function ItemCard({
     <div data-revision={item.id} className="glass rounded-2xl p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted-foreground font-mono text-[12px]">{item.id}</span>
-        <Pill tone={STATUS_TONE[item.status]}>{item.status_label}</Pill>
-        <span className="text-[12px] text-slate-400">{item.source_label}</span>
+        <Pill tone={STATUS_TONE[item.status]}>{revisionStatusName(item.status)}</Pill>
+        <span className="text-[12px] text-slate-400">{revisionSourceName(item.source)}</span>
         <span className="text-muted-foreground text-[12px]">{formatDateTime(item.updated_at)}</span>
         {item.kind === "rewrite" && <Pill tone="slate">{t("revise.rewriteTag")}</Pill>}
         {waitingForJudge(item) && <Pill tone="slate">{t("revise.progress.judge")}</Pill>}

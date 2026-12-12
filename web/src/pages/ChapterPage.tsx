@@ -1,3 +1,4 @@
+import { chapterStatusName, revisionSourceName, revisionStatusName } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { FileText, ListChecks, Wrench } from "lucide-react";
@@ -53,7 +54,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[12px] text-slate-400">{chapter.id}</span>
           <span className={`rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[chapter.status]}`}>
-            {chapter.status_label}
+            {chapterStatusName(chapter.status, chapter.waiting_for)}
           </span>
           <span className="text-[12px] text-slate-400">{t("chapter.attempts", { count: chapter.attempts })}</span>
           <Link
@@ -185,9 +186,9 @@ function RevisionsTab({ bookId, detail }: { bookId: string; detail: ChapterDetai
             <li key={revision.id} className="space-y-0.5 px-3 py-2 text-[12.5px]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-300">
-                  {revision.status_label}
+                  {revisionStatusName(revision.status)}
                 </span>
-                <span className="text-slate-400">{revision.source_label}</span>
+                <span className="text-slate-400">{revisionSourceName(revision.source)}</span>
                 {revision.location && (
                   <span className="font-mono text-[11.5px] text-slate-400">{revision.location}</span>
                 )}

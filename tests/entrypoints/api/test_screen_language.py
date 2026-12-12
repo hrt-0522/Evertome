@@ -123,3 +123,54 @@ def test_deliver_pages_in_english(page, server, library):
     page.get_by_text("For each version record", exact=False).wait_for()
     page.goto(f"{base}/settings")
     page.get_by_role("button", name="Move book to trash").wait_for()
+
+
+def book_with_statuses(library):
+    """合格の章・要確認の章と、あなたの判断を待つ修正項目がある本。"""
+    from book_fixtures import write_two_chapter_book
+
+    from evertome.adapters.storage.progress import ProgressStore
+    from evertome.domain.book import ChapterProgress, Progress
+    from evertome.entrypoints.bootstrap import open_book
+
+    book = library.create("Status words", simulate=True, book_id="status-words")
+    write_two_chapter_book(book.root)
+    chapters = [
+        ChapterProgress(id="ch01", title="One", part_id="p1", plan_digest="", status="passed"),
+        ChapterProgress(
+            id="ch02", title="Two", part_id="p1", plan_digest="", status="needs_human", attempts=2
+        ),
+    ]
+    ProgressStore(book.paths).save_progress(Progress(design_version="v001", chapters=chapters))
+    store = open_book(book.root).revisions
+    item = store.add("human", ["ch01"], "Arrow points the wrong way", request="Flip it")
+    store.start_fixing(item.id)
+    store.finish(item.id, fixed=False, note="", max_attempts=1)
+    return book
+
+
+def test_words_the_server_returns_by_id_in_english(page, server, library):
+    """状態・あなたの番・出どころ・修正のページの名前は、ID から英語にする（#440）。"""
+    book = book_with_statuses(library)
+    page.goto(f"{server.url}/settings")
+    page.get_by_role("group", name="表示する言語").get_by_role("radio", name="English").check()
+    page.get_by_role("group", name="Display language").wait_for()
+    base = f"{server.url}/books/{book.id}"
+
+    page.goto(f"{server.url}/status")
+    page.get_by_text("Triage revisions", exact=False).first.wait_for()
+    page.get_by_text("Not set up").first.wait_for()  # 控え
+
+    page.goto(f"{base}/chapters")
+    page.get_by_role("table").get_by_text("Needs review").wait_for()
+    page.get_by_role("table").get_by_text("Passed").wait_for()
+
+    page.goto(f"{base}/revisions")
+    page.get_by_text("You", exact=True).first.wait_for()  # 出どころ
+    page.get_by_text("Chapter 1", exact=False).first.wait_for()  # 修正のページの名前
+
+    for path in [f"{server.url}/status", f"{base}/chapters", f"{base}"]:
+        page.goto(path)
+        page.wait_for_load_state("networkidle")
+        text = page.locator("main").inner_text()
+        assert not JAPANESE.search(text), f"{path} に日本語が残っている：{text}"

@@ -1,3 +1,4 @@
+import { chapterStatusName } from "../i18n/vocab";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -48,11 +49,11 @@ function chapterColumns(bookId: string, t: TFunction) {
         </Link>
       ),
     }),
-    column.accessor("status_label", {
+    column.accessor("status", {
       header: t("chapters.column.status"),
       cell: ({ row: { original: chapter } }) => (
         <span className={`rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[chapter.status]}`}>
-          {chapter.status_label}
+          {chapterStatusName(chapter.status, chapter.waiting_for)}
         </span>
       ),
     }),

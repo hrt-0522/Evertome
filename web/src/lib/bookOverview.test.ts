@@ -132,13 +132,13 @@ describe("currentStep（今動いている役を、図の輪の段に読み替�
 describe("yourTurnItems（あなたの番。決め方はサーバー。#379、ui.md 5 節）", () => {
   const turn = (id: string, count: number | null = null) => ({ id, title: `${id} の題`, count }) as never;
 
-  it("サーバーの番に、行き先を付ける", () => {
+  it("サーバーの番に、行き先と画面の言語の題を付ける（題は ID から。#440）", () => {
     const summary = summaryOf({ your_turn: [turn("questions", 2), turn("revisions", 1), turn("assets", 1)] });
     const items = yourTurnItems(summary, "ok");
     expect(items.map((item) => [item.id, item.title, item.count])).toEqual([
-      ["questions", "questions の題", 2],
-      ["revisions", "revisions の題", 1],
-      ["assets", "assets の題", 1],
+      ["questions", "要件定義の質問に答える", 2],
+      ["revisions", "修正項目を判断する", 1],
+      ["assets", "素材を置く", 1],
     ]);
     expect(items[0].link).toMatchObject({ to: "/books/$bookId/requirements" });
     expect(items[1].link).toMatchObject({ to: "/books/$bookId/revisions" });

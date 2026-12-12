@@ -1,3 +1,4 @@
+import { graphName, nodeName, yourTurnTitle } from "../i18n/vocab";
 import { i18n } from "../i18n";
 import type { BookSummary, IntakeState, LoginStatus, RunDetail } from "../api/models";
 import { statusLabel } from "../components/ui/StatusBadge";
@@ -94,9 +95,12 @@ export function currentStep(detail: RunDetail | null): StepId | null {
 type LatestRun = NonNullable<NonNullable<BookSummary["status"]>["latest_run"]>;
 
 function latestText(latest: LatestRun): string {
-  const graph = latest.graph_label || latest.graph;
+  const graph = graphName(latest.graph, latest.graph_label);
   const parts = [i18n.t("overview.latest", { graph, status: statusLabel(latest.status) })];
-  if (latest.outcome_label) parts.push(i18n.t("overview.latestOutcome", { outcome: latest.outcome_label }));
+  if (latest.outcome_label)
+    parts.push(
+      i18n.t("overview.latestOutcome", { outcome: nodeName(latest.graph, latest.outcome, latest.outcome_label) }),
+    );
   if (latest.wait_until) parts.push(i18n.t("overview.latestWait", { time: formatDateTime(latest.wait_until) }));
   return parts.join("");
 }
@@ -265,7 +269,12 @@ export function yourTurnItems(summary: BookSummary, loginState: LoginStatus["sta
     });
   }
   for (const item of summary.your_turn ?? []) {
-    items.push({ id: item.id, title: item.title, count: item.count, ...yourTurnTarget(bookId, item.id) });
+    items.push({
+      id: item.id,
+      title: yourTurnTitle(item.id, item.title),
+      count: item.count,
+      ...yourTurnTarget(bookId, item.id),
+    });
   }
   return items;
 }

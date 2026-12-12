@@ -231,21 +231,42 @@ def revision_summary(services: BookServices) -> dict | None:
     }
 
 
-def revision_pages(services: BookServices) -> list[dict[str, str]]:
-    """修正項目で選べるページ（章・付録・表紙）。設計書がなければ空。"""
+def revision_pages(services: BookServices) -> list[dict[str, str | None]]:
+    """修正項目で選べるページ（章・付録・表紙）。設計書がなければ空。
+
+    label は日本語の名前。英語の画面は kind・number・title から名前を作る（#440）。
+    """
     design = services.plan.latest_design()
     if design is None:
         return []
     outline = design["outline"]
-    pages = [{"id": "index", "label": "表紙"}]
+    pages: list[dict[str, str | None]] = [
+        {"id": "index", "label": "表紙", "kind": "cover", "number": None, "title": None}
+    ]
     numbers = chapter_numbers(outline)  # 番号は設計書の並び順（#60）
     for part in outline.get("parts", []):
         for chapter in part.get("chapters", []):
             number = numbers[chapter["id"]]
-            pages.append({"id": chapter["id"], "label": f"第 {number} 章　{chapter['title']}"})
+            pages.append(
+                {
+                    "id": chapter["id"],
+                    "label": f"第 {number} 章　{chapter['title']}",
+                    "kind": "chapter",
+                    "number": str(number),
+                    "title": chapter["title"],
+                }
+            )
     for appendix in outline.get("appendices", []):
         letter = appendix["id"].removeprefix("app")
-        pages.append({"id": appendix["id"], "label": f"付録 {letter}　{appendix['title']}"})
+        pages.append(
+            {
+                "id": appendix["id"],
+                "label": f"付録 {letter}　{appendix['title']}",
+                "kind": "appendix",
+                "number": letter,
+                "title": appendix["title"],
+            }
+        )
     return pages
 
 

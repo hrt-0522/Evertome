@@ -1,3 +1,4 @@
+import { traceName } from "../i18n/vocab";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
@@ -44,7 +45,7 @@ function traceColumns(acrossBooks: boolean, t: TFunction) {
       header: t("traces.columns.attempt"),
       cell: ({ row: { original: trace } }) => (
         <Link {...traceLink(trace.book_id, trace.id)} className="font-medium text-slate-100 hover:underline">
-          {trace.label}
+          {traceName(trace)}
         </Link>
       ),
     }),

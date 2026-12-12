@@ -1,3 +1,4 @@
+import { edgeName, nodeName } from "../../i18n/vocab";
 import { i18n } from "../../i18n";
 import {
   Background,
@@ -100,7 +101,7 @@ export function GraphView({
       if (running) state = "running";
       if (def.kind === "end" && lastOutcomes[def.id]) state = "visited";
       const data: FlowNodeData = {
-        def,
+        def: { ...def, label: nodeName(graph.name, def.id, def.label) },
         state,
         visits: bucket?.count ?? 0,
         seconds: bucket?.seconds ?? 0,
@@ -125,7 +126,7 @@ export function GraphView({
         target: edge.target,
         type: "smoothstep",
         animated: isLast,
-        label: `${edge.label || (edge.on === "*" ? i18n.t("graph.otherwise") : edge.on)}${condition}${count ? `  ×${count}` : ""}`,
+        label: `${edgeName(graph.name, edge.source, edge.on, edge.label) || (edge.on === "*" ? i18n.t("graph.otherwise") : edge.on)}${condition}${count ? `  ×${count}` : ""}`,
         labelStyle: { fill: isLast ? "#a5f3fc" : "#94a3b8", fontSize: 10, fontFamily: "JetBrains Mono Variable" },
         labelBgStyle: { fill: "#0a0e16", fillOpacity: 0.9 },
         labelBgPadding: [4, 2] as [number, number],

@@ -1,3 +1,4 @@
+import { problemMessage } from "../i18n/vocab";
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
 
@@ -12,7 +13,7 @@ import type { paths } from "./schema";
 
 type FetchImpl = (request: Request) => Promise<Response>;
 
-/** API の失敗（Problem Details。RFC 9457）。message は detail（なければ状態の番号） */
+/** API の失敗（Problem Details。RFC 9457）。message は画面の言語の文（日本語は detail。#440） */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
@@ -82,9 +83,10 @@ export async function unwrap<Data>(call: Promise<Outcome<Data>>): Promise<Data> 
   const { data, error, response } = await call;
   if (response.ok) return data as Data;
   const problem = (typeof error === "object" && error !== null ? error : {}) as { detail?: unknown; code?: unknown };
-  const message =
+  const code = typeof problem.code === "string" ? problem.code : null;
+  const detail =
     typeof problem.detail === "string" ? problem.detail : `${response.status} ${response.statusText}`.trim();
-  throw new ApiError(response.status, typeof problem.code === "string" ? problem.code : null, message);
+  throw new ApiError(response.status, code, problemMessage(code, detail));
 }
 
 /** 画面が使う 1 つの呼び出し口 */

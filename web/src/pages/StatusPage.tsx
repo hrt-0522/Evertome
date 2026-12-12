@@ -1,3 +1,4 @@
+import { graphName, publishTargetName, yourTurnTitle } from "../i18n/vocab";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
@@ -27,7 +28,7 @@ const WAIT_STYLE: Record<StatusWait, string> = {
 const column = dataColumns<BookStatusRow>();
 
 function phaseText(row: BookStatusRow, t: TFunction): string {
-  const phase = row.phase_label ?? row.phase ?? "―";
+  const phase = row.phase ? graphName(row.phase, row.phase_label) : "―";
   if (row.alive) return t("status.phase.alive", { phase });
   return row.desired === "running" ? t("status.phase.wanted", { phase }) : t("status.phase.stopped", { phase });
 }
@@ -111,8 +112,8 @@ function makeColumns(t: TFunction) {
           <ul className="space-y-0.5 text-[12.5px]">
             {row.your_turn.map((item) => {
               const target = yourTurnTarget(row.book_id, item.id);
-              const text =
-                item.count === null ? item.title : t("status.countSuffix", { title: item.title, count: item.count });
+              const title = yourTurnTitle(item.id, item.title);
+              const text = item.count === null ? title : t("status.countSuffix", { title, count: item.count });
               return (
                 <li key={item.id}>
                   {target.link ? (
@@ -154,7 +155,7 @@ function makeColumns(t: TFunction) {
             <dl className="mt-0.5 space-y-0.5">
               {row.publish.map((item) => (
                 <div key={item.target} className="flex gap-1.5">
-                  <dt className="text-muted-foreground">{item.label}</dt>
+                  <dt className="text-muted-foreground">{publishTargetName(item.target)}</dt>
                   <dd className={item.changes_since ? "text-amber-200" : undefined}>{publishText(item)}</dd>
                 </div>
               ))}
