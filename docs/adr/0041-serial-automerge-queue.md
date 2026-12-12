@@ -36,6 +36,8 @@
 
 - 同じ日に、列に戻ってきた番号の小さい PR のために重い CI が 2 本並んだので、通し終えた PR を先にマージし、重い CI が動いているあいだは新しく動かさないようにした（[#250](https://github.com/hrt-0522/textbook-creator/issues/250)）。
 
+- 2026-12-12 に GitHub を Pro にし、main をルールセットで守った（[0067](0067-protect-main-with-ruleset.md)）。列はそのまま残し、マージの前に GitHub も重い CI の印を求める。
+
 ## 出典
 
 - [#236](https://github.com/hrt-0522/textbook-creator/issues/236)
