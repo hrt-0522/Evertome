@@ -88,7 +88,8 @@ DIAGRAM_CLASSES = {
     "BookRenderer": "evertome.entrypoints.bootstrap",
     "ApiContext": "evertome.entrypoints.api.deps",
     "JobLane": "evertome.entrypoints.api.jobs",
-    "JobRunner": "evertome.application.jobs",
+    "JobBoard": "evertome.application.jobs",
+    "Worker": "evertome.application.jobs",
     "RequestGuard": "evertome.entrypoints.api.security",
     "Graph": "evertome.workflow.model.graph",
     "Node": "evertome.workflow.model.graph",
@@ -180,6 +181,7 @@ def api_data() -> list[dict[str, Any]]:
         make_access,
         make_backup_repositories,
         make_delivery,
+        make_job_queue,
         make_login,
         make_supervisor,
         open_book,
@@ -195,6 +197,7 @@ def api_data() -> list[dict[str, Any]]:
             delivery=make_delivery(library.books_dir),
             agent_login=make_login(),
             backup_repositories=make_backup_repositories(),
+            job_queue=make_job_queue(library.books_dir),
             **make_access(library.books_dir),
         )
         schema = app.openapi()

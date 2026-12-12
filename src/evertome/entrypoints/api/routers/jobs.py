@@ -1,5 +1,7 @@
 """仕事（長い処理）を読む・取り消す（#149）。型は schemas/jobs.py。"""
 
+import asyncio
+import time
 from typing import Annotated
 
 from fastapi import APIRouter, Path, Query
@@ -73,12 +75,23 @@ def list_jobs(
     return JobPage(items=page, next_cursor=next_cursor)
 
 
+# 動いている仕事の取り消しをワーカーに頼んだあと、止まったのを待つ長さ（過ぎれば動いたまま返す）
+CANCEL_WAIT_SECONDS = 3.0
+
+
 @router.post("/jobs/{job_id:job_id}:cancel")
 async def cancel_job(ctx: Context, job_id: JobId) -> JobInfo:
-    """動いている仕事を取り消す。終わった仕事は 409。"""
+    """仕事を取り消す。待っていればすぐ取り消し、動いていればワーカーに頼んで、止まるのを少し待つ
+    （止まりきらなければ running のまま返し、終わりは仕事を読んで見る。#270）。終わった仕事は 409。
+    """
     book, _ = find_job(ctx, job_id)
+    services = ctx.services(book)
     try:
-        job = await ctx.jobs.cancel(ctx.services(book), job_id)
+        job = ctx.board.cancel(services, job_id)
     except JobFinishedError as error:
         raise ApiProblem(409, "job_finished", str(error)) from error
+    deadline = time.monotonic() + CANCEL_WAIT_SECONDS
+    while job.active and time.monotonic() < deadline:
+        await asyncio.sleep(0.05)
+        job = services.jobs.get(job_id) or job
     return JobInfo.of_job(job, book.id)

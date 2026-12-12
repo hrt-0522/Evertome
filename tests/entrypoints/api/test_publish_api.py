@@ -15,13 +15,6 @@ from .conftest import NO_KEY, patch_settings, run_job
 pytestmark = pytest.mark.usefixtures("git_identity", "reading_room")
 
 
-@pytest.fixture
-def client(client):
-    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
-    with client:
-        yield client
-
-
 SETTINGS = "/api/v1/publish-settings"
 
 

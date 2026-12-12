@@ -68,3 +68,22 @@ def test_missing_screen_on_an_outdated_server_says_restart_it(library, tmp_path)
     assert "画面のサーバーが、道具を更新する前の古いコードで動いています" in page
     assert RESTART_SERVER in page
     assert "ビルドされていません" not in page
+
+
+def test_server_says_whether_a_worker_is_running(library):
+    """仕事はワーカーが動かす（#270）。動いているワーカーがなければ、画面が知らせる。"""
+    app = create_app(
+        library,
+        make_supervisor(library),
+        RequestGuard(8765, extra_hosts=("testserver",)),
+        supervise=False,
+        open_book=open_book,
+        delivery=make_delivery(library.books_dir),
+        agent_login=make_login(),
+        backup_repositories=LocalBackupRepositories(library.books_dir.parent / "github"),
+        **{**fake_access(library.books_dir), "inline_worker": False},
+    )
+    with TestClient(app, headers=AUTH) as alone:
+        assert alone.get("/api/v1/server").json()["worker_running"] is False
+    with make_client(library) as with_worker:  # サーバーの中でワーカーも動かす
+        assert with_worker.get("/api/v1/server").json()["worker_running"] is True

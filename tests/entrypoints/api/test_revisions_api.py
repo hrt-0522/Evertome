@@ -1,17 +1,9 @@
 """修正項目の API：一覧（区切り）・1 つを見る・手で足す・直す（中身と状態、If-Match）・
 機械の検査から取り込む。"""
 
-import pytest
 from book_fixtures import write_two_chapter_book
 
 from .conftest import NO_KEY, run_job
-
-
-@pytest.fixture
-def client(client):
-    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
-    with client:
-        yield client
 
 
 def make_book(library) -> str:
