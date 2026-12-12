@@ -1,7 +1,7 @@
-import { type QueryKey, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryKey, QueryObserver, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api } from "./client";
-import type { ChapterQuery, StatusQuery, TraceQuery } from "./models";
+import type { ChapterQuery, JobInfo, StatusQuery, TraceQuery } from "./models";
 import { queryKeys } from "./queries";
 
 /**
@@ -118,6 +118,38 @@ export const useLinks = (bookId: string | null) =>
   );
 export const useJob = (jobId: string | null) =>
   useLoaded(queryKeys.job(jobId ?? ""), () => api.job(jobId ?? ""), jobId !== null);
+
+const ACTIVE_JOB_STATES: JobInfo["state"][] = ["queued", "running"];
+
+/**
+ * 受け付けた仕事（202。#149・#269）が終わるまで待つ関数を返す。数秒おきには読まず、仕事が進んだ知らせ
+ * （job.updated が ["job"] を読み直させる）で読み直す。失敗・取り消しなら、その理由で Error にする。
+ */
+export function useAwaitJob() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (accepted: JobInfo) =>
+      new Promise<JobInfo>((resolve, reject) => {
+        const observer = new QueryObserver<JobInfo>(queryClient, {
+          queryKey: queryKeys.job(accepted.id),
+          queryFn: () => api.job(accepted.id),
+        });
+        const unsubscribe = observer.subscribe((result) => {
+          if (result.error) {
+            unsubscribe();
+            reject(result.error);
+            return;
+          }
+          const job = result.data;
+          if (!job || ACTIVE_JOB_STATES.includes(job.state)) return;
+          unsubscribe();
+          if (job.state === "succeeded") resolve(job);
+          else reject(new Error(job.error ?? "仕事が終わりませんでした"));
+        });
+      }),
+    [queryClient],
+  );
+}
 
 /**
  * 章の一覧（区切って読む。#359）。絞り込みはサーバーで行い、「もっと読む」で次のページを足す。

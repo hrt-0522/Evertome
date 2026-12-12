@@ -1,7 +1,7 @@
 import { History } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
-import { useBackup, useInvalidate, useStore, useVersions } from "../../api/hooks";
+import { useAwaitJob, useBackup, useInvalidate, useStore, useVersions } from "../../api/hooks";
 import type { BackupStatus, Book } from "../../api/models";
 import { queryKeys } from "../../api/queries";
 import { formatDateTime } from "../../lib/format";
@@ -115,16 +115,21 @@ function BackupForm({
   const [busy, setBusy] = useState<"save" | "push" | "create" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const awaitJob = useAwaitJob();
+
+  // 作る・送るは仕事（202）。終わるまで仕事の知らせで待ち、控えの状態を読み直す（#269）
+  const sendOrCreate = async (kind: "push" | "create") => {
+    await awaitJob(
+      kind === "create" ? await api.createBackupRepository(book.id, backup.etag) : await api.pushBackup(book.id),
+    );
+    return api.backup(book.id);
+  };
+
   const run = async (kind: "save" | "push" | "create") => {
     setBusy(kind);
     setError(null);
     try {
-      const value =
-        kind === "save"
-          ? await api.setBackupRemote(book.id, draft, backup.etag)
-          : kind === "create"
-            ? await api.createBackupRepository(book.id, backup.etag)
-            : await api.pushBackup(book.id);
+      const value = kind === "save" ? await api.setBackupRemote(book.id, draft, backup.etag) : await sendOrCreate(kind);
       onChange(value);
       setDraft(value.remote_url);
       if (kind !== "push") setOpen(!value.remote_url);

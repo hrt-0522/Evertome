@@ -7,9 +7,12 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from fastapi import Response
+
 from textbook_creator.application.jobs import JobRunner, Work
 from textbook_creator.application.services import BookServices
 from textbook_creator.domain.jobs import Job, JobKind
+from textbook_creator.entrypoints.api.schemas.jobs import JobInfo
 
 
 @dataclass
@@ -40,3 +43,10 @@ class JobLane:
             lane=self.kinds,
             idempotency_key=idempotency_key,
         )
+
+
+def accepted(job: Job, book_id: str, response: Response) -> JobInfo:
+    """受け付けた仕事を返す（202 と Location: /api/v1/jobs/{id}。#149・#269）。"""
+    info = JobInfo.of_job(job, book_id)
+    response.headers["Location"] = info.location
+    return info

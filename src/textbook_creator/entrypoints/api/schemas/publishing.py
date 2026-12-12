@@ -40,20 +40,6 @@ class RollbackRequest(ApiModel):
     )
 
 
-class PublishResult(ApiModel):
-    target: PublishTarget
-    target_label: str = Field(description="画面に出す名前（テスト公開・公開）")
-    branch: str = Field(description="置いた公開用リポジトリのブランチ")
-    changed: bool = Field(description="false なら、前と同じ中身で何もしていない")
-    commit: str | None = Field(description="ブランチの先頭の commit")
-    url: str | None = Field(description="公開した本の URL（サイトの URL がなければ null）")
-    release_id: str = Field(description="出したリリース（約束 5 の、中身の指紋で決まる名前）")
-    book_version: str = Field(description="リリースのもとにした本のバージョン（git の commit）")
-    action: DeploymentAction = Field(
-        description="deploy は作って出した、promote はテスト公開から上げた、rollback は戻した"
-    )
-
-
 class Deployment(ApiModel):
     """出した 1 回（配布の記録。書き換えない）。"""
 

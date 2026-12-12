@@ -23,7 +23,7 @@
 | # | 借りているもの | なぜ借りたか | いつ返すか | Issue |
 | --- | --- | --- | --- | --- |
 | D1 | （返した）API に型の付いていない操作があった。#144〜#148 で型を付け、#151 で最後の `/token` を消した | 画面を先に動かすため | 返した | [#151](https://github.com/hrt-0522/textbook-creator/issues/151) |
-| D2 | 長い処理が「仕事（job）」の資源にそろいきっていない（要件定義の 3 つだけ。動く場所も API のプロセスの中） | 処理ごとに作ってきたため | 同上 | [#269](https://github.com/hrt-0522/textbook-creator/issues/269)・[#270](https://github.com/hrt-0522/textbook-creator/issues/270) |
+| D2 | 仕事（job）が API のプロセスの中で動く（長い処理は #269 で全部仕事にそろえた） | 処理ごとに作ってきたため | 同上 | [#270](https://github.com/hrt-0522/textbook-creator/issues/270) |
 | D3 | 変化のイベントの元が、本のフォルダを 1 秒ごとに見回る仕組み（書いた側が知らせを出すのではない。サーバーを何台にも増やすと、台ごとに番号がずれる） | ループが別のプロセスでファイルに書くため、置き場を見るのがいちばん少ない変更だった（#150） | ワーカーを分けるとき | [#270](https://github.com/hrt-0522/textbook-creator/issues/270) |
 | D4 | 記録が自前の spans.jsonl だけで、メトリクスを画面を開くたびに全部読んで集計する | 1 冊ずつ見るなら足りたため | 観測の段（[design/observability.md](../design/observability.md) の移り方） | まだ Issue なし：観測の移り方の段で起票する |
 | D5 | 分野の設定がなく、技術書の決めごとが共通の仕組みに混ざっている | 最初の分野を先に通すため | 評価の物差しを作る前後 | [#133](https://github.com/hrt-0522/textbook-creator/issues/133) |

@@ -28,11 +28,11 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | 章 | `/books/{b}/chapters`・`/books/{b}/chapters/{chapter}/{tab}` | chapters（トレースのタブを足すとき spans） |
 | 実行 | `/books/{b}/runs`・`/books/{b}/runs/{run}/{tab}` | runs・spans・metrics・sessions |
 | 仕上げの報告 | `/books/{b}/finish` | finish-report |
-| 修正項目 | `/books/{b}/revisions` | revisions |
-| 決めごと台帳 | `/books/{b}/ledger` | ledger |
+| 修正項目 | `/books/{b}/revisions` | revisions・jobs |
+| 決めごと台帳 | `/books/{b}/ledger` | ledger・jobs |
 | 参照したリンク | `/books/{b}/links` | links |
 | 成果物（読む・書き出し・採点） | `/books/{b}/outputs` | site |
-| 公開（テスト公開・公開・戻す・記録・控え） | `/books/{b}/releases` | publish・versions・backup |
+| 公開（テスト公開・公開・戻す・記録・控え） | `/books/{b}/releases` | publish・versions・backup・jobs |
 | 変更の記録（#239） | `/books/{b}/changes?version=` | versions・versions/{v}/changes・versions/{v}/chapters/{c}/diff・deployments（公開の印） |
 | 本の設定 | `/books/{b}/settings` | books |
 | チャット欄（どの画面からも開く） | ― | chat・jobs |
@@ -58,7 +58,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 - 変化は `/api/v1/events`（SSE）で受け、知らせが来た資源の控えだけ読み直す。数秒おきの問い合わせはなくした（#150。受け取りは `web/src/api/useEvents.ts` の 1 本。知らせの種類ごとに読み直す控えは `web/src/api/queries.ts` の表。続けて来た知らせは 300 ミリ秒まとめ、同じ控えは 1 回だけ読み直す）。例外は LLM の採点で、終わりの知らせがないので、動いているあいだだけ数秒おきに読む
 - 切れたら、ブラウザの EventSource が `Last-Event-ID` を付けてつなぎ直す。つなぎ直すまでの間は画面の上に「つながっていません」を出し、ボタンは押せるままにする（押した操作は API が受け付けるか断るかを決める）
-- 長い処理（要件定義やチャットのターン、公開など）は、押したら仕事の帯を出し、終わりのイベントで結果を読み直す。画面を閉じても仕事は続く
+- 長い処理（要件定義やチャットのターン、公開・戻す、控えを作る・送る、台帳の振り分け、機械の検査の取り込み）は仕事（202）。押したら動いている印を出し、`useAwaitJob`（`web/src/api/hooks.ts`）で仕事が終わるのを待つ。待つのは仕事が進んだ知らせ（`job.updated`）で、数秒おきには読まない。終わったら仕事の `summary`（結果の一言。中の URL はリンクにする）か `error` を出し、結果の資源を読み直す（#269、ADR 0064）。画面を閉じても仕事は続く
 - 失敗は Problem Details の `detail` を、その操作の近くに出す。`code` が `unauthenticated` ならログインし直す案内、`conflict` なら「ほかで変わりました。読み直す」を出す
 - 同時に直した（412）ときは、上書きせずに、今の中身と自分の変更を並べて見せる
 

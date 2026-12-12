@@ -65,12 +65,18 @@ def store_and_deploy(
     return deploy_release(delivery, manifest, target, DeploymentAction.DEPLOY, timer)
 
 
-def promote(delivery: Delivery, slug: str, timer: StepTimer | None = None) -> PublishResult:
-    """テスト公開に今出ているリリースを、作り直さずに公開に出す。"""
+def check_promote(delivery: Delivery, slug: str) -> Deployment:
+    """公開に上げられるか確かめ、テスト公開に今出ている 1 回を返す。何も変えない（#269）。"""
     check_ready_to_deploy(delivery.publisher)
     current = current_deployment(delivery.deployments.history(), PublishTarget.PREVIEW, slug)
     if current is None:
         raise NothingToPromoteError(NOTHING_TO_PROMOTE)
+    return current
+
+
+def promote(delivery: Delivery, slug: str, timer: StepTimer | None = None) -> PublishResult:
+    """テスト公開に今出ているリリースを、作り直さずに公開に出す。"""
+    current = check_promote(delivery, slug)
     manifest = delivery.releases.manifest(current.release_id)
     return deploy_release(
         delivery, manifest, PublishTarget.PRODUCTION, DeploymentAction.PROMOTE, timer
@@ -85,13 +91,20 @@ def roll_back(
     timer: StepTimer | None = None,
 ) -> PublishResult:
     """前にその公開の先に出したリリースを、もう一度出す。"""
+    manifest = check_roll_back(delivery, slug, target, release_id)
+    return deploy_release(delivery, manifest, target, DeploymentAction.ROLLBACK, timer)
+
+
+def check_roll_back(
+    delivery: Delivery, slug: str, target: PublishTarget, release_id: str
+) -> ReleaseManifest:
+    """戻せるか確かめ、戻すリリースを返す。何も変えない（#269）。だめなら CannotRollBackError。"""
     check_ready_to_deploy(delivery.publisher)
     check_rollback(delivery.deployments.history(), target, slug, release_id)
     try:
-        manifest = delivery.releases.manifest(release_id)
+        return delivery.releases.manifest(release_id)
     except UnknownReleaseError as error:
         raise CannotRollBackError(RELEASE_GONE) from error
-    return deploy_release(delivery, manifest, target, DeploymentAction.ROLLBACK, timer)
 
 
 def deploy_release(

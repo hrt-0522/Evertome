@@ -1,7 +1,7 @@
 import { ListPlus, MessageSquare, RefreshCw, ScanSearch } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { api, type NewRevision, type RevisionsState } from "../api/client";
-import { useRevisions, useStore } from "../api/hooks";
+import { useAwaitJob, useRevisions, useStore } from "../api/hooks";
 import type { BookSummary, HumanRevisionStatus, RevisionItem, RevisionKind, RevisionStatus } from "../api/models";
 import { queryKeys } from "../api/queries";
 import { insertIntoChat } from "../components/layout/ChatPanel";
@@ -130,6 +130,18 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
     },
     [reload, store, bookId],
   );
+  const awaitJob = useAwaitJob();
+  // 機械の検査は全章を読むので仕事（202）。終わるまで待ち、足した数（仕事の summary）を出す（#269）
+  const importChecks = async () => {
+    let summary: string | null = null;
+    await run(
+      async () => {
+        summary = (await awaitJob(await api.importCheckRevisions(bookId))).summary;
+        return api.revisions(bookId);
+      },
+      () => setNotice(summary),
+    );
+  };
 
   const labels = useMemo(
     () => Object.fromEntries((state?.pages ?? []).map((page) => [page.id, page.label])),
@@ -172,22 +184,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
               採用したら自動で直す
             </label>
           )}
-          <button
-            type="button"
-            className={BUTTON}
-            disabled={busy}
-            onClick={() =>
-              run(
-                () => api.importCheckRevisions(bookId),
-                (value) =>
-                  setNotice(
-                    "added" in value && typeof value.added === "number"
-                      ? `機械の検査から ${value.added} 件の修正項目を足しました（採用済み）。`
-                      : null,
-                  ),
-              )
-            }
-          >
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => void importChecks()}>
             <span className="inline-flex items-center gap-1.5">
               <ScanSearch size={14} /> 機械の検査から取り込む
             </span>

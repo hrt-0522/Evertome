@@ -1,7 +1,7 @@
 import { BookCheck } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api, type LedgerBulkResult, type LedgerState } from "../api/client";
-import { useInvalidate, useLedger, useStore } from "../api/hooks";
+import { useAwaitJob, useInvalidate, useLedger, useStore } from "../api/hooks";
 import type { LedgerEntry } from "../api/models";
 import { queryKeys } from "../api/queries";
 import { Pill } from "./ui/StatusBadge";
@@ -54,6 +54,23 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
     },
     [bookId, store, invalidate],
   );
+  const awaitJob = useAwaitJob();
+
+  // 振り分け直すのは仕事（202）。終わるまで待ち、報告（仕事の summary）を出す（#269）
+  const triage = async () => {
+    setBusy(true);
+    try {
+      const job = await awaitJob(await api.triageLedger(bookId));
+      setError(null);
+      setNotice(job.summary);
+      invalidate(queryKeys.ledger(bookId));
+      invalidate(queryKeys.revisions(bookId));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : String(caught));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const candidates = (state?.entries ?? []).filter((entry) => entry.status === "candidate");
   if (!state || (candidates.length === 0 && !error && !notice)) return null;
@@ -81,7 +98,7 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
           >
             まとめて承認する（{candidates.length} 件）
           </button>
-          <button type="button" className={BUTTON} disabled={busy} onClick={() => run(() => api.triageLedger(bookId))}>
+          <button type="button" className={BUTTON} disabled={busy} onClick={() => void triage()}>
             振り分け直す
           </button>
         </div>
@@ -104,12 +121,11 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
   );
 }
 
-/** まとめて承認・振り分け直すの結果を、1 行の知らせにする。1 件ずつの操作なら何も出さない。 */
+/** まとめて承認の結果を、1 行の知らせにする。1 件ずつの操作なら何も出さない。 */
 function bulkNotice(value: LedgerState | LedgerBulkResult): string | null {
   if (!("revisions_added" in value)) return null;
   const parts: string[] = [];
-  if (value.summary) parts.push(value.summary);
-  if (value.approved !== undefined) parts.push(`${value.approved} 件を承認しました`);
+  parts.push(`${value.approved} 件を承認しました`);
   if (value.held) parts.push(`決定と矛盾する ${value.held} 件は残しました（理由は各候補のメモ）`);
   parts.push(`本文をそろえる修正項目を ${value.revisions_added} 件足しました`);
   return `${parts.join("。")}。`;

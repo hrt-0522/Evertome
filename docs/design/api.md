@@ -32,7 +32,7 @@
 | 一覧 | `?cursor=&limit=` で区切り、答えは `{items, next_cursor}`。cursor は並びの鍵を 16 進にした不透明な文字列（`^([0-9a-f]{2})*$`）で、項目が消えても続きを返せる。limit は 1〜200（既定 50）。追記だけで増えるスパン（`/runs/{run_id}/spans`）だけは、読んだ位置を cursor にし、`next_cursor` をいつも返して今ある分を読み切ったかを `has_more` で示す（limit は 1〜5000、既定 1000）。増えたことは `/events` の `run.spans_appended` で知らせ、受けた側は持っている cursor から続きを読む | Schemathesis |
 | 同時に直す | 直せる資源は ETag を返す（ヘッダーと答えの `etag`。要件書の下書きは `draft_etag`）。application の `StaleError` は、どの操作でも 412 になる。PATCH・PUT と、読んだ中身を元に書き換える `:動詞`（`:change-id`・`intake:commit`・`backup:create-repository`・台帳の決めごとの `:approve`・`:reject`・`:replace-value`）は `If-Match` が必須（ループの開始・停止のような操作の指示や、選び直しを断る `change:decide` には付けない）（無ければ 422、古ければ 412 `precondition_failed`）。一覧全体に効く `:動詞`（`revisions:import-checks`・`ledger:approve-all`・`ledger:triage`）は要らない。印は資源ごと（本・設定は book.json、修正項目と決めごとは 1 項目ずつ）。設定は 1 回の PATCH でまとめて変え、1 つでも誤りがあれば何も変えない。PUT の例外はアプリのログインのトークン（`PUT /agent-login`）だけ。丸ごと置き換える秘密の値で、読んだ値をもとに直すものではないため | テスト・Schemathesis |
 | 送り直し | 利用枠を使う POST は `Idempotency-Key` を受け取り、二重に動かさない | テスト |
-| 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` を返す（4 節）。仕事の資源ができるまで（#149）は、要件定義のターンと見積もり直しが `202` と今の状態を返し、終わりは状態の `busy` で見る | テスト |
+| 長い処理 | 数秒より長い処理は `202` と `Location: /api/v1/jobs/{id}` と仕事を返す（4 節）。前に分かる問題（設定がない・If-Match が古い）は受け付ける前に 4xx で断る | テスト |
 | ログイン | 外の ID 提供元のアクセストークンと範囲（5 節） | テスト |
 
 ## 3. 約束の正本と、呼び出し側のコード
@@ -46,11 +46,12 @@
 ## 4. 仕事（長く動く処理）とイベント
 
 - 仕事の形：ID・種類・本・状態（queued・running・succeeded・failed・canceled）・受け付けた／始めた／終えた時刻・結果の URL・失敗（Problem Details）
-- 種類：要件定義のターン、チャットのターン、変更の見積もり、台帳の振り分け、章の機械の検査、控えのリポジトリを作る、控えを送る、公開
-- 同じ本で同じ列の仕事が動いていれば 409 `job_busy`。列は、要件定義（ターン・見積もり・設計書の書き換え）とチャット。仕事は本のフォルダ（`jobs/<ID>.json`）に記録し、サーバーが落ちたら途中の仕事は起動時に失敗にする
+- 種類（`domain/jobs.py` の `JobKind`）：要件定義のターン・見積もり・設計書の書き換え、チャットのターン、LLM の採点、テスト公開・公開（`publish`）、戻す（`rollback`）、控えのリポジトリを作る（`backup_repository`）、控えを送る（`backup_push`）、台帳の振り分け（`ledger_triage`）、機械の検査の取り込み（`check_import`）。終わったら読む資源は `schemas/jobs.py` の `RESULT_PATHS`
+- 仕事は結果の一言 `summary`（人が読む文。公開した URL、振り分けの報告、足した数など）を持つ。失敗は `error` に人が読む文で残す（ADR 0064）
+- 同じ本で同じ列の仕事が動いていれば 409 `job_busy`。列は、要件定義（ターン・見積もり・設計書の書き換え）・チャット・LLM の採点・配布（公開・戻す・控えを作る・送る。git の同じ置き場を使う）・取り込み（台帳の振り分け・機械の検査の取り込み。どちらも修正項目を足す）。仕事は本のフォルダ（`jobs/<ID>.json`）に記録し、サーバーが落ちたら途中の仕事は起動時に失敗にする
 - 受け付けたら 202 と `Location: /api/v1/jobs/{id}`。読むのは `GET /jobs/{id}`・`GET /jobs?book_id=&state=`、取り消すのは `POST /jobs/{id}:cancel`（終わっていれば 409 `job_finished`）。答えの `result_url` が、終わったら読みに行く資源
 - 利用枠を使う POST は `Idempotency-Key` を受け取り、同じ鍵の送り直しには前の仕事を返す（二度動かさない）
-- 今の到達点（#149）：要件定義のターン・見積もり・設計書の書き換えが仕事。チャットのターンも仕事として記録するが、答えの形はまだ変えていない。ほかの処理は #269、ワーカーのプロセスに移すのは #270
+- 今の到達点（#269）：上の種類は全部仕事で、答えは 202 と仕事。動く場所は API のプロセスの中で、ワーカーのプロセスに移すのは #270
 - ループは仕事にしない。何日も動き、待ちと再開を繰り返すので、「進行」（`/books/{b}/loop`）と「実行」（`/books/{b}/runs`）の資源で表す
 - イベントは `GET /api/v1/events?book_id=` の SSE 1 本。通し番号・種類・本の ID・小さな中身を送り、受けた側は GET で読み直す。切れたら `Last-Event-ID` で続きから。15 秒ごとに空の知らせを送る
 - 種類：`book.updated`（増えた・消えたも）・`loop.changed`・`run.updated`・`run.spans_appended`・`job.updated`・`intake.updated`・`chat.updated`・`revisions.updated`・`ledger.updated`・`versions.updated`・`notification.created`・`server.updated`。中身は `EventMessage`（`data` に実行や仕事の ID）
@@ -106,7 +107,7 @@
 | --- | --- |
 | `/api/v1`・失敗の形・operation_id・openapi.json の書き出し・Spectral・oasdiff・TypeScript の型の自動生成 | できている（#143） |
 | 型を付ける | #144（本・進行・設定）・#145（要件定義・要件書）・#146（実行・仕上げ・章）・#147（修正項目・台帳・チャット）・#148（バージョンの記録と控え・公開・アプリのログイン・サーバーの様子）で、すべての操作に型を付けた |
-| 仕事・イベント・鍵 | 仕事は #149 でできた（残りの処理は #269、ワーカーへの移し替えは #270）。イベントは #150、鍵は #151 |
+| 仕事・イベント・鍵 | 仕事は #149 ででき、#269 で長い処理を全部そろえた（ワーカーへの移し替えは #270）。イベントは #150、鍵は #151 |
 | CLI・MCP・デスクトップ・モバイル・Bruno | #152・#153・#154・#155・#156 |
 | Schemathesis | #144 で CI に入れた。型を付けた操作は自動で対象になる（ループを動かす `loop:start`・`loop:restart` だけ外す）。外に出る操作（控えを送る・公開・ログインを確かめる）は、git を手元のファイルの先だけにし（`GIT_ALLOW_PROTOCOL=file`）、ログインの確認を偽物にして叩く（#148） |
 

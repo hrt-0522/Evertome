@@ -2,10 +2,19 @@
 
 import subprocess
 
+import pytest
+
 from textbook_creator.application.versioning import record_version
 from textbook_creator.entrypoints.bootstrap import open_book
 
-from .conftest import NO_KEY
+from .conftest import NO_KEY, run_job
+
+
+@pytest.fixture
+def client(client):
+    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
+    with client:
+        yield client
 
 
 def make_remote(tmp_path):
@@ -127,5 +136,7 @@ def test_push_retries_after_a_failure(client, headers, library, tmp_path):
         capture_output=True,
     )
     assert client.post(f"/api/v1/books/{book.id}/backup:push", headers=NO_KEY).status_code == 401
-    pushed = client.post(f"/api/v1/books/{book.id}/backup:push", headers=headers).json()
+    job = run_job(client, client.post(f"/api/v1/books/{book.id}/backup:push", headers=headers))
+    assert job["kind"] == "backup_push"  # 送るのは仕事（202）にする（#269）
+    pushed = client.get(f"/api/v1/books/{book.id}/backup").json()
     assert pushed["last_error"] is None and pushed["unpushed"] == 0
