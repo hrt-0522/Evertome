@@ -5,26 +5,33 @@
 （delivery/adapters/release_store.py）。
 """
 
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from textbook_creator.common.timing import StepTimer
-from textbook_creator.contracts.delivery import ReleaseBook, ReleaseMetadata, build_release
-from textbook_creator.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
-from textbook_creator.delivery.application.deployments import (
+from evertome.common.timing import StepTimer
+from evertome.contracts.delivery import (
+    ReleaseBook,
+    ReleaseManifest,
+    ReleaseMetadata,
+    build_release,
+    extract_release,
+)
+from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
+from evertome.delivery.application.deployments import (
     Delivery,
     deployments_view,
     promote,
     roll_back,
     store_and_deploy,
 )
-from textbook_creator.delivery.domain.deployments import CannotRollBackError, NothingToPromoteError
-from textbook_creator.delivery.domain.publishing import (
+from evertome.delivery.domain.deployments import CannotRollBackError, NothingToPromoteError
+from evertome.delivery.domain.publishing import (
+    BRANCHES,
     PublishCommit,
     PublishError,
-    PublishMetadata,
     PublishSettings,
     PublishTarget,
     UnknownReleaseError,
@@ -48,20 +55,21 @@ class RecordingPublisher:
 
     def publish(
         self,
-        site: Path,
-        slug: str,
-        title: str,
-        branch: str,
+        package: Path,
+        manifest: ReleaseManifest,
+        target: PublishTarget,
         *,
-        metadata: PublishMetadata | None = None,
         timer: StepTimer | None = None,
     ) -> PublishCommit:
-        files = {
-            path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
-            for path in site.rglob("*")
-            if path.is_file()
-        }
-        self.calls.append((branch, slug, files))
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary) / "site"
+            extract_release(package, site)
+            files = {
+                path.relative_to(site).as_posix(): path.read_text(encoding="utf-8")
+                for path in site.rglob("*")
+                if path.is_file()
+            }
+        self.calls.append((BRANCHES[target], manifest.book.slug, files))
         return PublishCommit(changed=True, commit=f"c{len(self.calls)}")
 
 
@@ -154,11 +162,11 @@ def test_roll_back_and_what_the_view_offers(tmp_path, delivery, publisher):
 
 
 def test_old_releases_are_removed_but_what_is_live_stays(tmp_path, delivery, monkeypatch):
-    monkeypatch.setattr("textbook_creator.delivery.domain.deployments.KEEP_RELEASES", 2)
-    from textbook_creator.delivery.domain import deployments
+    monkeypatch.setattr("evertome.delivery.domain.deployments.KEEP_RELEASES", 2)
+    from evertome.delivery.domain import deployments
 
     monkeypatch.setattr(
-        "textbook_creator.delivery.application.deployments.releases_to_keep",
+        "evertome.delivery.application.deployments.releases_to_keep",
         lambda history: deployments.releases_to_keep(history, keep=2),
     )
     first = store_and_deploy(delivery, package(tmp_path, "一"), PublishTarget.PREVIEW)

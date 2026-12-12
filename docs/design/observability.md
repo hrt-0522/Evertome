@@ -18,8 +18,8 @@
   - OpenTelemetry に出したスパンには、`spans.jsonl` の ID（`graphloop.record.trace_id`・`graphloop.record.span_id`）を付ける。トレースとスパンの ID 自体は OpenTelemetry が作るので、`spans.jsonl` とは別の値になる（`spans.jsonl` を書くのをやめる移り方 5 までは、この 2 つの属性で突き合わせる）。
   - 状態：`ok` は OK、`error` は ERROR、止めた（`interrupted`）・断った（`denied`）は失敗ではないので状態を付けず、`graphloop.status` に残す。エージェントと LLM の 1 往復のスパンは CLIENT、ほかは INTERNAL。
   - 入らない形の属性（辞書など）は JSON の文字列にする。
-- 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`（[semconv.py](../../src/textbook_creator/workflow/tracing/semconv.py)）。
-- エンジンのメトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（[metrics.py](../../src/textbook_creator/workflow/tracing/metrics.py)）。記録しているのは配布の 3 つ（`textbook.delivery.*`。#320）だけで、送り先があるときだけ OTLP で送る（`entrypoints/telemetry.py` の MeterProvider）。
+- 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`（[semconv.py](../../src/evertome/workflow/tracing/semconv.py)）。
+- エンジンのメトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（[metrics.py](../../src/evertome/workflow/tracing/metrics.py)）。記録しているのは配布の 3 つ（`textbook.delivery.*`。#320）だけで、送り先があるときだけ OTLP で送る（`entrypoints/telemetry.py` の MeterProvider）。
 
 足りないところは 4 つある（[ロードマップ 2.1 節](../product/roadmap/2026-12-08.md)）。標準の部品と送り方（OTLP）を使っていない、メトリクスを持たない、ログとトレースを突き合わせにくい、プロセスをまたいでトレースの文脈が引き継がれない。
 

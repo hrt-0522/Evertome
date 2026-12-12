@@ -1,7 +1,7 @@
 """実行フェーズの進み具合（domain/book.py の Progress）の表紙（#80）。"""
 
-from textbook_creator.domain.book import COVER_TITLE, Progress
-from textbook_creator.domain.layout import COVER_ID
+from evertome.domain.book import COVER_TITLE, Progress
+from evertome.domain.layout import COVER_ID
 
 
 def test_progress_written_before_the_cover_step_reads_with_a_cover_to_write():

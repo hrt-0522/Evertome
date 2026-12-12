@@ -2,9 +2,9 @@
 
 import json
 
-from textbook_creator.adapters.storage.book_meta import BookMetaFile
-from textbook_creator.common.files import write_json_atomic
-from textbook_creator.domain.book import BookMeta
+from evertome.adapters.storage.book_meta import BookMetaFile
+from evertome.common.files import write_json_atomic
+from evertome.domain.book import BookMeta
 
 
 def test_missing_file_reads_as_none(tmp_path):

@@ -2,7 +2,7 @@
 
 import pytest
 
-from textbook_creator.domain.resources import check_resource_name, resource_kind
+from evertome.domain.resources import check_resource_name, resource_kind
 
 
 @pytest.mark.parametrize(

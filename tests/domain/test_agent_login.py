@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from textbook_creator.domain.agent_login import LoginStatus, LoginTokenError, check_token
+from evertome.domain.agent_login import LoginStatus, LoginTokenError, check_token
 
 NOW = datetime(2026, 12, 6, tzinfo=UTC)
 

@@ -1,6 +1,6 @@
 """本ごとの設定（#144）：コードの検証（#68）・取りに行ってよい場所（#91）・自動で直すか・公開用の名前（#74）。"""
 
-from textbook_creator.common.files import read_json
+from evertome.common.files import read_json
 
 from .conftest import NO_KEY, patch_settings
 

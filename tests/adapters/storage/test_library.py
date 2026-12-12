@@ -6,9 +6,9 @@ import re
 
 import pytest
 
-from textbook_creator.adapters.storage.conversations import IntakeStore
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.domain.book import Book
+from evertome.adapters.storage.conversations import IntakeStore
+from evertome.adapters.storage.library import Library
+from evertome.domain.book import Book
 
 
 def test_create_returns_a_domain_book_with_its_meta(tmp_path):

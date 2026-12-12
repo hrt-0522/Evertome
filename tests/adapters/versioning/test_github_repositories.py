@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.versioning.github_repositories import GhBackupRepositories
-from textbook_creator.domain.versioning import BackupRepositoryError
+from evertome.adapters.versioning.github_repositories import GhBackupRepositories
+from evertome.domain.versioning import BackupRepositoryError
 
 FAKE_GH = """#!/bin/sh
 echo "$@" >> "{log}"

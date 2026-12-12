@@ -14,19 +14,19 @@
    - 振る舞いを変えないリファクタリングは、新しいテストの代わりに、今のテストが通り続けることで確かめる（足りなければ、先に今の振る舞いを押さえるテストを足す）
    - 文書だけの変更には、テストは要らない
 4. **出す前に確かめる**（4 節）
-5. **コミットしてプッシュし、PR を作る**：1 つの PR は 1 つのコミット。PR の本文に `Closes #番号` を書き（マージすると Issue が閉じる）、`automerge` のラベルを付ける
+5. **コミットしてプッシュし、PR を下書き（draft）で作る**：1 つの PR は 1 つの変更。main には squash で 1 つのコミットとして入り、その題は PR の題になる。だから PR の中で直しを追いコミットにしてよい（force push で 1 つにまとめなくてよい）。PR の本文に `Closes #番号` を書き（マージすると Issue が閉じる）、`automerge` のラベルを付けてから「準備完了（Ready for review）」にする。API なら `POST /repos/{owner}/{repo}/pulls` に `draft=true` を付けて作り、ラベルを付けたあと準備完了にする（画面のボタンか `gh pr ready`）。下書きの PR では重い検査が動かないので、ラベルを付ける前に重い検査が走って二重に動くことがない（#408）
 6. **列の順にマージされる**：`automerge` のラベルがあれば、自動マージ（`.github/workflows/automerge.yml`、決め方は `scripts/automerge_queue.py`。#76・#236）が、ラベルの付いた PR を**番号の小さい順に 1 本ずつ**進める。先頭の PR だけに main を取り込み、CI を動かし、通れば squash でマージして次の先頭へ進む（マージキューの代わり。マージキューは個人の非公開リポジトリでは使えない）。main の取り込みと重い CI は一度に 1 本だけ動く
    - main はルールセットで守られている（[operations/github.md](../operations/github.md)）。main に直に push できず、CI の「CI（重い検査まで通った）」の印のない PR はマージできない。印は重いジョブまで全部通ったときだけ出る
    - ラベルの付いた PR は、push しても重い検査（Python・API・画面）を動かさない。動くのは軽い検査（PR の決まり・文書の鮮度）だけ。重い検査は列の先頭になってから 1 回だけ動く。だから出す前の確かめ（4 節）は手元で必ず済ませる。並べて出した PR がそれぞれ検査を動かすと、1 本マージするたびに全部やり直しになり、n 本で n×(n+1)/2 回 CI が動く（2026-12-09 に Actions の無料の分を使い切った）
-   - PR を作ってからラベルを付けるまでのあいだに始まった重い検査は、ラベルを付けると取り消される。作ったらすぐにラベルを付ける
+   - 下書きにせずに作ってからラベルを付けると、作ってから付けるまでの数秒で重い検査が始まり、付けたときに取り消される（取り消すまでの分も数えられる）。必ず下書きで作る
    - CI が落ちた PR は飛ばして次へ進む。直して push し直すと、列の順番（番号の順）に戻る
    - CI を通し終えて main より遅れていない PR は、番号に関係なく先にマージする。重い CI がどれかで動いているあいだは、ほかの PR の CI を動かさない（番号の小さい PR が列に戻ってきても、重い CI は 1 本だけ。#250）
    - 取り込みがぶつかったとき、または main の新しい変更に .github/workflows/ の変更が入っているとき（自動マージの権限ではワークフローを書き換えられない。#166）は、`automerge` を外して PR にそう書く。手で main を取り込んで push し、ラベルを付け直す
    - 列が止まって見えるときは、Actions の「自動マージ」を手で動かす（workflow_dispatch）と、今の状態から進め直す
-   - 自動でマージしたくない PR にはラベルを付けない。ラベルのない PR は、push するたびに重い検査まで全部動く
+   - 自動でマージしたくない PR にはラベルを付けない。ラベルのない PR は、準備完了にしたあと push するたびに重い検査まで全部動く（下書きのあいだは動かない）
    - 文書だけの PR（docs/ の下か .md だけ）は、重い検査の中身を tests/docs だけに縮める（scripts/ci_scope.py。#235。[testing.md](testing.md) の 4 節）
 
-Issue とのつながりは CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#116）。ブランチ名が 2 節の形でない、本文に `Closes #番号` がない、ブランチ名の番号を本文で閉じていない、その Issue がない・閉じている、のどれかなら CI が落ち、自動マージもされない。本文を直せば CI が動き直す。dependabot の PR は対象にしない。
+Issue とのつながりは CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#116）。ブランチ名が 2 節の形でない、PR の題が 1 節の形でない、本文に `Closes #番号` がない、ブランチ名の番号を本文で閉じていない、その Issue がない・閉じている、のどれかなら CI が落ち、自動マージもされない。本文を直せば CI が動き直す。dependabot の PR は対象にしない。
 
 大きな変更は、先に分け方を決めて、分けたものごとに Issue を作る。
 
@@ -34,14 +34,14 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 
 - **残タスクは GitHub Issue だけで持つ**（2026-12-08 に docs/todo.md をやめた）。思いついたら Issue を作り、細かい手順・経過・決めたことも Issue に書く。決めることはラベル `question`、コードの構成は `architecture`
 - **動きのない Issue**：14 日動きのない Issue には、毎日の見回り（`.github/workflows/stale-issues.yml`、`scripts/mark_stale_issues.py`。#160）が「見直し」のラベルとコメントを付ける。自動では閉じない。済んでいたら根拠を書いて閉じ、まだ要るなら今の状況を書く（書き込むと次の見回りで印が外れる）
-- **大事なことを決めたら**、同じ PR で ADR を足す（[adr/](../adr/README.md)）
+- **大事なことを決めたら**、同じ PR で ADR を足す（[adr/](../adr/README.md)）。番号は `python3 scripts/next_adr_number.py` で決める（並行の PR が使った番号を避ける。重なると CI が落ちる）
 - **設計やコードの構成を変えたら**、同じ PR で design/・architecture/ を今の形に直す（[docs/README.md](../README.md) の鮮度の決まり）。CI の「文書の鮮度」が確かめる（`scripts/check_docs_freshness.py`。#161）：
 
   | 変えたもの | 一緒に直す文書（どれか 1 つ） |
   | --- | --- |
-  | 画面（web/src/、entrypoints/api/） | 同梱の使い方（src/textbook_creator/manual/）か docs/design/ |
-  | 層の構成（src/textbook_creator/ の .py を足す・消す・名前を変える、pyproject.toml） | docs/architecture/ |
-  | 振る舞い（src/textbook_creator/ の .py を変える） | docs/design/・docs/architecture/・docs/adr/・同梱の使い方 |
+  | 画面（web/src/、entrypoints/api/） | 同梱の使い方（src/evertome/manual/）か docs/design/ |
+  | 層の構成（src/evertome/ の .py を足す・消す・名前を変える、pyproject.toml） | docs/architecture/ |
+  | 振る舞い（src/evertome/ の .py を変える） | docs/design/・docs/architecture/・docs/adr/・同梱の使い方 |
   | 開発の決まり（.github/、scripts/） | docs/development/ |
 
   tests/ と書き出したデータだけの変更は対象にしない。直す必要がないときは、PR の本文に `文書の変更なし：<理由>` を 1 行書く（理由が空なら通らない）
@@ -76,13 +76,13 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 | build | 依存（pyproject.toml・uv.lock・package.json）やビルドの仕組みを変える |
 | chore | 上のどれにも当たらない片付け |
 
-1 つのコミットが 2 つの type にまたがるなら、コミットを分ける。
+1 つの PR が 2 つの type にまたがるなら、PR を分ける（main のコミットは PR ごとに 1 つで、type も 1 つになるため）。PR の中のコミットの題は、最初のものを PR の題と同じにし、追いコミットは短くてよい。
 
 ### 1.2 scope
 
 | scope | 場所 |
 | --- | --- |
-| workflow・application・adapters・entrypoints・common・domain | src/textbook_creator/ の同じ名前のフォルダ |
+| workflow・application・adapters・entrypoints・common・domain | src/evertome/ の同じ名前のフォルダ |
 | web | 画面（web/） |
 | genres | ジャンルの設定（移行の PR 5 から） |
 
@@ -118,7 +118,7 @@ ci: import-linter で層の向きを検査する
 
 ## 3. PR
 
-- **タイトル**：コミットと同じ形（`<type>(<scope>): <要約>`）。コミットが 1 つなら、`gh pr create --fill` でそのコミットの要約がタイトルになる。
+- **タイトル**：1 節の形（`<type>(<scope>): <要約>`）。squash のマージで main のコミットの題になり、道具のバージョンもこの type で決まる。形は CI の「PR の決まり」が確かめる（`scripts/check_pr_rules.py`。#401）。題を直せば CI が動き直す。
 - **本文**：何を変えたか、なぜか、どう確かめたか。最後に `Closes #番号` を書く。
 - **ラベル**：`automerge` を付ける（列の順に CI を通して自動でマージする。0 節 6。止めたいときはラベルを外す）。
 - **マージ**：CI が全部通ってからマージする（自動マージは squash で、ブランチも消す）。自動マージは GitHub Actions の GITHUB_TOKEN で動くので、そのマージの push では main の CI は動かない。main より遅れていない PR だけをマージするので、main に入る中身は PR の CI で確かめたものと同じ。
@@ -143,11 +143,13 @@ npm run check
 npm run build
 ```
 
-画面のソースを変えたら、`npm run build` で作り直した `src/textbook_creator/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
+画面のソースを変えたら、`npm run build` で作り直した `src/evertome/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
+
+ファビコン（`web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直してから `npm run build` し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
 
 設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。クラス図に出すクラスを足す・名前を変えたときは、`scripts/build_docs_data.py` のクラスの一覧（名前と、それがあるモジュール）も直す。
 
-API（`src/textbook_creator/entrypoints/api/`）を変えたら：
+API（`src/evertome/entrypoints/api/`）を変えたら：
 
 ```bash
 uv run textbook openapi          # api/openapi.json を書き出す
@@ -155,7 +157,7 @@ cd web && npm run api:types      # 画面の API の型を作り直す
 npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../api/spectral.json
 ```
 
-約束の型（`src/textbook_creator/contracts/delivery.py` の説明書き）を変えたら、`uv run textbook contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
+約束の型（`src/evertome/contracts/delivery.py` の説明書き）を変えたら、`uv run textbook contract-schemas` で `contracts/` の JSON Schema を書き出し直す（#415）。Reading Room（`hrt-0522/reading-room`）は写しを持っているので、続けてそちらの写しも直す（違えば reading-room の CI が落ちる）。
 
 ## 5. API を変えるときの決まり
 

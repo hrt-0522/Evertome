@@ -6,13 +6,13 @@ from typing import cast
 
 import pytest
 
-from textbook_creator.application.agents import screen_edits
-from textbook_creator.application.phases.finish.roles import make_roles as finish_roles
-from textbook_creator.application.phases.revise.roles import make_roles as revise_roles
-from textbook_creator.application.phases.write.roles import make_roles as write_roles
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.workflow import NodeContext
+from evertome.application.agents import screen_edits
+from evertome.application.phases.finish.roles import make_roles as finish_roles
+from evertome.application.phases.revise.roles import make_roles as revise_roles
+from evertome.application.phases.write.roles import make_roles as write_roles
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import open_book
+from evertome.workflow import NodeContext
 
 
 def context(root: Path) -> NodeContext:
