@@ -198,7 +198,8 @@ def page(server):
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
-        opened = browser.new_page()
+        # 画面の初めの言語はブラウザの言語で決まる（#429）。テストは日本語の画面で確かめる
+        opened = browser.new_page(locale="ja-JP")
         errors: list[str] = []
         opened.on("pageerror", lambda error: errors.append(str(error)))
         yield opened

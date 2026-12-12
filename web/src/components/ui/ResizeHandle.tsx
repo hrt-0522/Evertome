@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { useTranslation } from "react-i18next";
 import { useStoredNumber } from "../../lib/storage";
 
 /** 幅を変えられる欄の決まり。幅はこのブラウザに覚え、次に開いたときも同じ幅にする。 */
@@ -46,6 +47,7 @@ export function ResizeHandle({
   inGap?: boolean;
   className?: string;
 }) {
+  const { t } = useTranslation();
   const start = useRef<{ pointerX: number; width: number } | null>(null);
   const direction = side === "left" ? -1 : 1;
   const finish = () => {
@@ -57,7 +59,7 @@ export function ResizeHandle({
       role="separator"
       aria-orientation="vertical"
       aria-label={label}
-      title="ドラッグで幅を変える（ダブルクリックで元に戻す）"
+      title={t("common.resizeHint")}
       onPointerDown={(event) => {
         start.current = { pointerX: event.clientX, width };
         event.currentTarget.setPointerCapture(event.pointerId);

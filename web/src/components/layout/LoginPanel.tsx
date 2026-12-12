@@ -1,4 +1,5 @@
 import { KeyRound } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { api } from "../../api/client";
 import { useAgentLogin, useStore } from "../../api/hooks";
@@ -13,19 +14,13 @@ const INPUT =
 const QUIET_BUTTON =
   "rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50";
 
-const HEADLINE: Record<LoginStatus["state"], string> = {
-  missing: "まだ入れていません。入れるまで、エージェントは動けません",
-  ok: "入れてあります",
-  renew_soon: "もうすぐ切れる目安です。早めに入れ直してください",
-  failed: "使えませんでした。トークンを入れ直してください",
-};
-
 /**
  * アプリのログイン：エージェントが使う長期トークン（claude setup-token で作るサブスクリプションのもの）。
  * ターミナルの claude のログインとは分けて、アプリ専用に保存する。トークンの値は画面に戻らない。
  */
 export function LoginPanel() {
   // ループがログインで失敗したら、知らせ（server.updated）で読み直して画面にも出す
+  const { t } = useTranslation();
   const login = useAgentLogin();
   const status = login.data;
   const store = useStore();
@@ -65,21 +60,25 @@ export function LoginPanel() {
         : "bg-rose-500/10 text-rose-200";
 
   return (
-    <section aria-label="アプリのログイン" className="glass space-y-3 rounded-2xl p-4">
+    <section aria-label={t("login.section")} className="glass space-y-3 rounded-2xl p-4">
       <div className="flex items-start gap-3">
         <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`}>
           <KeyRound size={17} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-[14px] font-semibold text-slate-100">
-            アプリのログイン：<span data-login-state={status.state}>{HEADLINE[status.state]}</span>
+            {t("login.headline")}
+            <span data-login-state={status.state}>{t(`login.state.${status.state}`)}</span>
           </div>
           <div className="text-muted-foreground text-[12px]">
-            エージェントは、ターミナルの claude とは別の、このアプリ専用のログインで動きます。
+            {t("login.about")}
             {status.configured && (
               <>
                 {" "}
-                保存 {formatDateTime(status.saved_at)}・切れる目安 {formatDateTime(status.expires_hint)}
+                {t("login.savedAndExpires", {
+                  saved: formatDateTime(status.saved_at),
+                  expires: formatDateTime(status.expires_hint),
+                })}
               </>
             )}
           </div>
@@ -90,7 +89,7 @@ export function LoginPanel() {
           )}
           {status.checked_at && (
             <div className={`mt-1 text-[12px] ${status.check_ok ? "text-emerald-300" : "text-amber-200"}`}>
-              確かめた結果（{formatDateTime(status.checked_at)}）：{status.check_message}
+              {t("login.checked", { time: formatDateTime(status.checked_at), message: status.check_message })}
             </div>
           )}
         </div>
@@ -101,13 +100,13 @@ export function LoginPanel() {
               className={QUIET_BUTTON}
               disabled={busy !== null}
               onClick={() => void run("verify", api.verifyLogin)}
-              title="軽いモデルに短い問い合わせを 1 回して確かめます（利用枠を少し使います）"
+              title={t("login.verifyHint")}
             >
-              {busy === "verify" ? "確かめています…" : "確かめる"}
+              {busy === "verify" ? t("login.verifying") : t("login.verify")}
             </button>
             {!showForm && (
               <button type="button" className={QUIET_BUTTON} onClick={() => setEditing(true)}>
-                入れ直す
+                {t("login.replace")}
               </button>
             )}
           </div>
@@ -123,18 +122,19 @@ export function LoginPanel() {
         >
           <ol className="list-decimal space-y-1 pl-5 text-[12.5px] text-slate-400">
             <li>
-              ターミナルで <code className="font-mono text-slate-200">claude setup-token</code>{" "}
-              を実行し、ブラウザで許可します（ターミナルの claude のログインは変わりません）。
+              {t("login.stepRunBefore")} <code className="font-mono text-slate-200">claude setup-token</code>{" "}
+              {t("login.stepRunAfter")}
             </li>
             <li>
-              表示されたトークン（<code className="font-mono">sk-ant-oat01-</code>
-              で始まる 1 行）を下に貼って保存します。1 年ほど使えます。
+              {t("login.stepPasteBefore")}
+              <code className="font-mono">sk-ant-oat01-</code>
+              {t("login.stepPasteAfter")}
             </li>
           </ol>
           <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
-            <span className="w-24 shrink-0">トークン</span>
+            <span className="w-24 shrink-0">{t("login.token")}</span>
             <input
-              aria-label="長期トークン"
+              aria-label={t("login.tokenLabel")}
               type="password"
               autoComplete="off"
               className={INPUT}
@@ -150,7 +150,7 @@ export function LoginPanel() {
               disabled={busy !== null || !token.trim()}
               className="rounded-lg bg-cyan-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
             >
-              {busy === "save" ? "保存しています…" : "保存"}
+              {busy === "save" ? t("login.saving") : t("login.save")}
             </button>
             {editing && (
               <button
@@ -161,7 +161,7 @@ export function LoginPanel() {
                   setToken("");
                 }}
               >
-                やめる
+                {t("login.cancel")}
               </button>
             )}
             {status.configured && (
@@ -171,14 +171,12 @@ export function LoginPanel() {
                 disabled={busy !== null}
                 onClick={() => void run("clear", api.clearLoginToken)}
               >
-                消す
+                {t("login.remove")}
               </button>
             )}
           </div>
           {needsToken && status.state !== "missing" && (
-            <p className="text-muted-foreground text-[11.5px]">
-              ループはログイン待ちのあいだも止まりません。入れ直すと、10 分以内に続きから動きます。
-            </p>
+            <p className="text-muted-foreground text-[11.5px]">{t("login.neverStops")}</p>
           )}
         </form>
       )}
