@@ -17989,6 +17989,10 @@ window.TC_DOCS.generated = {
    "summary": "textbook コマンド。"
   },
   {
+   "path": "textbook_creator/entrypoints/contract_schemas.py",
+   "summary": "基盤どうしの約束を、ほかのリポジトリが読める JSON Schema に書き出す（#415。ADR 0066）。"
+  },
+  {
    "path": "textbook_creator/entrypoints/evaluating.py",
    "summary": "公開に出ている本を、あとから採点する流れを組む（#343。docs/design/evaluation.md の移り方 3）。"
   },
