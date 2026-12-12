@@ -1,4 +1,5 @@
 import { LockKeyhole, LogIn } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useEffect, useState, type ReactNode } from "react";
 import { onUnauthenticated } from "../../api/http";
 
@@ -22,6 +23,7 @@ function takeLoginError(): string | null {
  * ログインする（サーバーが提供元とやり取りし、ブラウザにはクッキーだけを返す）。
  */
 export function SessionGate({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
   const [locked, setLocked] = useState(false);
   const [loginError] = useState(takeLoginError);
   // 提供元が設定されているか（資源のメタデータに提供元が載っているか）。null は確かめ中
@@ -42,33 +44,27 @@ export function SessionGate({ children }: { children: ReactNode }) {
   const returnTo = `${window.location.pathname}${window.location.search}`;
   return (
     <main className="grid min-h-screen place-items-center p-6">
-      <section aria-label="画面のログイン" className="glass w-full max-w-md space-y-3 rounded-2xl p-5">
+      <section aria-label={t("session.section")} className="glass w-full max-w-md space-y-3 rounded-2xl p-5">
         <div className="flex items-center gap-3">
           <div className="grid h-9 w-9 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
             <LockKeyhole size={17} />
           </div>
-          <div className="text-[14px] font-semibold text-slate-100">ログインが要ります</div>
+          <div className="text-[14px] font-semibold text-slate-100">{t("session.required")}</div>
         </div>
         {loginError && (
           <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-[12.5px] text-rose-200">
-            ログインできませんでした：{loginError}
+            {t("session.failed", { error: loginError })}
           </p>
         )}
-        {providerReady === false && (
-          <p className="text-[12.5px] text-slate-400">
-            この Mac の外から開いています。ID 提供元がまだ設定されていないので、Mac の上で開いてください。
-          </p>
-        )}
+        {providerReady === false && <p className="text-[12.5px] text-slate-400">{t("session.noProvider")}</p>}
         {providerReady && (
           <>
-            <p className="text-[12.5px] text-slate-400">
-              この Mac の外から開いています。ID 提供元（Google のアカウント）でログインします。
-            </p>
+            <p className="text-[12.5px] text-slate-400">{t("session.withProvider")}</p>
             <a
               href={loginUrl(returnTo)}
               className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-3 py-1.5 text-[12.5px] text-white hover:bg-cyan-500"
             >
-              <LogIn size={14} /> ログイン
+              <LogIn size={14} /> {t("session.signIn")}
             </a>
           </>
         )}

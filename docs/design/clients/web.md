@@ -65,6 +65,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 ## 7. 作り
 
 - 土台は既製のものに任せる（[ADR 0049](../../adr/0049-standard-web-foundation-libraries.md)）：データの取得と控えは TanStack Query、画面の場所は TanStack Router、部品は shadcn/ui（Base UI。見た目の決まりと部品は [components.md](../components.md)）、表は TanStack Table、入力は React Hook Form＋Zod。本の見せ方（ループの図・トレース）は自作
+- 画面の言葉は react-i18next（`web/src/i18n/`）。辞書は言語ごとの TypeScript（`locales/ja.ts` が正本、`en.ts` は同じ形を型で強いる）で、`useTranslation()` の `t("…")` で引く。初めの言語はブラウザの言語、Settings で選ぶとこのブラウザに覚える。場所の名前は訳さず `lib/router.ts` の英語の定数。訳し終えたファイルは `i18n.test.ts` の一覧に足し、日本語の直書きが残ると落ちる（[ADR 0074](../../adr/0074-react-i18next-with-typed-dictionaries.md)）
 - 画面の場所は TanStack Router（`web/src/routes.tsx` にルートの木、`web/src/lib/router.ts` にリンクの作り方・パンくず・前の URL の読み替え）。リンクは `<Link {...runLink(...)}>` のように型付きで作り、`<a href>` で画面の中へ飛ばない（ページを読み込み直してしまう）
 - web/（React・TypeScript・Vite）。型は `npm run api:types` で api/openapi.json から作った `src/api/schema.d.ts` だけ。`src/api/models.ts` はその型に名前を付けるだけで、形を手で書かない（`models.test.ts` が確かめる）。答えの形の決まりは [api.md](../api.md) の「型」
 - 呼び出しは openapi-fetch（`src/api/http.ts`）で、道と引数と答えが型付き。失敗は Problem Details から `ApiError` にし、401 ならこの Mac の画面のセッションを作り直して 1 回だけやり直す。`src/api/client.ts` は操作ごとの関数（`api.*`）を並べる
