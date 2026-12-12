@@ -102,7 +102,7 @@ def release_manifest_json_schema() -> dict[str, Any]:
     schema = ReleaseManifest.model_json_schema(mode="validation")
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": f"https://github.com/hrt-0522/textbook-creator/contracts/release-manifest.v{RELEASE_SCHEMA_VERSION}.schema.json",
+        "$id": f"https://github.com/hrt-0522/evertome/contracts/release-manifest.v{RELEASE_SCHEMA_VERSION}.schema.json",
         **schema,
         "description": "約束 5：公開できる本のバージョン（リリース）の説明書き manifest.json",
     }
