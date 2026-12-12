@@ -6,6 +6,7 @@ import { cn } from "../../lib/cn";
 
 import { XIcon } from "lucide-react";
 import { Button } from "./button";
+import { CloseText } from "./CloseText";
 
 function Sheet({ ...props }: SheetPrimitive.Root.Props) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -65,7 +66,9 @@ function SheetContent({
             render={<Button variant="ghost" className="absolute top-4 right-4" size="icon-sm" />}
           >
             <XIcon />
-            <span className="sr-only">閉じる</span>
+            <span className="sr-only">
+              <CloseText />
+            </span>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Popup>
