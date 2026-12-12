@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { FileText, ListChecks, Wrench } from "lucide-react";
 import { useChapter } from "../api/hooks";
@@ -30,6 +31,7 @@ const STATUS_STYLE: Record<ChapterItem["status"], string> = {
  * 実行をまたいで章の記録を集めて見せる。トレースのタブは本 1 冊のトレース（#349）で足す。
  */
 export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapterId: string; tab: ChapterTab }) {
+  const { t } = useTranslation();
   const { data: detail, error } = useChapter(bookId, chapterId);
   if (!detail) {
     // 読み込み中と読めないときも、ページの見出しは章の ID にする
@@ -37,9 +39,9 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
       <div className="mx-auto max-w-5xl space-y-4">
         <h1 className="font-mono text-xl font-semibold text-slate-100">{chapterId}</h1>
         {error ? (
-          <EmptyState title="章を読めませんでした">{error}</EmptyState>
+          <EmptyState title={t("chapter.failed")}>{error}</EmptyState>
         ) : (
-          <div className="text-muted-foreground text-[13px]">読み込み中…</div>
+          <div className="text-muted-foreground text-[13px]">{t("common.loading")}</div>
         )}
       </div>
     );
@@ -53,21 +55,23 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
           <span className={`rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[chapter.status]}`}>
             {chapter.status_label}
           </span>
-          <span className="text-[12px] text-slate-400">試行 {chapter.attempts} 回</span>
+          <span className="text-[12px] text-slate-400">{t("chapter.attempts", { count: chapter.attempts })}</span>
           <Link
             {...tracesLink({ book: bookId, chapter: chapter.id })}
             className="ml-auto text-[12.5px] text-cyan-300 hover:underline"
           >
-            この章のトレース
+            {t("chapter.traces")}
           </Link>
         </div>
         <h1 className="text-xl font-semibold text-slate-100">{chapter.title || chapter.id}</h1>
-        {chapter.note && <p className="text-[13px] text-slate-300">最後の結果：{chapter.note}</p>}
+        {chapter.note && <p className="text-[13px] text-slate-300">{t("chapter.note", { note: chapter.note })}</p>}
         {chapter.waiting_for.length > 0 && (
-          <p className="text-[12.5px] text-amber-300">素材待ち：{chapter.waiting_for.join("、")}</p>
+          <p className="text-[12.5px] text-amber-300">
+            {t("chapter.waitingFor", { assets: chapter.waiting_for.join(t("chapter.assetSeparator")) })}
+          </p>
         )}
       </header>
-      <nav aria-label="章の中のタブ" className="mb-4 flex gap-1 border-b border-white/10 text-[13px]">
+      <nav aria-label={t("chapter.tabs")} className="mb-4 flex gap-1 border-b border-white/10 text-[13px]">
         {CHAPTER_TABS.map((key) => {
           const Icon = TAB_ICONS[key];
           const active = key === tab;
@@ -98,21 +102,18 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
 }
 
 function DraftTab({ bookId, chapter }: { bookId: string; chapter: ChapterItem }) {
+  const { t } = useTranslation();
   if (!chapter.page) {
-    return (
-      <EmptyState title="まだ章のページがありません">
-        合格すると、成果物に章のページができます。書いている途中の様子は「Attempts」で見られます。
-      </EmptyState>
-    );
+    return <EmptyState title={t("chapter.noPage")}>{t("chapter.noPageHint")}</EmptyState>;
   }
   const href = siteHref(bookId, `chapters/${chapter.id}.html`);
   return (
     <div className="space-y-2">
       <a href={href} target="_blank" rel="noreferrer" className="text-[12.5px] text-cyan-300 hover:underline">
-        新しいタブで開く
+        {t("chapter.openInTab")}
       </a>
       <iframe
-        title={`${chapter.title || chapter.id}の原稿`}
+        title={t("chapter.draftTitle", { title: chapter.title || chapter.id })}
         src={href}
         // 本のページは図や数式のためにスクリプトを動かすが、画面（同じオリジン）には触らせない
         sandbox="allow-scripts allow-popups"
@@ -123,13 +124,14 @@ function DraftTab({ bookId, chapter }: { bookId: string; chapter: ChapterItem })
 }
 
 export function ChapterRounds({ rounds }: { rounds: ChapterRound[] }) {
+  const { t } = useTranslation();
   if (rounds.length === 0) {
-    return <EmptyState title="まだ試行がありません">執筆役が書き始めると、周ごとの判定がここに並びます。</EmptyState>;
+    return <EmptyState title={t("chapter.noRounds")}>{t("chapter.noRoundsHint")}</EmptyState>;
   }
   return (
     <div className="space-y-3">
       {rounds.map((round) => {
-        const name = `試行 ${round.attempt}・周 ${round.round}`;
+        const name = t("chapter.round", { attempt: round.attempt, round: round.round });
         return (
           <section
             key={`${round.attempt}-${round.round}`}
@@ -138,9 +140,9 @@ export function ChapterRounds({ rounds }: { rounds: ChapterRound[] }) {
           >
             <h2 className="text-[13.5px] font-semibold text-slate-100">{name}</h2>
             {round.writer_summary && <p className="text-[13px] text-slate-300">{round.writer_summary}</p>}
-            <ReviewResult name="内容の検査" review={round.content} />
-            <ReviewResult name="出典の検査" review={round.citations} />
-            {round.verify && <ReviewResult name="コードの検証" review={round.verify} />}
+            <ReviewResult name={t("verdict.content")} review={round.content} />
+            <ReviewResult name={t("verdict.citations")} review={round.citations} />
+            {round.verify && <ReviewResult name={t("verdict.verify")} review={round.verify} />}
           </section>
         );
       })}
@@ -149,18 +151,20 @@ export function ChapterRounds({ rounds }: { rounds: ChapterRound[] }) {
 }
 
 function ReviewResult({ name, review }: { name: string; review: RoundReview | null }) {
-  const verdict = review === null ? "まだ" : review.passed ? "合格" : "不合格";
+  const { t } = useTranslation();
+  const verdict =
+    review === null ? t("chapter.notYet") : review.passed ? t("verdict.passed") : t("verdict.failed", { findings: "" });
   const color = review === null ? "text-slate-400" : review.passed ? "text-lime-300" : "text-rose-300";
   return (
     <div className="text-[12.5px]">
-      <p className={color}>{`${name}：${verdict}`}</p>
+      <p className={color}>{t("verdict.reviewer", { reviewer: name, result: verdict })}</p>
       {review?.summary && <p className="text-slate-400">{review.summary}</p>}
       {review && review.errors.length > 0 && (
         <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-300">
           {review.errors.map((finding, index) => (
             <li key={index}>
               <span className="font-mono text-[11.5px] text-slate-400">{finding.location}</span> {finding.problem}
-              {finding.fix && <span className="text-slate-400">（直し方：{finding.fix}）</span>}
+              {finding.fix && <span className="text-slate-400">{t("chapter.fix", { fix: finding.fix })}</span>}
             </li>
           ))}
         </ul>
@@ -170,12 +174,11 @@ function ReviewResult({ name, review }: { name: string; review: RoundReview | nu
 }
 
 function RevisionsTab({ bookId, detail }: { bookId: string; detail: ChapterDetail }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-3">
       {detail.revisions.length === 0 ? (
-        <EmptyState title="この章の修正項目はありません">
-          本を読んで気になったところは「Revisions」から足せます。
-        </EmptyState>
+        <EmptyState title={t("chapter.noRevisions")}>{t("chapter.noRevisionsHint")}</EmptyState>
       ) : (
         <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
           {detail.revisions.map((revision) => (
@@ -196,7 +199,7 @@ function RevisionsTab({ bookId, detail }: { bookId: string; detail: ChapterDetai
         </ul>
       )}
       <Link {...revisionsLink(bookId)} className="inline-block text-[12.5px] text-cyan-300 hover:underline">
-        修正のページで採用・見送りを決める
+        {t("chapter.decide")}
       </Link>
     </div>
   );

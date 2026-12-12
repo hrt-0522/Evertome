@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { RunData } from "../api/useRunData";
 import { BucketTable } from "../components/metrics/BucketTable";
 import { DurationBars } from "../components/metrics/DurationBars";
@@ -7,9 +8,10 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { formatDuration } from "../lib/format";
 
 export function MetricsPage({ data }: { data: RunData }) {
+  const { t } = useTranslation();
   const metrics = data.metrics;
-  if (!metrics) return <EmptyState title="集計を読んでいます" />;
-  if (Object.keys(metrics.by_role).length === 0) return <EmptyState title="エージェントのセッションはまだありません" />;
+  if (!metrics) return <EmptyState title={t("metrics.loading")} />;
+  if (Object.keys(metrics.by_role).length === 0) return <EmptyState title={t("metrics.noSessions")} />;
 
   const seconds = Object.fromEntries(Object.entries(metrics.by_role).map(([name, bucket]) => [name, bucket.seconds]));
   const waitTotal = Object.values(metrics.waits).reduce((sum, value) => sum + value, 0);
@@ -17,18 +19,18 @@ export function MetricsPage({ data }: { data: RunData }) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 xl:grid-cols-2">
-        <Panel title="役ごとのトークン">
+        <Panel title={t("metrics.roleTokens")}>
           <TokenBars buckets={metrics.by_role} />
         </Panel>
-        <Panel title="役ごとの作業時間">
+        <Panel title={t("metrics.roleTime")}>
           <DurationBars values={seconds} />
         </Panel>
       </div>
-      <Panel title="役ごと（表）">
-        <BucketTable buckets={metrics.by_role} nameLabel="役" />
+      <Panel title={t("metrics.roleTable")}>
+        <BucketTable buckets={metrics.by_role} nameLabel={t("metrics.role")} />
       </Panel>
       {Object.entries(metrics.by_context).map(([key, buckets]) => (
-        <Panel key={key} title={`${key} ごと`}>
+        <Panel key={key} title={t("metrics.byKey", { key })}>
           <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
             <TokenBars buckets={buckets} />
             <BucketTable buckets={buckets} nameLabel={key} />
@@ -36,19 +38,19 @@ export function MetricsPage({ data }: { data: RunData }) {
         </Panel>
       ))}
       <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
-        <Panel title="ツール">
-          <BucketTable buckets={metrics.tools} nameLabel="ツール" timeOnly />
+        <Panel title={t("metrics.tools")}>
+          <BucketTable buckets={metrics.tools} nameLabel={t("metrics.tool")} timeOnly />
         </Panel>
-        <Panel title={`利用枠の上限で待った時間（計 ${formatDuration(waitTotal)}）`}>
+        <Panel title={t("metrics.waits", { time: formatDuration(waitTotal) })}>
           {waitTotal === 0 ? (
-            <div className="text-muted-foreground text-[12px]">待ちはありません</div>
+            <div className="text-muted-foreground text-[12px]">{t("metrics.noWaits")}</div>
           ) : (
             <DurationBars values={metrics.waits} />
           )}
         </Panel>
       </div>
-      <Panel title="ノードごと">
-        <BucketTable buckets={metrics.by_node} nameLabel="グラフ:ノード" />
+      <Panel title={t("metrics.byNode")}>
+        <BucketTable buckets={metrics.by_node} nameLabel={t("metrics.node")} />
       </Panel>
     </div>
   );

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { type CSSProperties, useMemo, useState } from "react";
 import type { RunData } from "../api/useRunData";
 import { SpanDetail } from "../components/trace/SpanDetail";
@@ -18,6 +19,7 @@ const DETAIL_WIDTH: PaneWidthRule = {
 };
 
 export function TracePage({ bookId, runId, data, now }: { bookId: string; runId: string; data: RunData; now: number }) {
+  const { t } = useTranslation();
   const [hidden, setHidden] = useState<Set<SpanKind>>(() => new Set<SpanKind>(["chat"]));
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -56,7 +58,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
       className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_min(var(--detail-width),60%)]"
     >
       <Panel
-        title={`トレース（${rows.length} 本）`}
+        title={t("trace.title", { count: rows.length })}
         actions={
           <div className="flex flex-wrap items-center gap-1.5">
             {KINDS.map((kind) => (
@@ -76,7 +78,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="絞り込み（名前・属性）"
+              placeholder={t("trace.filter")}
               className="ml-1 w-44 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-white/10 placeholder:text-slate-600"
             />
           </div>
@@ -85,7 +87,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
       >
         {rows.length === 0 ? (
           <div className="p-4">
-            <EmptyState title="スパンがありません" />
+            <EmptyState title={t("trace.noSpans")} />
           </div>
         ) : (
           <Waterfall
@@ -104,7 +106,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
           width={detailWidth}
           onResize={setDetailWidth}
           side="left"
-          label="スパンの中身の欄の幅を変える"
+          label={t("trace.resizeDetail")}
           inGap
           className="hidden xl:block"
         />
@@ -120,9 +122,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
             />
           ) : (
             <div className="p-4">
-              <EmptyState title="スパンを選ぶと中身が出ます">
-                属性・出来事・エージェントのセッションのログ（末尾）を見られます。
-              </EmptyState>
+              <EmptyState title={t("trace.choose")}>{t("trace.chooseHint")}</EmptyState>
             </div>
           )}
         </Panel>

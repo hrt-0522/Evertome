@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
   Bot,
@@ -27,14 +28,6 @@ import { ATTR, type TimelineEvent, kindOf, recentEvents } from "../lib/spans";
 const LIVE = new Set(["running", "waiting"]);
 const EVENTS_SHOWN = 12;
 
-const EVENT_LABEL: Record<TimelineEvent["kind"], string> = {
-  edge: "進んだ",
-  denied: "止めた",
-  rate: "利用枠",
-  skill: "スキル",
-  violation: "取り決め違反",
-  error: "エラー",
-};
 const EVENT_TONE: Record<TimelineEvent["kind"], string> = {
   edge: "text-slate-300",
   denied: "text-rose-300",
@@ -53,6 +46,7 @@ function shortenPaths(text: string): string {
 /** 実行の概要：上に数字、「今ここ」の帯、グラフ（幅いっぱい）、最近の出来事、セッションの表（たたむ）。
  *  いちばんよく見る「今どこまで進んだか」を、帯とグラフで答える。 */
 export function OverviewPage({ data, now }: { data: RunData; now: number }) {
+  const { t } = useTranslation();
   const { detail, spans, metrics } = data;
   const graphs = detail?.graph?.graphs ?? {};
   const frames = detail?.checkpoint?.frames ?? [];
@@ -86,34 +80,46 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3">
         <StatCard
           icon={Timer}
-          label="経過"
+          label={t("runOverview.elapsed")}
           value={formatDuration(elapsed)}
-          sub={`待ち ${formatDuration(totals?.wait_seconds ?? 0)}`}
+          sub={t("runOverview.wait", { time: formatDuration(totals?.wait_seconds ?? 0) })}
           accent="cyan"
         />
         <StatCard
           icon={Footprints}
-          label="ステップ"
+          label={t("runOverview.steps")}
           value={String(detail.checkpoint?.step ?? 0)}
-          sub={`深さ ${frames.length}`}
+          sub={t("runOverview.depth", { count: frames.length })}
           accent="slate"
         />
         <StatCard
           icon={Bot}
-          label="セッション"
+          label={t("runOverview.sessions")}
           value={String(totals?.count ?? 0)}
-          sub={`失敗 ${totals?.errors ?? 0}`}
+          sub={t("runOverview.failures", { count: totals?.errors ?? 0 })}
           accent="violet"
         />
         <StatCard
           icon={Cpu}
-          label="入力"
+          label={t("runOverview.input")}
           value={formatTokens(totals?.input_tokens)}
-          sub={`キャッシュ ${formatTokens(totals?.cache_read_tokens)}`}
+          sub={t("runOverview.cache", { tokens: formatTokens(totals?.cache_read_tokens) })}
           accent="cyan"
         />
-        <StatCard icon={Layers} label="出力" value={formatTokens(totals?.output_tokens)} sub="トークン" accent="lime" />
-        <StatCard icon={Coins} label="額（参考）" value={formatUsd(totals?.cost_usd)} sub="API 換算" accent="amber" />
+        <StatCard
+          icon={Layers}
+          label={t("runOverview.output")}
+          value={formatTokens(totals?.output_tokens)}
+          sub={t("runOverview.tokens")}
+          accent="lime"
+        />
+        <StatCard
+          icon={Coins}
+          label={t("runOverview.cost")}
+          value={formatUsd(totals?.cost_usd)}
+          sub={t("runOverview.costSub")}
+          accent="amber"
+        />
       </div>
 
       <NowStrip detail={detail} spans={spans} now={now} />
@@ -163,7 +169,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
                 onChange={(event) => setFollow(event.target.checked)}
                 className="accent-cyan-400"
               />
-              いまの場所を追う
+              {t("runOverview.follow")}
             </label>
           </>
         }
@@ -181,38 +187,35 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
               focusNodeId={focusNode}
               height={460}
             />
-            <p className="text-muted-foreground px-2 pt-2 text-[11.5px]">
-              光っている線が最後に通った道、実線は通ったことのある道、点線はまだ通っていない道です。ドラッグで動かし、右下の
-              □ で全体を見られます。ノードを押すと、役と返した札の回数が出ます。
-            </p>
+            <p className="text-muted-foreground px-2 pt-2 text-[11.5px]">{t("runOverview.graphHint")}</p>
           </>
         ) : (
-          <EmptyState title="グラフの定義がまだ書かれていません" />
+          <EmptyState title={t("runOverview.noGraph")} />
         )}
       </Panel>
 
       {selectedDef && (
         <Panel
-          title={`ノード：${selectedDef.label || selectedDef.id}`}
+          title={t("runOverview.node", { name: selectedDef.label || selectedDef.id })}
           actions={
             <button
               type="button"
               className="text-muted-foreground text-[11px] hover:text-slate-300"
               onClick={() => setSelectedNode(null)}
             >
-              閉じる
+              {t("common.close")}
             </button>
           }
         >
           <div className="space-y-2 text-[12px] text-slate-300">
             <div className="flex flex-wrap gap-1.5">
               <Pill tone="violet">{selectedDef.kind}</Pill>
-              {selectedDef.role && <Pill tone="cyan">役 {selectedDef.role}</Pill>}
+              {selectedDef.role && <Pill tone="cyan">{t("runOverview.role", { role: selectedDef.role })}</Pill>}
               {selectedDef.function && <Pill>{selectedDef.function}</Pill>}
               {selectedDef.subgraph && <Pill tone="amber">→ {selectedDef.subgraph}</Pill>}
             </div>
             <div>
-              <div className="text-muted-foreground mb-1 text-[11px]">返す札と回数</div>
+              <div className="text-muted-foreground mb-1 text-[11px]">{t("runOverview.outcomes")}</div>
               <div className="flex flex-wrap gap-1.5">
                 {selectedDef.outcomes.map((outcome) => (
                   <Pill key={outcome} tone={selectedOutcomes?.[outcome] ? "lime" : "slate"}>
@@ -225,7 +228,10 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
               <div className="text-[11.5px] text-slate-400">
                 {selectedRole.description}
                 <div className="text-muted-foreground mt-1 font-mono text-[10.5px]">
-                  ツール {selectedRole.allowed_tools.length} · スキル {selectedRole.skills.join(", ") || "なし"}
+                  {t("runOverview.tools", {
+                    count: selectedRole.allowed_tools.length,
+                    skills: selectedRole.skills.join(", ") || t("runOverview.none"),
+                  })}
                 </div>
               </div>
             )}
@@ -237,18 +243,19 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
         <Panel
           title={
             <span className="flex items-center gap-1.5 text-amber-200">
-              <AlertTriangle size={14} /> スキルの取りこぼし
+              <AlertTriangle size={14} /> {t("runOverview.skillProblems")}
             </span>
           }
         >
           <ul className="space-y-1 text-[12px]">
             {skillProblems.map(([role, skill]) => (
               <li key={role} className="text-slate-300">
-                <span className="font-medium">{role}</span>：
+                <span className="font-medium">{role}</span>
+                {t("runOverview.labelSeparator")}
                 <span className="font-mono text-amber-200">
                   {skill.configured.filter((name) => !skill.loaded.includes(name)).join(", ")}
-                </span>{" "}
-                が読み込まれていない
+                </span>
+                {t("runOverview.notLoaded")}
               </li>
             ))}
           </ul>
@@ -279,15 +286,18 @@ function latestNote(spans: Span[], graphName: string): string | null {
 
 /** 「今ここ」の帯：今どのノードで、何をしているか（直前の関数のノードのメモを添える）。 */
 function NowStrip({ detail, spans, now }: { detail: RunDetail; spans: Span[]; now: number }) {
+  const { t } = useTranslation();
   const run = detail.run;
   const graphs = detail.graph?.graphs ?? {};
   const current = detail.checkpoint?.current ?? null;
 
   if (run.status === "waiting") {
     return (
-      <Strip tone="amber" icon={<Hourglass size={16} />} title="待っています">
-        利用枠の上限のため{run.wait_until ? `、${formatClock(run.wait_until)} まで` : ""}待っています。
-        {run.wait_reason ? `（${run.wait_reason}）` : ""}
+      <Strip tone="amber" icon={<Hourglass size={16} />} title={t("runOverview.waitingTitle")}>
+        {t("runOverview.waiting", {
+          until: run.wait_until ? t("runOverview.waitingUntil", { time: formatClock(run.wait_until) }) : "",
+        })}
+        {run.wait_reason ? t("runOverview.waitReason", { reason: run.wait_reason }) : ""}
       </Strip>
     );
   }
@@ -297,8 +307,8 @@ function NowStrip({ detail, spans, now }: { detail: RunDetail; spans: Span[]; no
       <Strip
         tone="cyan"
         icon={<PlayCircle size={16} className="blink" />}
-        title="今ここ"
-        trailing={`${formatDuration(secondsBetween(current.started_at, null, now))} 前から`}
+        title={t("runOverview.nowTitle")}
+        trailing={t("runOverview.since", { time: formatDuration(secondsBetween(current.started_at, null, now)) })}
       >
         <span className="font-medium text-cyan-100">{nodeLabel(graphs[current.graph], current.node)}</span>
         {note && <span className="text-cyan-200/80">　{note}</span>}
@@ -307,18 +317,18 @@ function NowStrip({ detail, spans, now }: { detail: RunDetail; spans: Span[]; no
   }
   if (LIVE.has(run.status)) {
     return (
-      <Strip tone="cyan" icon={<PlayCircle size={16} />} title="今ここ">
-        次のノードに移っているところです
+      <Strip tone="cyan" icon={<PlayCircle size={16} />} title={t("runOverview.nowTitle")}>
+        {t("runOverview.moving")}
       </Strip>
     );
   }
   if (run.status === "completed") {
-    const ending = run.outcome ? nodeLabel(graphs[run.graph], run.outcome) : "終わりました";
+    const ending = run.outcome ? nodeLabel(graphs[run.graph], run.outcome) : t("runOverview.finished");
     return (
       <Strip
         tone="lime"
         icon={<CircleCheck size={16} />}
-        title="終わりました"
+        title={t("runOverview.finishedTitle")}
         trailing={run.ended_at ? formatClock(run.ended_at) : undefined}
       >
         {ending}
@@ -326,8 +336,12 @@ function NowStrip({ detail, spans, now }: { detail: RunDetail; spans: Span[]; no
     );
   }
   return (
-    <Strip tone="slate" icon={<Pause size={16} />} title={run.status === "failed" ? "失敗しました" : "止まっています"}>
-      {run.error ?? "画面の Start で続きから動かせます"}
+    <Strip
+      tone="slate"
+      icon={<Pause size={16} />}
+      title={run.status === "failed" ? t("runOverview.failedTitle") : t("runOverview.stoppedTitle")}
+    >
+      {run.error ?? t("runOverview.resumeHint")}
     </Strip>
   );
 }
@@ -364,6 +378,7 @@ function Strip({
 
 /** 最近の出来事：幅いっぱいの一覧。1 行に時刻・種類・短い説明。行を押すと全文が出る。 */
 function EventList({ spans }: { spans: Span[] }) {
+  const { t } = useTranslation();
   const events = useMemo(() => recentEvents(spans, 200), [spans]);
   const [onlyAttention, setOnlyAttention] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -374,12 +389,12 @@ function EventList({ spans }: { spans: Span[] }) {
 
   return (
     <Panel
-      title="最近の出来事"
+      title={t("runOverview.events")}
       actions={
         <div className="flex items-center gap-1 text-[11.5px]">
           {[
-            { value: false, label: `すべて ${events.length}` },
-            { value: true, label: `注意 ${attentionCount}` },
+            { value: false, label: t("runOverview.all", { count: events.length }) },
+            { value: true, label: t("runOverview.attention", { count: attentionCount }) },
           ].map((option) => (
             <button
               key={option.label}
@@ -400,7 +415,7 @@ function EventList({ spans }: { spans: Span[] }) {
     >
       {shown.length === 0 ? (
         <div className="text-muted-foreground px-2 py-1 text-[12px]">
-          {onlyAttention ? "注意の出来事はありません" : "まだありません"}
+          {onlyAttention ? t("runOverview.noAttention") : t("runOverview.noEvents")}
         </div>
       ) : (
         <ol>
@@ -415,7 +430,7 @@ function EventList({ spans }: { spans: Span[] }) {
                   className="grid w-full grid-cols-[64px_84px_minmax(0,1fr)] items-baseline gap-2 rounded-lg px-2 py-1 text-left text-[12px] hover:bg-white/[0.03]"
                 >
                   <span className="text-muted-foreground font-mono text-[11px]">{formatClock(event.time)}</span>
-                  <span className={`truncate ${EVENT_TONE[event.kind]}`}>{EVENT_LABEL[event.kind]}</span>
+                  <span className={`truncate ${EVENT_TONE[event.kind]}`}>{t(`runOverview.event.${event.kind}`)}</span>
                   <span
                     className={`${open ? "break-all whitespace-pre-wrap" : "truncate"} ${ATTENTION.has(event.kind) ? EVENT_TONE[event.kind] : "text-slate-300"}`}
                     title={open ? undefined : event.text}
@@ -434,7 +449,7 @@ function EventList({ spans }: { spans: Span[] }) {
           onClick={() => setShowAll(!showAll)}
           className="mt-1 ml-2 text-[11.5px] text-cyan-300 hover:text-cyan-200"
         >
-          {showAll ? "少なく見る" : `もっと見る（あと ${filtered.length - EVENTS_SHOWN} 件）`}
+          {showAll ? t("runOverview.less") : t("runOverview.more", { count: filtered.length - EVENTS_SHOWN })}
         </button>
       )}
     </Panel>
@@ -443,6 +458,7 @@ function EventList({ spans }: { spans: Span[] }) {
 
 /** 直近のエージェントのセッションを、トークンと時間で並べる（ふだんはたたんでおく） */
 function AgentStrip({ spans }: { spans: Span[] }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const agents = spans
     .filter((span) => kindOf(span) === "agent")
@@ -454,7 +470,7 @@ function AgentStrip({ spans }: { spans: Span[] }) {
       title={
         <button type="button" onClick={() => setOpen(!open)} className="flex items-center gap-1.5">
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-          直近のエージェントのセッション（{agents.length}）
+          {t("runOverview.agents", { count: agents.length })}
         </button>
       }
       bodyClassName={open ? "overflow-x-auto p-0" : "hidden"}
@@ -462,13 +478,13 @@ function AgentStrip({ spans }: { spans: Span[] }) {
       <table className="w-full min-w-[560px] text-[12px]">
         <thead className="text-muted-foreground text-[11px]">
           <tr className="border-b border-white/5">
-            <th className="px-4 py-2 text-left font-medium">役</th>
-            <th className="px-3 text-left font-medium">ノード</th>
-            <th className="px-3 text-left font-medium">札</th>
-            <th className="px-3 text-right font-medium">時間</th>
-            <th className="px-3 text-right font-medium">ターン</th>
-            <th className="px-3 text-right font-medium">入力</th>
-            <th className="px-4 text-right font-medium">出力</th>
+            <th className="px-4 py-2 text-left font-medium">{t("runOverview.column.role")}</th>
+            <th className="px-3 text-left font-medium">{t("runOverview.column.node")}</th>
+            <th className="px-3 text-left font-medium">{t("runOverview.column.outcome")}</th>
+            <th className="px-3 text-right font-medium">{t("runOverview.column.time")}</th>
+            <th className="px-3 text-right font-medium">{t("runOverview.column.turns")}</th>
+            <th className="px-3 text-right font-medium">{t("runOverview.column.input")}</th>
+            <th className="px-4 text-right font-medium">{t("runOverview.column.output")}</th>
           </tr>
         </thead>
         <tbody className="font-mono text-slate-300">
