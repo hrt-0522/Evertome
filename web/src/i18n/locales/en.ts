@@ -713,7 +713,6 @@ export const en: Messages = {
     emptyHint: "The chapter table appears here as the plan goes on.",
     title: "Book state",
   },
-<<<<<<< HEAD
   finish: {
     about:
       "Reads the book part by part and evens out notation, terms, wording and figures. Correctness was already checked while writing, so it isn't reviewed again here. Conflicts across chapters aren't fixed here; you decide.",
@@ -921,6 +920,4 @@ export const en: Messages = {
     historyEntry: "{{time}} · {{event}}{{note}}",
     historyEntryNote: ": {{note}}",
   },
-=======
->>>>>>> origin/main
 };
