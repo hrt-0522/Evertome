@@ -1,5 +1,13 @@
 """本をまたいだ状態の API（#379）：本ごとの行・待ちで絞る・あなたの番の数。"""
 
+from textbook_creator.delivery.domain.deployments import (
+    Deployment,
+    DeploymentAction,
+    DeploymentStatus,
+)
+from textbook_creator.delivery.domain.publishing import PublishTarget
+from textbook_creator.entrypoints.api.routers.status import publish_facts
+
 from .conftest import patch_settings
 
 
@@ -72,3 +80,47 @@ def test_each_row_carries_backup_and_publish(client, library, headers):
     assert (production["book_version"], production["changes_since"]) == (published.commit, 1)
     assert second["publish_slug"] is None
     assert all(item["deployed_at"] is None for item in second["publish"])
+
+
+def deployment(target, version, *, slug="hon", finished="2026-12-11T00:00:01+00:00", ok=True):
+    return Deployment(
+        id=f"{target}-{version}",
+        environment=target,
+        slug=slug,
+        book_id="b",
+        release_id="r" * 64,
+        book_version=version,
+        action=DeploymentAction.DEPLOY,
+        started_at="2026-12-11T00:00:00+00:00",
+        finished_at=finished,
+        status=DeploymentStatus.SUCCEEDED if ok else DeploymentStatus.FAILED,
+    )
+
+
+def test_publish_facts_show_what_is_out_and_the_changes_after_it():
+    history = [
+        deployment(PublishTarget.PREVIEW, "v1"),
+        deployment(PublishTarget.PRODUCTION, "v1", finished="2026-12-11T09:00:00+00:00"),
+        deployment(PublishTarget.PREVIEW, "v2", finished="2026-12-12T09:00:00+00:00"),
+        deployment(PublishTarget.PREVIEW, "v3", ok=False),
+        deployment(PublishTarget.PRODUCTION, "x", slug="other"),
+    ]
+    since = {"v1": 5, "v2": 1}
+    targets = publish_facts(history, "hon", since.get)
+    assert [
+        (item["target"], item["label"], item["book_version"], item["changes_since"])
+        for item in targets
+    ] == [("preview", "テスト公開", "v2", 1), ("production", "公開", "v1", 5)]
+    assert targets[1]["deployed_at"] == "2026-12-11T09:00:00+00:00"
+
+
+def test_publish_facts_for_a_book_never_published_are_empty():
+    targets = publish_facts([], "hon", lambda version: 0)
+    assert [(item["deployed_at"], item["changes_since"]) for item in targets] == [
+        (None, None),
+        (None, None),
+    ]
+    assert (
+        publish_facts([deployment(PublishTarget.PREVIEW, "v1")], "", {}.get)[0]["deployed_at"]
+        is None
+    )  # 公開用の名前がなければ出していない

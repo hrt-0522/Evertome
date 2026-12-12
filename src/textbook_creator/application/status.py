@@ -3,17 +3,14 @@
 「あなたの番」（人の答えを待っているもの。ui.md 5 節）の決め方はここだけにする。本の概要（ハブ）・
 状態の画面・ほかの入口（CLI・MCP・スマホ）は、どれも API の答えを読む。
 入力は本のまとめ（books.book_summary＋ループの状態）、要件定義の状態、動いている実行の様子。読むだけ。
-控えと公開（#101、ADR 0062）は、本の記録の控えの状態と配布の記録から、パイプラインのどこまで
-進んだかを並べる。
+控えの状態（#101、ADR 0062）の言い分けもここ。公開の状態は配布の基盤の記録から決まるので、
+生成と配布の両方を知る入口（routers/status.py）で組み立てる。
 """
 
-from collections.abc import Callable
 from typing import Any, Literal
 
 from textbook_creator.application.requirements_change import latest_change
 from textbook_creator.application.services import BookServices
-from textbook_creator.delivery.domain.deployments import Deployment, current_deployment
-from textbook_creator.delivery.domain.publishing import TARGET_LABELS, PublishTarget
 from textbook_creator.domain.versioning import BackupStatus
 
 YourTurnId = Literal["questions", "requirements", "change", "revisions", "assets"]
@@ -173,37 +170,4 @@ def backup_facts(backup: BackupStatus) -> dict[str, Any]:
         "last_push_at": backup.last_push_at,
         "unpushed": backup.unpushed,
         "error": backup.last_error,
-    }
-
-
-def publish_facts(
-    history: list[Deployment], slug: str, records_since: Callable[[str], int | None]
-) -> list[dict[str, Any]]:
-    """公開の先ごとに、今出ている本のバージョンと、そのあとに直した記録の数。
-
-    history は配布の記録（古い順、全部の本）。slug が空なら出していない。
-    records_since は本のバージョンより新しい記録の数（記録にない版なら None）。
-    """
-    facts = []
-    for target in PublishTarget:
-        current = current_deployment(history, target, slug) if slug else None
-        facts.append(
-            {
-                "target": target.value,
-                "label": TARGET_LABELS[target],
-                "deployed_at": current.finished_at if current else None,
-                "book_version": current.book_version if current else None,
-                "changes_since": records_since(current.book_version) if current else None,
-            }
-        )
-    return facts
-
-
-def pipeline_facts(services: BookServices, history: list[Deployment], slug: str) -> dict[str, Any]:
-    """本 1 冊の控えと公開（状態の行に足す）。git は数えるだけで、差分は計算しない。"""
-    versioning = services.versioning
-    return {
-        "publish_slug": slug or None,
-        "backup": backup_facts(versioning.backup_status()),
-        "publish": publish_facts(history, slug, versioning.records_since),
     }

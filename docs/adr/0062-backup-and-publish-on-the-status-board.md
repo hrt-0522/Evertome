@@ -10,7 +10,7 @@
 ## 決定
 
 1. 状態の行（`BookStatusRow`）に、`publish_slug`、`backup`（未設定 none・済み ok・送っていない記録あり behind・送れなかった error、最後に送った時刻、送っていない数、理由）、`publish`（テスト公開・公開の順に、今出ているものを出した時刻・本のバージョン・そのあとに直した記録の数）を足す。新しい操作は作らず `GET /status` の答えを広げる
-2. 決め方は `application/status.py` の `backup_facts`・`publish_facts`・`pipeline_facts` の 1 か所にする。送れなかった理由があれば、送っていない数より先に「送れなかった」にする
+2. 控えの言い分けは `application/status.py` の `backup_facts` の 1 か所にする。送れなかった理由があれば、送っていない数より先に「送れなかった」にする。公開の状態は配布の基盤の記録から決まり、生成（application）は配布（delivery）を知らない決まり（[0047](0047-split-delivery-platform.md)、`lint-imports`）なので、両方を知る入口の `routers/status.py` の `publish_facts` で組み立てる
 3. 「公開したあとに直した数」は、今出ている本のバージョン（配布の記録の `book_version`。公開のときに `publish_message` で残す記録の commit）より新しい記録の数。`BookVersioning.records_since` が `git rev-list --count <版>..HEAD` で数える。差分は計算しない。記録にない版なら null
 4. 配布の記録（`deployments.jsonl`）は、問い合わせ 1 回につき全部の本で 1 回だけ読む
 5. 画面は表「本の状態」に「控え」と「公開」の列を足し、どちらも押すとその本の公開のページに移る。送っていない記録や、公開のあとに直した記録があるときは色を変える

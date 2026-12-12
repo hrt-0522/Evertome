@@ -1,12 +1,6 @@
 """本をまたいだ状態（#379）：あなたの番・待ち・今の場所を、本のまとめと要件定義の状態から決める。"""
 
 from textbook_creator.application import status
-from textbook_creator.delivery.domain.deployments import (
-    Deployment,
-    DeploymentAction,
-    DeploymentStatus,
-)
-from textbook_creator.delivery.domain.publishing import PublishTarget
 from textbook_creator.domain.versioning import BackupStatus
 
 
@@ -158,7 +152,7 @@ def test_the_board_filters_by_wait_but_counts_your_turn_over_all_books():
     assert [row["book_id"] for row in everything["items"]] == ["a", "b"]
 
 
-# ---- 控えと公開（#101） ----
+# ---- 控え（#101） ----
 
 
 def test_backup_without_a_remote_is_not_set_up():
@@ -183,49 +177,3 @@ def test_backup_that_failed_to_send_keeps_the_reason():
 def test_backup_all_sent_is_done():
     backup = status.backup_facts(BackupStatus(remote_url="https://github.com/o/b.git"))
     assert backup["state"] == "ok" and backup["label"] == "済み"
-
-
-def deployment(target, version, *, slug="hon", finished="2026-12-11T00:00:01+00:00", ok=True):
-    return Deployment(
-        id=f"{target}-{version}",
-        environment=target,
-        slug=slug,
-        book_id="b",
-        release_id="r" * 64,
-        book_version=version,
-        action=DeploymentAction.DEPLOY,
-        started_at="2026-12-11T00:00:00+00:00",
-        finished_at=finished,
-        status=DeploymentStatus.SUCCEEDED if ok else DeploymentStatus.FAILED,
-    )
-
-
-def test_publish_facts_show_what_is_out_and_the_changes_after_it():
-    history = [
-        deployment(PublishTarget.PREVIEW, "v1"),
-        deployment(PublishTarget.PRODUCTION, "v1", finished="2026-12-11T09:00:00+00:00"),
-        deployment(PublishTarget.PREVIEW, "v2", finished="2026-12-12T09:00:00+00:00"),
-        deployment(PublishTarget.PREVIEW, "v3", ok=False),
-        deployment(PublishTarget.PRODUCTION, "x", slug="other"),
-    ]
-    since = {"v1": 5, "v2": 1}
-    targets = status.publish_facts(history, "hon", since.get)
-    assert [
-        (item["target"], item["label"], item["book_version"], item["changes_since"])
-        for item in targets
-    ] == [("preview", "テスト公開", "v2", 1), ("production", "公開", "v1", 5)]
-    assert targets[1]["deployed_at"] == "2026-12-11T09:00:00+00:00"
-
-
-def test_publish_facts_for_a_book_never_published_are_empty():
-    targets = status.publish_facts([], "hon", lambda version: 0)
-    assert [(item["deployed_at"], item["changes_since"]) for item in targets] == [
-        (None, None),
-        (None, None),
-    ]
-    assert (
-        status.publish_facts([deployment(PublishTarget.PREVIEW, "v1")], "", {}.get)[0][
-            "deployed_at"
-        ]
-        is None
-    )  # 公開用の名前がなければ出していない
