@@ -1,13 +1,17 @@
 import type { ChapterRound, RoundReview, Span } from "../api/models";
+import { i18n } from "../i18n";
 import { ATTR } from "./spans";
 
 const ROUND = "graphloop.context.round";
 
 /** 検査役の名前と、周の記録の中の判定（write/rounds/ のファイル） */
-const REVIEWERS: Record<string, { label: string; pick: (round: ChapterRound) => RoundReview | null }> = {
-  content_reviewer: { label: "内容の検査", pick: (round) => round.content },
-  citation_reviewer: { label: "出典の検査", pick: (round) => round.citations },
-  code_verifier: { label: "コードの検証", pick: (round) => round.verify },
+const REVIEWERS: Record<
+  string,
+  { label: "content" | "citations" | "verify"; pick: (round: ChapterRound) => RoundReview | null }
+> = {
+  content_reviewer: { label: "content", pick: (round) => round.content },
+  citation_reviewer: { label: "citations", pick: (round) => round.citations },
+  code_verifier: { label: "verify", pick: (round) => round.verify },
 };
 
 export interface Verdict {
@@ -16,7 +20,7 @@ export interface Verdict {
 }
 
 function findings(count: number) {
-  return count > 0 ? `（指摘 ${count}）` : "";
+  return count > 0 ? i18n.t("verdict.findings", { count }) : "";
 }
 
 /**
@@ -28,17 +32,22 @@ export function verdictFor(span: Span, rounds: ChapterRound[]): Verdict | null {
   const round = rounds.find((entry) => entry.round === roundNumber) ?? null;
   if (span.attributes[ATTR.node] === "gate" && span.attributes[ATTR.outcome] != null) {
     const passed = span.attributes[ATTR.outcome] === "passed";
-    if (passed) return { text: "関門：合格", passed };
+    if (passed) return { text: i18n.t("verdict.gatePassed"), passed };
     const count = round
       ? [round.content, round.citations, round.verify].reduce((sum, review) => sum + (review?.errors.length ?? 0), 0)
       : 0;
-    return { text: `関門：不合格${findings(count)}`, passed };
+    return { text: i18n.t("verdict.gateFailed", { findings: findings(count) }), passed };
   }
   const reviewer = REVIEWERS[String(span.attributes[ATTR.agent] ?? "")];
   const review = reviewer && round ? reviewer.pick(round) : null;
   if (!reviewer || !review) return null;
   return {
-    text: `${reviewer.label}：${review.passed ? "合格" : `不合格${findings(review.errors.length)}`}`,
+    text: i18n.t("verdict.reviewer", {
+      reviewer: i18n.t(`verdict.${reviewer.label}`),
+      result: review.passed
+        ? i18n.t("verdict.passed")
+        : i18n.t("verdict.failed", { findings: findings(review.errors.length) }),
+    }),
     passed: review.passed,
   };
 }
