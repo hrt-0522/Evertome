@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useSession } from "../../api/hooks";
 import { SHELL_LABELS } from "../../lib/router";
 
@@ -7,6 +8,7 @@ import { SHELL_LABELS } from "../../lib/router";
  * ログインを使わずに開けるので出さない。押すと、提供元の側のログインも終える。
  */
 export function LogoutButton({ collapsed }: { collapsed: boolean }) {
+  const { t } = useTranslation();
   const { data: session } = useSession();
   const signedIn = session?.kind === "token";
 
@@ -14,7 +16,7 @@ export function LogoutButton({ collapsed }: { collapsed: boolean }) {
   return (
     <a
       href="/api/v1/session:logout"
-      title="ログアウト（ID 提供元のログインも終える）"
+      title={t("shell.signOutHint")}
       className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] hover:bg-white/5 hover:text-slate-300"
     >
       <LogOut size={16} className="shrink-0" />

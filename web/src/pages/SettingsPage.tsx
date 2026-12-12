@@ -1,8 +1,10 @@
-import { Server } from "lucide-react";
+import { Languages, Server } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useServer } from "../api/hooks";
 import { PublishSettingsPanel } from "../components/book/PublishPanel";
 import { LoginPanel } from "../components/layout/LoginPanel";
 import { formatDateTime } from "../lib/format";
+import { LANGUAGES, LANGUAGE_NAMES, setLanguage, type Language } from "../i18n";
 import { SHELL_LABELS } from "../lib/router";
 
 /**
@@ -10,14 +12,14 @@ import { SHELL_LABELS } from "../lib/router";
  * エージェントのログイン・公開の設定・サーバーの状態。
  */
 export function SettingsPage() {
+  const { t } = useTranslation();
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div>
         <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.settings}</h1>
-        <p className="text-muted-foreground text-[13px]">
-          全部の本で共通の設定です。本ごとの設定は、本の中の「Settings」にあります。
-        </p>
+        <p className="text-muted-foreground text-[13px]">{t("settings.about")}</p>
       </div>
+      <LanguageSettings />
       <LoginPanel />
       <PublishSettingsPanel />
       <ServerStatus />
@@ -25,29 +27,65 @@ export function SettingsPage() {
   );
 }
 
+/** 表示する言語（#429、ADR 0074）。選ぶとすぐ切り替わり、このブラウザに覚える。 */
+function LanguageSettings() {
+  const { t, i18n } = useTranslation();
+  const current = i18n.language as Language;
+  return (
+    <section className="glass space-y-3 rounded-2xl p-4">
+      <fieldset className="space-y-2">
+        <legend className="flex items-center gap-3">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+            <Languages size={17} />
+          </span>
+          <span className="text-[14px] font-semibold text-slate-100">{t("settings.language.section")}</span>
+        </legend>
+        <p className="text-muted-foreground text-[12px]">
+          {t("settings.language.about")} {t("settings.language.untranslated")}
+        </p>
+        <div className="flex gap-4 text-[13px] text-slate-200">
+          {LANGUAGES.map((language) => (
+            <label key={language} lang={language} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="language"
+                value={language}
+                checked={current === language}
+                onChange={() => void setLanguage(language)}
+              />
+              {LANGUAGE_NAMES[language]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </section>
+  );
+}
+
 /** サーバーの状態：API のバージョン・本を置くフォルダ・起こした時刻・古いコードのままか。 */
 function ServerStatus() {
+  const { t } = useTranslation();
   const { data: server, error } = useServer();
   return (
-    <section aria-label="サーバーの状態" className="glass space-y-3 rounded-2xl p-4">
+    <section aria-label={t("settings.server.section")} className="glass space-y-3 rounded-2xl p-4">
       <div className="flex items-center gap-3">
         <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-400/10 text-violet-300">
           <Server size={17} />
         </div>
-        <div className="text-[14px] font-semibold text-slate-100">サーバーの状態</div>
+        <div className="text-[14px] font-semibold text-slate-100">{t("settings.server.section")}</div>
       </div>
       {error && <p className="text-[12px] text-rose-400">{error}</p>}
       {server && (
         <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-[12.5px]">
-          <dt className="text-muted-foreground">API のバージョン</dt>
+          <dt className="text-muted-foreground">{t("settings.server.apiVersion")}</dt>
           <dd className="font-mono text-slate-200">{server.api_version}</dd>
-          <dt className="text-muted-foreground">本を置くフォルダ</dt>
+          <dt className="text-muted-foreground">{t("settings.server.booksDir")}</dt>
           <dd className="font-mono break-all text-slate-200">{server.books_dir}</dd>
-          <dt className="text-muted-foreground">起こした時刻</dt>
+          <dt className="text-muted-foreground">{t("settings.server.startedAt")}</dt>
           <dd className="text-slate-200">{formatDateTime(new Date(server.started_at * 1000).toISOString())}</dd>
-          <dt className="text-muted-foreground">コード</dt>
+          <dt className="text-muted-foreground">{t("settings.server.code")}</dt>
           <dd className={server.code_outdated ? "text-amber-200" : "text-slate-200"}>
-            {server.code_outdated ? "更新前の古いコードで動いています（上の案内で起こし直します）" : "最新"}
+            {server.code_outdated ? t("settings.server.outdated") : t("settings.server.latest")}
           </dd>
         </dl>
       )}

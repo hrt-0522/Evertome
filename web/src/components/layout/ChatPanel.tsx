@@ -1,8 +1,9 @@
 import { Bot, Check, ListPlus, Loader2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api/client";
 import { useChat, useInvalidate, useStore } from "../../api/hooks";
-import type { ChatEntry, ChatProposal, ChatProposalKind, ChatState } from "../../api/models";
+import type { ChatEntry, ChatProposal, ChatState } from "../../api/models";
 import { queryKeys } from "../../api/queries";
 import { Link } from "@tanstack/react-router";
 import { SHELL_LABELS, revisionsLink } from "../../lib/router";
@@ -39,14 +40,6 @@ function takePendingInsert(): string | null {
 const PRIMARY =
   "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
 
-// 案の種類ごとの札とボタン
-const PROPOSAL_LABEL: Record<ChatProposalKind, { title: string; button: string }> = {
-  fix: { title: "修正項目の案", button: "修正項目にする" },
-  rewrite: { title: "章を書き直す案", button: "章の書き直しにする" },
-  retry: { title: "やり直す案", button: "やり直す" },
-  decline: { title: "見送る案", button: "見送る" },
-};
-
 export function useChatOpen() {
   return useStoredBoolean(OPEN_KEY, false);
 }
@@ -70,6 +63,7 @@ export function ChatPanel({
   onResize: (width: number) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   // 広い画面では本文の横に並べ、狭い画面（1024px 未満）では本文の上に重ねる
   return (
     <aside
@@ -77,21 +71,21 @@ export function ChatPanel({
       style={{ width: `min(${width}px, 100vw)` }}
       className="fixed inset-y-0 right-0 z-40 flex shrink-0 flex-col border-l border-white/5 bg-slate-950/95 shadow-2xl backdrop-blur lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:bg-black/20 lg:shadow-none"
     >
-      <ResizeHandle rule={CHAT_WIDTH} width={width} onResize={onResize} side="left" label="チャット欄の幅を変える" />
+      <ResizeHandle rule={CHAT_WIDTH} width={width} onResize={onResize} side="left" label={t("chat.resize")} />
       <header className="flex items-center justify-between border-b border-white/5 px-4 py-3">
         <div>
           <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-100">
             <Bot size={15} /> {SHELL_LABELS.chat}
           </div>
           <div className="text-muted-foreground text-[11px]">
-            {section === "revise" ? "使い方の説明と、修正の聞き取り" : "使い方の説明"}
+            {section === "revise" ? t("chat.roleRevise") : t("chat.roleDefault")}
           </div>
         </div>
         <button
           type="button"
           onClick={onClose}
-          title="閉じる"
-          aria-label="閉じる"
+          title={t("common.close")}
+          aria-label={t("common.close")}
           className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5"
         >
           <X size={16} />
@@ -100,7 +94,7 @@ export function ChatPanel({
       {bookId ? (
         <ChatBody key={bookId} bookId={bookId} section={section} />
       ) : (
-        <div className="p-4 text-[13px] text-slate-400">本を開くと使えます。会話は本ごとに残ります。</div>
+        <div className="p-4 text-[13px] text-slate-400">{t("chat.noBook")}</div>
       )}
     </aside>
   );
@@ -108,6 +102,7 @@ export function ChatPanel({
 
 function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
   // 会話・考えている様子・仕事が変わったら、知らせで読み直す（queries.ts）
+  const { t } = useTranslation();
   const chat = useChat(bookId);
   const state = chat.data;
   const store = useStore();
@@ -156,10 +151,8 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {state && state.conversation.length === 0 && (
           <div className="rounded-xl bg-white/[0.03] p-3 text-[13.5px] leading-relaxed text-slate-400 ring-1 ring-white/5">
-            Textbook Creator の使い方や、この本の状態を聞けます。
-            {section === "revise"
-              ? " 直したいところを書くと、修正項目の案にします。要確認の項目は、やり直す・章を書き直す・見送るの案にします。案はボタンを押すまで何も変えません。"
-              : " 本を直したいときは、「Revisions」のページで話しかけてください。"}
+            {t("chat.intro")}
+            {section === "revise" ? t("chat.introRevise") : t("chat.introDefault")}
           </div>
         )}
         {state?.conversation.map((entry, index) => (
@@ -181,7 +174,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
           <div className="flex items-start gap-2 text-[13px] text-slate-400">
             <Loader2 size={14} className="mt-0.5 animate-spin" />
             <div>
-              考えています…
+              {t("chat.thinking")}
               {state?.activity?.steps.slice(-3).map((step, index) => (
                 <div key={index} className="text-muted-foreground truncate text-[12px]">
                   {step.what}
@@ -200,12 +193,8 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
         <Composer
           form={form}
           disabled={disabled || !state}
-          submitLabel="送る"
-          placeholder={
-            section === "revise"
-              ? "直したいところや、聞きたいこと（⌘ + Enter で送る）"
-              : "聞きたいこと（⌘ + Enter で送る）"
-          }
+          submitLabel={t("chat.send")}
+          placeholder={section === "revise" ? t("chat.placeholderRevise") : t("chat.placeholderDefault")}
           onSubmit={(answers, text) =>
             run(
               () => api.sendChat(bookId, { text, answers, page: section }),
@@ -231,6 +220,7 @@ function Entry({
   disabled: boolean;
   onAccept: (proposal: ChatProposal) => void;
 }) {
+  const { t } = useTranslation();
   if (entry.role === "system") {
     return <div className="text-muted-foreground text-center text-[12.5px]">{entry.text}</div>;
   }
@@ -252,7 +242,7 @@ function Entry({
       {entry.proposals?.map((proposal) => {
         const itemId = accepted[proposal.id];
         const kind = proposal.kind ?? "fix";
-        const label = PROPOSAL_LABEL[kind];
+        const label = { title: t(`chat.proposal.${kind}.title`), button: t(`chat.proposal.${kind}.button`) };
         const onItem = kind === "retry" || kind === "decline";
         return (
           <div
@@ -261,19 +251,31 @@ function Entry({
             className="mr-2 rounded-xl bg-violet-400/[0.07] p-3 text-[13.5px] leading-relaxed ring-1 ring-violet-400/25"
           >
             <div className="mb-1 text-[12px] font-medium text-violet-300">
-              {label.title}（{onItem ? `${proposal.item_id}、` : ""}
-              {proposal.pages.join("、")}）
+              {t("chat.proposalHeading", {
+                title: label.title,
+                targets: [...(onItem ? [proposal.item_id] : []), ...proposal.pages].join(t("chat.listSeparator")),
+              })}
             </div>
-            {proposal.location && <div className="text-slate-400">場所：{proposal.location}</div>}
+            {proposal.location && (
+              <div className="text-slate-400">
+                {t("chat.location")}
+                {proposal.location}
+              </div>
+            )}
             <div className="text-slate-100">
-              {onItem && <span className="text-slate-400">理由：</span>}
+              {onItem && <span className="text-slate-400">{t("chat.reason")}</span>}
               {proposal.problem}
             </div>
-            {proposal.request && <div className="mt-1 text-slate-400">直し方：{proposal.request}</div>}
+            {proposal.request && (
+              <div className="mt-1 text-slate-400">
+                {t("chat.request")}
+                {proposal.request}
+              </div>
+            )}
             <div className="mt-2">
               {itemId ? (
                 <Link {...revisionsLink(bookId)} className="inline-flex items-center gap-1 text-[12px] text-lime-300">
-                  <Check size={13} /> {onItem ? `${itemId} に反映しました` : `修正項目 ${itemId} にしました`}
+                  <Check size={13} /> {onItem ? t("chat.appliedToItem", { itemId }) : t("chat.madeItem", { itemId })}
                 </Link>
               ) : (
                 <button type="button" className={PRIMARY} disabled={disabled} onClick={() => onAccept(proposal)}>
