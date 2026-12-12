@@ -3,8 +3,23 @@
 import asyncio
 import json
 
+import pytest
+from fastapi.testclient import TestClient
+
 from evertome.application.events import EventLog
 from evertome.entrypoints.api.routers.events import stream
+
+from .conftest import AUTH
+
+
+@pytest.fixture
+def client(app) -> TestClient:
+    """このファイルは見回りを手で回すので、サーバーを起動しない。
+
+    起動すると、サーバーの見回りも同時に回る。見回りは「集める」と「比べて当てはめる」の間に
+    もう一方が入ると、古い集めた結果を当てはめて、起きていないイベントを出す（#270）。
+    """
+    return TestClient(app, headers=AUTH)
 
 
 def scan(client):

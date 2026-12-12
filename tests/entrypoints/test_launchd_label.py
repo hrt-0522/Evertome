@@ -5,6 +5,7 @@ from evertome.entrypoints import cli
 
 def test_server_label_is_evertome():
     assert cli.SERVER_LABEL == "local.evertome.server"
+    assert cli.WORKER_LABEL == "local.evertome.worker"
 
 
 def test_writing_launchd_removes_the_legacy_plist(tmp_path, monkeypatch, capsys):
@@ -15,6 +16,7 @@ def test_writing_launchd_removes_the_legacy_plist(tmp_path, monkeypatch, capsys)
     legacy.write_text("<plist/>", encoding="utf-8")
     assert cli.write_server_launchd(True) == 0
     assert (agents / "local.evertome.server.plist").exists()
+    assert (agents / "local.evertome.worker.plist").exists()
     assert not legacy.exists()
     out = capsys.readouterr().out
     assert "launchctl bootout gui/$(id -u)/local.textbook-creator.server" in out
