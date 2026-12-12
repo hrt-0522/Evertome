@@ -262,12 +262,44 @@ jobs:
             exit 1
           fi
 
+  # main のルールセット（infra/github/main-ruleset.json。#403）が求める印を、PR の先頭の commit に出す。
+  # 重いジョブまで全部「通った」ときだけ出す。飛ばした（skipped）ジョブは GitHub の必須の検査では通ったと
+  # 数えられるので、ジョブの名前ではなくこの印を必須にする。ラベル付きの PR の軽い CI では出さない
+  full-ci-status:
+    name: CI の結果を main の保護に知らせる
+    needs: [pr-rules, docs-freshness, python, api, web]
+    if: >-
+      always()
+      && needs.pr-rules.result == 'success'
+      && needs.docs-freshness.result == 'success'
+      && needs.python.result == 'success'
+      && needs.api.result == 'success'
+      && needs.web.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      statuses: write
+    steps:
+      - name: 重い検査まで通ったと記す
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          # pull_request の github.sha は試しのマージの commit なので、PR の先頭を使う
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          gh api "repos/$REPOSITORY/statuses/$HEAD_SHA"
+          -f state=success
+          -f context=CI（重い検査まで通った）
+          -f description="PR の決まり・文書の鮮度・Python・API・画面が通った"
+          -f target_url="$RUN_URL"
+
   # 自動マージの列が dispatch した CI（#159・#236）では、終わったら（通っても落ちても）列を進める。
   # GITHUB_TOKEN で起こした run の終わりでは workflow_run が起きず、automerge.yml が動かないため（#174）。
   # 落ちたときも呼ばないと、列が先頭で止まる
   automerge:
     name: 自動マージ（列を進める）
-    needs: [pr-rules, docs-freshness, python, api, web]
+    needs: [pr-rules, docs-freshness, python, api, web, full-ci-status]
     if: always() && github.event_name == 'workflow_dispatch' && github.ref_name != 'main'
     permissions:
       contents: write

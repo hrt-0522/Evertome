@@ -50,6 +50,7 @@ Textbook Creator そのものを作るための文書です。アプリの使い
 | 詳細設計 | セキュリティ | 脅威・鍵と秘密・閉じ込め・外からの入口 | 脅威モデル | [design/security.md](design/security.md) |
 | 品質の確かめ | テストの方針 | テストの種類の使い分けと、CI で回すもの | ― | [development/testing.md](development/testing.md) |
 | 運用 | 運用の手順 | 起動・更新・控え・公開・止まったときの対応 | 手順書 | [operations/runbook.md](operations/runbook.md) |
+| 運用 | GitHub の設定 | main を守るルールセットと当て方 | 手順書 | [operations/github.md](operations/github.md) |
 | 運用 | ID 提供元 | Auth0 の用意・当て方・戻し方 | 手順書 | [operations/identity-provider.md](operations/identity-provider.md) |
 | 運用 | 監視の目標 | 何を見て、どうなったら知らせるか | SLO | [operations/slo.md](operations/slo.md) |
 | 運用 | 障害の振り返り | 起きたこと・原因・直したこと | ポストモーテム | [operations/incidents/](operations/incidents/README.md) |
