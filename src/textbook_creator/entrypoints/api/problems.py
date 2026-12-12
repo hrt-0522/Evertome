@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from textbook_creator.application.jobs import JobBusyError
@@ -43,8 +43,16 @@ class InvalidField(BaseModel):
     type: str | None = None
 
 
+def _type_is_always_sent(schema: dict[str, Any]) -> None:
+    """type は既定値（about:blank）でもいつも返すので、約束では必須にする（#366）。
+    errors は、なければ省くので任意のまま。"""
+    schema["required"] = [*schema.get("required", []), "type"]
+
+
 class ProblemDetails(BaseModel):
     """失敗の形（RFC 9457 に code と errors を足したもの）。"""
+
+    model_config = ConfigDict(json_schema_extra=_type_is_always_sent)
 
     type: str = "about:blank"
     title: str

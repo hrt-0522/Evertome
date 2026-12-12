@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from textbook_creator.common.text import shorten
 
@@ -123,6 +123,9 @@ class CitedSource:
 
 class LinkSummary(BaseModel):
     """URL（か検索語）ごとのまとめ。画面の一覧の 1 行。"""
+
+    # API の答えでは、既定値のある項目もいつも返すので必須と約束する（#366）
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     tool: LinkTool
     target: str

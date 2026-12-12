@@ -193,3 +193,45 @@ def test_every_operation_documents_problem_responses():
             for status in ("4XX", "5XX"):
                 content = operation["responses"][status]["content"]
                 assert list(content) == ["application/problem+json"], (method, path)
+
+
+def referenced_schemas(node: object, schemas: dict, seen: set[str]) -> set[str]:
+    """node から $ref でたどれる components の型の名前（たどった先もたどる）。"""
+    if isinstance(node, dict):
+        reference = node.get("$ref")
+        if isinstance(reference, str) and reference.startswith("#/components/schemas/"):
+            name = reference.rsplit("/", 1)[1]
+            if name not in seen:
+                seen.add(name)
+                referenced_schemas(schemas[name], schemas, seen)
+        for value in node.values():
+            referenced_schemas(value, schemas, seen)
+    elif isinstance(node, list):
+        for value in node:
+            referenced_schemas(value, schemas, seen)
+    return seen
+
+
+def test_response_schemas_require_every_defaulted_field():
+    """答えにだけ出る型は、既定値のある項目もいつも返すので必須と約束する（#366）。
+
+    要求に出る型は、既定値のある項目を送らなくてよいので除く。既定値が null の項目は、
+    なければ省く（Problem Details の errors など）ので除く。
+    """
+    document = openapi_document()
+    schemas = document["components"]["schemas"]
+    in_requests: set[str] = set()
+    in_responses: set[str] = set()
+    for item in document["paths"].values():
+        for method, operation in item.items():
+            if method not in METHODS:
+                continue
+            referenced_schemas(operation.get("requestBody", {}), schemas, in_requests)
+            referenced_schemas(operation.get("responses", {}), schemas, in_responses)
+    missing = [
+        f"{name}.{field}"
+        for name in sorted(in_responses - in_requests)
+        for field, spec in schemas[name].get("properties", {}).items()
+        if spec.get("default") is not None and field not in schemas[name].get("required", [])
+    ]
+    assert not missing, f"答えの型で、既定値のある項目が必須になっていません：{missing}"

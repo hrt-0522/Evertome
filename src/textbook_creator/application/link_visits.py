@@ -14,7 +14,7 @@
 import logging
 from collections.abc import Iterable
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from textbook_creator.application.services import BookServices
 from textbook_creator.application.site.pages import read_references
@@ -31,6 +31,9 @@ logger = logging.getLogger(__name__)
 
 class OutcomeCounts(BaseModel):
     """WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。"""
+
+    # API の答えでは、既定値のある項目もいつも返すので必須と約束する（#366）
+    model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
     取れた: int = 0
     転送: int = 0

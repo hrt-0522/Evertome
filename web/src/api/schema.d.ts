@@ -3168,7 +3168,7 @@ export interface components {
              * Books
              * @description 本をまたいだ一覧のときの本の ID
              */
-            books?: string[];
+            books: string[];
             /**
              * Checked On
              * @description references.tsv の確認日（いちばん新しいもの）
@@ -3185,7 +3185,7 @@ export interface components {
              * Cited In
              * @description 引用した章
              */
-            cited_in?: string[];
+            cited_in: string[];
             /** First At */
             first_at: string;
             /** Last At */
@@ -3201,7 +3201,7 @@ export interface components {
              */
             last_outcome: "取れた" | "転送" | "失敗" | "空" | "結果なし";
             /** Last Status */
-            last_status?: number | null;
+            last_status: number | null;
             /**
              * Outcomes
              * @description 結果ごとの回数
