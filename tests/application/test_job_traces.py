@@ -60,3 +60,29 @@ def test_other_jobs_do_not_make_a_trace(tmp_path):
     services, job = run_job(tmp_path, "llm_evaluation", work)
     assert not (services.paths.jobs_dir / job.id).exists()
     assert services.jobs.get(job.id).state == "succeeded"
+
+
+# ---- 仕事の結果の一言（#269） ----
+
+
+def test_a_job_keeps_the_summary_its_work_returns(tmp_path):
+    async def work():
+        return "テスト公開しました"
+
+    services, job = run_job(tmp_path, "publish", work)
+    saved = services.jobs.get(job.id)
+    assert saved is not None
+    assert (saved.state, saved.summary) == ("succeeded", "テスト公開しました")
+
+
+def test_a_job_without_a_summary_and_an_old_record_have_none(tmp_path):
+    async def work():
+        return None
+
+    services, job = run_job(tmp_path, "ledger_triage", work)
+    saved = services.jobs.get(job.id)
+    assert saved is not None and saved.summary is None
+    from textbook_creator.domain.jobs import Job
+
+    old = {"id": job.id, "kind": "chat_turn", "state": "succeeded", "accepted_at": "t"}
+    assert Job.from_json(old).summary is None

@@ -1,21 +1,39 @@
 import { Globe } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
-import { useDeployments, useInvalidate, usePublishConditions, usePublishSettings, useStore } from "../../api/hooks";
+import {
+  useAwaitJob,
+  useDeployments,
+  useInvalidate,
+  usePublishConditions,
+  usePublishSettings,
+  useStore,
+} from "../../api/hooks";
 import { queryKeys } from "../../api/queries";
-import type {
-  Book,
-  Deployment,
-  PreviewConditions,
-  PublishResult,
-  PublishSettings,
-  PublishTarget,
-} from "../../api/models";
+import type { Book, Deployment, JobInfo, PreviewConditions, PublishSettings, PublishTarget } from "../../api/models";
 import { Link } from "@tanstack/react-router";
 import { formatDateTime } from "../../lib/format";
 import { settingsLink } from "../../lib/router";
 
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
+
+/** 仕事の結果の一言を、中の URL（本の URL）だけリンクにして出す（#269） */
+export function SummaryText({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s）。]+)/);
+  return (
+    <p>
+      {parts.map((part, index) =>
+        index % 2 === 1 ? (
+          <a key={index} href={part} target="_blank" rel="noreferrer" className="font-mono text-cyan-300 underline">
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </p>
+  );
+}
 
 const INPUT =
   "min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 font-mono text-[12.5px] text-slate-100 disabled:opacity-50";
@@ -286,7 +304,7 @@ function deploymentLine(deployment: Deployment) {
  */
 function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet: boolean; blocker: string | null }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [result, setResult] = useState<PublishResult | null>(null);
+  const [summary, setSummary] = useState<string | null>(null);
   const [actionError, setError] = useState<string | null>(null);
   // 公開の先の様子と条件。公開・バージョンの記録が変わった知らせで読み直す（queries.ts）
   const deploymentsQuery = useDeployments(book.id);
@@ -296,13 +314,16 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
   const error = actionError ?? deploymentsQuery.error ?? conditionsQuery.error;
   const invalidate = useInvalidate();
   const reload = () => invalidate(queryKeys.delivery(book.id));
+  const awaitJob = useAwaitJob();
 
-  const run = async (key: string, action: () => Promise<PublishResult>) => {
+  // 公開・戻すは仕事（202）。受け付けたら、終わるまで仕事の知らせで待つ（#269）
+  const run = async (key: string, action: () => Promise<JobInfo>) => {
     setBusy(key);
     setError(null);
-    setResult(null);
+    setSummary(null);
     try {
-      setResult(await action());
+      const job = await awaitJob(await action());
+      setSummary(job.summary ?? "");
     } catch (caught) {
       setError(errorText(caught));
     } finally {
@@ -386,28 +407,10 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
         </ul>
       )}
       {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}
-      {result && (
+      {summary !== null && (
         <div className="rounded-xl border border-white/5 p-3 text-[12.5px] text-slate-300">
-          {result.changed ? (
-            <p>
-              {result.target_label}
-              {result.action === "rollback" ? "を戻しました" : "しました"}（{result.branch} ブランチ、commit{" "}
-              <span className="font-mono">{result.commit?.slice(0, 7)}</span>）。Cloudflare Pages が出し終わるまで、1〜2
-              分かかります。
-            </p>
-          ) : (
-            <p>前に出したものと中身が同じなので、何もしませんでした（{result.branch} ブランチ）。</p>
-          )}
-          {result.url ? (
-            <a
-              href={result.url}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-1 inline-block font-mono text-cyan-300 underline"
-            >
-              {result.url}
-            </a>
-          ) : (
+          <SummaryText text={summary} />
+          {!summary.includes("http") && !summary.includes("何もしませんでした") && (
             <p className="text-muted-foreground mt-1">
               {siteUrlSet
                 ? "テスト公開の URL は、サイトの URL が *.pages.dev のときだけ出せます。"

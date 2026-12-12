@@ -21,7 +21,8 @@ from textbook_creator.workflow.tracing.tracer import SpanStatus
 
 logger = logging.getLogger(__name__)
 
-Work = Callable[[], Awaitable[None]]
+# 仕事の中身。終わったら、何をしたかの一言を返してよい（仕事の summary に残る。#269）
+Work = Callable[[], Awaitable[str | None]]
 
 # 1 回のやり取りを 1 つのトレースにする仕事（#376、ADR 0061）。置き場は仕事の記録の隣
 # （books/<本>/jobs/<仕事>/spans.jsonl）で、同じスパンを OpenTelemetry にも出す
@@ -108,12 +109,13 @@ class JobRunner:
         services.jobs.save(job)
         root = job_root_span(services, job) if job.kind in TRACED_JOBS else None
         status: SpanStatus = "ok"
+        summary: str | None = None
         try:
             if root is None:
-                await work()
+                summary = await work()
             else:
                 with span_in_context(root):
-                    await work()
+                    summary = await work()
         except asyncio.CancelledError:
             status = "interrupted"
             services.jobs.save(job.finished("canceled", now_iso(), "取り消しました"))
@@ -123,7 +125,7 @@ class JobRunner:
             logger.exception("仕事に失敗しました：%s（%s）", job.id, job.kind)
             services.jobs.save(job.finished("failed", now_iso(), str(error)))
         else:
-            services.jobs.save(job.finished("succeeded", now_iso()))
+            services.jobs.save(job.finished("succeeded", now_iso(), summary=summary))
         finally:
             if root is not None:
                 root.end(status)

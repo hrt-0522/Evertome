@@ -106,10 +106,3 @@ class RevisionUpdate(ApiModel):
     pages: list[PageId] | None = Field(default=None, min_length=1)
     location: str | None = Field(default=None, max_length=LONG_TEXT)
     request: str | None = Field(default=None, max_length=LONG_TEXT)
-
-
-class ImportedRevisions(ApiModel):
-    """機械の検査から足した修正項目（はじめから採用）。"""
-
-    added: int
-    items: list[Revision] = Field(description="足した修正項目")

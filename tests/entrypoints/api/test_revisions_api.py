@@ -1,9 +1,17 @@
 """修正項目の API：一覧（区切り）・1 つを見る・手で足す・直す（中身と状態、If-Match）・
 機械の検査から取り込む。"""
 
+import pytest
 from book_fixtures import write_two_chapter_book
 
-from .conftest import NO_KEY
+from .conftest import NO_KEY, run_job
+
+
+@pytest.fixture
+def client(client):
+    """仕事（202）を裏で動かすので、サーバーを起動したままにする（#269）。"""
+    with client:
+        yield client
 
 
 def make_book(library) -> str:
@@ -58,14 +66,17 @@ def test_list_is_paged_in_id_order_with_counts_of_the_whole_book(client, library
 
 def test_import_checks_then_update_with_if_match(client, library, headers):
     base = f"/api/v1/books/{make_book(library)}/revisions"
-    imported = client.post(f"{base}:import-checks", headers=headers).json()
-    assert imported["added"] == 2
+    # 機械の検査は全章を読むので、仕事（202）にする（#269）。足した数は仕事の summary に出る
+    job = run_job(client, client.post(f"{base}:import-checks", headers=headers))
+    assert (job["kind"], job["result_url"]) == ("check_import", base)
+    assert job["summary"] == "機械の検査の誤りを、採用の修正項目として 2 件足しました"
+    items = client.get(base).json()["items"]
     # 機械の検査で見つかったものは、人に聞かずに採用になる
-    assert {item["status"] for item in imported["items"]} == {"accepted"}
-    again = client.post(f"{base}:import-checks", headers=headers).json()
-    assert (again["added"], again["items"]) == (0, [])
+    assert len(items) == 2 and {item["status"] for item in items} == {"accepted"}
+    again = run_job(client, client.post(f"{base}:import-checks", headers=headers))
+    assert again["summary"] == "機械の検査で、新しく足す誤りはありませんでした"
 
-    first, second = imported["items"]
+    first, second = items
     url = f"{base}/{first['id']}"
     # If-Match がなければ 422、古ければ 412（何も変えない）
     assert client.patch(url, json={"status": "candidate"}, headers=headers).status_code == 422

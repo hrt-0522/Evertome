@@ -109,6 +109,27 @@ def headers() -> dict[str, str]:
     return {**AUTH, "Origin": "http://127.0.0.1:8765"}
 
 
+def wait_for_job(client: TestClient, location: str) -> dict:
+    """仕事（202 で受け付けた長い処理。#149・#269）が終わるまで待ち、終わった仕事を返す。"""
+    for _ in range(400):
+        job = client.get(location).json()
+        if job["state"] not in ("queued", "running"):
+            return job
+        time.sleep(0.05)
+    raise AssertionError("仕事が終わりませんでした")
+
+
+def run_job(client: TestClient, response, *, succeeded: bool = True) -> dict:
+    """202 と Location を確かめ、仕事が終わるまで待つ。succeeded なら成功したことも確かめる。"""
+    assert response.status_code == 202, response.text
+    location = response.headers["Location"]
+    assert location == f"/api/v1/jobs/{response.json()['id']}"
+    job = wait_for_job(client, location)
+    if succeeded:
+        assert job["state"] == "succeeded", job
+    return job
+
+
 def patch_settings(client: TestClient, book_id: str, headers: dict[str, str], **changes):
     """本の設定を、今の etag を付けて直す（PATCH /books/{b}/settings。#144）。"""
     url = f"/api/v1/books/{book_id}/settings"

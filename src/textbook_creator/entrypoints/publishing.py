@@ -34,6 +34,8 @@ from textbook_creator.application.versioning import publish_message
 from textbook_creator.common.timing import StepTimer
 from textbook_creator.delivery.application.deployments import (
     Delivery,
+    check_promote,
+    check_roll_back,
     promote,
     roll_back,
     store_and_deploy,
@@ -51,6 +53,45 @@ from textbook_creator.domain.book import Book
 from textbook_creator.entrypoints.telemetry import tool_version
 
 logger = logging.getLogger(__name__)
+
+
+def check_publish(delivery: Delivery, book: Book, target: PublishTarget) -> None:
+    """出す前に分かる問題を確かめる（仕事を受け付ける前に。何も変えない。#269）。
+
+    だめなら PublishError か NotReadyToPublishError。
+    """
+    check_ready_to_deploy(delivery.publisher)
+    check_ready_to_publish(book)
+    if target is PublishTarget.PRODUCTION:
+        check_promote(delivery, book.publish_slug)
+
+
+def check_roll_back_book(
+    delivery: Delivery, book: Book, target: PublishTarget, release_id: str
+) -> None:
+    """戻す前に分かる問題を確かめる（何も変えない。#269）。だめなら PublishError の 1 つ。"""
+    check_ready_to_publish(book)
+    check_roll_back(delivery, book.publish_slug, target, release_id)
+
+
+DONE_LABELS: dict[DeploymentAction, str] = {
+    DeploymentAction.DEPLOY: "{target}しました",
+    DeploymentAction.PROMOTE: "{target}しました",
+    DeploymentAction.ROLLBACK: "{target}を戻しました",
+}
+
+
+def result_summary(result: PublishResult) -> str:
+    """出した結果の一言（仕事の summary。画面に出す。#269）。"""
+    if not result.changed:
+        return "前に出したものと中身が同じなので、何もしませんでした"
+    action = DeploymentAction(result.action)
+    done = DONE_LABELS[action].format(target=TARGET_LABELS[result.target])
+    where = f"（{result.branch} ブランチ・commit {(result.commit or '')[:7]}）"
+    wait = "Cloudflare Pages が出し終わるまで、1〜2 分かかります"
+    # 画面が URL をリンクにするので、URL は最後に置く
+    url = f"。本の URL：{result.url}" if result.url else ""
+    return f"{done}{where}。{wait}{url}"
 
 
 def publish_book(

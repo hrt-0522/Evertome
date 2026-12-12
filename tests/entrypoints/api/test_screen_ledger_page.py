@@ -2,7 +2,7 @@
 
 from book_fixtures import write_text, write_two_chapter_book
 
-from textbook_creator.domain.ledger import LedgerEntry
+from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
 from textbook_creator.entrypoints.bootstrap import open_book
 
 from .conftest import needs_chromium
@@ -58,3 +58,19 @@ def test_decisions_are_listed_by_kind_and_a_value_can_be_replaced(page, server, 
     services = open_book(book.root)
     assert services.ledger.find("L001")[1].value == "長期メモリ"
     assert any("外部記憶" in item.problem for item in services.revisions.items())
+
+
+def test_triage_waits_for_the_job_and_shows_the_report(page, server, library):
+    """振り分け直すのは仕事（202）。終わるまで待ち、報告（仕事の summary）を出す（#269）。"""
+    book = book_with_ledger(library)
+    ledger = open_book(book.root).ledger
+    ledger.merge(
+        "仕上げ",
+        [LedgerCandidate(kind="用語", subject="序数", value="1 つ目", avoid=["一つ目"], basis="")],
+        status="candidate",
+    )
+    page.goto(f"{server.url}/books/{book.id}")
+    page.get_by_role("link", name="決めごと台帳").click()
+    page.get_by_role("button", name="振り分け直す").click()
+    page.get_by_text("台帳の候補：自動で承認 1 件").wait_for(timeout=30_000)
+    assert all(entry.status != "candidate" for entry in open_book(book.root).ledger.all_entries())

@@ -4,6 +4,8 @@
 自動で直すか（auto_revise）は本の設定（PATCH /books/{id}/settings）で変える。
 """
 
+import asyncio
+
 from fastapi import APIRouter, Response
 
 from textbook_creator.application import revisions
@@ -11,6 +13,7 @@ from textbook_creator.application.services import BookServices
 from textbook_creator.domain.revisions import RevisionError
 from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
+from textbook_creator.entrypoints.api.jobs import accepted
 from textbook_creator.entrypoints.api.pagination import (
     DEFAULT_LIMIT,
     Cursor,
@@ -19,8 +22,8 @@ from textbook_creator.entrypoints.api.pagination import (
     paginate,
 )
 from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
 from textbook_creator.entrypoints.api.schemas.revisions import (
-    ImportedRevisions,
     Revision,
     RevisionCreate,
     RevisionPage,
@@ -119,12 +122,22 @@ def update_revision(
     return updated
 
 
-@router.post("/books/{book_id}/revisions:import-checks")
-def import_check_revisions(ctx: Context, book_id: str) -> ImportedRevisions:
+@router.post("/books/{book_id}/revisions:import-checks", status_code=202)
+async def import_check_revisions(
+    ctx: Context, book_id: str, response: Response, idempotency_key: IdempotencyKey = ""
+) -> JobInfo:
     """機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。
-    前に同じ項目を作っていれば作り直さない。"""
+
+    前に同じ項目を作っていれば作り直さない。全章の原稿と参考文献を読むので、仕事（202）にする
+    （#269）。足した数は仕事の summary に出る。
+    """
     services = ctx.services(ctx.book_or_404(book_id))
-    added = revisions.import_check_candidates(services)
-    return ImportedRevisions(
-        added=len(added), items=[Revision.of(revisions.revision_json(item)) for item in added]
-    )
+
+    async def job() -> str:
+        added = await asyncio.to_thread(revisions.import_check_candidates, services)
+        if not added:
+            return "機械の検査で、新しく足す誤りはありませんでした"
+        return f"機械の検査の誤りを、採用の修正項目として {len(added)} 件足しました"
+
+    started = await ctx.import_jobs.start(book_id, job, "check_import", idempotency_key or None)
+    return accepted(started, book_id, response)

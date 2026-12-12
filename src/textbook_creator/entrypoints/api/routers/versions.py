@@ -3,9 +3,11 @@
 型は schemas/versions.py（#148）。控えのリポジトリは、本を作ったときに作る。作れなかった本と
 前からある本は、ここから作る（#100）。
 
-控えを送るのは git の push を待つので、初めては数十秒から数分かかる（同期の関数にして、FastAPI の
-スレッドで動かす。仕事（202）にするのは #149）。
+控えを作る・送るのは GitHub と git の push を待つので、初めては数十秒から数分かかる。前に分かる
+問題（公開用の名前・If-Match）は受け付ける前に確かめ、残りは仕事（202）にして裏で動かす（#269）。
 """
+
+import asyncio
 
 from fastapi import APIRouter, Response
 
@@ -20,6 +22,7 @@ from textbook_creator.domain.versioning import (
 )
 from textbook_creator.entrypoints.api.deps import Context
 from textbook_creator.entrypoints.api.headers import IfMatch
+from textbook_creator.entrypoints.api.jobs import accepted
 from textbook_creator.entrypoints.api.pagination import (
     DEFAULT_LIMIT,
     Cursor,
@@ -28,6 +31,7 @@ from textbook_creator.entrypoints.api.pagination import (
     encode_cursor,
 )
 from textbook_creator.entrypoints.api.problems import ApiProblem
+from textbook_creator.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
 from textbook_creator.entrypoints.api.schemas.versions import (
     BackupStatus,
     BackupUpdate,
@@ -174,36 +178,75 @@ def set_backup(
     return backup_status(data, response)
 
 
-@router.post("/books/{book_id}/backup:create-repository")
-def create_backup_repository(
-    ctx: Context, book_id: str, response: Response, if_match: IfMatch
-) -> BackupStatus:
+class BackupJobError(RuntimeError):
+    """仕事の中で控えに失敗した（仕事の error に、人に見せる文として残る）。"""
+
+
+def backup_summary(data: dict) -> str:
+    """控えの仕事の結果の一言（送れなかった理由は控えの状態の last_error にも出る）。"""
+    if data.get("last_error"):
+        return f"控えに送れませんでした：{data['last_error']}"
+    return f"控えに送りました（{data['remote_url']}）"
+
+
+@router.post("/books/{book_id}/backup:create-repository", status_code=202)
+async def create_backup_repository(
+    ctx: Context,
+    book_id: str,
+    response: Response,
+    if_match: IfMatch,
+    idempotency_key: IdempotencyKey = "",
+) -> JobInfo:
     """book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
 
-    控えの先を書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ 412）。
-    公開用の名前がまだなければ 400、リポジトリを作れなければ 502。
+    GitHub に問い合わせて送るので数十秒かかることがあり、仕事（202）にする（#269）。控えの先を
+    書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ受け付けずに 412）。
+    公開用の名前がまだなければ 400。リポジトリを作れなかった理由は仕事の error に出る。
     """
     book = ctx.book_or_404(book_id)
     if not book.publish_slug:
         raise ApiProblem(400, "publish_slug_missing", NO_SLUG_FOR_BACKUP)
-    try:
-        data = versioning.create_backup_repository(
-            ctx.services(book), ctx.backup_repositories, book.publish_slug, if_match
+    services = ctx.services(book)
+    versioning.check_backup_etag(services, if_match)
+    slug = book.publish_slug
+
+    def work() -> dict:
+        return versioning.create_backup_repository(
+            services, ctx.backup_repositories, slug, if_match
         )
-    except BackupRepositoryError as error:
-        raise ApiProblem(
-            502, "backup_repository_failed", f"控えのリポジトリを作れませんでした：{error}"
-        ) from error
-    except VersioningError as error:
-        raise versioning_failed("控えの先を決められませんでした", error) from error
-    return backup_status(data, response)
+
+    async def job() -> str:
+        try:
+            data = await asyncio.to_thread(work)
+        except BackupRepositoryError as error:
+            raise BackupJobError(f"控えのリポジトリを作れませんでした：{error}") from error
+        except VersioningError as error:
+            raise BackupJobError(f"控えの先を決められませんでした：{error}") from error
+        return backup_summary(data)
+
+    started = await ctx.delivery_jobs.start(
+        book.id, job, "backup_repository", idempotency_key or None
+    )
+    return accepted(started, book.id, response)
 
 
-@router.post("/books/{book_id}/backup:push")
-def push_backup(ctx: Context, book_id: str, response: Response) -> BackupStatus:
-    """まだ送っていない記録を控えに送る（送れなかった理由は last_error に出る）。"""
+@router.post("/books/{book_id}/backup:push", status_code=202)
+async def push_backup(
+    ctx: Context, book_id: str, response: Response, idempotency_key: IdempotencyKey = ""
+) -> JobInfo:
+    """まだ送っていない記録を控えに送る（202 と仕事。#269）。
+
+    送れなかった理由は控えの状態の last_error と、仕事の summary に出る。
+    """
     book = ctx.book_or_404(book_id)
-    try:
-        return backup_status(versioning.push_backup(ctx.services(book)), response)
-    except VersioningError as error:
-        raise versioning_failed("控えに送れませんでした", error) from error
+    services = ctx.services(book)
+
+    async def job() -> str:
+        try:
+            data = await asyncio.to_thread(versioning.push_backup, services)
+        except VersioningError as error:
+            raise BackupJobError(f"控えに送れませんでした：{error}") from error
+        return backup_summary(data)
+
+    started = await ctx.delivery_jobs.start(book.id, job, "backup_push", idempotency_key or None)
+    return accepted(started, book.id, response)

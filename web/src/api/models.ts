@@ -43,7 +43,6 @@ export type LoginState = LoginStatus["state"];
 export type PublishSettings = Schemas["PublishSettings"];
 export type PublishSettingsUpdate = Schemas["PublishSettingsUpdate"];
 export type PublishTarget = Schemas["PublishRequest"]["target"];
-export type PublishResult = Schemas["PublishResult"];
 export type Deployment = Schemas["Deployment"];
 export type Deployments = Schemas["Deployments"];
 export type PublishConditions = Schemas["PublishConditions"];

@@ -88,8 +88,3 @@ class LedgerBulkApproval(ApiModel):
     approved: int = Field(description="承認した候補の数")
     held: int = Field(description="決定と矛盾して、承認せずに残した候補の数")
     revisions_added: int = Field(description="本文を直すために足した修正項目（採用）の数")
-
-
-class LedgerTriage(ApiModel):
-    summary: str = Field(description="振り分けの報告（人が読む一言）")
-    revisions_added: int = Field(description="本文を直すために足した修正項目（採用）の数")
