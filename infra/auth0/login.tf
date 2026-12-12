@@ -4,7 +4,7 @@ resource "auth0_connection" "google" {
   strategy = "google-oauth2"
 
   options {
-    # 空なら Auth0 の開発用の鍵。長く使うなら自分の Google の OAuth クライアントを入れる
+    # 自分の Google の OAuth クライアント（Auth0 の開発用の鍵は使わない。#402）
     client_id     = var.google_client_id
     client_secret = var.google_client_secret
     scopes        = ["email", "profile"]

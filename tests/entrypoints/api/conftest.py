@@ -17,6 +17,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from joserfc import jwt
 from joserfc.jwk import KeySet, RSAKey
+from tools import needs_tools
 
 from evertome.adapters.auth.oidc import OidcTokenVerifier
 from evertome.adapters.fake.backup import LocalBackupRepositories
@@ -140,16 +141,7 @@ def patch_settings(client: TestClient, book_id: str, headers: dict[str, str], **
 # ---- ビルドした画面を、本物のサーバーと Chromium で動かす ----------------------------
 
 
-def chromium_ready() -> bool:
-    try:
-        from playwright.sync_api import sync_playwright
-    except ImportError:
-        return False
-    with sync_playwright() as playwright:
-        return Path(playwright.chromium.executable_path).exists()
-
-
-needs_chromium = pytest.mark.skipif(not chromium_ready(), reason="Chromium がまだ入っていない")
+needs_chromium = needs_tools("chromium")
 
 
 def free_port() -> int:
