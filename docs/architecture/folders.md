@@ -15,6 +15,7 @@ src/evertome/
 │   ├── link_visits.py   見に行ったリンクの記録（結果の見分け方、URL ごとのまとめ）
 │   ├── revisions.py     修正項目
 │   ├── triage.py        候補の自動の振り分け
+│   ├── node_notes.py    ノードの結果のメモと章のメモの言い方（code と値。ADR 0083）
 │   ├── changes.py       本文の差分：章の原稿を読むまとまりに分けて比べる（#239）
 │   └── ports.py         保存・資料の取得・フィードバック・書き出し・通知の約束
 ├── workflow/            model/・runtime/・tracing/・ports.py
