@@ -107,6 +107,20 @@ const TRANSLATED_FILES = [
   "pages/BookPage.tsx",
   "pages/DocumentsPage.tsx",
   "pages/IntakePage.tsx",
+  "components/graph/GraphNode.tsx",
+  "components/graph/GraphView.tsx",
+  "components/metrics/BucketTable.tsx",
+  "components/metrics/DurationBars.tsx",
+  "components/metrics/TokenBars.tsx",
+  "lib/spans.ts",
+  "pages/ChapterPage.tsx",
+  "pages/ChaptersPage.tsx",
+  "pages/DomainPage.tsx",
+  "pages/MetricsPage.tsx",
+  "pages/OverviewPage.tsx",
+  "pages/RolesPage.tsx",
+  "pages/RunsPage.tsx",
+  "pages/TracePage.tsx",
 ];
 
 /** コメント（// と /* … *\/ と {/* … *\/}）を除いた中身 */

@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+import { useTranslation } from "react-i18next";
 import type { Bucket } from "../../api/models";
 import { formatDuration, formatTokens, formatUsd } from "../../lib/format";
 import { DataTable, dataColumns } from "../ui/DataTable";
@@ -12,17 +14,22 @@ export function BucketTable({
   nameLabel: string;
   timeOnly?: boolean;
 }) {
+  const { t } = useTranslation();
   const rows = Object.entries(buckets).map(([name, bucket]) => ({ name, ...bucket }));
   const columns = [
     column.accessor("name", { header: nameLabel, meta: { className: "text-slate-200" } }),
-    column.accessor("count", { header: "回数", meta: NUMBER }),
-    column.accessor("seconds", { header: "時間", meta: NUMBER, cell: (info) => formatDuration(info.getValue()) }),
-    ...(timeOnly ? [] : TOKEN_COLUMNS),
-    ERRORS_COLUMN,
+    column.accessor("count", { header: t("metrics.column.count"), meta: NUMBER }),
+    column.accessor("seconds", {
+      header: t("metrics.column.time"),
+      meta: NUMBER,
+      cell: (info) => formatDuration(info.getValue()),
+    }),
+    ...(timeOnly ? [] : tokenColumns(t)),
+    errorsColumn(t),
   ];
   return (
     <DataTable
-      label={`${nameLabel}ごとの集計`}
+      label={t("metrics.tableLabel", { name: nameLabel })}
       data={rows}
       columns={columns}
       getRowId={(row) => row.name}
@@ -35,20 +42,37 @@ export function BucketTable({
 type BucketRow = Bucket & { name: string };
 const column = dataColumns<BucketRow>();
 const NUMBER = { align: "right", className: "font-mono text-slate-300 tabular-nums" } as const;
-const TOKEN_COLUMNS = [
-  column.accessor("input_tokens", { header: "入力", meta: NUMBER, cell: (info) => formatTokens(info.getValue()) }),
-  column.accessor("cache_read_tokens", {
-    header: "うちキャッシュ読み",
+function tokenColumns(t: TFunction) {
+  return [
+    column.accessor("input_tokens", {
+      header: t("metrics.column.input"),
+      meta: NUMBER,
+      cell: (info) => formatTokens(info.getValue()),
+    }),
+    column.accessor("cache_read_tokens", {
+      header: t("metrics.column.cacheRead"),
+      meta: NUMBER,
+      cell: (info) => formatTokens(info.getValue()),
+    }),
+    column.accessor("output_tokens", {
+      header: t("metrics.column.output"),
+      meta: NUMBER,
+      cell: (info) => formatTokens(info.getValue()),
+    }),
+    column.accessor("cost_usd", {
+      header: t("metrics.column.cost"),
+      meta: NUMBER,
+      cell: (info) => formatUsd(info.getValue()),
+    }),
+  ];
+}
+
+function errorsColumn(t: TFunction) {
+  return column.accessor("errors", {
+    header: t("metrics.column.errors"),
     meta: NUMBER,
-    cell: (info) => formatTokens(info.getValue()),
-  }),
-  column.accessor("output_tokens", { header: "出力", meta: NUMBER, cell: (info) => formatTokens(info.getValue()) }),
-  column.accessor("cost_usd", { header: "額（参考）", meta: NUMBER, cell: (info) => formatUsd(info.getValue()) }),
-];
-const ERRORS_COLUMN = column.accessor("errors", {
-  header: "失敗",
-  meta: NUMBER,
-  cell: (info) => (
-    <span className={info.getValue() ? "text-rose-300" : "text-muted-foreground"}>{info.getValue()}</span>
-  ),
-});
+    cell: (info) => (
+      <span className={info.getValue() ? "text-rose-300" : "text-muted-foreground"}>{info.getValue()}</span>
+    ),
+  });
+}
