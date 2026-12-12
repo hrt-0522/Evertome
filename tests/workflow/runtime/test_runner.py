@@ -2,6 +2,7 @@ import json
 
 from support import FakeAgent, FakeClock, rate_limited
 
+from evertome.workflow.model import NodeResult
 from evertome.workflow.runtime import Runner, RunnerSettings, WaitPolicy
 
 
@@ -298,3 +299,32 @@ def test_daemon_closes_the_run_and_notifies_when_restart_is_not_safe(tmp_path, r
     old = json.loads((tmp_path / "runs" / old_run / "run.json").read_text())
     assert old["status"] == "failed" and "バージョンが変わっています" in old["error"]
     assert "続きから動かせない" in runner.notifier.messages[-1][0]
+
+
+async def test_node_note_code_and_values_go_to_the_span(tmp_path, registry):
+    """ノードが言い方の code と値を返したら、文と一緒にスパンに残す（画面が言い直す。#470）。"""
+    agent = FakeAgent(
+        {
+            "writer": [
+                NodeResult(
+                    "done",
+                    note="2 周目",
+                    note_code="round",
+                    note_values={"round": 2, "parts": [{"code": "x", "values": {}}]},
+                ),
+                "done",
+            ]
+        }
+    )
+    report = await make_runner(tmp_path, registry, agent).start("book")
+
+    spans = read_spans(tmp_path / "runs" / report.run_id)
+    writer = next(span for span in spans if span["name"] == "invoke_agent writer")
+    assert writer["attributes"]["graphloop.note"] == "2 周目"
+    assert writer["attributes"]["graphloop.note_code"] == "round"
+    assert json.loads(writer["attributes"]["graphloop.note_values"]) == {
+        "round": 2,
+        "parts": [{"code": "x", "values": {}}],
+    }
+    plain = [span for span in spans if span["name"] == "invoke_agent writer"][1]
+    assert "graphloop.note_code" not in plain["attributes"]

@@ -1,4 +1,4 @@
-import { chapterStatusName, revisionSourceName, revisionStatusName } from "../i18n/vocab";
+import { chapterStatusName, noteText, revisionSourceName, revisionStatusName } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { FileText, ListChecks, Wrench } from "lucide-react";
@@ -65,7 +65,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
           </Link>
         </div>
         <h1 className="text-xl font-semibold text-slate-100">{chapter.title || chapter.id}</h1>
-        {chapter.note && <p className="text-[13px] text-slate-300">{t("chapter.note", { note: chapter.note })}</p>}
+        {chapter.note && <p className="text-[13px] text-slate-300">{t("chapter.note", { note: noteText(chapter) })}</p>}
         {chapter.waiting_for.length > 0 && (
           <p className="text-[12.5px] text-amber-300">
             {t("chapter.waitingFor", { assets: chapter.waiting_for.join(t("chapter.assetSeparator")) })}

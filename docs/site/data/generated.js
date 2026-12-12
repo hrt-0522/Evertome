@@ -4394,6 +4394,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "page": {
         "description": "成果物（site/）に章のページがあるか",
         "title": "Page",
@@ -4441,6 +4461,8 @@ window.TC_DOCS.generated = {
        "status_label",
        "attempts",
        "note",
+       "note_code",
+       "note_values",
        "waiting_for",
        "page"
       ],
@@ -4458,6 +4480,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "title": {
         "title": "Title",
         "type": "string"
@@ -4466,7 +4508,9 @@ window.TC_DOCS.generated = {
       "required": [
        "id",
        "title",
-       "note"
+       "note",
+       "note_code",
+       "note_values"
       ],
       "title": "ChapterNote",
       "type": "object"
@@ -4608,6 +4652,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "page": {
         "description": "ページを書き出したか",
         "title": "Page",
@@ -4651,6 +4715,8 @@ window.TC_DOCS.generated = {
        "status_label",
        "attempts",
        "note",
+       "note_code",
+       "note_values",
        "waiting_for",
        "page"
       ],
@@ -5071,6 +5137,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "status": {
         "enum": [
          "todo",
@@ -5094,6 +5180,8 @@ window.TC_DOCS.generated = {
        "status_label",
        "attempts",
        "note",
+       "note_code",
+       "note_values",
        "written"
       ],
       "title": "CoverSummary",
@@ -8245,6 +8333,57 @@ window.TC_DOCS.generated = {
       ],
       "title": "NewChapter",
       "type": "object"
+     },
+     "NoteRef": {
+      "additionalProperties": false,
+      "description": "メモの中に入った別のメモ（言い方の code と値。domain/node_notes.py。#470）。",
+      "properties": {
+       "code": {
+        "title": "Code",
+        "type": "string"
+       },
+       "values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "title": "Values",
+        "type": "object"
+       }
+      },
+      "required": [
+       "code",
+       "values"
+      ],
+      "title": "NoteRef",
+      "type": "object"
+     },
+     "NoteValue": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "$ref": "#/components/schemas/NoteRef"
+       },
+       {
+        "items": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "OutcomeCounts": {
       "description": "WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。",
@@ -18107,6 +18246,10 @@ window.TC_DOCS.generated = {
    "summary": "見に行ったリンクの記録（#168）の規則：記録の 1 件、取得の結果の見分け方、URL ごとのまとめ。"
   },
   {
+   "path": "evertome/domain/node_notes.py",
+   "summary": "ループのノードの結果のメモと、章のメモの言い方（#470、ADR 0083）。"
+  },
+  {
    "path": "evertome/domain/ports.py",
    "summary": "外部とつながるものの約束（Protocol）。"
   },
@@ -18542,6 +18685,8 @@ window.TC_DOCS.generated = {
     "status: ChapterStatus",
     "attempts: int",
     "note: str",
+    "note_code: str",
+    "note_values: dict[str, Any]",
     "waiting_for: list[str]"
    ],
    "methods": [
@@ -19687,7 +19832,9 @@ window.TC_DOCS.generated = {
     "outcome: str",
     "updates: Context",
     "attributes: dict[str, Any]",
-    "note: str"
+    "note: str",
+    "note_code: str",
+    "note_values: dict[str, Any]"
    ],
    "methods": [],
    "summary": ""

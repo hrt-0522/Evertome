@@ -95,3 +95,4 @@
 | [0078](0078-server-words-by-id-translated-on-screen.md) | 2026-12-12 | サーバーが返す決まった言葉は、ID を画面の辞書で訳す | 採用 |
 | [0081](0081-sentences-built-by-their-owner-in-each-language.md) | 2026-12-12 | サーバーが文として作るものは、文の持ち主が言語ごとの言い方を持つ | 採用 |
 | [0082](0082-recorded-sentences-keep-codes.md) | 2026-12-12 | 記録に文で残すものは、code と値も一緒に残す | 採用 |
+| [0083](0083-node-notes-keep-codes.md) | 2026-12-12 | ノードの結果のメモと章のメモも、言い方の code と値で残す | 採用 |

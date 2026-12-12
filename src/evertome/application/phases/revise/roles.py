@@ -34,6 +34,7 @@ from evertome.application.phases.revise.schemas import (
 from evertome.application.reports import WriterReport, schema_titled
 from evertome.application.services import paths_of, services_of
 from evertome.common.files import write_json_atomic
+from evertome.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
 
 UNJUDGED_NOTE = "判断が返ってこなかったので、届いた頼み方のまま採用した（直らなければ要確認になる）"
@@ -90,9 +91,13 @@ def handle_judge(node_context: NodeContext, report: JudgeReport) -> NodeResult:
             # （同じ束を繰り返さない。直らなければ検査役が要確認にする）
             store.apply_judgment(item_id, "fix", "", UNJUDGED_NOTE)
             counts["fix"] = counts.get("fix", 0) + 1
-    labels = {"fix": "採用", "duplicate": "重複", "not_a_problem": "問題なし"}
-    note = "、".join(f"{labels[name]} {count} 件" for name, count in counts.items())
-    return NodeResult("done", updates={"error_streak": 0}, note=note)
+    said = noted(
+        "revise_judged",
+        fix=counts.get("fix", 0),
+        duplicate=counts.get("duplicate", 0),
+        not_a_problem=counts.get("not_a_problem", 0),
+    )
+    return NodeResult("done", updates={"error_streak": 0}, **said)
 
 
 def previous_results(node_context: NodeContext) -> dict[str, Any]:
@@ -180,7 +185,7 @@ def citation_prompt(node_context: NodeContext) -> str:
     )
 
 
-def make_review_handler(name: str, label: str):
+def make_review_handler(name: str):
     @receives(RevisionReview)
     def handle(node_context: NodeContext, review: RevisionReview) -> NodeResult:
         item_id, attempt, round_number = position(node_context)
@@ -195,10 +200,12 @@ def make_review_handler(name: str, label: str):
             "done",
             updates={"error_streak": 0},
             attributes={f"book.revise.{name}.passed": review.passed},
-            note=(
-                f"{label}：{'合格' if review.passed else '不合格'}"
-                f"（修正項目 {'直った' if review.item_resolved else 'まだ'}、"
-                f"誤り {len(review.errors)} 件）"
+            **noted(
+                "revise_review_verdict",
+                reviewer=name,
+                verdict="passed" if review.passed else "failed",
+                resolved="yes" if review.item_resolved else "no",
+                errors=len(review.errors),
             ),
         )
 
@@ -240,7 +247,7 @@ def make_roles() -> list[Role]:
             protected_paths=reviewer_protected,
             shared_paths=screen_edits,
             output_schema=schema_titled(RevisionReview, REVISION_CONTENT_REVIEW),
-            output_handler=make_review_handler("content", "内容の検査"),
+            output_handler=make_review_handler("content"),
             model=MODELS["content_reviewer"],
             description="修正項目が直ったかと、直しが新しい誤りを入れていないかを検査する",
             **common,
@@ -252,7 +259,7 @@ def make_roles() -> list[Role]:
             protected_paths=reviewer_protected,
             shared_paths=screen_edits,
             output_schema=schema_titled(RevisionReview, REVISION_CITATION_REVIEW),
-            output_handler=make_review_handler("citations", "出典の検査"),
+            output_handler=make_review_handler("citations"),
             model=MODELS["citation_reviewer"],
             description="直しで変わった出典が、本文の主張を支えているかを確かめる",
             **common,

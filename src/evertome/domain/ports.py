@@ -29,6 +29,7 @@ from evertome.domain.jobs import Job
 from evertome.domain.layout import BookPaths
 from evertome.domain.ledger import Conflict, LedgerEntry
 from evertome.domain.link_visits import LinkVisit
+from evertome.domain.node_notes import Note
 from evertome.domain.resources import Resource
 from evertome.domain.revisions import RevisionItem
 from evertome.domain.versioning import BackupStatus, VersionEntry
@@ -115,7 +116,7 @@ class RoundsRepository(Protocol):
 
     def snapshot(self, chapter_id: str, attempt: int, round_number: int) -> None: ...
 
-    def write_diff(self, chapter_id: str, attempt: int, round_number: int) -> tuple[Path, str]: ...
+    def write_diff(self, chapter_id: str, attempt: int, round_number: int) -> tuple[Path, Note]: ...
 
 
 @runtime_checkable

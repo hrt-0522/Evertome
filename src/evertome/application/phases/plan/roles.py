@@ -13,6 +13,7 @@ from evertome.application.phases.plan.schemas import PlanReview
 from evertome.application.reports import schema_titled
 from evertome.application.services import services_of
 from evertome.domain.design import Outline, PartDetail, parts_needing_detail
+from evertome.domain.node_notes import noted
 from evertome.domain.ports import PlanRepository
 from evertome.workflow import NodeContext, NodeResult, Role
 
@@ -59,7 +60,11 @@ def handle_outline(node_context: NodeContext, outline: Outline) -> NodeResult:
         "done",
         updates={"parts_todo": todo, "error_streak": 0},
         attributes={"book.parts": len(parts), "book.chapters": chapters},
-        note=f"構成：{len(parts)} 部 {chapters} 章（細分化する部：{'、'.join(todo) or 'なし'}）",
+        **(
+            noted("plan_outline", parts=len(parts), chapters=chapters, todo=todo)
+            if todo
+            else noted("plan_outline_no_detail", parts=len(parts), chapters=chapters)
+        ),
     )
 
 
@@ -88,7 +93,9 @@ def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
     return NodeResult(
         "done",
         updates={"error_streak": 0},
-        note=f"{detail.part_id}：{len(detail.chapters)} 章 {sections} 節",
+        **noted(
+            "plan_detail", part=detail.part_id, chapters=len(detail.chapters), sections=sections
+        ),
     )
 
 

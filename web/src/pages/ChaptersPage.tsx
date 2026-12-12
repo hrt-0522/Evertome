@@ -1,4 +1,4 @@
-import { chapterStatusName } from "../i18n/vocab";
+import { chapterStatusName, noteText } from "../i18n/vocab";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
@@ -61,7 +61,8 @@ function chapterColumns(bookId: string, t: TFunction) {
       header: t("chapters.column.attempts"),
       meta: { align: "right", className: "font-mono tabular-nums text-slate-300" },
     }),
-    column.accessor("note", {
+    column.accessor((chapter) => noteText(chapter), {
+      id: "note",
       header: t("chapters.column.note"),
       meta: { className: "max-w-md text-[12px] text-slate-400" },
     }),

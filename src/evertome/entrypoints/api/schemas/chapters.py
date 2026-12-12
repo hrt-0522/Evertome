@@ -3,7 +3,7 @@
 from pydantic import Field
 
 from evertome.domain.book import ChapterStatus
-from evertome.entrypoints.api.schemas.common import ApiModel
+from evertome.entrypoints.api.schemas.common import ApiModel, NoteValue
 from evertome.entrypoints.api.schemas.revisions import Revision
 
 
@@ -17,6 +17,10 @@ class ChapterItem(ApiModel):
     status_label: str = Field(description="画面に出す状態の名前（素材待ちを含む）")
     attempts: int = Field(ge=0, description="終えた試行の数")
     note: str = Field(description="最後の結果")
+    note_code: str | None = Field(
+        default=None, description="最後の結果の言い方（決まった文のとき。画面が言い直す。#470）"
+    )
+    note_values: dict[str, NoteValue] = Field(default_factory=dict, description="差し込む値")
     waiting_for: list[str] = Field(description="まだ置かれていない素材の ID")
     page: bool = Field(description="成果物（site/）に章のページがあるか")
 

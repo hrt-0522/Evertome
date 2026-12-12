@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, model_validator
 from evertome.application.status import YourTurnId
 from evertome.application.supervisor import Desired
 from evertome.domain.book import ChapterStatus
-from evertome.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument
+from evertome.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument, NoteValue
 from evertome.entrypoints.api.schemas.finish import FinishState
 from evertome.entrypoints.api.schemas.revisions import RevisionCounts
 from evertome.workflow.runtime.run_store import RunStatus
@@ -92,6 +92,10 @@ class ChapterSummary(ApiModel):
     status_label: str
     attempts: int = Field(description="終えた試行の数")
     note: str = Field(description="最後の結果")
+    note_code: str | None = Field(
+        default=None, description="最後の結果の言い方（決まった文のとき。画面が言い直す。#470）"
+    )
+    note_values: dict[str, NoteValue] = Field(default_factory=dict, description="差し込む値")
     waiting_for: list[str] = Field(description="まだ置かれていない素材の ID")
     page: bool = Field(description="ページを書き出したか")
 
@@ -103,6 +107,10 @@ class CoverSummary(ApiModel):
     status_label: str
     attempts: int
     note: str
+    note_code: str | None = Field(
+        default=None, description="最後の結果の言い方（決まった文のとき。画面が言い直す。#470）"
+    )
+    note_values: dict[str, NoteValue] = Field(default_factory=dict, description="差し込む値")
     written: bool
 
 

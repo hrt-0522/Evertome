@@ -2152,6 +2152,18 @@ export interface components {
              */
             note: string;
             /**
+             * Note Code
+             * @description 最後の結果の言い方（決まった文のとき。画面が言い直す。#470）
+             */
+            note_code: string | null;
+            /**
+             * Note Values
+             * @description 差し込む値
+             */
+            note_values: {
+                [key: string]: components["schemas"]["NoteValue"];
+            };
+            /**
              * Page
              * @description 成果物（site/）に章のページがあるか
              */
@@ -2189,6 +2201,18 @@ export interface components {
             id: string;
             /** Note */
             note: string;
+            /**
+             * Note Code
+             * @description 最後の結果の言い方（決まった文のとき。画面が言い直す。#470）
+             */
+            note_code: string | null;
+            /**
+             * Note Values
+             * @description 差し込む値
+             */
+            note_values: {
+                [key: string]: components["schemas"]["NoteValue"];
+            };
             /** Title */
             title: string;
         };
@@ -2254,6 +2278,18 @@ export interface components {
              * @description 最後の結果
              */
             note: string;
+            /**
+             * Note Code
+             * @description 最後の結果の言い方（決まった文のとき。画面が言い直す。#470）
+             */
+            note_code: string | null;
+            /**
+             * Note Values
+             * @description 差し込む値
+             */
+            note_values: {
+                [key: string]: components["schemas"]["NoteValue"];
+            };
             /**
              * Page
              * @description ページを書き出したか
@@ -2434,6 +2470,18 @@ export interface components {
             attempts: number;
             /** Note */
             note: string;
+            /**
+             * Note Code
+             * @description 最後の結果の言い方（決まった文のとき。画面が言い直す。#470）
+             */
+            note_code: string | null;
+            /**
+             * Note Values
+             * @description 差し込む値
+             */
+            note_values: {
+                [key: string]: components["schemas"]["NoteValue"];
+            };
             /**
              * Status
              * @enum {string}
@@ -3908,6 +3956,19 @@ export interface components {
             /** Title */
             title: string;
         };
+        /**
+         * NoteRef
+         * @description メモの中に入った別のメモ（言い方の code と値。domain/node_notes.py。#470）。
+         */
+        NoteRef: {
+            /** Code */
+            code: string;
+            /** Values */
+            values: {
+                [key: string]: components["schemas"]["NoteValue"];
+            };
+        };
+        NoteValue: string | number | boolean | components["schemas"]["NoteRef"] | components["schemas"]["NoteValue"][] | null;
         /**
          * OutcomeCounts
          * @description WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。

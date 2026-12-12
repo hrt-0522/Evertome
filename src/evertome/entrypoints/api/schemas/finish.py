@@ -10,7 +10,7 @@ from pydantic import Field
 
 from evertome.application.phases.finish.schemas import FindingKind
 from evertome.domain.ledger import LedgerKind
-from evertome.entrypoints.api.schemas.common import ApiModel
+from evertome.entrypoints.api.schemas.common import ApiModel, NoteValue
 
 FinishStatus = Literal["completed", "awaiting_human"]
 
@@ -100,6 +100,10 @@ class ChapterNote(ApiModel):
     id: str
     title: str
     note: str
+    note_code: str | None = Field(
+        default=None, description="最後の結果の言い方（決まった文のとき。画面が言い直す。#470）"
+    )
+    note_values: dict[str, NoteValue] = Field(default_factory=dict, description="差し込む値")
 
 
 class FinishReport(ApiModel):
