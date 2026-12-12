@@ -14,7 +14,10 @@ import { linkOptions } from "@tanstack/react-router";
  *   /books/<本>/revisions                  修正
  *   /books/<本>/ledger                     決めごと台帳
  *   /books/<本>/links                      参照したリンク
- *   /books/<本>/outputs                    成果物
+ *   /books/<本>/outputs                    成果物（本を読む・書き出し・採点）
+ *   /books/<本>/releases                   公開（テスト公開・公開・戻す、バージョンの記録と控え）
+ *   /books/<本>/settings                   本の設定（名前・ID・コードの検証・データの置き場・本を消す）
+ *   /settings                              全体の設定（エージェントのログイン・公開の設定・サーバー）
  */
 
 export type Tab = "overview" | "trace" | "metrics" | "roles" | "domain";
@@ -30,22 +33,41 @@ export const TAB_LABELS: Record<Tab, string> = {
 
 /** 左の案内の項目（画面の中の名前。チャット欄にも今いるページとして渡す） */
 export type Section =
-  "books" | "book" | "intake" | "docs" | "runs" | "run" | "outputs" | "finish" | "revise" | "ledger" | "links";
+  | "books"
+  | "settings"
+  | "book"
+  | "intake"
+  | "docs"
+  | "runs"
+  | "run"
+  | "outputs"
+  | "releases"
+  | "finish"
+  | "revise"
+  | "ledger"
+  | "links"
+  | "bookSettings";
 
 /** 左の案内・パンくず・見出しで同じ名前を使う（ui.md 5 節） */
-export const SECTION_LABELS: Record<Exclude<Section, "books" | "book" | "run">, string> = {
+export const SECTION_LABELS: Record<Exclude<Section, "books" | "settings" | "book" | "run">, string> = {
   intake: "要件定義",
   docs: "設計書",
   runs: "実行",
   outputs: "成果物",
+  releases: "公開",
   finish: "仕上げ",
   revise: "修正",
   ledger: "決めごと台帳",
   links: "参照したリンク",
+  bookSettings: "本の設定",
 };
 
 export function booksLink() {
   return linkOptions({ to: "/books" });
+}
+
+export function settingsLink() {
+  return linkOptions({ to: "/settings" });
 }
 
 export function bookLink(bookId: string) {
@@ -72,6 +94,14 @@ export function runLink(bookId: string, runId: string, tab: Tab = "overview") {
 
 export function outputsLink(bookId: string) {
   return linkOptions({ to: "/books/$bookId/outputs", params: { bookId } });
+}
+
+export function releasesLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/releases", params: { bookId } });
+}
+
+export function bookSettingsLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/settings", params: { bookId } });
 }
 
 export function finishLink(bookId: string) {
@@ -109,12 +139,17 @@ export function sectionLink(section: keyof typeof SECTION_LABELS, bookId: string
       return ledgerLink(bookId);
     case "links":
       return linksLink(bookId);
+    case "releases":
+      return releasesLink(bookId);
+    case "bookSettings":
+      return bookSettingsLink(bookId);
   }
 }
 
 /** ページへのリンク（Link に広げて渡す） */
 export type PageLink =
   | ReturnType<typeof booksLink>
+  | ReturnType<typeof settingsLink>
   | ReturnType<typeof bookLink>
   | ReturnType<typeof documentsLink>
   | ReturnType<typeof runLink>
@@ -146,7 +181,7 @@ export interface PlaceInBook {
 /** パンくず。本の一覧より下のページに出す。名前は左の案内と同じにする（ui.md 5 節） */
 export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
   const { section, bookId } = place;
-  if (section === "books" || !bookId) return [];
+  if (section === "books" || section === "settings" || !bookId) return [];
   const crumbs: Crumb[] = [
     { label: "本の一覧", link: booksLink() },
     { label: place.bookName ?? bookId, link: bookLink(bookId) },

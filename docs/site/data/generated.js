@@ -4035,16 +4035,19 @@ window.TC_DOCS.generated = {
          {
           "enum": [
            "books",
+           "settings",
            "book",
            "intake",
            "docs",
            "runs",
            "run",
            "outputs",
+           "releases",
            "finish",
            "revise",
            "ledger",
-           "links"
+           "links",
+           "bookSettings"
           ],
           "type": "string"
          },
@@ -4162,16 +4165,19 @@ window.TC_DOCS.generated = {
         "description": "今開いている画面のページ",
         "enum": [
          "books",
+         "settings",
          "book",
          "intake",
          "docs",
          "runs",
          "run",
          "outputs",
+         "releases",
          "finish",
          "revise",
          "ledger",
-         "links"
+         "links",
+         "bookSettings"
         ],
         "title": "Page",
         "type": "string"

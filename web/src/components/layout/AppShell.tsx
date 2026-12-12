@@ -15,6 +15,9 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PlaySquare,
+  Rocket,
+  Settings,
+  SlidersHorizontal,
   Sparkles,
   Wrench,
 } from "lucide-react";
@@ -28,6 +31,7 @@ import {
   booksLink,
   breadcrumbsFor,
   sectionLink,
+  settingsLink,
 } from "../../lib/router";
 import { useStoredBoolean } from "../../lib/storage";
 import { Button } from "../ui/button";
@@ -51,7 +55,7 @@ type BookSection = keyof typeof SECTION_LABELS;
 
 /**
  * 本の中の左の案内。見出しは押せない区切り（docs/design/ui.md 2 節）。
- * まだ作っていないページ（章・公開・本の設定）は、作るときにここへ足す（#359・#360）。
+ * まだ作っていないページ（章）は、作るときにここへ足す（#359）。
  */
 const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof Gauge }[] }[] = [
   {
@@ -71,7 +75,15 @@ const BOOK_NAV: { heading?: string; items: { section: BookSection; icon: typeof 
       { section: "links", icon: Link2 },
     ],
   },
-  { heading: "届ける", items: [{ section: "outputs", icon: BookOpen }] },
+  {
+    heading: "届ける",
+    items: [
+      { section: "outputs", icon: BookOpen },
+      { section: "releases", icon: Rocket },
+    ],
+  },
+  // 本の設定は 1 項目だけなので、見出しを付けず区切り線で分ける
+  { items: [{ section: "bookSettings", icon: SlidersHorizontal }] },
 ];
 
 interface AppShellProps {
@@ -127,8 +139,11 @@ export function AppShell(props: AppShellProps) {
             </div>
           )}
         </Link>
-        <ShellNav section={section} bookId={bookId} bookName={bookName} collapsed={navCollapsed} />
-        <div className="mt-auto flex flex-col gap-3">
+        {/* 項目が増えて画面の高さを超えたら、案内だけを巻き取る（下のチャット・ログアウトはいつも見える） */}
+        <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+          <ShellNav section={section} bookId={bookId} bookName={bookName} collapsed={navCollapsed} />
+        </div>
+        <div className="mt-3 flex shrink-0 flex-col gap-3">
           <button
             type="button"
             onClick={() => setChatOpen(!chatOpen)}
@@ -216,9 +231,9 @@ function ShellNav({
             label="概要"
           />
           {BOOK_NAV.map((group) => (
-            <div key={group.heading} className="flex flex-col gap-1">
-              {collapsed ? (
-                <div className="mx-2 my-2 border-t border-white/5" />
+            <div key={group.heading ?? group.items[0].section} className="flex flex-col gap-1">
+              {collapsed || !group.heading ? (
+                <div className={`border-t border-white/5 ${collapsed ? "mx-2 my-2" : "mx-2.5 mt-3 mb-1"}`} />
               ) : (
                 <div className="mt-3 mb-0.5 px-2.5 text-[11px] text-slate-400">{group.heading}</div>
               )}
@@ -237,14 +252,24 @@ function ShellNav({
           ))}
         </>
       ) : (
-        <NavItem
-          onNavigate={onNavigate}
-          collapsed={collapsed}
-          link={booksLink()}
-          active={section === "books"}
-          icon={LayoutGrid}
-          label="本の一覧"
-        />
+        <>
+          <NavItem
+            onNavigate={onNavigate}
+            collapsed={collapsed}
+            link={booksLink()}
+            active={section === "books"}
+            icon={LayoutGrid}
+            label="本の一覧"
+          />
+          <NavItem
+            onNavigate={onNavigate}
+            collapsed={collapsed}
+            link={settingsLink()}
+            active={section === "settings"}
+            icon={Settings}
+            label="設定"
+          />
+        </>
       )}
     </nav>
   );

@@ -53,7 +53,7 @@ export function LoginPanel() {
   };
 
   if (!status) {
-    return error ? <div className="mb-4 text-[12px] text-rose-300">{error}</div> : null;
+    return error ? <div className="text-[12px] text-rose-300">{error}</div> : null;
   }
   const needsToken = status.state !== "ok";
   const showForm = editing || status.state === "missing" || status.state === "failed";
@@ -65,7 +65,7 @@ export function LoginPanel() {
         : "bg-rose-500/10 text-rose-200";
 
   return (
-    <section aria-label="アプリのログイン" className="glass mb-5 space-y-3 rounded-2xl p-4">
+    <section aria-label="アプリのログイン" className="glass space-y-3 rounded-2xl p-4">
       <div className="flex items-start gap-3">
         <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${tone}`}>
           <KeyRound size={17} />

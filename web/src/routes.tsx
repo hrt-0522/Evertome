@@ -18,6 +18,7 @@ import { RunTabs } from "./components/layout/RunTabs";
 import { EmptyState } from "./components/ui/EmptyState";
 import { type Section, TABS, type Tab } from "./lib/router";
 import { BookPage } from "./pages/BookPage";
+import { BookSettingsPage } from "./pages/BookSettingsPage";
 import { BooksPage } from "./pages/BooksPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { DomainPage } from "./pages/DomainPage";
@@ -28,9 +29,11 @@ import { LinksPage } from "./pages/LinksPage";
 import { MetricsPage } from "./pages/MetricsPage";
 import { OutputsPage } from "./pages/OutputsPage";
 import { OverviewPage } from "./pages/OverviewPage";
+import { ReleasesPage } from "./pages/ReleasesPage";
 import { RevisePage } from "./pages/RevisePage";
 import { RolesPage } from "./pages/RolesPage";
 import { RunsPage } from "./pages/RunsPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { TracePage } from "./pages/TracePage";
 
 /**
@@ -138,8 +141,18 @@ function RunsScreen() {
 }
 
 function OutputsScreen() {
+  const { summary } = useBookContext();
+  return <OutputsPage summary={summary} />;
+}
+
+function ReleasesScreen() {
   const { summary, reload } = useBookContext();
-  return <OutputsPage summary={summary} reload={reload} />;
+  return <ReleasesPage summary={summary} reload={reload} />;
+}
+
+function BookSettingsScreen() {
+  const { summary, reload } = useBookContext();
+  return <BookSettingsPage summary={summary} reload={reload} />;
 }
 
 function FinishScreen() {
@@ -213,6 +226,17 @@ const booksRoute = createRoute({
   ),
 });
 
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/settings",
+  staticData: { section: "settings" },
+  component: () => (
+    <AppShell section="settings">
+      <SettingsPage />
+    </AppShell>
+  ),
+});
+
 const bookRoute = createRoute({ getParentRoute: () => rootRoute, path: "/books/$bookId", component: BookLayout });
 
 // 本の中のページ。path は型の決め手なので、1 つずつ文字のまま書く
@@ -251,6 +275,18 @@ const outputsRoute = createRoute({
   path: "outputs",
   staticData: { section: "outputs" },
   component: OutputsScreen,
+});
+const releasesRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "releases",
+  staticData: { section: "releases" },
+  component: ReleasesScreen,
+});
+const bookSettingsRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "settings",
+  staticData: { section: "bookSettings" },
+  component: BookSettingsScreen,
 });
 const finishRoute = createRoute({
   getParentRoute: () => bookRoute,
@@ -307,6 +343,7 @@ const runWithoutTabRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   booksRoute,
+  settingsRoute,
   bookRoute.addChildren([
     bookIndexRoute,
     intakeRoute,
@@ -316,6 +353,8 @@ const routeTree = rootRoute.addChildren([
     runWithoutTabRoute,
     runRoute,
     outputsRoute,
+    releasesRoute,
+    bookSettingsRoute,
     finishRoute,
     revisionsRoute,
     ledgerRoute,

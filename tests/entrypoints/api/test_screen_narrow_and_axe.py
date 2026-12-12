@@ -25,6 +25,8 @@ PAGES = [
     "documents",
     "runs",
     "outputs",
+    "releases",
+    "settings",
     "finish",
     "revisions",
     "ledger",
@@ -85,7 +87,8 @@ def test_main_pages_pass_axe(page, server, library, viewport):
     book = finished_book(library)
     page.set_viewport_size(viewport)
     found: dict[str, list[str]] = {}
-    for path in ["/books", *(f"/books/{book.id}/{name}".rstrip("/") for name in PAGES)]:
+    book_pages = [f"/books/{book.id}/{name}".rstrip("/") for name in PAGES]
+    for path in ["/books", "/settings", *book_pages]:
         page.goto(server.url + path)
         page.get_by_role("main").wait_for()
         page.wait_for_load_state("networkidle")

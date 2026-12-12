@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breadcrumbsFor, legacyHashToPath } from "./router";
+import { breadcrumbsFor, sectionLink, settingsLink, legacyHashToPath } from "./router";
 
 describe("legacyHashToPath（古い #/ のブックマークを新しいパスへ。#353）", () => {
   it.each([
@@ -27,6 +27,17 @@ describe("legacyHashToPath（古い #/ のブックマークを新しいパス�
   });
 });
 
+describe("sectionLink（本の中の項目へのリンク。#360）", () => {
+  it("公開と本の設定のパス", () => {
+    expect(sectionLink("releases", "b")).toMatchObject({ to: "/books/$bookId/releases", params: { bookId: "b" } });
+    expect(sectionLink("bookSettings", "b")).toMatchObject({ to: "/books/$bookId/settings", params: { bookId: "b" } });
+  });
+
+  it("全体の設定のパス", () => {
+    expect(settingsLink()).toMatchObject({ to: "/settings" });
+  });
+});
+
 describe("breadcrumbsFor（パンくず。名前は左の案内と同じ）", () => {
   it("本の一覧にはパンくずを出さない", () => {
     expect(breadcrumbsFor({ section: "books" })).toEqual([]);
@@ -46,6 +57,21 @@ describe("breadcrumbsFor（パンくず。名前は左の案内と同じ）", ()
   it("設計書を選んでいれば、その文書の名前まで", () => {
     const crumbs = breadcrumbsFor({ section: "docs", bookId: "b", bookName: "題", docId: "design" });
     expect(crumbs.map((crumb) => crumb.label)).toEqual(["本の一覧", "題", "設計書", "design"]);
+  });
+
+  it("公開と本の設定は、本の中の項目（#360）", () => {
+    expect(breadcrumbsFor({ section: "releases", bookId: "b", bookName: "題" }).map((crumb) => crumb.label)).toEqual([
+      "本の一覧",
+      "題",
+      "公開",
+    ]);
+    expect(
+      breadcrumbsFor({ section: "bookSettings", bookId: "b", bookName: "題" }).map((crumb) => crumb.label),
+    ).toEqual(["本の一覧", "題", "本の設定"]);
+  });
+
+  it("全体の設定は、本の一覧と同じ段なのでパンくずを出さない（#360）", () => {
+    expect(breadcrumbsFor({ section: "settings" })).toEqual([]);
   });
 
   it("題が読めていなければ ID を出す", () => {

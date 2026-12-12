@@ -1,4 +1,7 @@
-"""成果物のページから公開する（#74）。公開用リポジトリは、手元に作った bare リポジトリにする。"""
+"""公開の設定は全体の設定で入れ、本の「公開」のページから公開する（#74・#360）。
+
+公開用リポジトリは、手元に作った bare リポジトリにする。
+"""
 
 import subprocess
 
@@ -20,7 +23,7 @@ def git_identity(monkeypatch, tmp_path):
         monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
 
 
-def test_set_up_then_preview_and_publish_from_the_outputs_page(page, server, library, tmp_path):
+def test_set_up_then_preview_and_publish_from_the_releases_page(page, server, library, tmp_path):
     remote = tmp_path / "remote.git"
     subprocess.run(
         ["git", "init", "--bare", "--initial-branch=main", str(remote)],
@@ -35,11 +38,17 @@ def test_set_up_then_preview_and_publish_from_the_outputs_page(page, server, lib
     book.paths.site_dir.mkdir(parents=True, exist_ok=True)
     (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
 
-    page.goto(f"{server.url}/books/{book.id}/outputs")
+    # 公開の設定（全部の本で共通）は、全体の設定のページで入れる
+    page.goto(f"{server.url}/books/{book.id}/releases")
+    page.get_by_role("link", name="公開の設定を変える").click()
+    page.wait_for_url("**/settings")
     page.get_by_label("公開用リポジトリの URL").fill(str(remote))
     page.get_by_label("サイトの URL", exact=True).fill("https://x.pages.dev")
     page.get_by_role("button", name="設定を保存").click()
     page.get_by_role("button", name="公開の設定を変える").wait_for()
+
+    page.goto(f"{server.url}/books/{book.id}/releases")
+    page.get_by_text("https://x.pages.dev").first.wait_for()
 
     page.get_by_label("公開用の名前").fill("devops")
     page.get_by_role("button", name="名前を保存").click()
