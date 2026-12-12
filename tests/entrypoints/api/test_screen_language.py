@@ -61,3 +61,29 @@ def test_global_pages_in_english(page, server):
         page.wait_for_load_state("networkidle")
         text = page.locator("main").inner_text()
         assert not JAPANESE.search(text), f"{path} に日本語が残っている：{text}"
+
+
+def test_book_overview_requirements_and_design_docs_in_english(page, server, library):
+    """本の概要・Requirements・Design docs も英語になる（#436）。
+
+    サーバーが返す文は #440 まで日本語のまま。
+    """
+    book = library.create("English book", simulate=True, book_id="english-book")
+    page.goto(f"{server.url}/settings")
+    page.get_by_role("group", name="表示する言語").get_by_role("radio", name="English").check()
+    page.get_by_role("group", name="Display language").wait_for()
+
+    page.goto(f"{server.url}/books/{book.id}")
+    page.get_by_role("region", name="Your turn").wait_for()
+    page.get_by_role("heading", name="The book-making loop").wait_for()
+    page.get_by_role("list", name="Loop inside Write").get_by_text(
+        "Reviewers", exact=True
+    ).wait_for()
+    page.get_by_role("list", name="Phases").get_by_text("Start requirements").wait_for()
+
+    page.goto(f"{server.url}/books/{book.id}/requirements")
+    page.get_by_role("region", name="Resources").wait_for()
+    page.get_by_text("Conversation", exact=True).wait_for()
+
+    page.goto(f"{server.url}/books/{book.id}/documents")
+    page.get_by_text("No design docs yet").wait_for()
