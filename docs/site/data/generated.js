@@ -5602,12 +5602,25 @@ window.TC_DOCS.generated = {
        "node": {
         "title": "Node",
         "type": "string"
+       },
+       "trace_id": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "仕事の単位のグラフの段だけ：その段のトレースの ID",
+        "title": "Trace Id"
        }
       },
       "required": [
        "graph",
        "node",
-       "context"
+       "context",
+       "trace_id"
       ],
       "title": "Frame",
       "type": "object"
@@ -5673,6 +5686,12 @@ window.TC_DOCS.generated = {
         "title": "Nodes",
         "type": "array"
        },
+       "own_trace": {
+        "default": false,
+        "description": "子グラフとして入るたびに、新しいトレースを始めるか（#348）",
+        "title": "Own Trace",
+        "type": "boolean"
+       },
        "version": {
         "title": "Version",
         "type": "string"
@@ -5684,7 +5703,8 @@ window.TC_DOCS.generated = {
        "entry",
        "label",
        "nodes",
-       "edges"
+       "edges",
+       "own_trace"
       ],
       "title": "GraphDefinition",
       "type": "object"
@@ -9443,7 +9463,7 @@ window.TC_DOCS.generated = {
      },
      "Span": {
       "additionalProperties": false,
-      "description": "トレースの 1 区間（ノード・エージェント・道具・待ち）。",
+      "description": "トレースの 1 区間（ノード・エージェント・道具・待ち）。\n\nトレースは仕事の単位（章の 1 試行など）で分かれる（#348）。単位の頭のスパンの\nparent_span_id は、それを呼んだ実行のノード（別のトレース）を指し、links でも両方向につなぐ。",
       "properties": {
        "attributes": {
         "additionalProperties": {
@@ -9512,6 +9532,14 @@ window.TC_DOCS.generated = {
         "title": "Events",
         "type": "array"
        },
+       "links": {
+        "description": "ほかのトレースのスパンへのリンク（仕事の単位と、それを呼んだノード）",
+        "items": {
+         "$ref": "#/components/schemas/SpanLink"
+        },
+        "title": "Links",
+        "type": "array"
+       },
        "name": {
         "title": "Name",
         "type": "string"
@@ -9554,6 +9582,7 @@ window.TC_DOCS.generated = {
         "title": "Status"
        },
        "trace_id": {
+        "description": "トレースの ID（仕事の単位ごと）",
         "title": "Trace Id",
         "type": "string"
        }
@@ -9567,7 +9596,8 @@ window.TC_DOCS.generated = {
        "end_time",
        "status",
        "attributes",
-       "events"
+       "events",
+       "links"
       ],
       "title": "Span",
       "type": "object"
@@ -9637,6 +9667,26 @@ window.TC_DOCS.generated = {
        "attributes"
       ],
       "title": "SpanEvent",
+      "type": "object"
+     },
+     "SpanLink": {
+      "additionalProperties": false,
+      "description": "ほかのトレースのスパンへのリンク。",
+      "properties": {
+       "span_id": {
+        "title": "Span Id",
+        "type": "string"
+       },
+       "trace_id": {
+        "title": "Trace Id",
+        "type": "string"
+       }
+      },
+      "required": [
+       "trace_id",
+       "span_id"
+      ],
+      "title": "SpanLink",
       "type": "object"
      },
      "SpanPage": {
@@ -16992,7 +17042,8 @@ window.TC_DOCS.generated = {
     "entry: str",
     "nodes: tuple[Node, ...]",
     "edges: tuple[Edge, ...]",
-    "label: str"
+    "label: str",
+    "own_trace: bool"
    ],
    "methods": [
     "node(node_id)",
@@ -17140,7 +17191,7 @@ window.TC_DOCS.generated = {
     "finish(state, status, span_status)",
     "async loop(state)",
     "open_frame_spans(state)",
-    "start_graph_span(state, graph_name, parent)",
+    "start_graph_span(state, frame, parent)",
     "start_node_span(state, graph, node, frame, save)",
     "enter_subgraph(state, graph, node)",
     "leave_graph(state, end_node)",
@@ -17215,7 +17266,8 @@ window.TC_DOCS.generated = {
    "fields": [
     "graph: str",
     "node: str",
-    "context: Context"
+    "context: Context",
+    "trace_id: str | None"
    ],
    "methods": [],
    "summary": "グラフの入れ子 1 段。子グラフに入るたびに 1 段積む。"
@@ -17252,7 +17304,7 @@ window.TC_DOCS.generated = {
     "otel_tracer"
    ],
    "methods": [
-    "start_span(name, kind, parent, attributes, start_time)",
+    "start_span(name, kind, parent, attributes, start_time, new_trace)",
     "finish(span)",
     "refresh_live()",
     "end_all_open(status)"
@@ -17272,6 +17324,7 @@ window.TC_DOCS.generated = {
     "start_time: str",
     "attributes: dict[str, Any]",
     "events: list[dict[str, Any]]",
+    "links: list[dict[str, str]]",
     "end_time: str | None",
     "status: SpanStatus | None",
     "otel_span: trace.Span"
@@ -17279,6 +17332,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "is_open",
     "set_attributes(attributes)",
+    "add_link(other)",
     "add_event(name, attributes)",
     "end(status, error_type, end_time)",
     "end_otel_span(error_type)",

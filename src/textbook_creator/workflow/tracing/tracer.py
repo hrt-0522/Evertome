@@ -67,6 +67,8 @@ class Span:
     start_time: str
     attributes: dict[str, Any] = field(default_factory=dict)
     events: list[dict[str, Any]] = field(default_factory=list)
+    # ほかのトレースのスパンへのリンク（仕事の単位のトレースと、それを呼んだ実行のノード。#348）
+    links: list[dict[str, str]] = field(default_factory=list)
     end_time: str | None = None
     status: SpanStatus | None = None
     # 同じスパンの OpenTelemetry の側（SDK を組み立てていなければ、何もしないスパン）
@@ -79,6 +81,12 @@ class Span:
     def set_attributes(self, attributes: dict[str, Any]) -> None:
         self.attributes.update(attributes)
         self.otel_span.set_attributes(otel_attributes(attributes))
+        self.tracer.refresh_live()
+
+    def add_link(self, other: "Span") -> None:
+        """ほかのトレースのスパンへのリンクを足す（開いているあいだだけ）。"""
+        self.links.append({"trace_id": other.trace_id, "span_id": other.span_id})
+        self.otel_span.add_link(other.otel_span.get_span_context())
         self.tracer.refresh_live()
 
     def add_event(self, name: str, attributes: dict[str, Any] | None = None) -> None:
@@ -126,6 +134,7 @@ class Span:
             "status": self.status,
             "attributes": self.attributes,
             "events": self.events,
+            "links": self.links,
         }
 
 
@@ -147,18 +156,37 @@ class Tracer:
         parent: Span | None = None,
         attributes: dict[str, Any] | None = None,
         start_time: str | None = None,
+        new_trace: bool | str = False,
     ) -> Span:
+        """スパンを開く。new_trace なら、新しいトレースの頭にし、parent とリンクで両方向に
+        つなぐ（仕事の単位。#348）。文字列なら、それをトレース ID にする（再開のとき、
+        同じトレースに続ける）。
+        spans.jsonl では、今の画面が木を描けるよう、新しいトレースの頭にも parent を残す。
+        OpenTelemetry の側は親のない根にする。"""
         span_id = secrets.token_hex(8)
         start_time = start_time or now_iso()
         attributes = {semconv.KIND: kind, **(attributes or {})}
+        if new_trace:
+            trace_id = new_trace if isinstance(new_trace, str) else secrets.token_hex(16)
+        else:
+            trace_id = parent.trace_id if parent else self.trace_id
+        otel_links = (
+            [trace.Link(parent.otel_span.get_span_context())] if new_trace and parent else None
+        )
+        if new_trace:
+            # 新しいトレースは、今の文脈を引き継がない根にする（空の文脈を渡す）
+            otel_context = trace.set_span_in_context(trace.INVALID_SPAN)
+        else:
+            otel_context = trace.set_span_in_context(parent.otel_span) if parent else None
         otel_span = self.otel_tracer.start_span(
             name,
-            context=trace.set_span_in_context(parent.otel_span) if parent else None,
+            context=otel_context,
+            links=otel_links,
             kind=trace.SpanKind.CLIENT if kind in AGENT_KINDS else trace.SpanKind.INTERNAL,
             attributes=otel_attributes(
                 {
                     **attributes,
-                    semconv.RECORD_TRACE_ID: self.trace_id,
+                    semconv.RECORD_TRACE_ID: trace_id,
                     semconv.RECORD_SPAN_ID: span_id,
                 }
             ),
@@ -166,7 +194,7 @@ class Tracer:
         )
         span = Span(
             tracer=self,
-            trace_id=self.trace_id,
+            trace_id=trace_id,
             span_id=span_id,
             parent_span_id=parent.span_id if parent else None,
             name=name,
@@ -174,9 +202,14 @@ class Tracer:
             attributes=attributes,
             otel_span=otel_span,
         )
+        if new_trace and parent:
+            span.links.append({"trace_id": parent.trace_id, "span_id": parent.span_id})
         with self.lock:
             self.open_spans[span.span_id] = span
-        self.refresh_live()
+        if new_trace and parent:
+            parent.add_link(span)  # live.json も書き直す
+        else:
+            self.refresh_live()
         return span
 
     def finish(self, span: Span) -> None:

@@ -87,6 +87,66 @@ async def test_stop_file_stops_between_nodes_and_resume_continues(tmp_path, regi
     assert len(record["resumed_at"]) == 1
 
 
+def traces(spans):
+    """トレース ID ごとのスパンの名前（記録した順）。"""
+    grouped: dict[str, list[str]] = {}
+    for span in spans:
+        grouped.setdefault(span["trace_id"], []).append(span["name"])
+    return grouped
+
+
+async def test_each_attempt_of_an_own_trace_subgraph_is_its_own_trace(tmp_path, registry):
+    """仕事の単位（own_trace のグラフ）に入るたびに新しいトレースを始め、実行のトレースとリンクで
+    両方向につなぐ（#348）。spans.jsonl では、今の画面の木のために親も残す。"""
+    registry.gate_script.extend(["failed", "passed"])  # ch01 は周 2 で合格
+    agent = FakeAgent({"writer": ["done", "done", "done"]})
+    report = await make_runner(tmp_path, registry, agent).start("book")
+    spans = read_spans(tmp_path / "runs" / report.run_id)
+    by_id = {span["span_id"]: span for span in spans}
+
+    root = next(span for span in spans if span["name"] == "invoke_workflow book")
+    units = [span for span in spans if span["name"] == "invoke_workflow chapter"]
+    assert len(units) == 2  # 章 2 つの試行
+    assert len({unit["trace_id"] for unit in units} | {root["trace_id"]}) == 3
+    grouped = traces(spans)
+    # 試行の中の周・執筆・関門は、試行のトレースに入る。実行のトレースには入らない
+    assert grouped[units[0]["trace_id"]].count("invoke_agent writer") == 2
+    assert "invoke_agent writer" not in grouped[root["trace_id"]]
+
+    for unit in units:
+        assert unit["attributes"]["graphloop.trace.unit"] == "chapter"
+        assert unit["attributes"]["graphloop.context.chapter_id"] in ("ch01", "ch02")
+        caller = by_id[unit["parent_span_id"]]
+        assert caller["name"] == "subgraph chapter" and caller["trace_id"] == root["trace_id"]
+        assert unit["links"] == [{"trace_id": caller["trace_id"], "span_id": caller["span_id"]}]
+        assert {"trace_id": unit["trace_id"], "span_id": unit["span_id"]} in caller["links"]
+    assert root["links"] == []
+
+
+async def test_resuming_inside_an_attempt_keeps_its_trace(tmp_path, registry):
+    agent = FakeAgent({"writer": [rate_limited(3 * 24 * 3600, FakeClock().now), "done", "done"]})
+    policy = WaitPolicy(max_wait_seconds=6 * 3600)
+    runner = make_runner(tmp_path, registry, agent, wait=policy)
+    first = await runner.start("book")
+    assert first.status == "paused"
+    run_dir = tmp_path / "runs" / first.run_id
+    [frame_trace] = [
+        frame["trace_id"]
+        for frame in json.loads((run_dir / "checkpoint.json").read_text())["frames"]
+        if frame["graph"] == "chapter"
+    ]
+    second = await make_runner(tmp_path, registry, agent).resume(first.run_id)
+    assert second.status == "completed"
+    spans = read_spans(run_dir)
+    ch01_writers = [
+        span
+        for span in spans
+        if span["name"] == "invoke_agent writer"
+        and span["attributes"]["graphloop.context.chapter_id"] == "ch01"
+    ]
+    assert {span["trace_id"] for span in ch01_writers} == {frame_trace}
+
+
 async def test_rate_limit_waits_until_reset_without_counting_attempt(tmp_path, registry):
     clock = FakeClock()
     agent = FakeAgent({"writer": [rate_limited(3600, clock.now), "done", "done"]})

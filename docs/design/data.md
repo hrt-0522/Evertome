@@ -68,9 +68,9 @@ books/
 |---|---|---|---|
 | `run.json` | JSON（実行の ID・グラフとバージョン・状態・始めと終わり・待ちの理由・再開の時刻） | 実行器 | 画面・再開 |
 | `graph.json` | JSON（グラフの形） | 実行器 | 画面の図 |
-| `checkpoint.json` | JSON（グラフの入れ子・手数・辺を通った回数・実行中のノード） | 実行器（ノードの切れ目ごと） | 再開・画面「いまここ」 |
+| `checkpoint.json` | JSON（グラフの入れ子と、仕事の単位の段のトレース ID・手数・辺を通った回数・実行中のノード） | 実行器（ノードの切れ目ごと） | 再開・画面「いまここ」 |
 | `domain.json` | JSON（本の側の対応表） | 実行器 | 画面 |
-| `spans.jsonl` | JSON Lines（終わったスパン：trace_id・span_id・親・名前・時刻・状態・属性・出来事） | Tracer（追記） | 画面のトレース・集計（tracing/metrics.py）・リンクを集める処理 |
+| `spans.jsonl` | JSON Lines（終わったスパン：trace_id（仕事の単位ごと）・span_id・親・名前・時刻・状態・属性・出来事・ほかのトレースへのリンク） | Tracer（追記） | 画面のトレース・集計（tracing/metrics.py）・リンクを集める処理 |
 | `live.json` | JSON（開いているスパン） | Tracer（書き換え） | 画面 |
 | `sessions/<役>-<16 桁>.jsonl` | 生ログ（エージェント 1 回分の SDK のメッセージ） | エージェントの実行 | リンクを集める処理 |
 

@@ -20,6 +20,9 @@ CHAPTER = Graph(
     version=VERSION,
     entry="prepare_round",
     label="章の試行",
+    # 章の 1 試行を 1 つのトレースにする（#348）。版は変えない（再開した古い試行は
+    # 前のトレースのまま続く）
+    own_trace=True,
     nodes=(
         Node("prepare_round", "function", ("ready",), function="prepare_round", label="周を始める"),
         Node("writer", "agent", AGENT_OUTCOMES, role="writer", label="執筆"),
