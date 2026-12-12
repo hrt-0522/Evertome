@@ -82,7 +82,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 層の向きの検査 | import-linter | 同じ | 既製 | ― | [0022](../adr/0022-clean-architecture-import-linter.md) |
 | 書き方・型の検査 | ruff、pyright | 同じ | 既製 | ― | [development/contributing.md](../development/contributing.md) |
-| 自動マージの列 | GitHub のマージキュー、Mergify | 自作の列（`scripts/automerge_queue.py`）。マージキューは個人の非公開リポジトリで使えない | 自作 | 3 | [0027](../adr/0027-automerge-with-actions.md)・[0041](../adr/0041-serial-automerge-queue.md) |
+| 自動マージの列 | GitHub のマージキュー、Mergify | 自作の列（`scripts/automerge_queue.py`）。マージキューは個人の非公開リポジトリで使えない。main の保護は GitHub のルールセット（定番）に任せる（[0067](../adr/0067-protect-main-with-ruleset.md)） | 自作 | 3 | [0027](../adr/0027-automerge-with-actions.md)・[0041](../adr/0041-serial-automerge-queue.md) |
 | バージョンとリリース | release-please、semantic-release | コミットの種類からタグと GitHub Release を作る（#237） | ― | ― | [0042](../adr/0042-semver-tags-and-github-releases.md) |
 
 ## 自作の部品の中の重複
