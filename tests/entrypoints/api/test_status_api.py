@@ -1,12 +1,12 @@
 """本をまたいだ状態の API（#379）：本ごとの行・待ちで絞る・あなたの番の数。"""
 
-from textbook_creator.delivery.domain.deployments import (
+from evertome.delivery.domain.deployments import (
     Deployment,
     DeploymentAction,
     DeploymentStatus,
 )
-from textbook_creator.delivery.domain.publishing import PublishTarget
-from textbook_creator.entrypoints.api.routers.status import publish_facts
+from evertome.delivery.domain.publishing import PublishTarget
+from evertome.entrypoints.api.routers.status import publish_facts
 
 from .conftest import patch_settings
 
@@ -40,15 +40,15 @@ def test_the_book_summary_carries_your_turn(client, library):
 
 def test_each_row_carries_backup_and_publish(client, library, headers):
     """控えと公開の状態を本ごとに並べる（#101）。"""
-    from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning
-    from textbook_creator.delivery.adapters.release_store import JsonlDeploymentLedger
-    from textbook_creator.delivery.domain.deployments import (
+    from evertome.adapters.versioning.git_versioning import GitBookVersioning
+    from evertome.delivery.adapters.release_store import JsonlDeploymentLedger
+    from evertome.delivery.domain.deployments import (
         Deployment,
         DeploymentAction,
         DeploymentStatus,
     )
-    from textbook_creator.delivery.domain.publishing import PublishTarget
-    from textbook_creator.domain.layout import BookPaths
+    from evertome.delivery.domain.publishing import PublishTarget
+    from evertome.domain.layout import BookPaths
 
     book = library.create("一冊め", book_id="first-book")
     library.create("二冊め", book_id="second-book")

@@ -11,12 +11,12 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from textbook_creator.contracts.delivery import (
+from evertome.contracts.delivery import (
     RELEASE_SCHEMA_VERSION,
     manifest_bytes,
     release_manifest_json_schema,
 )
-from textbook_creator.entrypoints.contract_schemas import (
+from evertome.entrypoints.contract_schemas import (
     RELEASE_MANIFEST_SCHEMA_PATH,
     render_json_schema,
 )

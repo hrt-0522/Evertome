@@ -24,7 +24,7 @@
 | C-11 | Mac だけの部品（launchd・caffeinate・通知センター・Seatbelt）は、Mac と Linux の両方で動く形に替えていく。EC2（Linux）に移すため | 通知はファイル（runs/notifications.jsonl）に必ず残し、Mac のときだけ通知センターにも出す。ほかの部品はまだ Mac だけ | [ADR 0032](../adr/0032-roadmap-split-services.md)、[ロードマップ](roadmap/2026-12-08.md) 6.1 節 |
 | C-12 | Python 3.12 以上と uv。エージェントは Claude Agent SDK（Python）で動かす | pyproject.toml の `requires-python` | [ADR 0007](../adr/0007-move-to-agent-sdk.md)、[README](../../README.md) |
 | C-13 | 本のサイトは Tailwind の単体の CLI（v3.4.17 に固定）とヘッドレスの Chromium（Playwright）で書き出す。どちらも初めて使うときに自動で入れる | adapters/rendering/browser.py の `TAILWIND_VERSION` | [ADR 0020](../adr/0020-book-site-html-tailwind.md) |
-| C-14 | 画面は React・TypeScript・Vite でビルドしたものを git に入れて配る。Node.js は画面を作り直すときだけ要る | src/textbook_creator/entrypoints/api/static | [README](../../README.md) |
+| C-14 | 画面は React・TypeScript・Vite でビルドしたものを git に入れて配る。Node.js は画面を作り直すときだけ要る | src/evertome/entrypoints/api/static | [README](../../README.md) |
 | C-15 | 画面のサーバーは、既定で 127.0.0.1 だけで待ち受ける。外から開くのは Tailscale を通す | entrypoints/api/security.py（Host と Origin を確かめる） | [ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)、[design/api.md](../design/api.md) 5 節 |
 | C-16 | アプリのログインのトークンは、Mac ではキーチェーンに置かない（常駐から読むと許可のダイアログでループが止まる）。EC2 では AWS Systems Manager Parameter Store の SecureString に置く | Mac ではアプリ専用フォルダの login.json（0600） | [ADR 0031](../adr/0031-separate-app-login.md)、[ロードマップ](roadmap/2026-12-08.md) 6.1 節 |
 

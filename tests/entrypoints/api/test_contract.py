@@ -28,13 +28,13 @@ from book_fixtures import REQUIREMENTS, write_two_chapter_book
 from hypothesis import HealthCheck, settings
 from support import FakeAgent
 
-from textbook_creator.adapters.claude.login import AppLogin
-from textbook_creator.domain.agent_login import LoginStatus
-from textbook_creator.domain.jobs import Job
-from textbook_creator.entrypoints.api.version import API_PREFIX
-from textbook_creator.entrypoints.bootstrap import open_book
-from textbook_creator.workflow.model import NodeResult
-from textbook_creator.workflow.runtime import Runner, RunnerSettings
+from evertome.adapters.claude.login import AppLogin
+from evertome.domain.agent_login import LoginStatus
+from evertome.domain.jobs import Job
+from evertome.entrypoints.api.version import API_PREFIX
+from evertome.entrypoints.bootstrap import open_book
+from evertome.workflow.model import NodeResult
+from evertome.workflow.runtime import Runner, RunnerSettings
 
 from .conftest import TOKEN
 

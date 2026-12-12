@@ -1,18 +1,18 @@
 import json
 
-from textbook_creator.adapters.storage.book_files import BookFileStore
-from textbook_creator.adapters.storage.plan import PlanStore
-from textbook_creator.application.phases.plan import simulated
-from textbook_creator.application.phases.plan.nodes import MAX_ROUNDS
-from textbook_creator.domain.design import (
+from evertome.adapters.storage.book_files import BookFileStore
+from evertome.adapters.storage.plan import PlanStore
+from evertome.application.phases.plan import simulated
+from evertome.application.phases.plan.nodes import MAX_ROUNDS
+from evertome.domain.design import (
     Outline,
     PartDetail,
     check_outline,
     check_part,
     parts_needing_detail,
 )
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.domain.layout import BookPaths
+from evertome.entrypoints.bootstrap import open_book
 
 
 def spans(root):
@@ -202,7 +202,7 @@ def test_check_part_finds_missing_chapters():
 
 
 async def test_design_is_readable_as_documents(book, run_plan):
-    from textbook_creator.application.books import plan_documents
+    from evertome.application.books import plan_documents
 
     await run_plan(book)
     documents = {d["id"]: d for d in plan_documents(open_book(book))}

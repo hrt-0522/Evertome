@@ -4,11 +4,11 @@ import stat
 
 from claude_agent_sdk import AssistantMessage, ClaudeAgentOptions, ResultMessage, TextBlock
 
-from textbook_creator.adapters.claude import session as session_module
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.claude.login import LOGIN_NOTICE, AppLogin
-from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.domain.ports import AgentLogin, DialogRequest
+from evertome.adapters.claude import session as session_module
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.claude.login import LOGIN_NOTICE, AppLogin
+from evertome.adapters.claude.session import SessionOutcome
+from evertome.domain.ports import AgentLogin, DialogRequest
 
 TOKEN = "sk-ant-oat01-test"
 

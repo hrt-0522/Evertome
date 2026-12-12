@@ -2,8 +2,8 @@
 
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.common.files import write_json_atomic
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.common.files import write_json_atomic
+from evertome.entrypoints.bootstrap import open_book
 
 from .conftest import needs_chromium
 

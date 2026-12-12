@@ -1,6 +1,6 @@
 import pytest
 
-from textbook_creator.workflow.model import (
+from evertome.workflow.model import (
     Edge,
     Graph,
     GraphDefinitionError,

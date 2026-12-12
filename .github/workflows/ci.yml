@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md"]
-  # PR は文書だけの変更でも動かす（使い方（src/textbook_creator/manual/）は tests/docs が画面のソースと突き合わせる。
+  # PR は文書だけの変更でも動かす（使い方（src/evertome/manual/）は tests/docs が画面のソースと突き合わせる。
   # 動かないと、自動マージ（automerge.yml）もされない。#76）
   pull_request:
     # edited：本文の Closes #番号 を直したら、PR の決まりを確かめ直す（#116）
@@ -21,6 +21,8 @@ permissions:
 # automerge のラベルのない PR のコードの変更（開く・push・ラベルを外す）だけ（#236）。
 # ラベルのある PR は、push しても重い検査を動かさない。列の先頭になり main を取り込んでから 1 回だけ動かす。
 # 並べて出した PR がそれぞれ検査を動かすと、1 本マージするたびに全部やり直しになるため。
+# 下書き（draft）の PR でも動かさない。PR を作る API ではラベルを同時に付けられず、作ってから付けるまでの
+# 数秒で重い検査が始まって二重に動いていたため、下書きで作り、ラベルを付けてから準備完了にする（#408）。
 #
 # 同じ PR の run は新しいものが古いものを取り消す。ただしラベルのない PR の本文やラベルの変更は
 # 重い検査を動かさないので、別の組にして、動いている重い検査を取り消さない
@@ -54,6 +56,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           HEAD_BRANCH: ${{ github.head_ref || github.ref_name }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
         run: python3 scripts/check_pr_rules.py
 
@@ -71,6 +74,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request'
       || (!contains(github.event.pull_request.labels.*.name, 'automerge')
+          && !github.event.pull_request.draft
           && contains(fromJSON('["opened", "synchronize", "reopened", "ready_for_review", "unlabeled"]'), github.event.action))
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -138,6 +142,7 @@ jobs:
     if: >-
       github.event_name != 'pull_request'
       || (!contains(github.event.pull_request.labels.*.name, 'automerge')
+          && !github.event.pull_request.draft
           && contains(fromJSON('["opened", "synchronize", "reopened", "ready_for_review", "unlabeled"]'), github.event.action))
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -219,9 +224,9 @@ jobs:
         working-directory: web
         run: |
           npm run build
-          changes="$(git status --porcelain -- ../src/textbook_creator/entrypoints/api/static)"
+          changes="$(git status --porcelain -- ../src/evertome/entrypoints/api/static)"
           if [ -n "$changes" ]; then
-            echo "::error::src/textbook_creator/entrypoints/api/static がソースと合っていません。web/ で npm run build してからコミットしてください。"
+            echo "::error::src/evertome/entrypoints/api/static がソースと合っていません。web/ で npm run build してからコミットしてください。"
             echo "$changes"
             exit 1
           fi

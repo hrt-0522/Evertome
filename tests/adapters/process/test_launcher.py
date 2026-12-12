@@ -7,16 +7,16 @@ from pathlib import Path
 
 import pytest
 
-import textbook_creator
-from textbook_creator.adapters.process import launcher as launcher_module
-from textbook_creator.adapters.process.launcher import (
+import evertome
+from evertome.adapters.process import launcher as launcher_module
+from evertome.adapters.process.launcher import (
     PACKAGE_DIR,
     ProcessLauncher,
     loop_command,
     newest_code_time,
 )
-from textbook_creator.adapters.storage.library import Library
-from textbook_creator.domain.book import Book
+from evertome.adapters.storage.library import Library
+from evertome.domain.book import Book
 
 
 def wait_until(predicate, timeout=30.0) -> None:
@@ -38,7 +38,7 @@ def test_loop_command_runs_the_same_package_for_one_book(tmp_path, no_caffeinate
     assert command == [
         sys.executable,
         "-m",
-        "textbook_creator",
+        "evertome",
         "loop",
         "--book",
         str(book.root),
@@ -62,7 +62,7 @@ def test_loop_command_keeps_a_real_book_real_and_adds_caffeinate_when_present(
 
 
 def test_package_dir_is_the_textbook_creator_package():
-    assert PACKAGE_DIR == Path(textbook_creator.__file__).resolve().parent
+    assert PACKAGE_DIR == Path(evertome.__file__).resolve().parent
 
 
 def test_newest_code_time_skips_the_screen_files_and_caches(tmp_path, monkeypatch):

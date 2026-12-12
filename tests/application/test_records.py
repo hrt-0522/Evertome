@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.application.records import Finishing, Ledger, Revisions
-from textbook_creator.domain.book import ChapterProgress, Progress
-from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
+from evertome.application.records import Finishing, Ledger, Revisions
+from evertome.domain.book import ChapterProgress, Progress
+from evertome.domain.ledger import LedgerCandidate, LedgerEntry
 
 
 class RecordingLock:
@@ -248,7 +248,7 @@ def test_every_public_method_is_either_a_read_or_tested_as_a_write(cls):
 
 
 def test_services_share_one_lock_per_book(tmp_path):
-    from textbook_creator.entrypoints.bootstrap import open_book
+    from evertome.entrypoints.bootstrap import open_book
 
     services = open_book(tmp_path)
     again = open_book(tmp_path)
@@ -258,7 +258,7 @@ def test_services_share_one_lock_per_book(tmp_path):
 
 def test_every_progress_write_in_application_is_inside_the_lock():
     """application の中で progress.json を書く所（save_progress）は、どれもロックの中。"""
-    import textbook_creator.application as application
+    import evertome.application as application
 
     def inside_lock(ancestors: list[ast.AST]) -> bool:
         for node in ancestors:

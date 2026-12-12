@@ -7,14 +7,14 @@ import subprocess
 
 import pytest
 
-from textbook_creator.common.files import read_json
+from evertome.common.files import read_json
 
 from .conftest import needs_chromium
 
-pytestmark = needs_chromium
+pytestmark = [needs_chromium, pytest.mark.usefixtures("git_identity", "reading_room")]
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def git_identity(monkeypatch, tmp_path):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")

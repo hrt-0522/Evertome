@@ -6,14 +6,14 @@ HTTP を通した確かめは tests/entrypoints/api にある。ここは HTTP �
 import pytest
 from book_fixtures import write_two_chapter_book
 
-from textbook_creator.application import books, ledger, revisions
-from textbook_creator.application.etags import StaleItemError, item_etag
-from textbook_creator.common.files import write_json_atomic
-from textbook_creator.domain.book import Book, ChapterProgress, Progress
-from textbook_creator.domain.ledger import LedgerCandidate, LedgerEntry
-from textbook_creator.domain.revisions import RevisionError
-from textbook_creator.domain.triage import TriageReport
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.application import books, ledger, revisions
+from evertome.application.etags import StaleItemError, item_etag
+from evertome.common.files import write_json_atomic
+from evertome.domain.book import Book, ChapterProgress, Progress
+from evertome.domain.ledger import LedgerCandidate, LedgerEntry
+from evertome.domain.revisions import RevisionError
+from evertome.domain.triage import TriageReport
+from evertome.entrypoints.bootstrap import open_book
 
 
 @pytest.fixture

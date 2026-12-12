@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from textbook_creator.adapters.versioning.git_versioning import GitBookVersioning, files_changed
-from textbook_creator.domain.layout import BookPaths
-from textbook_creator.domain.versioning import (
+from evertome.adapters.versioning.git_versioning import GitBookVersioning, files_changed
+from evertome.domain.layout import BookPaths
+from evertome.domain.versioning import (
     INITIAL_MESSAGE,
     UnknownVersionError,
     VersioningError,

@@ -2,14 +2,14 @@
 
 import json
 
-from textbook_creator.application.phases.write import nodes
-from textbook_creator.contracts.evaluation import (
+from evertome.application.phases.write import nodes
+from evertome.contracts.evaluation import (
     EVENT_NAME,
     EvaluationResult,
     EvaluatorKind,
     ScoreLabel,
 )
-from textbook_creator.domain.layout import BookPaths
+from evertome.domain.layout import BookPaths
 
 from .test_code_verifier import verifying_book
 from .test_write import run_write

@@ -7,11 +7,11 @@ import urllib.parse
 import pytest
 from fastapi.testclient import TestClient
 
-from textbook_creator.domain.auth import LoginFailedError, TokenSet
-from textbook_creator.entrypoints.api.app import create_app
-from textbook_creator.entrypoints.api.routers.session import LOGIN_STATE_COOKIE
-from textbook_creator.entrypoints.api.security import SESSION_COOKIE, RequestGuard
-from textbook_creator.entrypoints.bootstrap import (
+from evertome.domain.auth import LoginFailedError, TokenSet
+from evertome.entrypoints.api.app import create_app
+from evertome.entrypoints.api.routers.session import LOGIN_STATE_COOKIE
+from evertome.entrypoints.api.security import SESSION_COOKIE, RequestGuard
+from evertome.entrypoints.bootstrap import (
     make_delivery,
     make_login,
     make_supervisor,

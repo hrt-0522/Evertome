@@ -5,14 +5,14 @@ from dataclasses import replace
 import pytest
 from book_fixtures import REQUIREMENTS, write_text, write_two_chapter_book
 
-from textbook_creator.adapters.claude.dialog import ClaudeDialog
-from textbook_creator.adapters.claude.session import SessionOutcome
-from textbook_creator.application import partial_update, requirements_change
-from textbook_creator.application.app import WRITE_GRAPH, next_graph
-from textbook_creator.application.phases.write.nodes import build_progress
-from textbook_creator.common.files import read_json, write_json_atomic
-from textbook_creator.domain.design import chapter_numbers
-from textbook_creator.entrypoints.bootstrap import open_book
+from evertome.adapters.claude.dialog import ClaudeDialog
+from evertome.adapters.claude.session import SessionOutcome
+from evertome.application import partial_update, requirements_change
+from evertome.application.app import WRITE_GRAPH, next_graph
+from evertome.application.phases.write.nodes import build_progress
+from evertome.common.files import read_json, write_json_atomic
+from evertome.domain.design import chapter_numbers
+from evertome.entrypoints.bootstrap import open_book
 
 NEW_CHAPTER = {
     "title": "MCP",
