@@ -29,7 +29,13 @@ def committed_book(tmp_path):
     return library, book
 
 
-def test_stop_then_start_resumes_and_goes_idle_when_done(tmp_path):
+# 止める・起こし直すテストは計画の途中で止めるので、1 歩に少し間を置く
+# （tests/conftest.py は 0 秒。#406）
+STEP_TO_STOP_IN_THE_MIDDLE = "0.1"
+
+
+def test_stop_then_start_resumes_and_goes_idle_when_done(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEXTBOOK_SIMULATE_STEP_SECONDS", STEP_TO_STOP_IN_THE_MIDDLE)
     library, book = committed_book(tmp_path)
     supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
 
@@ -91,7 +97,8 @@ def test_outdated_code_is_detected_from_when_the_loop_started(tmp_path):
     assert not supervisor.status(book).code_outdated  # 動いていなければ出さない
 
 
-def test_restart_stops_at_a_node_boundary_and_resumes(tmp_path):
+def test_restart_stops_at_a_node_boundary_and_resumes(tmp_path, monkeypatch):
+    monkeypatch.setenv("TEXTBOOK_SIMULATE_STEP_SECONDS", STEP_TO_STOP_IN_THE_MIDDLE)
     library, book = committed_book(tmp_path)
     supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
     supervisor.start(book)
