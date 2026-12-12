@@ -194,7 +194,7 @@ import-linter に足す約束：
 8. 道具のリリース（#237・#287）を同じ言葉と記録にそろえる。
 9. プロセスを分ける（最後。仕事をワーカーに移す #270 と一緒に考える）。
 
-## Reading Room を別のリポジトリにする（ADR 0066、提案）
+## Reading Room を別のリポジトリにする（ADR 0066）
 
 配布用のサイト Reading Room を、TC から別のリポジトリ `hrt-0522/reading-room`（Mac では `~/Private/Tech/Dev/reading-room`）に分ける。決めたことと理由は [ADR 0066](../adr/0066-split-reading-room-repository.md)。ここでは形と移り方を書く。
 

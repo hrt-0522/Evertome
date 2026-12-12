@@ -80,4 +80,4 @@
 | [0063](0063-change-log-by-record-with-paragraph-diff.md) | 2026-12-12 | 本の変更の記録を、記録ごとに章の本文のまとまりで比べて見せる | 採用 |
 | [0064](0064-long-work-as-jobs.md) | 2026-12-12 | 残りの長い処理を仕事（202）にそろえ、結果の一言を仕事に残す | 採用 |
 | [0065](0065-english-place-names-japanese-content.md) | 2026-12-12 | 画面の場所の名前は IT で定番の英語にし、中身は日本語のままにする | 採用 |
-| [0066](0066-split-reading-room-repository.md) | 2026-12-12 | Reading Room を別のリポジトリにし、本はリリースで受け取って組み立てる | 提案 |
+| [0066](0066-split-reading-room-repository.md) | 2026-12-12 | Reading Room を別のリポジトリにし、本はリリースで受け取って組み立てる | 採用 |
