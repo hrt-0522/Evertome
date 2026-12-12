@@ -103,7 +103,7 @@ def build_release_from_version(
     commit = services.versioning.head()
     if commit is None:
         raise NotReadyToPublishError(NO_VERSION)
-    with tempfile.TemporaryDirectory(prefix="textbook-release-") as temporary:
+    with tempfile.TemporaryDirectory(prefix="evertome-release-") as temporary:
         copy_root = Path(temporary) / "book"
         with timer.step("本のバージョンを取り出す"):
             services.versioning.export(commit, copy_root)

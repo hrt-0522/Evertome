@@ -30,7 +30,7 @@ Textbook Creator には 5 つの入口がある。どれも `/api/v1` だけを�
 | 呼び出し側のコード | openapi-typescript | 画面と同じ | 画面と同じ | openapi.json から作る Python | CLI と同じ |
 | 既定の範囲 | read・operate・admin | read・operate・admin | read・operate | read・operate（admin は明示） | read・operate |
 | ログインの流れ（[ADR 0044](../../adr/0044-sso-with-external-identity-provider.md)） | 認可コード＋PKCE をサーバーが行い、クッキー（この Mac の画面は提供元なし） | OS のブラウザで認可コード＋PKCE、トークンはキーチェーン | デスクトップと同じ（Keychain・Keystore） | デバイスフロー、トークンはキーチェーン（無人は client credentials） | MCP の仕様の OAuth 2.1 |
-| 変化の受け取り | `/events` | `/events` | 前にいる間だけ `/events` | `--wait`・`textbook watch` | MCP の `subscriptions/listen` に橋渡し |
+| 変化の受け取り | `/events` | `/events` | 前にいる間だけ `/events` | `--wait`・`evertome watch` | MCP の `subscriptions/listen` に橋渡し |
 | 状態 | 作り直し中（#144〜#151） | まだ（#154） | まだ（#155） | まだ（#152） | まだ（#153） |
 
 ## 3. 共通の決まり

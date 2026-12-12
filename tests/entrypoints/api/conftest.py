@@ -210,6 +210,6 @@ def reading_room(monkeypatch, tmp_path) -> tuple[Path, Path]:
     import evertome.delivery.adapters.reading_room as adapter
 
     clone, origin = make_reading_room(tmp_path)
-    monkeypatch.setenv("TEXTBOOK_READING_ROOM_DIR", str(clone))
+    monkeypatch.setenv("EVERTOME_READING_ROOM_DIR", str(clone))
     monkeypatch.setattr(adapter, "run_command", simulate_reading_room_deploy)
     return clone, origin

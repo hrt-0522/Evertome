@@ -8,7 +8,7 @@
 
 | 守るもの | 置き場 | 漏れたり壊れたりすると |
 |---|---|---|
-| アプリのログイン（`claude setup-token` の長期トークン） | `~/Library/Application Support/Textbook Creator`（0700、ファイルは 0600。[ADR 0031](../adr/0031-separate-app-login.md)） | 本人のサブスクリプションの利用枠を他人に使われる |
+| アプリのログイン（`claude setup-token` の長期トークン） | `~/Library/Application Support/Evertome`（0700、ファイルは 0600。[ADR 0031](../adr/0031-separate-app-login.md)） | 本人のサブスクリプションの利用枠を他人に使われる |
 | 手元の git と gh の認証 | 本人の Mac の設定 | 本人の GitHub のリポジトリを書き換えられる |
 | 本の中身と、バージョンの記録 | `books/<本>/`、本ごとの非公開の控え | 書きかけの本や、公開前の中身が漏れる・壊れる |
 | 公開する本のサイト | 公開用リポジトリ → Cloudflare Pages（[ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)） | 間違った中身や悪い中身を公開してしまう |
