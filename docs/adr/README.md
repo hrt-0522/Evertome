@@ -103,3 +103,4 @@
 | [0086](0086-auth0-identifiers-renamed.md) | 2026-12-13 | Auth0 の API の識別子と Google の接続名も Evertome にそろえる | 採用 |
 | [0087](0087-manual-as-multi-page-user-guide.md) | 2026-12-13 | 同梱の使い方を複数のページの製品の手引きにし、画面と照らす検査を CI に置く | 採用 |
 | [0088](0088-manual-photos-taken-by-script.md) | 2026-12-13 | 使い方に写真を入れ、写真はチュートリアルを画面で通すスクリプトで撮る | 採用 |
+| [0089](0089-user-guide-rendered-in-the-app.md) | 2026-12-13 | 使い方の HTML は画面が Markdown から描き、左のメニューの「User guide」で開く | 採用 |

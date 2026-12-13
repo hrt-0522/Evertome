@@ -14,6 +14,7 @@
   - Review（確かめて直す）：「Polish」（仕上げ）・「Revisions」（修正）・「Decisions」（決めごと台帳）・「Visited links」（参照したリンク）
   - Deliver（届ける）：「Artifacts」（成果物）・「Releases」（公開）・「Changelog」（変更の記録）
   - いちばん下に、区切り線をはさんで「Settings」（本の設定）
+- **どちらでも**：区切り線をはさんで「User guide」（このガイドを画面で読む。[画面の一覧](../reference/screens.md#user-guideユーザーガイドguideguideページ)）
 
 章 1 つの中（「Draft」＝原稿・「Attempts」＝試行と判定・「Revisions」＝修正項目）と、実行 1 つの中（「Overview」＝概要・「Trace」＝トレース・「Metrics」＝メトリクス・「Agents」＝役とスキル・「State」＝本の状態）は、左のメニューではなく、そのページの上のタブで切り替えます。
 

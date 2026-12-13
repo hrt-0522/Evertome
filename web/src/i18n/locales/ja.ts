@@ -496,6 +496,14 @@ export const ja = {
     toc: "目次",
     updated: "更新 {{time}}",
   },
+  guide: {
+    failed: "使い方のページを読めませんでした",
+    back: "ユーザーガイドの目次へ",
+    toc: "このページの見出し",
+    japaneseOnly: "使い方は日本語で書いています。",
+    diagramFailed: "図を描けませんでした。下は図の元の文です。",
+    alert: { note: "メモ", tip: "ヒント", important: "大事なこと", warning: "注意", caution: "気をつけること" },
+  },
   runOverview: {
     event: {
       edge: "進んだ",

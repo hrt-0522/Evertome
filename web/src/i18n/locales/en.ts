@@ -502,6 +502,14 @@ export const en: Messages = {
     toc: "Contents",
     updated: "Updated {{time}}",
   },
+  guide: {
+    failed: "Couldn't read this page of the user guide",
+    back: "User guide contents",
+    toc: "On this page",
+    japaneseOnly: "The user guide is written in Japanese only for now.",
+    diagramFailed: "Couldn't draw the diagram. Its source is below.",
+    alert: { note: "Note", tip: "Tip", important: "Important", warning: "Warning", caution: "Caution" },
+  },
   runOverview: {
     event: {
       edge: "Moved",

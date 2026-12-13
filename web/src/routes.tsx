@@ -19,6 +19,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { RunHeader } from "./components/layout/RunHeader";
 import { RunTabs } from "./components/layout/RunTabs";
 import { EmptyState } from "./components/ui/EmptyState";
+import { guidePageOf } from "./lib/guide";
 import {
   CHAPTER_TABS,
   type ChapterTab,
@@ -36,6 +37,7 @@ import { ChaptersPage } from "./pages/ChaptersPage";
 import { BooksPage } from "./pages/BooksPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { DomainPage } from "./pages/DomainPage";
+import { GuidePage } from "./pages/GuidePage";
 import { FinishPage } from "./pages/FinishPage";
 import { IntakePage } from "./pages/IntakePage";
 import { LedgerPage } from "./pages/LedgerPage";
@@ -315,6 +317,33 @@ const settingsRoute = createRoute({
   ),
 });
 
+// ユーザーガイド（同梱の使い方を読む。#487、ADR 0089）。/guide は目次、/guide/<ページ> は 1 ページ
+function GuideScreen({ rest }: { rest?: string }) {
+  const page = guidePageOf(rest);
+  return (
+    <AppShell section="guide">
+      <GuidePage key={page} page={page} />
+    </AppShell>
+  );
+}
+
+const guideRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/guide",
+  staticData: { section: "guide" },
+  component: () => <GuideScreen />,
+});
+
+const guidePageRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/guide/$",
+  staticData: { section: "guide" },
+  component: function GuidePageScreen() {
+    const { _splat } = guidePageRoute.useParams();
+    return <GuideScreen rest={_splat} />;
+  },
+});
+
 // 状態（全体の画面。全部の本を見張る。#379）。待ちの種類は URL の search に残す
 const statusRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -490,6 +519,8 @@ const routeTree = rootRoute.addChildren([
   statusRoute,
   tracesRoute,
   traceRoute,
+  guideRoute,
+  guidePageRoute,
   bookRoute.addChildren([
     bookIndexRoute,
     intakeRoute,

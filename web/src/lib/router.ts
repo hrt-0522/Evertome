@@ -24,6 +24,7 @@ import { linkOptions } from "@tanstack/react-router";
  *   /status?wait=<待ち>                    状態（全部の本を見張る。#379）
  *   /traces?book=<本>&chapter=…            トレース（仕事の単位の一覧。本を選ばなければ全部の本。絞り込みは search に残す）
  *   /traces/<単位>?book=<本>               トレース 1 つ（章の 1 試行など）
+ *   /guide[/<ページ>]                      ユーザーガイド（同梱の使い方。<ページ> は .md を除いた場所。#487）
  */
 
 export type Tab = "overview" | "trace" | "metrics" | "roles" | "domain";
@@ -58,6 +59,7 @@ export type Section =
   | "status"
   | "traces"
   | "trace"
+  | "guide"
   | "book"
   | "intake"
   | "docs"
@@ -76,7 +78,7 @@ export type Section =
 
 /** 左の案内・パンくず・見出しで同じ名前を使う（ui.md 5 節） */
 export const SECTION_LABELS: Record<
-  Exclude<Section, "books" | "settings" | "status" | "traces" | "trace" | "book" | "run" | "chapter">,
+  Exclude<Section, "books" | "settings" | "status" | "traces" | "trace" | "guide" | "book" | "run" | "chapter">,
   string
 > = {
   intake: "Requirements",
@@ -106,6 +108,7 @@ export const SHELL_LABELS = {
   status: "Status",
   traces: "Traces",
   settings: "Settings",
+  guide: "User guide",
   allBooks: "All books",
   overview: "Overview",
   chat: "Chat",
@@ -120,6 +123,12 @@ export function booksLink() {
 
 export function settingsLink() {
   return linkOptions({ to: "/settings" });
+}
+
+/** ユーザーガイドのページ（page は使い方の中の場所から .md を除いたもの。hash は見出しの印） */
+export function guideLink(page = "index", hash?: string) {
+  if (page === "index") return linkOptions({ to: "/guide", hash });
+  return linkOptions({ to: "/guide/$", params: { _splat: page }, hash });
 }
 
 // ---- 状態（全体の画面。待ちの種類で絞る。#379） -------------------------------------
@@ -302,6 +311,7 @@ export type PageLink =
   | ReturnType<typeof statusLink>
   | ReturnType<typeof tracesLink>
   | ReturnType<typeof traceLink>
+  | ReturnType<typeof guideLink>
   | ReturnType<typeof documentsLink>
   | ReturnType<typeof runLink>
   | ReturnType<typeof chapterLink>
@@ -345,7 +355,14 @@ export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
       { label: place.traceLabel ?? TAB_LABELS.trace, current: true },
     ];
   }
-  if (section === "books" || section === "settings" || section === "status" || section === "traces" || !bookId) {
+  if (
+    section === "books" ||
+    section === "settings" ||
+    section === "status" ||
+    section === "traces" ||
+    section === "guide" ||
+    !bookId
+  ) {
     return [];
   }
   const crumbs: Crumb[] = [
