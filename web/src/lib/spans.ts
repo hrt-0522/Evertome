@@ -1,4 +1,5 @@
 import { i18n } from "../i18n";
+import { spanNoteText } from "../i18n/vocab";
 import type { Span } from "../api/models";
 
 export const ATTR = {
@@ -89,7 +90,7 @@ export function recentEvents(spans: Span[], limit = 14): TimelineEvent[] {
     for (const event of span.events) {
       const attributes = event.attributes ?? {};
       if (event.name === "edge.taken") {
-        const note = span.attributes[ATTR.note] ? ` · ${String(span.attributes[ATTR.note]).slice(0, 60)}` : "";
+        const note = span.attributes[ATTR.note] ? ` · ${spanNoteText(span.attributes).slice(0, 60)}` : "";
         events.push({
           time: event.time,
           kind: "edge",

@@ -1,4 +1,4 @@
-import { chapterStatusName } from "../i18n/vocab";
+import { chapterStatusName, noteText } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
@@ -74,7 +74,9 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
                   <span className="text-slate-400">{t("outputs.cover")}</span>
                 )}
                 <span className="text-muted-foreground mt-0.5 block text-[12px]">
-                  {writing.cover.written ? writing.cover.note || t("outputs.coverNote") : t("outputs.noCover")}
+                  {writing.cover.written
+                    ? (writing.cover.note && noteText(writing.cover)) || t("outputs.coverNote")
+                    : t("outputs.noCover")}
                 </span>
               </span>
               {writing.cover.written || writing.cover.attempts > 0 ? (
@@ -101,7 +103,7 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
                     <span className="text-slate-400">{chapter.title}</span>
                   )}
                   {chapter.note && chapter.status !== "todo" && (
-                    <span className="text-muted-foreground mt-0.5 block text-[12px]">{chapter.note}</span>
+                    <span className="text-muted-foreground mt-0.5 block text-[12px]">{noteText(chapter)}</span>
                   )}
                 </span>
                 <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[chapter.status]}`}>

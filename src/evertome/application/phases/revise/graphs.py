@@ -159,7 +159,7 @@ REVISE = Graph(
             "subgraph",
             ("passed", "failed"),
             subgraph="chapter",
-            exports=("round", "failure_reason", "gate_problems"),
+            exports=("round", "failure_reason", "failure_note", "gate_problems"),
             label="章を書き直す（章の試行）",
         ),
         Node(
@@ -181,7 +181,7 @@ REVISE = Graph(
             "subgraph",
             ("passed", "failed"),
             subgraph="revision",
-            exports=("round", "failure_reason", "gate_problems"),
+            exports=("round", "failure_reason", "failure_note", "gate_problems"),
             label="項目の試行",
         ),
         Node(

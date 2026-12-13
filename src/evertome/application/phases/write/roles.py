@@ -45,6 +45,7 @@ from evertome.application.reports import (
     schema_titled,
 )
 from evertome.application.services import paths_of, services_of, settings_of
+from evertome.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
 
 
@@ -185,7 +186,7 @@ def citation_prompt(node_context: NodeContext) -> str:
     )
 
 
-def make_review_handler(name: str, label: str):
+def make_review_handler(name: str):
     @receives(Review)
     def handle(node_context: NodeContext, review: Review) -> NodeResult:
         chapter_id, attempt, round_number = position(node_context)
@@ -203,8 +204,11 @@ def make_review_handler(name: str, label: str):
                 f"book.review.{name}.passed": review.passed,
                 f"book.review.{name}.errors": len(review.errors),
             },
-            note=(
-                f"{label}：{'合格' if review.passed else '不合格'}（誤り {len(review.errors)} 件）"
+            **noted(
+                "review_verdict",
+                reviewer=name,
+                verdict="passed" if review.passed else "failed",
+                errors=len(review.errors),
             ),
         )
 
@@ -237,7 +241,7 @@ def handle_verify(node_context: NodeContext, report: VerifyReport) -> NodeResult
     if unsaved:
         return NodeResult(
             "error",
-            note=f"コードの検証：報告の出力のファイルが verify/ の下にない：{'、'.join(unsaved)}",
+            **noted("write_verify_unsaved", files=unsaved),
         )
     failed = [run for run in report.runs if run.exit_code != 0]
     passed = not failed and not report.problems
@@ -256,9 +260,12 @@ def handle_verify(node_context: NodeContext, report: VerifyReport) -> NodeResult
             "book.verify.failed": len(failed),
             "book.verify.problems": len(report.problems),
         },
-        note=(
-            f"コードの検証：{'成功' if passed else '失敗'}（動かした {len(report.runs)} 件・"
-            f"失敗 {len(failed)} 件・直してほしいこと {len(report.problems)} 件）"
+        **noted(
+            "write_verify_result",
+            outcome="succeeded" if passed else "failed",
+            runs=len(report.runs),
+            failed=len(failed),
+            problems=len(report.problems),
         ),
     )
 
@@ -290,7 +297,7 @@ def make_roles() -> list[Role]:
             protected_paths=reviewer_protected,
             shared_paths=screen_edits,
             output_schema=schema_titled(Review, CONTENT_REVIEW),
-            output_handler=make_review_handler("content", "内容の検査"),
+            output_handler=make_review_handler("content"),
             model=MODELS["content_reviewer"],
             description="内容・構成・文体・図と、台帳の候補を検査する（誤りと改善を分けて返す）",
             **common,
@@ -302,7 +309,7 @@ def make_roles() -> list[Role]:
             protected_paths=reviewer_protected,
             shared_paths=screen_edits,
             output_schema=schema_titled(Review, CITATION_REVIEW),
-            output_handler=make_review_handler("citations", "出典の検査"),
+            output_handler=make_review_handler("citations"),
             model=MODELS["citation_reviewer"],
             description="出典が本文の主張を支えているかを、資料を開いて 1 件ずつ確かめる",
             **common,

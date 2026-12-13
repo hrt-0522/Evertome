@@ -17,19 +17,20 @@ from evertome.application.phases.write.prompts import (
     verify_prompt,
 )
 from evertome.application.reports import WriterReport
-from evertome.application.retries import error_streak
+from evertome.application.retries import NO_FAILURE, error_streak, failure, failure_of
 from evertome.application.services import BookServices, paths_of, services_of, settings_of
 from evertome.application.site.rebuild import rebuild_site
 from evertome.application.versioning import chapter_message, record_version
 from evertome.common.files import digest, file_stamps
-from evertome.domain.book import STATUS_LABELS, ChapterProgress, Progress, new_cover
+from evertome.domain.book import ChapterProgress, Progress, new_cover
 from evertome.domain.design import cover_plan
 from evertome.domain.layout import COVER_ID, BookPaths
 from evertome.domain.ledger import initial_entries
+from evertome.domain.node_notes import Note, checked, note, noted, put_note
 from evertome.domain.ports import ChapterRoundsRepository, ProgressRepository
 from evertome.workflow import NodeContext, NodeResult, Registry
 
-VIOLATION_NOTE = "役割の取り決め違反で無効（執筆が判定や設計書を、または検査役が原稿を書き換えた）"
+VIOLATION = note("write_violation")
 
 
 def store_of(node_context: NodeContext) -> ProgressRepository:
@@ -40,9 +41,7 @@ def rounds_of(node_context: NodeContext) -> ChapterRoundsRepository:
     return services_of(node_context).chapter_rounds
 
 
-IMPORTED_COVER_NOTE = (
-    "既にあった表紙の本文を使う（書き直すなら、修正項目の「章を書き直す」で表紙を選ぶ）"
-)
+IMPORTED_COVER = note("chapter_imported_cover")
 
 
 def imported_cover(paths: BookPaths) -> bool:
@@ -64,9 +63,9 @@ def build_cover(
     if old is not None and old.plan_digest == plan_digest:
         return old
     if imported:
-        return new_cover(plan_digest).model_copy(
-            update={"status": "passed", "note": IMPORTED_COVER_NOTE}
-        )
+        cover = new_cover(plan_digest).model_copy(update={"status": "passed"})
+        put_note(cover, IMPORTED_COVER)
+        return cover
     return new_cover(plan_digest)
 
 
@@ -109,7 +108,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
     design = services.plan.latest_design()
     requirements = services.intake.latest()
     if design is None or requirements is None:
-        return NodeResult("missing", note="確定した設計書がない（先に計画を動かす）")
+        return NodeResult("missing", **noted("write_no_design"))
     version_name = f"v{design['version']:03d}"
     store = store_of(node_context)
     # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
@@ -131,10 +130,14 @@ def load_design(node_context: NodeContext) -> NodeResult:
         "ready",
         updates={"requirements": requirements, "design_version": version_name, "error_streak": 0},
         attributes={"book.write.chapters": len(progress.chapters)},
-        note=(
-            f"設計書 {version_name}：{len(progress.chapters)} 章"
-            f"（合格 {counts['passed']}、要確認 {counts['needs_human']}、"
-            f"これから {counts['todo']}）。表紙の本文：{progress.cover.status_label}"
+        **noted(
+            "write_design",
+            version=version_name,
+            chapters=len(progress.chapters),
+            passed=counts["passed"],
+            needs_human=counts["needs_human"],
+            todo=counts["todo"],
+            cover_status=status_word(progress.cover),
         ),
     )
 
@@ -162,15 +165,15 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
     with services.lock.hold():
         progress = store.progress()
         if progress is None:
-            return NodeResult("none_left", note="これからの章はない")
+            return NodeResult("none_left", **noted("write_none_left", waiting=""))
         waiting = refresh_waiting(services, progress)
         store.save_progress(progress)
     chapter = progress.next_todo()
-    waiting_text = f"（素材待ちで後回し：{'、'.join(waiting)}）" if waiting else ""
+    waiting_note = note("write_waiting", chapters=waiting) if waiting else ""
     if chapter is None and progress.chapters_settled() and progress.cover.status == "todo":
         chapter = progress.cover  # 全章が合格か要確認になったら、表紙の本文を書く（#80）
     if chapter is None:
-        return NodeResult("none_left", note=f"これからの章はない{waiting_text}")
+        return NodeResult("none_left", **noted("write_none_left", waiting=waiting_note))
     return NodeResult(
         "found",
         updates={
@@ -178,10 +181,16 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
             "attempt": chapter.attempts + 1,
             "round": 0,
             "gate_problems": [],
-            "failure_reason": None,
+            **NO_FAILURE,
             "error_streak": 0,
         },
-        note=f"{chapter.id} {chapter.title}（{chapter.attempts + 1} 回目の試行）{waiting_text}",
+        **noted(
+            "write_picked",
+            chapter=chapter.id,
+            title=chapter.title,
+            attempt=chapter.attempts + 1,
+            waiting=waiting_note,
+        ),
     )
 
 
@@ -210,13 +219,16 @@ def record_passed(node_context: NodeContext) -> NodeResult:
         chapter = progress.find(chapter_id)
         chapter.status = "passed"
         chapter.attempts += 1
-        chapter.note = "機械の検査と 2 つの検査役に合格（人はまだ読んでいない）"
         report = last_writer_report(node_context)
         added, conflicts = services.ledger.merge(
             chapter_id, report.ledger_candidates if report else []
         )
-        if conflicts:
-            chapter.note += f"。台帳と矛盾した候補 {len(conflicts)} 件（write/conflicts.md）"
+        put_note(
+            chapter,
+            note("chapter_passed_conflicts", count=len(conflicts))
+            if conflicts
+            else note("chapter_passed"),
+        )
         store.save_progress(progress)
     refresh_index(node_context)
     record_version(
@@ -226,7 +238,7 @@ def record_passed(node_context: NodeContext) -> NodeResult:
     return NodeResult(
         "recorded",
         attributes={"book.ledger.added": len(added), "book.ledger.conflicts": len(conflicts)},
-        note=f"{chapter_id} → 合格（台帳に {len(added)} 件、矛盾 {len(conflicts)} 件）",
+        **noted("write_passed", chapter=chapter_id, added=len(added), conflicts=len(conflicts)),
     )
 
 
@@ -243,17 +255,26 @@ def record_failed(node_context: NodeContext) -> NodeResult:
         chapter = progress.find(chapter_id)
         chapter.attempts += 1
         problems = context.get("gate_problems") or []
-        chapter.note = context.get("failure_reason") or "；".join(problems[:5]) or "不合格"
+        reason = failure_of(context) or "；".join(problems[:5]) or note("chapter_failed")
+        put_note(chapter, reason)
         if chapter.attempts >= MAX_ATTEMPTS:
             chapter.status = "needs_human"
         store.save_progress(progress)
     refresh_index(node_context)
-    status_label = chapter.status_label if chapter.status != "todo" else "不合格"
+    status_label = (
+        chapter.status_label if chapter.status != "todo" else note("chapter_failed").text()
+    )
     record_version(
         services, chapter_message(chapter_id, chapter.title, status_label, chapter.attempts)
     )
     return NodeResult(
-        "recorded", note=f"{chapter_id} → {STATUS_LABELS[chapter.status]}（{chapter.note[:200]}）"
+        "recorded",
+        **noted(
+            "write_recorded_failed",
+            chapter=chapter_id,
+            chapter_status=chapter.status,
+            reason=reason if isinstance(reason, Note) else reason[:200],
+        ),
     )
 
 
@@ -263,14 +284,22 @@ def summarize(node_context: NodeContext) -> NodeResult:
     refresh_index(node_context)
     counts = progress.counts()
     waiting = progress.waiting_count()
-    note = f"合格 {counts['passed']} 章、要確認 {counts['needs_human']} 章"
-    if waiting:
-        note += f"、素材待ち {waiting} 章（画面の「あなたがやること」の手順で素材を置く）"
     cover = progress.cover
-    note += f"。表紙の本文：{cover.status_label}"
+    said = noted(
+        "write_summary",
+        passed=counts["passed"],
+        needs_human=counts["needs_human"],
+        waiting=note("write_summary_waiting", count=waiting) if waiting else "",
+        cover_status=status_word(cover),
+    )
     if counts["needs_human"] or waiting or cover.status != "passed":
-        return NodeResult("some_set_aside", note=note)
-    return NodeResult("all_passed", note=note)
+        return NodeResult("some_set_aside", **said)
+    return NodeResult("all_passed", **said)
+
+
+def status_word(chapter: ChapterProgress) -> str:
+    """章の状態の ID（素材を待っていれば waiting_assets）。メモの chapter_status に入れる。"""
+    return "waiting_assets" if chapter.status == "todo" and chapter.waiting_for else chapter.status
 
 
 def prepare_round(node_context: NodeContext) -> NodeResult:
@@ -279,7 +308,9 @@ def prepare_round(node_context: NodeContext) -> NodeResult:
     round_number = int(context.get("round", 0)) + 1
     rounds_of(node_context).snapshot(context["chapter_id"], int(context["attempt"]), round_number)
     return NodeResult(
-        "ready", updates={"round": round_number, "error_streak": 0}, note=f"{round_number} 周目"
+        "ready",
+        updates={"round": round_number, "error_streak": 0},
+        **noted("round", round=round_number),
     )
 
 
@@ -303,7 +334,7 @@ def prepare_review(node_context: NodeContext) -> NodeResult:
         "ready",
         updates={"materials_digest": materials_digest(node_context, chapter_id)},
         attributes={"book.check.problems": len(problems)},
-        note=f"{summary}。機械の検査：{'問題なし' if not problems else f'{len(problems)} 件'}",
+        **checked(summary, problems).result(),
     )
 
 
@@ -328,11 +359,11 @@ def plan_verify(node_context: NodeContext) -> NodeResult:
     chapter_id = node_context.context["chapter_id"]
     files = code_files(services.paths, chapter_id) if settings_of(services).verify_code else []
     if not files:
-        return NodeResult("skip", updates={"verify_planned": False}, note="コードの検証はしない")
+        return NodeResult("skip", updates={"verify_planned": False}, **noted("write_no_verify"))
     return NodeResult(
         "verify",
         updates={"verify_planned": True},
-        note=f"コード {len(files)} 個を動かして確かめる",
+        **noted("write_verify", count=len(files)),
     )
 
 
@@ -427,12 +458,16 @@ def gate(node_context: NodeContext) -> NodeResult:
     )
     gate_records.emit(node_context, records)
     if not problems:
-        return NodeResult("passed", updates={"gate_problems": []}, note="合格")
+        return NodeResult("passed", updates={"gate_problems": []}, **noted("gate_passed"))
     return NodeResult(
         "failed",
-        updates={"gate_problems": problems, "failure_reason": "；".join(problems[:5])},
+        updates={
+            "gate_problems": problems,
+            **NO_FAILURE,
+            "failure_reason": "；".join(problems[:5]),
+        },
         attributes={"book.gate.problems": len(problems)},
-        note=f"不合格：{'；'.join(problems[:3])[:300]}",
+        **noted("gate_failed", problems="；".join(problems[:3])[:300]),
     )
 
 
@@ -447,7 +482,7 @@ GATE_VERSIONS = {
 
 
 def mark_invalid(node_context: NodeContext) -> NodeResult:
-    return NodeResult("set", updates={"failure_reason": VIOLATION_NOTE}, note=VIOLATION_NOTE)
+    return NodeResult("set", updates=failure(VIOLATION), **VIOLATION.result())
 
 
 def rounds_left(context: dict[str, Any]) -> bool:

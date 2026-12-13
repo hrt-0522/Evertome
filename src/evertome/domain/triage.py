@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass, field
 
 from evertome.domain.ledger import LedgerEntry
+from evertome.domain.node_notes import Note, note
 
 COUNTABLE_VALUE_LENGTH = 20  # 正しい値がこれより短い語なら、原稿での回数を数えて比べる
 
@@ -22,14 +23,14 @@ class TriageReport:
     rejected: list[str] = field(default_factory=list)
     replaced: list[str] = field(default_factory=list)  # 承認した候補に置き換えた決定
 
-    def summary(self) -> str:
-        text = (
-            f"台帳の候補：自動で承認 {len(self.approved)} 件、"
-            f"重複・正反対・多数派に逆らう・決定と矛盾するもので却下 {len(self.rejected)} 件"
+    def note(self) -> Note:
+        replaced = note("triage_replaced", count=len(self.replaced)) if self.replaced else ""
+        return note(
+            "triage", approved=len(self.approved), rejected=len(self.rejected), replaced=replaced
         )
-        if self.replaced:
-            text += f"（原稿の多数派に合わない決定 {len(self.replaced)} 件を置き換えた）"
-        return text
+
+    def summary(self) -> str:
+        return self.note().text()
 
 
 def value_terms(value: str) -> list[str] | None:

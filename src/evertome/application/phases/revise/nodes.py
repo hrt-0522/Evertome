@@ -18,20 +18,19 @@ from evertome.application.agents import MAX_ATTEMPTS
 from evertome.application.checks import page_problems
 from evertome.application.ledger import triage_candidates
 from evertome.application.reports import WriterReport
-from evertome.application.retries import error_streak
+from evertome.application.retries import NO_FAILURE, error_streak, failure, failure_of
 from evertome.application.revisions import check_candidates, import_check_candidates
 from evertome.application.services import BookServices, paths_of, services_of
 from evertome.application.site.rebuild import rebuild_site
 from evertome.application.versioning import record_version, revision_message
 from evertome.common.files import digest, file_stamps, read_json, write_json_atomic
 from evertome.domain.layout import BookPaths
+from evertome.domain.node_notes import Note, checked, note, noted, put_note, text_of
 from evertome.domain.ports import BookFiles, RoundsRepository
 from evertome.domain.revisions import RevisionItem
 from evertome.workflow import NodeContext, NodeResult, Registry
 
-VIOLATION_NOTE = (
-    "役割の取り決め違反で無効（直す役が判定や修正項目を、または検査役が原稿を書き換えた）"
-)
+VIOLATION = note("revise_violation")
 
 
 BASELINE_FILE = "baseline.json"
@@ -55,7 +54,7 @@ def load_revisions(node_context: NodeContext) -> NodeResult:
     design = services.plan.latest_design()
     requirements = services.intake.latest()
     if design is None or requirements is None:
-        return NodeResult("missing", note="確定した設計書がない（先に計画と実行を動かす）")
+        return NodeResult("missing", **noted("revise_no_design"))
     store = services.revisions
     released = store.release_stale_fixing()
     # 機械の検査を取り込み直す：新しい誤りは採用で足し、もう出てこないものは見送りにする
@@ -67,11 +66,15 @@ def load_revisions(node_context: NodeContext) -> NodeResult:
         if item.status == "declined" and before.get(item.id) not in (None, "declined")
     ]
     counts = store.counts()
-    note = f"採用 {counts['accepted']} 件、要確認 {counts['needs_human']} 件"
-    if added or gone:
-        note += f"（機械の検査：足した {len(added)} 件、もう出てこない {len(gone)} 件）"
-    if released:
-        note += f"（途中で終わった {len(released)} 件を採用に戻した）"
+    said = noted(
+        "revise_loaded",
+        accepted=counts["accepted"],
+        needs_human=counts["needs_human"],
+        checks=note("revise_loaded_checks", added=len(added), gone=len(gone))
+        if added or gone
+        else "",
+        released=note("revise_loaded_released", count=len(released)) if released else "",
+    )
     return NodeResult(
         "ready",
         updates={
@@ -79,7 +82,7 @@ def load_revisions(node_context: NodeContext) -> NodeResult:
             "design_version": f"v{design['version']:03d}",
             "error_streak": 0,
         },
-        note=note,
+        **said,
     )
 
 
@@ -90,28 +93,30 @@ def pick_judge_batch(node_context: NodeContext) -> NodeResult:
     """振り分け役がまだ見ていない候補（読者と仕上げから届いたもの）を、古い順に束で選ぶ。"""
     unjudged = services_of(node_context).revisions.unjudged()
     if not unjudged:
-        return NodeResult("none_left", note="振り分ける候補はない")
+        return NodeResult("none_left", **noted("revise_none_to_judge"))
     batch = sorted(unjudged, key=lambda item: item.id)[:JUDGE_BATCH_SIZE]
     return NodeResult(
         "found",
         updates={"judge_ids": [item.id for item in batch], "error_streak": 0},
-        note=(
-            f"{len(batch)} 件を振り分ける（残り {len(unjudged)} 件）："
-            f"{'、'.join(item.id for item in batch)}"
+        **noted(
+            "revise_judge_batch",
+            count=len(batch),
+            left=len(unjudged),
+            items=[item.id for item in batch],
         ),
     )
 
 
 def skip_judging(node_context: NodeContext) -> NodeResult:
     """振り分け役が続けて失敗した・取り決めに違反した。この実行では振り分けず、採用した項目を直す。"""
-    return NodeResult("skipped", note="振り分けをこの実行では止めた（候補はそのまま残す）")
+    return NodeResult("skipped", **noted("revise_judging_skipped"))
 
 
 def pick_revision(node_context: NodeContext) -> NodeResult:
     store = services_of(node_context).revisions
     item = store.next_accepted()
     if item is None:
-        return NodeResult("none_left", note="採用した修正項目はもうない")
+        return NodeResult("none_left", **noted("revise_none_accepted"))
     if item.kind == "rewrite":
         return start_rewrite(node_context, item)
     item = store.start_fixing(item.id)
@@ -124,10 +129,10 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
             "attempt": item.attempts + 1,
             "round": 0,
             "gate_problems": [],
-            "failure_reason": None,
+            **NO_FAILURE,
             "error_streak": 0,
         },
-        note=f"{item.id}（{'、'.join(item.pages)}）{item.problem[:80]}",
+        **noted("revise_picked", item=item.id, pages=item.pages, problem=item.problem[:80]),
     )
 
 
@@ -152,14 +157,16 @@ def start_rewrite(node_context: NodeContext, item: RevisionItem) -> NodeResult:
             "attempt": attempts + 1,
             "round": 0,
             "gate_problems": [],
-            "failure_reason": None,
+            **NO_FAILURE,
             "error_streak": 0,
             "rewrite_reason": f"修正項目 {item.id}：{reason}",
             "rewrite_continues": continues,
         },
-        note=(
-            f"{item.id}（{chapter_id} を{'前の試行の続きから' if continues else ''}書き直す）"
-            f"{item.problem[:80]}"
+        **noted(
+            "revise_rewrite_continue" if continues else "revise_rewrite",
+            item=item.id,
+            chapter=chapter_id,
+            problem=item.problem[:80],
         ),
     )
 
@@ -178,23 +185,34 @@ def record_rewritten(node_context: NodeContext) -> NodeResult:
         chapter = progress.find(chapter_id)
         chapter.status = "passed"
         chapter.attempts = attempt
-        chapter.note = f"修正項目 {item_id} で書き直し、機械の検査と 2 つの検査役に合格"
+        put_note(chapter, note("chapter_rewritten", item=item_id))
         services.progress.save_progress(progress)
     added, conflicts = services.ledger.merge(f"修正 {item_id}", candidates, status="candidate")
     item = services.revisions.finish(
         item_id, True, "書き直して、機械の検査と 2 つの検査役に合格", 1
     )
-    note = f"{item_id} → {chapter_id} を書き直した"
-    if added or conflicts:
-        triage = triage_candidates(services)
-        new_items = import_check_candidates(services)
-        note += (
-            f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件。{triage.summary()}。"
-            f"足した修正項目 {len(new_items)} 件）"
-        )
+    ledger = ledger_note(services, added, conflicts)
     rebuild_pages(services)
     record_version(services, revision_message(item.id, item.problem, f"{chapter_id} を書き直した"))
-    return NodeResult("recorded", note=note)
+    return NodeResult(
+        "recorded",
+        **noted("revise_rewritten", item=item_id, chapter=chapter_id, ledger=ledger),
+    )
+
+
+def ledger_note(services: BookServices, added: list, conflicts: list) -> "Note | str":
+    """台帳の候補が増えたら振り分けて、承認した決めごとに反する言い方を修正項目に足す。"""
+    if not (added or conflicts):
+        return ""
+    triage = triage_candidates(services)
+    new_items = import_check_candidates(services)
+    return note(
+        "revise_ledger",
+        added=len(added),
+        conflicts=len(conflicts),
+        triage=triage.note(),
+        items=len(new_items),
+    )
 
 
 def record_unrewritten(node_context: NodeContext) -> NodeResult:
@@ -206,7 +224,7 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
     services = services_of(node_context)
     context = node_context.context
     chapter_id, attempt = context["chapter_id"], int(context["attempt"])
-    reason = context.get("failure_reason") or "；".join(context.get("gate_problems", [])[:3])
+    reason = failure_of(context) or "；".join(context.get("gate_problems", [])[:3])
     base_attempt = services.revisions.find(context["revision_id"]).rewrite_base_attempt
     with services.lock.hold():
         progress = services.progress.progress()
@@ -214,12 +232,15 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
         progress.find(chapter_id).attempts = attempt  # 次の試行の記録を別の置き場にする
         services.progress.save_progress(progress)
     item = services.revisions.finish(
-        context["revision_id"], False, reason or "書き直せなかった", MAX_ATTEMPTS
+        context["revision_id"], False, text_of(reason) or "書き直せなかった", MAX_ATTEMPTS
     )
     if item.status == "accepted":
         outcome = f"{chapter_id} の書き直しを次の試行で続ける"
         record_version(services, revision_message(item.id, item.problem, outcome))
-        return NodeResult("recorded", note=f"{item.id} → {outcome}（{reason[:160]}）")
+        return NodeResult(
+            "recorded",
+            **noted("revise_rewrite_next", item=item.id, chapter=chapter_id, reason=short(reason)),
+        )
     restore_chapter(services.paths, services.files, chapter_id, base_attempt or attempt)
     rebuild_pages(services)
     record_version(
@@ -227,8 +248,16 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
         revision_message(item.id, item.problem, f"{item.status_label}（{chapter_id} は戻した）"),
     )
     return NodeResult(
-        "recorded", note=f"{item.id} → {item.status_label}。{chapter_id} は書き直す前に戻した"
+        "recorded",
+        **noted(
+            "revise_rewrite_reverted", item=item.id, item_status=item.status, chapter=chapter_id
+        ),
     )
+
+
+def short(reason: "Note | str") -> "Note | str":
+    """メモに入れる理由（検査の指摘の文は 160 文字まで）。"""
+    return reason if isinstance(reason, Note) else reason[:160]
 
 
 def restore_chapter(paths: BookPaths, files: BookFiles, chapter_id: str, attempt: int) -> None:
@@ -283,40 +312,35 @@ def record_fixed(node_context: NodeContext) -> NodeResult:
     )
     candidates = WriterReport.model_validate(data).ledger_candidates if data else []
     added, conflicts = services.ledger.merge(f"修正 {item.id}", candidates, status="candidate")
-    note = f"{item.id} → 直した"
-    if added or conflicts:
-        # 振り分けて、承認した決めごとに反する言い方があれば、直す修正項目を足す
-        # （このループが続けて直す）
-        triage = triage_candidates(services)
-        new_items = import_check_candidates(services)
-        note += (
-            f"（台帳の候補 {len(added)} 件、決定と矛盾 {len(conflicts)} 件。{triage.summary()}。"
-            f"足した修正項目 {len(new_items)} 件）"
-        )
+    # 振り分けて、承認した決めごとに反する言い方があれば直す項目を足す（このループが続けて直す）
+    ledger = ledger_note(services, added, conflicts)
     record_version(services, revision_message(item.id, item.problem, "直した"))
-    return NodeResult("recorded", note=note)
+    return NodeResult("recorded", **noted("revise_fixed", item=item.id, ledger=ledger))
 
 
 def record_unfixed(node_context: NodeContext) -> NodeResult:
     services = services_of(node_context)
     context = node_context.context
     paths = paths_of(node_context)
-    reason = context.get("failure_reason") or "；".join(context.get("gate_problems", [])[:3])
+    reason = failure_of(context) or "；".join(context.get("gate_problems", [])[:3])
     item = services.revisions.finish(
-        context["revision_id"], False, reason or "直らなかった", MAX_ATTEMPTS
+        context["revision_id"], False, text_of(reason) or "直らなかった", MAX_ATTEMPTS
     )
     if item.status == "needs_human":
         restore_original(paths, services.files, item.id, item.pages)
         rebuild_pages(services)
     outcome = item.status_label if item.status == "needs_human" else "直らなかった（もう一度直す）"
     record_version(services, revision_message(item.id, item.problem, outcome))
-    return NodeResult("recorded", note=f"{item.id} → {item.status_label}（{reason[:160]}）")
+    return NodeResult(
+        "recorded",
+        **noted("revise_unfixed", item=item.id, item_status=item.status, reason=short(reason)),
+    )
 
 
 def summarize_revisions(node_context: NodeContext) -> NodeResult:
     counts = services_of(node_context).revisions.counts()
-    note = f"直した {counts['fixed']} 件、要確認 {counts['needs_human']} 件"
-    return NodeResult("some_set_aside" if counts["needs_human"] else "all_fixed", note=note)
+    said = noted("revise_summary", fixed=counts["fixed"], needs_human=counts["needs_human"])
+    return NodeResult("some_set_aside" if counts["needs_human"] else "all_fixed", **said)
 
 
 def prepare_revision_round(node_context: NodeContext) -> NodeResult:
@@ -334,7 +358,9 @@ def prepare_revision_round(node_context: NodeContext) -> NodeResult:
             baseline_path, {"problems": page_problems(services_of(node_context), context["pages"])}
         )
     return NodeResult(
-        "ready", updates={"round": round_number, "error_streak": 0}, note=f"{round_number} 周目"
+        "ready",
+        updates={"round": round_number, "error_streak": 0},
+        **noted("round", round=round_number),
     )
 
 
@@ -349,7 +375,7 @@ def prepare_revision_review(node_context: NodeContext) -> NodeResult:
         "ready",
         updates={"materials_digest": materials_digest(node_context)},
         attributes={"book.check.problems": len(problems)},
-        note=f"{summary}。機械の検査：{'問題なし' if not problems else f'{len(problems)} 件'}",
+        **checked(summary, problems).result(),
     )
 
 
@@ -401,17 +427,21 @@ def revision_gate(node_context: NodeContext) -> NodeResult:
     if materials_digest(node_context) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
     if not problems:
-        return NodeResult("passed", updates={"gate_problems": []}, note="合格")
+        return NodeResult("passed", updates={"gate_problems": []}, **noted("gate_passed"))
     return NodeResult(
         "failed",
-        updates={"gate_problems": problems, "failure_reason": "；".join(problems[:5])},
+        updates={
+            "gate_problems": problems,
+            **NO_FAILURE,
+            "failure_reason": "；".join(problems[:5]),
+        },
         attributes={"book.gate.problems": len(problems)},
-        note=f"不合格：{'；'.join(problems[:3])[:300]}",
+        **noted("gate_failed", problems="；".join(problems[:3])[:300]),
     )
 
 
 def revision_mark_invalid(node_context: NodeContext) -> NodeResult:
-    return NodeResult("set", updates={"failure_reason": VIOLATION_NOTE}, note=VIOLATION_NOTE)
+    return NodeResult("set", updates=failure(VIOLATION), **VIOLATION.result())
 
 
 def domain_view(services: BookServices) -> dict[str, Any] | None:

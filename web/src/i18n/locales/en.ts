@@ -114,7 +114,7 @@ export const en: Messages = {
       about:
         "The language of the screens. Remembered in this browser. It doesn't change the language of books or of agent replies.",
       untranslated:
-        "Some sentences kept in records (run notes, chapter notes, task reports and the like) are still shown in Japanese.",
+        "Sentences written by agents (findings, reasons), machine-check problems and task reports are still shown in Japanese.",
     },
     server: {
       section: "Server status",
