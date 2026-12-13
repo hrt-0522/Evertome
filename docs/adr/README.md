@@ -98,4 +98,5 @@
 | [0081](0081-sentences-built-by-their-owner-in-each-language.md) | 2026-12-12 | サーバーが文として作るものは、文の持ち主が言語ごとの言い方を持つ | 採用 |
 | [0082](0082-recorded-sentences-keep-codes.md) | 2026-12-12 | 記録に文で残すものは、code と値も一緒に残す | 採用 |
 | [0083](0083-node-notes-keep-codes.md) | 2026-12-12 | ノードの結果のメモと章のメモも、言い方の code と値で残す | 採用 |
+| [0084](0084-new-book-event-rereads-whole-book.md) | 2026-12-12 | 初めて見えた本の知らせでは、その本の控えを全部と、待っている仕事を読み直す | 採用 |
 | [0085](0085-bruno-collection-generated-from-openapi.md) | 2026-12-12 | 手で試す要求の集まりは Bruno で、操作ごとの要求は openapi.json から作ってリポジトリに置く | 採用 |

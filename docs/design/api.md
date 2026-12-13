@@ -58,7 +58,7 @@
 - 動かす場所（#270、ADR 0079）：API は受け付けて記録し、仕事の列（`books/.server/queue/`。口は `JobQueue`）に積むだけ。別のプロセスのワーカーが列から借りて動かし、結果を記録する。借りるのはファイルの名前の付け替えで、1 つのワーカーだけが勝つ。取り消しはワーカーに頼む（待っていればすぐ、動いていればワーカーが止める）。ワーカーは回りごとに印を打ち、60 秒より古い印のワーカーが借りていた仕事は、ほかのワーカーが失敗にする。`GET /server` の `worker_running` で、動いているワーカーがいるかが分かる
 - ループは仕事にしない。何日も動き、待ちと再開を繰り返すので、「進行」（`/books/{b}/loop`）と「実行」（`/books/{b}/runs`）の資源で表す
 - イベントは `GET /api/v1/events?book_id=` の SSE 1 本。通し番号・種類・本の ID・小さな中身を送り、受けた側は GET で読み直す。切れたら `Last-Event-ID` で続きから。15 秒ごとに空の知らせを送る
-- 種類：`book.updated`（増えた・消えたも）・`loop.changed`・`run.updated`・`run.spans_appended`・`job.updated`・`intake.updated`・`chat.updated`・`revisions.updated`・`ledger.updated`・`versions.updated`・`notification.created`・`server.updated`。中身は `EventMessage`（`data` に実行や仕事の ID）
+- 種類：`book.updated`（増えた・消えたも）・`loop.changed`・`run.updated`・`run.spans_appended`・`job.updated`・`intake.updated`・`chat.updated`・`revisions.updated`・`ledger.updated`・`versions.updated`・`notification.created`・`server.updated`。中身は `EventMessage`（`data` に実行や仕事の ID）。見回りは初めて見た本の印を覚えるだけなので、それまでの変化（仕事の終わりなど）は `book.updated`（`created`）1 つにまとまる。受けた入口は、その本と待っている仕事を読み直す（ADR 0084）
 - 同じ `GET /events` は、Accept が `text/event-stream` でなければ JSON（`EventPage`）で答える。`after` より後のイベントを返し、流しっぱなしにできない CLI・MCP が使う。入口は、まず JSON で `last_event_id` を受け取り、資源を読んでから、その番号を `after` にして SSE でつなぐ（読んだあとの変化を取りこぼさない）
 - 番号は起動した時刻（ミリ秒）から数える。サーバーは新しい方から 2000 件を覚えておき、それより前から続けようとした入口（起こし直したあとも）には `resync`（全部を読み直す）を返す
 - イベントの元は、本のフォルダの変化（`application/events.py` の ChangeWatcher が 1 秒ごとに印を見る。印は `adapters/storage/changes.py`）。ループは別のプロセスでファイルに書くので、書いた側から知らせてもらうのではなく置き場を見る。ワーカーを分けても（#270）同じ仕組みで届く。大きな規模では、書いた側が知らせを出す列（送信箱とメッセージの仲立ち）に替え、入口への形（`EventMessage`）はそのまま使う
