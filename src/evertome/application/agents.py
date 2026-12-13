@@ -14,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 
 from evertome.application.services import paths_of, services_of
 from evertome.domain.ledger import render_ledger
+from evertome.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult
 from evertome.workflow.model.roles import OutputHandler
 
@@ -88,7 +89,7 @@ ROLE_DEFAULTS: dict[str, Any] = {"setting_sources": (), "max_turns": 500, "max_b
 
 def invalid_output(error: ValidationError) -> NodeResult:
     """構造化した出力の形が違ったときの結果（error：セッションのエラーと同じく試し直す）。"""
-    return NodeResult("error", note=f"出力の形が違う：{error.errors()[0].get('msg', '')}")
+    return NodeResult("error", **noted("output_invalid", message=error.errors()[0].get("msg", "")))
 
 
 def receives[OutputModel: BaseModel](

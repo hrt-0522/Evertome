@@ -1,3 +1,4 @@
+import { noteText } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2 } from "lucide-react";
 import { useFinish } from "../api/hooks";
@@ -102,7 +103,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
               <Section title={t("finish.needsHuman", { count: report.needs_human_chapters.length })}>
                 {report.needs_human_chapters.map((chapter) => (
                   <li key={chapter.id}>
-                    {t("finish.chapterNote", { id: chapter.id, title: chapter.title, note: chapter.note })}
+                    {t("finish.chapterNote", { id: chapter.id, title: chapter.title, note: noteText(chapter) })}
                   </li>
                 ))}
               </Section>

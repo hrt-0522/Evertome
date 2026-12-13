@@ -23,6 +23,7 @@ from evertome.adapters.claude.options import build_options
 from evertome.adapters.claude.session import SessionOutcome, SessionRunner, run_session
 from evertome.adapters.claude.skills import missing_at_start, missing_on_disk, unused_after
 from evertome.common.files import changed_stamps, file_stamps
+from evertome.domain.node_notes import note, noted
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
 from evertome.workflow.runtime.limits import RateLimited
 from evertome.workflow.tracing import Span, semconv
@@ -122,32 +123,32 @@ class AgentNodeExecutor:
             )
         changed = changed_stamps(stamps_before, file_stamps(protected, excluding=shared))
         if changed:
-            names = "、".join(
-                relative_name(name, node_context.project_root) for name in changed[:5]
+            names = [relative_name(name, node_context.project_root) for name in changed[:5]]
+            violation = (
+                note("protected_changed_more", files=names, more=len(changed) - 5)
+                if len(changed) > 5
+                else note("protected_changed", files=names)
             )
-            more = f" ほか {len(changed) - 5} 個" if len(changed) > 5 else ""
-            note = f"守るファイルが書き換えられた（フックで止められない経路）：{names}{more}"
-            span.add_event(semconv.EVENT_VIOLATION, {"reason": note})
-            return NodeResult("violated", note=note)
+            span.add_event(semconv.EVENT_VIOLATION, {"reason": violation.text()})
+            return NodeResult("violated", **violation.result())
         if outcome.status == "error":
-            return NodeResult(
-                "error",
-                attributes={semconv.ERROR_TYPE: outcome.subtype or "session_error"},
-                note=(outcome.error_message or "セッションのエラー")[:300],
-            )
+            attributes = {semconv.ERROR_TYPE: outcome.subtype or "session_error"}
+            if outcome.error_message:  # セッションが返した文はそのまま
+                return NodeResult("error", attributes=attributes, note=outcome.error_message[:300])
+            return NodeResult("error", attributes=attributes, **noted("session_error"))
 
         loaded = (outcome.init or {}).get("skills")
         missing = missing_at_start(role.skills, loaded)
         if missing:
             span.add_event(semconv.EVENT_SKILL_MISSING, {"skills": missing})
-            return NodeResult("error", note=f"スキルが読み込まれていない：{', '.join(missing)}")
+            return NodeResult("error", **noted("skills_missing", skills=missing))
         unused = unused_after(role.required_skills, hooks.skills_used)
         if unused:
             span.add_event(semconv.EVENT_SKILL_UNUSED, {"skills": unused})
 
         if role.output_schema is not None:
             if outcome.structured_output is None or role.output_handler is None:
-                return NodeResult("error", note="構造化した出力を受け取れなかった")
+                return NodeResult("error", **noted("output_missing"))
             return as_node_result(role.output_handler(node_context, outcome.structured_output))
         return NodeResult("done", note=(outcome.result_text or "")[:300])
 
