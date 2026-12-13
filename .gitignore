@@ -13,3 +13,5 @@ infra/**/.terraform/
 *.tfvars
 # TypeScript の差分ビルドの記録（npm run check が作る）
 *.tsbuildinfo
+# terraform plan の書き出し（秘密が入りうる。#482）
+infra/**/*.out
