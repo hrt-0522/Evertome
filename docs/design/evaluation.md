@@ -116,4 +116,4 @@
 - [OpenTelemetry の生成 AI の出来事（gen_ai.evaluation.result）](https://github.com/open-telemetry/semantic-conventions-genai/blob/main/docs/gen-ai/gen-ai-events.md)（状態は「開発中」。2026-12-10 に確かめた）
 - [ロードマップ](../product/roadmap/2026-12-08.md)（3・4.1・4.3・4.4・6.2 節）
 - 設計書の案：https://claude.ai/artifact/UN4bLCgQ6JP4R1kmuDxEbh （2026-12-10 本人了承）
-- [#191](https://github.com/hrt-0522/textbook-creator/issues/191)
+- [#191](https://github.com/hrt-0522/evertome/issues/191)

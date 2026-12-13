@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections.abc import Iterable
 
-REPOSITORY = os.environ.get("REPOSITORY", "hrt-0522/textbook-creator")
+REPOSITORY = os.environ.get("REPOSITORY", "hrt-0522/evertome")
 ADR_PATH = re.compile(r"^docs/adr/(\d{4})-[^/]+\.md$")
 
 
