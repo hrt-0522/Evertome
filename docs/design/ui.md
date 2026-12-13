@@ -55,6 +55,8 @@ AWS のコンソール、GitLab の左の案内にならい、案内を「全体
 | | Changelog（変更の記録） | 記録ごとに本文を直した章と、まとまり（段落など）ごとの差分。公開に出した記録の印（#239、[ADR 0063](../adr/0063-change-log-by-record-with-paragraph-diff.md)） |
 | ― | Settings（本の設定） | 名前、コードの検証、データの置き場、本を消す |
 
+**左の案内・どちらでも**：いちばん下に区切りをはさんで「User guide」（ユーザーガイド）。同梱の使い方（`src/evertome/manual/` の Markdown）を画面で読むページで、本の中からも開ける。サーバーは使い方のファイルを `/manual/<場所>` でそのまま出し、画面が描く（リンクは画面の中のページに、写真はサーバーの場所に、mermaid の図は開いたときだけ読み込む道具で描く。#487、[ADR 0089](../adr/0089-user-guide-rendered-in-the-app.md)）。
+
 - 本の中から全体の画面（状態・トレース・品質と費用）へは、その本で絞った状態で飛ぶ（例：`/traces?book=<本>`）。本の中に同じ画面の写しは作らない。
 - 押すと別のページに移るものはリンク（URL が変わる）、同じページの中で中身を切り替えるものはタブにする（Primer の決まり）。
 - いつも 1 つの項目を「今ここ」として目立たせる。詳細ページ（章 1 つ、実行 1 つ）にいるときは、親の項目（章、実行）を今ここにする。
@@ -93,6 +95,7 @@ AWS のコンソール、GitLab の左の案内にならい、案内を「全体
 | 品質と費用 | `/quality` |
 | 評価 | `/evaluations`、1 つは `/evaluations/{experiment}` |
 | 設定 | `/settings` |
+| ユーザーガイド | `/guide`、1 ページは `/guide/{page}`（使い方の中の場所から .md を除いたもの） |
 | 本の概要 | `/books/{b}` |
 | 要件定義 | `/books/{b}/requirements`（タブは `/books/{b}/requirements/{tab}`） |
 | 設計書 | `/books/{b}/documents`、1 つは `/books/{b}/documents/{doc}` |

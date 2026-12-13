@@ -6,6 +6,7 @@ import {
   BookOpen,
   BookText,
   ChevronRight,
+  CircleHelp,
   FileText,
   Gauge,
   GitBranch,
@@ -40,6 +41,7 @@ import {
   breadcrumbsFor,
   sectionLink,
   settingsLink,
+  guideLink,
   statusLink,
   tracesLink,
 } from "../../lib/router";
@@ -291,6 +293,16 @@ function ShellNav({
           />
         </>
       )}
+      {/* 使い方はどこからでも開ける（本の中でも。#487） */}
+      <div className={`border-t border-white/5 ${collapsed ? "mx-2 my-2" : "mx-2.5 mt-3 mb-1"}`} />
+      <NavItem
+        onNavigate={onNavigate}
+        collapsed={collapsed}
+        link={guideLink()}
+        active={section === "guide"}
+        icon={CircleHelp}
+        label={SHELL_LABELS.guide}
+      />
     </nav>
   );
 }

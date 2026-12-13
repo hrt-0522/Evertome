@@ -42,6 +42,9 @@ EXCEPTIONS: dict[str, str] = {
     # LICENSE のファイルは MIT だが、メタデータに書いていない。中の axe-core は MPL-2.0。
     # 開発だけで使い（画面のテストの axe.min.js）、配布物に入らない（#370）
     "axe-playwright-python": "MIT（メタデータなし）。開発の画面のテストだけで使う",
+    # mermaid（ユーザーガイドの図。#487）が使う色の計算。LICENSE のファイルは MIT だが、
+    # package.json に license を書いていない
+    "khroma": "MIT（メタデータなし）。mermaid が使う",
 }
 
 # メタデータの書き方の揺れを、SPDX の名前にそろえる

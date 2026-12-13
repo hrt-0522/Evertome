@@ -85,6 +85,7 @@ def screen_paths() -> list[str]:
         "$docId": "<文書>",
         "$traceId": "<試行>",
         "$tab": "<タブ>",
+        "/$": "/<ページ>",
     }
     paths = []
     for name in routes:

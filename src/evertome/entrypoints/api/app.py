@@ -20,6 +20,7 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from starlette.convertors import Convertor, register_url_convertor
 
+from evertome.application.chat.context import MANUAL_DIR
 from evertome.application.jobs import JobBoard
 from evertome.application.services import BookServices
 from evertome.application.supervisor import Supervisor
@@ -317,6 +318,10 @@ def create_app(
     app.add_api_route("/index.html", index, methods=["GET"], include_in_schema=False)
     if (static_dir / "assets").exists():
         app.mount("/assets", StaticFiles(directory=static_dir / "assets"), name="assets")
+
+    # 同梱の使い方（Markdown と写真）。画面の /guide が読む（#487、ADR 0089）。製品の説明なので
+    # ログインなしで出す。StaticFiles は使い方のフォルダの外を出さない
+    app.mount("/manual", StaticFiles(directory=MANUAL_DIR), name="manual")
 
     # 画面の場所はふつうのパス（/books/<本>/runs など。#353、ADR 0048）。API と画面のファイル
     # 以外のパスには画面を返し、画面がパスを読んでページを出す。API のパスはこのルートに

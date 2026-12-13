@@ -55,6 +55,7 @@ cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | @xyflow/react・@dagrejs/dagre | グラフ（ワークフロー）の図と並べ方 | MIT |
 | recharts | グラフ（数字） | MIT |
 | react-markdown・remark-gfm | Markdown の表示 | MIT |
+| mermaid | ユーザーガイドの図（開いたときだけ読み込む。ADR 0089）。11 系にとどめる（12 系は EPL-2.0 の elkjs を引き込む）。中で使う khroma は LICENSE のファイルが MIT で、メタデータに書いていないので、ライセンスの検査の例外に入れた。中で使う katex は、npm audit の指摘（GHSA-238p-pmpm-9mq7）を避けるため package.json の overrides で 0.19 以降にした | MIT |
 | lucide-react | アイコン | ISC |
 | @tanstack/react-router | 画面の場所（パスの URL。ADR 0048・0049） | MIT |
 | @tanstack/react-query・openapi-fetch | データの取得と控え、型付きの API の呼び出し（ADR 0049・0050） | MIT |
