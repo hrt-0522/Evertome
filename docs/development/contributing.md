@@ -45,6 +45,7 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
   | 開発の決まり（.github/、scripts/） | docs/development/ |
 
   tests/ と書き出したデータだけの変更は対象にしない。直す必要がないときは、PR の本文に `文書の変更なし：<理由>` を 1 行書く（理由が空なら通らない）
+- **画面の見た目や手順を変えたら**、同じ PR で使い方の写真を撮り直す：`uv run python scripts/take_manual_photos.py`（画面をビルドしてから。ADR 0088）。作り物の本でチュートリアルを通して `src/evertome/manual/images/` に書き出すので、変わった写真だけをコミットする。手順が通らなければ止まるので、チュートリアルも直す。使い方のページ・ボタン・場所の名前の書き落としは CI（`tests/docs/test_manual_coverage.py`。ADR 0087）が止める
 
 ## 1. コミットのメッセージ
 

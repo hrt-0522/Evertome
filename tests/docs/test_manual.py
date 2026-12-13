@@ -5,7 +5,8 @@
 
 - 「」で囲んだ言葉が、画面のソース（web/src）かサーバーのソースに、そのままあるか
 - 内部の値と画面の言葉の対応（reference/values.md）が、コードの対応と同じか
-- 写真を使っていないか（AI が読むための文書なので、文字だけで書く）
+- 写真は、説明の文（代わりの文）が付き、images/ にあり、images/ の写真はどれも使われているか
+  （写真は補助。文だけで分かるように書き、写真は scripts/take_manual_photos.py で撮る。ADR 0088）
 """
 
 import re
@@ -107,8 +108,42 @@ def test_quotes_are_balanced(manual: str) -> None:
     assert manual.count("「") == manual.count("」")
 
 
-def test_manual_has_no_images(manual: str) -> None:
-    assert not re.search(r"!\[[^\]]*\]\(", manual), "AI が読む文書なので写真を貼らない"
+IMAGE = re.compile(r"!\[([^\]]*)\]\(([^)]+)\)")
+
+
+def manual_images() -> list[tuple[Path, str, Path]]:
+    """使い方の写真（書いたページ、説明の文、写真の場所）。"""
+    found = []
+    for page in sorted(MANUAL_DIR.rglob("*.md")):
+        for alt, target in IMAGE.findall(page.read_text(encoding="utf-8")):
+            found.append((page, alt, (page.parent / target).resolve()))
+    return found
+
+
+def test_manual_images_have_text_and_exist() -> None:
+    images = manual_images()
+    assert images, "写真の取り出し方が壊れている"
+    for page, alt, path in images:
+        where = page.relative_to(MANUAL_DIR)
+        assert len(alt) >= 10, f"{where}：写真に、何が写っているかの文を付ける（{path.name}）"
+        assert "「" not in alt, f"{where}：写真の説明の文に「」を使わない（{path.name}）"
+        assert path.is_file(), f"{where}：写真がない（{path.name}）"
+        assert path.is_relative_to(MANUAL_DIR / "images"), f"{where}：写真は images/ に置く"
+
+
+def test_every_manual_photo_is_used() -> None:
+    used = {path for _, _, path in manual_images()}
+    unused = [p.name for p in (MANUAL_DIR / "images").glob("*.png") if p.resolve() not in used]
+    assert not unused, f"どのページにも使われていない写真（消すか、ページに貼る）：{unused}"
+
+
+def test_readme_photo_is_a_manual_photo() -> None:
+    readme = (REPOSITORY / "README.md").read_text(encoding="utf-8")
+    targets = [target for _, target in IMAGE.findall(readme)]
+    assert targets, "README の先頭の写真がない"
+    for target in targets:
+        assert target.startswith("src/evertome/manual/images/"), target
+        assert (REPOSITORY / target).is_file(), target
 
 
 def test_run_status_labels_match_badge() -> None:

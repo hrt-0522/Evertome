@@ -6,7 +6,7 @@
 
 > **In English:** Evertome turns a requirements document into a long, accurate document such as a textbook or a certification guide, and keeps revising it. Claude agents plan the book, write each chapter, and review it for content, sources and mechanical checks, rewriting until it passes; a final pass aligns terms and style across chapters, and revisions keep flowing after that. A small home-grown graph engine runs the loop, resumes from checkpoints and waits out rate limits, and records OpenTelemetry traces. The UI and docs are in Japanese.
 
-![本の状態と操作の画面](docs/images/manual/05-book-overview.png)
+![本の概要の画面。要件定義から仕上げまでが済み、修正のフェーズを待っている](src/evertome/manual/images/overview.png)
 
 ## 目次
 
