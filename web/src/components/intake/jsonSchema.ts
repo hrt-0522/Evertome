@@ -10,6 +10,8 @@ export interface JsonSchema {
   type?: string;
   title?: string;
   enum?: string[];
+  /** 選択肢の言い方（値 → 言い方）。画面の言語で付ける（#460）。なければ値のまま */
+  enumLabels?: Record<string, string>;
   items?: JsonSchema;
   properties?: Record<string, JsonSchema>;
   required?: string[];

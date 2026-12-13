@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { i18n } from ".";
 import {
   backupName,
+  historyEventName,
+  historyNoteText,
+  loopMessageText,
+  waitReasonText,
   chapterStatusName,
   edgeName,
   graphName,
@@ -88,5 +92,50 @@ describe("サーバーが ID で返す言葉を、画面の言語で言う（#44
     expect(problemMessage("run_missing", "実行がありません：r1")).toBe("The run was not found.");
     expect(problemMessage("brand_new_code", "新しい失敗")).toBe("The request failed (brand_new_code).");
     expect(problemMessage(null, "500 Internal Server Error")).toBe("500 Internal Server Error");
+  });
+});
+
+describe("修正項目の履歴（#466）", () => {
+  const entry = (fields: Partial<Record<string, unknown>>) =>
+    ({ event: "", note: "", event_code: null, event_values: {}, note_code: null, note_values: {}, ...fields }) as never;
+
+  it("英語なら、出来事とメモの code から言い直す。中身のメモはそのまま", async () => {
+    await i18n.changeLanguage("en");
+    expect(
+      historyEventName(entry({ event: "あなたが足した", event_code: "added", event_values: { source: "human" } })),
+    ).toBe("Added by You");
+    expect(historyEventName(entry({ event: "見送り", event_code: "declined" }))).toBe("Declined");
+    expect(historyNoteText(entry({ note: "2 回目の試行", note_code: "attempt", note_values: { number: "2" } }))).toBe(
+      "Attempt 2",
+    );
+    expect(historyNoteText(entry({ note: "図の向きを直した" }))).toBe("図の向きを直した");
+    expect(historyEventName(entry({ event: "知らない出来事" }))).toBe("知らない出来事");
+  });
+});
+
+describe("実行の待つわけ（#466）", () => {
+  it("英語なら code の言い方、日本語なら記録の文", async () => {
+    expect(
+      waitReasonText("利用枠の上限（five_hour）。戻る時刻まで待つ", "quota_reset", { limit_type: "five_hour" }),
+    ).toBe("利用枠の上限（five_hour）。戻る時刻まで待つ");
+    await i18n.changeLanguage("en");
+    expect(
+      waitReasonText("利用枠の上限（five_hour）。戻る時刻まで待つ", "quota_reset", { limit_type: "five_hour" }),
+    ).toBe("Usage limit reached (five_hour). Waiting until it resets");
+    expect(waitReasonText("前の記録", null)).toBe("前の記録");
+  });
+});
+
+describe("ループの知らせ（#466）", () => {
+  it("英語なら code の言い方に、フェーズの英語の名前を差し込む", async () => {
+    await i18n.changeLanguage("en");
+    expect(
+      loopMessageText({
+        message: "計画が終わったので、実行を始めました",
+        message_code: "phase_continues",
+        message_values: { phase: "plan", following: "write" },
+      }),
+    ).toBe("Plan finished, so Write started");
+    expect(loopMessageText({ message: "前の知らせ" })).toBe("前の知らせ");
   });
 });

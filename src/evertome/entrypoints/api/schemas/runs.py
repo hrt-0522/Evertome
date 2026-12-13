@@ -87,7 +87,13 @@ class RunRecord(ApiModel):
     outcome: str | None = Field(default=None, description="入口のグラフが終わったノードの名前")
     error: str | None = None
     wait_until: str | None = Field(default=None, description="利用枠が戻る時刻（待っているとき）")
-    wait_reason: str | None = None
+    wait_reason: str | None = Field(default=None, description="待つわけ（日本語の文）")
+    wait_code: str | None = Field(
+        default=None,
+        description="待つわけの code（quota_reset・quota_unknown・blocked・retry_after・"
+        "too_many_waits・too_far。#466）",
+    )
+    wait_values: dict[str, str] = Field(default_factory=dict, description="待つわけの値")
     resumed_at: list[str] = Field(default_factory=list, description="再開した時刻")
 
 

@@ -64,7 +64,9 @@ class RunRecord:
     outcome: str | None = None  # 入口のグラフが終わったノードの名前
     error: str | None = None
     wait_until: str | None = None
-    wait_reason: str | None = None
+    wait_reason: str | None = None  # 日本語の文
+    wait_code: str | None = None  # 画面が言い直すための code と値（#466）
+    wait_values: dict[str, str] = field(default_factory=dict)
     resumed_at: list[str] = field(default_factory=list)
 
 

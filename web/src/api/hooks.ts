@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import { type QueryKey, QueryObserver, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
@@ -79,7 +80,12 @@ export const useStatus = (filter: StatusQuery = {}) =>
 export const useBookSummary = (bookId: string | null) =>
   useLoaded(queryKeys.book(bookId ?? NO_BOOK), () => api.book(bookId ?? NO_BOOK), bookId !== null);
 export const useIntake = (bookId: string) => useLoaded(queryKeys.intake(bookId), () => api.intake(bookId));
-export const useDocuments = (bookId: string) => useLoaded(queryKeys.documents(bookId), () => api.documents(bookId));
+/** 計画の文書。画面の言語が変わったら、その言語で読み直す（キーに言語を足す。#460） */
+export function useDocuments(bookId: string) {
+  const { i18n: current } = useTranslation();
+  const language = current.language === "en" ? "en" : "ja";
+  return useLoaded([...queryKeys.documents(bookId), language], () => api.documents(bookId, language));
+}
 export const useFinish = (bookId: string) => useLoaded(queryKeys.finish(bookId), () => api.finish(bookId));
 export const useRevisions = (bookId: string) => useLoaded(queryKeys.revisions(bookId), () => api.revisions(bookId));
 export const useLedger = (bookId: string) => useLoaded(queryKeys.ledger(bookId), () => api.ledger(bookId));

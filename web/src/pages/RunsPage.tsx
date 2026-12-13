@@ -1,3 +1,4 @@
+import { waitReasonText } from "../i18n/vocab";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { RefreshCw } from "lucide-react";
@@ -35,7 +36,9 @@ function runColumns(bookId: string, now: number, t: TFunction) {
           </Link>
           <div className="text-muted-foreground font-mono text-[10.5px]">{run.run_id}</div>
           {(run.error || run.wait_reason) && (
-            <div className="mt-0.5 max-w-md truncate text-[11px] text-amber-200/80">{run.error ?? run.wait_reason}</div>
+            <div className="mt-0.5 max-w-md truncate text-[11px] text-amber-200/80">
+              {run.error ?? waitReasonText(run.wait_reason, run.wait_code, run.wait_values)}
+            </div>
           )}
         </div>
       ),
