@@ -22,12 +22,26 @@ from evertome.domain.revisions import STATUS_LABELS
 MANUAL_DIR = Path(str(resources.files("evertome") / "manual"))
 
 
+# 使い方は複数のページに分けてある（#485）。いちばん先に index.md（目次）を読み、要るページへ進む
 DOCUMENTS = {
     "index.md": (
-        "画面の使い方（いちばん先に読む）。フェーズ・ボタン・状態の意味、修正項目と振り分け役、"
-        "台帳、よくある質問（16 節）、困ったとき（17 節）、用語（18 節）、本のフォルダ（19 節）、"
-        "コマンド（20 節）"
+        "使い方の目次（いちばん先に読む）。はじめに・しくみ・作業ごとの手順・リファレンスへのリンク"
     ),
+    "faq.md": "よくある質問",
+    "troubleshooting.md": "困ったとき（動かない・止まらない・失敗した）",
+    "concepts/": (
+        "しくみ：フェーズとループ・章の書き方と検査・修正項目と直すループ・決めごと台帳・記録と公開"
+    ),
+    "guides/": (
+        "作業ごとの手順：画面の見方・本・要件定義・概要・設計書と章・実行とトレース・仕上げ・"
+        "修正・台帳・チャット・公開・記録・採点・設定・更新"
+    ),
+    "reference/screens.md": "画面ごとの部品（全部のページの全部のボタンと URL）",
+    "reference/values.md": "内部の値（ファイルの英語の値）と画面の言葉、帯の最後の知らせ",
+    "reference/errors.md": "画面に出るエラーの意味とすること",
+    "reference/book-folder.md": "本のフォルダの中身（どのファイルに何があるか）",
+    "reference/commands.md": "コマンド",
+    "reference/glossary.md": "用語集",
 }
 
 
