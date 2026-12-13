@@ -7,7 +7,7 @@ variable "use_auth0_cli_login" {
 variable "api_identifier" {
   description = "API の識別子（アクセストークンの aud）。URL の形だが、つながらなくてよい。あとから変えられない"
   type        = string
-  default     = "https://textbook-creator/api/v1"
+  default     = "https://evertome/api/v1"
 }
 
 variable "screen_origins" {
