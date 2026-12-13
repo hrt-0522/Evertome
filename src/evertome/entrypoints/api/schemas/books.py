@@ -178,6 +178,8 @@ class LatestRun(ApiModel):
     updated_at: str
     wait_until: str | None
     wait_reason: str | None
+    wait_code: str | None = Field(None, description="待ちの理由の code（#466）")
+    wait_values: dict[str, str] = Field(default_factory=dict, description="待ちの理由の値")
     outcome: str | None
     graph_label: str | None
     outcome_label: str | None
@@ -199,6 +201,10 @@ class LoopStatus(ApiModel):
     code_outdated: bool
     restarting: bool
     message: str
+    message_code: str | None = Field(None, description="知らせの code（#466）")
+    message_values: dict[str, str] = Field(
+        default_factory=dict, description="知らせの値（phase・following はグラフの ID）"
+    )
 
 
 class YourTurnItem(ApiModel):

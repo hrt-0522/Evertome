@@ -96,3 +96,4 @@
 | [0079](0079-run-jobs-in-a-worker-process.md) | 2026-12-12 | 仕事を API の外のワーカーのプロセスで動かし、ファイルの列でつなぐ | 採用 |
 | [0080](0080-shadcn-parts-via-cli.md) | 2026-12-12 | shadcn/ui の基本の部品は、CLI で入れたままの形で持ち、上流との差を CLI で見る | 採用 |
 | [0081](0081-sentences-built-by-their-owner-in-each-language.md) | 2026-12-12 | サーバーが文として作るものは、文の持ち主が言語ごとの言い方を持つ | 採用 |
+| [0082](0082-recorded-sentences-keep-codes.md) | 2026-12-12 | 記録に文で残すものは、code と値も一緒に残す | 採用 |

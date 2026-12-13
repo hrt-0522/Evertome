@@ -8,7 +8,7 @@
 確かめ直し、1 回目から通知する。人が直せば、次に確かめたときに自動で続きから動く。
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -49,8 +49,11 @@ class WaitPolicy:
 class WaitDecision:
     action: Literal["wait", "pause"]
     until: datetime
-    reason: str
+    reason: str  # 日本語の文
     notify: bool = False
+    # 画面が言語ごとに言い直すための code と値（#466）
+    code: str = "other"
+    values: dict[str, str] = field(default_factory=dict)
 
 
 def decide_wait(
@@ -66,9 +69,11 @@ def decide_wait(
         )
         until = max(until, now + timedelta(seconds=policy.margin_seconds))
         reason = f"利用枠の上限（{limited.limit_type or '種類不明'}）。戻る時刻まで待つ"
+        code, values = "quota_reset", {"limit_type": limited.limit_type or ""}
     elif limited.retry_after_seconds is not None:
         until = now + timedelta(seconds=limited.retry_after_seconds)
         reason = str(limited)
+        code, values = "retry_after", {"seconds": str(limited.retry_after_seconds)}
     else:
         seconds = min(
             policy.unknown_wait_seconds * 2 ** max(consecutive - 1, 0),
@@ -80,16 +85,31 @@ def decide_wait(
             if limited.limit_type
             else "利用枠の上限（戻る時刻が不明）。間隔を延ばしながら待つ"
         )
+        code, values = (
+            ("blocked", {"limit_type": limited.limit_type})
+            if limited.limit_type
+            else ("quota_unknown", {})
+        )
 
     if policy.max_consecutive is not None and consecutive > policy.max_consecutive:
-        return WaitDecision("pause", until, f"{policy.max_consecutive} 回続けて動けなかった", True)
+        count = policy.max_consecutive
+        return WaitDecision(
+            "pause",
+            until,
+            f"{count} 回続けて動けなかった",
+            True,
+            "too_many_waits",
+            {"count": str(count)},
+        )
     wait_seconds = (until - now).total_seconds()
     if policy.max_wait_seconds is not None and wait_seconds > policy.max_wait_seconds:
         hours = policy.max_wait_seconds // 3600
-        return WaitDecision("pause", until, f"戻るのが {hours} 時間より先", True)
+        return WaitDecision(
+            "pause", until, f"戻るのが {hours} 時間より先", True, "too_far", {"hours": str(hours)}
+        )
     notify = (
         wait_seconds > policy.notify_wait_seconds
         or (consecutive > 0 and consecutive % policy.notify_consecutive == 0)
         or (limited.needs_person and consecutive == 1)
     )
-    return WaitDecision("wait", until, reason, notify)
+    return WaitDecision("wait", until, reason, notify, code, values)

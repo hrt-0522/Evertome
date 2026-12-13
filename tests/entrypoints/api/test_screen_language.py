@@ -168,6 +168,7 @@ def test_words_the_server_returns_by_id_in_english(page, server, library):
     page.goto(f"{base}/revisions")
     page.get_by_text("You", exact=True).first.wait_for()  # 出どころ
     page.get_by_text("Chapter 1", exact=False).first.wait_for()  # 修正のページの名前
+    page.get_by_text("History: Needs review", exact=False).wait_for()  # 履歴の code（#466）
 
     for path in [f"{server.url}/status", f"{base}/chapters", f"{base}"]:
         page.goto(path)

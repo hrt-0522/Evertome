@@ -7334,6 +7334,18 @@ window.TC_DOCS.generated = {
         "title": "Updated At",
         "type": "string"
        },
+       "wait_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待ちの理由の code（#466）",
+        "title": "Wait Code"
+       },
        "wait_reason": {
         "anyOf": [
          {
@@ -7355,6 +7367,14 @@ window.TC_DOCS.generated = {
          }
         ],
         "title": "Wait Until"
+       },
+       "wait_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待ちの理由の値",
+        "title": "Wait Values",
+        "type": "object"
        }
       },
       "required": [
@@ -7365,6 +7385,8 @@ window.TC_DOCS.generated = {
        "updated_at",
        "wait_until",
        "wait_reason",
+       "wait_code",
+       "wait_values",
        "outcome",
        "graph_label",
        "outcome_label",
@@ -8126,6 +8148,26 @@ window.TC_DOCS.generated = {
         "title": "Message",
         "type": "string"
        },
+       "message_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "知らせの code（#466）",
+        "title": "Message Code"
+       },
+       "message_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "知らせの値（phase・following はグラフの ID）",
+        "title": "Message Values",
+        "type": "object"
+       },
        "next_graph": {
         "description": "次に Start したら始まるフェーズ",
         "title": "Next Graph",
@@ -8163,7 +8205,9 @@ window.TC_DOCS.generated = {
        "design_version",
        "code_outdated",
        "restarting",
-       "message"
+       "message",
+       "message_code",
+       "message_values"
       ],
       "title": "LoopStatus",
       "type": "object"
@@ -9316,9 +9360,49 @@ window.TC_DOCS.generated = {
         "title": "Event",
         "type": "string"
        },
+       "event_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "出来事の code（added・状態の名前・rewrite）。読めない前の記録は null（#466）",
+        "title": "Event Code"
+       },
+       "event_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "出来事の値（added は source）",
+        "title": "Event Values",
+        "type": "object"
+       },
        "note": {
         "title": "Note",
         "type": "string"
+       },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "決まった文のメモの code（attempt・judged_accepted など）。中身のメモは null",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "メモの値（attempt は number、判断は reason）",
+        "title": "Note Values",
+        "type": "object"
        },
        "time": {
         "title": "Time",
@@ -9328,7 +9412,11 @@ window.TC_DOCS.generated = {
       "required": [
        "time",
        "event",
-       "note"
+       "note",
+       "event_code",
+       "event_values",
+       "note_code",
+       "note_values"
       ],
       "title": "RevisionHistoryEntry",
       "type": "object"
@@ -9925,6 +10013,18 @@ window.TC_DOCS.generated = {
         "title": "Updated At",
         "type": "string"
        },
+       "wait_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）",
+        "title": "Wait Code"
+       },
        "wait_reason": {
         "anyOf": [
          {
@@ -9934,6 +10034,7 @@ window.TC_DOCS.generated = {
           "type": "null"
          }
         ],
+        "description": "待つわけ（日本語の文）",
         "title": "Wait Reason"
        },
        "wait_until": {
@@ -9947,6 +10048,14 @@ window.TC_DOCS.generated = {
         ],
         "description": "利用枠が戻る時刻（待っているとき）",
         "title": "Wait Until"
+       },
+       "wait_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待つわけの値",
+        "title": "Wait Values",
+        "type": "object"
        }
       },
       "required": [
@@ -9961,6 +10070,8 @@ window.TC_DOCS.generated = {
        "error",
        "wait_until",
        "wait_reason",
+       "wait_code",
+       "wait_values",
        "resumed_at",
        "totals"
       ],
@@ -10169,6 +10280,18 @@ window.TC_DOCS.generated = {
         "title": "Updated At",
         "type": "string"
        },
+       "wait_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）",
+        "title": "Wait Code"
+       },
        "wait_reason": {
         "anyOf": [
          {
@@ -10178,6 +10301,7 @@ window.TC_DOCS.generated = {
           "type": "null"
          }
         ],
+        "description": "待つわけ（日本語の文）",
         "title": "Wait Reason"
        },
        "wait_until": {
@@ -10191,6 +10315,14 @@ window.TC_DOCS.generated = {
         ],
         "description": "利用枠が戻る時刻（待っているとき）",
         "title": "Wait Until"
+       },
+       "wait_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待つわけの値",
+        "title": "Wait Values",
+        "type": "object"
        }
       },
       "required": [
@@ -10205,6 +10337,8 @@ window.TC_DOCS.generated = {
        "error",
        "wait_until",
        "wait_reason",
+       "wait_code",
+       "wait_values",
        "resumed_at"
       ],
       "title": "RunRecord",
@@ -11338,6 +11472,26 @@ window.TC_DOCS.generated = {
         "description": "待つわけ（利用枠だけ）",
         "title": "Reason"
        },
+       "reason_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待つわけの code（#466）",
+        "title": "Reason Code"
+       },
+       "reason_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待つわけの値",
+        "title": "Reason Values",
+        "type": "object"
+       },
        "until": {
         "anyOf": [
          {
@@ -11355,7 +11509,9 @@ window.TC_DOCS.generated = {
        "kind",
        "label",
        "until",
-       "reason"
+       "reason",
+       "reason_code",
+       "reason_values"
       ],
       "title": "Wait",
       "type": "object"
@@ -18909,7 +19065,9 @@ window.TC_DOCS.generated = {
     "design_version: str | None",
     "code_outdated: bool",
     "restarting: bool",
-    "message: str"
+    "message: str",
+    "message_code: str | None",
+    "message_values: dict[str, str]"
    ],
    "methods": [
     "to_json()"
@@ -19648,6 +19806,8 @@ window.TC_DOCS.generated = {
     "error: str | None",
     "wait_until: str | None",
     "wait_reason: str | None",
+    "wait_code: str | None",
+    "wait_values: dict[str, str]",
     "resumed_at: list[str]"
    ],
    "methods": [],

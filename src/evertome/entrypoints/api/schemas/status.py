@@ -16,6 +16,8 @@ class Wait(ApiModel):
     label: str
     until: str | None = Field(description="戻る時刻（利用枠だけ）")
     reason: str | None = Field(description="待つわけ（利用枠だけ）")
+    reason_code: str | None = Field(None, description="待つわけの code（#466）")
+    reason_values: dict[str, str] = Field(default_factory=dict, description="待つわけの値")
 
 
 class Place(ApiModel):
