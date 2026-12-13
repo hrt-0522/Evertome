@@ -18485,7 +18485,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/entrypoints/cli.py",
-   "summary": "textbook コマンド。"
+   "summary": "evertome コマンド。"
   },
   {
    "path": "evertome/entrypoints/contract_schemas.py",

@@ -245,3 +245,15 @@ async def test_simulated_chat_proposes_each_kind(tmp_path):
         state = await runner.send(text, {}, "revise")
         proposal = state["conversation"][-1]["proposals"][0]
         assert (proposal["kind"], proposal["item_id"], proposal["pages"]) == expected
+
+
+def test_manual_documents_given_to_the_chat_exist():
+    """チャットに渡す使い方のページが、同梱の使い方に本当にある（#485：複数ページに分けた）。"""
+    from evertome.application.chat.context import DOCUMENTS, documents_section
+
+    assert "index.md" in DOCUMENTS
+    assert "faq.md" in DOCUMENTS
+    assert "troubleshooting.md" in DOCUMENTS
+    missing = [name for name in DOCUMENTS if not (MANUAL_DIR / name).exists()]
+    assert missing == []
+    assert "節" not in documents_section()  # 前の 1 ファイルの節の番号を案内しない

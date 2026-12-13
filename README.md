@@ -85,10 +85,10 @@ launchd も Claude のログインも要りません。利用枠を使わずに�
 git clone https://github.com/hrt-0522/evertome.git
 cd evertome
 uv sync
-uv run evertome serve
+uv run evertome serve --with-worker
 ```
 
-http://127.0.0.1:8765 を開き、「新しい本」で「作り物で動かす」を選びます。
+http://127.0.0.1:8765 を開き、「新しい本」で「作り物で動かす」を選びます。手順は [チュートリアル](src/evertome/manual/getting-started/tutorial.md) にあります。`--with-worker` は、要件定義の返事などを動かすワーカーをサーバーの中で一緒に動かす指定です（これがないと、要件定義の答えが返ってきません）。
 
 ## インストール
 
@@ -124,11 +124,11 @@ open http://127.0.0.1:8765
 4. 仕上げが終わると、修正のフェーズに入る
 5. 直したいところを修正項目にして、採用する
 
-画面ごとの詳しい操作は、アプリに同梱した使い方 [src/evertome/manual/index.md](src/evertome/manual/index.md) にあります。
+詳しい使い方は、アプリに同梱した [ユーザーガイド](src/evertome/manual/index.md) にあります。はじめての方は、[準備する](src/evertome/manual/getting-started/setup.md) → [チュートリアル](src/evertome/manual/getting-started/tutorial.md) → [本物の本を作る](src/evertome/manual/getting-started/first-book.md) の順に読みます。作業ごとの手順・しくみ・画面ごとの部品・トラブルシューティングもそこにあります。
 
 
 > [!NOTE]
-> `books/` は道具の git には入れません。本ごとに、本のフォルダの git で修正の履歴を記録し、本ごとの非公開リポジトリに控えを送ります（[docs/manual.md](docs/manual.md) 9.2 節）。
+> `books/` は道具の git には入れません。本ごとに、本のフォルダの git で修正の履歴を記録し、本ごとの非公開リポジトリに控えを送ります（[バージョンの記録と変更の記録](src/evertome/manual/guides/versions.md)）。
 
 ## コマンド
 
@@ -152,7 +152,7 @@ open http://127.0.0.1:8765
 |---|---|
 | [docs/product/requirements.md](docs/product/requirements.md) | 機能の要件（できることの全部と、それを満たす API の操作） |
 | [docs/site/index.html](docs/site/index.html) | 設計資料のサイト（ブラウザで開く）：基本設計書・全体図と流れ・詳細設計（クラス図・シーケンス図・状態遷移図） |
-| [src/evertome/manual/index.md](src/evertome/manual/index.md) | 画面の使い方（アプリに同梱。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
+| [src/evertome/manual/](src/evertome/manual/index.md) | ユーザーガイド（アプリに同梱。はじめに・チュートリアル・しくみ・作業ごとの手順・リファレンス・トラブルシューティング。チャット欄のエージェントが読むのはこれと本のフォルダだけ） |
 | [docs/README.md](docs/README.md) | 開発の文書の目次と、鮮度の決まり（今を表すもの・記録・時点の見通し・進み具合） |
 | [docs/design/](docs/design/overview.md) | 設計：フェーズ・受け渡すもの・決めごと台帳・モデル・画面 |
 | [docs/architecture/](docs/architecture/layers.md) | コードの構成：層と依存の向き、どこに何を置くか、移行の進み具合 |
@@ -196,12 +196,12 @@ evertome/
 │   ├── delivery/      配布の基盤：公開できる本のバージョンを公開の先へ出す（生成を知らない。ADR 0047）
 │   ├── evaluations/   評価の基盤：道具が良くなったかを、ループの外から採点する（ADR 0038）
 │   ├── contracts/     基盤どうしの約束の型（標準ライブラリと Pydantic だけを使う）
-│   ├── manual/        アプリに同梱する使い方（チャット欄のエージェントも読む）
+│   ├── manual/        アプリに同梱するユーザーガイド（Markdown。チャット欄のエージェントも読む）
 │   ├── common/        どの層からも使う道具（壊れない書き込みなど）
 │   └── entrypoints/   外からの入口
 │       ├── api/           画面のサーバー（app.py：組み立てと画面の配信、routers/：画面の区切りごとの API、
 │       │                  static/：ビルドした画面。web/ から npm run build で作る）
-│       ├── cli.py         textbook コマンド
+│       ├── cli.py         evertome コマンド
 │       ├── launchd.py     常駐させる launchd の設定
 │       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
 ├── web/               画面のソース（React + TypeScript + Tailwind）

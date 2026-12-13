@@ -9,7 +9,7 @@
 - adapters/：外部とのつながり（Claude Agent SDK・本のフォルダの読み書き・書き出し・通知・作り物）
 - common/：どの層からも使う道具
 - server/：画面のサーバー
-- entrypoints/：textbook コマンド・launchd の設定・部品の組み立て
+- entrypoints/：evertome コマンド・launchd の設定・部品の組み立て
 
 依存の向きは entrypoints → server → application → domain・workflow → common の一方向。
 内側は adapters を知らない（pyproject.toml の import-linter の契約で検査する。移行中の例外は

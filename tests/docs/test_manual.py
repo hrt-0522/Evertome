@@ -1,10 +1,10 @@
-"""使い方（アプリに同梱した src/evertome/manual/index.md）が、今の画面とずれていないか。
+"""使い方（アプリに同梱した src/evertome/manual/ の下の Markdown）が、今の画面とずれていないか。
 
 チャット欄のエージェントは、この文書を読んで画面のことを答える。画面の言葉が変わったのに
 文書が古いままだと、ないボタンを案内してしまう。そこで次を確かめる。
 
 - 「」で囲んだ言葉が、画面のソース（web/src）かサーバーのソースに、そのままあるか
-- 内部の値と画面の言葉の対応（22 節）が、コードの対応と同じか
+- 内部の値と画面の言葉の対応（reference/values.md）が、コードの対応と同じか
 - 写真を使っていないか（AI が読むための文書なので、文字だけで書く）
 """
 
@@ -18,7 +18,8 @@ from evertome.domain.revisions import SOURCE_LABELS, STATUS_LABELS
 from evertome.workflow.runtime.run_store import RunStatus
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-MANUAL = REPOSITORY / "src" / "evertome" / "manual" / "index.md"
+MANUAL_DIR = REPOSITORY / "src" / "evertome" / "manual"
+VALUES = MANUAL_DIR / "reference" / "values.md"
 SOURCE_FOLDERS = [REPOSITORY / "web" / "src", REPOSITORY / "src" / "evertome"]
 SOURCE_SUFFIXES = {".ts", ".tsx", ".py"}
 
@@ -74,7 +75,8 @@ def source_text() -> str:
 
 @pytest.fixture(scope="module")
 def manual() -> str:
-    return MANUAL.read_text(encoding="utf-8")
+    """使い方の全部のページを 1 つにつないだもの。"""
+    return "\n".join(path.read_text(encoding="utf-8") for path in sorted(MANUAL_DIR.rglob("*.md")))
 
 
 @pytest.fixture(scope="module")
@@ -82,10 +84,10 @@ def sources() -> str:
     return source_text()
 
 
-def section(manual: str, number: int) -> str:
-    match = re.search(rf"^## {number}\. .*?(?=^## \d+\. |\Z)", manual, re.MULTILINE | re.DOTALL)
-    assert match, f"{number} 節がない"
-    return match.group(0)
+def values_table() -> str:
+    """内部の値と画面の言葉の表（reference/values.md の最初の節）。"""
+    text = VALUES.read_text(encoding="utf-8")
+    return text.split("## 内部の値と画面の言葉", 1)[1].split("\n## ", 1)[0]
 
 
 def test_outer_quotes_keeps_nested_quotes() -> None:
@@ -127,9 +129,9 @@ def test_run_status_labels_match_badge() -> None:
         ("修正項目の出どころ", SOURCE_LABELS),
     ],
 )
-def test_value_mapping_matches_code(manual: str, row_name: str, labels: dict[str, str]) -> None:
-    rows = [line for line in section(manual, 22).splitlines() if line.startswith(f"| {row_name}")]
-    assert len(rows) == 1, f"22 節に「{row_name}」の行がない"
+def test_value_mapping_matches_code(row_name: str, labels: dict[str, str]) -> None:
+    rows = [line for line in values_table().splitlines() if line.startswith(f"| {row_name}")]
+    assert len(rows) == 1, f"reference/values.md に「{row_name}」の行がない"
     written = dict(re.findall(r"([a-z_]+) →「([^」]+)」", rows[0]))
     assert written == labels
 

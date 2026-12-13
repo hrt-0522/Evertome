@@ -30,7 +30,10 @@ def write_contract_schemas(check: bool) -> int:
     current = path.read_text(encoding="utf-8") if path.exists() else ""
     if check:
         if rendered != current:
-            print(f"{path} が型と合っていません。textbook contract-schemas で書き出してください")
+            print(
+                f"{path} が型と合っていません。"
+                "uv run evertome contract-schemas で書き出してください"
+            )
             return 1
         print("約束の JSON Schema は今の型と合っています")
         return 0

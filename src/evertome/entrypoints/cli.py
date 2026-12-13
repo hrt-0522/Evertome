@@ -1,13 +1,15 @@
-"""textbook コマンド。
+"""evertome コマンド。
 
-textbook serve [--port 8765]     画面のサーバーを動かす（http://127.0.0.1:8765）
-textbook launchd [--write]       画面のサーバーを launchd で常駐させる設定を出す・書く
-textbook books                   本の一覧
-textbook loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simulate]
+evertome serve [--port 8765] [--with-worker]
+                                 画面のサーバーを動かす（http://127.0.0.1:8765）
+evertome worker                  仕事（要件定義やチャットの返事・公開など）を動かすワーカー
+evertome launchd [--write]       画面のサーバーとワーカーを launchd で常駐させる設定を出す・書く
+evertome books                   本の一覧
+evertome loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simulate]
                                  1 冊のループを動かす（ふだんは画面のサーバーが呼ぶ）
-textbook chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
-textbook openapi [--check]       API の約束を api/openapi.json に書き出す（--check は差を見るだけ）
-textbook contract-schemas [--check]
+evertome chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
+evertome openapi [--check]       API の約束を api/openapi.json に書き出す（--check は差を見るだけ）
+evertome contract-schemas [--check]
                                  基盤どうしの約束の JSON Schema を contracts/ に書き出す
 """
 
@@ -188,7 +190,10 @@ def write_openapi(check: bool) -> int:
     current = OPENAPI_PATH.read_text(encoding="utf-8") if OPENAPI_PATH.exists() else ""
     if check:
         if rendered != current:
-            print(f"{OPENAPI_PATH} がコードと合っていません。textbook openapi で書き出してください")
+            print(
+                f"{OPENAPI_PATH} がコードと合っていません。"
+                "uv run evertome openapi で書き出してください"
+            )
             return 1
         print("API の約束は今のコードと合っています")
         return 0
