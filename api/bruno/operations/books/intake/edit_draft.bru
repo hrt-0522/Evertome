@@ -1,0 +1,27 @@
+meta {
+  name: Edit Draft
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake/draft
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  人が下書きを直す。分野の要件書の形にない項目は捨てる。
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Get Backup
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/backup
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+docs {
+  控えの先と、送った状態。
+}

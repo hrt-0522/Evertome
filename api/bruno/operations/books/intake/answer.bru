@@ -1,0 +1,27 @@
+meta {
+  name: Answer
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake/turns
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+body:json {
+  {}
+}
+
+docs {
+  人の番を送り、エージェントの次のターンを仕事として裏で始める（終わりは仕事で見る）。
+}

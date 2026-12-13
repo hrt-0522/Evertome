@@ -1,0 +1,16 @@
+meta {
+  name: Get Ledger Entry
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/ledger/entries/:entry_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  entry_id: {{entryId}}
+}

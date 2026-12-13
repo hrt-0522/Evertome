@@ -1,0 +1,22 @@
+meta {
+  name: Accept Chat Proposal
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/chat/proposals/:proposal_id:accept
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  proposal_id: {{proposalId}}
+}
+
+docs {
+  修正項目の案を、採用の修正項目にする（やり直し・見送りの案は、今ある修正項目を変える）。
+  
+  案がなければ 404、もう押してあれば 409、案のとおりにできなければ 400。
+}

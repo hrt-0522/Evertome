@@ -1,0 +1,20 @@
+meta {
+  name: Get Trace
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/traces/:trace_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  trace_id: {{traceId}}
+}
+
+docs {
+  仕事の単位 1 つ：要約・スパン・章の試行なら周ごとの判定。trace_id は一覧の id。
+}

@@ -30,3 +30,4 @@
 
 - API を変えたら、`uv run evertome openapi` のあとに `python3 scripts/build_bruno_collection.py` も回す（contributing.md 4 節）
 - 流れの例が、作り物の本（simulate）では確定の手前で止まる（要件書の検査を通らない）。説明に書いた
+- `.gitignore` の本の置き場の無視を `books/` から `/books/` にした（どの階層の books/ も無視していて、`operations/books/` がリポジトリに入らなかった）。テストは git が追うファイルで比べる

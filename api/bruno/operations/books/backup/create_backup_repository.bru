@@ -1,0 +1,28 @@
+meta {
+  name: Create Backup Repository
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/backup:create-repository
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  If-Match: {{etag}}
+  ~Idempotency-Key: 
+}
+
+docs {
+  book-<公開用の名前> の非公開リポジトリを GitHub に作り、控えの先にして送る（#100）。
+  
+  GitHub に問い合わせて送るので数十秒かかることがあり、仕事（202）にする（#269）。控えの先を
+  書き換えるので、控えを読んだときの etag を If-Match に付ける（古ければ受け付けずに 412）。
+  公開用の名前がまだなければ 400。リポジトリを作れなかった理由は仕事の error に出る。
+}

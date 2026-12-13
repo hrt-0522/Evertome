@@ -1,0 +1,19 @@
+meta {
+  name: Get Intake
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+docs {
+  要件定義の今の状態。ETag は下書きの印。
+}

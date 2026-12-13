@@ -1,0 +1,15 @@
+meta {
+  name: Book Detail
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}

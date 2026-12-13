@@ -1,0 +1,26 @@
+meta {
+  name: Import Check Revisions
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/revisions:import-checks
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+docs {
+  機械の検査（原稿と参考文献だけで確かめられるもの）の誤りを、採用の修正項目として足す。
+  
+  前に同じ項目を作っていれば作り直さない。全章の原稿と参考文献を読むので、仕事（202）にする
+  （#269）。足した数は仕事の summary に出る。
+}

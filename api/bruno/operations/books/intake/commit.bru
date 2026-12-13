@@ -1,0 +1,26 @@
+meta {
+  name: Commit
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake:commit
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+docs {
+  読んだときの下書きを、要件書の新しいバージョンとして確定する。
+  
+  設計書がまだなければ、計画の新しい実行を始める（ここで制御がグラフに移る）。
+  設計書があれば、計画には戻らず、影響の見積もりを裏で動かす。人が選ぶまで待つ（#62）。
+}

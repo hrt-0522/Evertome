@@ -1,0 +1,20 @@
+meta {
+  name: Run Metrics
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/runs/:run_id/metrics
+  body: none
+  auth: inherit
+}
+
+params:path {
+  run_id: {{runId}}
+  book_id: {{bookId}}
+}
+
+docs {
+  スパンから集計した数（時間・トークン・額・合格までの周の数など）。
+}

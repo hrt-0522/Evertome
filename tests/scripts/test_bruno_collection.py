@@ -7,6 +7,7 @@
 import importlib.util
 import json
 import re
+import subprocess
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[2]
@@ -40,9 +41,18 @@ def test_every_operation_has_one_request_file():
 def test_the_committed_requests_match_the_openapi_document():
     """API を変えたら `python3 scripts/build_bruno_collection.py` で作り直す（contributing.md）。"""
     expected = bruno.build(OPENAPI)
+    # git が無視するファイルは、手元にあってもリポジトリに入らない（books/ の無視に巻き込まれた）
+    tracked = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "api/bruno/operations"],
+        cwd=REPOSITORY,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
     committed = {
-        str(path.relative_to(COLLECTION)): path.read_text(encoding="utf-8")
-        for path in (COLLECTION / "operations").rglob("*.bru")
+        str(Path(name).relative_to("api/bruno")): (REPOSITORY / name).read_text(encoding="utf-8")
+        for name in tracked
+        if name.endswith(".bru")
     }
     generated = {name: text for name, text in expected.items() if name.startswith("operations/")}
     assert committed == generated

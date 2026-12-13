@@ -1,0 +1,23 @@
+meta {
+  name: Create Book
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": ""
+  }
+}
+
+docs {
+  新しい本。slug は公開用の名前（英語）で、控えのリポジトリ book-<slug> も作る（#100）。
+  
+  控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。
+}

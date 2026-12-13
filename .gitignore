@@ -5,7 +5,7 @@ __pycache__/
 web/node_modules/
 logs/
 # このアプリで作った本（道具のコードとは別に扱う）
-books/
+/books/
 # Terraform（状態と変数の値は秘密を含むのでリポジトリに置かない。infra/auth0）
 infra/**/.terraform/
 *.tfstate
