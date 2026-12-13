@@ -120,9 +120,15 @@ def walk_tutorial(page: Page, camera: Camera, url: str) -> None:
     page.get_by_role("button", name="作って要件定義へ").click()
 
     # 手順 2：要件定義で質問に答える
-    answer = page.get_by_role("textbox").first
+    page.wait_for_url("**/requirements")
+    answer = page.get_by_placeholder("答えを書いてください", exact=False).first
     answer.wait_for()
-    answer.fill(THEME)
+    # 画面の準備ができる前に書いた文字は消える（Mac で起きた。#493）。残るまで書き直す
+    deadline = time.monotonic() + 30
+    while answer.input_value() != THEME:
+        assert time.monotonic() < deadline, "要件定義の答えの欄に書き込めませんでした"
+        answer.fill(THEME)
+        time.sleep(0.5)
     page.get_by_role("button", name="答える").click()
     for number, picks in enumerate(CHOICES):
         page.get_by_role("button", name=picks[0], exact=True).last.wait_for()
@@ -204,7 +210,7 @@ def walk_tutorial(page: Page, camera: Camera, url: str) -> None:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").strip().splitlines()[0])
     parser.add_argument("--out", type=Path, default=PHOTOS, help="写真を書き出すフォルダ")
     parser.add_argument("--chromium", help="Chromium の場所（Playwright のものを使わないとき）")
     arguments = parser.parse_args()
