@@ -27,6 +27,8 @@ def chapter_json(services: BookServices, chapter: ChapterProgress) -> dict[str, 
         "status_label": chapter.status_label,
         "attempts": chapter.attempts,
         "note": chapter.note,
+        "note_code": chapter.note_code or None,
+        "note_values": chapter.note_values,
         "waiting_for": chapter.waiting_for,
         "page": services.paths.published_page_path(chapter.id).exists(),
     }

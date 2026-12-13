@@ -7,6 +7,7 @@
 import asyncio
 import copy
 import inspect
+import json
 import logging
 import secrets
 import traceback
@@ -160,6 +161,8 @@ class Runner:
         record.error = None
         record.wait_until = None
         record.wait_reason = None
+        record.wait_code = None
+        record.wait_values = {}
         record.resumed_at.append(now_iso())
         self.store.save_run(record)
         return await self.execute(record, checkpoint)
@@ -412,6 +415,8 @@ class Runner:
         )
         record.wait_until = decision.until.isoformat()
         record.wait_reason = decision.reason
+        record.wait_code = decision.code
+        record.wait_values = dict(decision.values)
         if decision.notify:
             waiting_for = "人の対応" if limited.needs_person else "利用枠の上限"
             self.notifier.notify(
@@ -445,6 +450,8 @@ class Runner:
         record.status = "running"
         record.wait_until = None
         record.wait_reason = None
+        record.wait_code = None
+        record.wait_values = {}
         self.store.save_run(record)
 
     def complete_node(
@@ -470,6 +477,9 @@ class Runner:
         }
         if result.note:
             attributes[semconv.NOTE] = result.note
+        if result.note_code:
+            attributes[semconv.NOTE_CODE] = result.note_code
+            attributes[semconv.NOTE_VALUES] = json.dumps(result.note_values, ensure_ascii=False)
         node_span.set_attributes(attributes)
         node_span.add_event(
             semconv.EVENT_EDGE_TAKEN,

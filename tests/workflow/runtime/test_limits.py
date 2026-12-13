@@ -62,3 +62,18 @@ def test_unknown_wait_names_why_it_cannot_run():
     decision = decide_wait(WaitPolicy(), RateLimited("x", limit_type="startup"), 1, now)
     assert decision.action == "wait" and decision.until == now + timedelta(seconds=1800)
     assert "startup" in decision.reason and "利用枠" not in decision.reason
+
+
+def test_wait_reasons_carry_a_code_and_values():
+    """待ちの理由は文と一緒に code と値も持つ。画面が言語ごとに言い直す（#466）。"""
+    known = int(NOW.timestamp()) + 600
+    reset = decide_wait(WaitPolicy(), RateLimited("x", known, "five_hour"), 1, NOW)
+    assert (reset.code, reset.values) == ("quota_reset", {"limit_type": "five_hour"})
+    assert decide_wait(WaitPolicy(), RateLimited("x"), 1, NOW).code == "quota_unknown"
+    blocked = decide_wait(WaitPolicy(), RateLimited("x", limit_type="startup"), 1, NOW)
+    assert (blocked.code, blocked.values) == ("blocked", {"limit_type": "startup"})
+    policy = WaitPolicy(max_consecutive=3, max_wait_seconds=3600)
+    many = decide_wait(policy, RateLimited("x", known), 4, NOW)
+    assert (many.code, many.values) == ("too_many_waits", {"count": "3"})
+    far = decide_wait(policy, RateLimited("x", known + 7200), 1, NOW)
+    assert (far.code, far.values) == ("too_far", {"hours": "1"})

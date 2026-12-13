@@ -4394,6 +4394,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "page": {
         "description": "成果物（site/）に章のページがあるか",
         "title": "Page",
@@ -4441,6 +4461,8 @@ window.TC_DOCS.generated = {
        "status_label",
        "attempts",
        "note",
+       "note_code",
+       "note_values",
        "waiting_for",
        "page"
       ],
@@ -4458,6 +4480,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "title": {
         "title": "Title",
         "type": "string"
@@ -4466,7 +4508,9 @@ window.TC_DOCS.generated = {
       "required": [
        "id",
        "title",
-       "note"
+       "note",
+       "note_code",
+       "note_values"
       ],
       "title": "ChapterNote",
       "type": "object"
@@ -4608,6 +4652,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "page": {
         "description": "ページを書き出したか",
         "title": "Page",
@@ -4651,6 +4715,8 @@ window.TC_DOCS.generated = {
        "status_label",
        "attempts",
        "note",
+       "note_code",
+       "note_values",
        "waiting_for",
        "page"
       ],
@@ -5071,6 +5137,26 @@ window.TC_DOCS.generated = {
         "title": "Note",
         "type": "string"
        },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "最後の結果の言い方（決まった文のとき。画面が言い直す。#470）",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "description": "差し込む値",
+        "title": "Note Values",
+        "type": "object"
+       },
        "status": {
         "enum": [
          "todo",
@@ -5094,6 +5180,8 @@ window.TC_DOCS.generated = {
        "status_label",
        "attempts",
        "note",
+       "note_code",
+       "note_values",
        "written"
       ],
       "title": "CoverSummary",
@@ -6714,6 +6802,33 @@ window.TC_DOCS.generated = {
       "title": "IntakeEntry",
       "type": "object"
      },
+     "IntakeFieldText": {
+      "additionalProperties": false,
+      "description": "要件書の項目 1 つの、ある言語での名前と説明。",
+      "properties": {
+       "description": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Description"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "title",
+       "description"
+      ],
+      "title": "IntakeFieldText",
+      "type": "object"
+     },
      "IntakeResource": {
       "additionalProperties": false,
       "description": "人が置いた資料と、エージェントが読めるか（#71）。",
@@ -6802,8 +6917,70 @@ window.TC_DOCS.generated = {
       "additionalProperties": false,
       "description": "要件書の項目の形（要件定義の画面がフォームを作るのに使う）。",
       "properties": {
+       "first_message": {
+        "description": "要件定義の最初の質問（会話の初めに入る）",
+        "title": "First Message",
+        "type": "string"
+       },
        "schema": {
         "$ref": "#/components/schemas/JsonSchemaDocument"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       },
+       "translations": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/IntakeSpecTranslation"
+        },
+        "description": "言語（en など）→ 言い方。日本語は title と schema のまま",
+        "title": "Translations",
+        "type": "object"
+       }
+      },
+      "required": [
+       "title",
+       "schema",
+       "first_message",
+       "translations"
+      ],
+      "title": "IntakeSpecInfo",
+      "type": "object"
+     },
+     "IntakeSpecTranslation": {
+      "additionalProperties": false,
+      "description": "要件書の形の、日本語でない言語での言い方（分野の設定が持つ。#460）。",
+      "properties": {
+       "fields": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/IntakeFieldText"
+        },
+        "description": "項目の名前 → 名前と説明",
+        "title": "Fields",
+        "type": "object"
+       },
+       "first_message": {
+        "title": "First Message",
+        "type": "string"
+       },
+       "options": {
+        "additionalProperties": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "description": "項目の名前 → 選択肢の値 → 言い方",
+        "title": "Options",
+        "type": "object"
+       },
+       "problems": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "検査の結果の code → 文（{{field}}・{{items}} などに値を差し込む）",
+        "title": "Problems",
+        "type": "object"
        },
        "title": {
         "title": "Title",
@@ -6812,9 +6989,12 @@ window.TC_DOCS.generated = {
       },
       "required": [
        "title",
-       "schema"
+       "first_message",
+       "fields",
+       "options",
+       "problems"
       ],
-      "title": "IntakeSpecInfo",
+      "title": "IntakeSpecTranslation",
       "type": "object"
      },
      "IntakeState": {
@@ -6896,6 +7076,14 @@ window.TC_DOCS.generated = {
         "title": "Pending Questions",
         "type": "array"
        },
+       "problem_details": {
+        "description": "problems と同じ順の、code と値（#460）",
+        "items": {
+         "$ref": "#/components/schemas/RequirementsProblem"
+        },
+        "title": "Problem Details",
+        "type": "array"
+       },
        "problems": {
         "description": "確定を止めている検査の結果",
         "items": {
@@ -6925,6 +7113,7 @@ window.TC_DOCS.generated = {
        "draft",
        "draft_etag",
        "problems",
+       "problem_details",
        "can_commit",
        "versions",
        "pending_questions",
@@ -7233,6 +7422,18 @@ window.TC_DOCS.generated = {
         "title": "Updated At",
         "type": "string"
        },
+       "wait_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待ちの理由の code（#466）",
+        "title": "Wait Code"
+       },
        "wait_reason": {
         "anyOf": [
          {
@@ -7254,6 +7455,14 @@ window.TC_DOCS.generated = {
          }
         ],
         "title": "Wait Until"
+       },
+       "wait_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待ちの理由の値",
+        "title": "Wait Values",
+        "type": "object"
        }
       },
       "required": [
@@ -7264,6 +7473,8 @@ window.TC_DOCS.generated = {
        "updated_at",
        "wait_until",
        "wait_reason",
+       "wait_code",
+       "wait_values",
        "outcome",
        "graph_label",
        "outcome_label",
@@ -8025,6 +8236,26 @@ window.TC_DOCS.generated = {
         "title": "Message",
         "type": "string"
        },
+       "message_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "知らせの code（#466）",
+        "title": "Message Code"
+       },
+       "message_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "知らせの値（phase・following はグラフの ID）",
+        "title": "Message Values",
+        "type": "object"
+       },
        "next_graph": {
         "description": "次に Start したら始まるフェーズ",
         "title": "Next Graph",
@@ -8062,7 +8293,9 @@ window.TC_DOCS.generated = {
        "design_version",
        "code_outdated",
        "restarting",
-       "message"
+       "message",
+       "message_code",
+       "message_values"
       ],
       "title": "LoopStatus",
       "type": "object"
@@ -8100,6 +8333,57 @@ window.TC_DOCS.generated = {
       ],
       "title": "NewChapter",
       "type": "object"
+     },
+     "NoteRef": {
+      "additionalProperties": false,
+      "description": "メモの中に入った別のメモ（言い方の code と値。domain/node_notes.py。#470）。",
+      "properties": {
+       "code": {
+        "title": "Code",
+        "type": "string"
+       },
+       "values": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "title": "Values",
+        "type": "object"
+       }
+      },
+      "required": [
+       "code",
+       "values"
+      ],
+      "title": "NoteRef",
+      "type": "object"
+     },
+     "NoteValue": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "integer"
+       },
+       {
+        "type": "number"
+       },
+       {
+        "type": "boolean"
+       },
+       {
+        "$ref": "#/components/schemas/NoteRef"
+       },
+       {
+        "items": {
+         "$ref": "#/components/schemas/NoteValue"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ]
      },
      "OutcomeCounts": {
       "description": "WebFetch の結果ごとの回数（domain/link_visits.py の LinkOutcome と同じ 5 つ）。",
@@ -8810,6 +9094,37 @@ window.TC_DOCS.generated = {
       "title": "RequirementsDocument",
       "type": "object"
      },
+     "RequirementsProblem": {
+      "additionalProperties": false,
+      "description": "確定を止めている検査の結果 1 つ（#460）。画面は code と values から言語ごとに言い直す。",
+      "properties": {
+       "code": {
+        "description": "missing（埋まっていない）や分野の設定が決めた code。other は文だけ",
+        "title": "Code",
+        "type": "string"
+       },
+       "text": {
+        "description": "日本語の文",
+        "title": "Text",
+        "type": "string"
+       },
+       "values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "文に差し込む値（missing は field に項目の名前）",
+        "title": "Values",
+        "type": "object"
+       }
+      },
+      "required": [
+       "code",
+       "values",
+       "text"
+      ],
+      "title": "RequirementsProblem",
+      "type": "object"
+     },
      "RequirementsVersionContent": {
       "additionalProperties": false,
       "properties": {
@@ -9184,9 +9499,49 @@ window.TC_DOCS.generated = {
         "title": "Event",
         "type": "string"
        },
+       "event_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "出来事の code（added・状態の名前・rewrite）。読めない前の記録は null（#466）",
+        "title": "Event Code"
+       },
+       "event_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "出来事の値（added は source）",
+        "title": "Event Values",
+        "type": "object"
+       },
        "note": {
         "title": "Note",
         "type": "string"
+       },
+       "note_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "決まった文のメモの code（attempt・judged_accepted など）。中身のメモは null",
+        "title": "Note Code"
+       },
+       "note_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "メモの値（attempt は number、判断は reason）",
+        "title": "Note Values",
+        "type": "object"
        },
        "time": {
         "title": "Time",
@@ -9196,7 +9551,11 @@ window.TC_DOCS.generated = {
       "required": [
        "time",
        "event",
-       "note"
+       "note",
+       "event_code",
+       "event_values",
+       "note_code",
+       "note_values"
       ],
       "title": "RevisionHistoryEntry",
       "type": "object"
@@ -9793,6 +10152,18 @@ window.TC_DOCS.generated = {
         "title": "Updated At",
         "type": "string"
        },
+       "wait_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）",
+        "title": "Wait Code"
+       },
        "wait_reason": {
         "anyOf": [
          {
@@ -9802,6 +10173,7 @@ window.TC_DOCS.generated = {
           "type": "null"
          }
         ],
+        "description": "待つわけ（日本語の文）",
         "title": "Wait Reason"
        },
        "wait_until": {
@@ -9815,6 +10187,14 @@ window.TC_DOCS.generated = {
         ],
         "description": "利用枠が戻る時刻（待っているとき）",
         "title": "Wait Until"
+       },
+       "wait_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待つわけの値",
+        "title": "Wait Values",
+        "type": "object"
        }
       },
       "required": [
@@ -9829,6 +10209,8 @@ window.TC_DOCS.generated = {
        "error",
        "wait_until",
        "wait_reason",
+       "wait_code",
+       "wait_values",
        "resumed_at",
        "totals"
       ],
@@ -10037,6 +10419,18 @@ window.TC_DOCS.generated = {
         "title": "Updated At",
         "type": "string"
        },
+       "wait_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）",
+        "title": "Wait Code"
+       },
        "wait_reason": {
         "anyOf": [
          {
@@ -10046,6 +10440,7 @@ window.TC_DOCS.generated = {
           "type": "null"
          }
         ],
+        "description": "待つわけ（日本語の文）",
         "title": "Wait Reason"
        },
        "wait_until": {
@@ -10059,6 +10454,14 @@ window.TC_DOCS.generated = {
         ],
         "description": "利用枠が戻る時刻（待っているとき）",
         "title": "Wait Until"
+       },
+       "wait_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待つわけの値",
+        "title": "Wait Values",
+        "type": "object"
        }
       },
       "required": [
@@ -10073,6 +10476,8 @@ window.TC_DOCS.generated = {
        "error",
        "wait_until",
        "wait_reason",
+       "wait_code",
+       "wait_values",
        "resumed_at"
       ],
       "title": "RunRecord",
@@ -11206,6 +11611,26 @@ window.TC_DOCS.generated = {
         "description": "待つわけ（利用枠だけ）",
         "title": "Reason"
        },
+       "reason_code": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "待つわけの code（#466）",
+        "title": "Reason Code"
+       },
+       "reason_values": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "description": "待つわけの値",
+        "title": "Reason Values",
+        "type": "object"
+       },
        "until": {
         "anyOf": [
          {
@@ -11223,7 +11648,9 @@ window.TC_DOCS.generated = {
        "kind",
        "label",
        "until",
-       "reason"
+       "reason",
+       "reason_code",
+       "reason_values"
       ],
       "title": "Wait",
       "type": "object"
@@ -12520,6 +12947,22 @@ window.TC_DOCS.generated = {
         "required": true,
         "schema": {
          "title": "Book Id",
+         "type": "string"
+        }
+       },
+       {
+        "description": "見出しと決まった文の言語（本の中身は本の言語のまま。#460）",
+        "in": "query",
+        "name": "lang",
+        "required": false,
+        "schema": {
+         "default": "ja",
+         "description": "見出しと決まった文の言語（本の中身は本の言語のまま。#460）",
+         "enum": [
+          "ja",
+          "en"
+         ],
+         "title": "Lang",
          "type": "string"
         }
        }
@@ -17813,6 +18256,10 @@ window.TC_DOCS.generated = {
    "summary": "見に行ったリンクの記録（#168）の規則：記録の 1 件、取得の結果の見分け方、URL ごとのまとめ。"
   },
   {
+   "path": "evertome/domain/node_notes.py",
+   "summary": "ループのノードの結果のメモと、章のメモの言い方（#470、ADR 0083）。"
+  },
+  {
    "path": "evertome/domain/ports.py",
    "summary": "外部とつながるものの約束（Protocol）。"
   },
@@ -18252,6 +18699,8 @@ window.TC_DOCS.generated = {
     "status: ChapterStatus",
     "attempts: int",
     "note: str",
+    "note_code: str",
+    "note_values: dict[str, Any]",
     "waiting_for: list[str]"
    ],
    "methods": [
@@ -18761,7 +19210,9 @@ window.TC_DOCS.generated = {
     "design_version: str | None",
     "code_outdated: bool",
     "restarting: bool",
-    "message: str"
+    "message: str",
+    "message_code: str | None",
+    "message_values: dict[str, str]"
    ],
    "methods": [
     "to_json()"
@@ -19424,7 +19875,9 @@ window.TC_DOCS.generated = {
     "outcome: str",
     "updates: Context",
     "attributes: dict[str, Any]",
-    "note: str"
+    "note: str",
+    "note_code: str",
+    "note_values: dict[str, Any]"
    ],
    "methods": [],
    "summary": ""
@@ -19500,6 +19953,8 @@ window.TC_DOCS.generated = {
     "error: str | None",
     "wait_until: str | None",
     "wait_reason: str | None",
+    "wait_code: str | None",
+    "wait_values: dict[str, str]",
     "resumed_at: list[str]"
    ],
    "methods": [],

@@ -21,6 +21,7 @@ from evertome.adapters.storage.book_files import BookFileStore
 from evertome.common.files import read_json, write_json_atomic
 from evertome.domain.book import Progress
 from evertome.domain.layout import BookPaths
+from evertome.domain.node_notes import Note, note
 
 
 def round_name(attempt: int, round_number: int) -> str:
@@ -93,7 +94,7 @@ class RoundsStore:
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, target)
 
-    def write_diff(self, chapter_id: str, attempt: int, round_number: int) -> tuple[Path, str]:
+    def write_diff(self, chapter_id: str, attempt: int, round_number: int) -> tuple[Path, Note]:
         """書く前の写しと今の原稿の差分を changes.diff に書き、要約を返す。"""
         round_dir = self.round_dir(chapter_id, attempt, round_number)
         before_dir = round_dir / "before"
@@ -118,10 +119,7 @@ class RoundsStore:
         diff_path = round_dir / "changes.diff"
         diff_path.parent.mkdir(parents=True, exist_ok=True)
         diff_path.write_text("".join(lines), encoding="utf-8")
-        summary = f"変えたファイル {len(changed)} 個" + (
-            f"（{'、'.join(changed[:6])}{' ほか' if len(changed) > 6 else ''}）" if changed else ""
-        )
-        return diff_path, summary
+        return diff_path, changed_files(changed)
 
 
 class ChapterRounds(RoundsStore):
@@ -168,3 +166,11 @@ class RevisionRounds(RoundsStore):
 
     def materials(self, chapter_id: str) -> list[Path]:
         return BookFileStore(self.paths).page_materials(self.pages)
+
+
+def changed_files(changed: list[str]) -> Note:
+    """変えたファイルの数と名前（6 個まで）。"""
+    if not changed:
+        return note("files_changed_none")
+    code = "files_changed_more" if len(changed) > 6 else "files_changed"
+    return note(code, count=len(changed), files=changed[:6])

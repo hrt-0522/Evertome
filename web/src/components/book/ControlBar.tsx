@@ -1,4 +1,4 @@
-import { graphName } from "../../i18n/vocab";
+import { graphName, loopMessageText } from "../../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { Loader2, Play, RotateCw, Square } from "lucide-react";
 import { useState } from "react";
@@ -66,7 +66,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
         </span>
         {status.latest_run && <StatusBadge status={status.latest_run.status} />}
       </div>
-      {status.message && <span className="text-muted-foreground text-[12px]">{status.message}</span>}
+      {status.message && <span className="text-muted-foreground text-[12px]">{loopMessageText(status)}</span>}
       <div className="ml-auto flex items-center gap-2">
         <button
           type="button"

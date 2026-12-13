@@ -6,6 +6,7 @@ from evertome.application.retries import error_streak
 from evertome.application.services import BookServices, services_of
 from evertome.application.versioning import design_message, record_version
 from evertome.domain.design import check_outline, check_part
+from evertome.domain.node_notes import noted
 from evertome.domain.ports import PlanRepository
 from evertome.workflow import NodeContext, NodeResult, Registry
 
@@ -20,7 +21,7 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
     store = services_of(node_context).intake
     versions = store.versions()
     if not versions:
-        return NodeResult("missing", note="要件書がまだ確定していない")
+        return NodeResult("missing", **noted("plan_no_requirements"))
     version = versions[-1]
     requirements = store.latest() or {}
     return NodeResult(
@@ -34,7 +35,11 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
             "error_streak": 0,
         },
         attributes={"evertome.book.requirements.version": version.number},
-        note=f"要件書 v{version.number:03d}：{requirements.get('title', '')}",
+        **noted(
+            "plan_requirements",
+            version=f"v{version.number:03d}",
+            title=requirements.get("title", ""),
+        ),
     )
 
 
@@ -45,7 +50,7 @@ def pick_part(node_context: NodeContext) -> NodeResult:
     return NodeResult(
         "found",
         updates={"current_part": todo[0], "parts_todo": todo[1:]},
-        note=f"{todo[0]} を細分化する",
+        **noted("plan_detail_part", part=todo[0]),
     )
 
 
@@ -90,9 +95,9 @@ def validate_design(node_context: NodeContext) -> NodeResult:
             "invalid",
             updates={"errors": errors},
             attributes={"book.check.errors": len(errors)},
-            note=f"機械の検査で {len(errors)} 件",
+            **noted("plan_machine_errors", count=len(errors)),
         )
-    return NodeResult("valid", note="機械の検査は通った")
+    return NodeResult("valid", **noted("plan_machine_passed"))
 
 
 def route(node_context: NodeContext) -> NodeResult:
@@ -103,20 +108,22 @@ def route(node_context: NodeContext) -> NodeResult:
         return NodeResult("passed")
     round_number = context.get("round", 1)
     if round_number >= MAX_ROUNDS:
-        return NodeResult("exhausted", note=f"{MAX_ROUNDS} 周で直りきらなかった。記録して進める")
+        return NodeResult("exhausted", **noted("plan_exhausted", rounds=MAX_ROUNDS))
     outline = store_of(node_context).outline()
     part_ids = [part.id for part in outline.parts] if outline else []
     targets = {error.get("target") for error in errors}
     updates: dict[str, Any] = {"round": round_number + 1}
     if "outline" in targets or not targets & set(part_ids):
         return NodeResult(
-            "revise_outline", updates=updates, note=f"{round_number + 1} 周目：構成から直す"
+            "revise_outline",
+            updates=updates,
+            **noted("plan_revise_outline", round=round_number + 1),
         )
     updates["parts_todo"] = [part_id for part_id in part_ids if part_id in targets]
     return NodeResult(
         "revise_parts",
         updates=updates,
-        note=f"{round_number + 1} 周目：{'、'.join(updates['parts_todo'])} を直す",
+        **noted("plan_revise_parts", round=round_number + 1, parts=updates["parts_todo"]),
     )
 
 
@@ -129,7 +136,7 @@ def freeze_design(node_context: NodeContext) -> NodeResult:
     return NodeResult(
         "frozen",
         updates={"design_version": path.stem},
-        note=f"設計書 {path.stem} を確定した",
+        **noted("plan_frozen", version=path.stem),
     )
 
 

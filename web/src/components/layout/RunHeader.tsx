@@ -1,3 +1,4 @@
+import { waitReasonText } from "../../i18n/vocab";
 import type { RunRecord } from "../../api/models";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../lib/format";
@@ -25,8 +26,8 @@ export function RunHeader({ run }: { run: RunRecord }) {
       )}
       {run.status === "paused" && (
         <div className="rounded-xl bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200 ring-1 ring-amber-400/30">
-          {t("run.paused", { reason: run.wait_reason })} (<code className="font-mono">resume {run.run_id}</code>{" "}
-          {t("run.pausedHint")})
+          {t("run.paused", { reason: waitReasonText(run.wait_reason, run.wait_code, run.wait_values) })} (
+          <code className="font-mono">resume {run.run_id}</code> {t("run.pausedHint")})
         </div>
       )}
       {run.status === "failed" && run.error && (

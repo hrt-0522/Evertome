@@ -10,7 +10,7 @@ import re
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from evertome.application.assets import asset_tasks
 from evertome.application.phases.requirements.spec import SPEC
@@ -37,7 +37,84 @@ def cell(text: str) -> str:
     return text.replace("|", "／").replace("\n", " ")
 
 
-def design_markdown(design: dict[str, Any], frozen: bool) -> str:
+DocumentLanguage = Literal["ja", "en"]
+
+# 計画の文書を人が読む Markdown にするときの言葉（#460、ADR 0081）。本の中身（題・範囲・
+# 合格の条件など）は本の言語のまま
+DOCUMENT_WORDS: dict[DocumentLanguage, dict[str, str]] = {
+    "ja": {
+        "frozen": "設計書 v{version:03d}（要件書 v{requirements:03d} から作成）",
+        "planning": "計画中（まだ確定していない）",
+        "contents": "目次",
+        "table": "| 部 | 章 | 題 | 節 | 図 |",
+        "goal": "**読み終えるとできること**：{goal}",
+        "out_of_scope": "**扱わない**：{text}",
+        "depends_on": "**先に読む章**：{names}",
+        "depends_on_item": "{id}（{title}）",
+        "separator": "、",
+        "not_detailed": "_細分化はまだ_",
+        "sections": "**節**",
+        "figures": "**図**",
+        "code": "**コード**",
+        "item": "- {id}　{title}：{purpose}",
+        "acceptance": "**合格の条件**",
+        "sources": "**根拠にする資料**",
+        "glossary": "用語",
+        "glossary_table": "| 用語 | 意味 | 最初に定義する章 |",
+        "conventions": "本全体の決まり",
+        "assets": "人が置く素材",
+        "asset": "- **{title}**（assets/{id}/、使う章：{chapters}）：{purpose}。入手先：{source}",
+        "reviews": "計画レビュー",
+        "review_passed": "合格",
+        "review_errors": "誤り {count} 件",
+        "review_round": "## {round} 周目：{verdict}",
+        "review_error_head": "**誤り**（直さないと実行で問題になる）",
+        "review_error": "- [{target}] {location}：{problem}  \n  直し方：{fix}",
+        "review_improvements": "**改善**（合否には関わらない）",
+        "design": "設計書",
+        "design_planning": "設計書（計画中）",
+        "issues": "決めきれなかったこと",
+    },
+    "en": {
+        "frozen": "Design doc v{version:03d} (from requirements v{requirements:03d})",
+        "planning": "Planning (not finalized yet)",
+        "contents": "Contents",
+        "table": "| Part | Chapter | Title | Sections | Figures |",
+        "goal": "**After reading, readers can**: {goal}",
+        "out_of_scope": "**Out of scope**: {text}",
+        "depends_on": "**Read first**: {names}",
+        "depends_on_item": "{id} ({title})",
+        "separator": ", ",
+        "not_detailed": "_Not detailed yet_",
+        "sections": "**Sections**",
+        "figures": "**Figures**",
+        "code": "**Code**",
+        "item": "- {id}  {title}: {purpose}",
+        "acceptance": "**Acceptance criteria**",
+        "sources": "**Sources to rely on**",
+        "glossary": "Glossary",
+        "glossary_table": "| Term | Meaning | First defined in |",
+        "conventions": "Rules for the whole book",
+        "assets": "Assets a person provides",
+        "asset": (
+            "- **{title}** (assets/{id}/, used in: {chapters}): {purpose}. Get it from: {source}"
+        ),
+        "reviews": "Plan reviews",
+        "review_passed": "passed",
+        "review_errors": "{count} error(s)",
+        "review_round": "## Round {round}: {verdict}",
+        "review_error_head": "**Errors** (cause problems while writing unless fixed)",
+        "review_error": "- [{target}] {location}: {problem}  \n  Fix: {fix}",
+        "review_improvements": "**Improvements** (do not affect pass or fail)",
+        "design": "Design doc",
+        "design_planning": "Design doc (planning)",
+        "issues": "Open questions",
+    },
+}
+
+
+def design_markdown(design: dict[str, Any], frozen: bool, language: DocumentLanguage = "ja") -> str:
+    words = DOCUMENT_WORDS[language]
     outline = design["outline"]
     details = {
         chapter["chapter_id"]: chapter
@@ -48,18 +125,19 @@ def design_markdown(design: dict[str, Any], frozen: bool) -> str:
     lines = [f"# {outline['title']}", ""]
     if frozen:
         lines.append(
-            f"設計書 v{design['version']:03d}"
-            f"（要件書 v{design.get('requirements_version', 0):03d} から作成）"
+            words["frozen"].format(
+                version=design["version"], requirements=design.get("requirements_version", 0)
+            )
         )
     else:
-        lines.append("計画中（まだ確定していない）")
+        lines.append(words["planning"])
     lines += [
         "",
         outline["summary"],
         "",
-        "## 目次",
+        f"## {words['contents']}",
         "",
-        "| 部 | 章 | 題 | 節 | 図 |",
+        words["table"],
         "|---|---|---|---|---|",
     ]
     for part in outline["parts"]:
@@ -71,76 +149,94 @@ def design_markdown(design: dict[str, Any], frozen: bool) -> str:
                 f"| {len(detail.get('figures', [])) or '—'} |"
             )
     for part in outline["parts"]:
-        lines += ["", f"## {part['title']}", "", f"**読み終えるとできること**：{part['goal']}"]
+        lines += ["", f"## {part['title']}", "", words["goal"].format(goal=part["goal"])]
         for chapter in part["chapters"]:
             detail = details.get(chapter["id"])
             lines += ["", f"### {chapter['id']}　{chapter['title']}", "", chapter["scope"]]
             if chapter.get("out_of_scope"):
-                lines += ["", f"**扱わない**：{chapter['out_of_scope']}"]
+                lines += ["", words["out_of_scope"].format(text=chapter["out_of_scope"])]
             if chapter.get("depends_on"):
-                names = "、".join(f"{d}（{titles.get(d, '?')}）" for d in chapter["depends_on"])
-                lines += ["", f"**先に読む章**：{names}"]
+                names = words["separator"].join(
+                    words["depends_on_item"].format(id=d, title=titles.get(d, "?"))
+                    for d in chapter["depends_on"]
+                )
+                lines += ["", words["depends_on"].format(names=names)]
             if detail is None:
-                lines += ["", "_細分化はまだ_"]
+                lines += ["", words["not_detailed"]]
                 continue
-            lines += ["", "**節**", ""]
+            lines += ["", words["sections"], ""]
             for section in detail["sections"]:
                 lines.append(f"- **{section['id']} {section['title']}**")
                 lines += [f"  - {point}" for point in section["points"]]
             if detail.get("figures"):
-                lines += ["", "**図**", ""]
-                lines += [f"- {f['id']}　{f['title']}：{f['purpose']}" for f in detail["figures"]]
+                lines += ["", words["figures"], ""]
+                lines += [words["item"].format(**f) for f in detail["figures"]]
             if detail.get("code"):
-                lines += ["", "**コード**", ""]
-                lines += [f"- {c['id']}　{c['title']}：{c['purpose']}" for c in detail["code"]]
-            lines += ["", "**合格の条件**", ""]
+                lines += ["", words["code"], ""]
+                lines += [words["item"].format(**c) for c in detail["code"]]
+            lines += ["", words["acceptance"], ""]
             lines += [f"- {item}" for item in detail["acceptance"]]
             if chapter.get("key_sources"):
-                lines += ["", "**根拠にする資料**", ""]
+                lines += ["", words["sources"], ""]
                 lines += [f"- {source}" for source in chapter["key_sources"]]
     if outline.get("glossary"):
-        lines += ["", "## 用語", "", "| 用語 | 意味 | 最初に定義する章 |", "|---|---|---|"]
+        lines += ["", f"## {words['glossary']}", "", words["glossary_table"], "|---|---|---|"]
         lines += [
             f"| {cell(t['term'])} | {cell(t['definition'])} | {t['first_chapter']} |"
             for t in outline["glossary"]
         ]
     if outline.get("conventions"):
-        lines += ["", "## 本全体の決まり", ""]
+        lines += ["", f"## {words['conventions']}", ""]
         lines += [f"- {item}" for item in outline["conventions"]]
     if outline.get("required_assets"):
-        lines += ["", "## 人が置く素材", ""]
+        lines += ["", f"## {words['assets']}", ""]
         for asset in outline["required_assets"]:
-            lines += [
-                f"- **{asset['title']}**（assets/{asset['id']}/、使う章："
-                f"{'、'.join(asset['chapters'])}）：{asset['purpose']}。入手先：{asset['source']}"
-            ]
+            lines.append(
+                words["asset"].format(
+                    title=asset["title"],
+                    id=asset["id"],
+                    chapters=words["separator"].join(asset["chapters"]),
+                    purpose=asset["purpose"],
+                    source=asset["source"],
+                )
+            )
     return "\n".join(lines) + "\n"
 
 
-def reviews_markdown(paths: BookPaths) -> str | None:
+def reviews_markdown(paths: BookPaths, language: DocumentLanguage = "ja") -> str | None:
+    words = DOCUMENT_WORDS[language]
     files = sorted((paths.design_dir / "reviews").glob("round-*.json"))
     if not files:
         return None
-    lines = ["# 計画レビュー", ""]
+    lines = [f"# {words['reviews']}", ""]
     for path in files:
         review = json.loads(path.read_text(encoding="utf-8"))
         errors, improvements = review.get("errors", []), review.get("improvements", [])
-        verdict = "合格" if not errors else f"誤り {len(errors)} 件"
-        lines += [f"## {review.get('round')} 周目：{verdict}", "", review.get("summary", "")]
+        verdict = (
+            words["review_passed"]
+            if not errors
+            else words["review_errors"].format(count=len(errors))
+        )
+        lines += [
+            words["review_round"].format(round=review.get("round"), verdict=verdict),
+            "",
+            review.get("summary", ""),
+        ]
         if errors:
-            lines += ["", "**誤り**（直さないと実行で問題になる）", ""]
-            lines += [
-                f"- [{e['target']}] {e['location']}：{e['problem']}  \n  直し方：{e['fix']}"
-                for e in errors
-            ]
+            lines += ["", words["review_error_head"], ""]
+            lines += [words["review_error"].format(**e) for e in errors]
         if improvements:
-            lines += ["", "**改善**（合否には関わらない）", ""]
+            lines += ["", words["review_improvements"], ""]
             lines += [f"- {item}" for item in improvements]
         lines.append("")
     return "\n".join(lines)
 
 
-def plan_documents(services: BookServices) -> list[dict[str, Any]]:
+def plan_documents(
+    services: BookServices, language: DocumentLanguage = "ja"
+) -> list[dict[str, Any]]:
+    """計画の文書。language は見出しや決まった文の言語（本の中身は本の言語のまま。#460）。"""
+    words = DOCUMENT_WORDS[language]
     paths = services.paths
     store = services.plan
     documents = []
@@ -150,8 +246,8 @@ def plan_documents(services: BookServices) -> list[dict[str, Any]]:
         documents.append(
             {
                 "id": "design",
-                "title": "設計書",
-                "markdown": design_markdown(design, True),
+                "title": words["design"],
+                "markdown": design_markdown(design, True, language),
                 "updated_at": updated_at(latest),
             }
         )
@@ -163,8 +259,8 @@ def plan_documents(services: BookServices) -> list[dict[str, Any]]:
         documents.append(
             {
                 "id": "design",
-                "title": "設計書（計画中）",
-                "markdown": design_markdown(working, False),
+                "title": words["design_planning"],
+                "markdown": design_markdown(working, False, language),
                 "updated_at": updated_at(paths.outline_path),
             }
         )
@@ -172,16 +268,16 @@ def plan_documents(services: BookServices) -> list[dict[str, Any]]:
         documents.append(
             {
                 "id": "issues",
-                "title": "決めきれなかったこと",
+                "title": words["issues"],
                 "markdown": paths.issues_path.read_text(encoding="utf-8"),
                 "updated_at": updated_at(paths.issues_path),
             }
         )
-    if (reviews := reviews_markdown(paths)) is not None:
+    if (reviews := reviews_markdown(paths, language)) is not None:
         documents.append(
             {
                 "id": "reviews",
-                "title": "計画レビュー",
+                "title": words["reviews"],
                 "markdown": reviews,
                 "updated_at": updated_at(paths.design_dir / "reviews"),
             }
@@ -254,6 +350,8 @@ def progress_summary(services: BookServices) -> dict[str, Any] | None:
                 "status_label": chapter.status_label,
                 "attempts": chapter.attempts,
                 "note": chapter.note,
+                "note_code": chapter.note_code or None,
+                "note_values": chapter.note_values,
                 "waiting_for": chapter.waiting_for,
                 "page": paths.published_page_path(chapter.id).exists(),
             }
@@ -265,6 +363,8 @@ def progress_summary(services: BookServices) -> dict[str, Any] | None:
             "status_label": progress.cover.status_label,
             "attempts": progress.cover.attempts,
             "note": progress.cover.note,
+            "note_code": progress.cover.note_code or None,
+            "note_values": progress.cover.note_values,
             "written": paths.draft_path(progress.cover.id).exists(),
         },
         "site": (paths.site_dir / "index.html").exists(),

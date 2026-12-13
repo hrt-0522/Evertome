@@ -1,5 +1,6 @@
 import { i18n } from ".";
 import graphsEnglish from "./locales/graphs.en.json";
+import notesEnglish from "./locales/notes.en.json";
 
 /**
  * サーバーが ID で返す言葉を、画面の言語で言う（#440、ADR 0078）。
@@ -67,6 +68,61 @@ export const backupName = (state: string) => pick("vocab.backup", state);
 export const publishTargetName = (target: string) => pick("vocab.publishTarget", target);
 export const yourTurnTitle = (id: string, fallback?: string) => pick("vocab.yourTurn", id, fallback);
 
+/**
+ * 実行の待つわけ。日本語は記録の文（細かい理由が入る）、ほかの言語は code の言い方（#466）。
+ * code のない前の記録は文のまま。
+ */
+export function waitReasonText(
+  reason: string | null | undefined,
+  code?: string | null,
+  values?: Record<string, string>,
+): string {
+  if (!reason) return "";
+  if (i18n.language === "ja" || !code) return reason;
+  const key = `vocab.waitReason.${code}`;
+  return i18n.exists(key) ? translate(key, values ?? {}) : reason;
+}
+
+/** ループの知らせ。code の言い方に、フェーズ（グラフの ID）の名前を差し込む。code がなければ文のまま（#466） */
+export function loopMessageText(status: {
+  message: string;
+  message_code?: string | null;
+  message_values?: Record<string, string>;
+}): string {
+  const code = status.message_code;
+  const key = code ? `vocab.loopMessage.${code}` : null;
+  if (!key || !i18n.exists(key)) return status.message;
+  const values = Object.fromEntries(
+    Object.entries(status.message_values ?? {}).map(([name, graph]) => [name, graphName(graph, graph)]),
+  );
+  return translate(key, values);
+}
+
+interface HistoryEntryWords {
+  event: string;
+  note: string;
+  event_code: string | null;
+  event_values: Record<string, string>;
+  note_code: string | null;
+  note_values: Record<string, string>;
+}
+
+/** 修正項目の履歴の出来事（足した・状態・書き直し）。code がなければ記録の文のまま（#466） */
+export function historyEventName(entry: HistoryEntryWords): string {
+  const code = entry.event_code;
+  if (code === "added")
+    return i18n.t("vocab.revisionEvent.added", { source: revisionSourceName(entry.event_values.source ?? "") });
+  if (code === "rewrite") return i18n.t("vocab.revisionEvent.rewrite");
+  if (code && i18n.exists(`vocab.revisionStatus.${code}`)) return revisionStatusName(code);
+  return entry.event;
+}
+
+/** 履歴のメモ。決まった文（code あり）は言語の言い方、人や役が書いたメモは中身のまま */
+export function historyNoteText(entry: HistoryEntryWords): string {
+  const key = entry.note_code ? `vocab.revisionNote.${entry.note_code}` : null;
+  return key && i18n.exists(key) ? translate(key, entry.note_values) : entry.note;
+}
+
 /** 修正項目で選べるページの名前（表紙・第 N 章 題・付録 A 題） */
 export function revisionPageName(page: {
   kind: string;
@@ -103,4 +159,68 @@ export function problemMessage(code: string | null, detail: string): string {
   if (i18n.language === "ja" || !code) return detail;
   const key = `problem.${code}`;
   return i18n.exists(key) ? translate(key) : i18n.t("problem.unknown", { code });
+}
+
+interface NoteDictionary {
+  notes: Record<string, string>;
+  words: Record<string, Record<string, string>>;
+}
+
+const NOTE_TEXT: Record<string, NoteDictionary> = { en: notesEnglish };
+
+/** メモに入れた値：文字・数・並び・中に入ったメモ（domain/node_notes.py と同じ形） */
+type NoteValue = string | number | boolean | null | NoteValue[] | { code: string; values: Record<string, NoteValue> };
+
+function isNote(value: NoteValue): value is { code: string; values: Record<string, NoteValue> } {
+  return typeof value === "object" && value !== null && !Array.isArray(value) && "code" in value;
+}
+
+function fill(dictionary: NoteDictionary, code: string, values: Record<string, NoteValue>): string | null {
+  const template = dictionary.notes[code];
+  if (template === undefined) return null;
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => noteValueText(dictionary, name, values[name] ?? ""));
+}
+
+function noteValueText(dictionary: NoteDictionary, name: string, value: NoteValue): string {
+  if (isNote(value)) return fill(dictionary, value.code, value.values) ?? "";
+  if (Array.isArray(value)) {
+    const parts = value.map((part) => noteValueText(dictionary, name, part));
+    return value.every((part) => isNote(part)) ? parts.join("") : parts.join(", ");
+  }
+  const text = String(value ?? "");
+  if (name === "chapter_status") {
+    if (text === "waiting_assets") return chapterStatusName("todo", ["asset"]);
+    if (text === "failed") return dictionary.notes.chapter_failed ?? text;
+    return chapterStatusName(text, null);
+  }
+  if (name === "item_status") return revisionStatusName(text);
+  return dictionary.words[name]?.[text] ?? text;
+}
+
+/**
+ * ループのノードの結果のメモと、章のメモ（#470）。日本語は記録の文、ほかの言語は code の言い方に
+ * 値を差し込む（locales/notes.en.json）。code のないメモ（役が書いた文・前の記録）は文のまま。
+ */
+export function noteText(entry: {
+  note: string;
+  note_code?: string | null;
+  note_values?: Record<string, unknown> | null;
+}): string {
+  const dictionary = NOTE_TEXT[i18n.language];
+  if (!dictionary || !entry.note_code) return entry.note;
+  return fill(dictionary, entry.note_code, (entry.note_values ?? {}) as Record<string, NoteValue>) ?? entry.note;
+}
+
+/** スパンに残したノードのメモ（graphloop.note・note_code・note_values） */
+export function spanNoteText(attributes: Record<string, unknown>): string {
+  const note = String(attributes["graphloop.note"] ?? "");
+  const code = attributes["graphloop.note_code"];
+  if (typeof code !== "string" || !code) return note;
+  let values: Record<string, unknown> = {};
+  try {
+    values = JSON.parse(String(attributes["graphloop.note_values"] ?? "{}")) as Record<string, unknown>;
+  } catch {
+    return note;
+  }
+  return noteText({ note, note_code: code, note_values: values });
 }

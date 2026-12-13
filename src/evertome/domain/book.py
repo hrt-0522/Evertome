@@ -92,6 +92,9 @@ class ChapterProgress(BaseModel):
     status: ChapterStatus = "todo"
     attempts: int = 0  # 終えた試行の数
     note: str = ""  # 最後の結果
+    # 最後の結果の言い方の code と値（決まった文のとき。画面が言い直す。domain/node_notes.py・#470）
+    note_code: str = ""
+    note_values: dict[str, Any] = {}
     waiting_for: list[str] = []  # まだ置かれていない素材の ID。あるあいだは書かずに後回しにする
 
     @property

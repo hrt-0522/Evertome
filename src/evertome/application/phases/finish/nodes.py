@@ -15,13 +15,14 @@ from typing import Any
 from evertome.application.checks import page_problems
 from evertome.application.ledger import triage_candidates
 from evertome.application.phases.finish.schemas import AUTO_FIX_KINDS
-from evertome.application.retries import error_streak
+from evertome.application.retries import NO_FAILURE, error_streak, failure_of
 from evertome.application.revisions import import_check_candidates
 from evertome.application.services import BookServices, paths_of, services_of
 from evertome.application.versioning import finish_message, record_version
 from evertome.common.files import now_iso, read_json, write_json_atomic
 from evertome.domain.layout import BookPaths
 from evertome.domain.ledger import LedgerCandidate
+from evertome.domain.node_notes import Note, checked, note, noted, text_of
 from evertome.domain.ports import BookFiles
 from evertome.workflow import NodeContext, NodeResult, Registry
 
@@ -74,9 +75,9 @@ def load_finish(node_context: NodeContext) -> NodeResult:
     requirements = services.intake.latest()
     progress = services.progress.progress()
     if design is None or requirements is None or progress is None:
-        return NodeResult("missing", note="設計書か進み具合がない（先に計画と実行を動かす）")
+        return NodeResult("missing", **noted("finish_no_design"))
     if progress.counts()["todo"]:
-        return NodeResult("missing", note="これからの章がある（先に実行で全章を書く）")
+        return NodeResult("missing", **noted("finish_chapters_left"))
     if paths.finish_dir.exists():
         shutil.rmtree(paths.finish_dir)  # 前の仕上げの報告と状態は、新しい仕上げで置き換える
     services.finish_snapshot.snapshot("finish", 1, 1)
@@ -90,7 +91,7 @@ def load_finish(node_context: NodeContext) -> NodeResult:
             "group_index": 0,
             "error_streak": 0,
         },
-        note=f"{len(groups)} の部を読む（{'、'.join(group['title'] for group in groups)}）",
+        **noted("finish_groups", count=len(groups), titles=[group["title"] for group in groups]),
     )
 
 
@@ -98,12 +99,17 @@ def pick_group(node_context: NodeContext) -> NodeResult:
     context = node_context.context
     groups, index = context["groups"], int(context.get("group_index", 0))
     if index >= len(groups):
-        return NodeResult("none_left", note="すべての部を読んだ")
+        return NodeResult("none_left", **noted("finish_all_read"))
     group = groups[index]
     return NodeResult(
         "found",
         updates={"group": group, "error_streak": 0},
-        note=f"{group['title']}（{len(group['pages'])} ページ、図 {len(group['figures'])} 枚）",
+        **noted(
+            "finish_group",
+            title=group["title"],
+            pages=len(group["pages"]),
+            figures=len(group["figures"]),
+        ),
     )
 
 
@@ -118,13 +124,12 @@ def next_group(node_context: NodeContext) -> NodeResult:
     )
 
 
-def review_name(node_context: NodeContext, kind: str) -> tuple[str, str]:
+def review_name(node_context: NodeContext, kind: str) -> tuple[str, Note]:
     """レビューの記録の名前と、報告に出す題。kind は text・figures・cross。"""
     if kind == "cross":
-        return "zz-cross", "全体を照らすレビュー"
+        return "zz-cross", note("finish_review_title_cross")
     group = node_context.context["group"]
-    label = "一貫性" if kind == "text" else "図"
-    return f"{group['id']}-{kind}", f"{group['title']}（{label}）"
+    return f"{group['id']}-{kind}", note("finish_review_title", part=group["title"], review=kind)
 
 
 def give_up(node_context: NodeContext, kind: str) -> NodeResult:
@@ -133,13 +138,13 @@ def give_up(node_context: NodeContext, kind: str) -> NodeResult:
     write_json_atomic(
         review_path(paths_of(node_context), name),
         {
-            "title": title,
+            "title": title.text(),
             "summary": "",
             "findings": [],
             "limitations": "セッションのエラーが続き、このレビューはできなかった",
         },
     )
-    return NodeResult("set", note=f"{title} はできなかった")
+    return NodeResult("set", **noted("finish_review_failed", title=title))
 
 
 def give_up_part_review(node_context: NodeContext) -> NodeResult:
@@ -191,9 +196,13 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
     return NodeResult(
         "has_fixes" if automatic else "no_fixes",
         updates={"finisher_batch": 0, "automatic_findings": [], "error_streak": 0},
-        note=(
-            f"直す指摘 {len(automatic)} 件、人が判断する指摘 {len(human)} 件、"
-            f"台帳の候補 {added_total} 件（決定と矛盾 {conflicts_total} 件）。{triage.summary()}"
+        **noted(
+            "finish_triaged",
+            automatic=len(automatic),
+            human=len(human),
+            candidates=added_total,
+            conflicts=conflicts_total,
+            triage=triage.note(),
         ),
     )
 
@@ -219,13 +228,19 @@ def pick_batch(node_context: NodeContext) -> NodeResult:
     batches = findings.get("batches", [])
     index = int(node_context.context.get("finisher_batch", 0))
     if index >= len(batches):
-        return NodeResult("none_left", note="直す指摘の束はもうない")
+        return NodeResult("none_left", **noted("finish_no_batches"))
     by_number = {finding["番号"]: finding for finding in findings.get("automatic", [])}
     batch = [by_number[number] for number in batches[index]]
     return NodeResult(
         "found",
         updates={"automatic_findings": batch, "error_streak": 0},
-        note=f"束 {index + 1}/{len(batches)}：{len(batch)} 件（{batch[0].get('review', '')}）",
+        **noted(
+            "finish_batch",
+            number=index + 1,
+            total=len(batches),
+            count=len(batch),
+            review=batch[0].get("review", ""),
+        ),
     )
 
 
@@ -253,23 +268,21 @@ def skip_batch(node_context: NodeContext) -> NodeResult:
     """セッションのエラーが続いた束・取り決めに違反した束は、直さなかったとして残して次の束へ。"""
     context = node_context.context
     # セッションのエラーが続いたときは error_streak が理由を入れる。ないのは取り決めに違反したとき
-    reason = (
-        context.get("failure_reason") or "仕上げエージェントが取り決めに違反したので、この束は無効"
-    )
+    reason = failure_of(context) or note("finish_violation")
     batch = context.get("automatic_findings", [])
     record_batch(
         paths_of(node_context),
         batch,
         "",
-        [{"finding": finding["番号"], "done": False, "note": reason} for finding in batch],
+        [{"finding": finding["番号"], "done": False, "note": text_of(reason)} for finding in batch],
     )
     return NodeResult(
         "set",
         updates={
             "finisher_batch": int(context.get("finisher_batch", 0)) + 1,
-            "failure_reason": None,
+            **NO_FAILURE,
         },
-        note=f"束を飛ばした（{len(batch)} 件）：{reason}",
+        **noted("finish_batch_skipped", count=len(batch), reason=reason),
     )
 
 
@@ -279,11 +292,13 @@ def finish_checks(node_context: NodeContext) -> NodeResult:
     paths = paths_of(node_context)
     _, summary = services.finish_snapshot.write_diff("finish", 1, 1)
     problems = page_problems(services, services.files.all_pages())
-    write_json_atomic(paths.finish_dir / "checks.json", {"summary": summary, "problems": problems})
+    write_json_atomic(
+        paths.finish_dir / "checks.json", {"summary": summary.text(), "problems": problems}
+    )
     return NodeResult(
         "ready",
         attributes={"book.check.problems": len(problems)},
-        note=f"{summary}。機械の検査：{'問題なし' if not problems else f'{len(problems)} 件'}",
+        **checked(summary, problems).result(),
     )
 
 
@@ -333,7 +348,13 @@ def write_report(node_context: NodeContext) -> NodeResult:
         "checks": checks,
         "diff": "finish/changes.diff",
         "needs_human_chapters": [
-            {"id": chapter.id, "title": chapter.title, "note": chapter.note}
+            {
+                "id": chapter.id,
+                "title": chapter.title,
+                "note": chapter.note,
+                "note_code": chapter.note_code or None,
+                "note_values": chapter.note_values,
+            }
             for chapter in (progress.chapters if progress else [])
             if chapter.status == "needs_human"
         ],
@@ -355,10 +376,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
     record_version(services, finish_message(fixed, len(item_ids)))
     return NodeResult(
         "ready",
-        note=(
-            f"報告を作った。直した指摘 {fixed} 件、修正項目の候補 {len(item_ids)} 件。"
-            "修正のフェーズへ"
-        ),
+        **noted("finish_reported", fixed=fixed, items=len(item_ids)),
     )
 
 

@@ -114,7 +114,7 @@ export const en: Messages = {
       about:
         "The language of the screens. Remembered in this browser. It doesn't change the language of books or of agent replies.",
       untranslated:
-        "Some text the server writes as sentences (requirements fields, the design doc view, wait reasons and the like) is still shown in Japanese.",
+        "Sentences written by agents (findings, reasons), machine-check problems and task reports are still shown in Japanese.",
     },
     server: {
       section: "Server status",
@@ -1160,6 +1160,33 @@ export const en: Messages = {
       change: "Choose how to apply the requirements change",
       revisions: "Triage revisions",
       assets: "Add assets",
+    },
+    waitReason: {
+      quota_reset: "Usage limit reached ({{limit_type}}). Waiting until it resets",
+      quota_unknown: "Usage limit reached (reset time unknown). Waiting with growing intervals",
+      blocked: "Can't run ({{limit_type}}). Waiting with growing intervals",
+      retry_after: "Trying again in {{seconds}} seconds",
+      too_many_waits: "Couldn't run {{count}} times in a row",
+      too_far: "Resets more than {{hours}} hours from now",
+    },
+    loopMessage: {
+      restarting: "Stopping at the next node boundary to continue with the new code",
+      assets_placed: "Assets were added, so a run started to write the chapters that were set aside",
+      revisions_waiting: "A run started to fix the accepted revisions",
+      new_run: "A new run started",
+      resumed_new_code: "Resumed with the new code",
+      resumed: "Resumed",
+      phase_continues: "{{phase}} finished, so {{following}} started",
+      phase_finished: "{{phase}} finished",
+      phase_failed: "{{phase}} failed",
+    },
+    revisionEvent: { added: "Added by {{source}}", rewrite: "Rewrite" },
+    revisionNote: {
+      attempt: "Attempt {{number}}",
+      judged_accepted: "The triage agent decided: {{reason}}",
+      judged_declined: "Triage agent: {{reason}}",
+      check_gone: "No longer found by the automated checks (fixed, or a decision changed)",
+      interrupted: "The previous run ended midway, so it will be fixed again",
     },
     page: { cover: "Cover", chapter: "Chapter {{number}}  {{title}}", appendix: "Appendix {{number}}  {{title}}" },
     trace: { subject: "{{subject}} attempt", attempt: "{{subject}} attempt {{attempt}}", graph: "{{graph}} attempt" },

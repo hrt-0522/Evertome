@@ -146,7 +146,7 @@ WRITE = Graph(
             "subgraph",
             ("passed", "failed"),
             subgraph="chapter",
-            exports=("round", "failure_reason", "gate_problems"),
+            exports=("round", "failure_reason", "failure_note", "gate_problems"),
             label="章の試行",
         ),
         Node(

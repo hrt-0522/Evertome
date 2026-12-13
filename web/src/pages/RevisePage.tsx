@@ -1,4 +1,10 @@
-import { revisionPageName, revisionSourceName, revisionStatusName } from "../i18n/vocab";
+import {
+  historyEventName,
+  historyNoteText,
+  revisionPageName,
+  revisionSourceName,
+  revisionStatusName,
+} from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import { ListPlus, MessageSquare, RefreshCw, ScanSearch } from "lucide-react";
@@ -78,8 +84,8 @@ function chatPromptFor(item: RevisionItem, labels: Record<string, string>): stri
   if (last) {
     lines.push(
       i18n.t("revise.chat.last", {
-        event: last.event,
-        note: last.note ? i18n.t("revise.chat.note", { note: last.note }) : "",
+        event: historyEventName(last),
+        note: last.note ? i18n.t("revise.chat.note", { note: historyNoteText(last) }) : "",
       }),
     );
   }
@@ -543,8 +549,8 @@ function ItemCard({
           {showHistory
             ? t("revise.closeHistory")
             : t("revise.history", {
-                event: last.event,
-                note: last.note ? t("revise.historyNote", { note: last.note }) : "",
+                event: historyEventName(last),
+                note: last.note ? t("revise.historyNote", { note: historyNoteText(last) }) : "",
               })}
         </button>
       )}
@@ -554,8 +560,8 @@ function ItemCard({
             <li key={index}>
               {t("revise.historyEntry", {
                 time: formatDateTime(entry.time),
-                event: entry.event,
-                note: entry.note ? t("revise.historyEntryNote", { note: entry.note }) : "",
+                event: historyEventName(entry),
+                note: entry.note ? t("revise.historyEntryNote", { note: historyNoteText(entry) }) : "",
               })}
             </li>
           ))}

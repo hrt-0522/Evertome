@@ -7,7 +7,7 @@ from pydantic import ConfigDict, Field, model_validator
 from evertome.application.status import YourTurnId
 from evertome.application.supervisor import Desired
 from evertome.domain.book import ChapterStatus
-from evertome.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument
+from evertome.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument, NoteValue
 from evertome.entrypoints.api.schemas.finish import FinishState
 from evertome.entrypoints.api.schemas.revisions import RevisionCounts
 from evertome.workflow.runtime.run_store import RunStatus
@@ -58,11 +58,34 @@ class BookInfo(ApiModel):
     publish_slug: str = Field(description="公開用の名前（空なら未設定）")
 
 
+class IntakeFieldText(ApiModel):
+    """要件書の項目 1 つの、ある言語での名前と説明。"""
+
+    title: str
+    description: str | None = None
+
+
+class IntakeSpecTranslation(ApiModel):
+    """要件書の形の、日本語でない言語での言い方（分野の設定が持つ。#460）。"""
+
+    title: str
+    first_message: str
+    fields: dict[str, IntakeFieldText] = Field(description="項目の名前 → 名前と説明")
+    options: dict[str, dict[str, str]] = Field(description="項目の名前 → 選択肢の値 → 言い方")
+    problems: dict[str, str] = Field(
+        description="検査の結果の code → 文（{{field}}・{{items}} などに値を差し込む）"
+    )
+
+
 class IntakeSpecInfo(ApiModel):
     """要件書の項目の形（要件定義の画面がフォームを作るのに使う）。"""
 
     title: str
     schema_: JsonSchemaDocument = Field(alias="schema")
+    first_message: str = Field(description="要件定義の最初の質問（会話の初めに入る）")
+    translations: dict[str, IntakeSpecTranslation] = Field(
+        description="言語（en など）→ 言い方。日本語は title と schema のまま"
+    )
 
 
 class ChapterSummary(ApiModel):
@@ -73,6 +96,10 @@ class ChapterSummary(ApiModel):
     status_label: str
     attempts: int = Field(description="終えた試行の数")
     note: str = Field(description="最後の結果")
+    note_code: str | None = Field(
+        default=None, description="最後の結果の言い方（決まった文のとき。画面が言い直す。#470）"
+    )
+    note_values: dict[str, NoteValue] = Field(default_factory=dict, description="差し込む値")
     waiting_for: list[str] = Field(description="まだ置かれていない素材の ID")
     page: bool = Field(description="ページを書き出したか")
 
@@ -84,6 +111,10 @@ class CoverSummary(ApiModel):
     status_label: str
     attempts: int
     note: str
+    note_code: str | None = Field(
+        default=None, description="最後の結果の言い方（決まった文のとき。画面が言い直す。#470）"
+    )
+    note_values: dict[str, NoteValue] = Field(default_factory=dict, description="差し込む値")
     written: bool
 
 
@@ -155,6 +186,8 @@ class LatestRun(ApiModel):
     updated_at: str
     wait_until: str | None
     wait_reason: str | None
+    wait_code: str | None = Field(None, description="待ちの理由の code（#466）")
+    wait_values: dict[str, str] = Field(default_factory=dict, description="待ちの理由の値")
     outcome: str | None
     graph_label: str | None
     outcome_label: str | None
@@ -176,6 +209,10 @@ class LoopStatus(ApiModel):
     code_outdated: bool
     restarting: bool
     message: str
+    message_code: str | None = Field(None, description="知らせの code（#466）")
+    message_values: dict[str, str] = Field(
+        default_factory=dict, description="知らせの値（phase・following はグラフの ID）"
+    )
 
 
 class YourTurnItem(ApiModel):

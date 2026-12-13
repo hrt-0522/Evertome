@@ -90,6 +90,8 @@ flowchart LR
 
 理由：画面の問い（「この章はなぜ不合格か」）の単位と、トレースの単位がそろう。既製の道具でもそのまま開ける。
 
+- **ノードのメモ**：終わったノードのスパンに、人が読む短い説明 `graphloop.note`（日本語の文）と、その言い方の `graphloop.note_code`・差し込む値 `graphloop.note_values`（JSON の文字）を付ける。画面は code から画面の言語で言い直す（#470、[ADR 0083](../adr/0083-node-notes-keep-codes.md)）。役が書いた文をそのまま入れたメモには code を付けない
+
 ### 文脈の引き継ぎ
 
 画面のサーバーがループのプロセスを起こすとき、トレースの文脈（W3C Trace Context の `traceparent`）を環境変数 `TRACEPARENT` で渡す。Start や修正項目の採用と、それで動いた実行がつながる。今のように実行の ID からトレースの ID を作り直すのはやめる。

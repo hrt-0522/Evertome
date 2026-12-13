@@ -12,9 +12,25 @@ describe("状態の行の言葉（#379）", () => {
 
   it("利用枠の待ちは戻る時刻を添える", () => {
     expect(
-      waitText({ kind: "quota", label: "利用枠の戻り待ち", until: "2026-12-12T15:00:00Z", reason: "上限" }),
+      waitText({
+        kind: "quota",
+        label: "利用枠の戻り待ち",
+        until: "2026-12-12T15:00:00Z",
+        reason: "上限",
+        reason_code: null,
+        reason_values: {},
+      }),
     ).toMatch(/^利用枠の戻り待ち（.+まで）$/);
-    expect(waitText({ kind: "person", label: "あなたの番", until: null, reason: null })).toBe("あなたの番");
+    expect(
+      waitText({
+        kind: "person",
+        label: "あなたの番",
+        until: null,
+        reason: null,
+        reason_code: null,
+        reason_values: {},
+      }),
+    ).toBe("あなたの番");
   });
 });
 
