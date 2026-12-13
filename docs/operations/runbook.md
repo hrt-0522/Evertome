@@ -67,7 +67,7 @@ launchd の設定（plist）そのものを変えたとき（`ProcessType` な�
 1. Mac で取り込み、依存を入れ直し、サーバーを起こし直す。
 
    ```bash
-   cd ~/Private/Tech/Dev/textbook_creator && git pull && uv sync && launchctl kickstart -k gui/$(id -u)/local.evertome.server
+   cd ~/Private/Tech/Dev/evertome && git pull && uv sync && launchctl kickstart -k gui/$(id -u)/local.evertome.server
    ```
 
 2. 画面のページを読み込み直す。サーバーを起こし直し忘れていると、どのページにも「古いコードで動いています」と再起動のコマンドが出る（10 秒ごとに確かめる）。
@@ -79,6 +79,19 @@ launchd の設定（plist）そのものを変えたとき（`ProcessType` な�
 ### 更新を戻す
 
 main に入った変更で道具が壊れたときは、その PR を戻す PR（`git revert`）を作り、同じ流れでマージして、上の 1〜3 をやり直す。手元だけを前のコミットに戻す（`git checkout <コミット>`）のは、戻す PR がマージされるまでのつなぎにだけ使う。戻したら、障害として記録する（[incidents/](incidents/README.md)）。
+
+### 道具のフォルダを動かす・名前を変える
+
+常駐の登録（plist）とアプリの依存（`.venv`）は、フォルダの場所を中に書いている。フォルダを動かしたら、両方を作り直す。本（`books/`）はフォルダの中にあるので一緒に動く。Reading Room は隣のフォルダ（`../reading-room`）を見るので、同じ親の下に置く（違う場所なら `EVERTOME_READING_ROOM_DIR`）。2026-12-13 に `textbook_creator` から `evertome` に変えたとき（[ADR 0075](../adr/0075-rename-to-evertome.md)・#449）の手順：
+
+```bash
+launchctl bootout gui/$(id -u)/local.evertome.server; launchctl bootout gui/$(id -u)/local.evertome.worker; sleep 2
+mv ~/Private/Tech/Dev/textbook_creator ~/Private/Tech/Dev/evertome
+cd ~/Private/Tech/Dev/evertome && git remote set-url origin https://github.com/hrt-0522/evertome.git && git pull && rm -rf .venv && uv sync && uv run evertome launchd --write
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.plist; launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.worker.plist
+```
+
+止めてから動かす（動いたまま動かすと、ループが古い場所に書く）。bootout と bootstrap の間は 2 秒あける（すぐだと黙って失敗する）。動かしたあと、Claude のデスクトップアプリでつないだフォルダも新しい場所でつなぎ直す。
 
 ## 本の控え
 
@@ -154,4 +167,4 @@ main に入った変更で道具が壊れたときは、その PR を戻す PR�
 - [application/supervisor.py](../../src/evertome/application/supervisor.py)（見回り・起こし直し・古いコードの見分け）
 - [workflow/runtime/limits.py](../../src/evertome/workflow/runtime/limits.py)（利用枠の待ちと通知）
 - [adapters/versioning/git_versioning.py](../../src/evertome/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/git_publisher.py](../../src/evertome/delivery/adapters/git_publisher.py)（公開）
-- [#194](https://github.com/hrt-0522/textbook-creator/issues/194)
+- [#194](https://github.com/hrt-0522/evertome/issues/194)

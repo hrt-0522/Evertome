@@ -1,0 +1,21 @@
+meta {
+  name: Get Version Chapter Diff
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/versions/:book_version/chapters/:chapter_id/diff
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  book_version: {{bookVersion}}
+  chapter_id: {{chapterId}}
+}
+
+docs {
+  記録 1 件での章 1 つの本文の差分（段落・見出しなどのまとまりごと。#239）。
+}

@@ -1,0 +1,28 @@
+meta {
+  name: Update Ledger Entry
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/books/:book_id/ledger/entries/:entry_id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  entry_id: {{entryId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  候補を承認する前に直す（広すぎる「使ってはいけない言い方」を削るなど）。決定は 400。
+}

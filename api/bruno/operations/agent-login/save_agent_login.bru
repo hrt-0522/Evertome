@@ -1,0 +1,21 @@
+meta {
+  name: Save Agent Login
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseUrl}}/api/v1/agent-login
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "token": ""
+  }
+}
+
+docs {
+  トークンを確かめて保存する。空白が入っている・API キーなら 400。
+}

@@ -1,0 +1,15 @@
+meta {
+  name: Get Library Links
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/links
+  body: none
+  auth: inherit
+}
+
+docs {
+  すべての本をまたいだ一覧。URL ごとに、使った本を並べる。
+}

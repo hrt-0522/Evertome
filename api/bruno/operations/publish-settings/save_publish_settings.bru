@@ -1,0 +1,25 @@
+meta {
+  name: Save Publish Settings
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/api/v1/publish-settings
+  body: json
+  auth: inherit
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {
+    "repo_url": ""
+  }
+}
+
+docs {
+  公開の設定を丸ごと置き換える。
+}

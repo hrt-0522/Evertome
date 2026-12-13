@@ -132,7 +132,7 @@ export const ja = {
     newBook: "新しい本",
     loading: "本の一覧を読み込んでいます…",
     empty: "まだ本が登録されていません",
-    emptyHint: "右上の「新しい本」から作れます。本は textbook_creator の books/ の下に、1 冊 1 フォルダで置かれます。",
+    emptyHint: "右上の「新しい本」から作れます。本は evertome の books/ の下に、1 冊 1 フォルダで置かれます。",
     login: {
       missing: "エージェントのログインをまだ入れていません。入れるまで、エージェントは動けません。",
       renew_soon: "エージェントのログインが、もうすぐ切れる目安です。",

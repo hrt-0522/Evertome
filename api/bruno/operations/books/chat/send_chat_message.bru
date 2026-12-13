@@ -1,0 +1,30 @@
+meta {
+  name: Send Chat Message
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/chat/messages
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+body:json {
+  {
+    "text": null
+  }
+}
+
+docs {
+  発言（または聞き返しへの答え）を送り、エージェントのターンを仕事として裏で始める（202 と
+  Location。#269）。答えは GET /chat で読む。考えている途中なら 409。
+}

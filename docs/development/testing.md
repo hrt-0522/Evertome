@@ -27,7 +27,7 @@
 | 11 | 層の向き・型 | 層の向き（entrypoints → application → domain・workflow → common）、内側が adapters と外部のライブラリを直接使わないこと、ports と adapters の型の一致 | pyproject.toml の `[tool.importlinter]`・`[tool.pyright]` | import-linter・pyright | Python ジョブ |
 | 12 | 画面のソース | 型・書き方・整形、ビルドした画面がソースと合うか | web/ | tsc・oxlint・prettier | API の約束と画面のジョブ |
 | 13 | 文書 | 揃える文書の表に抜けがないか、設計資料のサイトがコードとずれていないか、同梱の使い方のリンク | tests/docs/ | pytest（サイトは Chromium も） | Python ジョブ |
-| 14 | 開発の決まりの道具 | PR の決まり・文書の鮮度・Issue の見回りのスクリプト | tests/scripts/ | pytest | Python ジョブ |
+| 14 | 開発の決まりの道具 | PR の決まり・文書の鮮度・Issue の見回りのスクリプト、手で試す要求の集まり（api/bruno/）が約束とずれていないか | tests/scripts/ | pytest | Python ジョブ |
 | 15 | PR の決まり・文書の鮮度 | ブランチ名と `Closes #番号`、コードと一緒に文書を直したか | scripts/check_pr_rules.py・scripts/check_docs_freshness.py | Python | PR の決まり・文書の鮮度のジョブ |
 
 置き場の決まり：tests/ の下は src/evertome/ と同じ形にする（tests/application/phases/write/ は src/evertome/application/phases/write/ を確かめる）。共通の作り物は tests/support.py・book_fixtures.py・pdf_fixtures.py・link_log_fixtures.py に置く。

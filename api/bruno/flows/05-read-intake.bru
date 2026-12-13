@@ -1,0 +1,19 @@
+meta {
+  name: 05 要件定義を読む（下書きの印を受け取る）
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+script:post-response {
+  bru.setVar("etag", res.headers["etag"]);
+}

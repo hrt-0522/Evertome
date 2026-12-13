@@ -1,0 +1,30 @@
+meta {
+  name: Replace Ledger Value
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/ledger/entries/:entry_id:replace-value
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  entry_id: {{entryId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {
+    "value": ""
+  }
+}
+
+docs {
+  決定の値を差し替え、本文全体をそろえる修正項目（採用）を足す（#58）。候補は 400。
+}

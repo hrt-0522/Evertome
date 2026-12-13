@@ -1,0 +1,19 @@
+meta {
+  name: Get Status
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/status
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~wait: 
+}
+
+docs {
+  全部の本の状態（新しく作った順）。あなたの番の数は全部の本で数える。
+}

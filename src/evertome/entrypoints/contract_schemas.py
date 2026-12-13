@@ -1,7 +1,7 @@
 """基盤どうしの約束を、ほかのリポジトリが読める JSON Schema に書き出す（#415。ADR 0066）。
 
 約束の正本は contracts/ の型（Pydantic）。ここからリポジトリの contracts/ に書き出す。
-Reading Room は書き出したファイルの写しを持ち、textbook-creator を import せずに確かめる。
+Reading Room は書き出したファイルの写しを持ち、Evertome を import せずに確かめる。
 書き出しが型と合っているかはテスト（tests/contracts/test_release_manifest_schema.py）が見る。
 """
 

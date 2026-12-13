@@ -33,7 +33,7 @@ def test_copyleft_and_unknown_are_not_allowed():
 def test_npm_checks_only_what_goes_into_the_screen():
     lock = {
         "packages": {
-            "": {"name": "textbook-creator-web", "license": "MIT"},
+            "": {"name": "evertome-web", "license": "MIT"},
             "node_modules/react": {"license": "MIT"},
             "node_modules/some-dev-tool": {"license": "GPL-3.0", "dev": True},
             "node_modules/bad": {"license": "GPL-3.0"},

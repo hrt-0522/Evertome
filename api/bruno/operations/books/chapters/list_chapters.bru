@@ -1,0 +1,27 @@
+meta {
+  name: List Chapters
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/chapters
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+params:query {
+  ~status: 
+  ~min_attempts: 
+  ~q: 
+  ~cursor: 
+  ~limit: 
+}
+
+docs {
+  章の一覧（設計書の並び順）。数（counts）は絞り込みによらず本の全部。
+}

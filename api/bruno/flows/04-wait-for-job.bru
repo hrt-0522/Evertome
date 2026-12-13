@@ -1,0 +1,33 @@
+meta {
+  name: 04 仕事が終わるまで待つ
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/jobs/:job_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  job_id: {{jobId}}
+}
+
+script:post-response {
+  // まだ動いていれば、少し待ってこの要求をもう一度送る（流れをまとめて送るとき）
+  if (["queued", "running"].includes(res.body.state)) {
+    await bru.sleep(1000);
+    bru.runner.setNextRequest("04 仕事が終わるまで待つ");
+  }
+}
+
+tests {
+  test("仕事が終わった", function () {
+    expect(["queued", "running", "succeeded"]).to.include(res.body.state);
+  });
+}
+
+docs {
+  state が queued・running のあいだは、少し待って送り直す（まとめて送ると自動で）。succeeded なら次へ。
+}

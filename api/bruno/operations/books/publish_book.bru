@@ -1,0 +1,36 @@
+meta {
+  name: Publish Book
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id:publish
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+body:json {
+  {
+    "target": "preview"
+  }
+}
+
+docs {
+  テスト公開（preview ブランチ）か公開（main ブランチ）を始める（202 と仕事）。
+  
+  押したときだけ出す。
+  
+  テスト公開は、本のバージョンからリリースを作って出す。ループが動いていても止めず、ループが
+  最後に記録したバージョンから作る（#318）。公開は、テスト公開に今出ているリリースを作り直さずに
+  上げる（#319）。設定・公開用の名前・書き出した本・テスト公開に出ているものがなければ、
+  受け付けずに 400。公開・戻す・控えが動いていれば 409。git の失敗は仕事の error に出る。
+}

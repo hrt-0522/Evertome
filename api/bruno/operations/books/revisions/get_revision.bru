@@ -1,0 +1,16 @@
+meta {
+  name: Get Revision
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/revisions/:item_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  item_id: {{itemId}}
+}

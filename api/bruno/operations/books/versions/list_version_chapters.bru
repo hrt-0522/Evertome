@@ -1,0 +1,20 @@
+meta {
+  name: List Version Chapters
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/versions/:book_version/chapters
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  book_version: {{bookVersion}}
+}
+
+docs {
+  本のバージョンの章の並び（約束 4）。同じバージョンなら、いつ読んでも同じものが返る。
+}

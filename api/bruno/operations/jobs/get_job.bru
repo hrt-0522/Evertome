@@ -1,0 +1,15 @@
+meta {
+  name: Get Job
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/jobs/:job_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  job_id: {{jobId}}
+}

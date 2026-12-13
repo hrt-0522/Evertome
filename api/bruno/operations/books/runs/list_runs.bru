@@ -1,0 +1,24 @@
+meta {
+  name: List Runs
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/runs
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+params:query {
+  ~cursor: 
+  ~limit: 
+}
+
+docs {
+  実行の一覧（新しく始めた順）。
+}

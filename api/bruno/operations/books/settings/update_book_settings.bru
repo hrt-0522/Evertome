@@ -1,0 +1,30 @@
+meta {
+  name: Update Book Settings
+  type: http
+  seq: 2
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/books/:book_id/settings
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  送った設定だけを変える（全部を確かめてから 1 回で書く）。
+  
+  コードの検証（verify_code。#68）は次の章の周から効く。取りに行ってよい場所（verify_domains。#91）、
+  自動で直すか（auto_revise）、公開用の名前（publish_slug。#74。重なれば 409）。
+}

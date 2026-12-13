@@ -1,0 +1,23 @@
+meta {
+  name: Start Loop
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/loop:start
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  ループを動かす。fresh なら最初から（続きからなら {} を送る）。
+}

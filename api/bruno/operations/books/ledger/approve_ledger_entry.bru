@@ -1,0 +1,30 @@
+meta {
+  name: Approve Ledger Entry
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/ledger/entries/:entry_id:approve
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  entry_id: {{entryId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  候補を決定にする。本文がその決めごとに反していれば、直す修正項目（採用）を足す。
+  
+  決定と矛盾すれば 400（replace なら、矛盾する決定を取り消して承認する）。
+}

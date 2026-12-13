@@ -1,0 +1,27 @@
+meta {
+  name: Run Spans
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/runs/:run_id/spans
+  body: none
+  auth: inherit
+}
+
+params:path {
+  run_id: {{runId}}
+  book_id: {{bookId}}
+}
+
+params:query {
+  ~cursor: 
+  ~limit: 
+}
+
+docs {
+  スパン（記録した順）。続きは next_cursor から読む。
+  
+  増えたことは /events の run.spans_appended で届く。
+}

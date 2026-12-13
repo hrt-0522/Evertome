@@ -1,0 +1,11 @@
+meta {
+  name: Get Agent Login
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/agent-login
+  body: none
+  auth: inherit
+}

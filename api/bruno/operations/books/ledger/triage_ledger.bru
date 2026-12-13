@@ -1,0 +1,25 @@
+meta {
+  name: Triage Ledger
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/ledger:triage
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+docs {
+  候補を振り分け直す（多数派に合うものは承認し、重複・正反対は却下する）。
+  
+  候補が多いと時間がかかるので、仕事（202）にする（#269）。振り分けの報告は仕事の summary に出る。
+}
