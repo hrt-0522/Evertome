@@ -14,7 +14,7 @@
 - サイトの根のファイル（/favicon.ico・/robots.txt・/_headers など）は Reading Room が出す。
   本は持たない
 
-Reading Room は textbook-creator を import しないので、説明書きの形は JSON Schema
+Reading Room は Evertome を import しないので、説明書きの形は JSON Schema
 （release_manifest_json_schema。リポジトリの contracts/ に書き出す）で渡す。
 
 指紋に入れるもの：ファイル（道と中身の指紋）・本・紹介の項目。作った時刻と道具のバージョンは

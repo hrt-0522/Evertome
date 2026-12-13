@@ -1,6 +1,6 @@
 """約束 5 の JSON Schema（contracts/release-manifest.v1.schema.json）の契約テスト（#415）。
 
-Reading Room は textbook-creator を import しないので、この JSON Schema の写しで説明書きを確かめる
+Reading Room は Evertome を import しないので、この JSON Schema の写しで説明書きを確かめる
 （ADR 0066）。ここでは、書き出したファイルが型と合っていること、型が作る説明書きが JSON Schema に
 通ること、型が受け付けないものを JSON Schema も受け付けないことを守る。
 """

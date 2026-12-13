@@ -133,7 +133,7 @@ export const en: Messages = {
     loading: "Loading books…",
     empty: "No books yet",
     emptyHint:
-      "Create one with “New book” at the top right. Each book lives in its own folder under textbook_creator's books/.",
+      "Create one with “New book” at the top right. Each book lives in its own folder under evertome's books/.",
     login: {
       missing: "The agents' sign-in isn't set yet. Agents can't run until you add it.",
       renew_soon: "The agents' sign-in is about to expire.",

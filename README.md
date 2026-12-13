@@ -82,8 +82,8 @@ flowchart LR
 launchd も Claude のログインも要りません。利用枠を使わずに、画面と流れを確かめられます。
 
 ```bash
-git clone https://github.com/hrt-0522/textbook-creator.git textbook_creator
-cd textbook_creator
+git clone https://github.com/hrt-0522/evertome.git
+cd evertome
 uv sync
 uv run evertome serve
 ```
@@ -95,8 +95,8 @@ http://127.0.0.1:8765 を開き、「新しい本」で「作り物で動かす�
 リポジトリを clone して、依存を入れます。
 
 ```bash
-git clone https://github.com/hrt-0522/textbook-creator.git textbook_creator
-cd textbook_creator
+git clone https://github.com/hrt-0522/evertome.git
+cd evertome
 uv sync
 ```
 
@@ -158,7 +158,7 @@ open http://127.0.0.1:8765
 | [docs/architecture/](docs/architecture/layers.md) | コードの構成：層と依存の向き、どこに何を置くか、移行の進み具合 |
 | [docs/adr/](docs/adr/README.md) | 決めたことの記録（ADR）：1 件 1 ファイル。状況・決定・理由・ほかの案・結果 |
 | [docs/history.md](docs/history.md) | 変わってきた流れ（時間の順） |
-| [GitHub Issue](https://github.com/hrt-0522/textbook-creator/issues) | これからやること（残タスクは Issue だけで持つ） |
+| [GitHub Issue](https://github.com/hrt-0522/evertome/issues) | これからやること（残タスクは Issue だけで持つ） |
 | [docs/product/roadmap/](docs/product/roadmap/README.md) | この先の長い計画：目指す形、12 段階と今の設計のつながり、進める順番、決めたこと・決めていないこと |
 | [docs/development/contributing.md](docs/development/contributing.md) | 開発の約束：直すときの手順（Issue → ブランチ → テスト → PR）・コミットのメッセージ（Conventional Commits）・ブランチ名・PR・出す前に確かめること |
 

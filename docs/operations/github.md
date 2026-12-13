@@ -1,6 +1,6 @@
 # GitHub の設定
 
-この文書は、道具のリポジトリ（hrt-0522/textbook-creator）の GitHub 側の設定のうち、コードで持っているものと当て方を表す。なぜそうしたかは [ADR 0067](../adr/0067-protect-main-with-ruleset.md)。
+この文書は、道具のリポジトリ（hrt-0522/evertome）の GitHub 側の設定のうち、コードで持っているものと当て方を表す。なぜそうしたかは [ADR 0067](../adr/0067-protect-main-with-ruleset.md)。
 
 ## main を守るルールセット
 
@@ -18,13 +18,13 @@
 初めて（ルールセットがまだないとき）：
 
 ```bash
-gh api repos/hrt-0522/textbook-creator/rulesets --input infra/github/main-ruleset.json
+gh api repos/hrt-0522/evertome/rulesets --input infra/github/main-ruleset.json
 ```
 
-直したあと（ID は `gh api repos/hrt-0522/textbook-creator/rulesets --jq '.[] | "\(.id) \(.name)"'` で調べる）：
+直したあと（ID は `gh api repos/hrt-0522/evertome/rulesets --jq '.[] | "\(.id) \(.name)"'` で調べる）：
 
 ```bash
-gh api -X PUT repos/hrt-0522/textbook-creator/rulesets/<ID> --input infra/github/main-ruleset.json
+gh api -X PUT repos/hrt-0522/evertome/rulesets/<ID> --input infra/github/main-ruleset.json
 ```
 
 当てたら、ラベル付きの PR が列でマージされるのを 1 本見て確かめる。

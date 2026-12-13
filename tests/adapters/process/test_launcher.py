@@ -61,7 +61,7 @@ def test_loop_command_keeps_a_real_book_real_and_adds_caffeinate_when_present(
     assert "--simulate" not in command
 
 
-def test_package_dir_is_the_textbook_creator_package():
+def test_package_dir_is_the_evertome_package():
     assert PACKAGE_DIR == Path(evertome.__file__).resolve().parent
 
 

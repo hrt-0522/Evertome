@@ -18,7 +18,7 @@ from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 PACKAGE_LOCK = REPOSITORY / "web" / "package-lock.json"
-OWN_PACKAGES = {"textbook-creator", "textbook-creator-web"}
+OWN_PACKAGES = {"evertome", "evertome-web"}
 
 ALLOWED = {
     "MIT",
