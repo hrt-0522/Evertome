@@ -106,6 +106,10 @@ const LIBRARY_KEYS: Partial<Record<EventType, QueryKey[]>> = {
 };
 
 export function keysForEvent(event: EventMessage): QueryKey[] {
+  // サーバーは初めて見た本の印を覚えるだけで、それまでの変化（仕事の終わり・修正項目など）を
+  // 個別には知らせない。なので、その本の控えを全部と、待っている仕事を読み直す（#467）
+  if (event.book_id && event.type === "book.updated" && event.data.created)
+    return [["book", event.book_id], ["job"], queryKeys.books(), queryKeys.status()];
   if (event.book_id) return BOOK_KEYS[event.type](event.book_id);
   return LIBRARY_KEYS[event.type] ?? [];
 }
