@@ -253,3 +253,28 @@ def test_chapters_set_aside_are_picked_up_by_the_patrol(tmp_path):
     ]
     open_book(book.paths.root).revisions.set_status(items[0].id, "declined")
     assert not supervisor.revisions_waiting(book, idle)  # 1 章 1 回。見送ったら足し直さない
+
+
+def test_a_run_recorded_before_wait_values_existed_fits_the_api(tmp_path):
+    """#471 より前の run.json には wait_values がない。状態の API の形に合わせる（#481）。"""
+    from evertome.entrypoints.api.schemas.books import LatestRun
+
+    library, book = finished_book(tmp_path)
+    run_dir = book.paths.runs_dir / "20261201-000000-revise-0001"
+    run_dir.mkdir(parents=True)
+    record = {
+        "run_id": "20261201-000000-revise-0001",
+        "graph": "revise",
+        "status": "completed",
+        "started_at": "2026-12-01T00:00:00+00:00",
+        "updated_at": "2026-12-01T00:10:00+00:00",
+        "wait_until": None,
+        "wait_reason": None,
+    }
+    (run_dir / "run.json").write_text(json.dumps(record), encoding="utf-8")
+    supervisor = Supervisor(library, ProcessLauncher(), open_book, clock=lambda: 10_000.0)
+
+    latest = supervisor.status(book).to_json()["latest_run"]
+
+    assert latest["wait_values"] == {}
+    LatestRun.model_validate(latest)

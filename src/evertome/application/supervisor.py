@@ -97,22 +97,25 @@ class BookStatus:
             "latest_run": None
             if latest is None
             else {
-                key: latest.get(key)
-                for key in (
-                    "run_id",
-                    "graph",
-                    "status",
-                    "started_at",
-                    "updated_at",
-                    "wait_until",
-                    "wait_reason",
-                    "wait_code",
-                    "wait_values",
-                    "outcome",
-                    "graph_label",
-                    "outcome_label",
-                    "error",
-                )
+                **{
+                    key: latest.get(key)
+                    for key in (
+                        "run_id",
+                        "graph",
+                        "status",
+                        "started_at",
+                        "updated_at",
+                        "wait_until",
+                        "wait_reason",
+                        "wait_code",
+                        "outcome",
+                        "graph_label",
+                        "outcome_label",
+                        "error",
+                    )
+                },
+                # #471 より前の記録には鍵がない（#481）
+                "wait_values": latest.get("wait_values") or {},
             },
             "graph": self.graph,
             "graph_label": PHASE_LABELS.get(self.graph, self.graph),
