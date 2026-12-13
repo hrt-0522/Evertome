@@ -39,6 +39,29 @@ class TurnResult:
         }
 
 
+class Problem(str):
+    """検査の結果 1 つ。文（日本語）のまま使え、画面が言い直せるよう code と値も持つ（#460）。"""
+
+    code: str
+    values: dict[str, str]
+
+    def __new__(cls, text: str, code: str = "other", **values: str) -> "Problem":
+        problem = super().__new__(cls, text)
+        problem.code = code
+        problem.values = values
+        return problem
+
+    def to_json(self) -> dict[str, Any]:
+        return {"code": self.code, "values": self.values, "text": str(self)}
+
+
+def problem_json(problem: str) -> dict[str, Any]:
+    """code のない文（古い検査）は other にする。"""
+    if isinstance(problem, Problem):
+        return problem.to_json()
+    return {"code": "other", "values": {}, "text": problem}
+
+
 Validator = Callable[[dict[str, Any]], list[str]]
 
 
@@ -60,9 +83,16 @@ class IntakeSpec:
     max_turns: int = 40
     simulated_turn: SimulatedTurn | None = None
     first_message: str = "どんな本を作りたいですか。テーマと、読んでほしい人を教えてください。"
+    # 日本語でない画面のための言い方（言語 → title・first_message・fields・options・problems。#460）
+    translations: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def to_json(self) -> dict[str, Any]:
-        return {"title": self.title, "schema": self.schema}
+        return {
+            "title": self.title,
+            "schema": self.schema,
+            "first_message": self.first_message,
+            "translations": self.translations,
+        }
 
 
 @dataclass
@@ -84,6 +114,7 @@ class IntakeState:
             "conversation": self.conversation,
             "draft": self.draft,
             "problems": self.problems,
+            "problem_details": [problem_json(problem) for problem in self.problems],
             "can_commit": not self.problems and bool(self.draft),
             "versions": self.versions,
             "pending_questions": self.pending_questions,
@@ -102,7 +133,7 @@ def required_problems(schema: dict[str, Any], draft: dict[str, Any]) -> list[str
         value = draft.get(key)
         title = properties.get(key, {}).get("title", key)
         if value is None or value == "" or value == [] or value == {}:
-            problems.append(f"「{title}」が埋まっていません")
+            problems.append(Problem(f"「{title}」が埋まっていません", "missing", field=key))
     return problems
 
 

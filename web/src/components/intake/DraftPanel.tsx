@@ -134,7 +134,7 @@ function FieldEditor({
         <option value="">{t("draft.undecided")}</option>
         {field.enum.map((option) => (
           <option key={option} value={option}>
-            {option}
+            {field.enumLabels?.[option] ?? option}
           </option>
         ))}
       </select>

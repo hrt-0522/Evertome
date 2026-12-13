@@ -168,9 +168,33 @@ def test_words_the_server_returns_by_id_in_english(page, server, library):
     page.goto(f"{base}/revisions")
     page.get_by_text("You", exact=True).first.wait_for()  # 出どころ
     page.get_by_text("Chapter 1", exact=False).first.wait_for()  # 修正のページの名前
+    page.get_by_text("History: Needs review", exact=False).wait_for()  # 履歴の code（#466）
 
     for path in [f"{server.url}/status", f"{base}/chapters", f"{base}"]:
         page.goto(path)
         page.wait_for_load_state("networkidle")
         text = page.locator("main").inner_text()
         assert not JAPANESE.search(text), f"{path} に日本語が残っている：{text}"
+
+
+def test_requirements_fields_and_design_doc_words_in_english(page, server, library):
+    """要件書の項目・最初の質問・検査の文と、設計書の見出しも英語になる（#460）。"""
+    from book_fixtures import write_two_chapter_book
+
+    book = library.create("Requirements words", simulate=True, book_id="requirements-words")
+    write_two_chapter_book(book.root)
+    page.goto(f"{server.url}/settings")
+    page.get_by_role("group", name="表示する言語").get_by_role("radio", name="English").check()
+    page.get_by_role("group", name="Display language").wait_for()
+    base = f"{server.url}/books/{book.id}"
+
+    page.goto(f"{base}/requirements")
+    page.get_by_text("What technical book would you like to make?", exact=False).wait_for()
+    page.get_by_text("“Theme” is empty").wait_for()
+    page.wait_for_load_state("networkidle")
+    text = page.locator("main").inner_text()
+    assert not JAPANESE.search(text), f"Requirements に日本語が残っている：{text}"
+
+    page.goto(f"{base}/documents")
+    page.get_by_role("heading", name="Contents").wait_for()
+    page.get_by_text("Design doc v001 (from requirements v001)").wait_for()

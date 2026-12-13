@@ -1,7 +1,9 @@
 """本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、
 書き出した本（site/）、設計書の文書。型は schemas/books.py（#144）。"""
 
-from fastapi import APIRouter, HTTPException, Response
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 
 from evertome.application import book_ids, book_settings, books, status
@@ -284,6 +286,14 @@ def book_site(ctx: Context, book_id: str, file_path: str) -> FileResponse:
 
 
 @router.get("/books/{book_id}/documents")
-def documents(ctx: Context, book_id: str) -> PlanDocuments:
+def documents(
+    ctx: Context,
+    book_id: str,
+    lang: Annotated[
+        books.DocumentLanguage,
+        Query(description="見出しと決まった文の言語（本の中身は本の言語のまま。#460）"),
+    ] = "ja",
+) -> PlanDocuments:
     """計画の文書：設計書・決めきれなかったこと・計画レビュー（あるものだけ）。"""
-    return PlanDocuments.of({"items": books.plan_documents(ctx.services(ctx.book_or_404(book_id)))})
+    services = ctx.services(ctx.book_or_404(book_id))
+    return PlanDocuments.of({"items": books.plan_documents(services, lang)})
