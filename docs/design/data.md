@@ -116,4 +116,4 @@ books/
 
 - [domain/layout.py](../../src/evertome/domain/layout.py)、[domain/versioning.py](../../src/evertome/domain/versioning.py)、[workflow/runtime/run_store.py](../../src/evertome/workflow/runtime/run_store.py)、[workflow/tracing/tracer.py](../../src/evertome/workflow/tracing/tracer.py)
 - 2026-12-10 に本人の Mac の books/ 8 冊で確かめた大きさとファイル
-- [#188](https://github.com/hrt-0522/textbook-creator/issues/188)
+- [#188](https://github.com/hrt-0522/evertome/issues/188)

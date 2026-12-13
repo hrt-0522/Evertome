@@ -57,4 +57,4 @@
 
 - ISO/IEC 25010:2023 Systems and software engineering — Systems and software Quality Requirements and Evaluation (SQuaRE) — Product quality model（[ISO のページ](https://www.iso.org/standard/78176.html)）。品質特性の名前は [規格のプレビュー](https://webstore.ansi.org/preview-pages/ISO/preview_ISO+IEC+25010-2023.pdf) と [SonarSource の解説](https://www.sonarsource.com/resources/library/iso-iec-25010-explained/) で確かめた（2026-12-10）
 - arc42 10 節（品質の要件）
-- [#180](https://github.com/hrt-0522/textbook-creator/issues/180)
+- [#180](https://github.com/hrt-0522/evertome/issues/180)

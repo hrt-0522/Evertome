@@ -11,7 +11,7 @@ Evertome そのものを作るための文書です。アプリの使い方は�
 | 今を表す | [product/vision.md](product/vision.md)、[design/](design/overview.md)、[architecture/](architecture/layers.md)、[development/](development/contributing.md)、[operations/](operations/slo.md) | コードを変えた PR で一緒に直し、いつも最新にする（CI の「文書の鮮度」が確かめる。対応は [development/contributing.md](development/contributing.md) 0.1 節）。経緯や「いつ決めたか」は書かず、ADR に任せる |
 | 記録 | [adr/](adr/README.md)、[history.md](history.md)、[operations/incidents/](operations/incidents/README.md)（障害の振り返り） | 書き足すだけ。決めたことが変わったら新しい ADR を足し、前の ADR は「置き換えられた」にして残す |
 | 時点の見通し | [product/roadmap/](product/roadmap/README.md)（日付の名前のファイル）、[site/basic-design-v2.html](site/basic-design-v2.html)（構想の基本設計） | ある日付の時点で見た先の話。あとから書き換えない。新しい見通しは新しいファイルにし、一覧に「いまのバージョン」と、前のバージョンがどうなったか（達成・取りやめ）を書く |
-| 進み具合 | [GitHub Issue](https://github.com/hrt-0522/textbook-creator/issues) | 残タスクは Issue だけで持つ（docs/todo.md はやめた）。14 日動きのない Issue には毎日の見回りが「見直し」の印を付ける（自動では閉じない）。決めることはラベル question、コードの構成は architecture |
+| 進み具合 | [GitHub Issue](https://github.com/hrt-0522/evertome/issues) | 残タスクは Issue だけで持つ（docs/todo.md はやめた）。14 日動きのない Issue には毎日の見回りが「見直し」の印を付ける（自動では閉じない）。決めることはラベル question、コードの構成は architecture |
 
 ## 揃える文書（目次）
 

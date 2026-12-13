@@ -183,4 +183,4 @@ Python のログにトレースの ID とスパンの ID を入れ、`loop.log` 
 - [Arize Phoenix](https://github.com/arize-ai/phoenix)（Elastic License 2.0）
 - [ロードマップ 2.1 節](../product/roadmap/2026-12-08.md)、[ADR 0008](../adr/0008-graph-engine-with-otel.md)、[ADR 0032](../adr/0032-roadmap-split-services.md)
 - 設計書の案：https://claude.ai/artifact/UN4bLCgQ6JP4R1kmuDxEbh （2026-12-10 本人了承）
-- [#190](https://github.com/hrt-0522/textbook-creator/issues/190)
+- [#190](https://github.com/hrt-0522/evertome/issues/190)
