@@ -1,0 +1,19 @@
+meta {
+  name: Delete Book
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/books/:book_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+docs {
+  本のフォルダを、消さずに books/.trash/ に移す。動いている本は 409 で断る。
+}

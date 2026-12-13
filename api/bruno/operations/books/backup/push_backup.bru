@@ -1,0 +1,25 @@
+meta {
+  name: Push Backup
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/backup:push
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+docs {
+  まだ送っていない記録を控えに送る（202 と仕事。#269）。
+  
+  送れなかった理由は控えの状態の last_error と、仕事の summary に出る。
+}

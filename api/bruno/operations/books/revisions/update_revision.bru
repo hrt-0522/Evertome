@@ -1,0 +1,31 @@
+meta {
+  name: Update Revision
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/books/:book_id/revisions/:item_id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  item_id: {{itemId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {}
+}
+
+docs {
+  送った項目だけを変える：ページ・場所・頼み方を書き直し、状態を移す（採用・見送り・候補に戻す。
+  要確認から採用でやり直す）。全部を確かめてから 1 回で書く。
+  
+  移れない状態・書き直せない状態・知らないページは 400、印が古ければ 412。
+}

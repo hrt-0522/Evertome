@@ -1,0 +1,20 @@
+meta {
+  name: List Books
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~cursor: 
+  ~limit: 
+}
+
+docs {
+  本の一覧（新しく作った順）。
+}

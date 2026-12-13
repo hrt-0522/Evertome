@@ -1,0 +1,16 @@
+meta {
+  name: Remove Resource
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake/resources/:name
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  name: {{name}}
+}

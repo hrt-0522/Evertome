@@ -1,0 +1,25 @@
+meta {
+  name: Session Log
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/runs/:run_id/sessions/:log_name
+  body: none
+  auth: inherit
+}
+
+params:path {
+  run_id: {{runId}}
+  log_name: {{logName}}
+  book_id: {{bookId}}
+}
+
+params:query {
+  ~tail: 
+}
+
+docs {
+  エージェントのセッションの生ログ（スパンの graphloop.session_log が指すファイル）。
+}

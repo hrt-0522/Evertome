@@ -1,0 +1,33 @@
+meta {
+  name: Change Book Id
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id:change-id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {
+    "new_id": ""
+  }
+}
+
+docs {
+  本の ID（books/ の下のフォルダ名）を英語の名前に移す（#207）。
+  
+  題から作ったフォルダ名（例：LLM_入門）の本を移すためのもの。本ごとの git・控えのリポジトリ・
+  公開用の名前は変えない（公開用の名前がない本は、新しい ID を公開用の名前にもする）。
+  規則に合わなければ 400、ほかの本と重なる・動いている本は 409、読んだあとに直されていれば 412。
+}

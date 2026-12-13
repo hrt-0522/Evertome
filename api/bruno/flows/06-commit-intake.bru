@@ -1,0 +1,25 @@
+meta {
+  name: 06 要件書を確定する
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake:commit
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+docs {
+  05 で読んだ下書きを確定する。その間に下書きが変わっていれば 412（05 からやり直す）。
+  要件書の検査を通っていなければ 409（detail に埋まっていない項目）。03〜05 を繰り返して埋めるか、
+  operations/books/intake/edit_draft で下書きを直接書く。作り物の本（simulate）の答えでは埋まらない。
+}

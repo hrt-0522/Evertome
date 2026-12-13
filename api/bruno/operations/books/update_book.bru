@@ -1,0 +1,29 @@
+meta {
+  name: Update Book
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/api/v1/books/:book_id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+body:json {
+  {
+    "name": ""
+  }
+}
+
+docs {
+  画面に出す名前を変える（#72）。ID（フォルダ名）・URL・サイトの題は変えない。
+}

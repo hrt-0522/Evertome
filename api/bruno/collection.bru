@@ -1,0 +1,23 @@
+meta {
+  name: Evertome API
+}
+
+auth {
+  mode: none
+}
+
+headers {
+  Authorization: {{authorization}}
+  Origin: {{baseUrl}}
+}
+
+docs {
+  Evertome の API を手で試す要求の集まり（#156、ADR 0085）。
+  
+  - operations/：操作ごとの要求。api/openapi.json から作る（python3 scripts/build_bruno_collection.py）。手で直さない
+  - flows/：本を作る → 要件定義に答える → 仕事を待つ → 確定 → Start の流れ。順に送ると、前の答えの ID が次の要求に入る
+  - environments/：local（この Mac。クッキーでログイン）と remote（ほかの端末。アクセストークン）
+  
+  鍵（accessToken）は環境の「秘密」の値として Bruno のアプリに入れる。リポジトリには書かない。
+  クッキーで来た書き換えは送り元（Origin）も確かめるので、Origin を集まりの全部の要求に付けている。
+}

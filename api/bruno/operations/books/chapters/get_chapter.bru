@@ -1,0 +1,20 @@
+meta {
+  name: Get Chapter
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/chapters/:chapter_id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  chapter_id: {{chapterId}}
+}
+
+docs {
+  章 1 つ：今の様子・周ごとの判定・この章の修正項目。
+}

@@ -1,0 +1,31 @@
+meta {
+  name: Evaluate Book With Llm
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id:evaluate-with-llm
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+body:json {
+  {}
+}
+
+docs {
+  公開の先に今出ている本を、LLM の採点役で章ごとに採点する仕事を始める（202）。
+  
+  利用枠を使う（アプリのログイン。本番と同じサブスク）。結果は GET /evaluations で読む。
+  その公開の先に何も出ていなければ 400、LLM の採点役がつながっていなければ 503、
+  前の LLM の採点が動いていれば 409。
+}

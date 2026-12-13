@@ -1,0 +1,30 @@
+meta {
+  name: List Traces
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/traces
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+params:query {
+  ~cursor: 
+  ~limit: 
+  ~unit: 
+  ~chapter_id: 
+  ~role: 
+  ~result: 
+  ~since: 
+  ~until: 
+}
+
+docs {
+  本 1 冊の仕事の単位（章の 1 試行・修正項目の 1 試行）。新しく始めた順。
+}

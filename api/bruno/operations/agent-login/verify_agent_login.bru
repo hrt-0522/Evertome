@@ -1,0 +1,17 @@
+meta {
+  name: Verify Agent Login
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/api/v1/agent-login:verify
+  body: none
+  auth: inherit
+}
+
+docs {
+  保存したトークンで、軽いモデルにごく短い問い合わせを 1 回して確かめる。
+  
+  利用枠を少し使う。トークンがまだなければ 409。
+}

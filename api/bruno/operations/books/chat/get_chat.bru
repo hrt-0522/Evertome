@@ -1,0 +1,19 @@
+meta {
+  name: Get Chat
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/chat
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+docs {
+  会話と、考えている途中か。
+}

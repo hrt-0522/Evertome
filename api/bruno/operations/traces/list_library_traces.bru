@@ -1,0 +1,26 @@
+meta {
+  name: List Library Traces
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/traces
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~cursor: 
+  ~limit: 
+  ~unit: 
+  ~chapter_id: 
+  ~role: 
+  ~result: 
+  ~since: 
+  ~until: 
+}
+
+docs {
+  全部の本の仕事の単位。新しく始めた順（#380）。
+}

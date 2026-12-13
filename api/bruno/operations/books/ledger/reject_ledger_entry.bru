@@ -1,0 +1,24 @@
+meta {
+  name: Reject Ledger Entry
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/ledger/entries/:entry_id:reject
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+  entry_id: {{entryId}}
+}
+
+headers {
+  If-Match: {{etag}}
+}
+
+docs {
+  候補を却下する（同じ候補をまた足さないために残す）。
+}

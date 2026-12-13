@@ -1,0 +1,25 @@
+meta {
+  name: Decide
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/intake/change:decide
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+body:json {
+  {
+    "decision": "partial"
+  }
+}
+
+docs {
+  人の選択。計画からやり直すなら、計画の新しい実行を始める。
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Get Loop
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/loop
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+docs {
+  動かしたいか・動いているか・見ているフェーズと次のフェーズ。
+}

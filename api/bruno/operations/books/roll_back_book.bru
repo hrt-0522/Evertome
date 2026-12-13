@@ -1,0 +1,32 @@
+meta {
+  name: Roll Back Book
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id:rollback
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+headers {
+  ~Idempotency-Key: 
+}
+
+body:json {
+  {
+    "target": "preview",
+    "release_id": ""
+  }
+}
+
+docs {
+  前にその公開の先に出したリリースを、作り直さずにもう一度出す（202 と仕事。#319・#269）。
+  
+  そのリリースを前に出したことがないか、置き場に残っていなければ、受け付けずに 400。
+}

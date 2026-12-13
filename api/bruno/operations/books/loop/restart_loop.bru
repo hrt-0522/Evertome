@@ -1,0 +1,19 @@
+meta {
+  name: Restart Loop
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/loop:restart
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+docs {
+  道具を更新したあと、動いているループを新しいコードで続きから動かす。
+}

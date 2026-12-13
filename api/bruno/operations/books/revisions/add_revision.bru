@@ -1,0 +1,26 @@
+meta {
+  name: Add Revision
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/books/:book_id/revisions
+  body: json
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+body:json {
+  {
+    "pages": [],
+    "problem": ""
+  }
+}
+
+docs {
+  画面で人が足す修正項目（はじめから採用）。知らないページ・選び方の誤りは 400。
+}

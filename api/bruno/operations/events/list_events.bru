@@ -1,0 +1,28 @@
+meta {
+  name: List Events
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/events
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~book_id: 
+  ~after: 
+  ~limit: 
+}
+
+headers {
+  ~Last-Event-ID: 
+}
+
+docs {
+  変化のイベント。受けた側は、知らせが来た資源を GET で読み直す。
+  
+  つなぐ前に JSON で last_event_id を受け取り、資源を読んでから、その番号を after にして
+  SSE でつなぐと、読んだあとの変化を取りこぼさない。
+}

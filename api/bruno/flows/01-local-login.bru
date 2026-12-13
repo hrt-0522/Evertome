@@ -1,0 +1,15 @@
+meta {
+  name: 01 この Mac でログインする
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/session:local
+  body: none
+  auth: inherit
+}
+
+docs {
+  この Mac の上からだけ通る。クッキーを受け取り、あとの要求は Bruno がクッキーを付けて送る。
+}

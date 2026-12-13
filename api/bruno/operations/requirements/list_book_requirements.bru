@@ -1,0 +1,20 @@
+meta {
+  name: List Book Requirements
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/requirements
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~cursor: 
+  ~limit: 
+}
+
+docs {
+  確定した要件書がある本ごとの、いちばん新しいバージョン（作り物の本は除く）。
+}
