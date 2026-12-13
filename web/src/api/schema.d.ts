@@ -3195,6 +3195,16 @@ export interface components {
             version: number | null;
         };
         /**
+         * IntakeFieldText
+         * @description 要件書の項目 1 つの、ある言語での名前と説明。
+         */
+        IntakeFieldText: {
+            /** Description */
+            description: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
          * IntakeResource
          * @description 人が置いた資料と、エージェントが読めるか（#71）。
          */
@@ -3240,7 +3250,52 @@ export interface components {
          * @description 要件書の項目の形（要件定義の画面がフォームを作るのに使う）。
          */
         IntakeSpecInfo: {
+            /**
+             * First Message
+             * @description 要件定義の最初の質問（会話の初めに入る）
+             */
+            first_message: string;
             schema: components["schemas"]["JsonSchemaDocument"];
+            /** Title */
+            title: string;
+            /**
+             * Translations
+             * @description 言語（en など）→ 言い方。日本語は title と schema のまま
+             */
+            translations: {
+                [key: string]: components["schemas"]["IntakeSpecTranslation"];
+            };
+        };
+        /**
+         * IntakeSpecTranslation
+         * @description 要件書の形の、日本語でない言語での言い方（分野の設定が持つ。#460）。
+         */
+        IntakeSpecTranslation: {
+            /**
+             * Fields
+             * @description 項目の名前 → 名前と説明
+             */
+            fields: {
+                [key: string]: components["schemas"]["IntakeFieldText"];
+            };
+            /** First Message */
+            first_message: string;
+            /**
+             * Options
+             * @description 項目の名前 → 選択肢の値 → 言い方
+             */
+            options: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /**
+             * Problems
+             * @description 検査の結果の code → 文（{{field}}・{{items}} などに値を差し込む）
+             */
+            problems: {
+                [key: string]: string;
+            };
             /** Title */
             title: string;
         };
@@ -3278,6 +3333,11 @@ export interface components {
              * @description まだ答えていない質問
              */
             pending_questions: components["schemas"]["Question"][];
+            /**
+             * Problem Details
+             * @description problems と同じ順の、code と値（#460）
+             */
+            problem_details: components["schemas"]["RequirementsProblem"][];
             /**
              * Problems
              * @description 確定を止めている検査の結果
@@ -4150,6 +4210,29 @@ export interface components {
          */
         RequirementsDocument: {
             [key: string]: components["schemas"]["JsonValue"];
+        };
+        /**
+         * RequirementsProblem
+         * @description 確定を止めている検査の結果 1 つ（#460）。画面は code と values から言語ごとに言い直す。
+         */
+        RequirementsProblem: {
+            /**
+             * Code
+             * @description missing（埋まっていない）や分野の設定が決めた code。other は文だけ
+             */
+            code: string;
+            /**
+             * Text
+             * @description 日本語の文
+             */
+            text: string;
+            /**
+             * Values
+             * @description 文に差し込む値（missing は field に項目の名前）
+             */
+            values: {
+                [key: string]: string;
+            };
         };
         /** RequirementsVersionContent */
         RequirementsVersionContent: {
@@ -6183,7 +6266,10 @@ export interface operations {
     };
     documents: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 見出しと決まった文の言語（本の中身は本の言語のまま。#460） */
+                lang?: "ja" | "en";
+            };
             header?: never;
             path: {
                 book_id: string;

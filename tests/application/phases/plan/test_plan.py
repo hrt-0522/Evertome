@@ -213,6 +213,26 @@ async def test_design_is_readable_as_documents(book, run_plan):
     assert "1 周目：誤り 1 件" in documents["reviews"]["markdown"]
 
 
+async def test_documents_can_be_shown_in_english(book, run_plan):
+    """表示の言葉（見出し・表の見出し・決まった文）は英語にもできる。本の中身はそのまま（#460）。"""
+    from evertome.application.books import plan_documents
+
+    await run_plan(book)
+    documents = {d["id"]: d for d in plan_documents(open_book(book), language="en")}
+    assert documents["design"]["title"] == "Design doc"
+    design = documents["design"]["markdown"]
+    assert "Design doc v001 (from requirements v001)" in design
+    assert "## Contents" in design and "| Part | Chapter | Title | Sections | Figures |" in design
+    assert "**Acceptance criteria**" in design
+    assert documents["reviews"]["title"] == "Plan reviews"
+    assert "Round 1: 1 error" in documents["reviews"]["markdown"]
+    for document in documents.values():
+        if document["id"] != "issues":  # 決めきれなかったことはエージェントが書いた中身
+            lines = document["markdown"].splitlines()
+            words = [line for line in lines if line.startswith(("#", "|", "**"))]
+            assert all("目次" not in line and "合格の条件" not in line for line in words)
+
+
 def test_parts_needing_detail_is_every_part_without_a_previous_outline():
     assert parts_needing_detail(None, outline(), set()) == ["p1", "p2"]
 

@@ -1,3 +1,4 @@
+import { localizeSpec } from "../components/intake/localizedSpec";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Bot, Hammer, Loader2, Sparkles, User } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
@@ -12,7 +13,6 @@ import type {
 } from "../api/models";
 import { ChangePanel } from "../components/intake/ChangePanel";
 import { DraftPanel } from "../components/intake/DraftPanel";
-import { readJsonSchema } from "../components/intake/jsonSchema";
 import { RequirementsDocument } from "../components/intake/RequirementsDocument";
 import { ResourcePanel } from "../components/intake/ResourcePanel";
 import { Composer, QuestionCards, useQuestionAnswers } from "../components/intake/QuestionForm";
@@ -38,7 +38,7 @@ const DRAFT_WIDTH: PaneWidthRule = {
 };
 
 export function IntakePage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const bookId = summary.book.id;
   const spec = summary.intake;
   const intake = useIntake(bookId);
@@ -63,7 +63,8 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
 
   if (!spec) return <div className="text-muted-foreground text-[13px]">{t("intake.none")}</div>;
   if (!state) return <div className="text-muted-foreground text-[13px]">{error ?? t("common.loading")}</div>;
-  const schema = readJsonSchema(spec.schema);
+  const localized = localizeSpec(spec, i18n.language);
+  const schema = localized.schema;
 
   const committed = state.versions.length > 0;
   const busy = state.busy;
@@ -121,7 +122,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
         {notice && <Notice text={notice} bookId={bookId} />}
         {changePanel}
         <RequirementsDocument
-          title={spec.title}
+          title={localized.title}
           schema={schema}
           requirements={state.committed}
           version={latestVersion.number}
@@ -151,7 +152,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
         <div>
           <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.intake}</h1>
           <p className="text-muted-foreground text-[13px]">
-            {t("intake.about", { title: spec.title })}
+            {t("intake.about", { title: localized.title })}
             {committed &&
               t("intake.versions", {
                 count: state.versions.length,
@@ -183,7 +184,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
         <Panel title={t("intake.conversation")} bodyClassName="flex h-[calc(100vh-200px)] min-h-[420px] flex-col">
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {state.conversation.map((entry, index) => (
-              <Message key={`${entry.time}-${index}`} entry={entry} />
+              <Message key={`${entry.time}-${index}`} entry={entry} say={localized.message} />
             ))}
             {busy ? <Thinking activity={state.activity} /> : <QuestionCards form={form} disabled={busy} />}
             <div ref={bottom} />
@@ -203,11 +204,11 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
             inGap
             className="hidden xl:block"
           />
-          <Panel title={spec.title} bodyClassName="h-[calc(100vh-200px)] min-h-[420px] overflow-y-auto p-4">
+          <Panel title={localized.title} bodyClassName="h-[calc(100vh-200px)] min-h-[420px] overflow-y-auto p-4">
             <DraftPanel
               schema={schema}
               draft={state.draft}
-              problems={state.problems}
+              problems={localized.problems(state.problem_details)}
               disabled={busy}
               onSave={async (draft) => setState(await api.editDraft(bookId, draft, state.draft_etag))}
             />
@@ -274,7 +275,7 @@ function Thinking({ activity }: { activity: IntakeActivity | null }) {
   );
 }
 
-function Message({ entry }: { entry: IntakeEntry }) {
+function Message({ entry, say }: { entry: IntakeEntry; say: (text: string) => string }) {
   const { t } = useTranslation();
   if (entry.role === "system") {
     return <div className="text-muted-foreground text-center text-[12px]">— {entry.text} —</div>;
@@ -283,7 +284,9 @@ function Message({ entry }: { entry: IntakeEntry }) {
   const answers = Object.entries(entry.answers ?? {})
     .map(([, value]) => (Array.isArray(value) ? value.join(t("intake.valueSeparator")) : String(value)))
     .filter(Boolean);
-  const body = agent ? (entry.text ?? "") : [...answers, entry.text].filter(Boolean).join(t("intake.answerSeparator"));
+  const body = agent
+    ? say(entry.text ?? "")
+    : [...answers, entry.text].filter(Boolean).join(t("intake.answerSeparator"));
   return (
     <div className={`flex gap-2.5 ${agent ? "" : "flex-row-reverse"}`}>
       <div
