@@ -32,6 +32,12 @@ describe("keysForEvent（知らせが来たら、その資源の控えだけ読�
     ]);
   });
 
+  it("初めて見えた本の知らせは、その本の控えを全部と、待っている仕事を読み直す（#467）", () => {
+    // サーバーは初めて見た本の印を覚えるだけで、それまでの変化（仕事の終わりなど）を個別には知らせない
+    const created = { ...event("book.updated"), data: { ...event("book.updated").data, created: true } };
+    expect(keysForEvent(created)).toEqual([["book", "b1"], ["job"], queryKeys.books(), queryKeys.status()]);
+  });
+
   it("スパンが増えた知らせは、その本の実行と、スパンから作る仕事の単位のトレース（#349）", () => {
     expect(keysForEvent(event("run.spans_appended"))).toEqual([
       queryKeys.runs("b1"),
