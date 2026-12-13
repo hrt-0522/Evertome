@@ -55,6 +55,8 @@ PERMISSION_MODE = "graphloop.permission_mode"
 WAIT_UNTIL = "graphloop.wait.until"
 WAIT_LIMIT_TYPE = "graphloop.wait.limit_type"
 NOTE = "graphloop.note"
+NOTE_CODE = "graphloop.note_code"  # 説明の言い方（#470）
+NOTE_VALUES = "graphloop.note_values"  # 差し込む値（JSON の文字）
 SESSION_LOG = "graphloop.session_log"
 # spans.jsonl のトレースとスパンの ID（OpenTelemetry に出したスパンから spans.jsonl を引くため）
 RECORD_TRACE_ID = "graphloop.record.trace_id"

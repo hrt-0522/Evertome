@@ -39,6 +39,7 @@ from evertome.application.phases.finish.schemas import (
 from evertome.application.reports import schema_titled
 from evertome.application.services import paths_of
 from evertome.common.files import read_json, write_json_atomic
+from evertome.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
 
 
@@ -47,12 +48,14 @@ def make_review_handler(model: type[BaseModel], kind: str):
     def handle(node_context: NodeContext, review: BaseModel) -> NodeResult:
         name, title = review_name(node_context, kind)
         write_json_atomic(
-            review_path(paths_of(node_context), name), {"title": title, **review.model_dump()}
+            review_path(paths_of(node_context), name),
+            {"title": title.text(), **review.model_dump()},
         )
+        count = len(review.findings)  # type: ignore[attr-defined]
         return NodeResult(
             "done",
             updates={"error_streak": 0},
-            note=f"{title}：指摘 {len(review.findings)} 件",  # type: ignore[attr-defined]
+            **noted("finish_review_done", title=title, count=count),
         )
 
     handle.__qualname__ = f"handle_finish_review[{kind}]"
@@ -112,10 +115,7 @@ def handle_finisher(node_context: NodeContext, report: FinisherReport) -> NodeRe
             "error_streak": 0,
             "finisher_batch": int(node_context.context.get("finisher_batch", 0)) + 1,
         },
-        note=(
-            f"直した指摘 {counts['done']} 件、"
-            f"直さなかった指摘 {counts['total'] - counts['done']} 件"
-        ),
+        **noted("finish_fixed", done=counts["done"], not_done=counts["total"] - counts["done"]),
     )
 
 

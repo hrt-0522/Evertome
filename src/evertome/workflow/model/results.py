@@ -16,6 +16,9 @@ class NodeResult:
     updates: Context = field(default_factory=dict)  # 文脈に反映する値
     attributes: dict[str, Any] = field(default_factory=dict)  # スパンに足す属性
     note: str = ""  # 人が読む短い説明（ダッシュボードの「最近の出来事」に出す）
+    # 説明の言い方の code と差し込む値（画面が言い直す。workflow は中身を知らない。#470）
+    note_code: str = ""
+    note_values: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

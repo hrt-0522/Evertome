@@ -1,4 +1,4 @@
-import { nodeName, waitReasonText } from "../i18n/vocab";
+import { nodeName, spanNoteText, waitReasonText } from "../i18n/vocab";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -282,7 +282,7 @@ function latestNote(spans: Span[], graphName: string): string | null {
     if (kindOf(span) === "agent") continue;
     if (!latest || span.end_time > (latest.end_time ?? "")) latest = span;
   }
-  return latest ? String(latest.attributes[ATTR.note]) : null;
+  return latest ? spanNoteText(latest.attributes) : null;
 }
 
 /** 「今ここ」の帯：今どのノードで、何をしているか（直前の関数のノードのメモを添える）。 */

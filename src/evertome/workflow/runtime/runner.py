@@ -7,6 +7,7 @@
 import asyncio
 import copy
 import inspect
+import json
 import logging
 import secrets
 import traceback
@@ -476,6 +477,9 @@ class Runner:
         }
         if result.note:
             attributes[semconv.NOTE] = result.note
+        if result.note_code:
+            attributes[semconv.NOTE_CODE] = result.note_code
+            attributes[semconv.NOTE_VALUES] = json.dumps(result.note_values, ensure_ascii=False)
         node_span.set_attributes(attributes)
         node_span.add_event(
             semconv.EVENT_EDGE_TAKEN,

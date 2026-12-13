@@ -350,6 +350,8 @@ def progress_summary(services: BookServices) -> dict[str, Any] | None:
                 "status_label": chapter.status_label,
                 "attempts": chapter.attempts,
                 "note": chapter.note,
+                "note_code": chapter.note_code or None,
+                "note_values": chapter.note_values,
                 "waiting_for": chapter.waiting_for,
                 "page": paths.published_page_path(chapter.id).exists(),
             }
@@ -361,6 +363,8 @@ def progress_summary(services: BookServices) -> dict[str, Any] | None:
             "status_label": progress.cover.status_label,
             "attempts": progress.cover.attempts,
             "note": progress.cover.note,
+            "note_code": progress.cover.note_code or None,
+            "note_values": progress.cover.note_values,
             "written": paths.draft_path(progress.cover.id).exists(),
         },
         "site": (paths.site_dir / "index.html").exists(),

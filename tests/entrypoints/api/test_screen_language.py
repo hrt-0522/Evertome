@@ -135,12 +135,17 @@ def book_with_statuses(library):
 
     book = library.create("Status words", simulate=True, book_id="status-words")
     write_two_chapter_book(book.root)
+    from evertome.domain.node_notes import note, put_note
+
     chapters = [
         ChapterProgress(id="ch01", title="One", part_id="p1", plan_digest="", status="passed"),
         ChapterProgress(
             id="ch02", title="Two", part_id="p1", plan_digest="", status="needs_human", attempts=2
         ),
     ]
+    # 章のメモは決まった文の code と値で残す（#470）
+    put_note(chapters[0], note("chapter_passed_conflicts", count=2))
+    put_note(chapters[1], note("session_gave_up"))
     ProgressStore(book.paths).save_progress(Progress(design_version="v001", chapters=chapters))
     store = open_book(book.root).revisions
     item = store.add("human", ["ch01"], "Arrow points the wrong way", request="Flip it")
@@ -163,7 +168,9 @@ def test_words_the_server_returns_by_id_in_english(page, server, library):
 
     page.goto(f"{base}/chapters")
     page.get_by_role("table").get_by_text("Needs review").wait_for()
-    page.get_by_role("table").get_by_text("Passed").wait_for()
+    page.get_by_role("table").get_by_text("Passed", exact=True).wait_for()
+    page.get_by_text("2 candidates conflicted with the ledger", exact=False).wait_for()
+    page.get_by_text("The agent session kept failing", exact=False).wait_for()
 
     page.goto(f"{base}/revisions")
     page.get_by_text("You", exact=True).first.wait_for()  # 出どころ

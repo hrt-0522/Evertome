@@ -36,3 +36,14 @@ class JsonSchemaDocument(RootModel[dict[str, JsonValue]]):
 FREE_FORM_SCHEMAS = frozenset(
     {"JsonSchemaDocument", "JsonValue", "RequirementsDocument", "SessionLogEntry"}
 )
+
+
+class NoteRef(ApiModel):
+    """メモの中に入った別のメモ（言い方の code と値。domain/node_notes.py。#470）。"""
+
+    code: str
+    values: dict[str, "NoteValue"]
+
+
+# メモの言い方に差し込む値：文字・数・並び・中に入ったメモ
+type NoteValue = str | int | float | bool | None | NoteRef | list[NoteValue]
