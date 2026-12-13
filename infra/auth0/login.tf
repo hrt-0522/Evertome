@@ -1,6 +1,6 @@
 # ログインの方法（Google のアカウント・メールとパスワード）と、ログインしてよい人を絞る決まり
 resource "auth0_connection" "google" {
-  name     = "textbook-google"
+  name     = "evertome-google"
   strategy = "google-oauth2"
 
   options {
@@ -55,7 +55,7 @@ data "auth0_connection" "tenant_default" {
 
 locals {
   # メールとパスワード：人の入口で使えるようにする（Auth0 で使える方法は使えるようにしておく）。
-  # 既定の Google：textbook-google と重なってボタンが 2 つ出るので、このアプリの入口から外す
+  # 既定の Google：evertome-google と重なってボタンが 2 つ出るので、このアプリの入口から外す
   tenant_default_enabled_clients = {
     "Username-Password-Authentication" = setunion(
       setsubtract(
