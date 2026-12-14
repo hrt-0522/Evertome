@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BookStatusRow, RunListItem, TraceItem } from "../api/models";
-import { costByDay, deliverySummary, monthCost, recentProblems, statusSummary } from "./consoleHome";
+import type { BookStatusRow, TraceItem } from "../api/models";
+import { deliverySummary, recentProblems, statusSummary } from "./consoleHome";
 
 const row = (patch: Partial<BookStatusRow>): BookStatusRow => ({
   alive: false,
@@ -20,23 +20,6 @@ const row = (patch: Partial<BookStatusRow>): BookStatusRow => ({
   your_turn: [],
   ...patch,
 });
-
-const run = (started_at: string, cost_usd: number): RunListItem =>
-  ({
-    run_id: started_at,
-    started_at,
-    totals: {
-      cost_usd,
-      count: 1,
-      errors: 0,
-      seconds: 0,
-      wait_seconds: 0,
-      input_tokens: 0,
-      output_tokens: 0,
-      cache_read_tokens: 0,
-      cache_creation_tokens: 0,
-    },
-  }) as unknown as RunListItem;
 
 const trace = (result: TraceItem["result"], start_time: string): TraceItem =>
   ({
@@ -88,22 +71,6 @@ describe("Console Home の数（#515）", () => {
       row({ book_id: "c" }),
     ]);
     expect(summary).toEqual({ published: 2, withChanges: 1, backupBehind: 1 });
-  });
-
-  it("費用は実行の始まった日ごとに足し、今月の分も出す（地方時の日付）", () => {
-    const now = new Date(2026, 11, 14, 12);
-    const runs = [
-      run(new Date(2026, 11, 14, 9).toISOString(), 1.5),
-      run(new Date(2026, 11, 14, 10).toISOString(), 0.5),
-      run(new Date(2026, 11, 2, 9).toISOString(), 2),
-      run(new Date(2026, 10, 30, 9).toISOString(), 10),
-    ];
-    const days = costByDay(runs, now, 14);
-    expect(days).toHaveLength(14);
-    expect(days[13]).toEqual({ day: "2026-12-14", cost: 2 });
-    expect(days[0].day).toBe("2026-12-01");
-    expect(days.find((day) => day.day === "2026-12-02")?.cost).toBe(2);
-    expect(monthCost(runs, now)).toBe(4);
   });
 
   it("最近の失敗は、24 時間の中の不合格と失敗だけを新しい順に", () => {

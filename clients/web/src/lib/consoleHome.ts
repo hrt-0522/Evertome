@@ -1,8 +1,8 @@
-import type { BookStatusRow, RunListItem, TraceItem, YourTurn } from "../api/models";
+import type { BookStatusRow, TraceItem, YourTurn } from "../api/models";
 
 /**
  * Console Home（#515、ADR 0100）の数。決め方（待ち・あなたの番）はサーバーの状態（GET /status）で、
- * ここは全部の本をまとめて数えるだけ。費用は実行ごとの合計（RunTotals.cost_usd）を始まった日で足す。
+ * ここは全部の本をまとめて数えるだけ。費用は lib/usage.ts（GET /usage/daily、#541）。
  */
 
 export interface YourTurnEntry {
@@ -56,37 +56,6 @@ export function deliverySummary(rows: BookStatusRow[]): DeliverySummary {
 export function localDay(date: Date): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-export interface DayCost {
-  day: string;
-  cost: number;
-}
-
-/** 今日までの days 日の、日ごとの費用（実行の始まった日で数える） */
-export function costByDay(runs: RunListItem[], now: Date, days: number): DayCost[] {
-  const totals = new Map<string, number>();
-  for (const run of runs) {
-    const day = localDay(new Date(run.started_at));
-    totals.set(day, (totals.get(day) ?? 0) + run.totals.cost_usd);
-  }
-  const result: DayCost[] = [];
-  for (let back = days - 1; back >= 0; back -= 1) {
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
-    const day = localDay(date);
-    result.push({ day, cost: totals.get(day) ?? 0 });
-  }
-  return result;
-}
-
-/** 今月（地方時）に始まった実行の費用 */
-export function monthCost(runs: RunListItem[], now: Date): number {
-  return runs
-    .filter((run) => {
-      const started = new Date(run.started_at);
-      return started.getFullYear() === now.getFullYear() && started.getMonth() === now.getMonth();
-    })
-    .reduce((sum, run) => sum + run.totals.cost_usd, 0);
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

@@ -255,6 +255,9 @@ export const api = {
   deployments: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}/deployments", book(bookId))),
   publishConditions: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}/publish-conditions", book(bookId))),
   evaluations: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}/evaluations", book(bookId))),
+  /** 本と日ごとの費用（#534）。画面の時差で日を区切る（#541） */
+  dailyUsage: (query: { until: string; days: number; utc_offset_minutes: number }) =>
+    unwrap(http.GET("/api/v1/usage/daily", { params: { query } })),
   /** 採点の推移（#506）。評価の基盤のトップが本ごとに読む */
   scoreTrend: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}/evaluations/trend", book(bookId))),
   evaluate: (bookId: string, target: PublishTarget) =>

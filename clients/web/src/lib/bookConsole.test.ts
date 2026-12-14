@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BookSummary, StatusPublish, RunListItem } from "../api/models";
+import type { BookSummary, DailyUsage, StatusPublish } from "../api/models";
 import type { OverviewPhase } from "./bookOverview";
 import {
   bookCost,
@@ -110,14 +110,14 @@ describe("phaseStripState", () => {
 });
 
 describe("bookCost", () => {
-  const run = (started_at: string, cost_usd: number): RunListItem =>
-    ({ run_id: started_at, started_at, totals: { cost_usd } }) as unknown as RunListItem;
+  const usage = (date: string, book_id: string, cost_usd: number): DailyUsage =>
+    ({ date, book_id, cost_usd }) as DailyUsage;
 
-  it("全部の実行の費用、今月の費用、合格した章 1 つあたり", () => {
+  it("この本の費用（読んだ 1 年分）、今月の費用、合格した章 1 つあたり", () => {
     const now = new Date(2026, 11, 14, 12);
-    const runs = [run(new Date(2026, 10, 30, 9).toISOString(), 4), run(new Date(2026, 11, 2, 9).toISOString(), 2)];
-    expect(bookCost(runs, now, 3)).toEqual({ total: 6, month: 2, perChapter: 2 });
-    expect(bookCost(runs, now, 0)).toEqual({ total: 6, month: 2, perChapter: null });
+    const rows = [usage("2026-11-30", "b", 4), usage("2026-12-02", "b", 2), usage("2026-12-02", "other", 9)];
+    expect(bookCost(rows, "b", now, 3)).toEqual({ total: 6, month: 2, perChapter: 2 });
+    expect(bookCost(rows, "b", now, 0)).toEqual({ total: 6, month: 2, perChapter: null });
   });
 });
 

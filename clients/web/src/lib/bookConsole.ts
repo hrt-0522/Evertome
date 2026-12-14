@@ -1,6 +1,6 @@
-import type { BookSummary, RunListItem, StatusPublish } from "../api/models";
+import type { BookSummary, DailyUsage, StatusPublish } from "../api/models";
 import type { OverviewPhase } from "./bookOverview";
-import { monthCost } from "./consoleHome";
+import { monthCost, totalCost } from "./usage";
 
 /**
  * 本の Overview（#513、ADR 0101）の数字と欄を、本の状態から決める。画面は並べて描くだけ。
@@ -98,11 +98,12 @@ export interface BookCost {
   perChapter: number | null;
 }
 
-export function bookCost(runs: RunListItem[], now: Date, passedChapters: number): BookCost {
-  const total = runs.reduce((sum, run) => sum + (run.totals?.cost_usd ?? 0), 0);
+/** この本の費用（#541）：本と日ごとの費用（1 年分）をこの本で絞って足す */
+export function bookCost(usage: DailyUsage[], bookId: string, now: Date, passedChapters: number): BookCost {
+  const total = totalCost(usage, bookId);
   return {
     total,
-    month: monthCost(runs, now),
+    month: monthCost(usage, now, bookId),
     perChapter: passedChapters > 0 ? total / passedChapters : null,
   };
 }

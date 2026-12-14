@@ -17,12 +17,13 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useBooks, useLibraryRuns, useScoreTrends, useStatus, useTraces } from "../../api/hooks";
+import { useBooks, useDailyUsage, useLibraryRuns, useScoreTrends, useStatus, useTraces } from "../../api/hooks";
 import type { BookStatusRow, StatusPublish } from "../../api/models";
 import { i18n } from "../../i18n";
 import { graphName, traceName } from "../../i18n/vocab";
 import { roleLabel } from "../../lib/bookOverview";
-import { costByDay, deliverySummary, localDay, statusSummary } from "../../lib/consoleHome";
+import { deliverySummary, localDay, statusSummary } from "../../lib/consoleHome";
+import { costByDay } from "../../lib/usage";
 import { formatClock, formatDateTime, formatDuration, formatUsd } from "../../lib/format";
 import { generationSummary, observabilitySummary, scoreRow } from "../../lib/platformSummary";
 import { placeText, backupText } from "../../lib/statusBoard";
@@ -100,13 +101,11 @@ function ObservabilitySummary() {
   const now = useNowSnapshot();
   const since = localDay(new Date(now.getTime() - 24 * 60 * 60 * 1000));
   const traces = useTraces(null, { since });
-  const { data: books } = useBooks();
   const { data: board } = useStatus();
-  const bookIds = useMemo(() => (books ?? []).map((summary) => summary.book.id), [books]);
-  const { runs } = useLibraryRuns(bookIds);
+  const { data: usage } = useDailyUsage(now);
   const items = traces.items ?? [];
   const summary = observabilitySummary(items);
-  const today = costByDay(runs, now, 1)[0]?.cost ?? 0;
+  const today = costByDay(usage?.days ?? [], now, 1)[0]?.cost ?? 0;
   const quotaWaits = (board?.items ?? []).flatMap((row) =>
     row.waits.filter((wait) => wait.kind === "quota").map((wait) => ({ row, wait })),
   );
