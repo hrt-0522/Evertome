@@ -147,7 +147,8 @@ def walk_tutorial(page: Page, camera: Camera, url: str) -> None:
     # 手順 4：概要で進み具合を見る
     page.get_by_text("今ここ").first.wait_for(timeout=60_000)
     camera.shoot("overview-running")
-    expect(page.get_by_text("仕上げました。ここからは修正のフェーズです。")).to_be_visible(
+    # フェーズの帯で仕上げが済みになるまで（#513。詳しい図はたたんである）
+    expect(page.locator("[data-phase=finish][data-state=done]").first).to_be_visible(
         timeout=LOOP_TIMEOUT_MS
     )
     expect(page.get_by_text("ループは止まっています").first).to_be_visible(timeout=60_000)

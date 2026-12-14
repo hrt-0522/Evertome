@@ -75,11 +75,18 @@ def test_book_overview_requirements_and_design_docs_in_english(page, server, lib
 
     page.goto(f"{server.url}/books/{book.id}")
     page.get_by_role("region", name="Your turn").wait_for()
+    page.get_by_role("list", name="Phases", exact=True).get_by_text("Your turn").wait_for()
+    page.get_by_role("region", name="This book in numbers").get_by_text(
+        "First-pass rate"
+    ).wait_for()
+    page.get_by_text("Detailed loop diagram").click()  # 詳しい図はたたんである（#513）
     page.get_by_role("heading", name="The book-making loop").wait_for()
     page.get_by_role("list", name="Loop inside Write").get_by_text(
         "Reviewers", exact=True
     ).wait_for()
-    page.get_by_role("list", name="Phases").get_by_text("Start requirements").wait_for()
+    page.get_by_role("list", name="Phases (detailed diagram)").get_by_text(
+        "Start requirements"
+    ).wait_for()
 
     page.goto(f"{server.url}/books/{book.id}/requirements")
     page.get_by_role("region", name="Resources").wait_for()
