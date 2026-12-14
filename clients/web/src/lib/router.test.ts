@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   CHAPTER_TAB_LABELS,
-  NAV_GROUP_LABELS,
+  PLATFORM_LABELS,
+  PLATFORMS,
+  platformLink,
+  scoresLink,
   SECTION_LABELS,
   SHELL_LABELS,
   TAB_LABELS,
@@ -141,12 +144,13 @@ describe("トレースの場所（#349）", () => {
     });
   });
 
-  it("全体のトレースは、トレース › 試行の名前（本の一覧の下ではない）", () => {
-    expect(breadcrumbsFor({ section: "traces" })).toEqual([]);
+  it("全体のトレースは、Observability › Traces › 試行の名前（本の一覧の下ではない。#511）", () => {
+    expect(breadcrumbsFor({ section: "traces" }).map((crumb) => crumb.label)).toEqual(["Observability", "Traces"]);
     const crumbs = breadcrumbsFor({ section: "trace", traceBookId: "b", traceLabel: "ch01 の試行 1" });
-    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Traces", "ch01 の試行 1"]);
-    expect(crumbs[0].link).toMatchObject({ to: "/traces", search: { book: "b" } });
-    expect(crumbs[1].current).toBe(true);
+    expect(crumbs.map((crumb) => crumb.label)).toEqual(["Observability", "Traces", "ch01 の試行 1"]);
+    expect(crumbs[0].link).toMatchObject({ to: "/observability" });
+    expect(crumbs[1].link).toMatchObject({ to: "/traces", search: { book: "b" } });
+    expect(crumbs[2].current).toBe(true);
   });
 });
 
@@ -190,7 +194,7 @@ describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 00
     ...SECTION_LABELS,
     ...TAB_LABELS,
     ...CHAPTER_TAB_LABELS,
-    ...NAV_GROUP_LABELS,
+    ...PLATFORM_LABELS,
     ...SHELL_LABELS,
   };
 
@@ -200,8 +204,27 @@ describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 00
     }
   });
 
-  it("区切りは Build・Review・Deliver", () => {
-    expect(NAV_GROUP_LABELS).toEqual({ build: "Build", review: "Review", deliver: "Deliver" });
+  it("本の中の区切りと全体の Platforms は、サーバーの 4 つの基盤と同じ（#511、ADR 0095）", () => {
+    expect(PLATFORMS).toEqual(["generation", "evaluation", "observability", "delivery"]);
+    expect(PLATFORM_LABELS).toEqual({
+      generation: "Generation",
+      evaluation: "Evaluation",
+      observability: "Observability",
+      delivery: "Delivery",
+    });
+    expect(SHELL_LABELS.platforms).toBe("Platforms");
+  });
+
+  it("基盤のトップは /<基盤>、採点は本の中の /scores", () => {
+    for (const platform of PLATFORMS) expect(platformLink(platform)).toMatchObject({ to: `/${platform}` });
+    expect(scoresLink("b")).toMatchObject({ to: "/books/$bookId/scores", params: { bookId: "b" } });
+    expect(sectionLink("scores", "b")).toMatchObject({ to: "/books/$bookId/scores" });
+    expect(breadcrumbsFor({ section: "scores", bookId: "b", bookName: "題" }).map((crumb) => crumb.label)).toEqual([
+      "Books",
+      "題",
+      "Scores",
+    ]);
+    expect(breadcrumbsFor({ section: "platform", platform: "evaluation" })).toEqual([]);
   });
 
   it("本の中の項目は、GitHub・GitLab の言葉に合わせる", () => {
@@ -211,6 +234,7 @@ describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 00
       chapters: "Chapters",
       runs: "Runs",
       outputs: "Artifacts",
+      scores: "Scores",
       releases: "Releases",
       changes: "Changelog",
       finish: "Polish",

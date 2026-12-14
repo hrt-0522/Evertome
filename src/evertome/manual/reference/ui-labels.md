@@ -10,22 +10,25 @@
 |---|---|
 | Books | 本の一覧 |
 | Status | 全部の本の状態 |
-| Traces | トレースの一覧（章の試行ごと） |
+| Platforms | 4 つの基盤（上の帯の切り替えと、全体のメニューの見出し） |
+| Generation | 生成の基盤（基盤のトップと、本の中の区切り） |
+| Evaluation | 評価の基盤（基盤のトップと、本の中の区切り） |
+| Observability | 観測の基盤（基盤のトップと、本の中の区切り） |
+| Delivery | 配布の基盤（基盤のトップと、本の中の区切り） |
+| Traces | トレースの一覧（章の試行ごと。Observability の中） |
 | Settings | 設定（全体の設定と、本の中の本ごとの設定） |
 | User guide | ユーザーガイド（このガイドを画面で読む） |
 | All books | 本の一覧に戻る |
 | Overview | 本の概要（本の中）・実行の概要（実行の中のタブ） |
-| Build | 区切り（つくる） |
 | Requirements | 要件定義 |
 | Design docs | 設計書 |
 | Chapters | 章の一覧 |
 | Runs | 実行の一覧 |
-| Review | 区切り（確かめて直す） |
 | Polish | 仕上げ |
 | Revisions | 修正（本の中）・修正項目（章の中のタブ） |
 | Decisions | 決めごと台帳 |
 | Visited links | 参照したリンク |
-| Deliver | 区切り（届ける） |
+| Scores | 採点（Evaluation の中） |
 | Artifacts | 成果物 |
 | Releases | 公開 |
 | Changelog | 変更の記録 |

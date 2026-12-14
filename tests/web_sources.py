@@ -134,7 +134,7 @@ def place_names() -> list[str]:
         "CHAPTER_TAB_LABELS",
         "TAB_LABELS",
         "SECTION_LABELS",
-        "NAV_GROUP_LABELS",
+        "PLATFORM_LABELS",
         "SHELL_LABELS",
     ):
         block = re.search(rf"export const {constant}\b.*?= \{{(.*?)\}}", source, re.DOTALL)

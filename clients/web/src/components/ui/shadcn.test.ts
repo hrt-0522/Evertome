@@ -4,7 +4,19 @@ import { Button } from "@/components/ui/button";
 // shadcn/ui の基本の部品は、shadcn の CLI で入れたままの形で持つ（#400、ADR 0080）。
 // CLI の設定（components.json）と、CLI が出す形（import の先・クラスの書き方）から外れていないことを確かめる。
 // 上流との中身の差は、ネットにつないで `npm run ui:diff` で見る（ここでは外に出ない）
-const SHADCN_PARTS = ["alert", "badge", "button", "card", "dialog", "input", "sheet", "table", "tabs", "textarea"];
+const SHADCN_PARTS = [
+  "alert",
+  "badge",
+  "button",
+  "card",
+  "dialog",
+  "dropdown-menu",
+  "input",
+  "sheet",
+  "table",
+  "tabs",
+  "textarea",
+];
 
 const raw = (files: Record<string, string>) =>
   Object.fromEntries(Object.entries(files).map(([path, text]) => [path.split("/").pop()!, text]));
@@ -48,7 +60,7 @@ describe("上流との差を見る道具", () => {
     const diff: string = JSON.parse(rootFiles["package.json"]).scripts["ui:diff"];
     expect(
       diff
-        .match(/for part in ([a-z ]+);/)?.[1]
+        .match(/for part in ([a-z -]+);/)?.[1]
         .trim()
         .split(" "),
     ).toEqual(SHADCN_PARTS);

@@ -8,6 +8,9 @@ export const en: Messages = {
     resizeHint: "Drag to resize (double-click to reset)",
   },
   shell: {
+    serverOk: "Server OK",
+    serverCheck: "Check the server",
+    yourTurnPill: "Your turn {{count}}",
     tagline: "The book-making loop",
     navigation: "Navigation",
     breadcrumbs: "Breadcrumbs",
@@ -145,6 +148,34 @@ export const en: Messages = {
     stopped: "Stopped",
     updated: "Updated {{time}}",
     startWithRequirements: "Starts with requirements",
+  },
+  platform: {
+    byBook: "By book",
+    booksUnreadable: "Could not read the books",
+    noBooks: "No books yet. Create one from Books.",
+    generation: {
+      about:
+        "Runs the agent loop from requirements through planning, writing, polishing and revising. Polish and revisions are checks inside the loop, so they live here.",
+      byBook: "Open a book to see its requirements, design docs, chapters, runs, polish and revisions.",
+      status: "Every book's current phase, what it is waiting for, and your turn.",
+    },
+    evaluation: {
+      about: "Scores the exported book from the outside and shows whether it is getting better.",
+      byBook: "See each book's scores and publishing conditions.",
+    },
+    observability: {
+      about: "Shows what the agents did, where they spent time and money, and where they failed.",
+      byBook: "Open the trace list filtered to one book.",
+      traces: "Search traces per unit of work (one chapter attempt or one revision attempt) across books.",
+    },
+    delivery: {
+      about: "Exports the book in readable form, test-publishes and publishes it, and records changes.",
+      byBook: "See each book's releases and version history.",
+    },
+  },
+  scores: {
+    about:
+      "Machine scores for the exported book and the publishing conditions. Polish and revisions are checks inside the loop, so they are under Generation.",
   },
   status: {
     about:

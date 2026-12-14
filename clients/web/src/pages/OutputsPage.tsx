@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import { BookOpen, FileDown, type LucideIcon } from "lucide-react";
 import type { BookSummary, ChapterStatus } from "../api/models";
-import { EvaluationPanel } from "../components/book/EvaluationPanel";
 import { Link } from "@tanstack/react-router";
 import { SECTION_LABELS, releasesLink, siteHref } from "../lib/router";
 
@@ -18,7 +17,7 @@ const STATUS_STYLE: Record<ChapterStatus, string> = {
 };
 
 /**
- * 成果物：書き出した本（site/）を読むことと、機械の採点。章は検査に合格すると「合格」になる。人はまだ読んでいない。
+ * 成果物：書き出した本（site/）を読むこと。機械の採点は評価の基盤の「Scores」のページ（#511）。章は検査に合格すると「合格」になる。人はまだ読んでいない。
  * 公開とバージョンの記録は「公開」のページ（#360）。
  */
 export function OutputsPage({ summary }: { summary: BookSummary }) {
@@ -116,7 +115,6 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
         )}
         {writing?.conflicts && <p className="text-warning mt-3 text-[12px]">{t("outputs.conflicts")}</p>}
       </div>
-      <EvaluationPanel book={book} />
       <div className="grid gap-4 md:grid-cols-2">
         {LATER.map(({ icon: Icon, title, body }) => (
           <div key={title} className="border-border flex flex-col rounded-2xl border border-dashed p-5">

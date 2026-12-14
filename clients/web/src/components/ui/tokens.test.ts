@@ -71,6 +71,7 @@ describe("デザイントークン", () => {
       "wrap",
       "clip",
       "clip-padding",
+      "hidden",
       "dashed",
       "2",
       "x",
