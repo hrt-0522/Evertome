@@ -267,6 +267,7 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/v1/experiments"),
     ("POST", "/api/v1/experiments/{problem_set}:evaluate"),
     ("POST", "/api/v1/experiments/{problem_set}:evaluate-with-llm"),
+    ("GET", "/api/v1/experiments/{problem_set}/comparison"),
     ("POST", "/api/v1/books/{book_id}:evaluate-with-llm"),
     ("GET", "/api/v1/books/{book_id}/evaluations"),
     ("GET", "/api/v1/books/{book_id}/evaluations/trend"),

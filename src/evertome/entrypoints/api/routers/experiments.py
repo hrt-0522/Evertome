@@ -4,6 +4,8 @@
 要件書を確定して計画のループを始める。実験の本は公開しない（#522）。
 """
 
+from dataclasses import asdict
+
 from fastapi import APIRouter, Response
 
 from evertome.domain.book import Book
@@ -19,6 +21,7 @@ from evertome.entrypoints.api.routers.evaluations import (
 from evertome.entrypoints.api.schemas.books import BookInfo
 from evertome.entrypoints.api.schemas.experiments import (
     ExperimentBookEvaluation,
+    ExperimentComparison,
     ExperimentEvaluation,
     ExperimentLlmJobs,
     ExperimentRequest,
@@ -151,3 +154,22 @@ async def evaluate_experiment_with_llm(ctx: Context, problem_set: str) -> Experi
         job = ctx.evaluation_jobs.start(book.id, "llm_evaluation", params, None)
         jobs.append(JobInfo.of_job(job, book.id))
     return ExperimentLlmJobs(problem_set=problem_set, jobs=jobs, skipped=skipped)
+
+
+@router.get("/experiments/{problem_set}/comparison")
+def compare_experiment(ctx: Context, problem_set: str) -> ExperimentComparison:
+    """問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べる（#524）。
+
+    進み具合（関門を通った章・1 回目で通った章・試行の数）、使った量（トークン・時間）、
+    最新の実験の採点（項目ごとの平均）。読むだけで、本も利用枠も使わない。
+    """
+    books = experiment_books_or_404(ctx, problem_set)
+    store = evaluations_of(ctx).store
+    compared = experiments.compare_experiment(
+        problem_set,
+        books,
+        ctx.open_book,
+        experiments.run_totals_in,
+        store.runs,
+    )
+    return ExperimentComparison.model_validate(asdict(compared))

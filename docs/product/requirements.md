@@ -197,6 +197,7 @@
 | FR-EV-04 | 本の採点の記録を、実行ごと・物差しごとの点の推移として読み返せる。記録のファイルをその場で読んで集計し、置き場は増やさない（[design/evaluation.md](../design/evaluation.md) の置き場所と DuckDB、ADR 0092） | 済 | `get_score_trend` |
 | FR-EV-05 | モデルを比べるため、決まった要件書（問題のセット。バージョンを持ち、書き換えない）から、モデルの組み合わせごとに実験の本を何冊かまとめて作り、要件書を確定して本づくりを始められる。実験の本は公開しない（ADR 0096・0098、#521〜#523） | 済 | `list_problem_sets`・`start_experiment` |
 | FR-EV-06 | 実験の本は公開しないので、問題のセットの実験の本をまとめて、それぞれの最新の記録のバージョンで採点できる（機械はその場で、LLM は本ごとの仕事で）。採点役は本番の Opus に固定し、書き手のモデルを見せない（#536） | 済 | `evaluate_experiment`・`evaluate_experiment_with_llm` |
+| FR-EV-07 | 問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べられる：関門を通った章の割合・1 回目で通った割合・通った章あたりの試行・トークン・時間・最新の実験の採点（項目ごとの平均）。読むだけで、本も利用枠も使わない（#524） | 済 | `compare_experiment` |
 
 ### 3.14 まだ作っていない要件
 
@@ -250,6 +251,7 @@
 | `get_score_trend` | FR-EV-04 |
 | `list_problem_sets`・`start_experiment` | FR-EV-05 |
 | `evaluate_experiment`・`evaluate_experiment_with_llm` | FR-EV-06 |
+| `compare_experiment` | FR-EV-07 |
 
 ## 5. 決めていないこと
 
