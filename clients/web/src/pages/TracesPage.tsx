@@ -20,11 +20,11 @@ import {
 } from "../lib/router";
 
 export const RESULT_STYLE: Record<TraceResult, string> = {
-  passed: "bg-lime-400/10 text-lime-300",
-  failed: "bg-rose-400/10 text-rose-300",
-  running: "bg-cyan-400/10 text-cyan-300",
-  stopped: "bg-white/5 text-slate-300",
-  error: "bg-rose-400/10 text-rose-300",
+  passed: "bg-success/10 text-success",
+  failed: "bg-destructive/10 text-destructive",
+  running: "bg-primary/10 text-primary",
+  stopped: "bg-muted text-foreground",
+  error: "bg-destructive/10 text-destructive",
 };
 
 const column = dataColumns<TraceItem>();
@@ -34,7 +34,7 @@ function traceColumns(acrossBooks: boolean, t: TFunction) {
   const bookColumn = column.accessor("book_name", {
     header: t("traces.columns.book"),
     cell: ({ row: { original: trace } }) => (
-      <Link {...bookLink(trace.book_id)} className="text-slate-300 hover:underline">
+      <Link {...bookLink(trace.book_id)} className="text-foreground hover:underline">
         {trace.book_name}
       </Link>
     ),
@@ -44,7 +44,7 @@ function traceColumns(acrossBooks: boolean, t: TFunction) {
     column.accessor("label", {
       header: t("traces.columns.attempt"),
       cell: ({ row: { original: trace } }) => (
-        <Link {...traceLink(trace.book_id, trace.id)} className="font-medium text-slate-100 hover:underline">
+        <Link {...traceLink(trace.book_id, trace.id)} className="text-foreground font-medium hover:underline">
           {traceName(trace)}
         </Link>
       ),
@@ -59,31 +59,31 @@ function traceColumns(acrossBooks: boolean, t: TFunction) {
     }),
     column.accessor("rounds", {
       header: t("traces.columns.rounds"),
-      meta: { align: "right", className: "font-mono tabular-nums text-slate-300" },
+      meta: { align: "right", className: "font-mono tabular-nums text-foreground" },
       cell: ({ getValue }) => getValue() ?? "―",
     }),
     column.accessor("roles", {
       header: t("traces.columns.roles"),
       enableSorting: false,
-      meta: { className: "text-[12px] text-slate-400" },
+      meta: { className: "text-[12px] text-muted-foreground" },
       cell: ({ getValue }) => getValue().join(t("traces.roleSeparator")),
     }),
     column.accessor("start_time", {
       header: t("traces.columns.started"),
-      meta: { className: "text-[12px] text-slate-400 tabular-nums" },
+      meta: { className: "text-[12px] text-muted-foreground tabular-nums" },
       cell: ({ getValue }) => formatDateTime(getValue()),
     }),
     column.display({
       id: "duration",
       header: t("traces.columns.duration"),
-      meta: { align: "right", className: "font-mono text-[12px] text-slate-400" },
+      meta: { align: "right", className: "font-mono text-[12px] text-muted-foreground" },
       cell: ({ row: { original: trace } }) => formatDuration(secondsBetween(trace.start_time, trace.end_time)),
     }),
     column.accessor("run_id", {
       header: t("traces.columns.run"),
       meta: { className: "font-mono text-[11.5px]" },
       cell: ({ row: { original: trace } }) => (
-        <Link {...runLink(trace.book_id, trace.run_id, "trace")} className="text-slate-400 hover:underline">
+        <Link {...runLink(trace.book_id, trace.run_id, "trace")} className="text-muted-foreground hover:underline">
           {trace.run_id}
         </Link>
       ),
@@ -91,7 +91,7 @@ function traceColumns(acrossBooks: boolean, t: TFunction) {
   ];
 }
 
-const SELECT_CLASS = "border-input bg-background rounded-md border px-2 py-1.5 text-slate-100";
+const SELECT_CLASS = "border-input bg-background rounded-md border px-2 py-1.5 text-foreground";
 
 /**
  * トレース（全体の画面。#349、docs/design/ui.md 9 節）。仕事の単位（章の 1 試行・修正項目の 1 試行）を
@@ -120,7 +120,7 @@ export function TracesPage({ search }: { search: TraceSearch }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.traces}</h1>
+        <h1 className="text-foreground text-xl font-semibold">{SHELL_LABELS.traces}</h1>
         <p className="text-muted-foreground text-[13px]">{t("traces.about")}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3 text-[12.5px]">
@@ -196,7 +196,7 @@ export function TracesPage({ search }: { search: TraceSearch }) {
         </label>
       </div>
       <>
-        {error && <p className="text-[12px] text-rose-400">{error}</p>}
+        {error && <p className="text-destructive text-[12px]">{error}</p>}
         {items === null && !error ? (
           <div role="status" className="text-muted-foreground py-6 text-center text-[13px]">
             {t("traces.loading")}

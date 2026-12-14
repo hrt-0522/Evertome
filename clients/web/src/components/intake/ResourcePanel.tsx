@@ -69,18 +69,18 @@ export function ResourcePanel({
         void place(Array.from(event.dataTransfer.files));
       }}
       className={`mb-2 rounded-xl border border-dashed px-3 py-2 transition-colors ${
-        over ? "border-cyan-300/70 bg-cyan-400/10" : "border-white/15 bg-white/[0.02]"
+        over ? "border-primary/70 bg-primary/10" : "border-border bg-muted"
       }`}
     >
-      <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
+      <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-[12px]">
         <Paperclip size={13} className="text-muted-foreground" />
-        <span className="font-semibold text-slate-300">{t("resources.title")}</span>
+        <span className="text-foreground font-semibold">{t("resources.title")}</span>
         <span>{over ? t("resources.dropHere") : t("resources.drop")}</span>
         <button
           type="button"
           onClick={() => input.current?.click()}
           disabled={placing !== null}
-          className="rounded-lg bg-white/5 px-2 py-0.5 text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:opacity-40"
+          className="bg-muted text-foreground ring-border hover:bg-accent rounded-lg px-2 py-0.5 ring-1 disabled:opacity-40"
         >
           {t("resources.choose")}
         </button>
@@ -103,13 +103,13 @@ export function ResourcePanel({
             <ResourceRow key={resource.name} resource={resource} onRemove={() => void remove(resource.name)} />
           ))}
           {placing && (
-            <li className="flex items-center gap-2 text-[12px] text-cyan-200">
+            <li className="text-primary flex items-center gap-2 text-[12px]">
               <Loader2 size={13} className="animate-spin" /> {t("resources.placing", { name: placing })}
             </li>
           )}
         </ul>
       )}
-      {error && <div className="mt-1.5 text-[12px] text-rose-300">{error}</div>}
+      {error && <div className="text-destructive mt-1.5 text-[12px]">{error}</div>}
     </div>
   );
 }
@@ -121,9 +121,9 @@ function ResourceRow({ resource, onRemove }: { resource: IntakeResource; onRemov
     <li className="flex items-start gap-2 text-[12px]">
       <Icon size={13} className="text-muted-foreground mt-0.5 shrink-0" />
       <div className="min-w-0 flex-1">
-        <span className="break-all text-slate-200">{resource.name}</span>
+        <span className="text-foreground break-all">{resource.name}</span>
         <span className="text-muted-foreground ml-2">{formatSize(resource.size)}</span>
-        <div className={resource.readable ? "text-lime-300/80" : "text-amber-300"}>
+        <div className={resource.readable ? "text-success/80" : "text-warning"}>
           {!resource.readable && <TriangleAlert size={12} className="mr-1 inline -translate-y-px" />}
           {resource.summary}
         </div>
@@ -133,7 +133,7 @@ function ResourceRow({ resource, onRemove }: { resource: IntakeResource; onRemov
         onClick={onRemove}
         title={t("resources.remove")}
         aria-label={t("resources.removeNamed", { name: resource.name })}
-        className="text-muted-foreground rounded p-0.5 hover:bg-white/5 hover:text-rose-300"
+        className="text-muted-foreground hover:bg-muted hover:text-destructive rounded p-0.5"
       >
         <X size={13} />
       </button>

@@ -11,9 +11,9 @@ import { Input } from "../components/ui/input";
 import { SECTION_LABELS, chapterLink } from "../lib/router";
 
 const STATUS_STYLE: Record<ChapterItem["status"], string> = {
-  passed: "bg-lime-400/10 text-lime-300",
-  needs_human: "bg-amber-400/10 text-amber-300",
-  todo: "bg-white/5 text-slate-300",
+  passed: "bg-success/10 text-success",
+  needs_human: "bg-warning/10 text-warning",
+  todo: "bg-muted text-foreground",
 };
 
 const STATUS_OPTIONS: {
@@ -44,7 +44,7 @@ function chapterColumns(bookId: string, t: TFunction) {
     column.accessor("title", {
       header: t("chapters.column.title"),
       cell: ({ row: { original: chapter } }) => (
-        <Link {...chapterLink(bookId, chapter.id)} className="font-medium text-slate-100 hover:underline">
+        <Link {...chapterLink(bookId, chapter.id)} className="text-foreground font-medium hover:underline">
           {chapter.title || chapter.id}
         </Link>
       ),
@@ -59,12 +59,12 @@ function chapterColumns(bookId: string, t: TFunction) {
     }),
     column.accessor("attempts", {
       header: t("chapters.column.attempts"),
-      meta: { align: "right", className: "font-mono tabular-nums text-slate-300" },
+      meta: { align: "right", className: "font-mono tabular-nums text-foreground" },
     }),
     column.accessor((chapter) => noteText(chapter), {
       id: "note",
       header: t("chapters.column.note"),
-      meta: { className: "max-w-md text-[12px] text-slate-400" },
+      meta: { className: "max-w-md text-[12px] text-muted-foreground" },
     }),
   ];
 }
@@ -88,7 +88,7 @@ export function ChaptersPage({ bookId }: { bookId: string }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.chapters}</h1>
+        <h1 className="text-foreground text-xl font-semibold">{SECTION_LABELS.chapters}</h1>
         <p className="text-muted-foreground text-[13px]">
           {counts
             ? t("chapters.counts", {
@@ -106,7 +106,7 @@ export function ChaptersPage({ bookId }: { bookId: string }) {
           <select
             value={status}
             onChange={(event) => setStatus(event.target.value as NonNullable<ChapterQuery["status"]> | "")}
-            className="border-input bg-background rounded-md border px-2 py-1.5 text-slate-100"
+            className="border-input bg-background text-foreground rounded-md border px-2 py-1.5"
           >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -120,7 +120,7 @@ export function ChaptersPage({ bookId }: { bookId: string }) {
           <select
             value={minAttempts}
             onChange={(event) => setMinAttempts(Number(event.target.value))}
-            className="border-input bg-background rounded-md border px-2 py-1.5 text-slate-100"
+            className="border-input bg-background text-foreground rounded-md border px-2 py-1.5"
           >
             {ATTEMPT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -138,7 +138,7 @@ export function ChaptersPage({ bookId }: { bookId: string }) {
           />
         </label>
       </div>
-      {error && <p className="text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px]">{error}</p>}
       {items === null && !error ? (
         <div role="status" className="text-muted-foreground py-6 text-center text-[13px]">
           {t("chapters.loading")}

@@ -44,14 +44,14 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-start justify-between gap-2 border-b border-white/5 px-4 py-3">
+      <div className="border-border flex items-start justify-between gap-2 border-b px-4 py-3">
         <div className="min-w-0">
           <div className="text-muted-foreground flex items-center gap-2 text-[11px]">
             <span className={`h-2 w-2 rounded-full ${KIND_STYLE[kind].dot}`} />
             {kindLabel(kind)}
-            {running && <span className="text-cyan-300">{t("span.running")}</span>}
+            {running && <span className="text-primary">{t("span.running")}</span>}
           </div>
-          <div className="mt-0.5 truncate text-sm font-semibold text-slate-100" title={span.name}>
+          <div className="text-foreground mt-0.5 truncate text-sm font-semibold" title={span.name}>
             {span.name}
           </div>
           <div className="text-muted-foreground mt-0.5 font-mono text-[11px]">
@@ -64,21 +64,23 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
           type="button"
           onClick={onClose}
           aria-label={t("common.close")}
-          className="text-muted-foreground hover:text-slate-200"
+          className="text-muted-foreground hover:text-foreground"
         >
           <X size={16} />
         </button>
       </div>
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3">
         <section>
-          <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-slate-400">{t("span.attributes")}</h3>
+          <h3 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wide">
+            {t("span.attributes")}
+          </h3>
           <dl className="grid grid-cols-[minmax(0,44%)_1fr] gap-x-3 gap-y-1 font-mono text-[11px]">
             {attributes.map(([key, value]) => (
               <div key={key} className="contents">
                 <dt className="text-muted-foreground truncate" title={key}>
                   {key}
                 </dt>
-                <dd className="break-all text-slate-200">
+                <dd className="text-foreground break-all">
                   {typeof value === "object" ? JSON.stringify(value) : String(value)}
                 </dd>
               </div>
@@ -87,15 +89,15 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
         </section>
         {span.events.length > 0 && (
           <section>
-            <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-slate-400">{t("span.events")}</h3>
+            <h3 className="text-muted-foreground mb-1.5 text-[11px] font-semibold tracking-wide">{t("span.events")}</h3>
             <ul className="space-y-1.5">
               {span.events.map((event, index) => (
-                <li key={`${event.name}-${index}`} className="rounded-lg bg-white/[0.03] px-2.5 py-1.5">
+                <li key={`${event.name}-${index}`} className="bg-muted rounded-lg px-2.5 py-1.5">
                   <div className="flex justify-between font-mono text-[11px]">
-                    <span className="text-amber-200">{event.name}</span>
+                    <span className="text-warning">{event.name}</span>
                     <span className="text-muted-foreground">{formatClock(event.time)}</span>
                   </div>
-                  <pre className="mt-1 font-mono text-[10.5px] break-all whitespace-pre-wrap text-slate-400">
+                  <pre className="text-muted-foreground mt-1 font-mono text-[10.5px] break-all whitespace-pre-wrap">
                     {JSON.stringify(event.attributes, null, 1)}
                   </pre>
                 </li>
@@ -106,21 +108,21 @@ export function SpanDetail({ bookId, runId, span, running, now, onClose }: SpanD
         {logName && (
           <section>
             <div className="mb-1.5 flex items-center justify-between">
-              <h3 className="text-[11px] font-semibold tracking-wide text-slate-400">{t("span.sessionLog")}</h3>
+              <h3 className="text-muted-foreground text-[11px] font-semibold tracking-wide">{t("span.sessionLog")}</h3>
               <button
                 type="button"
                 onClick={loadLog}
-                className="inline-flex items-center gap-1 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-300 hover:bg-white/10"
+                className="bg-muted text-foreground hover:bg-accent inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px]"
               >
                 <FileText size={12} /> {log ? t("span.reread") : t("span.read")}
               </button>
             </div>
-            {logError && <div className="text-[11px] text-rose-300">{logError}</div>}
+            {logError && <div className="text-destructive text-[11px]">{logError}</div>}
             {log && (
               <ol className="space-y-1">
                 {log.map((entry, index) => (
-                  <li key={index} className="rounded bg-black/30 px-2 py-1 font-mono text-[10.5px] text-slate-400">
-                    <span className="text-cyan-300">{String(entry.type ?? "")}</span> {summarizeLogEntry(entry)}
+                  <li key={index} className="bg-inset text-muted-foreground rounded px-2 py-1 font-mono text-[10.5px]">
+                    <span className="text-primary">{String(entry.type ?? "")}</span> {summarizeLogEntry(entry)}
                   </li>
                 ))}
               </ol>

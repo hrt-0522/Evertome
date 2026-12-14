@@ -49,10 +49,10 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
       <div className="flex items-center gap-2">
         <span
           className={`h-2.5 w-2.5 rounded-full ${
-            status.alive ? "blink bg-cyan-300 shadow-[0_0_10px_#22d3ee]" : "bg-slate-600"
+            status.alive ? "blink bg-primary shadow-[0_0_10px_var(--primary)]" : "bg-secondary"
           }`}
         />
-        <span className="text-[13px] text-slate-200">
+        <span className="text-foreground text-[13px]">
           {status.alive
             ? stopping
               ? t("control.stopping")
@@ -61,7 +61,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
                 : t("control.running", { phase: graphName(status.graph, status.graph_label) })
             : t("control.stopped")}
         </span>
-        <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-400">
+        <span className="bg-muted text-muted-foreground rounded-md px-1.5 py-0.5 text-[11px]">
           {t("control.desiredLabel", { value: t(`control.desired.${status.desired}`) })}
         </span>
         {status.latest_run && <StatusBadge status={status.latest_run.status} />}
@@ -72,7 +72,7 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
           type="button"
           onClick={() => act("start")}
           disabled={pending !== null || (status.alive && !stopping) || restarting}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+          className="bg-primary/90 text-primary-foreground hover:bg-primary disabled:bg-secondary disabled:text-muted-foreground inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold disabled:cursor-not-allowed"
         >
           {pending === "start" ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
           {startLabel}
@@ -81,27 +81,27 @@ export function ControlBar({ summary, onChange }: { summary: BookSummary; onChan
           type="button"
           onClick={() => act("stop")}
           disabled={pending !== null || !status.alive || stopping}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-3.5 py-1.5 text-[13px] font-semibold text-slate-200 ring-1 ring-white/10 hover:bg-white/10 disabled:cursor-not-allowed disabled:text-slate-500"
+          className="bg-muted text-foreground ring-border hover:bg-accent disabled:text-muted-foreground inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[13px] font-semibold ring-1 disabled:cursor-not-allowed"
         >
           {pending === "stop" ? <Loader2 size={14} className="animate-spin" /> : <Square size={13} />}
           Stop
         </button>
       </div>
       {outdated && (
-        <div className="flex w-full flex-wrap items-center gap-3 rounded-lg bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200">
+        <div className="bg-warning/10 text-warning flex w-full flex-wrap items-center gap-3 rounded-lg px-3 py-2 text-[12px]">
           <span>{t("control.outdated")}</span>
           <button
             type="button"
             onClick={() => act("restart")}
             disabled={pending !== null}
-            className="ml-auto inline-flex items-center gap-1.5 rounded-md bg-amber-300/90 px-3 py-1 text-[12px] font-semibold text-slate-950 hover:bg-amber-200 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+            className="bg-warning/90 text-primary-foreground hover:bg-warning disabled:bg-secondary disabled:text-muted-foreground ml-auto inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[12px] font-semibold disabled:cursor-not-allowed"
           >
             {pending === "restart" ? <Loader2 size={13} className="animate-spin" /> : <RotateCw size={13} />}
             {t("control.restart")}
           </button>
         </div>
       )}
-      {error && <div className="w-full text-[12px] text-rose-300">{error}</div>}
+      {error && <div className="text-destructive w-full text-[12px]">{error}</div>}
     </div>
   );
 }

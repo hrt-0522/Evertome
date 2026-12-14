@@ -76,7 +76,7 @@ export function ResizeHandle({
       }}
       onPointerCancel={finish}
       onDoubleClick={() => onResize(rule.defaultWidth)}
-      className={`absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none hover:bg-cyan-400/30 active:bg-cyan-400/50 ${
+      className={`hover:bg-primary/30 active:bg-primary/50 absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none ${
         side === "left" ? (inGap ? "-left-3" : "-left-1") : inGap ? "-right-3" : "-right-1"
       } ${className}`}
     />

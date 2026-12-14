@@ -17,7 +17,7 @@ export function BucketTable({
   const { t } = useTranslation();
   const rows = Object.entries(buckets).map(([name, bucket]) => ({ name, ...bucket }));
   const columns = [
-    column.accessor("name", { header: nameLabel, meta: { className: "text-slate-200" } }),
+    column.accessor("name", { header: nameLabel, meta: { className: "text-foreground" } }),
     column.accessor("count", { header: t("metrics.column.count"), meta: NUMBER }),
     column.accessor("seconds", {
       header: t("metrics.column.time"),
@@ -41,7 +41,7 @@ export function BucketTable({
 
 type BucketRow = Bucket & { name: string };
 const column = dataColumns<BucketRow>();
-const NUMBER = { align: "right", className: "font-mono text-slate-300 tabular-nums" } as const;
+const NUMBER = { align: "right", className: "font-mono text-foreground tabular-nums" } as const;
 function tokenColumns(t: TFunction) {
   return [
     column.accessor("input_tokens", {
@@ -72,7 +72,7 @@ function errorsColumn(t: TFunction) {
     header: t("metrics.column.errors"),
     meta: NUMBER,
     cell: (info) => (
-      <span className={info.getValue() ? "text-rose-300" : "text-muted-foreground"}>{info.getValue()}</span>
+      <span className={info.getValue() ? "text-destructive" : "text-muted-foreground"}>{info.getValue()}</span>
     ),
   });
 }

@@ -36,10 +36,10 @@ export function DraftPanel({
         <div key={key}>
           <label
             htmlFor={`draft-field-${key}`}
-            className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-slate-300"
+            className="text-foreground mb-1 flex items-center gap-1.5 text-[12px] font-medium"
           >
             {field.title ?? key}
-            {required.has(key) && <span className="text-[10px] text-rose-300">{t("draft.required")}</span>}
+            {required.has(key) && <span className="text-destructive text-[10px]">{t("draft.required")}</span>}
           </label>
           {field.description && <div className="text-muted-foreground mb-1 text-[11px]">{field.description}</div>}
           <FieldEditor
@@ -66,7 +66,7 @@ export function DraftPanel({
               setSaving(false);
             }
           }}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-[12px] text-slate-100 hover:bg-white/15"
+          className="bg-accent text-foreground hover:bg-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px]"
         >
           <Save size={13} /> {t("draft.save")}
         </button>
@@ -75,27 +75,27 @@ export function DraftPanel({
         <button
           type="button"
           onClick={() => setLocal(null)}
-          className="text-muted-foreground ml-2 text-[12px] hover:text-slate-300"
+          className="text-muted-foreground hover:text-foreground ml-2 text-[12px]"
         >
           {t("draft.discard")}
         </button>
       )}
       <div
-        className={`rounded-xl px-3 py-2.5 text-[12px] ring-1 ${problems.length ? "bg-amber-400/5 ring-amber-400/20" : "bg-lime-400/5 ring-lime-400/20"}`}
+        className={`rounded-xl px-3 py-2.5 text-[12px] ring-1 ${problems.length ? "bg-warning/5 ring-warning/20" : "bg-success/5 ring-success/20"}`}
       >
         {problems.length ? (
           <>
-            <div className="mb-1 flex items-center gap-1.5 font-medium text-amber-200">
+            <div className="text-warning mb-1 flex items-center gap-1.5 font-medium">
               <AlertTriangle size={13} /> {t("draft.problems")}
             </div>
-            <ul className="list-disc space-y-0.5 pl-5 text-amber-100/80">
+            <ul className="text-warning/80 list-disc space-y-0.5 pl-5">
               {problems.map((problem) => (
                 <li key={problem}>{problem}</li>
               ))}
             </ul>
           </>
         ) : (
-          <div className="flex items-center gap-1.5 text-lime-200">
+          <div className="text-success flex items-center gap-1.5">
             <CheckCircle2 size={13} /> {t("draft.passed")}
           </div>
         )}
@@ -120,7 +120,7 @@ function FieldEditor({
 }) {
   const { t } = useTranslation();
   const inputClass =
-    "w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:outline-none focus:ring-cyan-400/50";
+    "w-full rounded-lg bg-inset px-3 py-2 text-[13px] text-foreground ring-1 ring-border placeholder:text-muted-foreground focus:outline-none focus:ring-primary/50";
 
   if (field.enum) {
     return (
@@ -182,7 +182,7 @@ function ListEditor({
       {values.map((item, index) => (
         <div
           key={`${item}-${index}`}
-          className="flex items-center gap-2 rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10"
+          className="bg-inset text-foreground ring-border flex items-center gap-2 rounded-lg px-3 py-1.5 text-[13px] ring-1"
         >
           <span className="flex-1">{item}</span>
           <button
@@ -190,7 +190,7 @@ function ListEditor({
             disabled={disabled}
             aria-label={t("draft.remove")}
             onClick={() => onChange(values.filter((_, i) => i !== index))}
-            className="text-muted-foreground hover:text-rose-300"
+            className="text-muted-foreground hover:text-destructive"
           >
             <X size={13} />
           </button>
@@ -210,7 +210,7 @@ function ListEditor({
             }
           }}
           placeholder={t("draft.addPlaceholder")}
-          className="flex-1 rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
+          className="bg-inset text-foreground ring-border placeholder:text-muted-foreground focus:ring-primary/50 flex-1 rounded-lg px-3 py-1.5 text-[13px] ring-1 focus:outline-none"
         />
         <button
           type="button"
@@ -219,7 +219,7 @@ function ListEditor({
             onChange([...values, entry.trim()]);
             setEntry("");
           }}
-          className="rounded-lg bg-white/5 px-2 text-slate-300 ring-1 ring-white/10 hover:bg-white/10 disabled:text-slate-600"
+          className="bg-muted text-foreground ring-border hover:bg-accent disabled:text-muted-foreground rounded-lg px-2 ring-1"
           aria-label={t("draft.add")}
         >
           <Plus size={14} />

@@ -10,11 +10,11 @@ import { Pill } from "./ui/StatusBadge";
 import { Panel } from "./ui/Panel";
 
 const FIELD =
-  "w-full rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
+  "w-full rounded-lg bg-inset px-3 py-1.5 text-[13px] text-foreground ring-1 ring-border placeholder:text-muted-foreground focus:ring-primary/50 focus:outline-none";
 const BUTTON =
-  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40";
+  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-border text-foreground hover:bg-muted disabled:opacity-40";
 const PRIMARY =
-  "rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
+  "rounded-lg bg-primary/90 px-3 py-1.5 text-[12.5px] font-semibold text-primary-foreground hover:bg-primary disabled:opacity-40";
 
 /** 「使ってはいけない言い方」を画面で書くときの区切り（読点・カンマ・改行）。 */
 function splitPhrases(text: string): string[] {
@@ -86,7 +86,7 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
         </span>
       }
     >
-      <p className="mb-3 text-[12.5px] text-slate-400">
+      <p className="text-muted-foreground mb-3 text-[12.5px]">
         {t("ledger.candidatesAbout", { decided: state.counts.decided, rejected: state.counts.rejected })}
       </p>
       {candidates.length > 0 && (
@@ -104,8 +104,8 @@ export function LedgerCandidates({ bookId }: { bookId: string }) {
           </button>
         </div>
       )}
-      {notice && <div className="mb-3 rounded-xl bg-cyan-400/10 px-4 py-2 text-[13px] text-cyan-100">{notice}</div>}
-      {error && <div className="mb-3 rounded-xl bg-rose-500/10 px-4 py-2 text-[13px] text-rose-200">{error}</div>}
+      {notice && <div className="bg-primary/10 text-primary mb-3 rounded-xl px-4 py-2 text-[13px]">{notice}</div>}
+      {error && <div className="bg-destructive/10 text-destructive mb-3 rounded-xl px-4 py-2 text-[13px]">{error}</div>}
       <ul className="space-y-2">
         {candidates.map((entry) => (
           <CandidateRow
@@ -151,29 +151,29 @@ function CandidateRow({
   const [avoid, setAvoid] = useState(entry.avoid.join(t("ledger.phraseSeparator")));
 
   return (
-    <li className="rounded-xl bg-white/[0.03] px-3 py-2.5 ring-1 ring-white/5">
+    <li className="bg-muted ring-border rounded-xl px-3 py-2.5 ring-1">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1 text-[13px]">
           <div className="flex flex-wrap items-center gap-2">
             <Pill tone="violet">{entry.kind}</Pill>
-            <span className="font-medium text-slate-100">{entry.subject}</span>
+            <span className="text-foreground font-medium">{entry.subject}</span>
             <span className="text-muted-foreground text-[11.5px]">
               {t("ledger.idAndPlace", { id: entry.id, place: entry.decided_in })}
             </span>
           </div>
           {editing ? (
             <div className="mt-2 space-y-2">
-              <label className="block text-[12px] text-slate-400">
+              <label className="text-muted-foreground block text-[12px]">
                 {t("ledger.value")}
                 <input className={FIELD} value={value} onChange={(event) => setValue(event.target.value)} />
               </label>
-              <label className="block text-[12px] text-slate-400">
+              <label className="text-muted-foreground block text-[12px]">
                 {t("ledger.avoidEdit")}
                 <input className={FIELD} value={avoid} onChange={(event) => setAvoid(event.target.value)} />
               </label>
             </div>
           ) : (
-            <div className="mt-1 space-y-0.5 text-slate-300">
+            <div className="text-foreground mt-1 space-y-0.5">
               <div>{t("ledger.valueShown", { value: entry.value })}</div>
               <div>
                 {t("ledger.avoidShown", {
@@ -184,7 +184,7 @@ function CandidateRow({
                 <div className="text-muted-foreground text-[12px]">{t("ledger.basis", { basis: entry.basis })}</div>
               )}
               {(entry.conflicts ?? []).map((conflict) => (
-                <div key={conflict.id} className="rounded-lg bg-rose-500/10 px-2 py-1 text-[12px] text-rose-100">
+                <div key={conflict.id} className="bg-destructive/10 text-destructive rounded-lg px-2 py-1 text-[12px]">
                   {t("ledger.conflict", {
                     id: conflict.id,
                     subject: conflict.subject,
@@ -194,7 +194,7 @@ function CandidateRow({
                 </div>
               ))}
               {entry.note && !(entry.conflicts ?? []).length && (
-                <div className="rounded-lg bg-amber-400/10 px-2 py-1 text-[12px] text-amber-100">{entry.note}</div>
+                <div className="bg-warning/10 text-warning rounded-lg px-2 py-1 text-[12px]">{entry.note}</div>
               )}
             </div>
           )}

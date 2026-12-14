@@ -8,9 +8,9 @@ import { formatDateTime } from "../lib/format";
 import { type ChangesSearch, SECTION_LABELS, changesLink, chapterLink } from "../lib/router";
 
 const BLOCK_STYLE: Record<DiffBlock["kind"], string> = {
-  same: "text-slate-400",
-  added: "border-l-2 border-emerald-400/70 bg-emerald-400/10 text-emerald-100",
-  removed: "border-l-2 border-rose-400/70 bg-rose-400/10 text-rose-100 line-through decoration-rose-300/50",
+  same: "text-muted-foreground",
+  added: "border-l-2 border-success/70 bg-success/10 text-success",
+  removed: "border-l-2 border-destructive/70 bg-destructive/10 text-destructive line-through decoration-destructive/50",
   skipped: "text-muted-foreground italic",
 };
 /** 章 1 つの本文の差分。開いたときだけ読む */
@@ -21,13 +21,13 @@ function ChapterDiffView({ bookId, version, change }: { bookId: string; version:
   const name = [change.chapter_id, change.title].filter(Boolean).join(" ");
   return (
     <li>
-      <details onToggle={(event) => setOpen(event.currentTarget.open)} className="rounded-lg border border-white/5">
+      <details onToggle={(event) => setOpen(event.currentTarget.open)} className="border-border rounded-lg border">
         <summary className="flex cursor-pointer items-baseline gap-3 px-3 py-2 text-[12.5px]">
-          <span className="min-w-0 flex-1 text-slate-100">{name}</span>
-          <span className="text-slate-300">{changeText(change)}</span>
+          <span className="text-foreground min-w-0 flex-1">{name}</span>
+          <span className="text-foreground">{changeText(change)}</span>
         </summary>
-        <div className="space-y-1 border-t border-white/5 px-3 py-2">
-          {diff.error && <p className="text-[12px] text-rose-400">{diff.error}</p>}
+        <div className="border-border space-y-1 border-t px-3 py-2">
+          {diff.error && <p className="text-destructive text-[12px]">{diff.error}</p>}
           {diff.loading && <p className="text-muted-foreground text-[12px]">{t("changes.loadingDiff")}</p>}
           {diff.data && (
             <ol aria-label={t("changes.diff", { name })} className="space-y-1 text-[12.5px] leading-relaxed">
@@ -49,7 +49,7 @@ function ChapterDiffView({ bookId, version, change }: { bookId: string; version:
           )}
           <Link
             {...chapterLink(bookId, change.chapter_id)}
-            className="inline-block text-[12px] text-cyan-200 hover:underline"
+            className="text-primary inline-block text-[12px] hover:underline"
           >
             {t("changes.openDraft")}
           </Link>
@@ -66,7 +66,7 @@ function VersionChangesView({ bookId, entry }: { bookId: string; entry: VersionE
   return (
     <section aria-label={t("changes.inThisRecord")} className="glass space-y-3 rounded-2xl p-5">
       <div>
-        <h2 className="text-[15px] font-semibold text-slate-100">{entry.message}</h2>
+        <h2 className="text-foreground text-[15px] font-semibold">{entry.message}</h2>
         <p className="text-muted-foreground text-[12px]">
           {formatDateTime(entry.recorded_at)}
           {t("changes.separator")}
@@ -74,7 +74,7 @@ function VersionChangesView({ bookId, entry }: { bookId: string; entry: VersionE
           {data && (data.parent ? t("changes.comparedWithParent") : t("changes.firstRecord"))}
         </p>
       </div>
-      {changes.error && <p className="text-[12px] text-rose-400">{changes.error}</p>}
+      {changes.error && <p className="text-destructive text-[12px]">{changes.error}</p>}
       {changes.loading && <p className="text-muted-foreground text-[12.5px]">{t("changes.loading")}</p>}
       {data && data.chapters.length === 0 && (
         <p className="text-muted-foreground text-[12.5px]">{t("changes.noChapters")}</p>
@@ -109,17 +109,17 @@ export function ChangesPage({ bookId, search }: { bookId: string; search: Change
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.changes}</h1>
-        <p className="mt-1 text-[13px] text-slate-400">{t("changes.about")}</p>
+        <h1 className="text-foreground text-[22px] font-semibold">{SECTION_LABELS.changes}</h1>
+        <p className="text-muted-foreground mt-1 text-[13px]">{t("changes.about")}</p>
       </div>
-      {versions.error && <p className="text-[12px] text-rose-400">{versions.error}</p>}
+      {versions.error && <p className="text-destructive text-[12px]">{versions.error}</p>}
       {versions.entries && entries.length === 0 && (
         <p className="text-muted-foreground text-[12.5px]">{t("changes.empty")}</p>
       )}
       {entries.length > 0 && (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <nav aria-label={t("changes.records")} className="glass rounded-2xl p-2">
-            <ol className="divide-y divide-white/5">
+            <ol className="divide-border divide-y">
               {entries.map((entry) => {
                 const current = entry.commit === selected?.commit;
                 const published = publishedLabels(history, entry.commit);
@@ -129,19 +129,16 @@ export function ChangesPage({ bookId, search }: { bookId: string; search: Change
                       {...changesLink(bookId, entry.commit)}
                       replace
                       aria-current={current ? "true" : undefined}
-                      className={`block rounded-lg px-3 py-2 text-[12.5px] hover:bg-white/5 ${current ? "bg-white/10" : ""}`}
+                      className={`hover:bg-muted block rounded-lg px-3 py-2 text-[12.5px] ${current ? "bg-accent" : ""}`}
                     >
                       <span className="text-muted-foreground block text-[11.5px]">
                         {formatDateTime(entry.recorded_at)}
                       </span>
-                      <span className="block text-slate-200">{entry.message}</span>
+                      <span className="text-foreground block">{entry.message}</span>
                       {published.length > 0 && (
                         <span className="mt-1 flex gap-1">
                           {published.map((label) => (
-                            <span
-                              key={label}
-                              className="rounded bg-cyan-400/10 px-1.5 py-0.5 text-[11px] text-cyan-200"
-                            >
+                            <span key={label} className="bg-primary/10 text-primary rounded px-1.5 py-0.5 text-[11px]">
                               {label}
                             </span>
                           ))}
@@ -157,7 +154,7 @@ export function ChangesPage({ bookId, search }: { bookId: string; search: Change
                 type="button"
                 onClick={() => void versions.loadOlder()}
                 disabled={versions.loadingOlder}
-                className="mt-2 w-full rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50"
+                className="border-border text-foreground hover:bg-muted mt-2 w-full rounded-lg border px-3 py-1.5 text-[12.5px] disabled:opacity-50"
               >
                 {t("changes.older")}
               </button>

@@ -28,7 +28,7 @@ export function RunTabs({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="mb-4 flex items-end justify-between border-b border-white/10">
+    <div className="border-border mb-4 flex items-end justify-between border-b">
       <nav aria-label={t("run.tabs")} className="flex gap-1 text-[13px]">
         {TABS.map((key) => {
           const Icon = TAB_ICONS[key];
@@ -40,8 +40,8 @@ export function RunTabs({
               aria-current={active ? "page" : undefined}
               className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 transition-colors ${
                 active
-                  ? "border-cyan-300 text-cyan-200"
-                  : "border-transparent text-slate-400 hover:border-white/20 hover:text-slate-200"
+                  ? "border-primary text-primary"
+                  : "text-muted-foreground hover:border-border hover:text-foreground border-transparent"
               }`}
             >
               <Icon size={15} className="shrink-0" />
@@ -50,10 +50,10 @@ export function RunTabs({
           );
         })}
       </nav>
-      <div className="mb-2 flex items-center gap-2 text-[11px] text-slate-400" role="status">
+      <div className="text-muted-foreground mb-2 flex items-center gap-2 text-[11px]" role="status">
         <span
           aria-hidden="true"
-          className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-lime-400 shadow-[0_0_8px_#a3e635]" : "bg-slate-600"}`}
+          className={`h-2 w-2 shrink-0 rounded-full ${connected ? "bg-success shadow-[0_0_8px_var(--success)]" : "bg-secondary"}`}
         />
         {connected ? t("run.live") : t("run.offline")}
       </div>

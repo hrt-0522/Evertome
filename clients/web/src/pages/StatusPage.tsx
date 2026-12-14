@@ -20,9 +20,9 @@ import {
 import { backupText, placeText, publishText, waitText } from "../lib/statusBoard";
 
 const WAIT_STYLE: Record<StatusWait, string> = {
-  quota: "bg-amber-400/10 text-amber-200",
-  person: "bg-cyan-400/10 text-cyan-200",
-  assets: "bg-violet-400/10 text-violet-200",
+  quota: "bg-warning/10 text-warning",
+  person: "bg-primary/10 text-primary",
+  assets: "bg-function/10 text-function",
 };
 
 const column = dataColumns<BookStatusRow>();
@@ -35,9 +35,9 @@ function phaseText(row: BookStatusRow, t: TFunction): string {
 
 const BACKUP_STYLE: Record<BookStatusRow["backup"]["state"], string> = {
   none: "text-muted-foreground",
-  ok: "text-slate-300",
-  behind: "text-amber-200",
-  error: "text-rose-300",
+  ok: "text-foreground",
+  behind: "text-warning",
+  error: "text-destructive",
 };
 
 /** 表の列。見出しと中の言葉は、今の言語で作る */
@@ -46,7 +46,7 @@ function makeColumns(t: TFunction) {
     column.accessor("title", {
       header: t("status.columns.book"),
       cell: ({ row: { original: row } }) => (
-        <Link {...bookLink(row.book_id)} className="font-medium text-slate-100 hover:underline">
+        <Link {...bookLink(row.book_id)} className="text-foreground font-medium hover:underline">
           {row.title}
         </Link>
       ),
@@ -54,9 +54,9 @@ function makeColumns(t: TFunction) {
     column.display({
       id: "phase",
       header: t("status.columns.phase"),
-      meta: { className: "text-[12.5px] text-slate-300" },
+      meta: { className: "text-[12.5px] text-foreground" },
       cell: ({ row: { original: row } }) =>
-        row.error ? <span className="text-rose-300">{row.error}</span> : phaseText(row, t),
+        row.error ? <span className="text-destructive">{row.error}</span> : phaseText(row, t),
     }),
     column.display({
       id: "place",
@@ -66,7 +66,7 @@ function makeColumns(t: TFunction) {
         row.alive ? (
           <Link
             {...tracesLink({ book: row.book_id, ...(row.place?.chapter_id ? { chapter: row.place.chapter_id } : {}) })}
-            className="text-slate-200 hover:underline"
+            className="text-foreground hover:underline"
           >
             {placeText(row.place)}
           </Link>
@@ -95,7 +95,7 @@ function makeColumns(t: TFunction) {
       meta: { align: "right", className: "font-mono tabular-nums" },
       cell: ({ row: { original: row } }) =>
         row.set_aside > 0 ? (
-          <Link {...chaptersLink(row.book_id)} className="text-amber-200 hover:underline">
+          <Link {...chaptersLink(row.book_id)} className="text-warning hover:underline">
             {row.set_aside}
           </Link>
         ) : (
@@ -117,11 +117,11 @@ function makeColumns(t: TFunction) {
               return (
                 <li key={item.id}>
                   {target.link ? (
-                    <Link {...target.link} className="text-cyan-200 hover:underline">
+                    <Link {...target.link} className="text-primary hover:underline">
                       {text}
                     </Link>
                   ) : (
-                    <Link {...bookLink(row.book_id)} hash={target.anchor} className="text-cyan-200 hover:underline">
+                    <Link {...bookLink(row.book_id)} hash={target.anchor} className="text-primary hover:underline">
                       {text}
                     </Link>
                   )}
@@ -138,7 +138,7 @@ function makeColumns(t: TFunction) {
       cell: ({ row: { original: row } }) => (
         <Link {...releasesLink(row.book_id)} className={`hover:underline ${BACKUP_STYLE[row.backup.state]}`}>
           {backupText(row.backup)}
-          {row.backup.error && <span className="block text-[11px] text-rose-300/80">{row.backup.error}</span>}
+          {row.backup.error && <span className="text-destructive/80 block text-[11px]">{row.backup.error}</span>}
         </Link>
       ),
     }),
@@ -150,13 +150,13 @@ function makeColumns(t: TFunction) {
         row.publish_slug === null ? (
           <span className="text-muted-foreground">{t("status.noSlug")}</span>
         ) : (
-          <Link {...releasesLink(row.book_id)} className="block text-slate-300 hover:underline">
-            <span className="font-mono text-[11.5px] text-slate-400">{row.publish_slug}</span>
+          <Link {...releasesLink(row.book_id)} className="text-foreground block hover:underline">
+            <span className="text-muted-foreground font-mono text-[11.5px]">{row.publish_slug}</span>
             <dl className="mt-0.5 space-y-0.5">
               {row.publish.map((item) => (
                 <div key={item.target} className="flex gap-1.5">
                   <dt className="text-muted-foreground">{publishTargetName(item.target)}</dt>
-                  <dd className={item.changes_since ? "text-amber-200" : undefined}>{publishText(item)}</dd>
+                  <dd className={item.changes_since ? "text-warning" : undefined}>{publishText(item)}</dd>
                 </div>
               ))}
             </dl>
@@ -166,7 +166,7 @@ function makeColumns(t: TFunction) {
   ];
 }
 
-const SELECT_CLASS = "border-input bg-background rounded-md border px-2 py-1.5 text-slate-100";
+const SELECT_CLASS = "border-input bg-background rounded-md border px-2 py-1.5 text-foreground";
 
 /**
  * 状態（全体の画面。#379、docs/design/ui.md 9 節）。全部の本を 1 行ずつ並べ、今どのエージェントが動き、
@@ -184,7 +184,7 @@ export function StatusPage({ search }: { search: StatusSearch }) {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.status}</h1>
+        <h1 className="text-foreground text-xl font-semibold">{SHELL_LABELS.status}</h1>
         <p className="text-muted-foreground text-[13px]">{t("status.about")}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3 text-[12.5px]">
@@ -210,7 +210,7 @@ export function StatusPage({ search }: { search: StatusSearch }) {
           </p>
         )}
       </div>
-      {error && <p className="text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px]">{error}</p>}
       {data === null && !error ? (
         <div role="status" className="text-muted-foreground py-6 text-center text-[13px]">
           {t("status.loading")}

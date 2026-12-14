@@ -10,9 +10,9 @@ import { formatDateTime } from "../../lib/format";
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
 const INPUT =
-  "min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 font-mono text-[12.5px] text-slate-100 disabled:opacity-50";
+  "min-w-0 flex-1 rounded-lg border border-border bg-popover px-2.5 py-1.5 font-mono text-[12.5px] text-foreground disabled:opacity-50";
 const QUIET_BUTTON =
-  "rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50";
+  "rounded-lg border border-border px-3 py-1.5 text-[12.5px] text-foreground hover:bg-muted disabled:opacity-50";
 
 // 画面に出す記録の数（API は 1 ページ 50 件で返す）
 const SHOWN_AT_FIRST = 8;
@@ -49,23 +49,23 @@ export function VersionHistoryPanel({ book }: { book: Book }) {
   return (
     <div className="glass space-y-4 rounded-2xl p-5">
       <div className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-violet-400/10 text-violet-300">
+        <div className="bg-function/10 text-function grid h-10 w-10 place-items-center rounded-xl">
           <History size={20} />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-slate-100">{t("versions.title")}</div>
-          <div className="text-[12.5px] text-slate-400">{t("versions.about")}</div>
+          <div className="text-foreground text-[15px] font-semibold">{t("versions.title")}</div>
+          <div className="text-muted-foreground text-[12.5px]">{t("versions.about")}</div>
         </div>
       </div>
-      {error && <p className="text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px]">{error}</p>}
       {backup && <BackupForm book={book} backup={backup} onChange={changeBackup} />}
       {entries && list.length === 0 && <p className="text-muted-foreground text-[12.5px]">{t("versions.empty")}</p>}
       {shown.length > 0 && (
-        <ol aria-label={t("versions.title")} className="divide-y divide-white/5 rounded-xl border border-white/5">
+        <ol aria-label={t("versions.title")} className="divide-border border-border divide-y rounded-xl border">
           {shown.map((entry) => (
             <li key={entry.commit} className="flex items-baseline gap-3 px-3 py-2 text-[12.5px]">
               <span className="text-muted-foreground w-36 shrink-0">{formatDateTime(entry.recorded_at)}</span>
-              <span className="min-w-0 flex-1 text-slate-200">{entry.message}</span>
+              <span className="text-foreground min-w-0 flex-1">{entry.message}</span>
               <span className="text-muted-foreground shrink-0 text-[11.5px]">
                 {entry.files_changed > 0 && t("versions.files", { count: entry.files_changed })}
                 <span className="font-mono">{entry.short}</span>
@@ -141,7 +141,7 @@ function BackupForm({
   return (
     <div className="space-y-2">
       {!backup.remote_url && (
-        <div className="flex items-center gap-3 rounded-xl border border-violet-400/20 bg-violet-400/5 p-3 text-[12.5px] text-slate-300">
+        <div className="border-function/20 bg-function/5 text-foreground flex items-center gap-3 rounded-xl border p-3 text-[12.5px]">
           <div className="min-w-0 flex-1">
             {book.publish_slug
               ? t("versions.createAbout", { repo: `book-${book.publish_slug}` })
@@ -151,7 +151,7 @@ function BackupForm({
             <button
               type="button"
               disabled={busy !== null}
-              className="shrink-0 rounded-lg bg-violet-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
+              className="bg-function text-foreground shrink-0 rounded-lg px-3 py-1.5 text-[12.5px] disabled:opacity-50"
               onClick={() => void run("create")}
             >
               {busy === "create" ? t("versions.creating") : t("versions.create")}
@@ -161,13 +161,13 @@ function BackupForm({
       )}
       {open ? (
         <form
-          className="space-y-2 rounded-xl border border-white/5 p-3"
+          className="border-border space-y-2 rounded-xl border p-3"
           onSubmit={(event) => {
             event.preventDefault();
             void run("save");
           }}
         >
-          <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
+          <label className="text-muted-foreground flex items-center gap-2 text-[12.5px]">
             <span className="w-40 shrink-0">{t("versions.url")}</span>
             <input
               aria-label={t("versions.url")}
@@ -183,7 +183,7 @@ function BackupForm({
             <button
               type="submit"
               disabled={busy !== null || draft.trim() === backup.remote_url}
-              className="rounded-lg bg-violet-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
+              className="bg-function text-foreground rounded-lg px-3 py-1.5 text-[12.5px] disabled:opacity-50"
             >
               {busy === "save" ? t("versions.sending") : t("versions.saveAndSend")}
             </button>
@@ -204,11 +204,11 @@ function BackupForm({
           </div>
         </form>
       ) : (
-        <div className="flex items-center gap-3 text-[12.5px] text-slate-400">
+        <div className="text-muted-foreground flex items-center gap-3 text-[12.5px]">
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="truncate">
               {t("versions.backup")}
-              <span className="font-mono text-slate-300">{backup.remote_url}</span>
+              <span className="text-foreground font-mono">{backup.remote_url}</span>
             </div>
             <div>
               {backup.unpushed === 0
@@ -227,11 +227,11 @@ function BackupForm({
         </div>
       )}
       {backup.last_error && (
-        <p className="text-[12px] whitespace-pre-wrap text-amber-300">
+        <p className="text-warning text-[12px] whitespace-pre-wrap">
           {t("versions.failed", { error: backup.last_error })}
         </p>
       )}
-      {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px] whitespace-pre-wrap">{error}</p>}
     </div>
   );
 }

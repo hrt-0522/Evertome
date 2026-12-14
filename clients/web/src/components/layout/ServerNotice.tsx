@@ -29,14 +29,11 @@ export function ServerNotice() {
 
 function Notice({ text, command }: { text: string; command: string }) {
   return (
-    <div
-      role="alert"
-      className="mb-4 flex items-start gap-3 rounded-xl bg-amber-400/10 px-4 py-3 ring-1 ring-amber-400/30"
-    >
-      <TriangleAlert size={16} className="mt-0.5 shrink-0 text-amber-300" />
-      <div className="min-w-0 text-[13px] text-amber-100">
+    <div role="alert" className="bg-warning/10 ring-warning/30 mb-4 flex items-start gap-3 rounded-xl px-4 py-3 ring-1">
+      <TriangleAlert size={16} className="text-warning mt-0.5 shrink-0" />
+      <div className="text-warning min-w-0 text-[13px]">
         <div>{text}</div>
-        <code className="mt-2 block overflow-x-auto rounded-md bg-black/40 px-2 py-1 font-mono text-[12px] whitespace-nowrap text-amber-50 select-all">
+        <code className="bg-inset text-warning mt-2 block overflow-x-auto rounded-md px-2 py-1 font-mono text-[12px] whitespace-nowrap select-all">
           {command}
         </code>
       </div>
