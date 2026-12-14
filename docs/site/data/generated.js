@@ -2904,6 +2904,15 @@ window.TC_DOCS.generated = {
    "description": "変化のイベント。受けた側は、知らせが来た資源を GET で読み直す。"
   },
   {
+   "method": "POST",
+   "path": "/api/v1/experiments",
+   "router": "experiments",
+   "function": "start_experiment",
+   "protected": true,
+   "summary": "Start Experiment",
+   "description": "問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。"
+  },
+  {
    "method": "GET",
    "path": "/api/v1/health",
    "router": "books",
@@ -2947,6 +2956,15 @@ window.TC_DOCS.generated = {
    "protected": false,
    "summary": "Get Library Links",
    "description": "すべての本をまたいだ一覧。URL ごとに、使った本を並べる。"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v1/problem-sets",
+   "router": "experiments",
+   "function": "list_problem_sets",
+   "protected": false,
+   "summary": "List Problem Sets",
+   "description": "道具に同梱した問題のセット（モデルを比べるための決まった要件書）。"
   },
   {
    "method": "GET",
@@ -3608,6 +3626,11 @@ window.TC_DOCS.generated = {
         "title": "Name",
         "type": "string"
        },
+       "problem_set": {
+        "description": "実験の本の題材の問題のセット（<id>@<バージョン>。なければ空）",
+        "title": "Problem Set",
+        "type": "string"
+       },
        "publish_slug": {
         "description": "公開用の名前（空なら未設定）",
         "title": "Publish Slug",
@@ -3632,7 +3655,8 @@ window.TC_DOCS.generated = {
        "created_at",
        "publish_slug",
        "experiment",
-       "model_lineup"
+       "model_lineup",
+       "problem_set"
       ],
       "title": "BookInfo",
       "type": "object"
@@ -6030,6 +6054,82 @@ window.TC_DOCS.generated = {
        "resync"
       ],
       "title": "EventPage",
+      "type": "object"
+     },
+     "ExperimentRequest": {
+      "additionalProperties": false,
+      "description": "問題のセットから、モデルの組み合わせごとに実験の本を作る。",
+      "properties": {
+       "copies": {
+        "default": 2,
+        "description": "組み合わせごとに作る冊数。LLM の答えは揺れるので 2 以上をすすめる",
+        "maximum": 3.0,
+        "minimum": 1.0,
+        "title": "Copies",
+        "type": "integer"
+       },
+       "lineups": {
+        "description": "比べるモデルの組み合わせ（重ねない）",
+        "items": {
+         "enum": [
+          "production",
+          "writers-opus",
+          "writers-sonnet",
+          "writers-haiku",
+          "writers-fable"
+         ],
+         "type": "string"
+        },
+        "maxItems": 5,
+        "minItems": 1,
+        "title": "Lineups",
+        "type": "array"
+       },
+       "problem_set": {
+        "description": "問題のセット（<id>@<バージョン>）",
+        "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?@[1-9][0-9]{0,3}$",
+        "title": "Problem Set",
+        "type": "string"
+       },
+       "simulate": {
+        "default": false,
+        "description": "作り物のセッションで動かす",
+        "title": "Simulate",
+        "type": "boolean"
+       },
+       "start": {
+        "default": true,
+        "description": "作ったらすぐ計画のループを始める",
+        "title": "Start",
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "problem_set",
+       "lineups"
+      ],
+      "title": "ExperimentRequest",
+      "type": "object"
+     },
+     "ExperimentStarted": {
+      "additionalProperties": false,
+      "properties": {
+       "books": {
+        "items": {
+         "$ref": "#/components/schemas/BookInfo"
+        },
+        "title": "Books",
+        "type": "array"
+       },
+       "problem_set": {
+        "$ref": "#/components/schemas/ProblemSetInfo"
+       }
+      },
+      "required": [
+       "problem_set",
+       "books"
+      ],
+      "title": "ExperimentStarted",
       "type": "object"
      },
      "FinishChecks": {
@@ -8696,6 +8796,54 @@ window.TC_DOCS.generated = {
        "type"
       ],
       "title": "ProblemDetails",
+      "type": "object"
+     },
+     "ProblemSetInfo": {
+      "additionalProperties": false,
+      "properties": {
+       "description": {
+        "title": "Description",
+        "type": "string"
+       },
+       "digest": {
+        "description": "中身の指紋（SHA-256）。使ったバージョンは書き換えない",
+        "title": "Digest",
+        "type": "string"
+       },
+       "ref": {
+        "description": "<id>@<バージョン>（例：git-basics@1）",
+        "title": "Ref",
+        "type": "string"
+       },
+       "title": {
+        "title": "Title",
+        "type": "string"
+       }
+      },
+      "required": [
+       "ref",
+       "title",
+       "description",
+       "digest"
+      ],
+      "title": "ProblemSetInfo",
+      "type": "object"
+     },
+     "ProblemSetList": {
+      "additionalProperties": false,
+      "properties": {
+       "items": {
+        "items": {
+         "$ref": "#/components/schemas/ProblemSetInfo"
+        },
+        "title": "Items",
+        "type": "array"
+       }
+      },
+      "required": [
+       "items"
+      ],
+      "title": "ProblemSetList",
       "type": "object"
      },
      "PublishConditions": {
@@ -16909,6 +17057,57 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/experiments": {
+     "post": {
+      "description": "問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。\n\nstart なら計画のループを始める（利用枠を使う）。同じ実験の本がもうあれば、何も作らずに 409。\n問題のセットがなければ 404、書き換えられていれば 400。",
+      "operationId": "start_experiment",
+      "requestBody": {
+       "content": {
+        "application/json": {
+         "schema": {
+          "$ref": "#/components/schemas/ExperimentRequest"
+         }
+        }
+       },
+       "required": true
+      },
+      "responses": {
+       "201": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ExperimentStarted"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Start Experiment",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/health": {
      "get": {
       "description": "生きているか（鍵なしで読める）。",
@@ -17217,6 +17416,47 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Get Library Links",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/problem-sets": {
+     "get": {
+      "description": "道具に同梱した問題のセット（モデルを比べるための決まった要件書）。",
+      "operationId": "list_problem_sets",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemSetList"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "List Problem Sets",
       "x-required-scope": "none"
      }
     },
@@ -18569,6 +18809,10 @@ window.TC_DOCS.generated = {
    "summary": "変化のイベント（#150。docs/design/api.md 4 節）。"
   },
   {
+   "path": "evertome/entrypoints/api/routers/experiments.py",
+   "summary": "問題のセットと、実験の本をまとめて作る操作（#523、ADR 0098）。"
+  },
+  {
    "path": "evertome/entrypoints/api/routers/finish.py",
    "summary": "仕上げ：報告と、仕上げエージェントが直した差分を読む。型は schemas/finish.py（#146）。"
   },
@@ -18657,6 +18901,10 @@ window.TC_DOCS.generated = {
    "summary": "変化のイベントの型（#150。docs/design/api.md 4 節）。"
   },
   {
+   "path": "evertome/entrypoints/api/schemas/experiments.py",
+   "summary": "問題のセットと実験の本の API の型（#523）。"
+  },
+  {
    "path": "evertome/entrypoints/api/schemas/finish.py",
    "summary": "仕上げの報告と、計画の文書（設計書・決めきれなかったこと・計画レビュー）の型（#146）。"
   },
@@ -18725,6 +18973,10 @@ window.TC_DOCS.generated = {
    "summary": "公開に出ている本を、あとから採点する流れを組む（#343。docs/design/evaluation.md の移り方 3）。"
   },
   {
+   "path": "evertome/entrypoints/experiments.py",
+   "summary": "問題のセットから、モデルの組み合わせごとに実験の本を作る手順（#523、ADR 0096・0098）。"
+  },
+  {
    "path": "evertome/entrypoints/launchd.py",
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
   },
@@ -18769,6 +19021,10 @@ window.TC_DOCS.generated = {
    "summary": "採点の記録（books/.evaluations/<本>.jsonl）を DuckDB でその場で読む（#506。ADR 0092）。"
   },
   {
+   "path": "evertome/evaluation/adapters/problem_sets.py",
+   "summary": "道具に同梱した問題のセット（evaluation/problem_sets/<id>/v<番号>.json）を読む（#523）。"
+  },
+  {
    "path": "evertome/evaluation/adapters/run_store.py",
    "summary": "採点の記録のファイル（#346）：books/.evaluations/<本の ID>.jsonl に 1 回 1 行で足していく。"
   },
@@ -18799,6 +19055,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/evaluation/domain/ports.py",
    "summary": "評価の基盤が外と話す口（docs/design/evaluation.md）。"
+  },
+  {
+   "path": "evertome/evaluation/domain/problem_sets.py",
+   "summary": "問題のセット：モデルや設定を比べるための、決まった要件書（docs/design/evaluation.md、#523）。"
   },
   {
    "path": "evertome/evaluation/domain/rubric.py",
@@ -18944,7 +19204,8 @@ window.TC_DOCS.generated = {
     "former_ids: tuple[str, ...]",
     "site_frozen: bool",
     "experiment: bool",
-    "model_lineup: str"
+    "model_lineup: str",
+    "problem_set: str"
    ],
    "methods": [
     "paths",
@@ -19314,7 +19575,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate, book_id, experiment, model_lineup)",
+    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
     "change_id(book, new_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
@@ -19584,7 +19845,7 @@ window.TC_DOCS.generated = {
     "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
-    "create(name, simulate, book_id, experiment, model_lineup)",
+    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
     "change_id(book, new_id)",
@@ -19930,6 +20191,7 @@ window.TC_DOCS.generated = {
     "audit: AuditLog",
     "browser_login: BrowserLogin | None",
     "evaluations: Evaluations | None",
+    "problem_sets: ProblemSetLibrary",
     "sessions: Sessions",
     "pending_logins: PendingLogins",
     "jobs: JobBoard | None",

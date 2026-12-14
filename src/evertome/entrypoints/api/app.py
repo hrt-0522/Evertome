@@ -66,6 +66,7 @@ from evertome.entrypoints.api.routers import (
     versions,
 )
 from evertome.entrypoints.api.routers import evaluations as evaluation_routes
+from evertome.entrypoints.api.routers import experiments as experiment_routes
 from evertome.entrypoints.api.routers import status as status_routes
 from evertome.entrypoints.api.routers.runs import run_router
 from evertome.entrypoints.api.security import (
@@ -276,6 +277,7 @@ def create_app(
         publish,
         versions,
         evaluation_routes,
+        experiment_routes,
     ):
         app.include_router(
             router.router,

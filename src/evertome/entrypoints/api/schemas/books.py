@@ -62,6 +62,9 @@ class BookInfo(ApiModel):
     publish_slug: str = Field(description="公開用の名前（空なら未設定）")
     experiment: bool = Field(description="実験の本か（モデルを比べるための本。#521）")
     model_lineup: str = Field(description="モデルの組み合わせ（本番の本はいつも production）")
+    problem_set: str = Field(
+        description="実験の本の題材の問題のセット（<id>@<バージョン>。なければ空）"
+    )
 
 
 class IntakeFieldText(ApiModel):
