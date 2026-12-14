@@ -40,7 +40,7 @@ src/evertome/
                   versioning/（本のバージョンを本のフォルダの git で記録し、控えに送る。#86。
                   控えのリポジトリを gh で作る。#100）
 ├── delivery/       配布の基盤（domain・application・adapters。生成を知らない。ADR 0047・design/delivery.md）
-├── evaluations/    評価の基盤（domain・application・adapters。生成と配布を知らない。ADR 0038）
+├── evaluation/     評価の基盤（domain・application・adapters。生成と配布を知らない。ADR 0038）
 ├── contracts/      基盤どうしの約束の型（標準ライブラリと Pydantic だけ。solution-strategy.md の約束 1〜5）
 ├── manual/         アプリに同梱する使い方
 ├── common/         files.py

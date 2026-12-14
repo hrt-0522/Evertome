@@ -12,6 +12,7 @@ from evertome.application.phases.write.roles import book_domains, make_roles
 from evertome.application.prompts import code_rules
 from evertome.common.files import read_json, write_json_atomic
 from evertome.domain.layout import BookPaths
+from evertome.domain.models import PRODUCTION
 from evertome.entrypoints.bootstrap import open_book
 from evertome.workflow import NodeContext
 
@@ -66,7 +67,7 @@ def context_for(root: Path, round_number: int = 1) -> NodeContext:
 
 
 def role(name: str):
-    return next(role for role in make_roles() if role.name == name)
+    return next(role for role in make_roles(PRODUCTION) if role.name == name)
 
 
 def test_gate_needs_the_output_saved_under_verify(tmp_path):

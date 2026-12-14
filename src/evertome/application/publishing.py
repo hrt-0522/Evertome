@@ -33,6 +33,9 @@ from evertome.domain.book import Book
 from evertome.domain.ports import BookCatalog
 from evertome.domain.publishing import check_slug
 
+EXPERIMENT_BOOK = (
+    "実験の本（モデルを比べるための本）は公開しません。読者に出す本は、本番の本として作ってください"
+)
 NO_SLUG = "公開用の名前（URL に使う英小文字の名前）が決まっていません。先に入れてください"
 NO_SITE = "書き出した本（site/index.html）がありません。章を書いて書き出してから公開してください"
 REBUILD_FAILED = "ページを組み直せなかったので、公開をやめました（何も公開していません）："
@@ -68,7 +71,12 @@ def set_publish_slug(catalog: BookCatalog, book: Book, slug: str) -> Book:
 
 
 def check_ready_to_publish(book: Book) -> None:
-    """写す前に分かる問題を確かめる。あれば NotReadyToPublishError（何も変えない）。"""
+    """写す前に分かる問題を確かめる。あれば NotReadyToPublishError（何も変えない）。
+
+    実験の本は、テスト公開・公開・戻す・リリースを作る、のどれもしない（#522、ADR 0096）。
+    """
+    if book.experiment:
+        raise NotReadyToPublishError(EXPERIMENT_BOOK)
     if not book.publish_slug:
         raise NotReadyToPublishError(NO_SLUG)
     if not (book.paths.site_dir / "index.html").is_file():

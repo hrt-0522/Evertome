@@ -9,7 +9,6 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from evertome.adapters.versioning.git_versioning import GitBookVersioning
-from evertome.application.models import MODELS
 from evertome.contracts.evaluation import EVENT_NAME, EvaluatorKind
 from evertome.delivery.adapters.release_store import JsonlDeploymentLedger
 from evertome.delivery.domain.deployments import (
@@ -19,6 +18,7 @@ from evertome.delivery.domain.deployments import (
 )
 from evertome.delivery.domain.publishing import PublishTarget
 from evertome.domain.layout import BookPaths
+from evertome.domain.models import PRODUCTION
 from evertome.domain.ports import DialogReply, DialogRequest
 from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.security import RequestGuard
@@ -29,8 +29,8 @@ from evertome.entrypoints.bootstrap import (
     open_book,
 )
 from evertome.entrypoints.evaluating import Evaluations, evaluate_published_book
-from evertome.evaluations.adapters.run_store import JsonlRunStore
-from evertome.evaluations.adapters.telemetry import OpenTelemetrySink
+from evertome.evaluation.adapters.run_store import JsonlRunStore
+from evertome.evaluation.adapters.telemetry import OpenTelemetrySink
 
 from .conftest import AUTH, fake_access, wait_for_job
 
@@ -237,7 +237,7 @@ def test_the_llm_grades_once_per_chapter_and_the_run_is_kept(llm_client, headers
     }
     # 原稿のある章 1 つにつき 1 回。道具は使わせない。モデルは役ごとの表から（Opus）
     (request,) = dialog.requests
-    assert request.allowed_tools == [] and request.model == MODELS["external_grader"]
+    assert request.allowed_tools == [] and request.model == PRODUCTION["external_grader"]
 
 
 def test_machine_runs_are_kept_too(client, headers, library):
@@ -262,3 +262,13 @@ def test_llm_grading_needs_a_connected_claude_and_a_published_book(
     )
     assert nothing.status_code == 400
     assert nothing.json()["code"] == "nothing_published"
+
+
+def test_score_trend_lists_each_run_and_criterion(client, headers, library):
+    book, _ = published_book(library)
+    client.post(f"/api/v1/books/{book.id}:evaluate", json={}, headers=headers)
+    response = client.get(f"/api/v1/books/{book.id}/evaluations/trend")
+    assert response.status_code == 200
+    points = response.json()["points"]
+    assert points and {point["rubric"] for point in points} == {"本文の機械の物差し"}
+    assert all(point["chapters"] >= point["scored"] >= point["passed"] for point in points)

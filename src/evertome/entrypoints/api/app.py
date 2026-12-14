@@ -77,7 +77,8 @@ from evertome.entrypoints.api.security import (
 from evertome.entrypoints.api.version import API_PREFIX, API_VERSION
 from evertome.entrypoints.evaluating import Evaluations
 from evertome.entrypoints.web_build import INSTALLED_DIR, screen_dir
-from evertome.evaluations.adapters.run_store import JsonlRunStore
+from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
+from evertome.evaluation.adapters.run_store import JsonlRunStore
 
 # Release から受け取った画面の置き場（clients/web をビルドしたもの。#495・#496）
 STATIC_DIR = INSTALLED_DIR
@@ -187,6 +188,7 @@ def create_app(
     evaluations = evaluations or Evaluations(
         store=JsonlRunStore(library.books_dir / ".evaluations"),
         logs_dir=library.books_dir / ".evaluations" / "logs",
+        trends=ScoreQueries(library.books_dir / ".evaluations"),
     )
     context = ApiContext(
         library,
