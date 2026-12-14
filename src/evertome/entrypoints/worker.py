@@ -118,7 +118,9 @@ def job_handlers(deps: JobDeps) -> dict[JobKind, Handler]:
         def open_versioning(wanted: str) -> BookVersioning | None:
             return deps.services_by_id(book_id).versioning if wanted == book.id else None
 
-        target = PublishTarget(job.params["target"])
+        # 実験の本（target が experiment）は公開の先を見ず、最新の記録を採点する（#536）
+        wanted = job.params["target"]
+        target = PublishTarget.PRODUCTION if book.experiment else PublishTarget(wanted)
         await asyncio.to_thread(
             evaluating.evaluate_with_llm,
             deps.evaluations,

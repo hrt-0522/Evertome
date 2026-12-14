@@ -1,11 +1,16 @@
 """評価（外からの採点）の型（#343）。記録の形は約束 3（contracts/evaluation.py）に合わせる。"""
 
+from typing import Literal
+
 from pydantic import Field
 
 from evertome.contracts.evaluation import ScoreLabel
 from evertome.delivery.domain.publishing import PublishTarget
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.schemas.versions import VersionProgress
+
+# 採点した先：公開の先（production・preview）か、実験の本の最新の記録（experiment。#536）
+EvaluatedTarget = Literal["production", "preview", "experiment"]
 
 
 class EvaluateRequest(ApiModel):
@@ -26,10 +31,10 @@ class EvaluationScore(ApiModel):
 
 
 class PublishedEvaluation(ApiModel):
-    """公開の先に出ている本を 1 回採点した結果。"""
+    """公開の先に出ている本（実験の本なら最新の記録）を 1 回採点した結果。"""
 
-    target: PublishTarget
-    release_id: str = Field(description="採点したリリース（約束 5）")
+    target: EvaluatedTarget
+    release_id: str = Field(description="採点したリリース（約束 5）。実験の本は空")
     book_version: str = Field(description="採点した本のバージョン（記録の commit）")
     rubric: str = Field(description="使った物差しの名前")
     evaluator_version: str = Field(description="採点役と物差しの指紋。違えば点を比べない")
@@ -67,7 +72,7 @@ class EvaluationRun(ApiModel):
     """残してある採点の 1 回（物差しごとに、いちばん新しいもの）。"""
 
     id: str
-    target: PublishTarget
+    target: EvaluatedTarget
     release_id: str
     book_version: str = Field(description="採点した本のバージョン")
     rubric: str = Field(description="使った物差しの名前")

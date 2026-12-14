@@ -265,6 +265,9 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/v1/books/{book_id}:evaluate"),
     ("GET", "/api/v1/problem-sets"),
     ("POST", "/api/v1/experiments"),
+    ("POST", "/api/v1/experiments/{problem_set}:evaluate"),
+    ("POST", "/api/v1/experiments/{problem_set}:evaluate-with-llm"),
+    ("GET", "/api/v1/experiments/{problem_set}/comparison"),
     ("POST", "/api/v1/books/{book_id}:evaluate-with-llm"),
     ("GET", "/api/v1/books/{book_id}/evaluations"),
     ("GET", "/api/v1/books/{book_id}/evaluations/trend"),
@@ -360,6 +363,7 @@ def test_every_operation_needs_a_key(client):
             "log_name",
             "number",
             "name",
+            "problem_set",
         ):
             concrete = concrete.replace("{" + name + "}", "x")
         if path.endswith("/events"):
