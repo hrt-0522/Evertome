@@ -45,6 +45,22 @@ flowchart LR
 - エンジンが import してよいのは OpenTelemetry の **API** だけ。SDK と送り先は `entrypoints/` で組み立てる（層の約束は変えない）。
 - エージェントとのやり取りの全文（`sessions/*.jsonl`）は送らない。大きく、本の中身そのものだから。今のように置き場所をスパンの属性（`graphloop.session_log`）に書く。
 
+## 観測の基盤の中（これから。ADR 0091）
+
+観測の仕事を 5 つの責任に分け、持ち主を決める。
+
+| 責任 | 持ち主 | 置き場所 |
+|---|---|---|
+| 作る（計装） | 記録を出す側（エンジン・評価・配布・画面のサーバー） | エンジンは `workflow/tracing/`。OpenTelemetry の API だけを使い、名前は約束 2（`contracts/telemetry.py`。#502） |
+| 集める | OpenTelemetry Collector（既製） | 設定は `infra/`（#381） |
+| 置く | 観測 | Collector が日付ごとのファイルに書く。閉じた月は Parquet。それまでは `observability/adapters/` が今の `spans.jsonl`・`live.json` を書く（エンジンは口 `SpanSink` に渡すだけ。#504） |
+| 探す・集計する | 観測 | `observability/application/`（問いごとの手順）と `observability/adapters/`（DuckDB で読む。#505、[ADR 0092](../adr/0092-duckdb-reads-records-in-place.md)） |
+| 見せる | 画面と既製のトレースの道具 | 画面は観測の API だけを読む。スパンを自由に探すのは既製の道具 |
+
+- 観測は「実行・グラフ・ノード・エージェント・仕事の単位」という一般の言葉で答える。章・周・関門の判定への読み替えは生成が持ち、`entrypoints/` が両方の答えを合わせる。
+- 観測はエンジンを import しない。記録の形と名前は約束 2 だけで知る。
+- `live.json`（今動いているスパン）は観測でなく実行の状態なので、エンジンの実行の状態の API に移す（移り方 4）。
+
 ## 約束（基盤どうしの約束 1〜3）
 
 基盤どうしは 5 つの約束を通してしか話さない。観測に関わるのは 1〜3。4（成果物を読む API）は評価の文書、5（公開できる本のバージョン）は配布の文書（[delivery.md](delivery.md)）で決める。どれも型（Pydantic）で書き、バージョンを付け、契約テストで守る。
@@ -133,7 +149,7 @@ Python のログにトレースの ID とスパンの ID を入れ、`loop.log` 
 
 1. 生成・評価・画面のサーバーは、OTLP で OpenTelemetry Collector に送る。Collector は画面のサーバーと同じく常駐させる。
 2. Collector は、OTLP の JSON Lines で日付ごとのファイルに書く。置き場は本のフォルダの外の 1 か所（推奨：`books/` と並べた `telemetry/<年>/<月>/<日>/`。道具の git には入れない）。置き場は設定で変えられるようにする。
-3. 画面と本をまたいだ分析は、DuckDB でそのファイルを読む。DuckDB の `read_json` で OTLP の JSON をそのまま読み、問いごとのビューを作る。コミュニティの otlp 拡張は成熟度を確かめるまで頼らない。
+3. 画面と本をまたいだ分析は、DuckDB でそのファイルを読む（取り込まない・置き場にしない・決まった SQL だけ・置き場の外は読ませない。[ADR 0092](../adr/0092-duckdb-reads-records-in-place.md)）。Collector の前は、今の `spans.jsonl` を同じ決まりで読む（#505）。DuckDB の `read_json` で OTLP の JSON をそのまま読み、問いごとのビューを作る。コミュニティの otlp 拡張は成熟度を確かめるまで頼らない。
 
 ### 残す期間（推奨）
 
@@ -160,6 +176,8 @@ Python のログにトレースの ID とスパンの ID を入れ、`loop.log` 
 ## 移り方
 
 どの段も、戻すときはその段の PR だけを戻せば済む大きさにする。
+
+観測を基盤として独立させる段（ADR 0091）は、この移り方の 3・4 の前に入れる：約束 2 を型に（#502）→ 観測の基盤を立てて読み方と集計を移す（#503）→ エンジンは口に渡すだけ（#504）→ DuckDB で読む（#505）。
 
 1. 約束 1〜3 を型で書き、名前の一覧にバージョンを付ける。契約テストを足す。
 2. Tracer を OpenTelemetry の API の上の薄い口にする。SDK は `entrypoints/` で組み立てる。今の `spans.jsonl` と OTLP を**両方**書く。（#334 で済み。トレースを仕事の単位で切るのは #348 で済み）

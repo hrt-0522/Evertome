@@ -37,6 +37,8 @@ flowchart TB
 | evaluations | 評価の基盤（外からの採点）。中は domain（物差し・口・機械と LLM の採点役・採点の 1 回）・application（採点の手順）・adapters（結果を OpenTelemetry に出す・約束 4 で章を読む・採点の記録のファイル）に分ける。LLM は Judge の口だけを知り、Claude につなぐのは entrypoints（#346）（[design/evaluation.md](../design/evaluation.md)、ADR 0038） | contracts、common、標準ライブラリ。adapters だけ OpenTelemetry の API。中では adapters・application → domain | 生成（application・domain・workflow・adapters）・配布・entrypoints。生成と配布からも import されない |
 | entrypoints/api | すべての入口が通る `/api/v1` の API（FastAPI のルーター、誤りは Problem Details）と画面の配信。部品（本の一覧・見回り・open_book）は外から受け取る | application、domain、workflow、common、FastAPI | adapters（bootstrap を通したものも含む） |
 
+基盤を第一の分け方にし、どの基盤の中も同じ 3 層にそろえる形（[ADR 0091](../adr/0091-platforms-first-layers-inside.md)、目指す形は [folders.md](folders.md)）に移る途中。移り終えると、表の domain・application・adapters は `generation/` の中に入り、observability（観測の基盤）が加わる。workflow のトレースは「記録を作る」だけになり、置く・読む・集計するは observability に移る。
+
 この向きは `pyproject.toml` の import-linter の契約に書いてあり、`uv run lint-imports` で確かめます。CI でも動くので、向きを破った PR は落ちます。
 
 ### 迷ったときの決め方
