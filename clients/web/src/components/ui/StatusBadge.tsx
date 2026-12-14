@@ -4,12 +4,12 @@ import type { RunStatus } from "../../api/models";
 import { i18n } from "../../i18n";
 
 const STATUS: Record<RunStatus, { className: string; icon: typeof CircleDot }> = {
-  running: { className: "text-cyan-300 bg-cyan-400/10 ring-cyan-400/30", icon: CircleDot },
-  waiting: { className: "text-amber-300 bg-amber-400/10 ring-amber-400/30", icon: Hourglass },
-  paused: { className: "text-amber-300 bg-amber-400/10 ring-amber-400/30", icon: PauseCircle },
-  completed: { className: "text-lime-300 bg-lime-400/10 ring-lime-400/30", icon: CheckCircle2 },
-  stopped: { className: "text-slate-300 bg-slate-400/10 ring-slate-400/30", icon: Square },
-  failed: { className: "text-rose-300 bg-rose-400/10 ring-rose-400/30", icon: OctagonX },
+  running: { className: "text-primary bg-primary/10 ring-primary/30", icon: CircleDot },
+  waiting: { className: "text-warning bg-warning/10 ring-warning/30", icon: Hourglass },
+  paused: { className: "text-warning bg-warning/10 ring-warning/30", icon: PauseCircle },
+  completed: { className: "text-success bg-success/10 ring-success/30", icon: CheckCircle2 },
+  stopped: { className: "text-foreground bg-muted-foreground/10 ring-muted-foreground/30", icon: Square },
+  failed: { className: "text-destructive bg-destructive/10 ring-destructive/30", icon: OctagonX },
 };
 
 export function statusLabel(status: RunStatus): string {
@@ -38,12 +38,12 @@ export function Pill({
   tone?: "slate" | "cyan" | "lime" | "amber" | "rose" | "violet";
 }) {
   const tones = {
-    slate: "text-slate-300 bg-white/5 ring-white/10",
-    cyan: "text-cyan-300 bg-cyan-400/10 ring-cyan-400/25",
-    lime: "text-lime-300 bg-lime-400/10 ring-lime-400/25",
-    amber: "text-amber-300 bg-amber-400/10 ring-amber-400/25",
-    rose: "text-rose-300 bg-rose-400/10 ring-rose-400/25",
-    violet: "text-violet-300 bg-violet-400/10 ring-violet-400/25",
+    slate: "text-foreground bg-muted ring-border",
+    cyan: "text-primary bg-primary/10 ring-primary/25",
+    lime: "text-success bg-success/10 ring-success/25",
+    amber: "text-warning bg-warning/10 ring-warning/25",
+    rose: "text-destructive bg-destructive/10 ring-destructive/25",
+    violet: "text-function bg-function/10 ring-function/25",
   };
   return (
     <span className={`inline-flex items-center rounded-md px-1.5 py-0.5 font-mono text-[11px] ring-1 ${tones[tone]}`}>

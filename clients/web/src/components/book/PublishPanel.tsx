@@ -29,7 +29,7 @@ export function SummaryText({ text }: { text: string }) {
     <p>
       {parts.map((part, index) =>
         index % 2 === 1 ? (
-          <a key={index} href={part} target="_blank" rel="noreferrer" className="font-mono text-cyan-300 underline">
+          <a key={index} href={part} target="_blank" rel="noreferrer" className="text-primary font-mono underline">
             {part}
           </a>
         ) : (
@@ -41,9 +41,9 @@ export function SummaryText({ text }: { text: string }) {
 }
 
 const INPUT =
-  "min-w-0 flex-1 rounded-lg border border-white/10 bg-slate-950/60 px-2.5 py-1.5 font-mono text-[12.5px] text-slate-100 disabled:opacity-50";
+  "min-w-0 flex-1 rounded-lg border border-border bg-popover px-2.5 py-1.5 font-mono text-[12.5px] text-foreground disabled:opacity-50";
 const QUIET_BUTTON =
-  "rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50";
+  "rounded-lg border border-border px-3 py-1.5 text-[12.5px] text-foreground hover:bg-muted disabled:opacity-50";
 
 /**
  * 公開（#74）：本のサイトを公開用の GitHub リポジトリに push し、Cloudflare Pages が出す。
@@ -59,15 +59,15 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
   return (
     <div className="glass space-y-4 rounded-2xl p-5">
       <div className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+        <div className="bg-primary/10 text-primary grid h-10 w-10 place-items-center rounded-xl">
           <Globe size={20} />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-slate-100">{t("publish.title")}</div>
-          <div className="text-[12.5px] text-slate-400">{t("publish.about")}</div>
+          <div className="text-foreground text-[15px] font-semibold">{t("publish.title")}</div>
+          <div className="text-muted-foreground text-[12.5px]">{t("publish.about")}</div>
         </div>
       </div>
-      {settingsError && <p className="text-[12px] text-rose-400">{settingsError}</p>}
+      {settingsError && <p className="text-destructive text-[12px]">{settingsError}</p>}
       {settings && <SettingsSummary settings={settings} />}
       {/* 保存した名前が変わったら、欄を新しい名前で作り直す */}
       <SlugForm key={book.publish_slug} book={book} onChange={onChange} />
@@ -88,11 +88,11 @@ function SettingsSummary({ settings }: { settings: PublishSettings }) {
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="truncate">
           {t("publish.repo")}
-          <span className="font-mono text-slate-300">{settings.repo_url || t("publish.notSet")}</span>
+          <span className="text-foreground font-mono">{settings.repo_url || t("publish.notSet")}</span>
         </div>
         <div className="truncate">
           {t("publish.site")}
-          <span className="font-mono text-slate-300">{settings.site_url || t("publish.notSet")}</span>
+          <span className="text-foreground font-mono">{settings.site_url || t("publish.notSet")}</span>
         </div>
       </div>
       <Link {...settingsLink()} className={QUIET_BUTTON}>
@@ -111,15 +111,15 @@ export function PublishSettingsPanel() {
   return (
     <section aria-label={t("publish.settings")} className="glass space-y-3 rounded-2xl p-4">
       <div className="flex items-center gap-3">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+        <div className="bg-primary/10 text-primary grid h-9 w-9 shrink-0 place-items-center rounded-xl">
           <Globe size={17} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold text-slate-100">{t("publish.settings")}</div>
+          <div className="text-foreground text-[14px] font-semibold">{t("publish.settings")}</div>
           <div className="text-muted-foreground text-[12px]">{t("publish.settingsAbout")}</div>
         </div>
       </div>
-      {error && <p className="text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px]">{error}</p>}
       {settings && <SettingsForm settings={settings} onSaved={setSettings} />}
     </section>
   );
@@ -151,15 +151,15 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
 
   if (!open) {
     return (
-      <div className="flex items-center gap-3 text-[12.5px] text-slate-400">
+      <div className="text-muted-foreground flex items-center gap-3 text-[12.5px]">
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="truncate">
             {t("publish.repo")}
-            <span className="font-mono text-slate-300">{settings.repo_url}</span>
+            <span className="text-foreground font-mono">{settings.repo_url}</span>
           </div>
           <div className="truncate">
             {t("publish.site")}
-            <span className="font-mono text-slate-300">{settings.site_url || t("publish.notSet")}</span>
+            <span className="text-foreground font-mono">{settings.site_url || t("publish.notSet")}</span>
           </div>
         </div>
         <button type="button" className={QUIET_BUTTON} onClick={() => setOpen(true)}>
@@ -170,13 +170,13 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
   }
   return (
     <form
-      className="space-y-2 rounded-xl border border-white/5 p-3"
+      className="border-border space-y-2 rounded-xl border p-3"
       onSubmit={(event) => {
         event.preventDefault();
         void save();
       }}
     >
-      <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
+      <label className="text-muted-foreground flex items-center gap-2 text-[12.5px]">
         <span className="w-40 shrink-0">{t("publish.repoUrl")}</span>
         <input
           aria-label={t("publish.repoUrl")}
@@ -187,7 +187,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
           onChange={(event) => setDraft({ ...draft, repo_url: event.target.value })}
         />
       </label>
-      <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
+      <label className="text-muted-foreground flex items-center gap-2 text-[12.5px]">
         <span className="w-40 shrink-0">{t("publish.siteUrlOptional")}</span>
         <input
           aria-label={t("publish.siteUrl")}
@@ -203,7 +203,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
         <button
           type="submit"
           disabled={busy || !draft.repo_url.trim()}
-          className="rounded-lg bg-cyan-600 px-3 py-1.5 text-[12.5px] text-white disabled:opacity-50"
+          className="bg-primary text-foreground rounded-lg px-3 py-1.5 text-[12.5px] disabled:opacity-50"
         >
           {t("publish.save")}
         </button>
@@ -222,7 +222,7 @@ function SettingsForm({ settings, onSaved }: { settings: PublishSettings; onSave
           </button>
         )}
       </div>
-      {error && <p className="text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px]">{error}</p>}
     </form>
   );
 }
@@ -256,7 +256,7 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
         void save();
       }}
     >
-      <label className="flex items-center gap-2 text-[12.5px] text-slate-400">
+      <label className="text-muted-foreground flex items-center gap-2 text-[12.5px]">
         <span className="w-40 shrink-0">{t("publish.slug")}</span>
         <input
           aria-label={t("publish.slugLabel")}
@@ -275,7 +275,7 @@ function SlugForm({ book, onChange }: { book: Book; onChange: () => void }) {
         </button>
       </label>
       <p className="text-muted-foreground mt-1 text-[11.5px]">{t("publish.slugHint")}</p>
-      {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive mt-1 text-[12px]">{error}</p>}
     </form>
   );
 }
@@ -333,7 +333,7 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
         <button
           type="button"
           disabled={busy !== null || blocker !== null}
-          className="rounded-lg border border-cyan-400/40 px-3.5 py-1.5 text-[13px] font-semibold text-cyan-200 hover:bg-cyan-400/10 disabled:opacity-50"
+          className="border-primary/40 text-primary hover:bg-primary/10 rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold disabled:opacity-50"
           onClick={() => void run("preview", () => api.publish(book.id, "preview"))}
         >
           {busy === "preview" ? t("publish.previewing") : t("publish.target.preview")}
@@ -341,7 +341,7 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
         <button
           type="button"
           disabled={busy !== null || blocker !== null || previewNow === null}
-          className="rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-50"
+          className="bg-primary/90 text-primary-foreground hover:bg-primary rounded-lg px-3.5 py-1.5 text-[13px] font-semibold disabled:opacity-50"
           onClick={() => void run("production", () => api.publish(book.id, "production"))}
         >
           {busy === "production" ? t("publish.publishing") : t("publish.target.production")}
@@ -360,11 +360,11 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
       {deployments && !blocker && (
         <ul
           aria-label={t("publish.environments")}
-          className="space-y-2 rounded-xl border border-white/5 p-3 text-[12.5px]"
+          className="border-border space-y-2 rounded-xl border p-3 text-[12.5px]"
         >
           {deployments.environments.map((item) => (
             <li key={item.target} className="space-y-1">
-              <div className="text-slate-300">
+              <div className="text-foreground">
                 <span className="mr-2 font-semibold">{t(`publish.target.${item.target}`)}</span>
                 {item.current ? (
                   deploymentLine(item.current)
@@ -398,9 +398,9 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
           ))}
         </ul>
       )}
-      {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px] whitespace-pre-wrap">{error}</p>}
       {summary !== null && (
-        <div className="rounded-xl border border-white/5 p-3 text-[12.5px] text-slate-300">
+        <div className="border-border text-foreground rounded-xl border p-3 text-[12.5px]">
           <SummaryText text={summary} />
           {!summary.includes("http") && !summary.includes(NOTHING_DONE) && (
             <p className="text-muted-foreground mt-1">
@@ -431,14 +431,14 @@ const chapterList = (ids: string[]) =>
 function ConditionsList({ conditions }: { conditions: PreviewConditions }) {
   const { t } = useTranslation();
   const { progress } = conditions;
-  const warn = "text-amber-300";
+  const warn = "text-warning";
   return (
     <div
       role="region"
       aria-label={t("publish.conditions")}
-      className="space-y-1 rounded-xl border border-white/5 p-3 text-[12.5px] text-slate-300"
+      className="border-border text-foreground space-y-1 rounded-xl border p-3 text-[12.5px]"
     >
-      <div className="font-semibold text-slate-200">
+      <div className="text-foreground font-semibold">
         {t("publish.conditionsTitle", { version: conditions.book_version.slice(0, 7) })}
       </div>
       {progress.recorded ? (

@@ -143,14 +143,14 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
         <button
           type="button"
           onClick={() => setEditing(false)}
-          className="mb-3 inline-flex items-center gap-1.5 text-[12px] text-slate-400 hover:text-cyan-200"
+          className="text-muted-foreground hover:text-primary mb-3 inline-flex items-center gap-1.5 text-[12px]"
         >
           <ArrowLeft size={13} /> {t("intake.backToDocument")}
         </button>
       )}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.intake}</h1>
+          <h1 className="text-foreground text-xl font-semibold">{SECTION_LABELS.intake}</h1>
           <p className="text-muted-foreground text-[13px]">
             {t("intake.about", { title: localized.title })}
             {committed &&
@@ -165,7 +165,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
           onClick={commit}
           disabled={!state.can_commit || busy || committing || unchanged}
           title={unchanged ? t("intake.unchanged") : undefined}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-violet-400 px-5 py-2.5 text-[14px] font-bold text-slate-950 shadow-[0_0_24px_rgba(34,211,238,0.25)] hover:brightness-110 disabled:cursor-not-allowed disabled:from-slate-700 disabled:to-slate-700 disabled:text-slate-400 disabled:shadow-none"
+          className="from-primary to-function text-primary-foreground disabled:from-muted disabled:to-muted disabled:text-muted-foreground inline-flex items-center gap-2 rounded-xl bg-gradient-to-r px-5 py-2.5 text-[14px] font-bold shadow-[0_0_24px_rgba(14,116,144,0.2)] hover:brightness-110 disabled:cursor-not-allowed disabled:shadow-none"
         >
           {committing ? <Loader2 size={16} className="animate-spin" /> : <Hammer size={16} />}
           {committed ? t("intake.createNewVersion") : t("intake.create")}
@@ -173,7 +173,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
       </div>
       {notice && <Notice text={notice} bookId={bookId} />}
       {(error || state.error) && (
-        <div className="mb-4 rounded-xl bg-rose-500/10 px-4 py-2.5 text-[13px] text-rose-200 ring-1 ring-rose-400/30">
+        <div className="bg-destructive/10 text-destructive ring-destructive/30 mb-4 rounded-xl px-4 py-2.5 text-[13px] ring-1">
           {error ?? state.error}
         </div>
       )}
@@ -189,7 +189,7 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
             {busy ? <Thinking activity={state.activity} /> : <QuestionCards form={form} disabled={busy} />}
             <div ref={bottom} />
           </div>
-          <div className="border-t border-white/5 px-4 py-3">
+          <div className="border-border border-t px-4 py-3">
             <ResourcePanel bookId={bookId} resources={state.resources ?? []} onChange={setState} />
             <Composer form={form} disabled={busy} onSubmit={answer} />
           </div>
@@ -222,9 +222,9 @@ export function IntakePage({ summary, reload }: { summary: BookSummary; reload: 
 function Notice({ text, bookId }: { text: string; bookId: string }) {
   const { t } = useTranslation();
   return (
-    <div className="mb-4 flex items-center justify-between rounded-xl bg-lime-400/10 px-4 py-2.5 text-[13px] text-lime-100 ring-1 ring-lime-400/30">
+    <div className="bg-success/10 text-success ring-success/30 mb-4 flex items-center justify-between rounded-xl px-4 py-2.5 text-[13px] ring-1">
       {text}
-      <Link {...bookLink(bookId)} className="font-semibold text-lime-200 underline-offset-2 hover:underline">
+      <Link {...bookLink(bookId)} className="text-success font-semibold underline-offset-2 hover:underline">
         {t("intake.viewOverview")}
       </Link>
     </div>
@@ -251,16 +251,16 @@ function Thinking({ activity }: { activity: IntakeActivity | null }) {
   const steps = activity?.steps ?? [];
   const hidden = (activity?.count ?? 0) - steps.length;
   return (
-    <div className="rounded-xl bg-cyan-400/[0.04] p-3 ring-1 ring-cyan-400/15">
-      <div className="flex items-center gap-2 text-[13px] text-cyan-200">
+    <div className="bg-primary/[0.04] ring-primary/15 rounded-xl p-3 ring-1">
+      <div className="text-primary flex items-center gap-2 text-[13px]">
         <Sparkles size={14} className="blink" />
         {steps.some(isResearch) ? t("intake.researching") : t("intake.thinking")}
         {seconds !== null && (
-          <span className="font-mono text-[11px] text-cyan-300/70">{t("intake.seconds", { count: seconds })}</span>
+          <span className="text-primary/70 font-mono text-[11px]">{t("intake.seconds", { count: seconds })}</span>
         )}
       </div>
       {steps.length > 0 && (
-        <ul className="mt-2 space-y-1 text-[12px] text-slate-400">
+        <ul className="text-muted-foreground mt-2 space-y-1 text-[12px]">
           {hidden > 0 && <li className="text-muted-foreground">{t("intake.more", { count: hidden })}</li>}
           {steps.map((step, index) => (
             <li key={`${step.time}-${index}`} className="flex gap-2">
@@ -290,19 +290,19 @@ function Message({ entry, say }: { entry: IntakeEntry; say: (text: string) => st
   return (
     <div className={`flex gap-2.5 ${agent ? "" : "flex-row-reverse"}`}>
       <div
-        className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${agent ? "bg-violet-400/15 text-violet-200" : "bg-cyan-400/15 text-cyan-200"}`}
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${agent ? "bg-function/15 text-function" : "bg-primary/15 text-primary"}`}
       >
         {agent ? <Bot size={15} /> : <User size={15} />}
       </div>
       <div className={`max-w-[88%] ${agent ? "" : "text-right"}`}>
         <div
           className={`inline-block rounded-2xl px-4 py-2.5 text-left text-[14px] leading-[1.8] ${
-            agent ? "bg-white/[0.05] text-slate-100" : "bg-cyan-400/10 whitespace-pre-wrap text-cyan-50"
+            agent ? "bg-muted text-foreground" : "bg-primary/10 text-primary whitespace-pre-wrap"
           }`}
         >
           {agent ? <AgentMessage text={body} /> : body}
           {agent && entry.questions && entry.questions.length > 0 && (
-            <ul className="mt-2 space-y-1 text-[13px] text-slate-400">
+            <ul className="text-muted-foreground mt-2 space-y-1 text-[13px]">
               {entry.questions.map((question) => (
                 <li key={question.id}>
                   {t("intake.bullet")}

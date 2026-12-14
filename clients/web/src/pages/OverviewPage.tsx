@@ -30,12 +30,12 @@ const LIVE = new Set(["running", "waiting"]);
 const EVENTS_SHOWN = 12;
 
 const EVENT_TONE: Record<TimelineEvent["kind"], string> = {
-  edge: "text-slate-300",
-  denied: "text-rose-300",
-  rate: "text-amber-300",
-  skill: "text-amber-300",
-  violation: "text-rose-300",
-  error: "text-rose-300",
+  edge: "text-foreground",
+  denied: "text-destructive",
+  rate: "text-warning",
+  skill: "text-warning",
+  violation: "text-destructive",
+  error: "text-destructive",
 };
 const ATTENTION = new Set<TimelineEvent["kind"]>(["denied", "rate", "skill", "violation", "error"]);
 
@@ -137,7 +137,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
                     setFollow(false);
                     setChosen(frame.graph);
                   }}
-                  className={`rounded-md px-1.5 py-0.5 font-mono text-[11.5px] ${frame.graph === graphName ? "bg-cyan-400/10 text-cyan-200" : "text-slate-400 hover:text-slate-200"}`}
+                  className={`rounded-md px-1.5 py-0.5 font-mono text-[11.5px] ${frame.graph === graphName ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`}
                 >
                   {frame.graph}
                   <span className="text-muted-foreground">.{frame.node}</span>
@@ -155,7 +155,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
                 setFollow(false);
                 setChosen(event.target.value);
               }}
-              className="rounded-md bg-white/5 px-2 py-1 font-mono text-[11px] text-slate-300 ring-1 ring-white/10"
+              className="bg-muted text-foreground ring-border rounded-md px-2 py-1 font-mono text-[11px] ring-1"
             >
               {Object.keys(graphs).map((name) => (
                 <option key={name} value={name}>
@@ -163,12 +163,12 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
                 </option>
               ))}
             </select>
-            <label className="flex items-center gap-1.5 text-[11px] whitespace-nowrap text-slate-400">
+            <label className="text-muted-foreground flex items-center gap-1.5 text-[11px] whitespace-nowrap">
               <input
                 type="checkbox"
                 checked={follow}
                 onChange={(event) => setFollow(event.target.checked)}
-                className="accent-cyan-400"
+                className="accent-primary"
               />
               {t("runOverview.follow")}
             </label>
@@ -201,14 +201,14 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
           actions={
             <button
               type="button"
-              className="text-muted-foreground text-[11px] hover:text-slate-300"
+              className="text-muted-foreground hover:text-foreground text-[11px]"
               onClick={() => setSelectedNode(null)}
             >
               {t("common.close")}
             </button>
           }
         >
-          <div className="space-y-2 text-[12px] text-slate-300">
+          <div className="text-foreground space-y-2 text-[12px]">
             <div className="flex flex-wrap gap-1.5">
               <Pill tone="violet">{selectedDef.kind}</Pill>
               {selectedDef.role && <Pill tone="cyan">{t("runOverview.role", { role: selectedDef.role })}</Pill>}
@@ -226,7 +226,7 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
               </div>
             </div>
             {selectedRole && (
-              <div className="text-[11.5px] text-slate-400">
+              <div className="text-muted-foreground text-[11.5px]">
                 {selectedRole.description}
                 <div className="text-muted-foreground mt-1 font-mono text-[10.5px]">
                   {t("runOverview.tools", {
@@ -243,17 +243,17 @@ export function OverviewPage({ data, now }: { data: RunData; now: number }) {
       {skillProblems.length > 0 && (
         <Panel
           title={
-            <span className="flex items-center gap-1.5 text-amber-200">
+            <span className="text-warning flex items-center gap-1.5">
               <AlertTriangle size={14} /> {t("runOverview.skillProblems")}
             </span>
           }
         >
           <ul className="space-y-1 text-[12px]">
             {skillProblems.map(([role, skill]) => (
-              <li key={role} className="text-slate-300">
+              <li key={role} className="text-foreground">
                 <span className="font-medium">{role}</span>
                 {t("runOverview.labelSeparator")}
-                <span className="font-mono text-amber-200">
+                <span className="text-warning font-mono">
                   {skill.configured.filter((name) => !skill.loaded.includes(name)).join(", ")}
                 </span>
                 {t("runOverview.notLoaded")}
@@ -313,8 +313,8 @@ function NowStrip({ detail, spans, now }: { detail: RunDetail; spans: Span[]; no
         title={t("runOverview.nowTitle")}
         trailing={t("runOverview.since", { time: formatDuration(secondsBetween(current.started_at, null, now)) })}
       >
-        <span className="font-medium text-cyan-100">{nodeLabel(graphs[current.graph], current.node)}</span>
-        {note && <span className="text-cyan-200/80">　{note}</span>}
+        <span className="text-primary font-medium">{nodeLabel(graphs[current.graph], current.node)}</span>
+        {note && <span className="text-primary/80">　{note}</span>}
       </Strip>
     );
   }
@@ -350,10 +350,10 @@ function NowStrip({ detail, spans, now }: { detail: RunDetail; spans: Span[]; no
 }
 
 const STRIP_TONE = {
-  cyan: "bg-cyan-400/10 text-cyan-200 ring-cyan-400/25",
-  amber: "bg-amber-400/10 text-amber-200 ring-amber-400/25",
-  lime: "bg-lime-400/10 text-lime-200 ring-lime-400/25",
-  slate: "bg-white/[0.04] text-slate-300 ring-white/10",
+  cyan: "bg-primary/10 text-primary ring-primary/25",
+  amber: "bg-warning/10 text-warning ring-warning/25",
+  lime: "bg-success/10 text-success ring-success/25",
+  slate: "bg-muted text-foreground ring-border",
 };
 
 function Strip({
@@ -405,8 +405,8 @@ function EventList({ spans }: { spans: Span[] }) {
               onClick={() => setOnlyAttention(option.value)}
               className={`rounded-full px-2.5 py-0.5 ring-1 ${
                 onlyAttention === option.value
-                  ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40"
-                  : "text-slate-400 ring-white/10 hover:text-slate-200"
+                  ? "bg-primary/15 text-primary ring-primary/40"
+                  : "text-muted-foreground ring-border hover:text-foreground"
               }`}
             >
               {option.label}
@@ -430,12 +430,12 @@ function EventList({ spans }: { spans: Span[] }) {
                 <button
                   type="button"
                   onClick={() => setOpened(open ? null : key)}
-                  className="grid w-full grid-cols-[64px_84px_minmax(0,1fr)] items-baseline gap-2 rounded-lg px-2 py-1 text-left text-[12px] hover:bg-white/[0.03]"
+                  className="hover:bg-muted grid w-full grid-cols-[64px_84px_minmax(0,1fr)] items-baseline gap-2 rounded-lg px-2 py-1 text-left text-[12px]"
                 >
                   <span className="text-muted-foreground font-mono text-[11px]">{formatClock(event.time)}</span>
                   <span className={`truncate ${EVENT_TONE[event.kind]}`}>{t(`runOverview.event.${event.kind}`)}</span>
                   <span
-                    className={`${open ? "break-all whitespace-pre-wrap" : "truncate"} ${ATTENTION.has(event.kind) ? EVENT_TONE[event.kind] : "text-slate-300"}`}
+                    className={`${open ? "break-all whitespace-pre-wrap" : "truncate"} ${ATTENTION.has(event.kind) ? EVENT_TONE[event.kind] : "text-foreground"}`}
                     title={open ? undefined : event.text}
                   >
                     {open ? event.text : shortenPaths(event.text)}
@@ -450,7 +450,7 @@ function EventList({ spans }: { spans: Span[] }) {
         <button
           type="button"
           onClick={() => setShowAll(!showAll)}
-          className="mt-1 ml-2 text-[11.5px] text-cyan-300 hover:text-cyan-200"
+          className="text-primary hover:text-primary mt-1 ml-2 text-[11.5px]"
         >
           {showAll ? t("runOverview.less") : t("runOverview.more", { count: filtered.length - EVENTS_SHOWN })}
         </button>
@@ -480,7 +480,7 @@ function AgentStrip({ spans }: { spans: Span[] }) {
     >
       <table className="w-full min-w-[560px] text-[12px]">
         <thead className="text-muted-foreground text-[11px]">
-          <tr className="border-b border-white/5">
+          <tr className="border-border border-b">
             <th className="px-4 py-2 text-left font-medium">{t("runOverview.column.role")}</th>
             <th className="px-3 text-left font-medium">{t("runOverview.column.node")}</th>
             <th className="px-3 text-left font-medium">{t("runOverview.column.outcome")}</th>
@@ -490,12 +490,12 @@ function AgentStrip({ spans }: { spans: Span[] }) {
             <th className="px-4 text-right font-medium">{t("runOverview.column.output")}</th>
           </tr>
         </thead>
-        <tbody className="font-mono text-slate-300">
+        <tbody className="text-foreground font-mono">
           {agents.map((span) => (
-            <tr key={span.span_id} className="border-b border-white/[0.03]">
-              <td className="px-4 py-1.5 font-sans text-slate-200">{String(span.attributes[ATTR.agent] ?? "")}</td>
+            <tr key={span.span_id} className="border-border border-b">
+              <td className="text-foreground px-4 py-1.5 font-sans">{String(span.attributes[ATTR.agent] ?? "")}</td>
               <td className="px-3">{String(span.attributes[ATTR.node] ?? "")}</td>
-              <td className={`px-3 ${span.status === "error" ? "text-rose-300" : ""}`}>
+              <td className={`px-3 ${span.status === "error" ? "text-destructive" : ""}`}>
                 {String(span.attributes[ATTR.outcome] ?? span.status ?? "")}
               </td>
               <td className="px-3 text-right">{formatDuration(secondsBetween(span.start_time, span.end_time))}</td>

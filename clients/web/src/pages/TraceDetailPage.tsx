@@ -57,7 +57,7 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
   return (
     <div className="space-y-4">
       <header className="space-y-1.5">
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-[12px]">
           <span className={`rounded-md px-1.5 py-0.5 text-[11px] ${RESULT_STYLE[trace.result]}`}>
             {t(`traces.result.${trace.result}`)}
           </span>
@@ -66,8 +66,8 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
           <span>{formatDuration(secondsBetween(trace.start_time, trace.end_time, now))}</span>
           <span>{t("traces.detail.spans", { count: trace.span_count })}</span>
         </div>
-        <h1 className="text-xl font-semibold text-slate-100">{traceName(trace)}</h1>
-        <p className="text-[12px] text-slate-400">
+        <h1 className="text-foreground text-xl font-semibold">{traceName(trace)}</h1>
+        <p className="text-muted-foreground text-[12px]">
           {t("traces.detail.run")} <span className="font-mono">{trace.run_id}</span> · {t("traces.detail.traceId")}{" "}
           <span className="font-mono">{trace.trace_id}</span>
           {t("traces.detail.traceIdHint")}
@@ -104,8 +104,8 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
           {selected && (
             <Panel className="h-[60vh] overflow-hidden" bodyClassName="h-full">
               <div className="flex h-full flex-col">
-                <div className="border-b border-white/5 px-3 py-2 text-[12px]">
-                  <Link {...runLink(bookId, trace.run_id, "trace")} className="text-cyan-300 hover:underline">
+                <div className="border-border border-b px-3 py-2 text-[12px]">
+                  <Link {...runLink(bookId, trace.run_id, "trace")} className="text-primary hover:underline">
                     {t("traces.detail.openRunTrace")}
                   </Link>
                 </div>
@@ -123,7 +123,7 @@ export function TraceDetailPage({ bookId, detail, now }: { bookId: string; detai
             </Panel>
           )}
           <section aria-label={t("traces.detail.verdicts")} className="space-y-2">
-            <h2 className="text-[14px] font-semibold text-slate-100">{t("traces.detail.verdicts")}</h2>
+            <h2 className="text-foreground text-[14px] font-semibold">{t("traces.detail.verdicts")}</h2>
             {trace.unit === "chapter" ? (
               <ChapterRounds rounds={detail.rounds} />
             ) : (

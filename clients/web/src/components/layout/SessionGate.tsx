@@ -46,23 +46,23 @@ export function SessionGate({ children }: { children: ReactNode }) {
     <main className="grid min-h-screen place-items-center p-6">
       <section aria-label={t("session.section")} className="glass w-full max-w-md space-y-3 rounded-2xl p-5">
         <div className="flex items-center gap-3">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+          <div className="bg-primary/10 text-primary grid h-9 w-9 place-items-center rounded-xl">
             <LockKeyhole size={17} />
           </div>
-          <div className="text-[14px] font-semibold text-slate-100">{t("session.required")}</div>
+          <div className="text-foreground text-[14px] font-semibold">{t("session.required")}</div>
         </div>
         {loginError && (
-          <p role="alert" className="rounded-lg bg-rose-500/10 px-3 py-2 text-[12.5px] text-rose-200">
+          <p role="alert" className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-[12.5px]">
             {t("session.failed", { error: loginError })}
           </p>
         )}
-        {providerReady === false && <p className="text-[12.5px] text-slate-400">{t("session.noProvider")}</p>}
+        {providerReady === false && <p className="text-muted-foreground text-[12.5px]">{t("session.noProvider")}</p>}
         {providerReady && (
           <>
-            <p className="text-[12.5px] text-slate-400">{t("session.withProvider")}</p>
+            <p className="text-muted-foreground text-[12.5px]">{t("session.withProvider")}</p>
             <a
               href={loginUrl(returnTo)}
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-600 px-3 py-1.5 text-[12.5px] text-white hover:bg-cyan-500"
+              className="bg-primary text-foreground hover:bg-primary inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-[12.5px]"
             >
               <LogIn size={14} /> {t("session.signIn")}
             </a>

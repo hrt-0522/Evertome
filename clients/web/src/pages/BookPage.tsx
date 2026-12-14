@@ -29,14 +29,14 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{book.name}</h1>
+        <h1 className="text-foreground text-xl font-semibold">{book.name}</h1>
         <p className="text-muted-foreground font-mono text-[11px]">{book.root}</p>
       </div>
       {!ENGLISH_NAME_PATTERN.test(book.id) && (
         <Alert role="status" data-book-id-notice>
           <AlertDescription>
             {t("bookPage.idNotice", { id: book.id })}{" "}
-            <Link {...bookSettingsLink(book.id)} className="text-cyan-300 underline">
+            <Link {...bookSettingsLink(book.id)} className="text-primary underline">
               {SECTION_LABELS.bookSettings}
             </Link>
             {t("bookPage.idNoticeAfter")}
@@ -56,7 +56,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
       </div>
       {latest?.error && (
         <Panel title={t("bookPage.latestError")}>
-          <pre className="font-mono text-[12px] whitespace-pre-wrap text-rose-200">{latest.error}</pre>
+          <pre className="text-destructive font-mono text-[12px] whitespace-pre-wrap">{latest.error}</pre>
         </Panel>
       )}
     </div>

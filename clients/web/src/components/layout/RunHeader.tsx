@@ -10,7 +10,7 @@ export function RunHeader({ run }: { run: RunRecord }) {
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
         <div className="flex items-center gap-3">
-          <h1 className="text-xl font-semibold text-slate-100">{run.graph}</h1>
+          <h1 className="text-foreground text-xl font-semibold">{run.graph}</h1>
           <StatusBadge status={run.status} />
           <span className="text-muted-foreground font-mono text-[11px]">v{run.graph_version}</span>
         </div>
@@ -20,18 +20,18 @@ export function RunHeader({ run }: { run: RunRecord }) {
         </div>
       </div>
       {run.status === "waiting" && run.wait_until && (
-        <div className="rounded-xl bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200 ring-1 ring-amber-400/30">
+        <div className="bg-warning/10 text-warning ring-warning/30 rounded-xl px-3 py-2 text-[12px] ring-1">
           {t("run.quotaWait", { time: formatDateTime(run.wait_until) })}
         </div>
       )}
       {run.status === "paused" && (
-        <div className="rounded-xl bg-amber-400/10 px-3 py-2 text-[12px] text-amber-200 ring-1 ring-amber-400/30">
+        <div className="bg-warning/10 text-warning ring-warning/30 rounded-xl px-3 py-2 text-[12px] ring-1">
           {t("run.paused", { reason: waitReasonText(run.wait_reason, run.wait_code, run.wait_values) })} (
           <code className="font-mono">resume {run.run_id}</code> {t("run.pausedHint")})
         </div>
       )}
       {run.status === "failed" && run.error && (
-        <div className="max-w-xl rounded-xl bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200 ring-1 ring-rose-400/30">
+        <div className="bg-destructive/10 text-destructive ring-destructive/30 max-w-xl rounded-xl px-3 py-2 text-[12px] ring-1">
           {run.error}
         </div>
       )}

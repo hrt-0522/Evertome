@@ -3,32 +3,41 @@
 /*
  * 見た目の決まり（デザイントークン。#369、ADR 0051、docs/design/components.md）。
  * 色・角の丸みはここだけで決め、部品とページは意味の名前（bg-primary・text-muted-foreground など）で使う。
- * 名前は shadcn/ui と同じ。画面は暗い色だけなので、明るい色の組は持たない（html に dark を付ける）。
+ * 名前は shadcn/ui と同じ。画面は明るい色（ベージュの地）だけなので、暗い色の組は持たない（#510、ADR 0094）。
+ * ページと部品は色を意味の名前でだけ書く（text-slate-300 のような色の名前は tokens.test.ts が止める）。
  */
 @custom-variant dark (&:is(.dark *));
 
 :root {
   --radius: 0.625rem;
-  --background: #0a0e16; /* 画面の地 */
-  --foreground: #e6eaf2; /* ふつうの文字 */
-  --card: rgb(255 255 255 / 0.035); /* 区切った面 */
-  --card-foreground: #e6eaf2;
-  --popover: #111827; /* 浮いた面（ダイアログ・選択肢） */
-  --popover-foreground: #e6eaf2;
-  --primary: #22d3ee; /* いちばんの操作・選んでいるもの（エージェントの色と同じ水色） */
-  --primary-foreground: #020617;
-  --secondary: rgb(255 255 255 / 0.06); /* 二番目の操作 */
-  --secondary-foreground: #e6eaf2;
-  --muted: rgb(255 255 255 / 0.05); /* 控えめな面 */
-  --muted-foreground: #94a3b8; /* 控えめな文字（説明など） */
-  --accent: rgb(255 255 255 / 0.08); /* 指したときの面 */
-  --accent-foreground: #f8fafc;
-  --destructive: #fb7185; /* 消す・失敗 */
-  --success: #a3e635; /* 終わった・合格 */
-  --warning: #fbbf24; /* 待ち・注意 */
-  --border: rgb(255 255 255 / 0.1); /* 線 */
-  --input: rgb(255 255 255 / 0.12); /* 入力の枠 */
-  --ring: #22d3ee; /* キーボードで選んでいる印 */
+  --background: #f4efe4; /* 画面の地（生成りのベージュ） */
+  --foreground: #2a2620; /* ふつうの文字 */
+  --card: #fffcf5; /* 区切った面（地より少し白い） */
+  --card-foreground: #2a2620;
+  --popover: #fffcf5; /* 浮いた面（ダイアログ・選択肢・チャット欄） */
+  --popover-foreground: #2a2620;
+  --primary: #0b5a6e; /* いちばんの操作・選んでいるもの・エージェント（深い青緑。地との比 4.5 以上） */
+  --primary-foreground: #ffffff;
+  --secondary: rgb(70 50 20 / 0.08); /* 二番目の操作 */
+  --secondary-foreground: #2a2620;
+  --muted: rgb(70 50 20 / 0.05); /* 控えめな面 */
+  --muted-foreground: #5e5a52; /* 控えめな文字（説明など） */
+  --accent: rgb(70 50 20 / 0.09); /* 指したときの面 */
+  --accent-foreground: #1c1915;
+  --destructive: #9f1239; /* 消す・失敗 */
+  --success: #3f6212; /* 終わった・合格 */
+  --warning: #92400e; /* 待ち・注意・あなたの番 */
+  --function: #6d28d9; /* 決まった処理（関数）のノード */
+  --border: rgb(70 50 20 / 0.14); /* 線 */
+  --input: rgb(70 50 20 / 0.22); /* 入力の枠 */
+  --input-surface: #fffefa; /* 入力欄の中 */
+  --inset: rgb(70 50 20 / 0.06); /* へこんだ面（コード・ログ） */
+  --sidebar: #ede6d7; /* 左の案内・上の帯 */
+  --series-1: #2f6fc4; /* グラフの系列（palette.ts と同じ） */
+  --series-2: #c2410c;
+  --series-3: #0f7d5c;
+  --series-4: #a16207;
+  --ring: #0b5a6e; /* キーボードで選んでいる印 */
 }
 
 @theme inline {
@@ -49,6 +58,14 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-function: var(--function);
+  --color-input-surface: var(--input-surface);
+  --color-inset: var(--inset);
+  --color-sidebar: var(--sidebar);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -60,20 +77,19 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
-/* 前からの名前（ページが使っている）。ループの図の色（agent・function）はここにだけある */
+/* 前からの名前（ページが使っている）。値は上の意味の名前と同じにする */
 @theme {
   --font-sans: "Inter Variable", "Noto Sans JP Variable", system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
-  --color-ink: #0a0e16;
-  --color-panel: rgb(255 255 255 / 0.035);
-  --color-line: rgb(255 255 255 / 0.08);
-  --color-text: #e6eaf2;
-  --color-faint: #64748b;
-  --color-agent: #22d3ee;
-  --color-function: #a78bfa;
-  --color-ok: #a3e635;
-  --color-wait: #fbbf24;
-  --color-bad: #fb7185;
+  --color-ink: var(--background);
+  --color-panel: var(--card);
+  --color-line: var(--border);
+  --color-text: var(--foreground);
+  --color-faint: var(--muted-foreground);
+  --color-agent: var(--primary);
+  --color-ok: var(--success);
+  --color-wait: var(--warning);
+  --color-bad: var(--destructive);
 }
 
 html,
@@ -94,13 +110,13 @@ body {
   0%,
   100% {
     box-shadow:
-      0 0 0 3px rgb(34 211 238 / 0.18),
-      0 0 18px rgb(34 211 238 / 0.25);
+      0 0 0 3px rgb(14 116 144 / 0.18),
+      0 0 18px rgb(14 116 144 / 0.2);
   }
   50% {
     box-shadow:
-      0 0 0 6px rgb(34 211 238 / 0.08),
-      0 0 36px rgb(34 211 238 / 0.45);
+      0 0 0 6px rgb(14 116 144 / 0.08),
+      0 0 36px rgb(14 116 144 / 0.3);
   }
 }
 
@@ -131,7 +147,7 @@ body {
 }
 
 .running-bar {
-  background: repeating-linear-gradient(-45deg, rgb(34 211 238 / 0.85) 0 8px, rgb(34 211 238 / 0.45) 8px 16px);
+  background: repeating-linear-gradient(-45deg, rgb(14 116 144 / 0.85) 0 8px, rgb(14 116 144 / 0.3) 8px 16px);
   background-size: 22.6px 22.6px;
   animation: stripes 1s linear infinite;
 }
@@ -140,16 +156,16 @@ body {
   animation: blink 1.4s ease-in-out infinite;
 }
 
-/* React Flow を暗い地に合わせる */
+/* React Flow を明るい地に合わせる */
 .react-flow {
   --xy-background-color: transparent;
-  --xy-edge-stroke: #475569;
-  --xy-edge-label-background-color: #0f1521;
-  --xy-edge-label-color: #94a3b8;
-  --xy-controls-button-background-color: #141b28;
-  --xy-controls-button-background-color-hover: #1d2636;
-  --xy-controls-button-color: #cbd5e1;
-  --xy-controls-button-border-color: rgb(255 255 255 / 0.08);
+  --xy-edge-stroke: #a8a091;
+  --xy-edge-label-background-color: var(--card);
+  --xy-edge-label-color: var(--muted-foreground);
+  --xy-controls-button-background-color: var(--card);
+  --xy-controls-button-background-color-hover: var(--accent);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
 }
 .react-flow__attribution {
   display: none;

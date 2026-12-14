@@ -6,6 +6,21 @@ const styles = Object.values(
   import.meta.glob<string>("../../styles.css", { query: "?raw", import: "default", eager: true }),
 )[0];
 const kit = import.meta.glob<string>("./*.tsx", { query: "?raw", import: "default", eager: true });
+// 画面のすべてのソース（試験は除く）。色は意味の名前でだけ書く（#510、ADR 0094）
+const sources = import.meta.glob<string>(
+  ["../../**/*.tsx", "../../**/*.ts", "!../../**/*.test.*", "!../../lib/palette.ts"],
+  {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  },
+);
+
+/** Tailwind の色の名前（slate・cyan など）を直に使っているクラス。影（shadow-black）だけは許す */
+const RAW_PALETTE =
+  /(?<![\w-])(?:[a-z-]+:)*(?:bg|text|border|ring|divide|outline|decoration|placeholder|accent|from|to|via|fill|stroke)-(?:white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)(?:-\d+)?(?:\/[\w.[\]]+)?(?![\w-])/g;
+/** 色の値を直に書いたもの（#0a0e16・rgba(…) など）。色は styles.css の変数で引く */
+const RAW_VALUE = /#[0-9a-fA-F]{6}\b|rgba?\(\s*(?:255|148|100|34)\b/g;
 
 const SEMANTIC = [
   "background",
@@ -20,6 +35,9 @@ const SEMANTIC = [
   "ring",
   "card",
   "popover",
+  "success",
+  "warning",
+  "function",
 ];
 
 describe("デザイントークン", () => {
@@ -64,5 +82,19 @@ describe("デザイントークン", () => {
     ]);
     const undefinedNames = [...used].filter((name) => !builtIn.has(name) && !styles.includes(`--color-${name}:`));
     expect(undefinedNames).toEqual([]);
+  });
+
+  it("ページと部品は、色の名前や値を直に書かない（意味の名前だけ）", () => {
+    const found: string[] = [];
+    for (const [path, source] of Object.entries(sources)) {
+      for (const match of source.matchAll(RAW_PALETTE)) found.push(`${path}: ${match[0]}`);
+      for (const match of source.matchAll(RAW_VALUE)) found.push(`${path}: ${match[0]}`);
+    }
+    expect(found).toEqual([]);
+  });
+
+  it("画面の地は明るい（暗い色の組は持たない）", () => {
+    expect(styles).toMatch(/--background: #f4efe4;/);
+    expect(styles).not.toMatch(/--background: #0a0e16;/);
   });
 });

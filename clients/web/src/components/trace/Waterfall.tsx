@@ -7,13 +7,13 @@ import { ATTR, type SpanKind, type SpanRow, kindOf, num } from "../../lib/spans"
 import type { Verdict } from "../../lib/traceVerdicts";
 
 export const KIND_STYLE: Record<SpanKind, { bar: string; dot: string }> = {
-  run: { bar: "bg-slate-400/40", dot: "bg-slate-300" },
-  graph: { bar: "bg-slate-400/30", dot: "bg-slate-400" },
-  node: { bar: "bg-sky-400/50", dot: "bg-sky-300" },
-  agent: { bar: "bg-violet-400/70", dot: "bg-violet-300" },
-  chat: { bar: "bg-indigo-300/50", dot: "bg-indigo-300" },
-  tool: { bar: "bg-teal-400/60", dot: "bg-teal-300" },
-  wait: { bar: "bg-amber-400/40", dot: "bg-amber-300" },
+  run: { bar: "bg-muted-foreground/40", dot: "bg-muted-foreground" },
+  graph: { bar: "bg-muted-foreground/30", dot: "bg-muted-foreground" },
+  node: { bar: "bg-series-1/50", dot: "bg-series-1" },
+  agent: { bar: "bg-function/70", dot: "bg-function" },
+  chat: { bar: "bg-function/50", dot: "bg-function" },
+  tool: { bar: "bg-series-3/60", dot: "bg-series-3" },
+  wait: { bar: "bg-warning/40", dot: "bg-warning" },
 };
 
 /** スパンの種類の名前（今の言語） */
@@ -60,7 +60,7 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
 
   return (
     <div className="text-[12px]">
-      <div className="text-muted-foreground sticky top-0 z-10 grid grid-cols-[minmax(260px,34%)_1fr_88px] border-b border-white/5 bg-[#0c111b]/95 py-2 text-[10.5px] backdrop-blur">
+      <div className="text-muted-foreground border-border bg-card/95 sticky top-0 z-10 grid grid-cols-[minmax(260px,34%)_1fr_88px] border-b py-2 text-[10.5px] backdrop-blur">
         <div className="px-3">{t("span.column")}</div>
         <div className="relative h-4">
           {ticks.map((tick) => (
@@ -88,8 +88,8 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
               key={span.span_id}
               role="listitem"
               onClick={() => onSelect(span.span_id)}
-              className={`grid cursor-pointer grid-cols-[minmax(260px,34%)_1fr_88px] items-center border-b border-white/[0.03] py-1 hover:bg-white/[0.03] ${
-                selectedId === span.span_id ? "bg-cyan-400/[0.06]" : ""
+              className={`border-border hover:bg-muted grid cursor-pointer grid-cols-[minmax(260px,34%)_1fr_88px] items-center border-b py-1 ${
+                selectedId === span.span_id ? "bg-primary/[0.06]" : ""
               }`}
             >
               <div className="flex min-w-0 items-center gap-1.5 px-3" style={{ paddingLeft: 12 + depth * 14 }}>
@@ -101,7 +101,7 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
                       event.stopPropagation();
                       onToggle(span.span_id);
                     }}
-                    className="text-muted-foreground hover:text-slate-200"
+                    className="text-muted-foreground hover:text-foreground"
                   >
                     {collapsed.has(span.span_id) ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
                   </button>
@@ -116,20 +116,20 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
                     event.stopPropagation();
                     onSelect(span.span_id);
                   }}
-                  className={`min-w-0 truncate text-left hover:underline ${failed ? "text-rose-300" : "text-slate-200"}`}
+                  className={`min-w-0 truncate text-left hover:underline ${failed ? "text-destructive" : "text-foreground"}`}
                   title={span.name}
                 >
                   {span.name}
                 </button>
                 {span.attributes[ATTR.outcome] != null && (
-                  <span className="shrink-0 rounded bg-white/5 px-1 font-mono text-[10px] text-slate-400">
+                  <span className="bg-muted text-muted-foreground shrink-0 rounded px-1 font-mono text-[10px]">
                     {String(span.attributes[ATTR.outcome])}
                   </span>
                 )}
                 {verdict && (
                   <span
                     className={`shrink-0 rounded px-1 text-[10.5px] ${
-                      verdict.passed ? "bg-lime-400/10 text-lime-300" : "bg-rose-400/10 text-rose-300"
+                      verdict.passed ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive"
                     }`}
                   >
                     {verdict.text}
@@ -143,11 +143,13 @@ export function Waterfall({ rows, now, selectedId, collapsed, onToggle, onSelect
               </div>
               <div className="relative h-4">
                 <div
-                  className={`absolute top-0.5 h-3 rounded-[4px] ${style.bar} ${running ? "running-bar" : ""} ${failed ? "ring-1 ring-rose-400/70" : ""}`}
+                  className={`absolute top-0.5 h-3 rounded-[4px] ${style.bar} ${running ? "running-bar" : ""} ${failed ? "ring-destructive/70 ring-1" : ""}`}
                   style={{ left: `${left}%`, width: `${width}%` }}
                 />
               </div>
-              <div className={`pr-3 text-right font-mono text-[11px] ${running ? "text-cyan-300" : "text-slate-400"}`}>
+              <div
+                className={`pr-3 text-right font-mono text-[11px] ${running ? "text-primary" : "text-muted-foreground"}`}
+              >
                 {formatDuration(seconds)}
               </div>
             </div>

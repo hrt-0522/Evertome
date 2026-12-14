@@ -14,8 +14,8 @@ export function ReleasesPage({ summary, reload }: { summary: BookSummary; reload
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.releases}</h1>
-        <p className="mt-1 text-[13px] text-slate-400">{t("releases.about")}</p>
+        <h1 className="text-foreground text-[22px] font-semibold">{SECTION_LABELS.releases}</h1>
+        <p className="text-muted-foreground mt-1 text-[13px]">{t("releases.about")}</p>
       </div>
       <PublishPanel book={book} onChange={reload} />
       <VersionHistoryPanel book={book} />

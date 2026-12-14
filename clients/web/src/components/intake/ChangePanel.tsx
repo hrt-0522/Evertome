@@ -5,9 +5,9 @@ import { api } from "../../api/client";
 import type { RequirementsChange } from "../../api/models";
 
 const BUTTON =
-  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40";
+  "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-border text-foreground hover:bg-muted disabled:opacity-40";
 const PRIMARY =
-  "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
+  "inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 text-[12.5px] font-semibold text-primary-foreground hover:bg-primary disabled:opacity-40";
 
 /** 要件書の変更の影響（#62）。設計書がある本で新しいバージョンを確定すると、見積もり役が影響を見積もる。
  *  人が「一部を直す」か「計画からやり直す」かを選ぶまで、ループは計画に戻らない。 */
@@ -43,29 +43,29 @@ export function ChangePanel({
   return (
     <section
       data-requirements-change={change.version}
-      className="mx-auto max-w-3xl rounded-2xl bg-amber-400/[0.06] px-5 py-4 text-[13px] ring-1 ring-amber-400/25"
+      className="bg-warning/[0.06] ring-warning/25 mx-auto max-w-3xl rounded-2xl px-5 py-4 text-[13px] ring-1"
     >
-      <h2 className="text-[14px] font-semibold text-amber-100">
+      <h2 className="text-warning text-[14px] font-semibold">
         {t("change.title", { previous: change.previous, version: change.version })}
       </h2>
       {change.status === "assessing" && (
-        <p className="mt-2 inline-flex items-center gap-2 text-slate-300">
+        <p className="text-foreground mt-2 inline-flex items-center gap-2">
           <Loader2 size={14} className="animate-spin" /> {t("change.assessing")}
         </p>
       )}
       {change.status === "applying" && (
-        <p className="mt-2 inline-flex items-center gap-2 text-slate-300">
+        <p className="text-foreground mt-2 inline-flex items-center gap-2">
           <Loader2 size={14} className="animate-spin" /> {t("change.applying")}
         </p>
       )}
       {change.status === "failed" && (
-        <p className="mt-2 text-rose-200">{t("change.failed", { error: change.error })}</p>
+        <p className="text-destructive mt-2">{t("change.failed", { error: change.error })}</p>
       )}
       {change.status === "apply_failed" && (
-        <p className="mt-2 text-rose-200">{t("change.applyFailed", { error: change.error })}</p>
+        <p className="text-destructive mt-2">{t("change.applyFailed", { error: change.error })}</p>
       )}
       {report && (
-        <div className="mt-2 space-y-2 text-slate-200">
+        <div className="text-foreground mt-2 space-y-2">
           <p>
             {t("change.recommended")}
             <b>{change.scope === "partial" ? t("change.partial") : t("change.whole")}</b>
@@ -74,7 +74,7 @@ export function ChangePanel({
           </p>
           {(change.rewrite?.length ?? 0) > 0 && (
             <div>
-              <div className="text-[12px] text-slate-400">{t("change.rewrite")}</div>
+              <div className="text-muted-foreground text-[12px]">{t("change.rewrite")}</div>
               <ul className="ml-4 list-disc">
                 {change.rewrite?.map((entry) => (
                   <li key={entry.chapter_id}>{t("change.entry", { title: entry.chapter_id, reason: entry.reason })}</li>
@@ -84,7 +84,7 @@ export function ChangePanel({
           )}
           {(change.new_chapters?.length ?? 0) > 0 && (
             <div>
-              <div className="text-[12px] text-slate-400">{t("change.newChapters")}</div>
+              <div className="text-muted-foreground text-[12px]">{t("change.newChapters")}</div>
               <ul className="ml-4 list-disc">
                 {change.new_chapters?.map((entry) => (
                   <li key={entry.title}>
@@ -98,7 +98,7 @@ export function ChangePanel({
           )}
           {(change.other?.length ?? 0) > 0 && (
             <div>
-              <div className="text-[12px] text-slate-400">{t("change.other")}</div>
+              <div className="text-muted-foreground text-[12px]">{t("change.other")}</div>
               <ul className="ml-4 list-disc">
                 {change.other?.map((text) => (
                   <li key={text}>{text}</li>
@@ -108,7 +108,7 @@ export function ChangePanel({
           )}
         </div>
       )}
-      {change.decision === "whole" && <p className="mt-3 text-slate-300">{t("change.choseWhole")}</p>}
+      {change.decision === "whole" && <p className="text-foreground mt-3">{t("change.choseWhole")}</p>}
       {!working && change.decision !== "whole" && (change.decision === "" || change.status === "apply_failed") && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {canPartial && (
@@ -143,7 +143,7 @@ export function ChangePanel({
           <span className="text-muted-foreground text-[12px]">{t("change.untilChosen")}</span>
         </div>
       )}
-      {error && <p className="mt-2 text-rose-200">{error}</p>}
+      {error && <p className="text-destructive mt-2">{error}</p>}
     </section>
   );
 }

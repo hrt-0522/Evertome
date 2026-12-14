@@ -17,7 +17,7 @@ export function LogoutButton({ collapsed }: { collapsed: boolean }) {
     <a
       href="/api/v1/session:logout"
       title={t("shell.signOutHint")}
-      className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] hover:bg-white/5 hover:text-slate-300"
+      className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px]"
     >
       <LogOut size={16} className="shrink-0" />
       {!collapsed && SHELL_LABELS.signOut}

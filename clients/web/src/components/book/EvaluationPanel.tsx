@@ -10,7 +10,7 @@ import { formatDateTime } from "../../lib/format";
 const errorText = (caught: unknown) => (caught instanceof Error ? caught.message : String(caught));
 
 const QUIET_BUTTON =
-  "rounded-lg border border-white/10 px-3 py-1.5 text-[12.5px] text-slate-300 hover:bg-white/5 disabled:opacity-50";
+  "rounded-lg border border-border px-3 py-1.5 text-[12.5px] text-foreground hover:bg-muted disabled:opacity-50";
 
 const CRITERIA = new Set(["citation_density", "section_structure", "sentence_length", "accuracy", "clarity", "flow"]);
 type CriterionId = "citation_density" | "section_structure" | "sentence_length" | "accuracy" | "clarity" | "flow";
@@ -25,9 +25,9 @@ function scoreLabel(label: string): string {
 }
 
 const LABEL_STYLE: Record<string, string> = {
-  pass: "text-emerald-300",
-  fail: "text-rose-300",
-  needs_human: "text-amber-300",
+  pass: "text-success",
+  fail: "text-destructive",
+  needs_human: "text-warning",
 };
 
 /**
@@ -62,20 +62,20 @@ export function EvaluationPanel({ book }: { book: Book }) {
   return (
     <div className="glass space-y-3 rounded-2xl p-5">
       <div className="flex items-center gap-3">
-        <div className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300">
+        <div className="bg-success/10 text-success grid h-10 w-10 place-items-center rounded-xl">
           <ClipboardCheck size={20} />
         </div>
         <div className="flex-1">
-          <div className="text-[15px] font-semibold text-slate-100">{t("evaluation.title")}</div>
-          <div className="text-[12.5px] text-slate-400">{t("evaluation.about")}</div>
+          <div className="text-foreground text-[15px] font-semibold">{t("evaluation.title")}</div>
+          <div className="text-muted-foreground text-[12.5px]">{t("evaluation.about")}</div>
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1.5 text-[12.5px] text-slate-400">
+        <label className="text-muted-foreground flex items-center gap-1.5 text-[12.5px]">
           {t("evaluation.what")}
           <select
             aria-label={t("evaluation.target")}
-            className="rounded-lg border border-white/10 bg-slate-950/60 px-2 py-1 text-[12.5px] text-slate-100"
+            className="border-border bg-popover text-foreground rounded-lg border px-2 py-1 text-[12.5px]"
             value={target}
             onChange={(event) => setTarget(event.target.value as PublishTarget)}
           >
@@ -105,11 +105,11 @@ export function EvaluationPanel({ book }: { book: Book }) {
         <p className="text-muted-foreground text-[12px]">{t("evaluation.llmUnavailable")}</p>
       )}
       {evaluations?.llm_error && (
-        <p className="text-[12px] whitespace-pre-wrap text-rose-400">
+        <p className="text-destructive text-[12px] whitespace-pre-wrap">
           {t("evaluation.llmFailed", { error: evaluations.llm_error })}
         </p>
       )}
-      {error && <p className="text-[12px] whitespace-pre-wrap text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px] whitespace-pre-wrap">{error}</p>}
       {evaluations && evaluations.runs.length === 0 && (
         <p className="text-muted-foreground text-[12.5px]">{t("evaluation.none")}</p>
       )}
@@ -128,8 +128,8 @@ function RunTable({ run }: { run: EvaluationRun }) {
   const find = (chapter: string, name: string) =>
     run.scores.find((score) => score.chapter_id === chapter && score.name === name);
   return (
-    <div className="rounded-xl border border-white/5 p-3 text-[12.5px]">
-      <div className="mb-2 text-slate-300">
+    <div className="border-border rounded-xl border p-3 text-[12.5px]">
+      <div className="text-foreground mb-2">
         <span className="mr-2 font-semibold">{run.rubric}</span>
         {t("evaluation.run", {
           target: t(`publish.target.${run.target}`),
@@ -151,7 +151,7 @@ function RunTable({ run }: { run: EvaluationRun }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-white/5">
+          <tbody className="divide-border divide-y">
             {chapters.map((chapter) => (
               <tr key={chapter}>
                 <td className="text-muted-foreground py-1 pr-2 font-mono">{chapter}</td>

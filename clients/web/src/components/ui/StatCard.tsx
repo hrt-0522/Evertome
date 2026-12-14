@@ -9,12 +9,12 @@ interface StatCardProps {
 }
 
 const ACCENTS: Record<NonNullable<StatCardProps["accent"]>, string> = {
-  cyan: "text-cyan-300 bg-cyan-400/10",
-  lime: "text-lime-300 bg-lime-400/10",
-  amber: "text-amber-300 bg-amber-400/10",
-  rose: "text-rose-300 bg-rose-400/10",
-  violet: "text-violet-300 bg-violet-400/10",
-  slate: "text-slate-300 bg-slate-400/10",
+  cyan: "text-primary bg-primary/10",
+  lime: "text-success bg-success/10",
+  amber: "text-warning bg-warning/10",
+  rose: "text-destructive bg-destructive/10",
+  violet: "text-function bg-function/10",
+  slate: "text-foreground bg-muted-foreground/10",
 };
 
 export function StatCard({ label, value, sub, icon: Icon, accent = "slate" }: StatCardProps) {
@@ -24,8 +24,8 @@ export function StatCard({ label, value, sub, icon: Icon, accent = "slate" }: St
         <Icon size={18} strokeWidth={2} />
       </div>
       <div className="min-w-0">
-        <div className="text-[11px] tracking-wide text-slate-400">{label}</div>
-        <div className="font-mono text-xl leading-tight font-semibold text-slate-100 tabular-nums">{value}</div>
+        <div className="text-muted-foreground text-[11px] tracking-wide">{label}</div>
+        <div className="text-foreground font-mono text-xl leading-tight font-semibold tabular-nums">{value}</div>
         {sub && <div className="text-muted-foreground truncate text-[11px]">{sub}</div>}
       </div>
     </div>

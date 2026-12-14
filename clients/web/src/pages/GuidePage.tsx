@@ -39,7 +39,7 @@ function Diagram({ source }: { source: string }) {
     return (
       <div className="my-3">
         <p className="text-muted-foreground text-[12px]">{t("guide.diagramFailed")}</p>
-        <pre className="overflow-x-auto rounded-lg bg-black/30 p-3 font-mono text-[12px]">{source}</pre>
+        <pre className="bg-inset overflow-x-auto rounded-lg p-3 font-mono text-[12px]">{source}</pre>
       </div>
     );
   }
@@ -52,7 +52,7 @@ function guideComponents(page: string): Components {
     ...base,
     a: ({ children, href }) => {
       const target = guideLinkTarget(page, href ?? "");
-      const className = "text-cyan-300 underline-offset-2 hover:underline";
+      const className = "text-primary underline-offset-2 hover:underline";
       if (target.kind === "guide") {
         return (
           <Link {...guideLink(target.page, target.hash || undefined)} className={className}>
@@ -85,11 +85,11 @@ function guideComponents(page: string): Components {
         src={guideImageSource(page, typeof src === "string" ? src : "")}
         alt={alt ?? ""}
         loading="lazy"
-        className="my-4 w-full rounded-lg ring-1 ring-white/10"
+        className="ring-border my-4 w-full rounded-lg ring-1"
       />
     ),
     blockquote: ({ children }) => (
-      <blockquote className="my-3 rounded-lg border-l-2 border-cyan-400/60 bg-cyan-400/5 px-4 py-1">
+      <blockquote className="border-primary/60 bg-primary/5 my-3 rounded-lg border-l-2 px-4 py-1">
         {children}
       </blockquote>
     ),
@@ -100,12 +100,12 @@ function guideComponents(page: string): Components {
       if (language === "mermaid") return <Diagram source={text} />;
       if (language || text.includes("\n")) {
         return (
-          <pre className="my-3 overflow-x-auto rounded-lg bg-black/30 p-3 font-mono text-[12px] leading-relaxed">
+          <pre className="bg-inset my-3 overflow-x-auto rounded-lg p-3 font-mono text-[12px] leading-relaxed">
             <code>{text}</code>
           </pre>
         );
       }
-      return <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[12px]">{children}</code>;
+      return <code className="bg-accent rounded px-1 py-0.5 font-mono text-[12px]">{children}</code>;
     },
   };
 }
@@ -141,7 +141,7 @@ export function GuidePage({ page }: { page: string }) {
   if (error) {
     return (
       <EmptyState title={t("guide.failed")}>
-        <Link {...guideLink()} className="text-cyan-300 hover:underline">
+        <Link {...guideLink()} className="text-primary hover:underline">
           {t("guide.back")}
         </Link>
       </EmptyState>
@@ -151,14 +151,14 @@ export function GuidePage({ page }: { page: string }) {
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_220px]">
-      <article className="glass min-w-0 rounded-2xl px-8 py-7 text-[14px] text-slate-200">
+      <article className="glass text-foreground min-w-0 rounded-2xl px-8 py-7 text-[14px]">
         {i18n.language.startsWith("en") && (
-          <p className="mb-4 rounded-lg bg-white/5 px-3 py-2 text-[12px] text-slate-300">{t("guide.japaneseOnly")}</p>
+          <p className="bg-muted text-foreground mb-4 rounded-lg px-3 py-2 text-[12px]">{t("guide.japaneseOnly")}</p>
         )}
         {page !== GUIDE_INDEX && (
           <Link
             {...guideLink()}
-            className="text-muted-foreground mb-4 inline-flex items-center gap-1.5 text-[12px] hover:text-cyan-200"
+            className="text-muted-foreground hover:text-primary mb-4 inline-flex items-center gap-1.5 text-[12px]"
           >
             <BookOpen size={13} /> {t("guide.back")}
           </Link>
@@ -180,8 +180,8 @@ export function GuidePage({ page }: { page: string }) {
                       event.preventDefault();
                       document.getElementById(heading.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
-                    className={`block truncate rounded px-2 py-1 hover:bg-white/5 hover:text-cyan-200 ${
-                      heading.level === 2 ? "font-medium text-slate-300" : "text-muted-foreground pl-4"
+                    className={`hover:bg-muted hover:text-primary block truncate rounded px-2 py-1 ${
+                      heading.level === 2 ? "text-foreground font-medium" : "text-muted-foreground pl-4"
                     }`}
                     title={heading.text}
                   >
