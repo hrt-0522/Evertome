@@ -77,6 +77,26 @@ class EvaluationRun(ApiModel):
     scores: list[EvaluationScore]
 
 
+class ScorePoint(ApiModel):
+    """採点の 1 回・物差しの項目 1 つの、本全体のまとめ（点の推移の 1 点。#506）。"""
+
+    run_id: str
+    rubric: str = Field(description="使った物差しの名前")
+    name: str = Field(description="物差しの項目")
+    finished_at: str
+    book_version: str = Field(description="採点した本のバージョン")
+    chapters: int = Field(ge=0, description="採点した章の数")
+    scored: int = Field(ge=0, description="点が付いた章の数（needs_human は数えない）")
+    passed: int = Field(ge=0, description="合格した章の数")
+    mean_score: float | None = Field(description="点が付いた章の平均（0〜1）。なければ null")
+
+
+class ScoreTrend(ApiModel):
+    """本の採点の記録を、採点の 1 回 × 物差しの項目ごとにまとめたもの（終えた順）。"""
+
+    points: list[ScorePoint]
+
+
 class Evaluations(ApiModel):
     """本の採点の記録と、LLM の採点の仕事の様子。"""
 

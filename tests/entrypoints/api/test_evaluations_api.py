@@ -29,8 +29,8 @@ from evertome.entrypoints.bootstrap import (
     open_book,
 )
 from evertome.entrypoints.evaluating import Evaluations, evaluate_published_book
-from evertome.evaluations.adapters.run_store import JsonlRunStore
-from evertome.evaluations.adapters.telemetry import OpenTelemetrySink
+from evertome.evaluation.adapters.run_store import JsonlRunStore
+from evertome.evaluation.adapters.telemetry import OpenTelemetrySink
 
 from .conftest import AUTH, fake_access, wait_for_job
 
@@ -262,3 +262,13 @@ def test_llm_grading_needs_a_connected_claude_and_a_published_book(
     )
     assert nothing.status_code == 400
     assert nothing.json()["code"] == "nothing_published"
+
+
+def test_score_trend_lists_each_run_and_criterion(client, headers, library):
+    book, _ = published_book(library)
+    client.post(f"/api/v1/books/{book.id}:evaluate", json={}, headers=headers)
+    response = client.get(f"/api/v1/books/{book.id}/evaluations/trend")
+    assert response.status_code == 200
+    points = response.json()["points"]
+    assert points and {point["rubric"] for point in points} == {"本文の機械の物差し"}
+    assert all(point["chapters"] >= point["scored"] >= point["passed"] for point in points)

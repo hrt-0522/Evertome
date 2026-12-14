@@ -48,10 +48,10 @@ src/evertome/
 │   ├── domain/          publishing.py（公開の先・設定・URL）・deployments.py（配布の記録の規則。#319）・ports.py（SitePublisher・ReleaseStore・DeploymentLedger）
 │   ├── application/     publishing.py（公開の設定・公開の先に置く）・deployments.py（置く・出す・上げる・戻す・記録を読む。#319）・telemetry.py（流れのスパンと 4 つの指標。#320）
 │   └── adapters/        reading_room.py（テスト公開・公開・戻すの先を Reading Room にする：望む状態を書き換え、reading-room deploy で出し、出せたら push。#416、ADR 0066）・release_store.py（成果物の置き場と配布の記録のファイル）
-├── evaluations/         評価の基盤（外からの採点。docs/design/evaluation.md、ADR 0038。生成・配布と互いに import しない。#339）
+├── evaluation/          評価の基盤（外からの採点。#506 で evaluations/ から改名。docs/design/evaluation.md、ADR 0038。生成・配布と互いに import しない。#339）
 │   ├── domain/          rubric.py（物差し）・ports.py（章を読む口・採点役・結果を出す口）・machine.py（機械の採点役と最初の物差し。#343）・llm.py（LLM の採点役と、その物差し。#346）・runs.py（採点の 1 回と、その置き場の口。#346）
 │   ├── application/     grading.py（章を物差しの項目ごとに採点して、約束 3 の記録にする）
-│   └── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）
+│   └── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）・duckdb_queries.py（採点の記録を DuckDB でその場で読み、点の推移にする。#506、ADR 0092）
 ├── observability/       観測の基盤（ADR 0091。生成・評価・配布・エンジンと互いに import しない。#503）
 │   ├── domain/          aggregation.py（スパンの集計）・units.py（仕事の単位の切り方）・ports.py（記録を読む口）
 │   ├── application/     runs.py（実行 1 つの合計・集計・仕事の単位・スパン・生ログ）
@@ -72,7 +72,7 @@ src/evertome/
 │   ├── domain/       本・章・設計書・台帳・修正項目、生成が使う口（ports.py）
 │   ├── application/  phases/・supervisor・chat/・site/ ほか。本の言葉でのトレースの読み替えもここ
 │   └── adapters/     claude/・storage/・rendering/・versioning/・auth/ ほか
-├── evaluation/       評価の基盤（今の evaluations/ を改名。#506）
+├── evaluation/       評価の基盤（#506 で evaluations/ から改名済み）
 │   ├── domain/       物差し・採点役・採点の 1 回
 │   ├── application/  採点・点の推移・設定 A と B の比較
 │   └── adapters/     約束 4 で章を読む・結果を OpenTelemetry に出す・採点の記録のファイル・DuckDB で読む

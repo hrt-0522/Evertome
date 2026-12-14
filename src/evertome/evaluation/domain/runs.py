@@ -70,3 +70,52 @@ def latest_by_rubric(runs: list[EvaluationRun]) -> list[EvaluationRun]:
     for run in runs:
         latest[run.rubric] = run
     return [latest[name] for name in sorted(latest)]
+
+
+@dataclass(frozen=True)
+class ScorePoint:
+    """採点の 1 回・物差しの項目 1 つの、本全体のまとめ（点の推移の 1 点。#506）。"""
+
+    run_id: str
+    rubric: str
+    name: str  # 物差しの項目
+    finished_at: str
+    book_version: str
+    chapters: int  # 採点した章の数
+    scored: int  # 点が付いた章の数（needs_human は数えない）
+    passed: int  # 合格した章の数
+    mean_score: float | None  # 点が付いた章の平均（0〜1）
+
+
+@runtime_checkable
+class ScoreTrendQuery(Protocol):
+    """採点の記録を、点の推移として読む問い合わせ（DuckDB。ADR 0092）。"""
+
+    def score_trend(self, book_id: str) -> list[ScorePoint]:
+        """その本の採点の 1 回 × 項目ごとのまとめ（終えた順）。"""
+        ...
+
+
+def score_trend(runs: list[EvaluationRun]) -> list[ScorePoint]:
+    """採点の記録から点の推移を作る（DuckDB の問い合わせと同じ答え。テストの物差し）。"""
+    points = []
+    for run in runs:
+        by_name: dict[str, list[EvaluationResult]] = {}
+        for result in run.results:
+            by_name.setdefault(result.name, []).append(result)
+        for name, results in by_name.items():
+            values = [result.score_value for result in results if result.score_value is not None]
+            points.append(
+                ScorePoint(
+                    run_id=run.id,
+                    rubric=run.rubric,
+                    name=name,
+                    finished_at=run.finished_at,
+                    book_version=run.book_version,
+                    chapters=len({result.subject.chapter_id for result in results}),
+                    scored=len(values),
+                    passed=sum(result.score_label == "pass" for result in results),
+                    mean_score=sum(values) / len(values) if values else None,
+                )
+            )
+    return sorted(points, key=lambda point: (point.finished_at, point.run_id, point.name))

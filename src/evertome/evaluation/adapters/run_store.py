@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from evertome.common.file_lock import FileStateLock
-from evertome.evaluations.domain.runs import EvaluationRun
+from evertome.evaluation.domain.runs import EvaluationRun
 
 
 class JsonlRunStore:
