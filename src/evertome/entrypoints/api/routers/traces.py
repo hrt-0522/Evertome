@@ -3,12 +3,9 @@
 本 1 冊（#349）と、全部の本をまたいだ一覧（#380）。絞り込みは同じで、区切って返す。
 読むだけ。型は schemas/traces.py。"""
 
-import re
-from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BeforeValidator
 
 from evertome.application import traces
 from evertome.application.traces import BookRuns, TraceFilter, TraceResult
@@ -16,22 +13,11 @@ from evertome.domain.book import Book
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from evertome.entrypoints.api.problems import ApiProblem
+from evertome.entrypoints.api.schemas.common import Day
 from evertome.entrypoints.api.schemas.traces import TraceDetail, TracePage
 from evertome.entrypoints.observing import run_traces
 
 router = APIRouter()
-
-ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
-
-
-def iso_day(value: object) -> object:
-    """日付は YYYY-MM-DD だけ受け付ける（Pydantic は「0」のような数を時刻として読んでしまう）。"""
-    if isinstance(value, str) and not ISO_DAY.fullmatch(value):
-        raise ValueError("日付は YYYY-MM-DD で書いてください")
-    return value
-
-
-Day = Annotated[date, BeforeValidator(iso_day)]
 
 
 def trace_filter(
