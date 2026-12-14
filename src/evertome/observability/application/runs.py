@@ -6,13 +6,15 @@
 from typing import Any
 
 from evertome.observability.domain.aggregation import aggregate, summarize_run_totals
-from evertome.observability.domain.ports import SpanStore, UnknownRecordError
+from evertome.observability.domain.ports import RunTotalsQuery, SpanStore, UnknownRecordError
 from evertome.observability.domain.units import find_units, span_index, subtree
 
 
 class RunTelemetry:
-    def __init__(self, store: SpanStore) -> None:
+    def __init__(self, store: SpanStore, totals_query: RunTotalsQuery | None = None) -> None:
         self.store = store
+        self.totals_query = totals_query
+        self.all_totals_cache: tuple[dict[str, int], dict[str, dict[str, Any]]] | None = None
         self.totals_cache: dict[str, tuple[int, dict[str, Any]]] = {}
         self.index_cache: dict[str, tuple[Any, dict[str, Any]]] = {}
 
@@ -25,6 +27,19 @@ class RunTelemetry:
         totals = summarize_run_totals(self.store.finished_spans(run_id) if size else [])
         self.totals_cache[run_id] = (size, totals)
         return totals
+
+    def totals_by_run(self, run_ids: list[str]) -> dict[str, dict[str, Any]]:
+        """実行ごとの合計（実行の一覧に出す）。記録のどれかが変わったときだけ数え直す。
+
+        問い合わせ（DuckDB）があれば全部の実行を 1 度に数え、なければ 1 つずつ数える。
+        """
+        if self.totals_query is None:
+            return {run_id: self.totals(run_id) for run_id in run_ids}
+        sizes = self.store.finished_sizes()
+        if self.all_totals_cache is None or self.all_totals_cache[0] != sizes:
+            self.all_totals_cache = (sizes, self.totals_query.run_totals())
+        counted = self.all_totals_cache[1]
+        return {run_id: counted.get(run_id) or summarize_run_totals([]) for run_id in run_ids}
 
     def metrics(self, run_id: str) -> dict[str, Any]:
         """役・ノード・文脈・道具・待ちごとの集計。"""

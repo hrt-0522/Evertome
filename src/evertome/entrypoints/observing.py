@@ -10,9 +10,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evertome.observability.adapters.span_files import SpanFiles
+from evertome.observability.adapters.duckdb_queries import SpanQueries
+from evertome.observability.adapters.span_files import SpanFiles, SpanFileWriter
 from evertome.observability.application.runs import RunTelemetry
 from evertome.workflow.runtime.reader import RunReader, shared_reader
+from evertome.workflow.tracing.sink import configure_span_sink
+
+
+def configure_span_files() -> None:
+    """エンジンの記録の置き場を、実行のフォルダのファイル（観測の基盤の書き手）にする（#504）。
+
+    プロセスの始め（cli.main）で 1 回呼ぶ。Collector に移ったら、ここで差し替える。
+    """
+    configure_span_sink(SpanFileWriter)
+
 
 _shared: dict[Path, RunTelemetry] = {}
 _shared_lock = threading.Lock()
@@ -23,7 +34,7 @@ def shared_run_telemetry(runs_dir: Path) -> RunTelemetry:
     with _shared_lock:
         telemetry = _shared.get(key)
         if telemetry is None:
-            telemetry = _shared[key] = RunTelemetry(SpanFiles(key))
+            telemetry = _shared[key] = RunTelemetry(SpanFiles(key), SpanQueries(key))
         return telemetry
 
 

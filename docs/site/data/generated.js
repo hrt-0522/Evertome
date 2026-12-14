@@ -18598,8 +18598,12 @@ window.TC_DOCS.generated = {
    "summary": "観測の外とのつながり：記録のファイル。"
   },
   {
+   "path": "evertome/observability/adapters/duckdb_queries.py",
+   "summary": "記録のファイルを DuckDB でその場で読む（#505。ADR 0092）。"
+  },
+  {
    "path": "evertome/observability/adapters/span_files.py",
-   "summary": "実行のフォルダにある記録のファイル（spans.jsonl・live.json・sessions/）を読む（#503）。"
+   "summary": "実行のフォルダの記録のファイル（spans.jsonl・live.json・sessions/）を読み書きする（#503・#504）。"
   },
   {
    "path": "evertome/observability/application/__init__.py",
@@ -18698,8 +18702,12 @@ window.TC_DOCS.generated = {
    "summary": "エンジンの文脈を、記録の属性にする。"
   },
   {
+   "path": "evertome/workflow/tracing/sink.py",
+   "summary": "エンジンが記録を渡す口（#504。ADR 0091）。"
+  },
+  {
    "path": "evertome/workflow/tracing/tracer.py",
-   "summary": "スパンを作り、終わったものを spans.jsonl に追記する。同じスパンを OpenTelemetry にも出す。"
+   "summary": "スパンを作り、終わったものと開いているものを口（SpanSink）に渡す。OpenTelemetry にも出す。"
   }
  ],
  "classes": {
@@ -20064,6 +20072,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [
     "run_dir",
+    "sink",
     "trace_id",
     "open_spans",
     "lock",

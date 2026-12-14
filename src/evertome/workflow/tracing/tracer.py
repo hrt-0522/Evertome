@@ -1,7 +1,7 @@
-"""スパンを作り、終わったものを spans.jsonl に追記する。同じスパンを OpenTelemetry にも出す。
+"""スパンを作り、終わったものと開いているものを口（SpanSink）に渡す。OpenTelemetry にも出す。
 
-開いているスパン（実行中のノードやエージェント）は live.json に書き、
-ダッシュボードが「いま動いているもの」を出せるようにする。
+置き場（spans.jsonl と live.json）はエンジンでなく観測の基盤が持ち、entrypoints が差し込む
+（#504。ADR 0091）。開いているスパンは、ダッシュボードが「いま動いているもの」を出すのに使う。
 
 OpenTelemetry へは API だけを使う（#334。docs/design/observability.md の移り方 2）。SDK と送り先は
 entrypoints/telemetry.py が組み立てる。組み立てていなければ、API は何もしない。
@@ -23,14 +23,13 @@ from typing import Any
 from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
-from evertome.common.files import append_json_line, now_iso, write_json_atomic
+from evertome.common.files import now_iso
 from evertome.contracts import telemetry as semconv
 from evertome.contracts.telemetry import SpanStatus
+from evertome.workflow.tracing.sink import SpanSink, span_sink_for
 
 # 外のサービス（モデル）を呼ぶスパン。OpenTelemetry の生成 AI の規約では CLIENT
 AGENT_KINDS = frozenset({semconv.KIND_AGENT, semconv.KIND_CHAT})
-SPANS_FILE = "spans.jsonl"
-LIVE_FILE = "live.json"
 
 
 # 今のスパン（グラフの外で動く処理が、子のスパンをつなぐ先。#376）。asyncio のタスクに引き継がれる
@@ -155,8 +154,16 @@ class Span:
 
 
 class Tracer:
-    def __init__(self, run_dir: Path, run_id: str, otel_tracer: trace.Tracer | None = None) -> None:
+    def __init__(
+        self,
+        run_dir: Path,
+        run_id: str,
+        otel_tracer: trace.Tracer | None = None,
+        sink: SpanSink | None = None,
+    ) -> None:
         self.run_dir = run_dir
+        # 渡さなければ、entrypoints が組み立てた置き場（#504）
+        self.sink = sink or span_sink_for(run_dir)
         self.trace_id = trace_id_for(run_id)
         self.open_spans: dict[str, Span] = {}
         self.lock = threading.Lock()
@@ -231,13 +238,13 @@ class Tracer:
     def finish(self, span: Span) -> None:
         with self.lock:
             self.open_spans.pop(span.span_id, None)
-        append_json_line(self.run_dir / SPANS_FILE, span.to_record())
+        self.sink.finished(span.to_record())
         self.refresh_live()
 
     def refresh_live(self) -> None:
         with self.lock:
             records = [span.to_record() for span in self.open_spans.values()]
-        write_json_atomic(self.run_dir / LIVE_FILE, {"open_spans": records})
+        self.sink.open_spans_changed(records)
 
     def end_all_open(self, status: "SpanStatus" = "interrupted") -> None:
         """止めるとき、開いたままのスパンを子から順に閉じる。"""
