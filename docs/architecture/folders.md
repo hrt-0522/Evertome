@@ -25,6 +25,7 @@ src/evertome/
 │   ├── design.py        設計書の形と、その機械の検査
 │   ├── book.py          本・章とその状態、「人の判断待ち」
 │   ├── models.py        役ごとのモデルと、本ごとのモデルの組み合わせ（resolve_models。本番の本はいつも production、実験の本だけ書く役を替える。ADR 0096・#521）
+│   ├── config_version.py 設定のバージョン（約束 1。結果を左右する設定の指紋 ConfigSnapshot。#512、ADR 0097）
 │   ├── genre.py         ジャンルの設定の型（GenreProfile）
 │   ├── sources.py       参考文献と確認日、確かめ直す期限の判定
 │   ├── feedback.py      読者のフィードバック
@@ -39,7 +40,7 @@ src/evertome/
 ├── application/
 │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   ├── update/          feedback.py・recheck.py・batch.py
-│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて列に積む JobBoard と、列から借りて動かす Worker。#149・#270）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
+│   └── books.py・loops.py・config_version.py（今のコードと本の設定から設定のバージョンを作り、books/.config-versions/ に残す。#512）・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて列に積む JobBoard と、列から借りて動かす Worker。#149・#270）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と、Reading Room の望む状態を書き換える順番）

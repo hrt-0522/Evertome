@@ -111,4 +111,5 @@
 | [0094](0094-light-beige-theme-semantic-colors-only.md) | 2026-12-14 | 画面の地を明るいベージュにし、色は意味の名前でだけ書く | 採用 |
 | [0095](0095-experiments-on-subscription-token.md) | 2026-12-14 | 実験も API キーを使わず、サブスクリプションの長期トークンで動かす | 採用 |
 | [0096](0096-per-book-model-lineups-for-experiments.md) | 2026-12-14 | モデルの組み合わせを本ごとに持たせ、替えられるのは実験の本だけにする | 採用 |
+| [0097](0097-config-version-fingerprint.md) | 2026-12-14 | 設定のバージョンは、今のコードと本の設定から作る指紋にし、実行の頭のスパンと関門の記録に付ける | 採用 |
 | [0098](0098-problem-sets-for-model-comparison.md) | 2026-12-14 | モデルを比べる題材は同梱の問題のセットにし、指紋で書き換えを止める | 採用 |

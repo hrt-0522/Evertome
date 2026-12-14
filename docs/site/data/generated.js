@@ -18197,6 +18197,10 @@ window.TC_DOCS.generated = {
    "summary": "本のフォルダの変化を見分ける印を集める（#150。約束は domain/ports.py の ChangeProbe）。"
   },
   {
+   "path": "evertome/adapters/storage/config_versions.py",
+   "summary": "設定のバージョンの元の JSON を、本の置き場の隣に残す（books/.config-versions/<指紋>.json）。"
+  },
+  {
    "path": "evertome/adapters/storage/conversations.py",
    "summary": "対話の置き場。要件定義（<本>/requirements/）と、右のチャット欄（<本>/chat/）で使う。"
   },
@@ -18323,6 +18327,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/application/checks.py",
    "summary": "章の機械の検査（関門の一部）。check_chapter.py（教科書のループ）を移したもの。"
+  },
+  {
+   "path": "evertome/application/config_version.py",
+   "summary": "今のコードと本の設定から、設定のバージョンを作る（約束 1。#512、ADR 0097）。"
   },
   {
    "path": "evertome/application/dialog.py",
@@ -18687,6 +18695,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/domain/changes.py",
    "summary": "本文の差分の規則（#239、ADR 0063）：章の原稿を読むまとまりに分け、まとまりごとに比べる。"
+  },
+  {
+   "path": "evertome/domain/config_version.py",
+   "summary": "設定のバージョン（約束 1 のバージョンの印の 1 つ。#512、ADR 0097）。"
   },
   {
    "path": "evertome/domain/design.py",
@@ -19609,7 +19621,8 @@ window.TC_DOCS.generated = {
     "versioning: BookVersioning",
     "link_visits: LinkVisitRepository",
     "jobs: JobRepository",
-    "changes: ChangeProbe"
+    "changes: ChangeProbe",
+    "config_versions: ConfigVersionStore"
    ],
    "methods": [],
    "summary": ""
@@ -20393,7 +20406,8 @@ window.TC_DOCS.generated = {
     "project_root: Path",
     "run_dir: Path",
     "span: Span",
-    "services: Any"
+    "services: Any",
+    "run_attributes: dict[str, Any]"
    ],
    "methods": [
     "session_log_path(label)"

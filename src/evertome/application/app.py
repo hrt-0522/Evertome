@@ -14,6 +14,7 @@ from functools import partial
 from typing import Any
 
 from evertome.application import requirements_change
+from evertome.application.config_version import record_config
 from evertome.application.loops import DomainApp, SimulatedRequest
 from evertome.application.phases.finish import nodes as finish_nodes
 from evertome.application.phases.finish import simulated as finish_simulated
@@ -32,6 +33,7 @@ from evertome.application.phases.write import simulated as write_simulated
 from evertome.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from evertome.application.phases.write.roles import make_roles as make_write_roles
 from evertome.application.services import BookServices, settings_of
+from evertome.contracts.evaluation import BOOK_ID, CONFIG_VERSION
 from evertome.domain.models import resolve_models
 from evertome.workflow import Registry, RunnerSettings
 
@@ -142,6 +144,7 @@ def make_app(services: BookServices, graph: str | None = None) -> DomainApp:
     """
     paths = services.paths
     root = paths.root
+    config = record_config(services)  # 設定のバージョン（約束 1。#512）
     return DomainApp(
         name="textbook",
         project_root=root,
@@ -151,6 +154,7 @@ def make_app(services: BookServices, graph: str | None = None) -> DomainApp:
             stop_file=paths.stop_file,
             trace_context_keys=("round", "current_part", "chapter_id", "attempt", "revision_id"),
             notification_title="Evertome",
+            run_attributes={BOOK_ID: root.name, CONFIG_VERSION: config.version},
         ),
         entry_graph=graph or next_graph(services),
         simulation_responder=respond,

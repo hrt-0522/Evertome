@@ -24,6 +24,7 @@ from typing import Any, Protocol, runtime_checkable
 from evertome.domain.agent_login import LoginStatus
 from evertome.domain.auth import Principal, TokenSet
 from evertome.domain.book import Book, BookMeta, Progress
+from evertome.domain.config_version import ConfigSnapshot
 from evertome.domain.design import Outline, PartDetail
 from evertome.domain.jobs import Claim, Job
 from evertome.domain.layout import BookPaths
@@ -608,6 +609,16 @@ class AuditLog(Protocol):
     """書き換える操作の記録（だれが・いつ・何をしたか。#151）。"""
 
     def append(self, record: dict[str, Any]) -> None: ...
+
+
+class ConfigVersionStore(Protocol):
+    """設定のバージョンの元の JSON の置き場（バージョンごとに一度だけ残す。#512）。"""
+
+    def keep(self, snapshot: ConfigSnapshot) -> None:
+        """まだなければ残す。同じバージョンがあれば何もしない（中身は指紋で決まっているので）。"""
+        ...
+
+    def read(self, version: str) -> ConfigSnapshot | None: ...
 
 
 @runtime_checkable

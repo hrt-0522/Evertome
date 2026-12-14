@@ -19,6 +19,7 @@ from evertome.domain.ports import (
     ChangeProbe,
     ChapterRoundsRepository,
     ChatRepository,
+    ConfigVersionStore,
     IntakeRepository,
     JobRepository,
     LinkVisitRepository,
@@ -63,6 +64,8 @@ class BookServices:
     jobs: JobRepository
     # 変化を見分ける印（イベントの流れの元。#150）
     changes: ChangeProbe
+    # 設定のバージョンの元の JSON（books/.config-versions/。#512）
+    config_versions: ConfigVersionStore
 
 
 def services_of(node_context: NodeContext) -> BookServices:
