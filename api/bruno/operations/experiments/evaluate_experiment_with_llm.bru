@@ -1,0 +1,22 @@
+meta {
+  name: Evaluate Experiment With Llm
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/api/v1/experiments/:problem_set:evaluate-with-llm
+  body: none
+  auth: inherit
+}
+
+params:path {
+  problem_set: {{problemSet}}
+}
+
+docs {
+  問題のセットの実験の本ごとに、LLM の採点の仕事を始める（202。利用枠を使う）。
+  
+  採点役は本番の表の Opus に固定し、書き手のモデルは見せない。結果は本ごとの
+  GET /books/{id}/evaluations で読む。LLM の採点役がつながっていなければ 503。
+}

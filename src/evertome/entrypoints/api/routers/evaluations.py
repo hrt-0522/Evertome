@@ -10,12 +10,12 @@
 
 from collections.abc import Callable, Iterable
 from dataclasses import asdict
+from typing import cast, get_args
 
 from fastapi import APIRouter, Response
 
 from evertome.contracts.evaluation import EvaluationResult
 from evertome.delivery.application.deployments import current_release
-from evertome.delivery.domain.publishing import PublishTarget
 from evertome.domain.book import Book
 from evertome.domain.ports import BookVersioning
 from evertome.entrypoints import evaluating
@@ -23,6 +23,7 @@ from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.evaluations import (
     CriterionSummary,
+    EvaluatedTarget,
     EvaluateRequest,
     EvaluationRun,
     Evaluations,
@@ -62,13 +63,20 @@ def evaluate_book(ctx: Context, book_id: str, request: EvaluateRequest) -> Publi
     except evaluating.NothingPublishedError as error:
         raise ApiProblem(400, "nothing_published", str(error)) from error
     return PublishedEvaluation(
-        target=evaluation.target,
+        target=evaluated_target(evaluation.target),
         release_id=evaluation.release_id,
         book_version=evaluation.book_version,
         rubric=evaluation.rubric,
         evaluator_version=evaluation.evaluator_version,
         scores=scores_of(evaluation.results),
     )
+
+
+def evaluated_target(target: str) -> EvaluatedTarget:
+    """記録の target（文字）を API の型にする。知らない値なら ValueError（記録が壊れている）。"""
+    if target not in get_args(EvaluatedTarget):
+        raise ValueError(f"採点の記録の target が知らない値です：{target}")
+    return cast(EvaluatedTarget, target)
 
 
 def evaluations_of(ctx: Context) -> evaluating.Evaluations:
@@ -107,13 +115,21 @@ async def evaluate_book_with_llm(
     evaluations = evaluations_of(ctx)
     if evaluations.dialog is None:
         raise ApiProblem(503, "llm_unavailable", "LLM の採点役を動かす Claude がつながっていません")
-    if not book.publish_slug or (
+    if book.experiment:
+        # 実験の本は公開しないので、最新の記録を採点する（#536）
+        if ctx.services(book).versioning.head() is None:
+            raise ApiProblem(
+                400, "nothing_published", "実験の本に、まだ記録されたバージョンがありません"
+            )
+        params = {"target": evaluating.EXPERIMENT_TARGET}
+    elif not book.publish_slug or (
         current_release(ctx.delivery, book.publish_slug, request.target) is None
     ):
         raise ApiProblem(
             400, "nothing_published", "その公開の先に出ている本がありません（先に出してください）"
         )
-    params = {"target": request.target.value}
+    else:
+        params = {"target": request.target.value}
     job = ctx.evaluation_jobs.start(book.id, "llm_evaluation", params, idempotency_key or None)
     info = JobInfo.of_job(job, book.id)
     response.headers["Location"] = info.location
@@ -130,7 +146,7 @@ def get_evaluations(ctx: Context, book_id: str) -> Evaluations:
         runs=[
             EvaluationRun(
                 id=run.id,
-                target=PublishTarget(run.target),
+                target=evaluated_target(run.target),
                 release_id=run.release_id,
                 book_version=run.book_version,
                 rubric=run.rubric,

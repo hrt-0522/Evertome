@@ -926,7 +926,7 @@ export const ja = {
     slugLabel: "公開用の名前",
     saveSlug: "名前を保存",
     slugHint: "英小文字・数字・ハイフンで決めます。公開した本の URL は「サイトの URL/この名前/」になります。",
-    target: { preview: "テスト公開", production: "公開" },
+    target: { preview: "テスト公開", production: "公開", experiment: "実験の最新の記録" },
     action: { deploy: "作って出した", promote: "テスト公開から上げた", rollback: "戻した" },
     deployment: "本のバージョン {{version}}（{{time}} に{{action}}）",
     previewing: "テスト公開しています…",

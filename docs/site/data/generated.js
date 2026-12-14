@@ -2913,6 +2913,24 @@ window.TC_DOCS.generated = {
    "description": "問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。"
   },
   {
+   "method": "POST",
+   "path": "/api/v1/experiments/{problem_set}:evaluate",
+   "router": "experiments",
+   "function": "evaluate_experiment",
+   "protected": true,
+   "summary": "Evaluate Experiment",
+   "description": "問題のセットの実験の本を、それぞれ最新の記録のバージョンで、機械の採点役で採点する（#536）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/experiments/{problem_set}:evaluate-with-llm",
+   "router": "experiments",
+   "function": "evaluate_experiment_with_llm",
+   "protected": true,
+   "summary": "Evaluate Experiment With Llm",
+   "description": "問題のセットの実験の本ごとに、LLM の採点の仕事を始める（202。利用枠を使う）。"
+  },
+  {
    "method": "GET",
    "path": "/api/v1/health",
    "router": "books",
@@ -5785,7 +5803,13 @@ window.TC_DOCS.generated = {
         "type": "string"
        },
        "target": {
-        "$ref": "#/components/schemas/PublishTarget"
+        "enum": [
+         "production",
+         "preview",
+         "experiment"
+        ],
+        "title": "Target",
+        "type": "string"
        }
       },
       "required": [
@@ -6054,6 +6078,127 @@ window.TC_DOCS.generated = {
        "resync"
       ],
       "title": "EventPage",
+      "type": "object"
+     },
+     "ExperimentBookEvaluation": {
+      "additionalProperties": false,
+      "description": "実験の本 1 冊を、最新の記録のバージョンで採点した結果。",
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_version": {
+        "description": "採点した本のバージョン（記録の commit）",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "evaluator_version": {
+        "description": "採点役と物差しの指紋。違えば点を比べない",
+        "title": "Evaluator Version",
+        "type": "string"
+       },
+       "release_id": {
+        "description": "採点したリリース（約束 5）。実験の本は空",
+        "title": "Release Id",
+        "type": "string"
+       },
+       "rubric": {
+        "description": "使った物差しの名前",
+        "title": "Rubric",
+        "type": "string"
+       },
+       "scores": {
+        "items": {
+         "$ref": "#/components/schemas/EvaluationScore"
+        },
+        "title": "Scores",
+        "type": "array"
+       },
+       "target": {
+        "enum": [
+         "production",
+         "preview",
+         "experiment"
+        ],
+        "title": "Target",
+        "type": "string"
+       }
+      },
+      "required": [
+       "target",
+       "release_id",
+       "book_version",
+       "rubric",
+       "evaluator_version",
+       "scores",
+       "book_id"
+      ],
+      "title": "ExperimentBookEvaluation",
+      "type": "object"
+     },
+     "ExperimentEvaluation": {
+      "additionalProperties": false,
+      "description": "問題のセットの実験の本を、機械の採点役で 1 冊ずつ採点した結果。",
+      "properties": {
+       "books": {
+        "items": {
+         "$ref": "#/components/schemas/ExperimentBookEvaluation"
+        },
+        "title": "Books",
+        "type": "array"
+       },
+       "problem_set": {
+        "title": "Problem Set",
+        "type": "string"
+       },
+       "skipped": {
+        "description": "採点しなかった本（まだ記録がない など）",
+        "items": {
+         "$ref": "#/components/schemas/SkippedBook"
+        },
+        "title": "Skipped",
+        "type": "array"
+       }
+      },
+      "required": [
+       "problem_set",
+       "books",
+       "skipped"
+      ],
+      "title": "ExperimentEvaluation",
+      "type": "object"
+     },
+     "ExperimentLlmJobs": {
+      "additionalProperties": false,
+      "description": "問題のセットの実験の本ごとに始めた、LLM の採点の仕事。",
+      "properties": {
+       "jobs": {
+        "items": {
+         "$ref": "#/components/schemas/JobInfo"
+        },
+        "title": "Jobs",
+        "type": "array"
+       },
+       "problem_set": {
+        "title": "Problem Set",
+        "type": "string"
+       },
+       "skipped": {
+        "description": "仕事を始めなかった本（まだ記録がない など）",
+        "items": {
+         "$ref": "#/components/schemas/SkippedBook"
+        },
+        "title": "Skipped",
+        "type": "array"
+       }
+      },
+      "required": [
+       "problem_set",
+       "jobs",
+       "skipped"
+      ],
+      "title": "ExperimentLlmJobs",
       "type": "object"
      },
      "ExperimentRequest": {
@@ -9002,7 +9147,7 @@ window.TC_DOCS.generated = {
      },
      "PublishedEvaluation": {
       "additionalProperties": false,
-      "description": "公開の先に出ている本を 1 回採点した結果。",
+      "description": "公開の先に出ている本（実験の本なら最新の記録）を 1 回採点した結果。",
       "properties": {
        "book_version": {
         "description": "採点した本のバージョン（記録の commit）",
@@ -9015,7 +9160,7 @@ window.TC_DOCS.generated = {
         "type": "string"
        },
        "release_id": {
-        "description": "採点したリリース（約束 5）",
+        "description": "採点したリリース（約束 5）。実験の本は空",
         "title": "Release Id",
         "type": "string"
        },
@@ -9032,7 +9177,13 @@ window.TC_DOCS.generated = {
         "type": "array"
        },
        "target": {
-        "$ref": "#/components/schemas/PublishTarget"
+        "enum": [
+         "production",
+         "preview",
+         "experiment"
+        ],
+        "title": "Target",
+        "type": "string"
        }
       },
       "required": [
@@ -11012,6 +11163,25 @@ window.TC_DOCS.generated = {
        "used"
       ],
       "title": "SkillUse",
+      "type": "object"
+     },
+     "SkippedBook": {
+      "additionalProperties": false,
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "reason": {
+        "title": "Reason",
+        "type": "string"
+       }
+      },
+      "required": [
+       "book_id",
+       "reason"
+      ],
+      "title": "SkippedBook",
       "type": "object"
      },
      "Span": {
@@ -17105,6 +17275,110 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Start Experiment",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/experiments/{problem_set}:evaluate": {
+     "post": {
+      "description": "問題のセットの実験の本を、それぞれ最新の記録のバージョンで、機械の採点役で採点する（#536）。\n\n実験の本は公開しないので、公開の先は見ない。まだ記録がない本は skipped に入れる。",
+      "operationId": "evaluate_experiment",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "problem_set",
+        "required": true,
+        "schema": {
+         "title": "Problem Set",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ExperimentEvaluation"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Evaluate Experiment",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/experiments/{problem_set}:evaluate-with-llm": {
+     "post": {
+      "description": "問題のセットの実験の本ごとに、LLM の採点の仕事を始める（202。利用枠を使う）。\n\n採点役は本番の表の Opus に固定し、書き手のモデルは見せない。結果は本ごとの\nGET /books/{id}/evaluations で読む。LLM の採点役がつながっていなければ 503。",
+      "operationId": "evaluate_experiment_with_llm",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "problem_set",
+        "required": true,
+        "schema": {
+         "title": "Problem Set",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "202": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ExperimentLlmJobs"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Evaluate Experiment With Llm",
       "x-required-scope": "none"
      }
     },
