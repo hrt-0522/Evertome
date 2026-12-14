@@ -12,6 +12,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { useBooks } from "../api/hooks";
 import { EmptyState } from "../components/ui/EmptyState";
+import { PlatformSummary } from "../components/platform/PlatformSummary";
 import {
   type PageLink,
   type Platform,
@@ -64,7 +65,7 @@ function bookEntry(platform: Platform, bookId: string): { label: string; link: P
 
 /**
  * 基盤のトップ（#511、ADR 0103）。AWS の各サービスのトップと同じく、基盤が何をするかと、
- * 本をまたいだページ・本ごとの入口を並べる。本をまたいだ要約（数・推移）は #514 で足す
+ * 本をまたいだ要約（#514、ADR 0102）・本をまたいだページ・本ごとの入口を並べる。
  */
 export function PlatformPage({ platform }: { platform: Platform }) {
   const { t } = useTranslation();
@@ -72,7 +73,7 @@ export function PlatformPage({ platform }: { platform: Platform }) {
   const Icon = PLATFORM_ICONS[platform];
   const features = featuresOf(platform);
   return (
-    <div className="mx-auto max-w-5xl space-y-5">
+    <div className="mx-auto max-w-7xl space-y-5">
       <div>
         <h1 className="text-foreground flex items-center gap-2.5 text-[22px] font-semibold">
           <Icon size={22} className="text-primary" />
@@ -80,6 +81,7 @@ export function PlatformPage({ platform }: { platform: Platform }) {
         </h1>
         <p className="text-muted-foreground mt-1 text-[13px]">{t(`platform.${platform}.about`)}</p>
       </div>
+      <PlatformSummary platform={platform} />
       {features.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
           {features.map((feature) => (

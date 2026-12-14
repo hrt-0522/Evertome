@@ -42,9 +42,9 @@ Evertome の仕事は、4 つの基盤（プラットフォーム）に分かれ
 
 左のメニューは 2 段です。
 
-- **全体**（本を開いていないとき）：「Console Home」・「Books」（本の一覧）、見出し「Platforms」の下に 4 つの基盤（「Generation」「Evaluation」「Observability」「Delivery」）、区切り線の下に「Settings」（全体の設定：エージェントのログイン・公開の設定・サーバーの状態）。基盤を押すとその基盤のトップが開き、その基盤の中のページがメニューの中に出ます（「Generation」の下の「Status」＝全部の本の状態、「Observability」の下の「Traces」＝トレースの一覧）
+- **全体**（本を開いていないとき）：「Console Home」・「Books」（本の一覧）、見出し「Platforms」の下に 4 つの基盤（「Generation」「Evaluation」「Observability」「Delivery」）、区切り線の下に「Settings」（全体の設定：エージェントのログイン・公開の設定・サーバーの状態）。基盤を押すとその基盤のトップが開き、その基盤の中のページがメニューの中に出ます（「Generation」の下の「Status」＝全部の本の状態、「Observability」の下の「Traces」＝トレースの一覧）。基盤のトップには、AWS の各サービスのダッシュボードのように、全部の本をまとめた数字（動いているループ・採点の平均点・24 時間のトレースと失敗・公開中の本など）と要約の欄が出ます（くわしくは [画面ごとの部品](../reference/screens.md)）
 
-![Observability のトップ。左のメニューで Observability の下に Traces が開いている](../images/platform-observability.png)
+![Observability のトップ。24 時間のトレース・失敗・時間・費用の数字と、役ごとの仕事の数・失敗と待ち・最近のトレースの欄。左のメニューで Observability の下に Traces が開いている](../images/platform-observability.png)
 - **本の中**（本を開いたとき）：いちばん上に「All books」（本の一覧に戻る）と本の題。その下に「Overview」（本の概要）と、基盤ごとの見出しの下に項目が並びます（上の表）。「Observability」の「Traces」は、その本で絞った全体のトレースの一覧へ飛びます（右に ↗ の印）。いちばん下に、区切り線をはさんで「Settings」（本の設定）
 - **どちらでも**：区切り線をはさんで「User guide」（このガイドを画面で読む。[画面の一覧](../reference/screens.md#user-guideユーザーガイドguideguideページ)）
 

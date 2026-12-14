@@ -119,6 +119,8 @@ export type YourTurn = Schemas["YourTurnItem"];
 /** 状態の絞り込み（GET /status の query） */
 export type StatusQuery = NonNullable<operations["get_status"]["parameters"]["query"]>;
 export type TraceItem = Schemas["TraceItem"];
+export type ScorePoint = Schemas["ScorePoint"];
+export type ScoreTrend = Schemas["ScoreTrend"];
 export type TracePage = Schemas["TracePage"];
 export type TraceDetail = Schemas["TraceDetail"];
 /** トレースの一覧の絞り込み（GET /books/{book_id}/traces の query。cursor と limit は client が足す） */
