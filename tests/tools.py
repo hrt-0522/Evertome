@@ -37,9 +37,9 @@ def tailwind_ready() -> bool:
 
 def web_ready() -> bool:
     """ビルドした画面があるか。git に入れないので、手元では作るか受け取る（#495）。"""
-    from evertome.entrypoints.api.app import STATIC_DIR
+    from evertome.entrypoints.web_build import screen_dir
 
-    return (STATIC_DIR / "index.html").exists()
+    return (screen_dir() / "index.html").exists()
 
 
 TAILWIND_INSTALL = (
@@ -52,7 +52,10 @@ TAILWIND_INSTALL = (
 TOOLS: dict[str, tuple[Callable[[], bool], str]] = {
     "chromium": (chromium_ready, "uv run playwright install chromium"),
     "tailwind": (tailwind_ready, TAILWIND_INSTALL),
-    "web": (web_ready, "cd web && npm ci && npm run build（または uv run evertome web install）"),
+    "web": (
+        web_ready,
+        "cd clients/web && npm ci && npm run build（または uv run evertome web install）",
+    ),
 }
 
 _ready_cache: dict[str, bool] = {}

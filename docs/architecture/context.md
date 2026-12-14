@@ -47,7 +47,7 @@ flowchart LR
 
 | 外部 | 何を渡す | 何を受け取る | 使う場所（コード） | 失敗したら |
 | --- | --- | --- | --- | --- |
-| 本人（ブラウザの画面） | 状態・成果物・確認待ちの一覧 | 操作（Start・Stop など）、要件定義とチャットの言葉、置かれた資料、修正項目の採用 | `entrypoints/api/`、`web/` | ― |
+| 本人（ブラウザの画面） | 状態・成果物・確認待ちの一覧 | 操作（Start・Stop など）、要件定義とチャットの言葉、置かれた資料、修正項目の採用 | `entrypoints/api/`、`clients/web/` | ― |
 | Claude（Anthropic のモデル） | 役ごとの指示、本のフォルダのファイル（道具で読ませる） | 原稿・検査の結果・構造化した返答 | `adapters/claude/`（Claude Agent SDK が `claude` を子プロセスで動かす） | 利用枠の上限は戻る時刻まで待って同じノードをやり直す（[never-stop](../design/never-stop.md)）。ログイン切れは試行に数えず「人の対応待ち」にし、10 分ごとに確かめ直す（[ADR 0031](../adr/0031-separate-app-login.md)）。モデルは下げない（[ADR 0003](../adr/0003-quality-first-no-model-downgrade.md)） |
 | Web のページと検索 | 検索語・URL（エージェントが WebSearch・WebFetch で呼ぶ） | 検索結果・ページの中身 | エージェントの道具（`application/agents.py` などの道具の一覧）。記録は `research/visits.jsonl`（[link-visits](../design/link-visits.md)） | 開けないページは同じ公式のページを探し、それでも開けなければ「確認できなかった」とし、推測で支えない（執筆・検査の指示）。結果（開けた・転送・開けない など）は記録に残る |
 | 閉じ込めた作業場（コードの検証役） | 本のサンプルコード | 動かした結果とログ（`verify/`） | `application/agents.py` の `VERIFY_SANDBOX`（Claude Code の閉じ込め。Mac は Seatbelt） | 通信は pypi.org・files.pythonhosted.org・registry.npmjs.org と、本ごとに許したデータの置き場だけ。閉じ込めが使えなければ、外で動かさずに失敗する（`failIfUnavailable`）（[ADR 0026](../adr/0026-code-verifier-in-sandbox.md)） |

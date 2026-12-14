@@ -1,7 +1,7 @@
 """依存のライセンスが、許す一覧に入っているかを確かめる（#276）。
 
 - Python：uv.lock のとおりに入れた環境の全部の配布物（importlib.metadata で読む。道具は除く）
-- 画面：web/package-lock.json の、ビルドした画面に入る依存（dev でないもの）
+- 画面：clients/web/package-lock.json の、ビルドした画面に入る依存（dev でないもの）
 
 許す一覧から外れたものがあれば、名前とライセンスを出して 1 で終わる。ライセンスが分からないものも
 落とす（黙って通さない）。例外は理由と一緒に EXCEPTIONS に書く。一覧と注意は
@@ -17,7 +17,7 @@ from importlib.metadata import Distribution, distributions
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-PACKAGE_LOCK = REPOSITORY / "web" / "package-lock.json"
+PACKAGE_LOCK = REPOSITORY / "clients" / "web" / "package-lock.json"
 OWN_PACKAGES = {"evertome", "evertome-web"}
 
 ALLOWED = {

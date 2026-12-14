@@ -42,7 +42,7 @@
 ## 3. 約束の正本と、呼び出し側のコード
 
 - 正本はサーバーのコード（Pydantic の型）。`uv run evertome openapi` で [api/openapi.json](../../api/openapi.json) に書き出してコミットする
-- TypeScript（画面・Tauri）は `web/` で `npm run api:types` を動かし、`web/src/api/schema.d.ts` を作る（openapi-typescript）。手で型を書かない
+- TypeScript（画面・Tauri）は `clients/web/` で `npm run api:types` を動かし、`clients/web/src/api/schema.d.ts` を作る（openapi-typescript）。手で型を書かない
 - Python（CLI・MCP）の呼び出し側も openapi.json から作る
 - 人が読むリファレンスは、設計資料のサイトの [API リファレンス](../site/api-reference.html)（openapi.json をそのまま描く。`scripts/build_docs_data.py` で書き出し直す）。動いているサーバーでは `/api/v1/docs` で試せる
 - 型を付けていない操作は [api/spectral.json](../../api/spectral.json) の `overrides` に載っている。型を付けたら消す（消し忘れは pytest が落とす）。一覧は増やさない
@@ -87,8 +87,8 @@
 
 | 入口 | 作り | 鍵の置き場 |
 | --- | --- | --- |
-| 画面 | web/ の React。サーバーは静的なファイルとして配るだけ | クッキー |
-| デスクトップ | apps/desktop の Tauri 2 に web/ を組み込む。サーバーは同梱しない | OS のキーチェーン |
+| 画面 | clients/web/ の React。サーバーは静的なファイルとして配るだけ | クッキー |
+| デスクトップ | clients/app の Tauri 2 に clients/web/ を組み込む。サーバーは同梱しない | OS のキーチェーン |
 | モバイル | デスクトップと同じ Tauri の殻。できることは、状態を見る・要件定義とチャット・修正項目の採用・Start と Stop | iOS の Keychain |
 | CLI | 利用者向けは `textbook`（API を呼ぶだけ。表と `--json`、仕事には `--wait`）。運用の道具は `textbook-server` | 設定ファイル（0600）か環境変数 |
 | MCP | `entrypoints/mcp/`。API を呼ぶだけの別のプロセスで、リモートの HTTP（`/mcp`）に出す（stdio は作らない）。読むものは MCP の資源、操作は資源ごとにまとめた道具、決まった流れはプロンプト | つなぐ側の MCP の設定（認証の形は未決） |

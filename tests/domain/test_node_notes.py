@@ -1,6 +1,7 @@
 """ノードの結果のメモと章のメモを、言い方の code と値で残す（#470、ADR 0083）。
 
-英語は画面の辞書 web/src/i18n/locales/notes.en.json が code で引く。言い方を足したら辞書にも足す。
+英語は画面の辞書 clients/web/src/i18n/locales/notes.en.json が code で引く。
+言い方を足したら辞書にも足す。
 """
 
 import json
@@ -12,7 +13,7 @@ import pytest
 from evertome.domain.node_notes import NOTES, WORDS, from_stored, note, noted
 
 ROOT = Path(__file__).parents[2]
-DICTIONARY = ROOT / "web/src/i18n/locales/notes.en.json"
+DICTIONARY = ROOT / "clients/web/src/i18n/locales/notes.en.json"
 JAPANESE = re.compile(r"[぀-ヿ㐀-鿿！-｠]")
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 

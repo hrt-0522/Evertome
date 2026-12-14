@@ -200,11 +200,12 @@ evertome/
 │   ├── common/        どの層からも使う道具（壊れない書き込みなど）
 │   └── entrypoints/   外からの入口
 │       ├── api/           画面のサーバー（app.py：組み立てと画面の配信、routers/：画面の区切りごとの API、
-│       │                  static/：ビルドした画面。git に入れない。web/ から npm run build で作るか、Release から受け取る）
+│       │                  static/：Release から受け取ったビルドした画面。git に入れない）
 │       ├── cli.py         evertome コマンド
 │       ├── launchd.py     常駐させる launchd の設定
 │       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
-├── web/               画面のソース（React + TypeScript + Tailwind）
+├── clients/           クライアント（サーバーとは api/openapi.json だけでつなぐ。ADR 0091）
+│   └── web/           画面のソース（React + TypeScript + Tailwind。ビルドは dist/、git に入れない）
 ├── tests/             src と同じ分け方のテスト
 ├── docs/              開発の文書（設計・コードの構成・開発の約束・ADR・経緯）と、site/（人が見る HTML の設計資料）。アプリからは読まない
 ├── books/             このアプリで作った本（1 冊 1 フォルダ。消した本は books/.trash/。道具の git には入れず、本ごとの git でバージョンを記録する）
@@ -251,17 +252,17 @@ uv run lint-imports
 uv run pyright
 ```
 
-画面（web/）：
+画面（clients/web/）：
 
 ```bash
-cd web
+cd clients/web
 npm ci
 npm run check
 ```
 
-| コマンド（web/ で） | すること |
+| コマンド（clients/web/ で） | すること |
 |---|---|
 | `npm run check` | 型（tsc）・書き方（oxlint）・整形（Prettier）をまとめて確かめる |
 | `npm run format` | 整形する（Tailwind のクラスの並びもそろえる） |
-| `npm run build` | 画面を作り直して `src/evertome/entrypoints/api/static` に置く（git には入れない） |
+| `npm run build` | 画面を作り直して `clients/web/dist` に置く（git には入れない。サーバーはこれがあれば配る） |
 | `npm run dev` | 画面の開発用サーバー（http://127.0.0.1:5173。API は 8765 に送る） |

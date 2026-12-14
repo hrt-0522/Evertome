@@ -1,12 +1,14 @@
-"""ビルドした画面を Release から受け取って入れる（#495、ADR 0090）。
+"""配る画面を決め、ビルドした画面を Release から受け取って入れる（#495・#496、ADR 0090・0091）。
 
-ビルドした画面（entrypoints/api/static）は git に入れない。CI が web/ をビルドし、
-GitHub の Release `web-builds` に `web-<印>.tar.gz` として添付する。印は web/ の git の木の
-ハッシュ（`git rev-parse HEAD:web`）で、同じソースなら同じビルドになる。
+画面（clients/web）はクライアントで、ビルドしたものは自分のフォルダの dist に置き、サーバーの
+フォルダには書き出さない。ビルドしたものは git に入れない。CI がビルドし、GitHub の Release
+`web-builds` に `web-<印>.tar.gz` として添付する。印は clients/web の git の木のハッシュ
+（`git rev-parse HEAD:clients/web`）で、同じソースなら同じビルドになる。
 
-サーバーは起動するときに、入っている画面の印（static/.source-id）とソースの印を比べ、
-違えば受け取って入れ直す。受け取れなければ前の画面のまま動く。印のない画面（手元で
-npm run build したもの）は上書きしない。
+サーバーが配るのは、手元でビルドした画面（clients/web/dist）があればそれ、なければ Release から
+受け取ってサーバーの置き場（entrypoints/api/static）に入れたもの。起動するときに、入っている画面の
+印（static/.source-id）とソースの印を比べ、違えば受け取って入れ直す。受け取れなければ前の画面の
+まま動く。
 """
 
 import io
@@ -26,22 +28,31 @@ from evertome.common.environment import setting
 logger = logging.getLogger(__name__)
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[3]  # evertome のフォルダ（src の 1 つ上）
+# 手元でビルドした画面（clients/web で npm run build）
+LOCAL_BUILD_DIR = REPOSITORY_ROOT / "clients" / "web" / "dist"
+# Release から受け取った画面の置き場（git に入れない。wheel には入れる）
+INSTALLED_DIR = Path(__file__).resolve().parent / "api" / "static"
 SOURCE_ID_FILE = ".source-id"
 RELEASE_TAG = "web-builds"
 DEFAULT_GITHUB_REPOSITORY = "hrt-0522/evertome"
 GITHUB_REPOSITORY_SETTING = "WEB_BUILD_REPOSITORY"  # EVERTOME_WEB_BUILD_REPOSITORY
 DOWNLOAD_TIMEOUT_SECONDS = 60
 
-InstallResult = Literal["installed", "current", "local-build", "unavailable", "broken"]
-EnsureResult = InstallResult | Literal["no-source"]
+InstallResult = Literal["installed", "current", "unavailable", "broken"]
+EnsureResult = InstallResult | Literal["local-build", "no-source"]
 Fetch = Callable[[str], bytes | None]
 
 
+def screen_dir(local_build: Path = LOCAL_BUILD_DIR, installed: Path = INSTALLED_DIR) -> Path:
+    """サーバーが配る画面のフォルダ。手元でビルドしたものがあれば、それを先に使う。"""
+    return local_build if (local_build / "index.html").is_file() else installed
+
+
 def web_source_id(repository_root: Path) -> str | None:
-    """web/ のソースの印（git の木のハッシュ）。git の外なら None。"""
+    """clients/web/ のソースの印（git の木のハッシュ）。git の外なら None。"""
     try:
         completed = subprocess.run(
-            ["git", "rev-parse", "HEAD:web"],
+            ["git", "rev-parse", "HEAD:clients/web"],
             cwd=repository_root,
             capture_output=True,
             text=True,
@@ -84,10 +95,7 @@ def install_web_build(
     static_dir: Path, source_id: str, fetch: Fetch, github_repository: str
 ) -> InstallResult:
     """印 source_id の画面を static_dir に入れる。入れ替えは丸ごと（古いファイルを残さない）。"""
-    installed = installed_source_id(static_dir)
-    if installed is None and (static_dir / "index.html").exists():
-        return "local-build"
-    if installed == source_id:
+    if installed_source_id(static_dir) == source_id:
         return "current"
     archive = fetch(download_url(source_id, github_repository))
     if archive is None:
@@ -113,16 +121,17 @@ def install_web_build(
 
 
 def ensure_web_build(
-    static_dir: Path | None = None,
+    static_dir: Path = INSTALLED_DIR,
     repository_root: Path = REPOSITORY_ROOT,
     fetch: Fetch = fetch_url,
+    local_build: Path = LOCAL_BUILD_DIR,
 ) -> EnsureResult:
-    """ソースに合う画面を入れる。サーバーの起動と `evertome web install` が呼ぶ。"""
-    if static_dir is None:
-        # 画面を配るのは API のアプリ。ループのコマンドで FastAPI を読み込まないよう、ここで読む
-        from evertome.entrypoints.api.app import STATIC_DIR
+    """ソースに合う画面を入れる。サーバーの起動と `evertome web install` が呼ぶ。
 
-        static_dir = STATIC_DIR
+    手元でビルドした画面があれば、それを配るので受け取らない。
+    """
+    if (local_build / "index.html").is_file():
+        return "local-build"
     source_id = web_source_id(repository_root)
     if source_id is None:
         return "no-source"

@@ -1,6 +1,6 @@
 """画面のファビコンを、元の絵（SVG）から作る（#413）。
 
-web/src/assets/icons/icon.svg を Chromium（Playwright）で描き、同じフォルダに書き出す：
+clients/web/src/assets/icons/icon.svg を Chromium（Playwright）で描き、同じフォルダに書き出す：
 - favicon.ico：16・32・48 の PNG を 1 つにまとめたもの（SVG を読めないブラウザ向け）
 - apple-touch-icon.png：180×180。角丸にしない（iPhone・iPad が自分で丸める）
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-ICONS = Path(__file__).resolve().parents[1] / "web" / "src" / "assets" / "icons"
+ICONS = Path(__file__).resolve().parents[1] / "clients" / "web" / "src" / "assets" / "icons"
 SOURCE = ICONS / "icon.svg"
 ICO_SIZES = (16, 32, 48)
 TOUCH_SIZE = 180

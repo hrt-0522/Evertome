@@ -76,9 +76,11 @@ from evertome.entrypoints.api.security import (
 )
 from evertome.entrypoints.api.version import API_PREFIX, API_VERSION
 from evertome.entrypoints.evaluating import Evaluations
+from evertome.entrypoints.web_build import INSTALLED_DIR, screen_dir
 from evertome.evaluations.adapters.run_store import JsonlRunStore
 
-STATIC_DIR = Path(__file__).parent / "static"  # 画面（web/ をビルドしたもの）
+# Release から受け取った画面の置き場（clients/web をビルドしたもの。#495・#496）
+STATIC_DIR = INSTALLED_DIR
 # 画面を返さないパスの頭（API・画面のファイル・OAuth の決まった場所）
 SERVER_ONLY_PREFIXES = ("api", "assets", ".well-known")
 
@@ -148,7 +150,7 @@ def create_app(
     guard: RequestGuard | None = None,
     poll_seconds: float = 1.0,
     supervise: bool = True,
-    static_dir: Path = STATIC_DIR,
+    static_dir: Path | None = None,
     *,
     open_book: Callable[[Path], BookServices],
     delivery: Delivery,
@@ -303,6 +305,9 @@ def create_app(
 
     # ---- 画面 -------------------------------------------------------------------
 
+    # 手元でビルドした画面（clients/web/dist）があればそれ、なければ Release から受け取ったもの
+    if static_dir is None:
+        static_dir = screen_dir()
     index_path = static_dir / "index.html"
 
     def index() -> HTMLResponse:
@@ -311,7 +316,8 @@ def create_app(
             if context.code_outdated():
                 return HTMLResponse(f"{SERVER_OUTDATED}{RESTART_SERVER}")
             return HTMLResponse(
-                "画面がまだ入っていません（uv run evertome web install か、web で npm run build）"
+                "画面がまだ入っていません"
+                "（uv run evertome web install か、clients/web で npm run build）"
             )
         html = index_path.read_text(encoding="utf-8")
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})

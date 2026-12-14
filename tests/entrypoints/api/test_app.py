@@ -235,7 +235,7 @@ def test_index_carries_no_secret(client):
     assert TOKEN not in html and "__TEXTBOOK_TOKEN__" not in html
 
 
-# 画面（web/src/api）が使う API。ルーターを分けたり足したりしても、ここから落ちていないこと
+# 画面（clients/web/src/api）が使う API。ルーターを分けたり足したりしても、ここから落ちていないこと
 SCREEN_OPERATIONS = {
     ("GET", "/api/v1/health"),
     ("GET", "/api/v1/server"),

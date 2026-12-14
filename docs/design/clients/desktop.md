@@ -47,15 +47,15 @@
 ## 7. 作り
 
 ```text
-apps/desktop/
+clients/app/
 ├── src-tauri/        Rust：窓・メニュー・キーチェーン・HTTP とイベントの中継・更新
-│   ├── tauri.conf.json   frontendDist は ../../web/dist
+│   ├── tauri.conf.json   frontendDist は ../web/dist
 │   └── capabilities/     画面に許すコマンドだけを書く
-└── package.json      web/ をビルドしてから Tauri をビルドする
+└── package.json      clients/web/ をビルドしてから Tauri をビルドする
 ```
 
 - Tauri 2 の最新の安定バージョン（2.11 系）。デスクトップとモバイルは同じ src-tauri から作る
-- web/ のコードは分けない。デスクトップかどうかは、API を呼ぶ層（ブラウザの fetch か、Tauri の中継か）だけで切り替える
+- clients/web/ のコードは分けない。デスクトップかどうかは、API を呼ぶ層（ブラウザの fetch か、Tauri の中継か）だけで切り替える
 - 配る：macOS は Developer ID で署名し、公証（notarization）を通す。Apple Developer Program（年額）が要る。更新は tauri-plugin-updater で、署名した更新の一覧を GitHub Releases に置く
 
 ## 8. テストの方法

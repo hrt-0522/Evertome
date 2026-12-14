@@ -2,7 +2,7 @@
 
 ノードは人が読む短い説明（「最近の出来事」とトレースに出る）を返し、章の進み具合にも最後の結果を
 残す。決まった文は日本語の文だけでなく、言い方の code と差し込む値も残す。画面は code から
-画面の言語で言い直す（英語は web/src/i18n/locales/notes.en.json。足りない code は
+画面の言語で言い直す（英語は clients/web/src/i18n/locales/notes.en.json。足りない code は
 tests/domain/test_node_notes.py が見つける）。役が書いた文（所見・理由・検査の指摘）は
 値に入れたまま訳さない。
 

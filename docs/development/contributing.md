@@ -39,7 +39,7 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 
   | 変えたもの | 一緒に直す文書（どれか 1 つ） |
   | --- | --- |
-  | 画面（web/src/、entrypoints/api/） | 同梱の使い方（src/evertome/manual/）か docs/design/ |
+  | 画面（clients/web/src/、entrypoints/api/） | 同梱の使い方（src/evertome/manual/）か docs/design/ |
   | 層の構成（src/evertome/ の .py を足す・消す・名前を変える、pyproject.toml） | docs/architecture/ |
   | 振る舞い（src/evertome/ の .py を変える） | docs/design/・docs/architecture/・docs/adr/・同梱の使い方 |
   | 開発の決まり（.github/、scripts/） | docs/development/ |
@@ -84,7 +84,7 @@ Issue とのつながりは CI の「PR の決まり」が確かめる（`script
 | scope | 場所 |
 | --- | --- |
 | workflow・application・adapters・entrypoints・common・domain | src/evertome/ の同じ名前のフォルダ |
-| web | 画面（web/） |
+| web | 画面（clients/web/） |
 | genres | ジャンルの設定（移行の PR 5 から） |
 
 ### 1.3 互換性を壊す変更
@@ -136,17 +136,19 @@ uv run lint-imports
 uv run pyright
 ```
 
-画面（web/）：
+画面（clients/web/）：
 
 ```bash
-cd web
+cd clients/web
 npm run check
 npm run build
 ```
 
-ビルドした画面（`src/evertome/entrypoints/api/static`）は git に入れない（`.gitignore`。[ADR 0090](../adr/0090-web-build-out-of-git.md)）。CI がビルドして Release `web-builds` に添付し、サーバーが起動するときに受け取る。画面のテスト（`tests/entrypoints/api/test_screen_*.py`）を手元で動かすときは、先に `npm run build` する（ビルドしていないと飛ばされる）。
+ビルドした画面（`clients/web/dist`）は git に入れない（`.gitignore`。[ADR 0090](../adr/0090-web-build-out-of-git.md)）。CI がビルドして Release `web-builds` に添付し、Mac のサーバーは起動するときに受け取る。手元で `npm run build` すると、サーバーはそのビルドを配る。画面のテスト（`tests/entrypoints/api/test_screen_*.py`）を手元で動かすときは、先に `npm run build` する（ビルドしていないと飛ばされる）。
 
-ファビコン（`web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
+クライアント（画面・これから作るアプリと CLI）は `clients/` の下に置き、サーバーのフォルダ（`src/evertome`）を名指ししない。読むのも書き出すのもしない（`tests/test_client_layout.py`。[ADR 0091](../adr/0091-clients-folder.md)）。
+
+ファビコン（`clients/web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
 
 設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。クラス図に出すクラスを足す・名前を変えたときは、`scripts/build_docs_data.py` のクラスの一覧（名前と、それがあるモジュール）も直す。
 
@@ -154,7 +156,7 @@ API（`src/evertome/entrypoints/api/`）を変えたら：
 
 ```bash
 uv run evertome openapi          # api/openapi.json を書き出す
-cd web && npm run api:types      # 画面の API の型を作り直す
+cd clients/web && npm run api:types      # 画面の API の型を作り直す
 npx --yes @stoplight/spectral-cli@6.17.1 lint ../api/openapi.json --ruleset ../api/spectral.json
 cd .. && python3 scripts/build_bruno_collection.py   # 手で試す要求の集まり（api/bruno/operations/）を作り直す
 ```

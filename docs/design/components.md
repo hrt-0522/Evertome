@@ -1,15 +1,15 @@
 # 画面の部品と見た目の決まり
 
-この文書は、画面（`web/`）の部品集と見た目の決まり（デザイントークン）を表す。今を表すので、部品や決まりを変えたら同じ PR で直す。なぜこの形にしたかは [ADR 0051](../adr/0051-design-tokens-and-shadcn-kit.md)、使う道具を選んだ理由は [ADR 0049](../adr/0049-standard-web-foundation-libraries.md)。画面の並びとページの型は [ui.md](ui.md)。
+この文書は、画面（`clients/web/`）の部品集と見た目の決まり（デザイントークン）を表す。今を表すので、部品や決まりを変えたら同じ PR で直す。なぜこの形にしたかは [ADR 0051](../adr/0051-design-tokens-and-shadcn-kit.md)、使う道具を選んだ理由は [ADR 0049](../adr/0049-standard-web-foundation-libraries.md)。画面の並びとページの型は [ui.md](ui.md)。
 
 ## 1. 層
 
 | 層 | 置き場 | 中身 | 本のことを知るか |
 | --- | --- | --- | --- |
-| 見た目の決まり | `web/src/styles.css` | 色・角の丸み・文字。意味の名前で 1 か所に | 知らない |
-| 基本の部品 | `web/src/components/ui/`（小文字のファイル名） | shadcn/ui（Base UI 版）を手元に持ったもの：ボタン・入力・ダイアログ・タブ・印・カード・お知らせ・表 | 知らない |
-| 画面の部品 | `web/src/components/ui/`（大文字のファイル名）、`components/layout/` | 欄（Panel）・状態の印（StatusBadge）・空のとき（EmptyState）など、ページの型を作る部品 | 少し（実行の状態の名前など） |
-| 本の部品とページ | `web/src/components/book/` ほか、`web/src/pages/` | 本の見せ方（ループの図・トレース）とページ | 知る |
+| 見た目の決まり | `clients/web/src/styles.css` | 色・角の丸み・文字。意味の名前で 1 か所に | 知らない |
+| 基本の部品 | `clients/web/src/components/ui/`（小文字のファイル名） | shadcn/ui（Base UI 版）を手元に持ったもの：ボタン・入力・ダイアログ・タブ・印・カード・お知らせ・表 | 知らない |
+| 画面の部品 | `clients/web/src/components/ui/`（大文字のファイル名）、`components/layout/` | 欄（Panel）・状態の印（StatusBadge）・空のとき（EmptyState）など、ページの型を作る部品 | 少し（実行の状態の名前など） |
+| 本の部品とページ | `clients/web/src/components/book/` ほか、`clients/web/src/pages/` | 本の見せ方（ループの図・トレース）とページ | 知る |
 
 上の層は下の層だけを使う。ページで色の値（`#22d3ee` や `cyan-400`）を書かず、意味の名前を使う（移るあいだは前の書き方が残っている）。
 
@@ -31,7 +31,7 @@
 
 ループの図の色（`agent`・`function`）と書体は、前からの `@theme` にある。
 
-部品が使う色の名前が全部決めてあるかは `web/src/components/ui/tokens.test.ts` が確かめる（決めていない名前は、色が付かないまま黙って抜けるため）。
+部品が使う色の名前が全部決めてあるかは `clients/web/src/components/ui/tokens.test.ts` が確かめる（決めていない名前は、色が付かないまま黙って抜けるため）。
 
 ## 3. 基本の部品
 
@@ -47,18 +47,18 @@
 | 引き出し | `sheet.tsx` | `Dialog`（横から出る） | ダイアログと同じ。狭い画面の案内（#370） |
 | 表 | `table.tsx` | ふつうの `table` | 列の見出しを `th` にする |
 
-クラスをつなぐ関数 `cn`（`web/src/lib/cn.ts`）は npm の `cn` を出し直したもの（clsx＋tailwind-merge と同じ使い方。[ADR 0077](../adr/0077-cn-package-for-class-merging.md)）。振る舞いは `web/src/lib/cn.test.ts` が押さえる。
+クラスをつなぐ関数 `cn`（`clients/web/src/lib/cn.ts`）は npm の `cn` を出し直したもの（clsx＋tailwind-merge と同じ使い方。[ADR 0077](../adr/0077-cn-package-for-class-merging.md)）。振る舞いは `clients/web/src/lib/cn.test.ts` が押さえる。
 
-shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここで直してよい。取り込みは shadcn の CLI でする（[ADR 0080](../adr/0080-shadcn-parts-via-cli.md)）。設定は `web/components.json`（Base UI 版・style-vega）。この 10 ファイルは CLI の出したままの形で持ち、prettier で整形しない（`.prettierignore`）。直したら、この表とテストも直す。
+shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここで直してよい。取り込みは shadcn の CLI でする（[ADR 0080](../adr/0080-shadcn-parts-via-cli.md)）。設定は `clients/web/components.json`（Base UI 版・style-vega）。この 10 ファイルは CLI の出したままの形で持ち、prettier で整形しない（`.prettierignore`）。直したら、この表とテストも直す。
 
-- 部品を足す：`cd web && npm run ui -- add <部品>`（CLI の版は package.json で固定）。足したら `.prettierignore`・`package.json` の `ui:diff`・`shadcn.test.ts` の一覧にも足す
+- 部品を足す：`cd clients/web && npm run ui -- add <部品>`（CLI の版は package.json で固定）。足したら `.prettierignore`・`package.json` の `ui:diff`・`shadcn.test.ts` の一覧にも足す
 - 上流との差を見る：`npm run ui:diff`。差が下の「手で直した点」だけなら揃っている。上流の直しを取り込むときは `npm run ui -- add <部品> -o` で上書きし、手で直した点を戻す
 - 手で直した点（その行にも「手で直した点」と書く）：閉じるボタンの言葉を今の言語にする（`dialog.tsx`・`sheet.tsx` の `CloseText`、#435）
-- 形が外れていないかは `web/src/components/ui/shadcn.test.ts` が確かめる（`cn` を `"cn"` から、ほかの部品を `@/components/ui` から読む、など）
+- 形が外れていないかは `clients/web/src/components/ui/shadcn.test.ts` が確かめる（`cn` を `"cn"` から、ほかの部品を `@/components/ui` から読む、など）
 
 ## 4. 一覧の表（DataTable）
 
-一覧の型（[ui.md](ui.md) 3 節）の表は `web/src/components/ui/DataTable.tsx` を使う。TanStack Table の上に、基本の部品の表をかぶせたもの（[ADR 0053](../adr/0053-data-table-on-tanstack-table.md)）。
+一覧の型（[ui.md](ui.md) 3 節）の表は `clients/web/src/components/ui/DataTable.tsx` を使う。TanStack Table の上に、基本の部品の表をかぶせたもの（[ADR 0053](../adr/0053-data-table-on-tanstack-table.md)）。
 
 - 列は `dataColumns<行の型>()` の `accessor`（値のある列。見出しを押すと並べ替え）と `display`（ボタンなど、並べ替えない列）で作る。数の列は `meta: { align: "right" }`
 - 並べ替えの向きは、見出しの `aria-sort` で読み上げに伝える。見出しの中のボタンで切り替えるので、キーボードでも並べ替えられる
@@ -81,8 +81,8 @@ shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここ�
 ## 6. テスト
 
 - 主な画面（本の一覧・状態・設定・トレースと、本の中の 12 ページ）は、幅 1440 px と 375 px で axe の違反がなく、375 px で横にはみ出さないことを、Playwright の画面テスト（`tests/entrypoints/api/test_screen_narrow_and_axe.py`）で確かめる。色の見え方（コントラスト）もここで見る
-- 一覧の表は `web/src/components/ui/DataTable.test.tsx`（並べ替え・aria-sort・探す欄・空のとき・axe）
-- 部品は `web/src/components/ui/kit.test.tsx`（Vitest・Testing Library・jsdom）。役割と名前で見つかること、キーボードで使えること、axe（`web/src/test/axe.ts`）で違反がないことを確かめる。`npm run test`（`npm run check` の中）で動き、CI の画面のジョブで通る
+- 一覧の表は `clients/web/src/components/ui/DataTable.test.tsx`（並べ替え・aria-sort・探す欄・空のとき・axe）
+- 部品は `clients/web/src/components/ui/kit.test.tsx`（Vitest・Testing Library・jsdom）。役割と名前で見つかること、キーボードで使えること、axe（`clients/web/src/test/axe.ts`）で違反がないことを確かめる。`npm run test`（`npm run check` の中）で動き、CI の画面のジョブで通る
 - jsdom では色の見え方（コントラスト）を計れないので、部品のテストでは axe のその規則を外している
 - 部品の見本（Storybook）は #372
 

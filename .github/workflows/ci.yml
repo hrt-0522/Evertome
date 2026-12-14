@@ -128,11 +128,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: clients/web/package-lock.json
 
       - name: 画面をビルドする
         if: steps.scope.outputs.code == 'true'
-        working-directory: web
+        working-directory: clients/web
         run: npm ci && npm run build
 
       # 道具の要るテストを飛ばさず、道具がなければ落とす（tests/tools.py。#398）
@@ -167,7 +167,7 @@ jobs:
         if: steps.scope.outputs.code != 'true'
         run: uv run pytest -q tests/docs
 
-  # API の約束（api/openapi.json）の検査（docs/design/api.md 2・3・7 節。#143）と、画面（web/）の検査。
+  # API の約束（api/openapi.json）の検査（docs/design/api.md 2・3・7 節。#143）と、画面（clients/web/）の検査。
   # 書き出しとコードのずれは pytest（tests/entrypoints/api/test_openapi.py）が見る。
   # どちらも 1 分足らずで終わり、分はジョブごとに切り上げるので、1 つのジョブにまとめる（#407）
   api-and-web:
@@ -201,7 +201,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: clients/web/package-lock.json
 
       # 型・失敗の形・operation_id の決まり。型を付けていない操作は api/spectral.json の overrides に載せ、
       # 型を付けたら消す（消し忘れは pytest が落とす）
@@ -236,31 +236,31 @@ jobs:
 
       - name: 画面の依存を入れる（package-lock.json のとおり）
         if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
-        working-directory: web
+        working-directory: clients/web
         run: npm ci
 
       # API の型（src/api/schema.d.ts）は api/openapi.json から作る。作り直して差があれば落とす
       - name: API の型が api/openapi.json と合っているか
         if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
-        working-directory: web
+        working-directory: clients/web
         run: |
           npm run api:types
           if [ -n "$(git status --porcelain -- src/api/schema.d.ts)" ]; then
-            echo "::error::web/src/api/schema.d.ts が api/openapi.json と合っていません。web/ で npm run api:types してからコミットしてください。"
+            echo "::error::clients/web/src/api/schema.d.ts が api/openapi.json と合っていません。clients/web/ で npm run api:types してからコミットしてください。"
             exit 1
           fi
 
       - name: 画面の型・書き方・整形
         if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
-        working-directory: web
+        working-directory: clients/web
         run: npm run check
 
       - name: 画面をビルドする
         if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
-        working-directory: web
+        working-directory: clients/web
         run: npm run build
 
-      # ビルドした画面は git に入れない。Release に web-<web/ の木のハッシュ>.tar.gz として添付し、
+      # ビルドした画面は git に入れない。Release に web-<clients/web/ の木のハッシュ>.tar.gz として添付し、
       # サーバーが起動するときに受け取る（scripts/publish_web_build.py。#495、ADR 0090）。
       # 自動マージは GITHUB_TOKEN でマージするので main の push では CI が動かない。だから、列の先頭の run
       # （main を取り込んだ PR のブランチ）でも添付する。同じソースなら同じビルドなので、そのまま main の印になる。
