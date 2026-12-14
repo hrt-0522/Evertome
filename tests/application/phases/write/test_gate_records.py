@@ -47,3 +47,20 @@ async def test_the_gate_records_each_verdict_of_every_round(book, run_plan):
         assert second.evaluator_kind is EvaluatorKind.GATE
     assert by_round[(2, "content")].evaluator_version == nodes.GATE_VERSIONS["content"]
     assert by_round[(2, "chapter_gate")].subject.book_id == book.name
+
+
+async def test_the_gate_records_carry_the_config_version_of_the_run(book, run_plan):
+    """関門の判定と実行の頭のスパンに、同じ設定のバージョンが付く（約束 1。#512）。"""
+    from evertome.application.config_version import current_config
+    from evertome.contracts.evaluation import CONFIG_VERSION
+    from evertome.entrypoints.bootstrap import open_book
+
+    await run_plan(book)
+    await run_write(book)
+    version = current_config(open_book(book)).version
+    records = evaluation_records(book)
+    assert records and {record.subject.config_version for record in records} == {version}
+    for spans in BookPaths(book).runs_dir.glob("*/spans.jsonl"):
+        lines = [json.loads(line) for line in spans.read_text(encoding="utf-8").splitlines()]
+        roots = [span for span in lines if span["parent_span_id"] is None]
+        assert roots and all(root["attributes"][CONFIG_VERSION] == version for root in roots)
