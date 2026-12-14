@@ -66,7 +66,7 @@ GitHub は分をジョブごとに切り上げて数えるので、短い検査�
 
 道具（Chromium・Tailwind の CLI）が要るテストには `needs_tools("chromium")` の印を付ける（`tests/tools.py`。画面のテストの `needs_chromium` も同じ印）。道具がないとき、手元では飛ばし、`REQUIRE_TEST_TOOLS=1` のところでは落とす。CI の pytest は `REQUIRE_TEST_TOOLS=1` で動き、道具を入れてから回すので、道具が要るテストが CI で黙って飛ぶことはない（#398）。文書だけの PR の `pytest -q tests/docs` は道具を入れないので、そこでは飛ぶ。
 
-手元で入れるには `uv run playwright install chromium` と、Tailwind の CLI は `uv run python -c "import pytailwindcss; from evertome.adapters.rendering.browser import TAILWIND_VERSION; pytailwindcss.install(TAILWIND_VERSION)"`。クラウドの開発環境は、Playwright の置き場（cdn.playwright.dev・playwright.download.prss.microsoft.com）を許した専用の環境で動かす（ない環境では Chromium が入らず、画面のテストが飛ぶ）。
+手元で入れるには `uv run playwright install chromium` と、Tailwind の CLI は `uv run python -c "import pytailwindcss; from evertome.generation.adapters.rendering.browser import TAILWIND_VERSION; pytailwindcss.install(TAILWIND_VERSION)"`。クラウドの開発環境は、Playwright の置き場（cdn.playwright.dev・playwright.download.prss.microsoft.com）を許した専用の環境で動かす（ない環境では Chromium が入らず、画面のテストが飛ぶ）。
 
 ## 5. 回さないもの
 

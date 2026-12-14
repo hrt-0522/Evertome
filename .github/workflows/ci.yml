@@ -104,7 +104,7 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: |
           uv run playwright install --with-deps chromium
-          uv run python -c "import pytailwindcss; from evertome.adapters.rendering.browser import TAILWIND_VERSION; pytailwindcss.install(TAILWIND_VERSION)"
+          uv run python -c "import pytailwindcss; from evertome.generation.adapters.rendering.browser import TAILWIND_VERSION; pytailwindcss.install(TAILWIND_VERSION)"
 
       - name: ruff check
         if: steps.scope.outputs.code == 'true'
