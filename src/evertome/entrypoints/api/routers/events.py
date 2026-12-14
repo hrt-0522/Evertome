@@ -15,9 +15,9 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import StreamingResponse
 
-from evertome.application.events import Event, EventLog
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.schemas.events import EventMessage, EventPage, LastEventId
+from evertome.generation.application.events import Event, EventLog
 
 router = APIRouter()
 

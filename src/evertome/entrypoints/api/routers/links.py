@@ -6,9 +6,9 @@
 
 from fastapi import APIRouter
 
-from evertome.application import link_visits
-from evertome.application.link_visits import LinksView
 from evertome.entrypoints.api.deps import Context
+from evertome.generation.application import link_visits
+from evertome.generation.application.link_visits import LinksView
 
 router = APIRouter()
 

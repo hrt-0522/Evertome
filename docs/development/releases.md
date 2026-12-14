@@ -79,5 +79,5 @@
 
 - [Semantic Versioning 2.0.0](https://semver.org/lang/ja/)、[Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 - [hatch-vcs](https://github.com/ofek/hatch-vcs)
-- `pyproject.toml`（version 0.1.0）、[application/phases/finish/graphs.py](../../src/evertome/application/phases/finish/graphs.py) ほかのグラフの `VERSION`、[workflow/runtime/runner.py](../../src/evertome/workflow/runtime/runner.py)（`GraphVersionChanged`）
+- `pyproject.toml`（version 0.1.0）、[generation/application/phases/finish/graphs.py](../../src/evertome/generation/application/phases/finish/graphs.py) ほかのグラフの `VERSION`、[workflow/runtime/runner.py](../../src/evertome/workflow/runtime/runner.py)（`GraphVersionChanged`）
 - [#197](https://github.com/hrt-0522/evertome/issues/197)

@@ -9,14 +9,7 @@
 
 from fastapi import APIRouter, Response
 
-from evertome.application import versioning
-from evertome.application.artifacts import chapter_at, chapters_at, progress_at
-from evertome.application.change_log import chapter_diff, version_changes
 from evertome.contracts.artifacts import ArtifactNotFoundError
-from evertome.domain.versioning import (
-    UnknownVersionError,
-    VersioningError,
-)
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.headers import IfMatch
 from evertome.entrypoints.api.jobs import accepted
@@ -39,6 +32,13 @@ from evertome.entrypoints.api.schemas.versions import (
     VersionEntry,
     VersionPage,
     VersionProgress,
+)
+from evertome.generation.application import versioning
+from evertome.generation.application.artifacts import chapter_at, chapters_at, progress_at
+from evertome.generation.application.change_log import chapter_diff, version_changes
+from evertome.generation.domain.versioning import (
+    UnknownVersionError,
+    VersioningError,
 )
 
 router = APIRouter()

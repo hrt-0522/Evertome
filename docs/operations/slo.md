@@ -70,5 +70,5 @@
 ## 出典
 
 - [Google SRE Workbook：Alerting on SLOs](https://sre.google/workbook/alerting-on-slos/)（予算の減り方で知らせる方法）
-- [workflow/runtime/limits.py](../../src/evertome/workflow/runtime/limits.py)（待ちと通知の決まり）、[application/supervisor.py](../../src/evertome/application/supervisor.py)（起こし直しと古いコードの見分け）
+- [workflow/runtime/limits.py](../../src/evertome/workflow/runtime/limits.py)（待ちと通知の決まり）、[generation/application/supervisor.py](../../src/evertome/generation/application/supervisor.py)（起こし直しと古いコードの見分け）
 - [#195](https://github.com/hrt-0522/evertome/issues/195)

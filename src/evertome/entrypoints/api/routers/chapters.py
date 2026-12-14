@@ -5,8 +5,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from evertome.application import chapters
-from evertome.application.chapters import ChapterFilter
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.pagination import (
     DEFAULT_LIMIT,
@@ -16,6 +14,8 @@ from evertome.entrypoints.api.pagination import (
 )
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.chapters import ChapterDetail, ChapterPage
+from evertome.generation.application import chapters
+from evertome.generation.application.chapters import ChapterFilter
 
 router = APIRouter()
 

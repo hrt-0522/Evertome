@@ -20,21 +20,8 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from starlette.convertors import Convertor, register_url_convertor
 
-from evertome.application.chat.context import MANUAL_DIR
-from evertome.application.jobs import JobBoard
-from evertome.application.services import BookServices
-from evertome.application.supervisor import Supervisor
 from evertome.common.files import now_iso
 from evertome.delivery.application.deployments import Delivery
-from evertome.domain.ports import (
-    AgentLogin,
-    AuditLog,
-    BackupRepositories,
-    BookCatalog,
-    BrowserLogin,
-    JobQueue,
-    TokenVerifier,
-)
 from evertome.entrypoints import worker as job_worker
 from evertome.entrypoints.api.deps import (
     RESTART_SERVER,
@@ -81,6 +68,19 @@ from evertome.entrypoints.evaluating import Evaluations
 from evertome.entrypoints.web_build import INSTALLED_DIR, screen_dir
 from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
 from evertome.evaluation.adapters.run_store import JsonlRunStore
+from evertome.generation.application.chat.context import MANUAL_DIR
+from evertome.generation.application.jobs import JobBoard
+from evertome.generation.application.services import BookServices
+from evertome.generation.application.supervisor import Supervisor
+from evertome.generation.domain.ports import (
+    AgentLogin,
+    AuditLog,
+    BackupRepositories,
+    BookCatalog,
+    BrowserLogin,
+    JobQueue,
+    TokenVerifier,
+)
 from evertome.observability.adapters.duckdb_queries import UsageQueries
 from evertome.observability.domain.ports import DailyUsageQuery
 

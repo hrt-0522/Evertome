@@ -5,19 +5,19 @@
 
 from fastapi import APIRouter, Response
 
-from evertome.application.chat.turn import (
-    ChatError,
-    ChatTurnRunner,
-    ProposalAlreadyAcceptedError,
-    ProposalMissingError,
-)
-from evertome.domain.book import Book
-from evertome.domain.revisions import RevisionError
 from evertome.entrypoints.api.deps import ApiContext, Context
 from evertome.entrypoints.api.jobs import accepted
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.chat import ChatMessageCreate, ChatState
 from evertome.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
+from evertome.generation.application.chat.turn import (
+    ChatError,
+    ChatTurnRunner,
+    ProposalAlreadyAcceptedError,
+    ProposalMissingError,
+)
+from evertome.generation.domain.book import Book
+from evertome.generation.domain.revisions import RevisionError
 
 router = APIRouter()
 

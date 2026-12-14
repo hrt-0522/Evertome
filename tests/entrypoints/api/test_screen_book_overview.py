@@ -2,10 +2,10 @@
 
 from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
-from evertome.adapters.storage.progress import ProgressStore
 from evertome.common.files import write_json_atomic
-from evertome.domain.book import ChapterProgress, Progress
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.adapters.storage.progress import ProgressStore
+from evertome.generation.domain.book import ChapterProgress, Progress
 
 from .conftest import needs_chromium
 from .test_screen_narrow_and_axe import axe_violations

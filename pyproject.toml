@@ -79,7 +79,7 @@ select = ["E", "F", "B", "UP", "I"]
 [tool.ruff.lint.per-file-ignores]
 # エージェントに渡す指示の文面は、渡す形のまま 1 行で持つ
 "src/evertome/**/prompts.py" = ["E501"]
-"src/evertome/application/phases/requirements/turn.py" = ["E501"]
+"src/evertome/generation/application/phases/requirements/turn.py" = ["E501"]
 
 # 層の向き。CI の lint-imports で検査する（docs/architecture/layers.md）。
 [tool.importlinter]
@@ -88,33 +88,73 @@ root_package = "evertome"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "層の向き：entrypoints → application → domain・workflow → common"
+name = "基盤（生成・評価・観測・配布）は互いを知らない（約束 contracts/ を通して話し、つなぐのは entrypoints だけ。ADR 0091）"
+type = "independence"
+modules = [
+    "evertome.generation",
+    "evertome.evaluation",
+    "evertome.observability",
+    "evertome.delivery",
+]
+
+[[tool.importlinter.contracts]]
+name = "基盤とエンジンは入口（entrypoints）を知らない"
+type = "forbidden"
+source_modules = [
+    "evertome.generation",
+    "evertome.evaluation",
+    "evertome.observability",
+    "evertome.delivery",
+    "evertome.workflow",
+    "evertome.common",
+    "evertome.contracts",
+]
+forbidden_modules = ["evertome.entrypoints"]
+
+[[tool.importlinter.contracts]]
+name = "エンジン（workflow）はどの基盤も知らない"
+type = "forbidden"
+source_modules = ["evertome.workflow"]
+forbidden_modules = [
+    "evertome.generation",
+    "evertome.evaluation",
+    "evertome.observability",
+    "evertome.delivery",
+]
+
+[[tool.importlinter.contracts]]
+name = "エンジンを使うのは生成だけ（評価・観測・配布はエンジンを知らない）"
+type = "forbidden"
+source_modules = ["evertome.evaluation", "evertome.observability", "evertome.delivery"]
+forbidden_modules = ["evertome.workflow"]
+
+[[tool.importlinter.contracts]]
+name = "生成の中の層の向き：application → domain・workflow → common"
 type = "layers"
 layers = [
-    "evertome.entrypoints",
-    "evertome.application",
+    "evertome.generation.application",
     # domain と workflow は互いを知らない
-    "evertome.domain | evertome.workflow",
+    "evertome.generation.domain | evertome.workflow",
     "evertome.common",
 ]
 
 [[tool.importlinter.contracts]]
-name = "内側は外部とのつながり（adapters）を知らない"
+name = "生成の内側は外部とのつながり（adapters）を知らない"
 type = "forbidden"
 source_modules = [
-    "evertome.application",
-    "evertome.domain",
+    "evertome.generation.application",
+    "evertome.generation.domain",
     "evertome.workflow",
     "evertome.common",
 ]
-forbidden_modules = ["evertome.adapters"]
+forbidden_modules = ["evertome.generation.adapters"]
 
 [[tool.importlinter.contracts]]
 name = "内側は外部のライブラリ（SDK・ブラウザ・CSS・Web サーバー）を直接使わない"
 type = "forbidden"
 source_modules = [
-    "evertome.application",
-    "evertome.domain",
+    "evertome.generation.application",
+    "evertome.generation.domain",
     "evertome.workflow",
     "evertome.common",
 ]
@@ -124,24 +164,24 @@ forbidden_modules = ["claude_agent_sdk", "playwright", "pytailwindcss", "fastapi
 name = "画面の API は adapters を直接使わない（部品は bootstrap と cli で組み立てて渡す）"
 type = "forbidden"
 source_modules = ["evertome.entrypoints.api"]
-forbidden_modules = ["evertome.adapters", "evertome.delivery.adapters"]
+forbidden_modules = ["evertome.generation.adapters", "evertome.delivery.adapters"]
 
 [[tool.importlinter.contracts]]
-name = "adapters は内側の約束だけを使う"
+name = "生成の adapters は内側の約束だけを使う"
 type = "forbidden"
-source_modules = ["evertome.adapters"]
-forbidden_modules = ["evertome.entrypoints", "evertome.application"]
+source_modules = ["evertome.generation.adapters"]
+forbidden_modules = ["evertome.generation.application"]
 
 [[tool.importlinter.contracts]]
 name = "基盤どうしの約束（contracts）は、標準ライブラリと Pydantic だけを使う（docs/design/delivery.md）"
 type = "forbidden"
 source_modules = ["evertome.contracts"]
 forbidden_modules = [
-    "evertome.entrypoints",
-    "evertome.application",
-    "evertome.domain",
+    "evertome.generation",
+    "evertome.evaluation",
+    "evertome.observability",
+    "evertome.delivery",
     "evertome.workflow",
-    "evertome.adapters",
     "evertome.common",
     "claude_agent_sdk",
     "playwright",
@@ -152,130 +192,21 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "配布の基盤（delivery）は生成を知らない（docs/design/delivery.md、ADR 0047）"
-type = "forbidden"
-source_modules = ["evertome.delivery"]
-forbidden_modules = [
-    "evertome.entrypoints",
-    "evertome.application",
-    "evertome.domain",
-    "evertome.workflow",
-    "evertome.adapters",
-]
-
-[[tool.importlinter.contracts]]
-name = "生成は配布の基盤（delivery）を知らない（両方を知るのは entrypoints だけ）"
+name = "配布・評価・観測の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
 type = "forbidden"
 source_modules = [
-    "evertome.application",
-    "evertome.domain",
-    "evertome.workflow",
-    "evertome.adapters",
+    "evertome.delivery.domain",
+    "evertome.delivery.application",
+    "evertome.evaluation.domain",
+    "evertome.evaluation.application",
+    "evertome.observability.domain",
+    "evertome.observability.application",
 ]
-forbidden_modules = ["evertome.delivery"]
-
-[[tool.importlinter.contracts]]
-name = "配布の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
-type = "forbidden"
-source_modules = ["evertome.delivery.domain", "evertome.delivery.application"]
 forbidden_modules = [
     "evertome.delivery.adapters",
-    "claude_agent_sdk",
-    "playwright",
-    "pytailwindcss",
-    "fastapi",
-    "uvicorn",
-    "pypdf",
-]
-
-[[tool.importlinter.contracts]]
-name = "配布の domain は手順を知らず、adapters は手順を使わない"
-type = "forbidden"
-source_modules = ["evertome.delivery.domain", "evertome.delivery.adapters"]
-forbidden_modules = ["evertome.delivery.application"]
-
-[[tool.importlinter.contracts]]
-name = "評価の基盤（evaluation）は生成と配布を知らない（docs/design/evaluation.md、ADR 0038）"
-type = "forbidden"
-source_modules = ["evertome.evaluation"]
-forbidden_modules = [
-    "evertome.entrypoints",
-    "evertome.application",
-    "evertome.domain",
-    "evertome.workflow",
-    "evertome.adapters",
-    "evertome.delivery",
-]
-
-[[tool.importlinter.contracts]]
-name = "生成と配布は評価の基盤（evaluation）を知らない（約束を通して話す）"
-type = "forbidden"
-source_modules = [
-    "evertome.application",
-    "evertome.domain",
-    "evertome.workflow",
-    "evertome.adapters",
-    "evertome.delivery",
-]
-forbidden_modules = ["evertome.evaluation"]
-
-[[tool.importlinter.contracts]]
-name = "評価の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
-type = "forbidden"
-source_modules = ["evertome.evaluation.domain", "evertome.evaluation.application"]
-forbidden_modules = [
     "evertome.evaluation.adapters",
-    "duckdb",
-    "opentelemetry",
-    "claude_agent_sdk",
-    "playwright",
-    "pytailwindcss",
-    "fastapi",
-    "uvicorn",
-    "pypdf",
-]
-
-[[tool.importlinter.contracts]]
-name = "評価の domain は手順を知らず、adapters は手順を使わない"
-type = "forbidden"
-source_modules = ["evertome.evaluation.domain", "evertome.evaluation.adapters"]
-forbidden_modules = ["evertome.evaluation.application"]
-
-[[tool.importlinter.contracts]]
-name = "観測の基盤（observability）は生成・評価・配布・エンジンを知らない（ADR 0091。記録の形は約束 2 だけで知る）"
-type = "forbidden"
-source_modules = ["evertome.observability"]
-forbidden_modules = [
-    "evertome.entrypoints",
-    "evertome.application",
-    "evertome.domain",
-    "evertome.workflow",
-    "evertome.adapters",
-    "evertome.delivery",
-    "evertome.evaluation",
-]
-
-[[tool.importlinter.contracts]]
-name = "生成・評価・配布・エンジンは観測の基盤（observability）を知らない（つなぐのは entrypoints だけ）"
-type = "forbidden"
-source_modules = [
-    "evertome.application",
-    "evertome.domain",
-    "evertome.workflow",
-    "evertome.adapters",
-    "evertome.delivery",
-    "evertome.evaluation",
-]
-forbidden_modules = ["evertome.observability"]
-
-[[tool.importlinter.contracts]]
-name = "観測の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
-type = "forbidden"
-source_modules = ["evertome.observability.domain", "evertome.observability.application"]
-forbidden_modules = [
     "evertome.observability.adapters",
     "duckdb",
-    "opentelemetry",
     "claude_agent_sdk",
     "playwright",
     "pytailwindcss",
@@ -285,18 +216,40 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "観測の domain は手順を知らず、adapters は手順を使わない"
+name = "評価・観測の domain と application は OpenTelemetry を直接使わない"
 type = "forbidden"
-source_modules = ["evertome.observability.domain", "evertome.observability.adapters"]
-forbidden_modules = ["evertome.observability.application"]
+source_modules = [
+    "evertome.evaluation.domain",
+    "evertome.evaluation.application",
+    "evertome.observability.domain",
+    "evertome.observability.application",
+]
+forbidden_modules = ["opentelemetry"]
+
+[[tool.importlinter.contracts]]
+name = "配布・評価・観測の domain は手順を知らず、adapters は手順を使わない"
+type = "forbidden"
+source_modules = [
+    "evertome.delivery.domain",
+    "evertome.delivery.adapters",
+    "evertome.evaluation.domain",
+    "evertome.evaluation.adapters",
+    "evertome.observability.domain",
+    "evertome.observability.adapters",
+]
+forbidden_modules = [
+    "evertome.delivery.application",
+    "evertome.evaluation.application",
+    "evertome.observability.application",
+]
 
 [[tool.importlinter.contracts]]
 name = "フェーズどうしは互いを知らない"
 type = "independence"
 modules = [
-    "evertome.application.phases.requirements",
-    "evertome.application.phases.plan",
-    "evertome.application.phases.write",
-    "evertome.application.phases.finish",
-    "evertome.application.phases.revise",
+    "evertome.generation.application.phases.requirements",
+    "evertome.generation.application.phases.plan",
+    "evertome.generation.application.phases.write",
+    "evertome.generation.application.phases.finish",
+    "evertome.generation.application.phases.revise",
 ]

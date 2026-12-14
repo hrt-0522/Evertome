@@ -165,7 +165,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.pl
 ## 出典
 
 - [entrypoints/launchd.py](../../src/evertome/entrypoints/launchd.py)・[entrypoints/cli.py](../../src/evertome/entrypoints/cli.py)（launchd の設定と再起動のコマンド）
-- [application/supervisor.py](../../src/evertome/application/supervisor.py)（見回り・起こし直し・古いコードの見分け）
+- [generation/application/supervisor.py](../../src/evertome/generation/application/supervisor.py)（見回り・起こし直し・古いコードの見分け）
 - [workflow/runtime/limits.py](../../src/evertome/workflow/runtime/limits.py)（利用枠の待ちと通知）
-- [adapters/versioning/git_versioning.py](../../src/evertome/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/git_publisher.py](../../src/evertome/delivery/adapters/git_publisher.py)（公開）
+- [generation/adapters/versioning/git_versioning.py](../../src/evertome/generation/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/git_publisher.py](../../src/evertome/delivery/adapters/git_publisher.py)（公開）
 - [#194](https://github.com/hrt-0522/evertome/issues/194)

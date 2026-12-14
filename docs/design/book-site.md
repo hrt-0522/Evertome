@@ -11,15 +11,15 @@
 
 2026-11-09 に、Markdown ＋ Astro の案をやめ、教科書のループと同じ HTML ＋ Tailwind にした（本人の決定）。
 
-- 執筆は本文だけの HTML の断片（`manuscript/<章>/draft.html`）と参考文献（`references.tsv`）を書く。章の題・左の目次・出典番号・参考文献の一覧・前後の章へのリンクはプログラムが付けて `site/` にページを組む（`application/site/pages.py`）。
-- 見た目のぶれは、テーマ（`adapters/rendering/theme/`。色・部品・見出しや段落の基本の見た目）と機械の検査（文字の大きさ、使わない飾り、外の CSS を読まない）で抑える。
+- 執筆は本文だけの HTML の断片（`manuscript/<章>/draft.html`）と参考文献（`references.tsv`）を書く。章の題・左の目次・出典番号・参考文献の一覧・前後の章へのリンクはプログラムが付けて `site/` にページを組む（`generation/application/site/pages.py`）。
+- 見た目のぶれは、テーマ（`generation/adapters/rendering/theme/`。色・部品・見出しや段落の基本の見た目）と機械の検査（文字の大きさ、使わない飾り、外の CSS を読まない）で抑える。
 - ページの作りと書体は、教科書のループのページに合わせる（2026-11-09。本人の指摘：DevOps の初めのページは目次が見にくかった）。書体は Noto Sans JP（可変ウェイト。@fontsource-variable/noto-sans-jp 5.3.1）をテーマに同梱し、書き出すときに `site/assets/fonts/` に写す。左の目次は番号を幅をそろえた列に置き（折り返しが題の頭にそろう）、部の名前を太字にし、今の章を目立たせてその章の節を並べる。章の題の「―」より後ろの副題は、目次では省く（ページには全部出す）。章の頭は「目次／部」の道しるべ・小さな「第 N 章」・大きな題、節の前に区切りの線。図の枠とキャプションはテーマが付ける。
 - 図は `figures/fig-<章>-<図>_<名前>.html`（1280×720）に書き、プログラムが PNG にする。CSS は Tailwind の単体の CLI（pytailwindcss がバージョン v3.4.17 を固定して入れる）、PNG はヘッドレスの Chromium（Playwright）。どちらも初回に自動で入れる。
-- 本の素材（`assets/<素材>/`、2026-11-09）：公式アイコンのように、執筆が自分では用意できない絵は人が置く。道具は中身を決めず、素材ごとの README.md（何が入っていて、どう使うか）とファイルの数を執筆の指示に入れる（`application/assets.py`）。図は `../assets/…` で読み、PNG にするときに焼き込む。機械の検査は、ページと図の画像が本のフォルダの中に実在するかを確かめる。素材は執筆と検査役が書き換えられない。最初の例は DevOps の本の AWS アイコン（2026-07-31 バージョン、SVG だけ）。
+- 本の素材（`assets/<素材>/`、2026-11-09）：公式アイコンのように、執筆が自分では用意できない絵は人が置く。道具は中身を決めず、素材ごとの README.md（何が入っていて、どう使うか）とファイルの数を執筆の指示に入れる（`generation/application/assets.py`）。図は `../assets/…` で読み、PNG にするときに焼き込む。機械の検査は、ページと図の画像が本のフォルダの中に実在するかを確かめる。素材は執筆と検査役が書き換えられない。最初の例は DevOps の本の AWS アイコン（2026-07-31 バージョン、SVG だけ）。
 - 要る素材の指示（2026-11-09。本人の要望：要る素材がないまま適当に描かれるのは困る。置くのは人がやるので、何をどこから取ってきてどこに置くかを指示してほしい）：計画が設計書の `required_assets` に、素材ごとの入手先・人がやる手順・置いたかを確かめるファイルの形・使う章を書く（計画の検査と計画レビューも見る）。画面の本のページの「あなたがやること」に手順と置く場所と状態を出す。素材が置かれていない章は書かずに後回し（素材待ち）にしてほかの章を進め、似たもので代えない。実行が終わったあとに素材が置かれたら、見回りが新しい実行を始めて後回しの章を書く。機械の検査は、設計書がその章で使うと決めた素材を、どれかの図が読んでいるかも確かめる。
-- **章の番号は設計書の並び順で決める**（2026-11-18。#47 の D0、#60。domain/design.py の chapter_numbers）。章の ID（ch05）は、ファイル・記録・修正項目・台帳のための名前で、表示する番号とは別。目次・章の頭・前後のリンク・修正項目のページ名・執筆役への指示（見出し `N.1`、図のキャプション 図 N-M）は並び順の番号を使う。図のファイル名（fig-NN-…）は ID の番号のまま。要件の変更で章を差し込むとき（D2）、ID とファイルを付け替えずに、空いている ID の章を適切な位置に置くため。設計書の検査（check_part）は、節の ID がその章の番号で始まるかも見る。今ある本は ID と並びが一致している（DevOps の 22 章で確かめた）。
-- コードブロックの「コピー」のボタン（2026-11-24。本人の要望：コード例を手で選んで写すのが面倒）：ページを組むときに、`<pre>` を枠で包んで右上にボタンを置き、押すとコードを写す（`application/site/copy-code.js` を `site/assets/` に写す。外のスクリプトは読まない）。マウスのある画面ではコードの上にいるときだけ出し（長い 1 行目を隠さない）、スマホでは常に出す。文中のコードには付けない。原稿には書かないので、執筆の決まり（原稿に `<script>` を書かない）は変わらない。
-- ページと CSS はいつも一緒に作り直す（#82。2026-11-25）：CSS はページと図のクラスから作るので、ページだけ組み直すと新しいクラスの見た目がない。表紙の更新・修正フェーズ・修正の検査は `application/site/rebuild.py` を通す（章の検査はもとから両方作る）。テスト公開は、本のバージョンの記録から本を一時の場所に取り出し、そこでページ・CSS・図の PNG をまるごと作り直す（公開はテスト公開のリリースを作り直さずに上げる。#319）（道具の直しが出来上がった本にも届く。「書き出し直す」ボタンは作らない。#318 から。それまでは本のフォルダの site/ を写す前に組み直し、図の PNG は作り直さなかった）。ループが動いていても止めず、最後に記録したバージョンから作る
+- **章の番号は設計書の並び順で決める**（2026-11-18。#47 の D0、#60。generation/domain/design.py の chapter_numbers）。章の ID（ch05）は、ファイル・記録・修正項目・台帳のための名前で、表示する番号とは別。目次・章の頭・前後のリンク・修正項目のページ名・執筆役への指示（見出し `N.1`、図のキャプション 図 N-M）は並び順の番号を使う。図のファイル名（fig-NN-…）は ID の番号のまま。要件の変更で章を差し込むとき（D2）、ID とファイルを付け替えずに、空いている ID の章を適切な位置に置くため。設計書の検査（check_part）は、節の ID がその章の番号で始まるかも見る。今ある本は ID と並びが一致している（DevOps の 22 章で確かめた）。
+- コードブロックの「コピー」のボタン（2026-11-24。本人の要望：コード例を手で選んで写すのが面倒）：ページを組むときに、`<pre>` を枠で包んで右上にボタンを置き、押すとコードを写す（`generation/application/site/copy-code.js` を `site/assets/` に写す。外のスクリプトは読まない）。マウスのある画面ではコードの上にいるときだけ出し（長い 1 行目を隠さない）、スマホでは常に出す。文中のコードには付けない。原稿には書かないので、執筆の決まり（原稿に `<script>` を書かない）は変わらない。
+- ページと CSS はいつも一緒に作り直す（#82。2026-11-25）：CSS はページと図のクラスから作るので、ページだけ組み直すと新しいクラスの見た目がない。表紙の更新・修正フェーズ・修正の検査は `generation/application/site/rebuild.py` を通す（章の検査はもとから両方作る）。テスト公開は、本のバージョンの記録から本を一時の場所に取り出し、そこでページ・CSS・図の PNG をまるごと作り直す（公開はテスト公開のリリースを作り直さずに上げる。#319）（道具の直しが出来上がった本にも届く。「書き出し直す」ボタンは作らない。#318 から。それまでは本のフォルダの site/ を写す前に組み直し、図の PNG は作り直さなかった）。ループが動いていても止めず、最後に記録したバージョンから作る
 - 公開・テスト公開にかかった時間（#312。2026-12-11）：段ごと（見回りのロックを待つ・バージョンの記録・本のバージョンを取り出す・サイトを作り直す・リリースを作る・リリースを置く・リリースを取り出す・公開用リポジトリを最新に合わせる・本を入れ替える・commit・push・控えに送る。#318 で今の段になった）の秒数を測り、終わったら（失敗しても）画面のサーバーのログ（logs/server.err）に 1 行で出す。例：`llm-intro：テスト公開にかかった時間：全体 301.0 秒（…・push 108.0 秒）`。観測の基盤（[observability.md](observability.md)）ができたらスパンに移す
 - `site/` はそのまま静的なサイトとして置ける。操作の画面の「成果物」から開ける（サーバーが本のフォルダの site/ を出す）。
 
@@ -27,16 +27,16 @@
 
 | 元（AI_Agent_System_Textbook） | こちら | 状態 |
 | --- | --- | --- |
-| loop/check_chapter.py（機械の検査） | application/checks.py | 移した。必須の見出しは設計書の節の番号から確かめる。見出しの番号、参考文献を本文に書かない、も確かめる |
-| scripts/build_site.py：出典番号、参考文献の一覧（2 行の形、日付を折り返さない） | application/site/pages.py | 移した |
-| scripts/build_site.py：出典番号を直前の 1 文字・直後の句読点と一緒に改行しない範囲で包む | application/site/pages.py | 移した |
-| scripts/build_site.py：左の目次（番号の列、部、今の章と節） | application/site/pages.py | 移した |
-| scripts/build_site.py：付録 B（コードの一覧）・付録 D（参考文献の一覧）を作る | application/site/appendix.py | 2026-11-09 に、どの本でも使える形で作った（下の「付録と表紙の本文」）。発行元ごとの分け方・五十音の並べ方は教科書に固有なので持ち込んでいない |
-| scripts/build_site.py：code/ を site/code/ に写す | application/site/appendix.py | 2026-11-09 に移した（キャッシュは写さない） |
-| styles/input.css・tailwind.config.js・同梱の書体 | adapters/rendering/theme/ | 移した（色の名前は分野に依らない名前にした。2026-11-09 に 6 つ目の色 extra（紫）を足した） |
-| textbook-site・diagram-generator-html・writing-style-ja・chapter-workflow のスキル | application/prompts.py・application/phases/write/prompts.py | 中身を指示に移した |
+| loop/check_chapter.py（機械の検査） | generation/application/checks.py | 移した。必須の見出しは設計書の節の番号から確かめる。見出しの番号、参考文献を本文に書かない、も確かめる |
+| scripts/build_site.py：出典番号、参考文献の一覧（2 行の形、日付を折り返さない） | generation/application/site/pages.py | 移した |
+| scripts/build_site.py：出典番号を直前の 1 文字・直後の句読点と一緒に改行しない範囲で包む | generation/application/site/pages.py | 移した |
+| scripts/build_site.py：左の目次（番号の列、部、今の章と節） | generation/application/site/pages.py | 移した |
+| scripts/build_site.py：付録 B（コードの一覧）・付録 D（参考文献の一覧）を作る | generation/application/site/appendix.py | 2026-11-09 に、どの本でも使える形で作った（下の「付録と表紙の本文」）。発行元ごとの分け方・五十音の並べ方は教科書に固有なので持ち込んでいない |
+| scripts/build_site.py：code/ を site/code/ に写す | generation/application/site/appendix.py | 2026-11-09 に移した（キャッシュは写さない） |
+| styles/input.css・tailwind.config.js・同梱の書体 | generation/adapters/rendering/theme/ | 移した（色の名前は分野に依らない名前にした。2026-11-09 に 6 つ目の色 extra（紫）を足した） |
+| textbook-site・diagram-generator-html・writing-style-ja・chapter-workflow のスキル | generation/application/prompts.py・generation/application/phases/write/prompts.py | 中身を指示に移した |
 | scripts/format_html.py・format_code.py（整形の検査） | — | 移していない |
-| setup/claude-agents の検査役の定義 | application/prompts.py・application/phases/write/prompts.py | 移した |
+| setup/claude-agents の検査役の定義 | generation/application/prompts.py・generation/application/phases/write/prompts.py | 移した |
 
 **付録と表紙の本文（2026-11-09）**：どの本でも使える最小の形にした（本人の決定：この本のためだけに Evertome を大きく変えない）。
 

@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
-from evertome.adapters.storage.book_files import BookFileStore
 from evertome.common.files import write_json_atomic
-from evertome.domain.layout import BookPaths
+from evertome.generation.adapters.storage.book_files import BookFileStore
+from evertome.generation.domain.layout import BookPaths
 
 REQUIREMENTS = {
     "title": "AI エージェントの教科書",

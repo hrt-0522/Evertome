@@ -21,12 +21,12 @@
 | 部分 | 定番で作るなら | うち | 区分 | 線（上の 1〜3） | 決めたところ |
 | --- | --- | --- | --- | --- | --- |
 | ワークフローのエンジン（グラフ・続きから動く・利用枠を待つ・Stop） | LangGraph、Temporal・DBOS | graphloop（`workflow/`、約 1,800 行） | 自作 | 3 | [0008](../adr/0008-graph-engine-with-otel.md)・[0046](../adr/0046-keep-own-workflow-engine.md) |
-| エージェントの実行（セッション・道具・フック） | Claude Agent SDK、OpenAI Agents SDK、Pydantic AI | Claude Agent SDK（`adapters/claude/`） | 既製 | ― | [0007](../adr/0007-move-to-agent-sdk.md) |
+| エージェントの実行（セッション・道具・フック） | Claude Agent SDK、OpenAI Agents SDK、Pydantic AI | Claude Agent SDK（`generation/adapters/claude/`） | 既製 | ― | [0007](../adr/0007-move-to-agent-sdk.md) |
 | 構造化した出力の型 | Pydantic、Instructor | Pydantic の JSON Schema を SDK に渡す | 既製 | 1 | [0034](../adr/0034-one-typed-api-for-all-entrypoints.md) |
-| 役への指示の組み立て | Jinja2、LangChain の PromptTemplate | Python の文字列（`application/prompts.py`・各フェーズの `prompts.py`） | 自作 | 3 | ― |
+| 役への指示の組み立て | Jinja2、LangChain の PromptTemplate | Python の文字列（`generation/application/prompts.py`・各フェーズの `prompts.py`） | 自作 | 3 | ― |
 | 役の定義（道具・書けない場所・出力の形） | LangGraph のノード、CrewAI の Agent | `workflow.Role` と各フェーズの `roles.py` | 自作 | 3 | [0005](../adr/0005-separate-writer-and-reviewer-processes.md) |
 | 関門（合否） | LangGraph の条件付きの辺 | 関数（`gate` など） | 自作 | 3 | [0014](../adr/0014-deterministic-in-code.md)・[0038](../adr/0038-split-gate-and-external-grading.md) |
-| 利用枠が戻るまで待つ・試し直す | tenacity、backoff | `workflow/runtime/limits.py`・`application/retries.py` | 自作 | 3 | [0015](../adr/0015-never-stop-the-loop.md) |
+| 利用枠が戻るまで待つ・試し直す | tenacity、backoff | `workflow/runtime/limits.py`・`generation/application/retries.py` | 自作 | 3 | [0015](../adr/0015-never-stop-the-loop.md) |
 | 決めごと台帳・参考文献・見に行ったリンク | ベクトル DB と RAG、LlamaIndex | 本のフォルダのファイル（毎回全部を見せる） | 自作 | 3 | [0013](../adr/0013-decision-ledger.md)・[0036](../adr/0036-knowledge-contract-inside-generation.md) |
 
 ### 観測と評価
@@ -44,12 +44,12 @@
 | --- | --- | --- | --- | --- | --- |
 | API | FastAPI＋Pydantic＋OpenAPI 3.1 | 同じ（`entrypoints/api/`） | 既製 | 1 | [0034](../adr/0034-one-typed-api-for-all-entrypoints.md)・[design/api.md](../design/api.md) |
 | 誤りの形 | Problem Details（RFC 9457） | 同じ（`entrypoints/api/problems.py`） | 既製の形 | 1 | [design/api.md](../design/api.md) |
-| 読んだあとに直されたかの確かめ | ETag と If-Match（HTTP の決まり） | 同じ形を `application/etags.py` で | 自作（形は標準） | 1 | [design/api.md](../design/api.md) |
+| 読んだあとに直されたかの確かめ | ETag と If-Match（HTTP の決まり） | 同じ形を `generation/application/etags.py` で | 自作（形は標準） | 1 | [design/api.md](../design/api.md) |
 | API の約束の検査 | Schemathesis、Spectral、oasdiff | 同じ | 既製 | 1 | [development/testing.md](../development/testing.md) |
-| 変化の知らせ | Server-Sent Events（sse-starlette）、WebSocket | Server-Sent Events を自作のイベント列で（`application/events.py`） | 自作（形は標準） | 1・3 | [design/api.md](../design/api.md) |
-| 裏の仕事（202 で受け付けて裏で動かす） | Celery、arq、Dramatiq | 本の置き場のファイルの列（`adapters/storage/job_queue.py`）と、別のプロセスのワーカー（`evertome worker`。`application/jobs.py`）。記録は本のフォルダ（ADR 0079）。大きな規模では列の口（`JobQueue`）のうしろを仲立ちに替える | 自作 | 3 | [design/api.md](../design/api.md) |
+| 変化の知らせ | Server-Sent Events（sse-starlette）、WebSocket | Server-Sent Events を自作のイベント列で（`generation/application/events.py`） | 自作（形は標準） | 1・3 | [design/api.md](../design/api.md) |
+| 裏の仕事（202 で受け付けて裏で動かす） | Celery、arq、Dramatiq | 本の置き場のファイルの列（`generation/adapters/storage/job_queue.py`）と、別のプロセスのワーカー（`evertome worker`。`generation/application/jobs.py`）。記録は本のフォルダ（ADR 0079）。大きな規模では列の口（`JobQueue`）のうしろを仲立ちに替える | 自作 | 3 | [design/api.md](../design/api.md) |
 | ログイン（ID の提供元） | Auth0、Google（OIDC） | Auth0 | 既製（外に任せる） | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md)・[0045](../adr/0045-auth0-configured-with-terraform.md) |
-| トークンの確かめ | authlib、PyJWT | authlib（`adapters/auth/oidc.py`） | 既製 | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md) |
+| トークンの確かめ | authlib、PyJWT | authlib（`generation/adapters/auth/oidc.py`） | 既製 | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md) |
 | ID 提供元の設定 | Terraform | Terraform（`infra/auth0/`） | 既製 | 2 | [0045](../adr/0045-auth0-configured-with-terraform.md) |
 | 画面の土台 | React＋Vite＋Tailwind CSS | 同じ（`clients/web/`） | 既製 | 1 | [design/ui.md](../design/ui.md) |
 | 画面の API の型 | openapi-typescript＋openapi-fetch | openapi-typescript（`schema.d.ts`）と openapi-fetch（`api/http.ts`）。手書きの型はない（`models.ts` は名前を付けるだけ） | 既製 | 1 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
@@ -66,12 +66,12 @@
 
 | 部分 | 定番で作るなら | うち | 区分 | 線 | 決めたところ |
 | --- | --- | --- | --- | --- | --- |
-| 状態の保存 | SQLite・PostgreSQL＋SQLAlchemy | JSON のファイルを壊れない書き方で（`common/files.py`）、置き場ごとに Repository（`domain/ports.py`・`adapters/storage/`） | 自作 | 3 | [0030](../adr/0030-per-book-git-history.md)・[design/data.md](../design/data.md) |
+| 状態の保存 | SQLite・PostgreSQL＋SQLAlchemy | JSON のファイルを壊れない書き方で（`common/files.py`）、置き場ごとに Repository（`generation/domain/ports.py`・`generation/adapters/storage/`） | 自作 | 3 | [0030](../adr/0030-per-book-git-history.md)・[design/data.md](../design/data.md) |
 | ファイルのロック | filelock、portalocker | fcntl の flock（`common/file_lock.py`）と、プロセス番号のファイル（`workflow/runtime/lock.py`） | 自作 | 3 | ― |
-| ループのプロセスの見張り・起こし直し | systemd、supervisord | launchd で常駐し、本ごとのループは自作の見張り（`application/supervisor.py`） | 既製＋自作 | 3 | [0017](../adr/0017-ui-driven-resident-server.md) |
-| 本のバージョン | GitPython、dulwich | git のコマンドを呼ぶ（`adapters/versioning/git_versioning.py`） | 薄い包み | ― | [0030](../adr/0030-per-book-git-history.md) |
+| ループのプロセスの見張り・起こし直し | systemd、supervisord | launchd で常駐し、本ごとのループは自作の見張り（`generation/application/supervisor.py`） | 既製＋自作 | 3 | [0017](../adr/0017-ui-driven-resident-server.md) |
+| 本のバージョン | GitPython、dulwich | git のコマンドを呼ぶ（`generation/adapters/versioning/git_versioning.py`） | 薄い包み | ― | [0030](../adr/0030-per-book-git-history.md) |
 | 控えのリポジトリを作る | PyGithub、GitHub の REST | gh のコマンドを呼ぶ | 薄い包み | ― | [0030](../adr/0030-per-book-git-history.md) |
-| 本のサイトの組版 | Sphinx、MkDocs、Quarto、Astro | 自作の組版（`application/site/`）＋Tailwind CSS | 自作 | 3 | [0020](../adr/0020-book-site-html-tailwind.md) |
+| 本のサイトの組版 | Sphinx、MkDocs、Quarto、Astro | 自作の組版（`generation/application/site/`）＋Tailwind CSS | 自作 | 3 | [0020](../adr/0020-book-site-html-tailwind.md) |
 | 図と画面の写し・ページの検査 | Playwright | 同じ | 既製 | ― | [0020](../adr/0020-book-site-html-tailwind.md) |
 | 本の公開 | Cloudflare Pages、GitHub Pages | Cloudflare Pages | 既製 | 2 | [0028](../adr/0028-publish-on-cloudflare-pages.md) |
 | コード例を閉じ込めて動かす | Docker、E2B | Claude Code の閉じ込め（Mac は Seatbelt、Linux は bubblewrap） | 既製 | 2 | [0026](../adr/0026-code-verifier-in-sandbox.md) |

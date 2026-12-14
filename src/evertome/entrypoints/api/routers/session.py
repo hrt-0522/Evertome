@@ -16,12 +16,12 @@ import urllib.parse
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import RedirectResponse
 
-from evertome.application.sessions import SESSION_SECONDS, safe_return_path
-from evertome.domain.auth import InvalidTokenError, LoginFailedError, local_screen
 from evertome.entrypoints.api.deps import Context, current_principal
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.session import SessionInfo
 from evertome.entrypoints.api.security import SESSION_COOKIE
+from evertome.generation.application.sessions import SESSION_SECONDS, safe_return_path
+from evertome.generation.domain.auth import InvalidTokenError, LoginFailedError, local_screen
 
 router = APIRouter()
 

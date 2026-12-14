@@ -2,9 +2,9 @@
 
 from book_fixtures import write_two_chapter_book
 
-from evertome.adapters.storage.progress import ProgressStore
 from evertome.common.files import write_json_atomic
-from evertome.domain.book import ChapterProgress, Progress
+from evertome.generation.adapters.storage.progress import ProgressStore
+from evertome.generation.domain.book import ChapterProgress, Progress
 
 from .conftest import needs_chromium
 

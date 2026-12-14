@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from evertome.domain.revisions import SOURCE_LABELS, STATUS_LABELS
+from evertome.generation.domain.revisions import SOURCE_LABELS, STATUS_LABELS
 from evertome.workflow.runtime.run_store import RunStatus
 
 REPOSITORY = Path(__file__).resolve().parents[2]

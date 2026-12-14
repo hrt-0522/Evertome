@@ -17,12 +17,12 @@ def changed(*paths, status="modified"):
 
 
 def test_behavior_change_without_docs_fails():
-    found = freshness.problems(changed("src/evertome/domain/ledger.py"), "")
+    found = freshness.problems(changed("src/evertome/generation/domain/ledger.py"), "")
     assert len(found) == 1 and found[0].startswith("振る舞い")
 
 
 def test_behavior_change_with_design_doc_passes():
-    files = changed("src/evertome/domain/ledger.py", "docs/design/decision-ledger.md")
+    files = changed("src/evertome/generation/domain/ledger.py", "docs/design/decision-ledger.md")
     assert freshness.problems(files, "") == []
 
 
@@ -33,7 +33,7 @@ def test_screen_change_needs_manual_or_design():
 
 
 def test_adding_a_module_needs_architecture():
-    files = changed("src/evertome/adapters/new.py", status="added") + changed(
+    files = changed("src/evertome/generation/adapters/new.py", status="added") + changed(
         "docs/design/overview.md"
     )
     found = freshness.problems(files, "")
@@ -52,10 +52,10 @@ def test_tests_and_generated_data_are_ignored():
 
 
 def test_a_reason_in_the_body_lets_it_pass():
-    files = changed("src/evertome/domain/ledger.py")
+    files = changed("src/evertome/generation/domain/ledger.py")
     assert freshness.problems(files, "本文\n文書の変更なし：名前を変えただけ\n") == []
 
 
 def test_an_empty_reason_does_not_count():
-    files = changed("src/evertome/domain/ledger.py")
+    files = changed("src/evertome/generation/domain/ledger.py")
     assert freshness.problems(files, "文書の変更なし：\n")

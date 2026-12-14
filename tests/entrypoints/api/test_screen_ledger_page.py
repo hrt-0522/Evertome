@@ -2,8 +2,8 @@
 
 from book_fixtures import write_text, write_two_chapter_book
 
-from evertome.domain.ledger import LedgerCandidate, LedgerEntry
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.domain.ledger import LedgerCandidate, LedgerEntry
 
 from .conftest import needs_chromium
 

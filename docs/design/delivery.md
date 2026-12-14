@@ -15,9 +15,9 @@
 
 | 場所 | していること |
 |---|---|
-| `application/publishing.py` | 公開の手順。ループを止めて、今の道具でページと CSS を組み直し、本のバージョンを記録し、`site/` を写して公開用リポジトリに置き、本の控えに送る |
-| `application/site/rebuild.py` | ページと CSS の組み直し |
-| `domain/publishing.py` | 公開の先（テスト公開＝preview、公開＝main）、公開用の名前の規則、URL |
+| `generation/application/publishing.py` | 公開の手順。ループを止めて、今の道具でページと CSS を組み直し、本のバージョンを記録し、`site/` を写して公開用リポジトリに置き、本の控えに送る |
+| `generation/application/site/rebuild.py` | ページと CSS の組み直し |
+| `generation/domain/publishing.py` | 公開の先（テスト公開＝preview、公開＝main）、公開用の名前の規則、URL |
 | `adapters/publish/git_publisher.py`・`top_page.py` | 公開用リポジトリ（`books/.publish/repo`）に本を置き、本の一覧（`catalog.json`）とトップ（Reading Room）を書き、push する（#416 で消した。今は Reading Room） |
 | `entrypoints/api/routers/publish.py` | 公開の設定と、公開の API |
 
@@ -190,7 +190,7 @@ import-linter に足す約束：
 
 1. #312（公開の各段の秒数をログに残す）を先に入れる。公開のコードを動かす前に、今の時間を測っておく。
 2. 約束 5 の型を `contracts/delivery.py` に書き、契約テストを足す。
-3. `delivery/` を作り、今の公開のコード（`domain/publishing.py`・`adapters/publish/`・`application/publishing.py` の公開の部分・公開の設定の API）を移す。振る舞いは変えない。import-linter の約束を足す。（#317 で済み。生成と配布をつなぐ流れは `entrypoints/publishing.py`、ロックと印は基盤をまたぐので `common/file_lock.py`・`common/etags.py` に移した）
+3. `delivery/` を作り、今の公開のコード（`generation/domain/publishing.py`・`adapters/publish/`・`generation/application/publishing.py` の公開の部分・公開の設定の API）を移す。振る舞いは変えない。import-linter の約束を足す。（#317 で済み。生成と配布をつなぐ流れは `entrypoints/publishing.py`、ロックと印は基盤をまたぐので `common/file_lock.py`・`common/etags.py` に移した）
 4. 生成に「公開できる本のバージョンを作る」を足す（本のバージョンの写しから組み直してパッケージにする）。ループを止めずに作れるようにする。（#318 で済み。ループが動いていれば最後に記録したバージョンから作る。図の PNG も作り直す。取り込んだ本（site_frozen）は、ループが書き換えない今の site/ を使う）
 5. 成果物の置き場と配布の記録を作り、「公開＝上げる」「戻す」を API と画面に足す。（#319 で済み。置き場は `books/.publish/releases/<release_id>.tar`、記録は `books/.publish/deployments.jsonl`（1 回 1 行、書き換えない）。今の中身は公開の先と本ごとに最後に成功した 1 回から決める。リリースは、今出ているものと本ごとに新しい 5 つを残す。API は `POST /books/{id}:publish`（production は上げる）・`POST /books/{id}:rollback`・`GET /books/{id}/deployments`。残り：置き場を `books/` の外に移す、トップのページを望む状態から組み直す、本の一覧に公開の状態を出す（#101）、記録に「誰の操作で」を足す（観測の #320 と一緒に））
 6. 観測：パイプラインと段のスパン、4 つの指標を出す（観測の移り方 2 以降に合わせる）。（#320 で済み。名前は `delivery/application/telemetry.py` に一覧のバージョン付きで書いた。流れの 1 回は `RUN publish-book`（`textbook.deployment.action` で出す・上げる・戻すを分ける）、段は `common/timing.py` の StepTimer がタスクのスパンにする。指標は `textbook.delivery.deployments`（出した回数。戻した割合はこれを action で分けて数える）・`textbook.delivery.lead_time`（公開に出たとき、本のバージョンの記録から）・`textbook.delivery.time_to_restore`（戻したとき、戻される前のものを出してから）。送り先がなければ何も送らない。ログの 1 行（#312）は残す）

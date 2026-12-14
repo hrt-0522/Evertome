@@ -5,9 +5,9 @@ from typing import Annotated
 from fastapi import Header
 from pydantic import Field
 
-from evertome.domain.jobs import Job, JobKind, JobState
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.version import API_PREFIX
+from evertome.generation.domain.jobs import Job, JobKind, JobState
 
 # 利用枠を使う POST の送り直しを見分ける鍵。同じ鍵なら、前に受け付けた仕事を返す
 # （None を許す型にすると、約束の上で文字列 "null" も通ってしまうので、空を「付けない」とする）

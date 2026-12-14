@@ -89,8 +89,8 @@ def test_assess_again_after_a_failure(client, library, headers):
 
 def test_partial_update_skips_the_plan_and_writes_only_the_new_chapter(client, library, headers):
     """一部を直すを選ぶと、裏で設計書を直し、計画を通らずに実行（足した章だけ）が始まる（#64）。"""
-    from evertome.application import requirements_change
     from evertome.common.files import write_json_atomic
+    from evertome.generation.application import requirements_change
 
     book = library.create("一部を直す本", simulate=True)
     paths = write_two_chapter_book(book.root)

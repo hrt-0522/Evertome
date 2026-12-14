@@ -255,7 +255,7 @@ def test_second_run_is_refused_while_locked(tmp_path):
 
 
 def daemon_app(tmp_path, registry, fresh: frozenset[str]):
-    from evertome.application.loops import DomainApp
+    from evertome.generation.application.loops import DomainApp
 
     return DomainApp(
         name="book",
@@ -281,7 +281,7 @@ def stopped_run_with_old_graph(tmp_path, registry):
 
 
 def test_daemon_starts_a_new_run_when_the_graph_version_changed(tmp_path, registry):
-    from evertome.application.loops import run_daemon
+    from evertome.generation.application.loops import run_daemon
 
     runner, old_run = stopped_run_with_old_graph(tmp_path, registry)
     run_daemon(daemon_app(tmp_path, registry, frozenset({"book"})), runner)
@@ -292,7 +292,7 @@ def test_daemon_starts_a_new_run_when_the_graph_version_changed(tmp_path, regist
 
 
 def test_daemon_closes_the_run_and_notifies_when_restart_is_not_safe(tmp_path, registry):
-    from evertome.application.loops import run_daemon
+    from evertome.generation.application.loops import run_daemon
 
     runner, old_run = stopped_run_with_old_graph(tmp_path, registry)
     run_daemon(daemon_app(tmp_path, registry, frozenset()), runner)

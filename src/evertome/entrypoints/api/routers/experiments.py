@@ -8,7 +8,6 @@ from dataclasses import asdict
 
 from fastapi import APIRouter, Response
 
-from evertome.domain.book import Book
 from evertome.entrypoints import evaluating, experiments
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.problems import ApiProblem
@@ -37,6 +36,7 @@ from evertome.evaluation.domain.problem_sets import (
     ProblemSetError,
     ProblemSetMissingError,
 )
+from evertome.generation.domain.book import Book
 
 router = APIRouter()
 

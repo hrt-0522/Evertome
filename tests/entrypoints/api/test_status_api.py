@@ -40,7 +40,6 @@ def test_the_book_summary_carries_your_turn(client, library):
 
 def test_each_row_carries_backup_and_publish(client, library, headers):
     """控えと公開の状態を本ごとに並べる（#101）。"""
-    from evertome.adapters.versioning.git_versioning import GitBookVersioning
     from evertome.delivery.adapters.release_store import JsonlDeploymentLedger
     from evertome.delivery.domain.deployments import (
         Deployment,
@@ -48,7 +47,8 @@ def test_each_row_carries_backup_and_publish(client, library, headers):
         DeploymentStatus,
     )
     from evertome.delivery.domain.publishing import PublishTarget
-    from evertome.domain.layout import BookPaths
+    from evertome.generation.adapters.versioning.git_versioning import GitBookVersioning
+    from evertome.generation.domain.layout import BookPaths
 
     book = library.create("一冊め", book_id="first-book")
     library.create("二冊め", book_id="second-book")

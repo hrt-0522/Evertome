@@ -19,11 +19,6 @@ from joserfc import jwt
 from joserfc.jwk import KeySet, RSAKey
 from tools import needs_tools
 
-from evertome.adapters.auth.oidc import OidcTokenVerifier
-from evertome.adapters.fake.backup import LocalBackupRepositories
-from evertome.adapters.storage.audit import AuditFile
-from evertome.adapters.storage.library import Library
-from evertome.domain.auth import SCOPES
 from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.security import RequestGuard
 from evertome.entrypoints.bootstrap import (
@@ -33,6 +28,11 @@ from evertome.entrypoints.bootstrap import (
     make_supervisor,
     open_book,
 )
+from evertome.generation.adapters.auth.oidc import OidcTokenVerifier
+from evertome.generation.adapters.fake.backup import LocalBackupRepositories
+from evertome.generation.adapters.storage.audit import AuditFile
+from evertome.generation.adapters.storage.library import Library
+from evertome.generation.domain.auth import SCOPES
 
 # テストの ID 提供元（ADR 0044）。テスト用の署名の鍵で JWT を作り、JWKS もここから渡す（外に出ない）
 SIGNING_KEY = RSAKey.generate_key(2048, parameters={"kid": "test-key"}, private=True)

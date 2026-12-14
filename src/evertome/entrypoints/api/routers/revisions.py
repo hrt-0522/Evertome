@@ -6,9 +6,6 @@
 
 from fastapi import APIRouter, Response
 
-from evertome.application import revisions
-from evertome.application.services import BookServices
-from evertome.domain.revisions import RevisionError
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.headers import IfMatch
 from evertome.entrypoints.api.jobs import accepted
@@ -28,6 +25,9 @@ from evertome.entrypoints.api.schemas.revisions import (
     RevisionUpdate,
 )
 from evertome.entrypoints.api.version import API_PREFIX
+from evertome.generation.application import revisions
+from evertome.generation.application.services import BookServices
+from evertome.generation.domain.revisions import RevisionError
 
 router = APIRouter()
 

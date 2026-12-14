@@ -171,28 +171,29 @@ evertome/
 │   │   ├── model/     グラフ・ノード・エッジ・役の型と、動かす前の検査
 │   │   ├── runtime/   実行器、チェックポイント、再開、ロック、利用枠の待ち、ファイルの通知、実行の読み出し
 │   │   └── tracing/   トレース（spans.jsonl）とその集計
-│   ├── domain/        本の規則（本のフォルダの置き場所、設計書の形と検査、台帳、修正項目、振り分けの規則、ports）
-│   ├── application/   ユースケース（今は技術書の作り方）
-│   │   ├── phases/        フェーズのグラフ・役・指示（互いを import しない）
-│   │   │   ├── requirements/  フェーズ 1：要件定義の対話、要件書の形と検査
-│   │   │   ├── plan/          フェーズ 2：計画のグラフ・役・指示
-│   │   │   ├── write/         フェーズ 3：実行のグラフ・役・指示・関門
-│   │   │   ├── finish/        フェーズ 4：仕上げのグラフ・レビューの役・仕上げエージェント・報告
-│   │   │   └── revise/        フェーズ 5：直すループ
-│   │   ├── chat/          画面の右のチャット欄（使い方の説明役と、修正の聞き取り役）
-│   │   ├── site/          ページを組む（左の目次・出典番号・付録の一覧）
-│   │   ├── app.py         ループの組み立て（どのグラフを動かすか）
-│   │   └── checks.py ほか  フェーズをまたいで使うもの（機械の検査、台帳と修正項目の手順、共通の指示と道具）
-│   ├── adapters/      外部とのつながり（内側の約束を実装する）
-│   │   ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口、アプリ専用のログイン
-│   │   ├── auth/      ID の提供元（OIDC）のトークンの確かめ
-│   │   ├── storage/   本のフォルダの状態のファイルの読み書き、本の一覧（books/ の下のフォルダ）
-│   │   ├── versioning/ 本のフォルダの git でバージョンを記録し、控えのリポジトリに送る
-│   │   ├── documents/ 人が渡した文書を読める形にする（PDF の文字起こし）
-│   │   ├── process/   ループのプロセスを起こし、生きているかを見る
-│   │   ├── rendering/ ページの CSS（Tailwind）と図の PNG（Playwright）、テーマと書体
-│   │   ├── fake/      作り物のセッションと書き出し（テストと、利用枠を使わない試し）
-│   │   └── notify/    macOS の通知センター
+│   ├── generation/    生成の基盤：要件書から本を作り、直し続ける（中は 3 層。ADR 0091）
+│   │   ├── domain/        本の規則（本のフォルダの置き場所、設計書の形と検査、台帳、修正項目、振り分けの規則、ports）
+│   │   ├── application/   ユースケース（今は技術書の作り方）
+│   │   │   ├── phases/        フェーズのグラフ・役・指示（互いを import しない）
+│   │   │   │   ├── requirements/  フェーズ 1：要件定義の対話、要件書の形と検査
+│   │   │   │   ├── plan/          フェーズ 2：計画のグラフ・役・指示
+│   │   │   │   ├── write/         フェーズ 3：実行のグラフ・役・指示・関門
+│   │   │   │   ├── finish/        フェーズ 4：仕上げのグラフ・レビューの役・仕上げエージェント・報告
+│   │   │   │   └── revise/        フェーズ 5：直すループ
+│   │   │   ├── chat/          画面の右のチャット欄（使い方の説明役と、修正の聞き取り役）
+│   │   │   ├── site/          ページを組む（左の目次・出典番号・付録の一覧）
+│   │   │   ├── app.py         ループの組み立て（どのグラフを動かすか）
+│   │   │   └── checks.py ほか  フェーズをまたいで使うもの（機械の検査、台帳と修正項目の手順、共通の指示と道具）
+│   │   └── adapters/  外部とのつながり（内側の約束を実装する）
+│   │       ├── claude/    Claude Agent SDK のセッション、フック、スキル、エージェントを動かす口、アプリ専用のログイン
+│   │       ├── auth/      ID の提供元（OIDC）のトークンの確かめ
+│   │       ├── storage/   本のフォルダの状態のファイルの読み書き、本の一覧（books/ の下のフォルダ）
+│   │       ├── versioning/ 本のフォルダの git でバージョンを記録し、控えのリポジトリに送る
+│   │       ├── documents/ 人が渡した文書を読める形にする（PDF の文字起こし）
+│   │       ├── process/   ループのプロセスを起こし、生きているかを見る
+│   │       ├── rendering/ ページの CSS（Tailwind）と図の PNG（Playwright）、テーマと書体
+│   │       ├── fake/      作り物のセッションと書き出し（テストと、利用枠を使わない試し）
+│   │       └── notify/    macOS の通知センター
 │   ├── delivery/      配布の基盤：公開できる本のバージョンを公開の先へ出す（生成を知らない。ADR 0047）
 │   ├── evaluation/    評価の基盤：道具が良くなったかを、ループの外から採点する（ADR 0038）
 │   ├── observability/ 観測の基盤：実行の記録を読み、集計する（記録を作るのはエンジン。ADR 0091）
@@ -213,7 +214,7 @@ evertome/
 └── logs/              画面のサーバーのログ（launchd で動かすとき）
 ```
 
-ポートとアダプターの形です。依存の向きは entrypoints → application → domain・workflow → common の一方向で、内側（application・domain・workflow・common）と画面の API（entrypoints/api）は adapters を知りません（移行中の例外は docs/architecture/migration.md）。adapters は内側の約束だけを使います。生成・配布（delivery）・評価（evaluations）の基盤は互いを import せず、約束の型（contracts）を通して話します。フェーズ（application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture/](docs/architecture/layers.md) にあります。
+基盤（生成・評価・観測・配布）が第一の分け方で、それぞれの中を層に分けます（ADR 0091）。生成の中はポートとアダプターの形で、依存の向きは entrypoints → generation/application → generation/domain・workflow → common の一方向です。内側（generation/application・generation/domain・workflow・common）と画面の API（entrypoints/api）は generation/adapters を知りません（移行中の例外は docs/architecture/migration.md）。generation/adapters は内側の約束だけを使います。生成・評価（evaluation）・観測（observability）・配布（delivery）の基盤は互いを import せず、約束の型（contracts）を通して話し、つなぐのは entrypoints だけです。フェーズ（generation/application/phases/ の下）どうしは互いを import しません。この向きは `uv run lint-imports`（CI でも動く）で検査します。詳しくは [docs/architecture/](docs/architecture/layers.md) にあります。
 
 <details>
 <summary>本のフォルダ（books/&lt;本&gt;/）の中身</summary>

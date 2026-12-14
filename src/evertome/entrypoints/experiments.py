@@ -14,17 +14,17 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evertome.application import books
-from evertome.application.app import PLAN_GRAPH
-from evertome.application.services import BookServices
-from evertome.application.supervisor import Supervisor
 from evertome.contracts import telemetry as semconv
-from evertome.domain.book import Book, BookMeta, Progress, check_book_id
-from evertome.domain.models import LINEUPS, RoleModels, check_lineup, resolve_models
-from evertome.domain.ports import BookCatalog
 from evertome.entrypoints import evaluating
 from evertome.evaluation.domain.problem_sets import ProblemSet
 from evertome.evaluation.domain.runs import EvaluationRun, latest_by_rubric
+from evertome.generation.application import books
+from evertome.generation.application.app import PLAN_GRAPH
+from evertome.generation.application.services import BookServices
+from evertome.generation.application.supervisor import Supervisor
+from evertome.generation.domain.book import Book, BookMeta, Progress, check_book_id
+from evertome.generation.domain.models import LINEUPS, RoleModels, check_lineup, resolve_models
+from evertome.generation.domain.ports import BookCatalog
 from evertome.observability.adapters.duckdb_queries import SpanQueries
 
 MAX_COPIES = 3

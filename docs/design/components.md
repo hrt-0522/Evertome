@@ -73,7 +73,7 @@ shadcn/ui の考え方どおり、部品のコードは手元に持ち、ここ�
 
 - `components/book/LoopDiagram.tsx`：本をつくるループの図（[ADR 0055](../adr/0055-book-overview-hub-loop-diagram.md)）。SVG ではなく番号付きの一覧（`ol`）で描き、フェーズと輪の段を文として読めるようにする。今ここは `aria-current="step"`。状態は色だけでなく文字（「済み」「今ここ」など）でも出す
 - `components/book/YourTurnPanel.tsx`：あなたの番。`region`「あなたの番」の中にリンクの一覧
-- 何を出すかは `lib/bookOverview.ts`（`overviewPhases`・`currentStep`・`yourTurnItems`）が本の状態から決める。部品は描くだけ。あなたの番の決め方だけはサーバー（`application/status.py`、[ADR 0059](../adr/0059-status-board-and-your-turn-on-the-server.md)）で、`yourTurnItems` は行き先（`yourTurnTarget`）を付ける
+- 何を出すかは `lib/bookOverview.ts`（`overviewPhases`・`currentStep`・`yourTurnItems`）が本の状態から決める。部品は描くだけ。あなたの番の決め方だけはサーバー（`generation/application/status.py`、[ADR 0059](../adr/0059-status-board-and-your-turn-on-the-server.md)）で、`yourTurnItems` は行き先（`yourTurnTarget`）を付ける
 - テストは `lib/bookOverview.test.ts`（決め方）と `components/book/BookOverview.test.tsx`（役割・今ここ・リンク・axe）、画面は `tests/entrypoints/api/test_screen_book_overview.py`
 
 ### 5.1 トレースの部品

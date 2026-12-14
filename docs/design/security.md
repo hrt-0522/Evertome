@@ -58,6 +58,6 @@
 
 ## 出典
 
-- `entrypoints/api/security.py`、`adapters/claude/login.py`、`application/agents.py`（検証役のサンドボックス）、`workflow/model/roles.py`（守るファイル）
+- `entrypoints/api/security.py`、`generation/adapters/claude/login.py`、`generation/application/agents.py`（検証役のサンドボックス）、`workflow/model/roles.py`（守るファイル）
 - [ADR 0009](../adr/0009-personal-use-subscription.md)・[0021](../adr/0021-chat-agent-only-proposes.md)・[0026](../adr/0026-code-verifier-in-sandbox.md)・[0028](../adr/0028-publish-on-cloudflare-pages.md)・[0029](../adr/0029-upload-requirement-resources.md)・[0031](../adr/0031-separate-app-login.md)・[0033](../adr/0033-bundle-manual-separate-from-dev-docs.md)
 - [#192](https://github.com/hrt-0522/evertome/issues/192)

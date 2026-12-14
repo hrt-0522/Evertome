@@ -12,10 +12,10 @@ from typing import Any
 
 from fastapi import Response
 
-from evertome.application.jobs import JobBoard
-from evertome.application.services import BookServices
-from evertome.domain.jobs import Job, JobKind
 from evertome.entrypoints.api.schemas.jobs import JobInfo
+from evertome.generation.application.jobs import JobBoard
+from evertome.generation.application.services import BookServices
+from evertome.generation.domain.jobs import Job, JobKind
 
 
 @dataclass

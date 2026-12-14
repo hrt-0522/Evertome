@@ -1,8 +1,8 @@
 """実験の本を作る（#521）。本番の本は production の組み合わせだけ。組み合わせは作るときに決める。"""
 
-from evertome.application.app import build_registry
 from evertome.common.files import read_json
-from evertome.domain.models import HAIKU, OPUS
+from evertome.generation.application.app import build_registry
+from evertome.generation.domain.models import HAIKU, OPUS
 
 from .conftest import open_book
 
@@ -66,7 +66,7 @@ def test_the_roles_of_an_experiment_book_use_its_lineup(client, headers, library
 def test_the_api_names_the_same_lineups_as_the_domain():
     from typing import get_args
 
-    from evertome.domain.models import LINEUPS
     from evertome.entrypoints.api.schemas.books import ModelLineupName
+    from evertome.generation.domain.models import LINEUPS
 
     assert list(get_args(ModelLineupName)) == list(LINEUPS)

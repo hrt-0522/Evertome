@@ -7,15 +7,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from evertome.application import traces
-from evertome.application.traces import BookRuns, TraceFilter, TraceResult
-from evertome.domain.book import Book
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.common import Day
 from evertome.entrypoints.api.schemas.traces import TraceDetail, TracePage
 from evertome.entrypoints.observing import run_traces
+from evertome.generation.application import traces
+from evertome.generation.application.traces import BookRuns, TraceFilter, TraceResult
+from evertome.generation.domain.book import Book
 
 router = APIRouter()
 

@@ -5,12 +5,6 @@ import asyncio
 import pytest
 from fastapi import HTTPException
 
-from evertome.adapters.auth.oidc import NoTokenVerifier
-from evertome.adapters.fake.backup import LocalBackupRepositories
-from evertome.adapters.storage.audit import AuditFile
-from evertome.adapters.storage.library import Library
-from evertome.application.jobs import JobBoard, JobFinishedError, Worker
-from evertome.domain.jobs import Job
 from evertome.entrypoints.api.deps import ApiContext
 from evertome.entrypoints.api.security import RequestGuard
 from evertome.entrypoints.bootstrap import (
@@ -20,6 +14,12 @@ from evertome.entrypoints.bootstrap import (
     make_supervisor,
     open_book,
 )
+from evertome.generation.adapters.auth.oidc import NoTokenVerifier
+from evertome.generation.adapters.fake.backup import LocalBackupRepositories
+from evertome.generation.adapters.storage.audit import AuditFile
+from evertome.generation.adapters.storage.library import Library
+from evertome.generation.application.jobs import JobBoard, JobFinishedError, Worker
+from evertome.generation.domain.jobs import Job
 
 
 def test_a_job_is_recorded_in_the_book_folder_with_its_times(tmp_path):

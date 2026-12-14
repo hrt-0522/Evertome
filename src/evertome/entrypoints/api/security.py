@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 from fastapi import Request
 from fastapi.routing import APIRoute
 
-from evertome.domain.auth import Scope
+from evertome.generation.domain.auth import Scope
 
 SESSION_COOKIE = "evertome_session"
 LOCAL_HOSTS = ("127.0.0.1", "localhost")

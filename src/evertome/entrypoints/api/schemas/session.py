@@ -2,8 +2,8 @@
 
 from pydantic import Field
 
-from evertome.domain.auth import Principal, PrincipalKind, Scope
 from evertome.entrypoints.api.schemas.common import ApiModel
+from evertome.generation.domain.auth import Principal, PrincipalKind, Scope
 
 
 class SessionInfo(ApiModel):

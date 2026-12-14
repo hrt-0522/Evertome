@@ -13,8 +13,6 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode
 
-from evertome.adapters.storage.library import Library
-from evertome.application.supervisor import Supervisor
 from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
 from evertome.delivery.application import telemetry
 from evertome.delivery.application.deployments import Delivery
@@ -22,6 +20,8 @@ from evertome.delivery.domain.deployments import NothingToPromoteError
 from evertome.delivery.domain.publishing import PublishTarget
 from evertome.entrypoints.bootstrap import open_book
 from evertome.entrypoints.publishing import publish_book, roll_back_book
+from evertome.generation.adapters.storage.library import Library
+from evertome.generation.application.supervisor import Supervisor
 
 from .test_publishing import SETTINGS, IdleLauncher, RecordingPublisher, book_with_site
 

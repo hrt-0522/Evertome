@@ -5,14 +5,6 @@ from typing import Annotated
 
 from fastapi import APIRouter, Body, Path, Request, Response
 
-from evertome.application import (
-    books,
-    requirements_change,
-    requirements_documents,
-)
-from evertome.application.app import PLAN_GRAPH
-from evertome.application.supervisor import BookStatus
-from evertome.domain.book import Book
 from evertome.entrypoints.api.deps import ApiContext, Context
 from evertome.entrypoints.api.headers import IfMatch
 from evertome.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
@@ -33,6 +25,14 @@ from evertome.entrypoints.api.schemas.intake import (
     RequirementsVersionPage,
 )
 from evertome.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
+from evertome.generation.application import (
+    books,
+    requirements_change,
+    requirements_documents,
+)
+from evertome.generation.application.app import PLAN_GRAPH
+from evertome.generation.application.supervisor import BookStatus
+from evertome.generation.domain.book import Book
 
 router = APIRouter()
 

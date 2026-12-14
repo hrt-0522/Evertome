@@ -1,0 +1,34 @@
+"""ページと CSS を一緒に作り直す（#82）。
+
+CSS はページと図に出てくるクラスから作るので、ページだけ組み直すと、新しいクラスの見た目が
+CSS にないことがある（コピーのボタンなど）。ページを組み直すところは、ここを通す。
+章の検査（checks.check_chapter）は、ページ → CSS → 図の順に自分で作る。
+"""
+
+from evertome.generation.application.services import BookServices
+from evertome.generation.application.site.pages import build_all_pages
+
+
+def rebuild_site(services: BookServices) -> list[str]:
+    """確定した設計書があれば、全ページと CSS を作り直す。CSS を作れなかった理由を返す。"""
+    design = services.plan.latest_design()
+    if design is None:
+        return []
+    build_all_pages(services.paths, design["outline"])
+    return services.renderer.build_stylesheet(services.paths)
+
+
+def build_site_from_sources(services: BookServices) -> list[str]:
+    """本のバージョンの写しから、サイトをまるごと作る（ページ・CSS・すべての図。#318）。
+
+    site/ は記録に入らないので、写しには書き出しがない。図の PNG もここで描き直す。
+    作れなかった理由を返す（ページを組めない本＝設計書がない本は、何も作らない）。
+    """
+    if services.plan.latest_design() is None:
+        return []
+    problems = rebuild_site(services)
+    if problems:
+        return problems
+    figures_dir = services.paths.figures_dir
+    figures = sorted(figures_dir.glob("fig-*.html")) if figures_dir.is_dir() else []
+    return services.renderer.render_figures(services.paths, figures)

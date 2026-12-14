@@ -15,13 +15,6 @@ from pathlib import Path
 
 import pytest
 
-from evertome.adapters.storage.library import Library
-from evertome.application.publishing import (
-    NotReadyToPublishError,
-    SlugTakenError,
-    set_publish_slug,
-)
-from evertome.application.supervisor import Supervisor
 from evertome.common.timing import StepTimer
 from evertome.contracts.delivery import ReleaseManifest, extract_release
 from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
@@ -40,10 +33,17 @@ from evertome.delivery.domain.publishing import (
     PublishTarget,
     book_url,
 )
-from evertome.domain.book import Book
-from evertome.domain.publishing import check_slug
 from evertome.entrypoints.bootstrap import open_book
 from evertome.entrypoints.publishing import publish_book, roll_back_book
+from evertome.generation.adapters.storage.library import Library
+from evertome.generation.application.publishing import (
+    NotReadyToPublishError,
+    SlugTakenError,
+    set_publish_slug,
+)
+from evertome.generation.application.supervisor import Supervisor
+from evertome.generation.domain.book import Book
+from evertome.generation.domain.publishing import check_slug
 
 
 class IdleLauncher:

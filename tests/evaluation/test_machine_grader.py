@@ -2,7 +2,6 @@
 
 import pytest
 
-from evertome.application.site.pages import CITATION as PAGE_CITATION
 from evertome.contracts.evaluation import ScoreLabel
 from evertome.evaluation.application.grading import grade_chapter
 from evertome.evaluation.domain.machine import (
@@ -13,6 +12,7 @@ from evertome.evaluation.domain.machine import (
 )
 from evertome.evaluation.domain.ports import ChapterToGrade, Grader
 from evertome.evaluation.domain.rubric import Criterion
+from evertome.generation.application.site.pages import CITATION as PAGE_CITATION
 
 GOOD = (
     "<h2>1.1 はじめに</h2><p>エージェントは道具を使って仕事を進める。{{anthropic-agents}}</p>"

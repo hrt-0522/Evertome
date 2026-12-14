@@ -2,10 +2,10 @@
 
 from pydantic import Field
 
-from evertome.application.traces import TraceResult
 from evertome.entrypoints.api.schemas.chapters import ChapterRound
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.schemas.runs import Span
+from evertome.generation.application.traces import TraceResult
 
 
 class TraceItem(ApiModel):

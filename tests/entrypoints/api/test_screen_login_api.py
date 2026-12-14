@@ -7,7 +7,6 @@ import urllib.parse
 import pytest
 from fastapi.testclient import TestClient
 
-from evertome.domain.auth import LoginFailedError, TokenSet
 from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.routers.session import LOGIN_STATE_COOKIE
 from evertome.entrypoints.api.security import SESSION_COOKIE, RequestGuard
@@ -17,6 +16,7 @@ from evertome.entrypoints.bootstrap import (
     make_supervisor,
     open_book,
 )
+from evertome.generation.domain.auth import LoginFailedError, TokenSet
 
 from .conftest import fake_access, make_token
 

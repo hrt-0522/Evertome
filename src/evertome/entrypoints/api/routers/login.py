@@ -10,10 +10,10 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter
 
-from evertome.domain.agent_login import LoginStatus, LoginTokenError
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.agent_login import AgentLoginStatus, AgentLoginToken
+from evertome.generation.domain.agent_login import LoginStatus, LoginTokenError
 
 router = APIRouter()
 
