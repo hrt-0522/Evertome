@@ -36,6 +36,18 @@ class SpanStore(Protocol):
         """終わったスパンと開いているスパンの記録が変わったかを見分ける印。"""
         ...
 
+    def finished_sizes(self) -> dict[str, int]:
+        """実行ごとの終わったスパンの記録の大きさ（全部の実行が変わったかを見分ける）。"""
+        ...
+
     def session_log(self, run_id: str, log_name: str, tail: int) -> list[Any]:
         """エージェントのセッションの生ログの終わりから tail 行。"""
+        ...
+
+
+class RunTotalsQuery(Protocol):
+    """全部の実行の合計を 1 度に数える問い合わせ（DuckDB。ADR 0092）。"""
+
+    def run_totals(self) -> dict[str, dict[str, Any]]:
+        """実行ごとの合計（記録のない実行は入らない）。"""
         ...

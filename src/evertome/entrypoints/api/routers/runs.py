@@ -87,9 +87,12 @@ def run_router(get_reader: Callable[..., Any]) -> APIRouter:
         limit: Limit = DEFAULT_LIMIT,
     ) -> RunPage:
         """実行の一覧（新しく始めた順）。"""
-        telemetry = shared_run_telemetry(reader.runs_dir)
+        runs = reader.list_runs()
+        totals = shared_run_telemetry(reader.runs_dir).totals_by_run(
+            [run["run_id"] for run in runs]
+        )
         page, next_cursor = paginate(
-            [{**run, "totals": telemetry.totals(run["run_id"])} for run in reader.list_runs()],
+            [{**run, "totals": totals[run["run_id"]]} for run in runs],
             key=lambda run: f"{run['started_at']}\x00{run['run_id']}",
             cursor=cursor,
             limit=limit,
