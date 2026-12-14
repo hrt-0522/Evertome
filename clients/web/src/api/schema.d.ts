@@ -1346,6 +1346,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiments/{problem_set}:evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Experiment
+         * @description 問題のセットの実験の本を、それぞれ最新の記録のバージョンで、機械の採点役で採点する（#536）。
+         *
+         *     実験の本は公開しないので、公開の先は見ない。まだ記録がない本は skipped に入れる。
+         */
+        post: operations["evaluate_experiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/experiments/{problem_set}:evaluate-with-llm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Evaluate Experiment With Llm
+         * @description 問題のセットの実験の本ごとに、LLM の採点の仕事を始める（202。利用枠を使う）。
+         *
+         *     採点役は本番の表の Opus に固定し、書き手のモデルは見せない。結果は本ごとの
+         *     GET /books/{id}/evaluations で読む。LLM の採点役がつながっていなければ 503。
+         */
+        post: operations["evaluate_experiment_with_llm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -2891,7 +2936,11 @@ export interface components {
             scores: components["schemas"]["EvaluationScore"][];
             /** Started At */
             started_at: string;
-            target: components["schemas"]["PublishTarget"];
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "production" | "preview" | "experiment";
         };
         /**
          * EvaluationScore
@@ -3016,6 +3065,71 @@ export interface components {
              * @description after が覚えている範囲より前（か知らない番号）。全部を GET で読み直してから、last_event_id の続きを受け取る
              */
             resync: boolean;
+        };
+        /**
+         * ExperimentBookEvaluation
+         * @description 実験の本 1 冊を、最新の記録のバージョンで採点した結果。
+         */
+        ExperimentBookEvaluation: {
+            /** Book Id */
+            book_id: string;
+            /**
+             * Book Version
+             * @description 採点した本のバージョン（記録の commit）
+             */
+            book_version: string;
+            /**
+             * Evaluator Version
+             * @description 採点役と物差しの指紋。違えば点を比べない
+             */
+            evaluator_version: string;
+            /**
+             * Release Id
+             * @description 採点したリリース（約束 5）。実験の本は空
+             */
+            release_id: string;
+            /**
+             * Rubric
+             * @description 使った物差しの名前
+             */
+            rubric: string;
+            /** Scores */
+            scores: components["schemas"]["EvaluationScore"][];
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "production" | "preview" | "experiment";
+        };
+        /**
+         * ExperimentEvaluation
+         * @description 問題のセットの実験の本を、機械の採点役で 1 冊ずつ採点した結果。
+         */
+        ExperimentEvaluation: {
+            /** Books */
+            books: components["schemas"]["ExperimentBookEvaluation"][];
+            /** Problem Set */
+            problem_set: string;
+            /**
+             * Skipped
+             * @description 採点しなかった本（まだ記録がない など）
+             */
+            skipped: components["schemas"]["SkippedBook"][];
+        };
+        /**
+         * ExperimentLlmJobs
+         * @description 問題のセットの実験の本ごとに始めた、LLM の採点の仕事。
+         */
+        ExperimentLlmJobs: {
+            /** Jobs */
+            jobs: components["schemas"]["JobInfo"][];
+            /** Problem Set */
+            problem_set: string;
+            /**
+             * Skipped
+             * @description 仕事を始めなかった本（まだ記録がない など）
+             */
+            skipped: components["schemas"]["SkippedBook"][];
         };
         /**
          * ExperimentRequest
@@ -4401,7 +4515,7 @@ export interface components {
         PublishTarget: "preview" | "production";
         /**
          * PublishedEvaluation
-         * @description 公開の先に出ている本を 1 回採点した結果。
+         * @description 公開の先に出ている本（実験の本なら最新の記録）を 1 回採点した結果。
          */
         PublishedEvaluation: {
             /**
@@ -4416,7 +4530,7 @@ export interface components {
             evaluator_version: string;
             /**
              * Release Id
-             * @description 採点したリリース（約束 5）
+             * @description 採点したリリース（約束 5）。実験の本は空
              */
             release_id: string;
             /**
@@ -4426,7 +4540,11 @@ export interface components {
             rubric: string;
             /** Scores */
             scores: components["schemas"]["EvaluationScore"][];
-            target: components["schemas"]["PublishTarget"];
+            /**
+             * Target
+             * @enum {string}
+             */
+            target: "production" | "preview" | "experiment";
         };
         /**
          * Question
@@ -5338,6 +5456,13 @@ export interface components {
              * @description 実際に使ったスキル
              */
             used: string[];
+        };
+        /** SkippedBook */
+        SkippedBook: {
+            /** Book Id */
+            book_id: string;
+            /** Reason */
+            reason: string;
         };
         /**
          * Span
@@ -9064,6 +9189,86 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExperimentStarted"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    evaluate_experiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_set: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentEvaluation"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    evaluate_experiment_with_llm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_set: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentLlmJobs"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

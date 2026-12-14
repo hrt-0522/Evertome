@@ -1,0 +1,21 @@
+meta {
+  name: Evaluate Experiment
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/api/v1/experiments/:problem_set:evaluate
+  body: none
+  auth: inherit
+}
+
+params:path {
+  problem_set: {{problemSet}}
+}
+
+docs {
+  問題のセットの実験の本を、それぞれ最新の記録のバージョンで、機械の採点役で採点する（#536）。
+  
+  実験の本は公開しないので、公開の先は見ない。まだ記録がない本は skipped に入れる。
+}
