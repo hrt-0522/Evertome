@@ -2914,6 +2914,33 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/experiments/{problem_set}/comparison",
+   "router": "experiments",
+   "function": "compare_experiment",
+   "protected": false,
+   "summary": "Compare Experiment",
+   "description": "問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べる（#524）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/experiments/{problem_set}:evaluate",
+   "router": "experiments",
+   "function": "evaluate_experiment",
+   "protected": true,
+   "summary": "Evaluate Experiment",
+   "description": "問題のセットの実験の本を、それぞれ最新の記録のバージョンで、機械の採点役で採点する（#536）。"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v1/experiments/{problem_set}:evaluate-with-llm",
+   "router": "experiments",
+   "function": "evaluate_experiment_with_llm",
+   "protected": true,
+   "summary": "Evaluate Experiment With Llm",
+   "description": "問題のセットの実験の本ごとに、LLM の採点の仕事を始める（202。利用枠を使う）。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/health",
    "router": "books",
    "function": "health",
@@ -3465,6 +3492,117 @@ window.TC_DOCS.generated = {
        "remote_url"
       ],
       "title": "BackupUpdate",
+      "type": "object"
+     },
+     "BookComparison": {
+      "additionalProperties": false,
+      "description": "実験の本 1 冊の、進み具合・使った量・採点（最新の実験の採点）。",
+      "properties": {
+       "agent_errors": {
+        "title": "Agent Errors",
+        "type": "integer"
+       },
+       "agent_seconds": {
+        "description": "エージェントが動いた時間の合計",
+        "title": "Agent Seconds",
+        "type": "number"
+       },
+       "attempts": {
+        "description": "終えた試行の合計",
+        "title": "Attempts",
+        "type": "integer"
+       },
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "cache_creation_tokens": {
+        "title": "Cache Creation Tokens",
+        "type": "integer"
+       },
+       "cache_read_tokens": {
+        "title": "Cache Read Tokens",
+        "type": "integer"
+       },
+       "chapters": {
+        "title": "Chapters",
+        "type": "integer"
+       },
+       "cost_usd": {
+        "description": "使った量を API の値段にした目安（サブスクなので支払いではない）",
+        "title": "Cost Usd",
+        "type": "number"
+       },
+       "first_try_passed": {
+        "description": "1 回目の試行で関門を通った章",
+        "title": "First Try Passed",
+        "type": "integer"
+       },
+       "input_tokens": {
+        "title": "Input Tokens",
+        "type": "integer"
+       },
+       "model_lineup": {
+        "title": "Model Lineup",
+        "type": "string"
+       },
+       "output_tokens": {
+        "title": "Output Tokens",
+        "type": "integer"
+       },
+       "passed": {
+        "title": "Passed",
+        "type": "integer"
+       },
+       "scored_version": {
+        "description": "採点した本のバージョン（採点がなければ空）",
+        "title": "Scored Version",
+        "type": "string"
+       },
+       "scores": {
+        "items": {
+         "$ref": "#/components/schemas/CriterionScore"
+        },
+        "title": "Scores",
+        "type": "array"
+       },
+       "set_aside": {
+        "description": "上限まで不合格で脇に置いた章",
+        "title": "Set Aside",
+        "type": "integer"
+       },
+       "wait_seconds": {
+        "description": "利用枠などを待った時間の合計",
+        "title": "Wait Seconds",
+        "type": "number"
+       },
+       "writing_model": {
+        "description": "書く役（計画・執筆・仕上げ）のモデル",
+        "title": "Writing Model",
+        "type": "string"
+       }
+      },
+      "required": [
+       "book_id",
+       "model_lineup",
+       "writing_model",
+       "chapters",
+       "passed",
+       "set_aside",
+       "first_try_passed",
+       "attempts",
+       "input_tokens",
+       "output_tokens",
+       "cache_read_tokens",
+       "cache_creation_tokens",
+       "cost_usd",
+       "agent_seconds",
+       "wait_seconds",
+       "agent_errors",
+       "scored_version",
+       "scores"
+      ],
+      "title": "BookComparison",
       "type": "object"
      },
      "BookCreate": {
@@ -5406,6 +5544,46 @@ window.TC_DOCS.generated = {
       "title": "CreatedBook",
       "type": "object"
      },
+     "CriterionScore": {
+      "additionalProperties": false,
+      "properties": {
+       "average": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "点の平均（0〜1）。点が付いた章がなければ空",
+        "title": "Average"
+       },
+       "graded": {
+        "description": "点が付いた章の数",
+        "title": "Graded",
+        "type": "integer"
+       },
+       "name": {
+        "description": "物差しの項目",
+        "title": "Name",
+        "type": "string"
+       },
+       "rubric": {
+        "description": "物差しの名前",
+        "title": "Rubric",
+        "type": "string"
+       }
+      },
+      "required": [
+       "rubric",
+       "name",
+       "average",
+       "graded"
+      ],
+      "title": "CriterionScore",
+      "type": "object"
+     },
      "CriterionSummary": {
       "additionalProperties": false,
       "description": "物差しの項目 1 つの、本全体のまとめ。",
@@ -5875,7 +6053,13 @@ window.TC_DOCS.generated = {
         "type": "string"
        },
        "target": {
-        "$ref": "#/components/schemas/PublishTarget"
+        "enum": [
+         "production",
+         "preview",
+         "experiment"
+        ],
+        "title": "Target",
+        "type": "string"
        }
       },
       "required": [
@@ -6144,6 +6328,157 @@ window.TC_DOCS.generated = {
        "resync"
       ],
       "title": "EventPage",
+      "type": "object"
+     },
+     "ExperimentBookEvaluation": {
+      "additionalProperties": false,
+      "description": "実験の本 1 冊を、最新の記録のバージョンで採点した結果。",
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "book_version": {
+        "description": "採点した本のバージョン（記録の commit）",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "evaluator_version": {
+        "description": "採点役と物差しの指紋。違えば点を比べない",
+        "title": "Evaluator Version",
+        "type": "string"
+       },
+       "release_id": {
+        "description": "採点したリリース（約束 5）。実験の本は空",
+        "title": "Release Id",
+        "type": "string"
+       },
+       "rubric": {
+        "description": "使った物差しの名前",
+        "title": "Rubric",
+        "type": "string"
+       },
+       "scores": {
+        "items": {
+         "$ref": "#/components/schemas/EvaluationScore"
+        },
+        "title": "Scores",
+        "type": "array"
+       },
+       "target": {
+        "enum": [
+         "production",
+         "preview",
+         "experiment"
+        ],
+        "title": "Target",
+        "type": "string"
+       }
+      },
+      "required": [
+       "target",
+       "release_id",
+       "book_version",
+       "rubric",
+       "evaluator_version",
+       "scores",
+       "book_id"
+      ],
+      "title": "ExperimentBookEvaluation",
+      "type": "object"
+     },
+     "ExperimentComparison": {
+      "additionalProperties": false,
+      "properties": {
+       "books": {
+        "items": {
+         "$ref": "#/components/schemas/BookComparison"
+        },
+        "title": "Books",
+        "type": "array"
+       },
+       "lineups": {
+        "items": {
+         "$ref": "#/components/schemas/LineupComparison"
+        },
+        "title": "Lineups",
+        "type": "array"
+       },
+       "problem_set": {
+        "title": "Problem Set",
+        "type": "string"
+       }
+      },
+      "required": [
+       "problem_set",
+       "books",
+       "lineups"
+      ],
+      "title": "ExperimentComparison",
+      "type": "object"
+     },
+     "ExperimentEvaluation": {
+      "additionalProperties": false,
+      "description": "問題のセットの実験の本を、機械の採点役で 1 冊ずつ採点した結果。",
+      "properties": {
+       "books": {
+        "items": {
+         "$ref": "#/components/schemas/ExperimentBookEvaluation"
+        },
+        "title": "Books",
+        "type": "array"
+       },
+       "problem_set": {
+        "title": "Problem Set",
+        "type": "string"
+       },
+       "skipped": {
+        "description": "採点しなかった本（まだ記録がない など）",
+        "items": {
+         "$ref": "#/components/schemas/SkippedBook"
+        },
+        "title": "Skipped",
+        "type": "array"
+       }
+      },
+      "required": [
+       "problem_set",
+       "books",
+       "skipped"
+      ],
+      "title": "ExperimentEvaluation",
+      "type": "object"
+     },
+     "ExperimentLlmJobs": {
+      "additionalProperties": false,
+      "description": "問題のセットの実験の本ごとに始めた、LLM の採点の仕事。",
+      "properties": {
+       "jobs": {
+        "items": {
+         "$ref": "#/components/schemas/JobInfo"
+        },
+        "title": "Jobs",
+        "type": "array"
+       },
+       "problem_set": {
+        "title": "Problem Set",
+        "type": "string"
+       },
+       "skipped": {
+        "description": "仕事を始めなかった本（まだ記録がない など）",
+        "items": {
+         "$ref": "#/components/schemas/SkippedBook"
+        },
+        "title": "Skipped",
+        "type": "array"
+       }
+      },
+      "required": [
+       "problem_set",
+       "jobs",
+       "skipped"
+      ],
+      "title": "ExperimentLlmJobs",
       "type": "object"
      },
      "ExperimentRequest": {
@@ -8162,6 +8497,98 @@ window.TC_DOCS.generated = {
       "title": "LedgerValueReplacement",
       "type": "object"
      },
+     "LineupComparison": {
+      "additionalProperties": false,
+      "description": "組み合わせ 1 つのまとめ。割合は、組み合わせの本の章を全部足してから割る。",
+      "properties": {
+       "agent_seconds_mean": {
+        "title": "Agent Seconds Mean",
+        "type": "number"
+       },
+       "attempts_per_passed": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "通った章 1 つあたりの試行の数",
+        "title": "Attempts Per Passed"
+       },
+       "books": {
+        "title": "Books",
+        "type": "integer"
+       },
+       "cost_usd_mean": {
+        "title": "Cost Usd Mean",
+        "type": "number"
+       },
+       "first_try_ratio": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "1 回目で関門を通った章の割合",
+        "title": "First Try Ratio"
+       },
+       "input_tokens_mean": {
+        "title": "Input Tokens Mean",
+        "type": "number"
+       },
+       "model_lineup": {
+        "title": "Model Lineup",
+        "type": "string"
+       },
+       "output_tokens_mean": {
+        "title": "Output Tokens Mean",
+        "type": "number"
+       },
+       "passed_ratio": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "関門を通った章の割合",
+        "title": "Passed Ratio"
+       },
+       "scores": {
+        "items": {
+         "$ref": "#/components/schemas/CriterionScore"
+        },
+        "title": "Scores",
+        "type": "array"
+       },
+       "writing_model": {
+        "title": "Writing Model",
+        "type": "string"
+       }
+      },
+      "required": [
+       "model_lineup",
+       "writing_model",
+       "books",
+       "passed_ratio",
+       "first_try_ratio",
+       "attempts_per_passed",
+       "input_tokens_mean",
+       "output_tokens_mean",
+       "cost_usd_mean",
+       "agent_seconds_mean",
+       "scores"
+      ],
+      "title": "LineupComparison",
+      "type": "object"
+     },
      "LinkSummary": {
       "description": "URL（か検索語）ごとのまとめ。画面の一覧の 1 行。",
       "properties": {
@@ -9092,7 +9519,7 @@ window.TC_DOCS.generated = {
      },
      "PublishedEvaluation": {
       "additionalProperties": false,
-      "description": "公開の先に出ている本を 1 回採点した結果。",
+      "description": "公開の先に出ている本（実験の本なら最新の記録）を 1 回採点した結果。",
       "properties": {
        "book_version": {
         "description": "採点した本のバージョン（記録の commit）",
@@ -9105,7 +9532,7 @@ window.TC_DOCS.generated = {
         "type": "string"
        },
        "release_id": {
-        "description": "採点したリリース（約束 5）",
+        "description": "採点したリリース（約束 5）。実験の本は空",
         "title": "Release Id",
         "type": "string"
        },
@@ -9122,7 +9549,13 @@ window.TC_DOCS.generated = {
         "type": "array"
        },
        "target": {
-        "$ref": "#/components/schemas/PublishTarget"
+        "enum": [
+         "production",
+         "preview",
+         "experiment"
+        ],
+        "title": "Target",
+        "type": "string"
        }
       },
       "required": [
@@ -11102,6 +11535,25 @@ window.TC_DOCS.generated = {
        "used"
       ],
       "title": "SkillUse",
+      "type": "object"
+     },
+     "SkippedBook": {
+      "additionalProperties": false,
+      "properties": {
+       "book_id": {
+        "title": "Book Id",
+        "type": "string"
+       },
+       "reason": {
+        "title": "Reason",
+        "type": "string"
+       }
+      },
+      "required": [
+       "book_id",
+       "reason"
+      ],
+      "title": "SkippedBook",
       "type": "object"
      },
      "Span": {
@@ -17195,6 +17647,162 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Start Experiment",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/experiments/{problem_set}/comparison": {
+     "get": {
+      "description": "問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べる（#524）。\n\n進み具合（関門を通った章・1 回目で通った章・試行の数）、使った量（トークン・時間）、\n最新の実験の採点（項目ごとの平均）。読むだけで、本も利用枠も使わない。",
+      "operationId": "compare_experiment",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "problem_set",
+        "required": true,
+        "schema": {
+         "title": "Problem Set",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ExperimentComparison"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Compare Experiment",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/experiments/{problem_set}:evaluate": {
+     "post": {
+      "description": "問題のセットの実験の本を、それぞれ最新の記録のバージョンで、機械の採点役で採点する（#536）。\n\n実験の本は公開しないので、公開の先は見ない。まだ記録がない本は skipped に入れる。",
+      "operationId": "evaluate_experiment",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "problem_set",
+        "required": true,
+        "schema": {
+         "title": "Problem Set",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ExperimentEvaluation"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Evaluate Experiment",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/experiments/{problem_set}:evaluate-with-llm": {
+     "post": {
+      "description": "問題のセットの実験の本ごとに、LLM の採点の仕事を始める（202。利用枠を使う）。\n\n採点役は本番の表の Opus に固定し、書き手のモデルは見せない。結果は本ごとの\nGET /books/{id}/evaluations で読む。LLM の採点役がつながっていなければ 503。",
+      "operationId": "evaluate_experiment_with_llm",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "problem_set",
+        "required": true,
+        "schema": {
+         "title": "Problem Set",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "202": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ExperimentLlmJobs"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Evaluate Experiment With Llm",
       "x-required-scope": "none"
      }
     },
