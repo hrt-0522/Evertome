@@ -409,20 +409,74 @@
       },
       "BookCreate": {
         "additionalProperties": false,
-        "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
-        "if": {
-          "not": {
-            "properties": {
-              "simulate": {
-                "const": true
+        "allOf": [
+          {
+            "if": {
+              "not": {
+                "properties": {
+                  "simulate": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "simulate"
+                ]
               }
             },
-            "required": [
-              "simulate"
-            ]
+            "then": {
+              "properties": {
+                "slug": {
+                  "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+                }
+              },
+              "required": [
+                "slug"
+              ]
+            }
+          },
+          {
+            "if": {
+              "not": {
+                "properties": {
+                  "experiment": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "experiment"
+                ]
+              }
+            },
+            "then": {
+              "properties": {
+                "model_lineup": {
+                  "const": "production"
+                }
+              }
+            }
           }
-        },
+        ],
+        "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
         "properties": {
+          "experiment": {
+            "default": false,
+            "description": "実験の本にする（モデルを比べるための本。#521）",
+            "title": "Experiment",
+            "type": "boolean"
+          },
+          "model_lineup": {
+            "default": "production",
+            "description": "モデルの組み合わせ。production 以外は実験の本だけ。作ったあとは替えない",
+            "enum": [
+              "production",
+              "writers-opus",
+              "writers-sonnet",
+              "writers-haiku",
+              "writers-fable"
+            ],
+            "title": "Model Lineup",
+            "type": "string"
+          },
           "name": {
             "description": "本の名前",
             "maxLength": 200,
@@ -447,16 +501,6 @@
         "required": [
           "name"
         ],
-        "then": {
-          "properties": {
-            "slug": {
-              "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
-            }
-          },
-          "required": [
-            "slug"
-          ]
-        },
         "title": "BookCreate",
         "type": "object"
       },
@@ -511,9 +555,19 @@
             "title": "Created At",
             "type": "string"
           },
+          "experiment": {
+            "description": "実験の本か（モデルを比べるための本。#521）",
+            "title": "Experiment",
+            "type": "boolean"
+          },
           "id": {
             "description": "本の ID（books/ の下のフォルダ名）",
             "title": "Id",
+            "type": "string"
+          },
+          "model_lineup": {
+            "description": "モデルの組み合わせ（本番の本はいつも production）",
+            "title": "Model Lineup",
             "type": "string"
           },
           "name": {
@@ -543,7 +597,9 @@
           "root",
           "simulate",
           "created_at",
-          "publish_slug"
+          "publish_slug",
+          "experiment",
+          "model_lineup"
         ],
         "title": "BookInfo",
         "type": "object"

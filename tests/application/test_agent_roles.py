@@ -11,6 +11,7 @@ from evertome.application.phases.finish.roles import make_roles as finish_roles
 from evertome.application.phases.revise.roles import make_roles as revise_roles
 from evertome.application.phases.write.roles import make_roles as write_roles
 from evertome.domain.layout import BookPaths
+from evertome.domain.models import PRODUCTION
 from evertome.entrypoints.bootstrap import open_book
 from evertome.workflow import NodeContext
 
@@ -33,7 +34,7 @@ def test_screen_edits_are_the_files_the_screen_writes(tmp_path):
 
 @pytest.mark.parametrize(
     "role",
-    [role for make in (write_roles, finish_roles, revise_roles) for role in make()],
+    [role for make in (write_roles, finish_roles, revise_roles) for role in make(PRODUCTION)],
     ids=lambda role: role.name,
 )
 def test_every_guarded_role_does_not_blame_the_agent_for_screen_edits(role):

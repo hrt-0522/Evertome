@@ -9,7 +9,6 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from evertome.adapters.versioning.git_versioning import GitBookVersioning
-from evertome.application.models import MODELS
 from evertome.contracts.evaluation import EVENT_NAME, EvaluatorKind
 from evertome.delivery.adapters.release_store import JsonlDeploymentLedger
 from evertome.delivery.domain.deployments import (
@@ -19,6 +18,7 @@ from evertome.delivery.domain.deployments import (
 )
 from evertome.delivery.domain.publishing import PublishTarget
 from evertome.domain.layout import BookPaths
+from evertome.domain.models import PRODUCTION
 from evertome.domain.ports import DialogReply, DialogRequest
 from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.security import RequestGuard
@@ -237,7 +237,7 @@ def test_the_llm_grades_once_per_chapter_and_the_run_is_kept(llm_client, headers
     }
     # 原稿のある章 1 つにつき 1 回。道具は使わせない。モデルは役ごとの表から（Opus）
     (request,) = dialog.requests
-    assert request.allowed_tools == [] and request.model == MODELS["external_grader"]
+    assert request.allowed_tools == [] and request.model == PRODUCTION["external_grader"]
 
 
 def test_machine_runs_are_kept_too(client, headers, library):

@@ -31,7 +31,8 @@ from evertome.application.phases.write import nodes as write_nodes
 from evertome.application.phases.write import simulated as write_simulated
 from evertome.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from evertome.application.phases.write.roles import make_roles as make_write_roles
-from evertome.application.services import BookServices
+from evertome.application.services import BookServices, settings_of
+from evertome.domain.models import resolve_models
 from evertome.workflow import Registry, RunnerSettings
 
 PLAN_GRAPH = "plan"
@@ -108,7 +109,13 @@ def build_registry(services: BookServices) -> Registry:
     write_nodes.register(registry)
     finish_nodes.register(registry)
     revise_nodes.register(registry)
-    roles = [*make_plan_roles(), *make_write_roles(), *make_finish_roles(), *make_revise_roles()]
+    models = resolve_models(settings_of(services))  # 本ごとのモデルの組み合わせ（#521）
+    roles = [
+        *make_plan_roles(models),
+        *make_write_roles(models),
+        *make_finish_roles(models),
+        *make_revise_roles(models),
+    ]
     for role in roles:
         registry.add_role(role)
     for graph in (PLAN, *WRITE_GRAPHS, *FINISH_GRAPHS, *REVISE_GRAPHS):

@@ -44,6 +44,8 @@ class BookMeta(BaseModel):
     verify_code: bool = False  # 章のコードを検証役が動かして確かめるか（既定は切。#68）
     verify_domains: list[str] = Field(default_factory=list)  # 検証役が取りに行ってよい置き場（#91）
     auto_revise: bool = True  # 採用した修正項目を自動で直すか
+    experiment: bool = False  # 実験の本（モデルを比べる。公開しない。#521・#522）
+    model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py。作るときに決める）
 
     def to_file(self) -> dict[str, Any]:
         """ファイルに書く形（ファイルにあった項目と、変えた項目だけ）。"""
@@ -62,6 +64,8 @@ class Book:
     publish_slug: str = ""  # 公開用の名前（公開したサイトの URL のフォルダ名。#74）
     former_ids: tuple[str, ...] = ()  # 前の ID（移す前のフォルダ名）。古い URL でも開けるように
     site_frozen: bool = False  # 取り込んだ本で、site/ を書き出しで変えない（book.json。#242）
+    experiment: bool = False  # 実験の本（モデルを比べる。#521）
+    model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py）
 
     @property
     def paths(self) -> BookPaths:
@@ -75,6 +79,8 @@ class Book:
             "simulate": self.simulate,
             "created_at": self.created_at,
             "publish_slug": self.publish_slug,
+            "experiment": self.experiment,
+            "model_lineup": self.model_lineup,
         }
 
 
