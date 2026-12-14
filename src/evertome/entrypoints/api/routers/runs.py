@@ -3,6 +3,7 @@
 画面の配信は entrypoints/api/app.py、本の登録・Start・Stop・要件定義はほかのルーターが持つ。
 ここは runs/ のファイルを読む口だけを作る
 （create_app は、実行のフォルダ 1 つだけを見る小さなサーバー）。
+実行の状態はエンジンの読み手、スパン・集計・生ログは観測の基盤から読む（#503）。
 """
 
 from collections.abc import Callable
@@ -27,12 +28,9 @@ from evertome.entrypoints.api.schemas.runs import (
     SessionLog,
     SpanPage,
 )
-from evertome.workflow.runtime.reader import (
-    InvalidOffsetError,
-    RunReader,
-    UnknownRunError,
-)
-from evertome.workflow.tracing.metrics import aggregate
+from evertome.entrypoints.observing import shared_run_telemetry
+from evertome.observability.domain.ports import InvalidOffsetError, UnknownRecordError
+from evertome.workflow.runtime.reader import RunReader, UnknownRunError
 
 # スパンは 1 つの実行で数千になる。画面は最初に全部を読むので、1 ページを大きめにする
 SPAN_LIMIT_DEFAULT = 1000
@@ -71,7 +69,9 @@ def run_router(get_reader: Callable[..., Any]) -> APIRouter:
 
     def span_page(reader: RunReader, run_id: str, offset: int, limit: int | None) -> SpanPage:
         try:
-            spans, next_offset, has_more = reader.span_page(run_id, offset, limit)
+            spans, next_offset, has_more = shared_run_telemetry(reader.runs_dir).span_page(
+                run_id, offset, limit
+            )
         except InvalidOffsetError as error:
             raise ApiProblem(
                 400, "invalid_cursor", "cursor の位置が読めません。前の答えの値を渡してください"
@@ -87,8 +87,12 @@ def run_router(get_reader: Callable[..., Any]) -> APIRouter:
         limit: Limit = DEFAULT_LIMIT,
     ) -> RunPage:
         """実行の一覧（新しく始めた順）。"""
+        runs = reader.list_runs()
+        totals = shared_run_telemetry(reader.runs_dir).totals_by_run(
+            [run["run_id"] for run in runs]
+        )
         page, next_cursor = paginate(
-            reader.list_runs(),
+            [{**run, "totals": totals[run["run_id"]]} for run in runs],
             key=lambda run: f"{run['started_at']}\x00{run['run_id']}",
             cursor=cursor,
             limit=limit,
@@ -120,7 +124,7 @@ def run_router(get_reader: Callable[..., Any]) -> APIRouter:
         """スパンから集計した数（時間・トークン・額・合格までの周の数など）。"""
         guard(reader, run_id)
         detail = reader.detail(run_id)
-        metrics = aggregate(reader.spans(run_id)[0])
+        metrics = shared_run_telemetry(reader.runs_dir).metrics(run_id)
         metrics["edges"] = (detail.get("checkpoint") or {}).get("edge_counts", {})
         return RunMetrics.of(metrics)
 
@@ -134,8 +138,8 @@ def run_router(get_reader: Callable[..., Any]) -> APIRouter:
         """エージェントのセッションの生ログ（スパンの graphloop.session_log が指すファイル）。"""
         guard(reader, run_id)
         try:
-            entries = reader.session_log(run_id, log_name, tail)
-        except UnknownRunError as error:
+            entries = shared_run_telemetry(reader.runs_dir).session_log(run_id, log_name, tail)
+        except UnknownRecordError as error:
             raise ApiProblem(404, "log_missing", f"ログがありません：{log_name}") from error
         return SessionLog.of({"entries": entries})
 

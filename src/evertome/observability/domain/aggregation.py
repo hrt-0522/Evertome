@@ -1,4 +1,4 @@
-"""spans.jsonl から集計する（メトリクスは別に記録しない）。"""
+"""スパンの記録から集計する（メトリクスは別に記録しない。#503 でエンジンから移した）。"""
 
 from collections import defaultdict
 from datetime import datetime

@@ -9,6 +9,7 @@ requires-python = ">=3.12"
 dependencies = [
     "authlib>=1.6",
     "claude-agent-sdk>=0.2.178",
+    "duckdb>=2.0.1",
     "fastapi>=0.115",
     "opentelemetry-api>=1.46",
     "opentelemetry-exporter-otlp-proto-http>=1.46",
@@ -224,6 +225,7 @@ type = "forbidden"
 source_modules = ["evertome.evaluations.domain", "evertome.evaluations.application"]
 forbidden_modules = [
     "evertome.evaluations.adapters",
+    "duckdb",
     "opentelemetry",
     "claude_agent_sdk",
     "playwright",
@@ -238,6 +240,55 @@ name = "評価の domain は手順を知らず、adapters は手順を使わな�
 type = "forbidden"
 source_modules = ["evertome.evaluations.domain", "evertome.evaluations.adapters"]
 forbidden_modules = ["evertome.evaluations.application"]
+
+[[tool.importlinter.contracts]]
+name = "観測の基盤（observability）は生成・評価・配布・エンジンを知らない（ADR 0091。記録の形は約束 2 だけで知る）"
+type = "forbidden"
+source_modules = ["evertome.observability"]
+forbidden_modules = [
+    "evertome.entrypoints",
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.adapters",
+    "evertome.delivery",
+    "evertome.evaluations",
+]
+
+[[tool.importlinter.contracts]]
+name = "生成・評価・配布・エンジンは観測の基盤（observability）を知らない（つなぐのは entrypoints だけ）"
+type = "forbidden"
+source_modules = [
+    "evertome.application",
+    "evertome.domain",
+    "evertome.workflow",
+    "evertome.adapters",
+    "evertome.delivery",
+    "evertome.evaluations",
+]
+forbidden_modules = ["evertome.observability"]
+
+[[tool.importlinter.contracts]]
+name = "観測の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
+type = "forbidden"
+source_modules = ["evertome.observability.domain", "evertome.observability.application"]
+forbidden_modules = [
+    "evertome.observability.adapters",
+    "duckdb",
+    "opentelemetry",
+    "claude_agent_sdk",
+    "playwright",
+    "pytailwindcss",
+    "fastapi",
+    "uvicorn",
+    "pypdf",
+]
+
+[[tool.importlinter.contracts]]
+name = "観測の domain は手順を知らず、adapters は手順を使わない"
+type = "forbidden"
+source_modules = ["evertome.observability.domain", "evertome.observability.adapters"]
+forbidden_modules = ["evertome.observability.application"]
 
 [[tool.importlinter.contracts]]
 name = "フェーズどうしは互いを知らない"

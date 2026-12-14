@@ -45,6 +45,7 @@ from evertome.entrypoints.bootstrap import (
     open_book,
 )
 from evertome.entrypoints.launchd import ProcessType, current_path_env, render_launchd_plist
+from evertome.entrypoints.observing import configure_span_files
 from evertome.entrypoints.telemetry import configure_telemetry
 from evertome.entrypoints.web_build import ensure_web_build
 from evertome.workflow.runtime.reader import RunReader
@@ -121,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     schemas_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
     arguments = parser.parse_args(argv)
+    configure_span_files()  # エンジンの記録の置き場（#504）
 
     logging.basicConfig(level=logging.INFO, format="[%(asctime)s] %(message)s")
     if arguments.command in ("serve", "loop", "worker"):

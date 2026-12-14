@@ -17,7 +17,7 @@ from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.traces import TraceDetail, TracePage
-from evertome.workflow.runtime.reader import shared_reader
+from evertome.entrypoints.observing import run_traces
 
 router = APIRouter()
 
@@ -58,7 +58,7 @@ Filter = Annotated[TraceFilter, Depends(trace_filter)]
 
 
 def runs_of(book: Book) -> BookRuns:
-    return BookRuns(book.id, book.name, shared_reader(book.paths.runs_dir))
+    return BookRuns(book.id, book.name, run_traces(book.paths.runs_dir))
 
 
 def page_of(items: list[dict], cursor: str | None, limit: int) -> TracePage:

@@ -28,6 +28,7 @@ cd clients/web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | pydantic | API の型、ファイルの形 | MIT |
 | playwright | 図と画面のスクリーンショット、画面のテスト | Apache-2.0。動かすときに Chromium を落とす（4 節） |
 | pypdf | 要件の資料（PDF）を読む | BSD-3-Clause |
+| duckdb | 観測と評価の記録のファイル（JSON Lines）を、取り込まずにその場で SQL で読む（observability/adapters/duckdb_queries.py。ADR 0092） | MIT |
 | authlib（joserfc） | ID 提供元のアクセストークン（JWT）の署名・発行元・宛先・期限を確かめる（adapters/auth/oidc.py。ADR 0044） | BSD-3-Clause |
 | pytailwindcss | 本のサイトの CSS を作る Tailwind CSS の CLI（v3.4.17）を落として動かす | MIT（Tailwind CSS も MIT） |
 

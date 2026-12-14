@@ -4,7 +4,11 @@ import pytest
 import tools
 from support import FakeClock, book_registry
 
+from evertome.entrypoints.observing import configure_span_files
 from evertome.workflow.model import Registry
+
+# エンジンの記録の置き場は、本番と同じく実行のフォルダのファイル（#504。cli.main が組み立てる）
+configure_span_files()
 
 
 @pytest.fixture

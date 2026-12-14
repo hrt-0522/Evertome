@@ -18566,6 +18566,10 @@ window.TC_DOCS.generated = {
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
   },
   {
+   "path": "evertome/entrypoints/observing.py",
+   "summary": "観測の基盤を組み立てる（#503。ADR 0091）。"
+  },
+  {
    "path": "evertome/entrypoints/openapi_document.py",
    "summary": "API の約束（OpenAPI）の書き出し。"
   },
@@ -18638,6 +18642,46 @@ window.TC_DOCS.generated = {
    "summary": "採点の 1 回（#346）：どの本のどのバージョンを、どの物差しと採点役で採点し、どうだったか。"
   },
   {
+   "path": "evertome/observability/__init__.py",
+   "summary": "観測の基盤（docs/design/observability.md、ADR 0091）。"
+  },
+  {
+   "path": "evertome/observability/adapters/__init__.py",
+   "summary": "観測の外とのつながり：記録のファイル。"
+  },
+  {
+   "path": "evertome/observability/adapters/duckdb_queries.py",
+   "summary": "記録のファイルを DuckDB でその場で読む（#505。ADR 0092）。"
+  },
+  {
+   "path": "evertome/observability/adapters/span_files.py",
+   "summary": "実行のフォルダの記録のファイル（spans.jsonl・live.json・sessions/）を読み書きする（#503・#504）。"
+  },
+  {
+   "path": "evertome/observability/application/__init__.py",
+   "summary": "観測の手順：問いごとに記録を読んで答える。"
+  },
+  {
+   "path": "evertome/observability/application/runs.py",
+   "summary": "実行 1 つの記録を読んで答える：合計・集計・仕事の単位・スパン・生ログ（#503）。"
+  },
+  {
+   "path": "evertome/observability/domain/__init__.py",
+   "summary": "観測の決まり：仕事の単位の切り方・集計の決まり・記録を読む口。"
+  },
+  {
+   "path": "evertome/observability/domain/aggregation.py",
+   "summary": "スパンの記録から集計する（メトリクスは別に記録しない。#503 でエンジンから移した）。"
+  },
+  {
+   "path": "evertome/observability/domain/ports.py",
+   "summary": "観測が記録を読む口。"
+  },
+  {
+   "path": "evertome/observability/domain/units.py",
+   "summary": "仕事の単位（章の 1 試行など）の切り方（#348・#349。#503 でエンジンの読み手から移した）。"
+  },
+  {
    "path": "evertome/workflow/__init__.py",
    "summary": "ワークフロー（旧 engine・graphloop）：グラフで定義したエージェントの作業を、"
   },
@@ -18687,7 +18731,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/workflow/runtime/reader.py",
-   "summary": "runs/ のファイルを読むだけの層。ダッシュボードはここ以外から実行器に触れない。"
+   "summary": "runs/ の実行の状態のファイルを読むだけの層。ダッシュボードはここ以外から実行器に触れない。"
   },
   {
    "path": "evertome/workflow/runtime/run_store.py",
@@ -18710,12 +18754,12 @@ window.TC_DOCS.generated = {
    "summary": "エンジンの文脈を、記録の属性にする。"
   },
   {
-   "path": "evertome/workflow/tracing/metrics.py",
-   "summary": "spans.jsonl から集計する（メトリクスは別に記録しない）。"
+   "path": "evertome/workflow/tracing/sink.py",
+   "summary": "エンジンが記録を渡す口（#504。ADR 0091）。"
   },
   {
    "path": "evertome/workflow/tracing/tracer.py",
-   "summary": "スパンを作り、終わったものを spans.jsonl に追記する。同じスパンを OpenTelemetry にも出す。"
+   "summary": "スパンを作り、終わったものと開いているものを口（SpanSink）に渡す。OpenTelemetry にも出す。"
   }
  ],
  "classes": {
@@ -20066,21 +20110,12 @@ window.TC_DOCS.generated = {
    "kind": "class",
    "bases": [],
    "fields": [
-    "runs_dir",
-    "totals_cache",
-    "unit_cache"
+    "runs_dir"
    ],
    "methods": [
     "run_dir(run_id)",
     "list_runs()",
-    "totals(run_dir)",
     "detail(run_id)",
-    "spans(run_id, offset)",
-    "span_page(run_id, offset, limit)",
-    "session_log(run_id, log_name, tail)",
-    "trace_units(run_id, unit_graphs)",
-    "unit_spans(run_id, span_id)",
-    "span_index(run_id)",
     "signature(run_id)"
    ],
    "summary": ""
@@ -20091,6 +20126,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [
     "run_dir",
+    "sink",
     "trace_id",
     "open_spans",
     "lock",

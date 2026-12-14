@@ -7,7 +7,7 @@
 
 本人は、いろいろな Claude のモデルで本を作り、モデルを評価・比較したい（2026-12-14）。今は役ごとのモデルがコードの表 1 つ（`application/models.py`）で、全部の本に一律だった。[models.md](../design/models.md) の「設定でコードを変えずに替える」はまだ作られていなかった。
 
-本番の本は弱いモデルに下げない（[0003](0003-quality-first-no-model-downgrade.md)）。実験は実験用の本で行う（[0040](0040-separate-experiments-with-api-key.md)）。実験もサブスクの長期トークンで動かす（本人の決定、2026-12-14。ADR 0095）ので、比べられるのは Claude のモデル（Opus・Sonnet・Haiku・Fable）。
+本番の本は弱いモデルに下げない（[0003](0003-quality-first-no-model-downgrade.md)）。実験は実験用の本で行う（[0040](0040-separate-experiments-with-api-key.md)）。実験もサブスクの長期トークンで動かす（本人の決定、2026-12-14。[0095](0095-experiments-on-subscription-token.md)）ので、比べられるのは Claude のモデル（Opus・Sonnet・Haiku・Fable）。
 
 ## 決定
 
