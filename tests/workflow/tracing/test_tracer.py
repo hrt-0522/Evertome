@@ -1,6 +1,7 @@
 import json
 
-from evertome.workflow.tracing import Tracer, semconv, trace_id_for
+from evertome.contracts import telemetry as semconv
+from evertome.workflow.tracing import Tracer, trace_id_for
 
 
 def read_spans(run_dir):
@@ -37,16 +38,3 @@ def test_end_all_open_marks_interrupted(tmp_path):
     tracer.start_span("child", semconv.KIND_NODE, parent=root)
     tracer.end_all_open()
     assert [span["status"] for span in read_spans(tmp_path)] == ["interrupted"] * 2
-
-
-def test_usage_attributes_include_cache_in_input():
-    attributes = semconv.usage_attributes(
-        {
-            "input_tokens": 16,
-            "cache_read_input_tokens": 630648,
-            "cache_creation_input_tokens": 131836,
-            "output_tokens": 16045,
-        }
-    )
-    assert attributes[semconv.INPUT_TOKENS] == 762500
-    assert attributes[semconv.OUTPUT_TOKENS] == 16045

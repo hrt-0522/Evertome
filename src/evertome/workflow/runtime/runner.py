@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from evertome.common.files import now_iso, read_json
+from evertome.contracts import telemetry as semconv
 from evertome.workflow.model import (
     Graph,
     Node,
@@ -42,7 +43,7 @@ from evertome.workflow.runtime.run_store import (
     RunStore,
 )
 from evertome.workflow.runtime.settings import RunnerSettings
-from evertome.workflow.tracing import Span, Tracer, semconv
+from evertome.workflow.tracing import Span, Tracer, context_attributes
 
 logger = logging.getLogger(__name__)
 
@@ -287,7 +288,7 @@ class Runner:
             # 探せるように、単位の名前と、入ったときの文脈（章・試行など）を頭に付ける
             attributes |= {
                 semconv.TRACE_UNIT: frame.graph,
-                **semconv.context_attributes(frame.context, list(self.settings.trace_context_keys)),
+                **context_attributes(frame.context, list(self.settings.trace_context_keys)),
             }
         return state.tracer.start_span(
             f"invoke_workflow {frame.graph}",
@@ -304,7 +305,7 @@ class Runner:
             semconv.GRAPH: graph.name,
             semconv.NODE: node.id,
             semconv.NODE_KIND: node.kind,
-            **semconv.context_attributes(frame.context, list(self.settings.trace_context_keys)),
+            **context_attributes(frame.context, list(self.settings.trace_context_keys)),
         }
         if node.kind == "agent":
             name, kind = f"invoke_agent {node.role}", semconv.KIND_AGENT

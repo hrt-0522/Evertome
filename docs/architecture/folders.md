@@ -18,7 +18,7 @@ src/evertome/
 │   ├── node_notes.py    ノードの結果のメモと章のメモの言い方（code と値。ADR 0083）
 │   ├── changes.py       本文の差分：章の原稿を読むまとまりに分けて比べる（#239）
 │   └── ports.py         保存・資料の取得・フィードバック・書き出し・通知の約束
-├── workflow/            model/・runtime/・tracing/・ports.py
+├── workflow/            model/・runtime/・tracing/（記録を作る。名前は約束 2。文脈の属性は attributes.py）・ports.py
 ├── application/
 │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   ├── update/          feedback.py・recheck.py・batch.py
@@ -26,7 +26,7 @@ src/evertome/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と、Reading Room の望む状態を書き換える順番）
-├── contracts/           基盤どうしの約束の型（標準ライブラリと Pydantic だけ）。evaluation.py＝約束 3「評価の記録」（#337）・artifacts.py＝約束 4「成果物を読む口」（#341）・delivery.py＝約束 5「公開できる本のバージョン」（#316）
+├── contracts/           基盤どうしの約束の型（標準ライブラリと Pydantic だけ）。telemetry.py＝約束 2「記録の名前と形」（属性の名前の一覧と spans.jsonl の 1 行。エンジンと観測が共有。#502）・evaluation.py＝約束 3「評価の記録」（#337）・artifacts.py＝約束 4「成果物を読む口」（#341）・delivery.py＝約束 5「公開できる本のバージョン」（#316）
 ├── delivery/            配布の基盤（docs/design/delivery.md、ADR 0047。生成を import しない・生成からも import されない。#317）
 │   ├── domain/          publishing.py（公開の先・設定・URL）・deployments.py（配布の記録の規則。#319）・ports.py（SitePublisher・ReleaseStore・DeploymentLedger）
 │   ├── application/     publishing.py（公開の設定・公開の先に置く）・deployments.py（置く・出す・上げる・戻す・記録を読む。#319）・telemetry.py（流れのスパンと 4 つの指標。#320）

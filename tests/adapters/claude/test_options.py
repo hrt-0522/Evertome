@@ -2,9 +2,10 @@ from pathlib import Path
 
 from evertome.adapters.claude.dialog import dialog_options
 from evertome.adapters.claude.options import MAX_MESSAGE_BYTES, build_options
+from evertome.contracts import telemetry as semconv
 from evertome.domain.ports import DialogRequest
 from evertome.workflow.model import NodeContext, Role
-from evertome.workflow.tracing import Tracer, semconv
+from evertome.workflow.tracing import Tracer
 
 SDK_DEFAULT_BYTES = 1024 * 1024
 
