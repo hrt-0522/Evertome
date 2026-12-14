@@ -46,6 +46,7 @@ class BookMeta(BaseModel):
     auto_revise: bool = True  # 採用した修正項目を自動で直すか
     experiment: bool = False  # 実験の本（モデルを比べる。公開しない。#521・#522）
     model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py。作るときに決める）
+    problem_set: str = ""  # 実験の本の題材（問題のセットの <id>@<バージョン>。#523）
 
     def to_file(self) -> dict[str, Any]:
         """ファイルに書く形（ファイルにあった項目と、変えた項目だけ）。"""
@@ -66,6 +67,7 @@ class Book:
     site_frozen: bool = False  # 取り込んだ本で、site/ を書き出しで変えない（book.json。#242）
     experiment: bool = False  # 実験の本（モデルを比べる。#521）
     model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py）
+    problem_set: str = ""  # 実験の本の題材（問題のセットの <id>@<バージョン>。#523）
 
     @property
     def paths(self) -> BookPaths:
@@ -81,6 +83,7 @@ class Book:
             "publish_slug": self.publish_slug,
             "experiment": self.experiment,
             "model_lineup": self.model_lineup,
+            "problem_set": self.problem_set,
         }
 
 

@@ -11,6 +11,7 @@ import shutil
 import uuid
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 from evertome.adapters.storage.book_meta import BookMetaFile
 from evertome.adapters.storage.conversations import IntakeStore
@@ -102,6 +103,7 @@ class Library:
             site_frozen=meta.site_frozen,
             experiment=meta.experiment,
             model_lineup=meta.model_lineup,
+            problem_set=meta.problem_set,
         )
 
     def create(
@@ -111,6 +113,7 @@ class Library:
         book_id: str = "",
         experiment: bool = False,
         model_lineup: str = PRODUCTION_LINEUP,
+        problem_set: str = "",
     ) -> Book:
         """books/<book_id>/ に本を作る。book_id が空なら book-<8 桁> を付ける。
 
@@ -119,6 +122,8 @@ class Library:
         check_lineup(model_lineup)
         if not experiment and model_lineup != PRODUCTION_LINEUP:
             raise ValueError("モデルの組み合わせを選べるのは実験の本だけです（ADR 0003）")
+        if problem_set and not experiment:
+            raise ValueError("問題のセットから作れるのは実験の本だけです")
         name = name.strip()
         if not name:
             raise ValueError("題を入れてください")
@@ -127,13 +132,14 @@ class Library:
             raise FileExistsError(f"同じ英語の名前の本がもうあります：{book_id}")
         root = self.books_dir / book_id
         root.mkdir(parents=True)
+        # 本番の本の book.json には、実験の項目を書かない（既定値で埋めない。BookMeta.to_file）
+        experiment_fields: dict[str, Any] = (
+            {"experiment": True, "model_lineup": model_lineup} if experiment else {}
+        )
+        if problem_set:
+            experiment_fields["problem_set"] = problem_set
         BookMetaFile(BookPaths(root).meta_path).create(
-            BookMeta(
-                name=name,
-                simulate=simulate,
-                created_at=now_iso(),
-                **({"experiment": True, "model_lineup": model_lineup} if experiment else {}),
-            )
+            BookMeta(name=name, simulate=simulate, created_at=now_iso(), **experiment_fields)
         )
         book = self.load(root)
         assert book is not None

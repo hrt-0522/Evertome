@@ -1,0 +1,25 @@
+meta {
+  name: Start Experiment
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/v1/experiments
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "problem_set": "",
+    "lineups": []
+  }
+}
+
+docs {
+  問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。
+  
+  start なら計画のループを始める（利用枠を使う）。同じ実験の本がもうあれば、何も作らずに 409。
+  問題のセットがなければ 404、書き換えられていれば 400。
+}
