@@ -18,6 +18,10 @@ LLM の採点役（#346）：本人の決定（2026-12-11）で、本番と同�
 公開の条件（#321）：「公開」で上げる前に、テスト公開に出ている本のバージョンの進み具合（関門を通った章・
 脇に置いた章・仕上げ）と機械の採点を並べる。最初は見せるだけで、公開は止めない。画面を開くたびに
 測り直すので、この採点は観測には出さない（出すのは :evaluate を押したとき）。
+
+実験の本（#536、ADR 0096・0098）：公開しないので、公開の先は見ずに、最新の記録のバージョン
+（本ごとの git の HEAD）を採点する。記録の target は experiment、release_id は空。採点役には
+章の本文だけを渡し、書き手のモデルや組み合わせの名前は見せない。
 """
 
 import asyncio
@@ -106,20 +110,52 @@ def evaluate_with_llm(
 
 
 class NothingPublishedError(Exception):
-    """採点する公開の先に、まだ何も出ていない。"""
+    """採点する公開の先に、まだ何も出ていない（実験の本なら、まだ記録がない）。"""
+
+
+# 実験の本を採点したときの記録の target（公開の先ではない）
+EXPERIMENT_TARGET = "experiment"
 
 
 @dataclass(frozen=True)
 class PublishedEvaluation:
     """公開の先に出ている本を 1 回採点した結果。"""
 
-    target: PublishTarget
+    target: str  # 公開の先（production・preview）か、実験の本なら experiment
     release_id: str
     book_version: str
     rubric: str
     evaluator_version: str
     results: list[EvaluationResult]
     run_id: str = ""
+
+
+def version_to_grade(
+    delivery: Delivery,
+    open_versioning: Callable[[str], BookVersioning | None],
+    book: Book,
+    target: PublishTarget,
+) -> tuple[str, str, str]:
+    """採点する（target の名前, リリース, 本のバージョン）。なければ NothingPublishedError。"""
+    if book.experiment:
+        versioning = open_versioning(book.id)
+        head = versioning.head() if versioning is not None else None
+        if head is None:
+            raise NothingPublishedError("実験の本に、まだ記録されたバージョンがありません")
+        return EXPERIMENT_TARGET, "", head
+    label = TARGET_LABELS[target]
+    deployment = current_release(delivery, book.publish_slug, target) if book.publish_slug else None
+    if deployment is None:
+        raise NothingPublishedError(f"{label}に出ている本がありません（先に{label}してください）")
+    return target.value, deployment.release_id, deployment.book_version
+
+
+def experiment_books(books: list[Book], problem_set: str) -> list[Book]:
+    """その問題のセットから作った実験の本（ID の順）。"""
+    return sorted(
+        (book for book in books if book.experiment and book.problem_set == problem_set),
+        key=lambda book: book.id,
+    )
 
 
 def now_iso() -> str:
@@ -139,21 +175,21 @@ def evaluate_published_book(
     """公開の先に今出ている本のバージョンを、章ごとに採点する。
 
     公開用の名前がないか、その公開の先に何も出ていなければ NothingPublishedError。
+    実験の本は、公開の先の代わりに最新の記録のバージョンを採点する（target は見ない）。
     """
-    label = TARGET_LABELS[target]
-    deployment = current_release(delivery, book.publish_slug, target) if book.publish_slug else None
-    if deployment is None:
-        raise NothingPublishedError(f"{label}に出ている本がありません（先に{label}してください）")
+    graded_target, release_id, book_version = version_to_grade(
+        delivery, open_versioning, book, target
+    )
     grader = grader or MachineGrader()
     reader = ArtifactChapterReader(BookArtifactReader(open_versioning))
     started_at = now_iso()
     results = grade_book_version(
-        reader, grader, rubric, sink or OpenTelemetrySink(), book.id, deployment.book_version
+        reader, grader, rubric, sink or OpenTelemetrySink(), book.id, book_version
     )
     evaluation = PublishedEvaluation(
-        target=target,
-        release_id=deployment.release_id,
-        book_version=deployment.book_version,
+        target=graded_target,
+        release_id=release_id,
+        book_version=book_version,
         rubric=rubric.name,
         evaluator_version=evaluator_version(grader, rubric),
         results=results,
@@ -164,7 +200,7 @@ def evaluate_published_book(
             EvaluationRun(
                 id=evaluation.run_id,
                 book_id=book.id,
-                target=target.value,
+                target=evaluation.target,
                 release_id=evaluation.release_id,
                 book_version=evaluation.book_version,
                 rubric=evaluation.rubric,
