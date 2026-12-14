@@ -204,7 +204,7 @@ evertome/
 │       ├── cli.py         evertome コマンド
 │       ├── launchd.py     常駐させる launchd の設定
 │       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
-├── clients/           クライアント（サーバーとは api/openapi.json だけでつなぐ。ADR 0091）
+├── clients/           クライアント（サーバーとは api/openapi.json だけでつなぐ。ADR 0093）
 │   └── web/           画面のソース（React + TypeScript + Tailwind。ビルドは dist/、git に入れない）
 ├── tests/             src と同じ分け方のテスト
 ├── docs/              開発の文書（設計・コードの構成・開発の約束・ADR・経緯）と、site/（人が見る HTML の設計資料）。アプリからは読まない

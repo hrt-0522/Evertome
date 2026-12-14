@@ -2,7 +2,7 @@
 
 この文書は、コードの構成の約束で、今を表す。構成を変えたら同じ PR で直す。書いてあることとコードが食い違っていたら、どちらかを直す。機能の設計は [design/](../design/overview.md)。
 
-リポジトリの一番上は、サーバーとクライアントで分ける（[ADR 0091](../adr/0091-clients-folder.md)）。
+リポジトリの一番上は、サーバーとクライアントで分ける（[ADR 0093](../adr/0093-clients-folder.md)）。
 
 ```text
 src/evertome/      サーバー（下の構成）
@@ -13,6 +13,10 @@ clients/           クライアント。src/evertome を名指ししない（tes
 ├── app/           Tauri（デスクトップとモバイル。まだない。#154・#155）
 └── python/        呼び出し側の部品と利用者向けの CLI（まだない。#152）
 ```
+
+## 今の形
+
+基盤を第一の分け方にする形（[ADR 0091](../adr/0091-platforms-first-layers-inside.md)）に移る途中。移り終えるまで、生成の `domain/`・`application/`・`adapters/` は直下にある。目指す形は下の「目指す形」。
 
 ```text
 src/evertome/
@@ -47,11 +51,39 @@ src/evertome/
 │   ├── domain/          rubric.py（物差し）・ports.py（章を読む口・採点役・結果を出す口）・machine.py（機械の採点役と最初の物差し。#343）・llm.py（LLM の採点役と、その物差し。#346）・runs.py（採点の 1 回と、その置き場の口。#346）
 │   ├── application/     grading.py（章を物差しの項目ごとに採点して、約束 3 の記録にする）
 │   └── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）
-└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py（ワーカー：仕事の種類ごとの手順。#270）・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・web_build.py（配る画面を決める：手元のビルド clients/web/dist か、Release から受け取って static/ に入れたもの。git には入れない。#495・#496、ADR 0090・0091）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）
+└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py（ワーカー：仕事の種類ごとの手順。#270）・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・web_build.py（配る画面を決める：手元のビルド clients/web/dist か、Release から受け取って static/ に入れたもの。git には入れない。#495・#496、ADR 0090・0093）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）
 
 infra/
 └── auth0/               ID 提供元（Auth0）の設定（Terraform。docs/operations/identity-provider.md）
 ```
+
+## 目指す形（ADR 0091。移り方は #502〜#507）
+
+直下は基盤 4 つ・どの基盤にも属さない部品 3 つ・組み立て 1 つ。どの基盤の中も `domain/`・`application/`・`adapters/` の 3 層にそろえる。種類（evaluators・collectors・traces・metrics・logs など）のフォルダは作らない。
+
+```text
+src/evertome/
+├── generation/       生成の基盤（今の domain/・application/・adapters/ を移す。#507）
+│   ├── domain/       本・章・設計書・台帳・修正項目、生成が使う口（ports.py）
+│   ├── application/  phases/・supervisor・chat/・site/ ほか。本の言葉でのトレースの読み替えもここ
+│   └── adapters/     claude/・storage/・rendering/・versioning/・auth/ ほか
+├── evaluation/       評価の基盤（今の evaluations/ を改名。#506）
+│   ├── domain/       物差し・採点役・採点の 1 回
+│   ├── application/  採点・点の推移・設定 A と B の比較
+│   └── adapters/     約束 4 で章を読む・結果を OpenTelemetry に出す・採点の記録のファイル・DuckDB で読む
+├── observability/    観測の基盤（#503 で立てる）
+│   ├── domain/       仕事の単位の切り方・集計の決まり
+│   ├── application/  問いごとの手順：実行の合計・本をまたいだトレース・費用・待ち・失敗率
+│   └── adapters/     記録のファイルの書き手（Collector までのつなぎ。#504）・DuckDB で読む（#505）
+├── delivery/         配布の基盤（今のまま）
+├── workflow/         エンジン：model/・runtime/・tracing/（記録を作るだけ。置く・読む・集計するは観測）
+├── contracts/        基盤どうしの約束 1〜5 の型。telemetry.py＝約束 2「記録の名前と形」（#502）
+├── common/           ファイル・時刻・ロック
+├── manual/           同梱の使い方
+└── entrypoints/      組み立てと窓口：api/・cli.py・worker.py・bootstrap.py・mcp/（#153）。2 つ以上の基盤をつなぐのはここだけ
+```
+
+基盤どうしは互いを import しない（import-linter の independence の契約）。物理で分けるときは、その基盤に自分の `entrypoints/` を足す（ADR 0091 の「物理で分けるときの道筋」）。
 
 ## 足すときに触る場所
 

@@ -146,7 +146,7 @@ npm run build
 
 ビルドした画面（`clients/web/dist`）は git に入れない（`.gitignore`。[ADR 0090](../adr/0090-web-build-out-of-git.md)）。CI がビルドして Release `web-builds` に添付し、Mac のサーバーは起動するときに受け取る。手元で `npm run build` すると、サーバーはそのビルドを配る。画面のテスト（`tests/entrypoints/api/test_screen_*.py`）を手元で動かすときは、先に `npm run build` する（ビルドしていないと飛ばされる）。
 
-クライアント（画面・これから作るアプリと CLI）は `clients/` の下に置き、サーバーのフォルダ（`src/evertome`）を名指ししない。読むのも書き出すのもしない（`tests/test_client_layout.py`。[ADR 0091](../adr/0091-clients-folder.md)）。
+クライアント（画面・これから作るアプリと CLI）は `clients/` の下に置き、サーバーのフォルダ（`src/evertome`）を名指ししない。読むのも書き出すのもしない（`tests/test_client_layout.py`。[ADR 0093](../adr/0093-clients-folder.md)）。
 
 ファビコン（`clients/web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
 

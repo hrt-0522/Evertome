@@ -73,7 +73,7 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 - 例外：実行 1 つのスパンは追記だけの流れなので、`useRunData` が前回の位置から先だけを読んでつなげる（控えに入れると全部を読み直してしまう）
 - イベントの受け取りは 1 か所（`useEvents`）にまとめ、知らせから控えへの対応は `queries.ts` の表だけに書く。各画面は読み直しを書かない
 - 画面は、API の答えにある「状態」と「できる操作」でボタンを出し分ける。状態の移り方を画面で決め打ちしない
-- ビルドしたファイルは自分のフォルダの `clients/web/dist/` に置き、サーバーのフォルダには書き出さない（[ADR 0091](../../adr/0091-clients-folder.md)）。git には入れず、CI が Release `web-builds` に `web-<clients/web の木のハッシュ>.tar.gz` として添付する（[ADR 0090](../../adr/0090-web-build-out-of-git.md)）
+- ビルドしたファイルは自分のフォルダの `clients/web/dist/` に置き、サーバーのフォルダには書き出さない（[ADR 0093](../../adr/0093-clients-folder.md)）。git には入れず、CI が Release `web-builds` に `web-<clients/web の木のハッシュ>.tar.gz` として添付する（[ADR 0090](../../adr/0090-web-build-out-of-git.md)）
 - サーバーは、手元のビルド（`clients/web/dist`）があればそれを、なければ起動するときに印（`static/.source-id`）を比べて Release から受け取り `src/evertome/entrypoints/api/static/` に入れたものを、書き換えずにそのまま配る
 
 ## 8. テストの方法

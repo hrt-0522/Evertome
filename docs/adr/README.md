@@ -105,4 +105,6 @@
 | [0088](0088-manual-photos-taken-by-script.md) | 2026-12-13 | 使い方に写真を入れ、写真はチュートリアルを画面で通すスクリプトで撮る | 採用 |
 | [0089](0089-user-guide-rendered-in-the-app.md) | 2026-12-13 | 使い方の HTML は画面が Markdown から描き、左のメニューの「User guide」で開く | 採用 |
 | [0090](0090-web-build-out-of-git.md) | 2026-12-14 | ビルドした画面は git に入れず、CI がビルドして Release から配る | 採用 |
-| [0091](0091-clients-folder.md) | 2026-12-14 | クライアントは同じリポジトリの clients/ の下に置き、サーバーとの境目を検査で縛る | 採用 |
+| [0091](0091-platforms-first-layers-inside.md) | 2026-12-14 | フォルダは基盤を第一の分け方にし、どの基盤の中も同じ 3 層にそろえる | 採用 |
+| [0092](0092-duckdb-reads-records-in-place.md) | 2026-12-14 | DuckDB は記録のファイルをその場で読む問い合わせの道具にし、置き場にはしない | 採用 |
+| [0093](0093-clients-folder.md) | 2026-12-14 | クライアントは同じリポジトリの clients/ の下に置き、サーバーとの境目を検査で縛る | 採用 |

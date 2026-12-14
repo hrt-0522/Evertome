@@ -20,7 +20,7 @@ Evertome には 5 つの入口がある。どれも `/api/v1` だけを呼び、
            運用の道具 textbook-server（サーバーの上で直接動く。入口ではない）
 ```
 
-### 置き場（[ADR 0091](../../adr/0091-clients-folder.md)）
+### 置き場（[ADR 0093](../../adr/0093-clients-folder.md)）
 
 クライアントは同じリポジトリの `clients/` の下に置く。サーバーは `src/evertome/`。両方をつなぐのは `api/openapi.json` だけ。
 
