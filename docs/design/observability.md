@@ -19,7 +19,7 @@
   - 状態：`ok` は OK、`error` は ERROR、止めた（`interrupted`）・断った（`denied`）は失敗ではないので状態を付けず、`graphloop.status` に残す。エージェントと LLM の 1 往復のスパンは CLIENT、ほかは INTERNAL。
   - 入らない形の属性（辞書など）は JSON の文字列にする。
 - 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`。名前の一覧と `spans.jsonl` の 1 行の形は約束 2（[contracts/telemetry.py](../../src/evertome/contracts/telemetry.py)、JSON Schema は `contracts/span-record.v1.schema.json`。#502）で、エンジンも観測もここだけを見る。
-- エンジンのメトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（[metrics.py](../../src/evertome/workflow/tracing/metrics.py)）。記録しているのは配布の 3 つ（`textbook.delivery.*`。#320）だけで、送り先があるときだけ OTLP で送る（`entrypoints/telemetry.py` の MeterProvider）。
+- エンジンのメトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（観測の基盤の [observability/domain/aggregation.py](../../src/evertome/observability/domain/aggregation.py)。スパンを読み仕事の単位に切るのも観測の基盤。#503）。記録しているのは配布の 3 つ（`textbook.delivery.*`。#320）だけで、送り先があるときだけ OTLP で送る（`entrypoints/telemetry.py` の MeterProvider）。
 
 足りないところは 4 つある（[ロードマップ 2.1 節](../product/roadmap/2026-12-08.md)）。標準の部品と送り方（OTLP）を使っていない、メトリクスを持たない、ログとトレースを突き合わせにくい、プロセスをまたいでトレースの文脈が引き継がれない。
 

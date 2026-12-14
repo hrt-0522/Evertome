@@ -1,19 +1,18 @@
 """本 1 冊のトレース（#349）：仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧と、単位 1 つ。
 
-単位は実行のスパンの記録から、エンジンの読み手（RunReader.trace_units）が切り出す。ここでは
+単位は実行のスパンの記録から観測の基盤が切り出し、entrypoints が口（RunTraceSource）で渡す。ここでは
 それを本の言葉（章・試行・周・結果）にし、章の試行には周ごとの判定（write/rounds/）を添える。
 読むだけで、書き換えない。
 """
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from evertome.application.chapters import rounds_json
 from evertome.application.phases.revise.graphs import REVISION
 from evertome.application.phases.write.graphs import CHAPTER
 from evertome.application.services import BookServices
-from evertome.workflow.runtime.reader import RunReader, UnknownRunError
 
 # 仕事の単位のグラフ（own_trace）。前の記録（#348 より前）を試行に分けるのにも使う
 UNIT_GRAPHS = frozenset(graph.name for graph in (CHAPTER, REVISION) if graph.own_trace)
@@ -31,13 +30,25 @@ class TraceFilter:
     until: str | None = None  # 始めた日がこの日より後のものは除く
 
 
+class RunTraceSource(Protocol):
+    """本 1 冊の実行の一覧と、実行の中の仕事の単位（観測の基盤が切り出す。#503）。"""
+
+    def list_runs(self) -> list[dict[str, Any]]: ...
+
+    def trace_units(self, run_id: str, unit_graphs: frozenset[str]) -> list[dict[str, Any]]: ...
+
+    def unit_spans(self, run_id: str, span_id: str) -> list[dict[str, Any]]:
+        """ない単位は LookupError。"""
+        ...
+
+
 @dataclass(frozen=True)
 class BookRuns:
     """本 1 冊の実行の読み手（索引は読み手が実行ごとに持ち、ファイルが変わるまで使い回す）。"""
 
     book_id: str
     book_name: str
-    reader: RunReader
+    reader: RunTraceSource
 
 
 def as_int(value: Any) -> int | None:
@@ -131,7 +142,7 @@ def trace_detail(services: BookServices, source: BookRuns, unit_id: str) -> dict
         return None
     try:
         spans = source.reader.unit_spans(item["run_id"], unit_id)
-    except UnknownRunError:
+    except LookupError:
         return None
     rounds = []
     if item["unit"] == CHAPTER.name and item["chapter_id"] and item["attempt"] is not None:
