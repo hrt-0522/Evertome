@@ -14,6 +14,7 @@ cd <道具を clone したフォルダ>
 | サーバーの登録が外れたとき | `uv run evertome launchd --write` のあと `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.plist` |
 | ワーカー（要件定義やチャットの返事・公開・控えなどを動かすもの）を起こす | `launchctl kickstart -k gui/$(id -u)/local.evertome.worker`（登録がなければ、`launchd --write` のあと `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.worker.plist`） |
 | 道具を更新したあとの依存の入れ直し | `uv sync` |
+| ソースに合う画面を受け取って入れる（ふつうはサーバーが起動するときに自分でする） | `uv run evertome web install` |
 | 本の一覧 | `uv run evertome books` |
 | 次に動かすグラフを、動かす前に検査する | `uv run evertome loop --book books/<本> check` |
 | 1 章のページと図を書き出して、機械の検査をする | `uv run evertome chapter --book books/<本> ch01` |

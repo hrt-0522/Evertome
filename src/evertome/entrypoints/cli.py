@@ -8,6 +8,7 @@ evertome books                   本の一覧
 evertome loop --book DIR <run|daemon|status|check> [--graph plan|write] [--simulate]
                                  1 冊のループを動かす（ふだんは画面のサーバーが呼ぶ）
 evertome chapter --book DIR <章>  1 章のページと図を書き出し、機械の検査をする（執筆が使う）
+evertome web install            ソースに合うビルドした画面を Release から受け取って入れる
 evertome openapi [--check]       API の約束を api/openapi.json に書き出す（--check は差を見るだけ）
 evertome contract-schemas [--check]
                                  基盤どうしの約束の JSON Schema を contracts/ に書き出す
@@ -45,6 +46,7 @@ from evertome.entrypoints.bootstrap import (
 )
 from evertome.entrypoints.launchd import ProcessType, current_path_env, render_launchd_plist
 from evertome.entrypoints.telemetry import configure_telemetry
+from evertome.entrypoints.web_build import ensure_web_build
 from evertome.workflow.runtime.reader import RunReader
 
 logger = logging.getLogger(__name__)
@@ -109,6 +111,9 @@ def main(argv: list[str] | None = None) -> int:
     chapter_parser = commands.add_parser("chapter", help="1 章の書き出しと機械の検査")
     chapter_parser.add_argument("--book", type=Path, required=True)
     chapter_parser.add_argument("chapter_id")
+    web_parser = commands.add_parser("web", help="ビルドした画面（git に入れない。#495）")
+    web_commands = web_parser.add_subparsers(dest="web_command", required=True)
+    web_commands.add_parser("install", help="ソースに合う画面を Release から受け取って入れる")
     openapi_parser = commands.add_parser("openapi", help="API の約束を api/openapi.json に書き出す")
     openapi_parser.add_argument("--check", action="store_true", help="書き出さずに、差があれば 1")
     schemas_parser = commands.add_parser(
@@ -135,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if arguments.command == "chapter":
         return chapter(arguments.book, arguments.chapter_id)
+    if arguments.command == "web":
+        return install_web()
     if arguments.command == "openapi":
         return write_openapi(arguments.check)
     if arguments.command == "contract-schemas":
@@ -203,6 +210,24 @@ def write_openapi(check: bool) -> int:
     return 0
 
 
+WEB_BUILD_MESSAGES = {
+    "installed": "ソースに合う画面を Release から受け取って入れました",
+    "current": "画面はソースに合っています",
+    "local-build": "手元でビルドした画面があるので、そのまま使います（入れ直すなら static を消す）",
+    "unavailable": (
+        "ソースに合う画面がまだ Release にありません（CI のビルドを待つか、web で npm run build）"
+    ),
+    "broken": "Release の画面のビルドが壊れていました",
+    "no-source": "git の外なので、画面のソースの印が分かりません",
+}
+
+
+def install_web() -> int:
+    result = ensure_web_build()
+    print(WEB_BUILD_MESSAGES[result])
+    return 0 if result in ("installed", "current", "local-build") else 1
+
+
 def serve(
     host: str, port: int, allowed_hosts: tuple[str, ...] = (), with_worker: bool = False
 ) -> int:
@@ -211,6 +236,9 @@ def serve(
     from evertome.entrypoints.api.app import create_app
     from evertome.entrypoints.api.security import RequestGuard
 
+    # 画面は git に入れないので、ソースに合うビルドを受け取ってから配る（#495）。
+    # 受け取れなくてもサーバーは動かす（前の画面のまま。API は使える）
+    logger.info(WEB_BUILD_MESSAGES[ensure_web_build()])
     library = Library()
     app = create_app(
         library,

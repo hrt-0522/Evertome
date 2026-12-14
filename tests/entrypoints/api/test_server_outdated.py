@@ -58,7 +58,7 @@ def test_server_says_outdated_when_the_code_is_newer_than_the_server(client):
 
 def test_missing_screen_on_a_current_server_says_build_it(library, tmp_path):
     client = make_client(library, static_dir=tmp_path / "no-static")
-    assert "画面がビルドされていません" in client.get("/").text
+    assert "画面がまだ入っていません" in client.get("/").text
 
 
 def test_missing_screen_on_an_outdated_server_says_restart_it(library, tmp_path):

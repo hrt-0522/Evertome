@@ -144,9 +144,9 @@ npm run check
 npm run build
 ```
 
-画面のソースを変えたら、`npm run build` で作り直した `src/evertome/entrypoints/api/static` も同じコミットに入れる（CI が食い違いを検査する）。
+ビルドした画面（`src/evertome/entrypoints/api/static`）は git に入れない（`.gitignore`。[ADR 0090](../adr/0090-web-build-out-of-git.md)）。CI がビルドして Release `web-builds` に添付し、サーバーが起動するときに受け取る。画面のテスト（`tests/entrypoints/api/test_screen_*.py`）を手元で動かすときは、先に `npm run build` する（ビルドしていないと飛ばされる）。
 
-ファビコン（`web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直してから `npm run build` し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
+ファビコン（`web/src/assets/icons/icon.svg`）を変えたら、`uv run python scripts/build_favicons.py` で `favicon.ico` と `apple-touch-icon.png` を作り直し、まとめて同じコミットに入れる（[ADR 0068](../adr/0068-app-favicon-book-and-loop.md)）。
 
 設計資料のサイト（docs/site/）：クラス・グラフ・役・API（api/openapi.json と api/spectral.json の「まだの一覧」を含む。API リファレンスのページが使う）・モジュールを変えたら、`uv run python scripts/build_docs_data.py` で `docs/site/data/generated.js` を書き出し直し、同じコミットに入れる。流れ・シーケンス・状態の図（`docs/site/data/architecture.js`・`detailed.js`）は手で書いているので、振る舞いを変えたら合わせて直す。どちらも `tests/docs/test_docs_site.py` が、コードとずれていないかを確かめる。クラス図に出すクラスを足す・名前を変えたときは、`scripts/build_docs_data.py` のクラスの一覧（名前と、それがあるモジュール）も直す。
 

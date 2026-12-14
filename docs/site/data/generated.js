@@ -18514,6 +18514,10 @@ window.TC_DOCS.generated = {
    "summary": "OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。"
   },
   {
+   "path": "evertome/entrypoints/web_build.py",
+   "summary": "ビルドした画面を Release から受け取って入れる（#495、ADR 0090）。"
+  },
+  {
    "path": "evertome/entrypoints/worker.py",
    "summary": "ワーカー（#270）：仕事の列から仕事を借りて、種類ごとの手順で動かす。"
   },

@@ -122,6 +122,19 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: uv run ruff format --check src tests scripts
 
+      # 画面のテストはビルドした画面を使う。git に入れないので、ここでビルドする（#495）
+      - uses: actions/setup-node@v7
+        if: steps.scope.outputs.code == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 画面をビルドする
+        if: steps.scope.outputs.code == 'true'
+        working-directory: web
+        run: npm ci && npm run build
+
       # 道具の要るテストを飛ばさず、道具がなければ落とす（tests/tools.py。#398）
       - name: pytest
         if: steps.scope.outputs.code == 'true'
@@ -167,6 +180,9 @@ jobs:
           && contains(fromJSON('["opened", "synchronize", "reopened", "ready_for_review", "unlabeled"]'), github.event.action))
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # ビルドした画面を Release に添付する（#495）。フォークの PR では GitHub が読むだけに絞る
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -239,18 +255,25 @@ jobs:
         working-directory: web
         run: npm run check
 
-      # ビルドした画面は git に入れて FastAPI が配るので、ソースと食い違っていないかを確かめる
-      - name: ビルドした画面がソースと合っているか
+      - name: 画面をビルドする
         if: ${{ !cancelled() && steps.scope.outputs.code == 'true' }}
         working-directory: web
-        run: |
-          npm run build
-          changes="$(git status --porcelain -- ../src/evertome/entrypoints/api/static)"
-          if [ -n "$changes" ]; then
-            echo "::error::src/evertome/entrypoints/api/static がソースと合っていません。web/ で npm run build してからコミットしてください。"
-            echo "$changes"
-            exit 1
-          fi
+        run: npm run build
+
+      # ビルドした画面は git に入れない。Release に web-<web/ の木のハッシュ>.tar.gz として添付し、
+      # サーバーが起動するときに受け取る（scripts/publish_web_build.py。#495、ADR 0090）。
+      # 自動マージは GITHUB_TOKEN でマージするので main の push では CI が動かない。だから、列の先頭の run
+      # （main を取り込んだ PR のブランチ）でも添付する。同じソースなら同じビルドなので、そのまま main の印になる。
+      # フォークから来た PR のコードでは添付しない
+      - name: ビルドした画面を Release に添付する
+        if: >-
+          !cancelled() && steps.scope.outputs.code == 'true'
+          && (github.event_name != 'pull_request'
+              || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: python3 scripts/publish_web_build.py
 
   # main のルールセット（infra/github/main-ruleset.json。#403）が求める印を、PR の先頭の commit に出す。
   # 重いジョブまで全部「通った」ときだけ出す。飛ばした（skipped）ジョブは GitHub の必須の検査では通ったと
