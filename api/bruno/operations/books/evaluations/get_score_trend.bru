@@ -1,0 +1,21 @@
+meta {
+  name: Get Score Trend
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/books/:book_id/evaluations/trend
+  body: none
+  auth: inherit
+}
+
+params:path {
+  book_id: {{bookId}}
+}
+
+docs {
+  残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。
+  
+  記録をその場で DuckDB で読む（ADR 0092）。evaluator_version の違う回どうしは点を比べない。
+}

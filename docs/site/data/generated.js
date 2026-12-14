@@ -2437,6 +2437,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/books/{book_id}/evaluations/trend",
+   "router": "evaluations",
+   "function": "get_score_trend",
+   "protected": false,
+   "summary": "Get Score Trend",
+   "description": "残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/finish",
    "router": "finish",
    "function": "get_finish",
@@ -10557,6 +10566,96 @@ window.TC_DOCS.generated = {
       "title": "ScoreLabel",
       "type": "string"
      },
+     "ScorePoint": {
+      "additionalProperties": false,
+      "description": "採点の 1 回・物差しの項目 1 つの、本全体のまとめ（点の推移の 1 点。#506）。",
+      "properties": {
+       "book_version": {
+        "description": "採点した本のバージョン",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "chapters": {
+        "description": "採点した章の数",
+        "minimum": 0.0,
+        "title": "Chapters",
+        "type": "integer"
+       },
+       "finished_at": {
+        "title": "Finished At",
+        "type": "string"
+       },
+       "mean_score": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "点が付いた章の平均（0〜1）。なければ null",
+        "title": "Mean Score"
+       },
+       "name": {
+        "description": "物差しの項目",
+        "title": "Name",
+        "type": "string"
+       },
+       "passed": {
+        "description": "合格した章の数",
+        "minimum": 0.0,
+        "title": "Passed",
+        "type": "integer"
+       },
+       "rubric": {
+        "description": "使った物差しの名前",
+        "title": "Rubric",
+        "type": "string"
+       },
+       "run_id": {
+        "title": "Run Id",
+        "type": "string"
+       },
+       "scored": {
+        "description": "点が付いた章の数（needs_human は数えない）",
+        "minimum": 0.0,
+        "title": "Scored",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "run_id",
+       "rubric",
+       "name",
+       "finished_at",
+       "book_version",
+       "chapters",
+       "scored",
+       "passed",
+       "mean_score"
+      ],
+      "title": "ScorePoint",
+      "type": "object"
+     },
+     "ScoreTrend": {
+      "additionalProperties": false,
+      "description": "本の採点の記録を、採点の 1 回 × 物差しの項目ごとにまとめたもの（終えた順）。",
+      "properties": {
+       "points": {
+        "items": {
+         "$ref": "#/components/schemas/ScorePoint"
+        },
+        "title": "Points",
+        "type": "array"
+       }
+      },
+      "required": [
+       "points"
+      ],
+      "title": "ScoreTrend",
+      "type": "object"
+     },
      "ServerInfo": {
       "additionalProperties": false,
       "description": "サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。",
@@ -13055,6 +13154,58 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Get Evaluations",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/evaluations/trend": {
+     "get": {
+      "description": "残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。\n\n記録をその場で DuckDB で読む（ADR 0092）。evaluator_version の違う回どうしは点を比べない。",
+      "operationId": "get_score_trend",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ScoreTrend"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Score Trend",
       "x-required-scope": "none"
      }
     },
@@ -18534,55 +18685,59 @@ window.TC_DOCS.generated = {
    "summary": "ワーカー（#270）：仕事の列から仕事を借りて、種類ごとの手順で動かす。"
   },
   {
-   "path": "evertome/evaluations/__init__.py",
+   "path": "evertome/evaluation/__init__.py",
    "summary": "評価の基盤（evaluations）：道具が良くなったかを、ループの外から採点する（ADR 0038）。"
   },
   {
-   "path": "evertome/evaluations/adapters/__init__.py",
+   "path": "evertome/evaluation/adapters/__init__.py",
    "summary": ""
   },
   {
-   "path": "evertome/evaluations/adapters/artifacts.py",
+   "path": "evertome/evaluation/adapters/artifacts.py",
    "summary": "採点するものを読む口を、約束 4（成果物を読む口）でつなぐ（#341）。"
   },
   {
-   "path": "evertome/evaluations/adapters/run_store.py",
+   "path": "evertome/evaluation/adapters/duckdb_queries.py",
+   "summary": "採点の記録（books/.evaluations/<本>.jsonl）を DuckDB でその場で読む（#506。ADR 0092）。"
+  },
+  {
+   "path": "evertome/evaluation/adapters/run_store.py",
    "summary": "採点の記録のファイル（#346）：books/.evaluations/<本の ID>.jsonl に 1 回 1 行で足していく。"
   },
   {
-   "path": "evertome/evaluations/adapters/telemetry.py",
+   "path": "evertome/evaluation/adapters/telemetry.py",
    "summary": "採点の結果を、OpenTelemetry の出来事（約束 3）として出す。"
   },
   {
-   "path": "evertome/evaluations/application/__init__.py",
+   "path": "evertome/evaluation/application/__init__.py",
    "summary": ""
   },
   {
-   "path": "evertome/evaluations/application/grading.py",
+   "path": "evertome/evaluation/application/grading.py",
    "summary": "章を採点する手順：物差しの項目ごとに採点役を呼び、外からの採点の記録にして出す。"
   },
   {
-   "path": "evertome/evaluations/domain/__init__.py",
+   "path": "evertome/evaluation/domain/__init__.py",
    "summary": ""
   },
   {
-   "path": "evertome/evaluations/domain/llm.py",
+   "path": "evertome/evaluation/domain/llm.py",
    "summary": "LLM の採点役と、その物差し（#346。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "evertome/evaluations/domain/machine.py",
+   "path": "evertome/evaluation/domain/machine.py",
    "summary": "機械の採点役と、最初の物差し（#343。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "evertome/evaluations/domain/ports.py",
+   "path": "evertome/evaluation/domain/ports.py",
    "summary": "評価の基盤が外と話す口（docs/design/evaluation.md）。"
   },
   {
-   "path": "evertome/evaluations/domain/rubric.py",
+   "path": "evertome/evaluation/domain/rubric.py",
    "summary": "物差し：何を良しとするか（docs/design/evaluation.md の「中の部品」）。"
   },
   {
-   "path": "evertome/evaluations/domain/runs.py",
+   "path": "evertome/evaluation/domain/runs.py",
    "summary": "採点の 1 回（#346）：どの本のどのバージョンを、どの物差しと採点役で採点し、どうだったか。"
   },
   {

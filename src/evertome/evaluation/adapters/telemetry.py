@@ -8,7 +8,7 @@ from opentelemetry import trace
 
 from evertome.contracts.evaluation import CHAPTER_ID, EVENT_NAME, EvaluationResult
 
-INSTRUMENTATION_NAME = "evertome.evaluations"
+INSTRUMENTATION_NAME = "evertome.evaluation"
 
 
 class OpenTelemetrySink:

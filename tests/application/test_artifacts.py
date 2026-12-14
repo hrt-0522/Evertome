@@ -20,8 +20,8 @@ from evertome.contracts.artifacts import (
 )
 from evertome.domain.layout import BookPaths
 from evertome.domain.versioning import COMMIT_PATTERN
-from evertome.evaluations.adapters.artifacts import ArtifactChapterReader
-from evertome.evaluations.domain.ports import ChapterReader
+from evertome.evaluation.adapters.artifacts import ArtifactChapterReader
+from evertome.evaluation.domain.ports import ChapterReader
 
 
 def outline(*chapters: tuple[str, str]) -> dict:

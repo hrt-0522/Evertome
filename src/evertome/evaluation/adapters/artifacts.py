@@ -5,7 +5,7 @@
 """
 
 from evertome.contracts.artifacts import ArtifactReader
-from evertome.evaluations.domain.ports import ChapterToGrade
+from evertome.evaluation.domain.ports import ChapterToGrade
 
 
 class ArtifactChapterReader:
