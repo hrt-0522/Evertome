@@ -1,7 +1,8 @@
-"""実行のフォルダにある記録のファイル（spans.jsonl・live.json・sessions/）を読む（#503）。
+"""実行のフォルダの記録のファイル（spans.jsonl・live.json・sessions/）を読み書きする（#503・#504）。
 
-書くのはまだエンジン（#504 で観測に移す）。置き場は Collector の日付ごとのファイルに移る
-（docs/design/observability.md の移り方 3）。読むのは runs/ の中だけ。
+書く方（SpanFileWriter）はエンジンの口 SpanSink の形で、entrypoints が差し込む（#504）。
+置き場は Collector の日付ごとのファイルに移る（docs/design/observability.md の移り方 3）。
+読むのは runs/ の中だけ。
 """
 
 import json
@@ -9,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from evertome.common.files import read_json
+from evertome.common.files import append_json_line, read_json, write_json_atomic
 from evertome.observability.domain.ports import InvalidOffsetError, UnknownRecordError
 
 RUN_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -88,3 +89,17 @@ class SpanFiles:
             raise UnknownRecordError(log_name)
         lines = path.read_text(encoding="utf-8").splitlines()[-tail:]
         return [json.loads(line) for line in lines if line.strip()]
+
+
+class SpanFileWriter:
+    """実行（や仕事）のフォルダに記録を書く：終わったスパンは spans.jsonl に追記、開いているものは
+    live.json に置き換え。"""
+
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+
+    def finished(self, record: dict[str, Any]) -> None:
+        append_json_line(self.folder / SPANS_FILE, record)
+
+    def open_spans_changed(self, records: list[dict[str, Any]]) -> None:
+        write_json_atomic(self.folder / LIVE_FILE, {"open_spans": records})

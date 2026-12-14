@@ -29,7 +29,7 @@ flowchart TB
 | common | 壊れない書き込み、時刻、ファイルの更新時刻、段ごとの時間（timing.py。段は OpenTelemetry のスパンにもなる。#320）など | 標準ライブラリ、OpenTelemetry の API（timing.py だけ） | ほかのすべて |
 | contracts | 基盤（生成・観測・評価・配布）どうしの約束の型。今は約束 2「記録の名前と形」（telemetry.py：属性・出来事・種類の名前の一覧と spans.jsonl の 1 行の形。エンジンと観測が共有する。#502）・約束 3「評価の記録」（evaluation.py。[design/evaluation.md](../design/evaluation.md)）・約束 4「成果物を読む口」（artifacts.py。同）と約束 5「公開できる本のバージョン」（delivery.py。[design/delivery.md](../design/delivery.md)） | 標準ライブラリ、pydantic | common を含むほかのすべて（どの基盤からも import されてよい） |
 | domain | 本・章・決めごと台帳・修正項目・振り分け・参考文献の規則、ジャンルの設定の型、ports（Protocol） | common、pydantic | ほかのすべて |
-| workflow | グラフの型、実行器、チェックポイント、待ち、実行の状態を読む reader.py、トレース（spans.jsonl と OpenTelemetry の API の両方に書く。#334。名前と形は約束 2。読む・集計するは observability）、ファイルの通知 | contracts、common、pydantic、OpenTelemetry の API（SDK と送り手は使わない） | domain を含むほかのすべて |
+| workflow | グラフの型、実行器、チェックポイント、待ち、実行の状態を読む reader.py、トレース（記録を作り、口 SpanSink と OpenTelemetry の API に渡す。#334・#504。名前と形は約束 2。置く・読む・集計するは observability）、ファイルの通知 | contracts、common、pydantic、OpenTelemetry の API（SDK と送り手は使わない） | domain を含むほかのすべて |
 | application | ユースケース、フェーズ（計画・実行・仕上げ・修正）、更新のバッチ、見回り、チャット | domain、workflow、common | adapters、entrypoints |
 | adapters | Claude Agent SDK、books/ のファイルの読み書き、Web の取得、Tailwind・Playwright、macOS の通知、テスト用の偽物 | domain・workflow の約束、common、外部ライブラリ | application、entrypoints |
 | entrypoints | `textbook` コマンド、FastAPI、常駐、月 1 回のバッチ、adapters を差し込む組み立て（bootstrap.py）、生成と配布をつなぐ流れ（publishing.py）、配布・生成・評価をつないで公開に出ている本を採点する流れ（evaluating.py。#343）、OpenTelemetry の SDK と送り先の組み立て（telemetry.py。#334） | すべて | ― |
