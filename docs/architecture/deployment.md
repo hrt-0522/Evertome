@@ -56,7 +56,7 @@ flowchart TB
 
 | もの | 動き方 | 起こすもの | 落ちたら | コード |
 | --- | --- | --- | --- | --- |
-| 画面のサーバー | `python -m evertome serve`。`127.0.0.1:8765` だけで待ち受ける。画面（`web/` を作ったもの）も配る | launchd（`~/Library/LaunchAgents/local.evertome.server.plist`。ログイン時に起動、いつでも起こし直す、間は 60 秒） | launchd が起こし直す。ログは道具のフォルダの `logs/server.out`・`server.err` | `entrypoints/cli.py`、`entrypoints/launchd.py` |
+| 画面のサーバー | `python -m evertome serve`。`127.0.0.1:8765` だけで待ち受ける。画面（`web/` を作ったもの）も配る。起動するときに、ソースに合うビルドした画面を GitHub の Release `web-builds` から受け取る（ADR 0090） | launchd（`~/Library/LaunchAgents/local.evertome.server.plist`。ログイン時に起動、いつでも起こし直す、間は 60 秒） | launchd が起こし直す。ログは道具のフォルダの `logs/server.out`・`server.err` | `entrypoints/cli.py`、`entrypoints/launchd.py` |
 | ワーカー | `python -m evertome worker`。仕事の列（`books/.server/queue/`）から仕事を借りて動かし、結果を本の `jobs/` に書く。API を起こし直しても動いている仕事は止まらない。道具を更新すると、手の空いたときに自分で止まる（ADR 0079） | launchd（`local.evertome.worker`。いつでも起こし直す） | launchd が起こし直す。動いていた仕事は失敗になる（借りる期限 60 秒で、ほかのワーカーが片づける）。ログは `logs/worker.out`・`worker.err` | `entrypoints/worker.py`、`application/jobs.py` |
 | 見回り | 画面のサーバーの中で 5 秒ごとに本を見て、動くべき本のループがなければ起こす。終わっていない実行は続きから動かし、フェーズが終われば次のフェーズを始める | 画面のサーバー | サーバーと一緒に起こし直される | `application/supervisor.py` |
 | 本ごとのループ | `python -m evertome loop --book <本> run\|daemon --graph <グラフ>`。本 1 冊に 1 プロセス。電源につながっているあいだは `caffeinate -is` の下で動き、Mac を眠らせない | 見回り（`adapters/process/launcher.py`） | 見回りが続きから起こし直す（チェックポイントから）。本人の Stop（STOP のファイル）のときは起こさない。出力は `runs/loop.log` | `application/loops.py`、`workflow/runtime/` |

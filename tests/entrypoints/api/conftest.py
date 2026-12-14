@@ -154,7 +154,8 @@ def patch_settings(client: TestClient, book_id: str, headers: dict[str, str], **
 # ---- ビルドした画面を、本物のサーバーと Chromium で動かす ----------------------------
 
 
-needs_chromium = needs_tools("chromium")
+# 画面のテストは、ビルドした画面（git に入れない。#495）も要る
+needs_chromium = needs_tools("chromium", "web")
 
 
 def free_port() -> int:

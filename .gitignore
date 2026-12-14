@@ -15,3 +15,5 @@ infra/**/.terraform/
 *.tsbuildinfo
 # terraform plan の書き出し（秘密が入りうる。#482）
 infra/**/*.out
+# ビルドした画面（web/ から npm run build で作る。CI がビルドして Release から配る。#495）
+/src/evertome/entrypoints/api/static/

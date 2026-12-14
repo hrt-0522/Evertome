@@ -30,3 +30,10 @@ def test_only_the_value_1_requires_the_tools():
 def test_an_unknown_tool_name_is_a_mistake_in_the_test():
     with pytest.raises(KeyError):
         tools.missing_tools(["chrome"])
+
+
+def test_the_built_screen_is_a_tool_for_screen_tests():
+    """ビルドした画面は git に入れない（#495）。画面のテストは、ビルドしてあるときだけ動く。"""
+    _, how = tools.TOOLS["web"]
+    assert "npm run build" in how
+    assert "web" in tools.missing_tools(["web"]) or tools.web_ready()

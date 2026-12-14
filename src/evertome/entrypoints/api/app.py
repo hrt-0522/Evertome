@@ -310,7 +310,9 @@ def create_app(
             # 古いサーバーは、更新で場所が変わった画面を探していることがある
             if context.code_outdated():
                 return HTMLResponse(f"{SERVER_OUTDATED}{RESTART_SERVER}")
-            return HTMLResponse("画面がビルドされていません（web で npm run build）")
+            return HTMLResponse(
+                "画面がまだ入っていません（uv run evertome web install か、web で npm run build）"
+            )
         html = index_path.read_text(encoding="utf-8")
         return HTMLResponse(html, headers={"Cache-Control": "no-store"})
 

@@ -45,6 +45,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/evertome"]
+# ビルドした画面は git に入れない（.gitignore）が、wheel には入れる（#495）
+artifacts = ["src/evertome/entrypoints/api/static"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

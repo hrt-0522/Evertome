@@ -75,7 +75,7 @@ flowchart LR
 - **Python 3.12 以上**と [uv](https://docs.astral.sh/uv/)
 - **アプリ専用のログイン**：エージェントは Claude Agent SDK で動き、Claude のプラン（サブスクリプション）の利用枠を使う。ログインはターミナルの claude とは分けてあり、`claude setup-token` で作った長期トークンを画面（本の一覧の「アプリのログイン」）で入れる。エージェントはアプリ専用の設定の置き場所（`CLAUDE_CONFIG_DIR`）で動くので、ターミナルの claude のログインには触れない
 - **ログインの使い分け**：プランのトークンで動かすのは、本人が自分のプランで自分のために使うときだけ。Anthropic の決まりでは、ほかの人に配る道具で claude.ai のログインを使わせてはいけない（[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance)）。ほかの人が使うなら、各自の API キー（従量課金）が前提になる。今の道具は API キーで動かす道をまだ持たない（[制約 C-01・C-02](docs/product/constraints.md)、[ADR 0031](docs/adr/0031-separate-app-login.md)）。試すだけなら、エージェントを呼ばない「作り物で動かす」が使える
-- **Node.js**：画面を作り直すときだけ要る。ビルドした画面は `src/evertome/entrypoints/api/static` に入っている
+- **Node.js**：画面を作り直すときだけ要る。ビルドした画面は git に入れておらず、サーバーが起動するときに Release から受け取る（`uv run evertome web install` でも入る。[ADR 0090](docs/adr/0090-web-build-out-of-git.md)）
 
 ## 試す（エージェントを呼ばない）
 
@@ -200,7 +200,7 @@ evertome/
 │   ├── common/        どの層からも使う道具（壊れない書き込みなど）
 │   └── entrypoints/   外からの入口
 │       ├── api/           画面のサーバー（app.py：組み立てと画面の配信、routers/：画面の区切りごとの API、
-│       │                  static/：ビルドした画面。web/ から npm run build で作る）
+│       │                  static/：ビルドした画面。git に入れない。web/ から npm run build で作るか、Release から受け取る）
 │       ├── cli.py         evertome コマンド
 │       ├── launchd.py     常駐させる launchd の設定
 │       └── bootstrap.py   adapters を内側の約束に差し込む組み立て
@@ -263,5 +263,5 @@ npm run check
 |---|---|
 | `npm run check` | 型（tsc）・書き方（oxlint）・整形（Prettier）をまとめて確かめる |
 | `npm run format` | 整形する（Tailwind のクラスの並びもそろえる） |
-| `npm run build` | 画面を作り直して `src/evertome/entrypoints/api/static` に置く |
+| `npm run build` | 画面を作り直して `src/evertome/entrypoints/api/static` に置く（git には入れない） |
 | `npm run dev` | 画面の開発用サーバー（http://127.0.0.1:5173。API は 8765 に送る） |

@@ -1,4 +1,4 @@
-"""道具（Chromium・Tailwind の CLI）が要るテストの印と、道具がないときの扱い（#398）。
+"""道具（Chromium・Tailwind の CLI・ビルドした画面）が要るテストの印と、ないときの扱い（#398）。
 
 テストには `@needs_tools("chromium")` のように印を付ける（テストのファイルの全体なら
 `pytestmark = needs_tools(...)`）。道具がないとき、手元では飛ばし、REQUIRE_TEST_TOOLS=1 の
@@ -35,6 +35,13 @@ def tailwind_ready() -> bool:
     return Path(pytailwindcss.get_bin_path(TAILWIND_VERSION)).exists()
 
 
+def web_ready() -> bool:
+    """ビルドした画面があるか。git に入れないので、手元では作るか受け取る（#495）。"""
+    from evertome.entrypoints.api.app import STATIC_DIR
+
+    return (STATIC_DIR / "index.html").exists()
+
+
 TAILWIND_INSTALL = (
     'uv run python -c "import pytailwindcss; '
     "from evertome.adapters.rendering.browser import TAILWIND_VERSION; "
@@ -45,6 +52,7 @@ TAILWIND_INSTALL = (
 TOOLS: dict[str, tuple[Callable[[], bool], str]] = {
     "chromium": (chromium_ready, "uv run playwright install chromium"),
     "tailwind": (tailwind_ready, TAILWIND_INSTALL),
+    "web": (web_ready, "cd web && npm ci && npm run build（または uv run evertome web install）"),
 }
 
 _ready_cache: dict[str, bool] = {}
