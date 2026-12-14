@@ -14,12 +14,12 @@
 ## 今あるもの
 
 - エンジン（`workflow/tracing/`）の Tracer が、終わったスパンを実行ごとの `runs/<実行>/spans.jsonl` に追記し、開いているスパンを `live.json` に書く。スパンの粒度は、実行・グラフ・ノード・エージェント・LLM の 1 往復・道具・待ち。
-- 同じスパンを OpenTelemetry の API にも出す（#334。移り方 2）。SDK と送り先は `entrypoints/telemetry.py` が組み立て、画面のサーバーとループのプロセス（`evertome serve`・`evertome loop`）で使う。送り先は標準の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（OTLP の HTTP。例：`http://127.0.0.1:4318`）で決め、なければ何も送らない。リソースは `service.name`＝`textbook-creator`・`service.version`（道具のパッケージのバージョン）・`textbook.process.role`（`server`・`loop`）。名前の一覧のバージョンは `schema_url`（`semconv.py` の `NAMES_VERSION`）。
+- 同じスパンを OpenTelemetry の API にも出す（#334。移り方 2）。SDK と送り先は `entrypoints/telemetry.py` が組み立て、画面のサーバーとループのプロセス（`evertome serve`・`evertome loop`）で使う。送り先は標準の環境変数 `OTEL_EXPORTER_OTLP_ENDPOINT`（OTLP の HTTP。例：`http://127.0.0.1:4318`）で決め、なければ何も送らない。リソースは `service.name`＝`textbook-creator`・`service.version`（道具のパッケージのバージョン）・`textbook.process.role`（`server`・`loop`）。名前の一覧のバージョンは `schema_url`（約束 2 `contracts/telemetry.py` の `NAMES_VERSION`）。
   - OpenTelemetry に出したスパンには、`spans.jsonl` の ID（`graphloop.record.trace_id`・`graphloop.record.span_id`）を付ける。トレースとスパンの ID 自体は OpenTelemetry が作るので、`spans.jsonl` とは別の値になる（`spans.jsonl` を書くのをやめる移り方 5 までは、この 2 つの属性で突き合わせる）。
   - 状態：`ok` は OK、`error` は ERROR、止めた（`interrupted`）・断った（`denied`）は失敗ではないので状態を付けず、`graphloop.status` に残す。エージェントと LLM の 1 往復のスパンは CLIENT、ほかは INTERNAL。
   - 入らない形の属性（辞書など）は JSON の文字列にする。
-- 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`（[semconv.py](../../src/evertome/workflow/tracing/semconv.py)）。
-- エンジンのメトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（[metrics.py](../../src/evertome/workflow/tracing/metrics.py)）。記録しているのは配布の 3 つ（`textbook.delivery.*`。#320）だけで、送り先があるときだけ OTLP で送る（`entrypoints/telemetry.py` の MeterProvider）。
+- 名前は OpenTelemetry の生成 AI の規約（`gen_ai.*`）に合わせ、当たらないものは `graphloop.*`。名前の一覧と `spans.jsonl` の 1 行の形は約束 2（[contracts/telemetry.py](../../src/evertome/contracts/telemetry.py)、JSON Schema は `contracts/span-record.v1.schema.json`。#502）で、エンジンも観測もここだけを見る。
+- エンジンのメトリクスは記録せず、画面を開くたびに `spans.jsonl` を全部読んで集計する（観測の基盤の [observability/domain/aggregation.py](../../src/evertome/observability/domain/aggregation.py)。スパンを読み仕事の単位に切るのも観測の基盤。#503）。記録しているのは配布の 3 つ（`textbook.delivery.*`。#320）だけで、送り先があるときだけ OTLP で送る（`entrypoints/telemetry.py` の MeterProvider）。
 
 足りないところは 4 つある（[ロードマップ 2.1 節](../product/roadmap/2026-12-08.md)）。標準の部品と送り方（OTLP）を使っていない、メトリクスを持たない、ログとトレースを突き合わせにくい、プロセスをまたいでトレースの文脈が引き継がれない。
 
@@ -86,7 +86,7 @@ flowchart LR
   - OpenTelemetry の規約にあるもの（`gen_ai.*`・`error.type` など）はそれを使う。
   - エンジンの名前は `graphloop.*` のまま。エンジンは本のことを知らないので、本の言葉は入れない。
   - 本の言葉（本・章・試行・周・関門）は `textbook.*`。生成の基盤（application）が付ける。
-- 名前の一覧（`semconv.py` と `textbook.*` の一覧）にバージョンを付ける（`schema_url`）。名前を変えるときはバージョンを上げ、古い名前も読めるようにする。生成 AI の規約はまだ「開発中」で名前が変わりうるため。
+- 名前の一覧（`contracts/telemetry.py` と `textbook.*` の一覧）にバージョンを付ける（`schema_url`）。名前を変えるときはバージョンを上げ、古い名前も読めるようにする。生成 AI の規約はまだ「開発中」で名前が変わりうるため。
 
 ### 3. 評価の記録
 

@@ -1,10 +1,10 @@
-"""spans.jsonl から集計する（メトリクスは別に記録しない）。"""
+"""スパンの記録から集計する（メトリクスは別に記録しない。#503 でエンジンから移した）。"""
 
 from collections import defaultdict
 from datetime import datetime
 from typing import Any
 
-from evertome.workflow.tracing import semconv
+from evertome.contracts import telemetry as semconv
 
 TOKEN_KEYS = (
     semconv.INPUT_TOKENS,

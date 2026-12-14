@@ -5,9 +5,10 @@ import pytest
 
 from evertome.adapters.claude import AgentNodeExecutor, SessionOutcome
 from evertome.adapters.claude.session import ModelTurn
+from evertome.contracts import telemetry as semconv
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role
 from evertome.workflow.runtime import RateLimited
-from evertome.workflow.tracing import Tracer, semconv
+from evertome.workflow.tracing import Tracer
 
 
 def make_context(tmp_path: Path) -> NodeContext:

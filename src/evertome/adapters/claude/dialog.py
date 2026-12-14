@@ -17,8 +17,9 @@ from evertome.adapters.claude.executor import record_session
 from evertome.adapters.claude.hooks import ToolHooks
 from evertome.adapters.claude.options import MAX_MESSAGE_BYTES
 from evertome.adapters.claude.session import SessionOutcome, SessionRunner, run_session
+from evertome.contracts import telemetry as semconv
 from evertome.domain.ports import DialogReply, DialogRequest
-from evertome.workflow.tracing import Span, current_span, semconv
+from evertome.workflow.tracing import Span, current_span
 
 
 def dialog_options(request: DialogRequest) -> ClaudeAgentOptions:
