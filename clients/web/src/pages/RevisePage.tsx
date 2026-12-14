@@ -94,11 +94,11 @@ function chatPromptFor(item: RevisionItem, labels: Record<string, string>): stri
 }
 
 const FIELD =
-  "w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
+  "w-full rounded-lg bg-inset px-3 py-2 text-[13px] text-foreground ring-1 ring-border placeholder:text-muted-foreground focus:ring-primary/50 focus:outline-none";
 const BUTTON =
-  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40";
+  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-border text-foreground hover:bg-muted disabled:opacity-40";
 const PRIMARY =
-  "rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
+  "rounded-lg bg-primary/90 px-3.5 py-1.5 text-[13px] font-semibold text-primary-foreground hover:bg-primary disabled:opacity-40";
 
 /** 修正：修正項目の一覧。候補を採用・見送り、手で足す、機械の検査から取り込む。
  *  採用した項目は、直すループ（グラフ revise）が 1 件ずつ直す。自動で直すがオンなら、
@@ -168,12 +168,12 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.revise}</h1>
-          <p className="mt-1 text-[13px] text-slate-400">{t("revise.about")}</p>
+          <h1 className="text-foreground text-[22px] font-semibold">{SECTION_LABELS.revise}</h1>
+          <p className="text-muted-foreground mt-1 text-[13px]">{t("revise.about")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {state && (
-            <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-slate-300">
+            <label className="text-foreground flex cursor-pointer items-center gap-2 text-[12.5px]">
               <input
                 type="checkbox"
                 checked={state.auto_revise}
@@ -184,7 +184,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
                     return api.revisions(bookId);
                   })
                 }
-                className="accent-cyan-400"
+                className="accent-primary"
               />
               {t("revise.autoRevise")}
             </label>
@@ -200,8 +200,8 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
         </div>
       </div>
 
-      {error && <div className="rounded-xl bg-rose-500/10 px-4 py-2 text-[13px] text-rose-200">{error}</div>}
-      {notice && <div className="rounded-xl bg-cyan-400/10 px-4 py-2 text-[13px] text-cyan-100">{notice}</div>}
+      {error && <div className="bg-destructive/10 text-destructive rounded-xl px-4 py-2 text-[13px]">{error}</div>}
+      {notice && <div className="bg-primary/10 text-primary rounded-xl px-4 py-2 text-[13px]">{notice}</div>}
 
       {state && (
         <AddForm
@@ -214,7 +214,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
       {state && (
         <div
           data-revise-progress
-          className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-white/[0.03] px-4 py-2 text-[12.5px] text-slate-400 ring-1 ring-white/5"
+          className="bg-muted text-muted-foreground ring-border flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl px-4 py-2 text-[12.5px] ring-1"
         >
           <span className="text-muted-foreground">{t("revise.loopWork")}</span>
           {progressOf(state.items).map((part) => (
@@ -226,7 +226,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
             type="button"
             aria-pressed={showAll}
             onClick={() => setShowAll((value) => !value)}
-            className="ml-auto text-[12px] text-cyan-300 hover:underline"
+            className="text-primary ml-auto text-[12px] hover:underline"
           >
             {showAll ? t("revise.onlyYours") : t("revise.showAll")}
           </button>
@@ -248,7 +248,7 @@ export function RevisePage({ summary, reload }: { summary: BookSummary; reload: 
                 type="button"
                 onClick={() => setFilter(option)}
                 className={`rounded-full px-3 py-1 text-[12px] ring-1 ${
-                  filter === option ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
+                  filter === option ? "bg-primary/15 text-primary ring-primary/40" : "text-muted-foreground ring-border"
                 }`}
               >
                 {filterLabel(option)} {count ?? 0}
@@ -341,16 +341,16 @@ function AddForm({
                 setSelected([]);
               }}
               className={`rounded-md px-2.5 py-1 text-[12px] ring-1 ${
-                kind === value ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
+                kind === value ? "bg-primary/15 text-primary ring-primary/40" : "text-muted-foreground ring-border"
               }`}
             >
               {t(`revise.kind.${value}`)}
             </button>
           ))}
         </div>
-        {rewrite && <p className="text-[12px] leading-relaxed text-slate-400">{t("revise.rewriteAbout")}</p>}
+        {rewrite && <p className="text-muted-foreground text-[12px] leading-relaxed">{t("revise.rewriteAbout")}</p>}
         <div>
-          <div className="mb-1 text-[12px] text-slate-400">
+          <div className="text-muted-foreground mb-1 text-[12px]">
             {rewrite ? t("revise.rewriteTarget") : t("revise.fixTarget")}
           </div>
           <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto">
@@ -368,7 +368,7 @@ function AddForm({
                     )
                   }
                   className={`rounded-md px-2 py-1 text-[12px] ring-1 ${
-                    on ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40" : "text-slate-400 ring-white/10"
+                    on ? "bg-primary/15 text-primary ring-primary/40" : "text-muted-foreground ring-border"
                   }`}
                 >
                   {revisionPageName(page)}
@@ -436,7 +436,7 @@ function ItemCard({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted-foreground font-mono text-[12px]">{item.id}</span>
         <Pill tone={STATUS_TONE[item.status]}>{revisionStatusName(item.status)}</Pill>
-        <span className="text-[12px] text-slate-400">{revisionSourceName(item.source)}</span>
+        <span className="text-muted-foreground text-[12px]">{revisionSourceName(item.source)}</span>
         <span className="text-muted-foreground text-[12px]">{formatDateTime(item.updated_at)}</span>
         {item.kind === "rewrite" && <Pill tone="slate">{t("revise.rewriteTag")}</Pill>}
         {waitingForJudge(item) && <Pill tone="slate">{t("revise.progress.judge")}</Pill>}
@@ -469,15 +469,15 @@ function ItemCard({
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {item.pages.map((page) => (
-          <span key={page} className="rounded-md bg-white/5 px-2 py-0.5 text-[12px] text-slate-300">
+          <span key={page} className="bg-muted text-foreground rounded-md px-2 py-0.5 text-[12px]">
             {labels[page] ?? page}
           </span>
         ))}
-        {item.location && <span className="text-[12px] text-slate-400">　{item.location}</span>}
+        {item.location && <span className="text-muted-foreground text-[12px]">　{item.location}</span>}
       </div>
-      <div className="mt-2 text-[13.5px] leading-relaxed whitespace-pre-wrap text-slate-100">
+      <div className="text-foreground mt-2 text-[13.5px] leading-relaxed whitespace-pre-wrap">
         {item.quoted ? (
-          <blockquote className="border-l-2 border-violet-400/50 pl-3 text-slate-200">
+          <blockquote className="border-function/50 text-foreground border-l-2 pl-3">
             <div className="text-muted-foreground mb-0.5 text-[11px]">{t("revise.quoted")}</div>
             {item.problem}
           </blockquote>
@@ -486,12 +486,12 @@ function ItemCard({
         )}
       </div>
       {item.ask && item.status === "candidate" && (
-        <div className="mt-2 rounded-xl bg-amber-400/10 px-3 py-2 text-[13px] whitespace-pre-wrap text-amber-100 ring-1 ring-amber-400/20">
-          <div className="mb-0.5 text-[11.5px] font-semibold text-amber-300">{t("revise.decide")}</div>
+        <div className="bg-warning/10 text-warning ring-warning/20 mt-2 rounded-xl px-3 py-2 text-[13px] whitespace-pre-wrap ring-1">
+          <div className="text-warning mb-0.5 text-[11.5px] font-semibold">{t("revise.decide")}</div>
           {item.ask}
         </div>
       )}
-      <div className="mt-2 text-[13px] text-slate-300">
+      <div className="text-foreground mt-2 text-[13px]">
         {editing ? (
           <div className="space-y-2">
             <textarea
@@ -531,7 +531,7 @@ function ItemCard({
             {item.editable && (
               <button
                 type="button"
-                className="text-[12px] text-cyan-300 hover:underline"
+                className="text-primary text-[12px] hover:underline"
                 onClick={() => setEditing(true)}
               >
                 {t("revise.editRequest")}
@@ -543,7 +543,7 @@ function ItemCard({
       {last && (
         <button
           type="button"
-          className="text-muted-foreground mt-2 text-[11.5px] hover:text-slate-300"
+          className="text-muted-foreground hover:text-foreground mt-2 text-[11.5px]"
           onClick={() => setShowHistory((value) => !value)}
         >
           {showHistory
@@ -555,7 +555,7 @@ function ItemCard({
         </button>
       )}
       {showHistory && (
-        <ul className="mt-1 space-y-0.5 text-[12px] text-slate-400">
+        <ul className="text-muted-foreground mt-1 space-y-0.5 text-[12px]">
           {item.history.map((entry, index) => (
             <li key={index}>
               {t("revise.historyEntry", {

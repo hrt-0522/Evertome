@@ -22,9 +22,9 @@ const TAB_ICONS: Record<ChapterTab, typeof FileText> = {
 };
 
 const STATUS_STYLE: Record<ChapterItem["status"], string> = {
-  passed: "bg-lime-400/10 text-lime-300",
-  needs_human: "bg-amber-400/10 text-amber-300",
-  todo: "bg-white/5 text-slate-300",
+  passed: "bg-success/10 text-success",
+  needs_human: "bg-warning/10 text-warning",
+  todo: "bg-muted text-foreground",
 };
 
 /**
@@ -38,7 +38,7 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
     // 読み込み中と読めないときも、ページの見出しは章の ID にする
     return (
       <div className="mx-auto max-w-5xl space-y-4">
-        <h1 className="font-mono text-xl font-semibold text-slate-100">{chapterId}</h1>
+        <h1 className="text-foreground font-mono text-xl font-semibold">{chapterId}</h1>
         {error ? (
           <EmptyState title={t("chapter.failed")}>{error}</EmptyState>
         ) : (
@@ -52,27 +52,31 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
     <div className="mx-auto max-w-5xl">
       <header className="mb-4 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-[12px] text-slate-400">{chapter.id}</span>
+          <span className="text-muted-foreground font-mono text-[12px]">{chapter.id}</span>
           <span className={`rounded-md px-1.5 py-0.5 text-[11px] ${STATUS_STYLE[chapter.status]}`}>
             {chapterStatusName(chapter.status, chapter.waiting_for)}
           </span>
-          <span className="text-[12px] text-slate-400">{t("chapter.attempts", { count: chapter.attempts })}</span>
+          <span className="text-muted-foreground text-[12px]">
+            {t("chapter.attempts", { count: chapter.attempts })}
+          </span>
           <Link
             {...tracesLink({ book: bookId, chapter: chapter.id })}
-            className="ml-auto text-[12.5px] text-cyan-300 hover:underline"
+            className="text-primary ml-auto text-[12.5px] hover:underline"
           >
             {t("chapter.traces")}
           </Link>
         </div>
-        <h1 className="text-xl font-semibold text-slate-100">{chapter.title || chapter.id}</h1>
-        {chapter.note && <p className="text-[13px] text-slate-300">{t("chapter.note", { note: noteText(chapter) })}</p>}
+        <h1 className="text-foreground text-xl font-semibold">{chapter.title || chapter.id}</h1>
+        {chapter.note && (
+          <p className="text-foreground text-[13px]">{t("chapter.note", { note: noteText(chapter) })}</p>
+        )}
         {chapter.waiting_for.length > 0 && (
-          <p className="text-[12.5px] text-amber-300">
+          <p className="text-warning text-[12.5px]">
             {t("chapter.waitingFor", { assets: chapter.waiting_for.join(t("chapter.assetSeparator")) })}
           </p>
         )}
       </header>
-      <nav aria-label={t("chapter.tabs")} className="mb-4 flex gap-1 border-b border-white/10 text-[13px]">
+      <nav aria-label={t("chapter.tabs")} className="border-border mb-4 flex gap-1 border-b text-[13px]">
         {CHAPTER_TABS.map((key) => {
           const Icon = TAB_ICONS[key];
           const active = key === tab;
@@ -83,14 +87,16 @@ export function ChapterPage({ bookId, chapterId, tab }: { bookId: string; chapte
               aria-current={active ? "page" : undefined}
               className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 transition-colors ${
                 active
-                  ? "border-cyan-300 text-cyan-200"
-                  : "border-transparent text-slate-400 hover:border-white/20 hover:text-slate-200"
+                  ? "border-primary text-primary"
+                  : "text-muted-foreground hover:border-border hover:text-foreground border-transparent"
               }`}
             >
               <Icon size={15} className="shrink-0" />
               {CHAPTER_TAB_LABELS[key]}
-              {key === "rounds" && <span className="text-[11px] text-slate-500">{detail.rounds.length}</span>}
-              {key === "revisions" && <span className="text-[11px] text-slate-500">{detail.revisions.length}</span>}
+              {key === "rounds" && <span className="text-muted-foreground text-[11px]">{detail.rounds.length}</span>}
+              {key === "revisions" && (
+                <span className="text-muted-foreground text-[11px]">{detail.revisions.length}</span>
+              )}
             </Link>
           );
         })}
@@ -110,7 +116,7 @@ function DraftTab({ bookId, chapter }: { bookId: string; chapter: ChapterItem })
   const href = siteHref(bookId, `chapters/${chapter.id}.html`);
   return (
     <div className="space-y-2">
-      <a href={href} target="_blank" rel="noreferrer" className="text-[12.5px] text-cyan-300 hover:underline">
+      <a href={href} target="_blank" rel="noreferrer" className="text-primary text-[12.5px] hover:underline">
         {t("chapter.openInTab")}
       </a>
       <iframe
@@ -118,7 +124,7 @@ function DraftTab({ bookId, chapter }: { bookId: string; chapter: ChapterItem })
         src={href}
         // 本のページは図や数式のためにスクリプトを動かすが、画面（同じオリジン）には触らせない
         sandbox="allow-scripts allow-popups"
-        className="h-[70vh] w-full rounded-lg border border-white/10 bg-white"
+        className="border-border bg-card h-[70vh] w-full rounded-lg border"
       />
     </div>
   );
@@ -137,10 +143,10 @@ export function ChapterRounds({ rounds }: { rounds: ChapterRound[] }) {
           <section
             key={`${round.attempt}-${round.round}`}
             aria-label={name}
-            className="space-y-2 rounded-lg border border-white/10 bg-white/[0.02] p-3"
+            className="border-border bg-muted space-y-2 rounded-lg border p-3"
           >
-            <h2 className="text-[13.5px] font-semibold text-slate-100">{name}</h2>
-            {round.writer_summary && <p className="text-[13px] text-slate-300">{round.writer_summary}</p>}
+            <h2 className="text-foreground text-[13.5px] font-semibold">{name}</h2>
+            {round.writer_summary && <p className="text-foreground text-[13px]">{round.writer_summary}</p>}
             <ReviewResult name={t("verdict.content")} review={round.content} />
             <ReviewResult name={t("verdict.citations")} review={round.citations} />
             {round.verify && <ReviewResult name={t("verdict.verify")} review={round.verify} />}
@@ -155,17 +161,18 @@ function ReviewResult({ name, review }: { name: string; review: RoundReview | nu
   const { t } = useTranslation();
   const verdict =
     review === null ? t("chapter.notYet") : review.passed ? t("verdict.passed") : t("verdict.failed", { findings: "" });
-  const color = review === null ? "text-slate-400" : review.passed ? "text-lime-300" : "text-rose-300";
+  const color = review === null ? "text-muted-foreground" : review.passed ? "text-success" : "text-destructive";
   return (
     <div className="text-[12.5px]">
       <p className={color}>{t("verdict.reviewer", { reviewer: name, result: verdict })}</p>
-      {review?.summary && <p className="text-slate-400">{review.summary}</p>}
+      {review?.summary && <p className="text-muted-foreground">{review.summary}</p>}
       {review && review.errors.length > 0 && (
-        <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-300">
+        <ul className="text-foreground mt-1 list-disc space-y-0.5 pl-5">
           {review.errors.map((finding, index) => (
             <li key={index}>
-              <span className="font-mono text-[11.5px] text-slate-400">{finding.location}</span> {finding.problem}
-              {finding.fix && <span className="text-slate-400">{t("chapter.fix", { fix: finding.fix })}</span>}
+              <span className="text-muted-foreground font-mono text-[11.5px]">{finding.location}</span>{" "}
+              {finding.problem}
+              {finding.fix && <span className="text-muted-foreground">{t("chapter.fix", { fix: finding.fix })}</span>}
             </li>
           ))}
         </ul>
@@ -181,25 +188,25 @@ function RevisionsTab({ bookId, detail }: { bookId: string; detail: ChapterDetai
       {detail.revisions.length === 0 ? (
         <EmptyState title={t("chapter.noRevisions")}>{t("chapter.noRevisionsHint")}</EmptyState>
       ) : (
-        <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
+        <ul className="divide-border border-border divide-y rounded-lg border">
           {detail.revisions.map((revision) => (
             <li key={revision.id} className="space-y-0.5 px-3 py-2 text-[12.5px]">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-slate-300">
+                <span className="bg-muted text-foreground rounded-md px-1.5 py-0.5 text-[11px]">
                   {revisionStatusName(revision.status)}
                 </span>
-                <span className="text-slate-400">{revisionSourceName(revision.source)}</span>
+                <span className="text-muted-foreground">{revisionSourceName(revision.source)}</span>
                 {revision.location && (
-                  <span className="font-mono text-[11.5px] text-slate-400">{revision.location}</span>
+                  <span className="text-muted-foreground font-mono text-[11.5px]">{revision.location}</span>
                 )}
               </div>
-              <p className="text-slate-100">{revision.problem}</p>
-              {revision.request && <p className="text-slate-400">{revision.request}</p>}
+              <p className="text-foreground">{revision.problem}</p>
+              {revision.request && <p className="text-muted-foreground">{revision.request}</p>}
             </li>
           ))}
         </ul>
       )}
-      <Link {...revisionsLink(bookId)} className="inline-block text-[12.5px] text-cyan-300 hover:underline">
+      <Link {...revisionsLink(bookId)} className="text-primary inline-block text-[12.5px] hover:underline">
         {t("chapter.decide")}
       </Link>
     </div>

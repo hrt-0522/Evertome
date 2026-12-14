@@ -45,8 +45,8 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
             {...documentsLink(bookId, item.id)}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] ring-1 transition ${
               item.id === current.id
-                ? "bg-cyan-400/15 text-cyan-100 ring-cyan-400/40"
-                : "bg-white/[0.03] text-slate-300 ring-white/10 hover:bg-white/[0.07]"
+                ? "bg-primary/15 text-primary ring-primary/40"
+                : "bg-muted text-foreground ring-border hover:bg-accent"
             }`}
           >
             <FileText size={13} /> {item.title}
@@ -55,7 +55,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
         <button
           type="button"
           onClick={load}
-          className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-[12px] text-slate-300 hover:bg-white/10"
+          className="bg-muted text-foreground hover:bg-accent ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px]"
         >
           <RefreshCw size={13} /> {t("documents.reload")}
         </button>
@@ -84,8 +84,8 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
                       event.preventDefault();
                       document.getElementById(heading.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
                     }}
-                    className={`block truncate rounded px-2 py-1 hover:bg-white/5 hover:text-cyan-200 ${
-                      heading.level === 2 ? "font-medium text-slate-300" : "text-muted-foreground pl-4"
+                    className={`hover:bg-muted hover:text-primary block truncate rounded px-2 py-1 ${
+                      heading.level === 2 ? "text-foreground font-medium" : "text-muted-foreground pl-4"
                     }`}
                     title={heading.text}
                   >
@@ -96,7 +96,7 @@ export function DocumentsPage({ bookId, docId }: { bookId: string; docId: string
             </ul>
           </div>
         </nav>
-        <article className="glass min-w-0 rounded-2xl px-8 py-7 text-[14px] text-slate-200">
+        <article className="glass text-foreground min-w-0 rounded-2xl px-8 py-7 text-[14px]">
           {current.updated_at && (
             <div className="text-muted-foreground mb-3 text-[11px]">
               {t("documents.updated", { time: formatDateTime(current.updated_at) })}

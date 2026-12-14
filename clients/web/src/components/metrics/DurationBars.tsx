@@ -23,20 +23,20 @@ export function DurationBars({ values }: { values: Record<string, number> }) {
           type="category"
           dataKey="name"
           width={150}
-          tick={{ fill: "#cbd5e1", fontSize: 12 }}
+          tick={{ fill: "var(--foreground)", fontSize: 12 }}
           axisLine={false}
           tickLine={false}
         />
         <Tooltip
-          cursor={{ fill: "rgba(255,255,255,0.04)" }}
+          cursor={{ fill: "var(--muted)" }}
           contentStyle={{
-            background: "#0f1522",
-            border: "1px solid rgba(255,255,255,0.08)",
+            background: "var(--popover)",
+            border: "1px solid var(--border)",
             borderRadius: 10,
             fontSize: 12,
           }}
-          labelStyle={{ color: "#e2e8f0" }}
-          itemStyle={{ color: "#cbd5e1" }}
+          labelStyle={{ color: "var(--foreground)" }}
+          itemStyle={{ color: "var(--foreground)" }}
           formatter={(value) => [formatDuration(Number(value)), i18n.t("metrics.time")]}
         />
         <Bar
@@ -46,7 +46,7 @@ export function DurationBars({ values }: { values: Record<string, number> }) {
           maxBarSize={18}
           label={{
             position: "right",
-            fill: "#94a3b8",
+            fill: "var(--muted-foreground)",
             fontSize: 11,
             formatter: (v: unknown) => formatDuration(Number(v)),
           }}

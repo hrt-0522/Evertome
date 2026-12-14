@@ -58,9 +58,9 @@ export function DeleteBookDialog({
           }}
         >
           <label className="block">
-            <span className="mb-1 block text-[12px] text-slate-400">
+            <span className="text-muted-foreground mb-1 block text-[12px]">
               {t("deleteBook.confirmBefore")}
-              <span className="font-mono text-slate-200">{book.id}</span>
+              <span className="text-foreground font-mono">{book.id}</span>
               {t("deleteBook.confirmAfter")}
             </span>
             <Input autoFocus value={typed} onChange={(event) => setTyped(event.target.value)} className="font-mono" />

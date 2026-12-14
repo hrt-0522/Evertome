@@ -21,7 +21,7 @@ export function BookSettingsPage({ summary, reload }: { summary: BookSummary; re
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{SECTION_LABELS.bookSettings}</h1>
+        <h1 className="text-foreground text-xl font-semibold">{SECTION_LABELS.bookSettings}</h1>
         <p className="text-muted-foreground font-mono text-[11px]">{book.root}</p>
       </div>
       <SettingsSection title={t("bookSettings.name")}>
@@ -29,7 +29,7 @@ export function BookSettingsPage({ summary, reload }: { summary: BookSummary; re
       </SettingsSection>
       <SettingsSection title={t("bookSettings.id")}>
         {ENGLISH_NAME_PATTERN.test(book.id) ? (
-          <p className="text-[13px] text-slate-300">
+          <p className="text-foreground text-[13px]">
             <span className="font-mono">{book.id}</span>
             <span className="text-muted-foreground mt-0.5 block text-[12px]">{t("bookSettings.idAbout")}</span>
           </p>
@@ -72,7 +72,7 @@ function SettingsSection({ title, danger, children }: { title: string; danger?: 
       aria-label={title}
       className={`glass space-y-2 rounded-2xl px-4 py-3 ${danger ? "ring-destructive/40 ring-1" : ""}`}
     >
-      <h2 className={`text-[13px] font-semibold ${danger ? "text-destructive" : "text-slate-200"}`}>{title}</h2>
+      <h2 className={`text-[13px] font-semibold ${danger ? "text-destructive" : "text-foreground"}`}>{title}</h2>
       {children}
     </section>
   );
@@ -105,10 +105,10 @@ function BookTitle(props: { bookId: string; name: string; etag: string; onChange
     <div>
       {draft === null ? (
         <div className="flex items-center gap-3">
-          <span className="text-[15px] text-slate-100">{name}</span>
+          <span className="text-foreground text-[15px]">{name}</span>
           <button
             type="button"
-            className="rounded border border-slate-700 px-2 py-0.5 text-[12px] text-slate-300 hover:bg-slate-800"
+            className="border-input text-foreground hover:bg-secondary rounded border px-2 py-0.5 text-[12px]"
             onClick={() => setDraft(name)}
           >
             {t("bookSettings.rename")}
@@ -124,7 +124,7 @@ function BookTitle(props: { bookId: string; name: string; etag: string; onChange
         >
           <input
             aria-label={t("bookSettings.bookName")}
-            className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-900 px-2 py-1 text-[15px] text-slate-100"
+            className="border-input bg-input-surface text-foreground min-w-0 flex-1 rounded border px-2 py-1 text-[15px]"
             value={draft}
             disabled={busy}
             autoFocus
@@ -133,14 +133,14 @@ function BookTitle(props: { bookId: string; name: string; etag: string; onChange
           <button
             type="submit"
             disabled={busy || !draft.trim()}
-            className="rounded bg-cyan-600 px-3 py-1 text-[13px] text-white disabled:opacity-50"
+            className="bg-primary text-foreground rounded px-3 py-1 text-[13px] disabled:opacity-50"
           >
             {t("bookSettings.save")}
           </button>
           <button
             type="button"
             disabled={busy}
-            className="rounded border border-slate-700 px-3 py-1 text-[13px] text-slate-300"
+            className="border-input text-foreground rounded border px-3 py-1 text-[13px]"
             onClick={() => {
               setDraft(null);
               setError(null);
@@ -150,7 +150,7 @@ function BookTitle(props: { bookId: string; name: string; etag: string; onChange
           </button>
         </form>
       )}
-      {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive mt-1 text-[12px]">{error}</p>}
     </div>
   );
 }
@@ -184,8 +184,8 @@ function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggest
 
   return (
     <div>
-      <p className="text-[13px] text-slate-200">{t("bookSettings.idNotice", { id: bookId })}</p>
-      <p className="mt-1 text-[12px] text-slate-400">{t("bookSettings.idMove")}</p>
+      <p className="text-foreground text-[13px]">{t("bookSettings.idNotice", { id: bookId })}</p>
+      <p className="text-muted-foreground mt-1 text-[12px]">{t("bookSettings.idMove")}</p>
       <form
         className="mt-2 flex items-center gap-2"
         onSubmit={(event) => {
@@ -199,18 +199,18 @@ function BookIdMigration({ bookId, suggestion, etag }: { bookId: string; suggest
           disabled={busy}
           placeholder={t("bookSettings.idPlaceholder")}
           onChange={(event) => setDraft(event.target.value)}
-          className="min-w-0 flex-1 rounded border border-slate-600 bg-slate-900 px-2 py-1 font-mono text-[13px] text-slate-100"
+          className="border-input bg-input-surface text-foreground min-w-0 flex-1 rounded border px-2 py-1 font-mono text-[13px]"
         />
         <button
           type="submit"
           disabled={busy || !valid}
-          className="rounded bg-cyan-600 px-3 py-1 text-[13px] text-white disabled:opacity-50"
+          className="bg-primary text-foreground rounded px-3 py-1 text-[13px] disabled:opacity-50"
         >
           {busy ? t("bookSettings.moving") : t("bookSettings.move")}
         </button>
       </form>
-      {text && !valid && <p className="mt-1 text-[12px] text-amber-300">{englishNameRule()}</p>}
-      {error && <p className="mt-1 text-[12px] text-rose-400">{error}</p>}
+      {text && !valid && <p className="text-warning mt-1 text-[12px]">{englishNameRule()}</p>}
+      {error && <p className="text-destructive mt-1 text-[12px]">{error}</p>}
     </div>
   );
 }
@@ -236,11 +236,11 @@ function VerifyCodeToggle({
   const checked = pending ?? enabled;
   return (
     <div>
-      <label className="flex cursor-pointer items-start gap-3 text-[13px] text-slate-200">
+      <label className="text-foreground flex cursor-pointer items-start gap-3 text-[13px]">
         <input
           type="checkbox"
           data-verify-code
-          className="mt-0.5 accent-cyan-400"
+          className="accent-primary mt-0.5"
           checked={checked}
           disabled={busy}
           onChange={async (event) => {
@@ -299,7 +299,7 @@ function VerifyDomains({
     }
   };
   return (
-    <div className="mt-3 space-y-1 pl-7 text-[12px] text-slate-400">
+    <div className="text-muted-foreground mt-3 space-y-1 pl-7 text-[12px]">
       <label className="block" htmlFor={`verify-domains-${bookId}`}>
         {t("bookSettings.domains")}
       </label>
@@ -307,7 +307,7 @@ function VerifyDomains({
         id={`verify-domains-${bookId}`}
         data-verify-domains
         rows={Math.max(2, text.split("\n").length)}
-        className="w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 font-mono text-[12px] text-slate-100"
+        className="border-input bg-input-surface text-foreground w-full rounded border px-2 py-1 font-mono text-[12px]"
         value={text}
         disabled={busy}
         onChange={(event) => setDraft(event.target.value)}
@@ -316,12 +316,12 @@ function VerifyDomains({
         <button
           type="button"
           disabled={busy || draft === null || draft === saved}
-          className="rounded bg-cyan-600 px-3 py-1 text-[12px] text-white disabled:opacity-50"
+          className="bg-primary text-foreground rounded px-3 py-1 text-[12px] disabled:opacity-50"
           onClick={() => void save()}
         >
           {t("bookSettings.save")}
         </button>
-        {error && <span className="text-rose-400">{error}</span>}
+        {error && <span className="text-destructive">{error}</span>}
       </div>
     </div>
   );

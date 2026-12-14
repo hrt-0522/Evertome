@@ -19,7 +19,7 @@ function Value({ value }: { value: unknown }) {
   if (isEmpty(value)) return <p className="text-muted-foreground">{i18n.t("requirementsDocument.empty")}</p>;
   if (Array.isArray(value)) {
     return (
-      <ul className="list-disc space-y-1 pl-5 marker:text-slate-500">
+      <ul className="marker:text-muted-foreground list-disc space-y-1 pl-5">
         {value.map((item, index) => (
           <li key={index}>{String(item)}</li>
         ))}
@@ -55,8 +55,8 @@ export function RequirementsDocument({
   const headline = String(requirements.title ?? "") || title;
   return (
     <article className="glass mx-auto max-w-3xl rounded-2xl px-8 py-7">
-      <header className="mb-6 flex items-start gap-4 border-b border-white/10 pb-5">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-400/10 text-violet-300">
+      <header className="border-border mb-6 flex items-start gap-4 border-b pb-5">
+        <div className="bg-function/10 text-function grid h-10 w-10 shrink-0 place-items-center rounded-xl">
           <FileText size={20} />
         </div>
         <div className="min-w-0 flex-1">
@@ -64,18 +64,18 @@ export function RequirementsDocument({
             {t("requirementsDocument.version", { title, version })}
             {committedAt && t("requirementsDocument.committedAt", { time: formatDateTime(committedAt) })}
           </div>
-          <h2 className="mt-0.5 text-[20px] leading-snug font-semibold text-slate-50">{headline}</h2>
+          <h2 className="text-foreground mt-0.5 text-[20px] leading-snug font-semibold">{headline}</h2>
         </div>
         <button
           type="button"
           onClick={onEdit}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-cyan-400/90 px-4 py-2 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300"
+          className="bg-primary/90 text-primary-foreground hover:bg-primary inline-flex shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-[13px] font-semibold"
         >
           <Pencil size={14} /> {t("requirementsDocument.edit")}
         </button>
       </header>
       {pendingChanges && (
-        <div className="mb-5 rounded-lg bg-amber-400/10 px-3 py-2 text-[12px] text-amber-100 ring-1 ring-amber-400/25">
+        <div className="bg-warning/10 text-warning ring-warning/25 mb-5 rounded-lg px-3 py-2 text-[12px] ring-1">
           {t("requirementsDocument.pending")}
         </div>
       )}
@@ -84,8 +84,8 @@ export function RequirementsDocument({
           .filter(([key]) => key !== "title")
           .map(([key, field]) => (
             <div key={key}>
-              <dt className="mb-1 text-[13px] font-semibold text-cyan-200">{field.title ?? key}</dt>
-              <dd className="text-[14px] leading-relaxed text-slate-200">
+              <dt className="text-primary mb-1 text-[13px] font-semibold">{field.title ?? key}</dt>
+              <dd className="text-foreground text-[14px] leading-relaxed">
                 <Value value={optionLabel(field, requirements[key])} />
               </dd>
             </div>

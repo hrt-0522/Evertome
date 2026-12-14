@@ -68,7 +68,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
                 onClick={() => setHidden((previous) => toggle(previous, kind))}
                 aria-pressed={!hidden.has(kind)}
                 className={`flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] ring-1 ${
-                  hidden.has(kind) ? "text-muted-foreground ring-white/5" : "bg-white/5 text-slate-200 ring-white/10"
+                  hidden.has(kind) ? "text-muted-foreground ring-border" : "bg-muted text-foreground ring-border"
                 }`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${KIND_STYLE[kind].dot}`} />
@@ -79,7 +79,7 @@ export function TracePage({ bookId, runId, data, now }: { bookId: string; runId:
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder={t("trace.filter")}
-              className="ml-1 w-44 rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-200 ring-1 ring-white/10 placeholder:text-slate-600"
+              className="bg-muted text-foreground ring-border placeholder:text-muted-foreground ml-1 w-44 rounded-md px-2 py-0.5 text-[11px] ring-1"
             />
           </div>
         }
