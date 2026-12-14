@@ -46,7 +46,7 @@ describe("ループの図（#358、ui.md 6 節）", () => {
     const { container } = renderWithRouter(
       <LoopDiagram phases={PHASES} step="review" traceLink={runLink("b", "r1", "trace")} />,
     );
-    const phases = await screen.findByRole("list", { name: "フェーズ" });
+    const phases = await screen.findByRole("list", { name: "フェーズ（詳しい図）" });
     const items = within(phases)
       .getAllByRole("listitem")
       .filter((item) => item.dataset.phase);
@@ -66,7 +66,7 @@ describe("ループの図（#358、ui.md 6 節）", () => {
 
   it("フェーズの状態を文字でも出す（色だけに頼らない）", async () => {
     renderWithRouter(<LoopDiagram phases={PHASES} step={null} />);
-    const phases = await screen.findByRole("list", { name: "フェーズ" });
+    const phases = await screen.findByRole("list", { name: "フェーズ（詳しい図）" });
     expect(within(phases).getAllByText("済み")).toHaveLength(2);
     expect(within(phases).getByText("今ここ")).toBeVisible();
   });

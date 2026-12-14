@@ -71,5 +71,9 @@ def test_finish_page_has_no_human_decision(page, server, library):
 def test_book_page_says_the_book_is_in_the_revise_phase(page, server, library):
     book = finished_book(library)
     page.goto(f"{server.url}/books/{book.id}")
+    page.get_by_role("list", name="フェーズ", exact=True).locator(
+        "[data-phase=finish][data-state=done]"
+    ).wait_for()
+    page.get_by_text("ループの詳しい図").click()  # 詳しい図はたたんである（#513）
     page.get_by_text("仕上げました。ここからは修正のフェーズです。").wait_for()
     assert page.get_by_text("完成にしました").count() == 0

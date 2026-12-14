@@ -60,7 +60,7 @@ export function LoopDiagram({
         {t("loop.title")}
       </h2>
       <p className="text-muted-foreground mt-0.5 text-[12.5px]">{t("loop.about")}</p>
-      <ol aria-label={t("loop.phases")} className="mt-4 grid gap-3 lg:grid-cols-5">
+      <ol aria-label={t("loop.phasesDetail")} className="mt-4 grid gap-3 lg:grid-cols-5">
         {phases.map((phase, index) => (
           <PhaseBox
             key={phase.id}
