@@ -4,6 +4,7 @@ import {
   PLATFORM_LABELS,
   PLATFORMS,
   platformLink,
+  homeLink,
   scoresLink,
   SECTION_LABELS,
   SHELL_LABELS,
@@ -213,6 +214,12 @@ describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 00
       delivery: "Delivery",
     });
     expect(SHELL_LABELS.platforms).toBe("Platforms");
+  });
+
+  it("Console Home は / で、パンくずを出さない（#515）", () => {
+    expect(homeLink()).toMatchObject({ to: "/" });
+    expect(SHELL_LABELS.home).toBe("Console Home");
+    expect(breadcrumbsFor({ section: "home" })).toEqual([]);
   });
 
   it("基盤のトップは /<基盤>、採点は本の中の /scores", () => {

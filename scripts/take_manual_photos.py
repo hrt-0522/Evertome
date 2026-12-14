@@ -208,6 +208,14 @@ def walk_tutorial(page: Page, camera: Camera, url: str) -> None:
     page.get_by_role("list").first.wait_for()
     camera.shoot("changelog")
 
+    # 全体のようす：Console Home（#515）と、基盤のトップの例（#511）
+    page.goto(f"{url}/")
+    page.get_by_role("heading", name="Console Home").wait_for()
+    camera.shoot("console-home")
+    menu(page, "Observability")
+    page.get_by_role("heading", name="Observability").wait_for()
+    camera.shoot("platform-observability")
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").strip().splitlines()[0])

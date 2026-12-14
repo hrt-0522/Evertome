@@ -8,12 +8,12 @@
 
 ### 上の帯（どのページでも。広い画面だけ）
 
-- 左：「Evertome」（押すと `/books`）、「Platforms」（押すと「Generation」「Evaluation」「Observability」「Delivery」が出て、選ぶとその基盤のトップ）
+- 左：「Evertome」（押すと `/`）、「Platforms」（押すと「Generation」「Evaluation」「Observability」「Delivery」が出て、選ぶとその基盤のトップ）
 - 右：サーバーの様子（「サーバー正常」か「サーバーを確かめる」）、あなたの番があればその数（押すと `/status?wait=person`）、「User guide」の印、「Sign out」（外の端末から ID 提供元でログインしたときだけ。押すと提供元の側のログインも終える）
 
 ### 左のメニューとパンくず（どのページでも）
 
-- 本を開いていないとき：「Books」（URL は `/books`）、「Status」（`/status`。あなたの番があれば数を添える）、見出し「Platforms」の下に「Generation」（`/generation`）「Evaluation」（`/evaluation`）「Observability」（`/observability`）「Delivery」（`/delivery`）、区切り線の下に「Settings」（`/settings`）。「Observability」を開いているあいだ（トレースのページを含む）は、その下に「Traces」（`/traces`）
+- 本を開いていないとき：「Console Home」（URL は `/`）、「Books」（`/books`）、見出し「Platforms」の下に「Generation」（`/generation`）「Evaluation」（`/evaluation`）「Observability」（`/observability`）「Delivery」（`/delivery`）、区切り線の下に「Settings」（`/settings`）。「Generation」を開いているあいだ（Status を含む）は、その下に「Status」（`/status`。あなたの番があれば数を添える）。「Observability」を開いているあいだ（トレースのページを含む）は、その下に「Traces」（`/traces`）
 - 本を開いているとき：「All books」、本の題、「Overview」、見出し「Generation」の下に「Requirements」「Design docs」「Chapters」「Runs」「Polish」「Revisions」「Decisions」「Visited links」、見出し「Evaluation」の下に「Scores」、見出し「Observability」の下に「Traces」（その本で絞った `/traces?book=<本>` へ。↗ の印）、見出し「Delivery」の下に「Artifacts」「Releases」「Changelog」、区切り線の下に「Settings」
 - いちばん下：「Collapse」（メニューをアイコンだけにする。たたんだあとは「メニューを広げる」で戻す）
 - 右の縁：「ドラッグで幅を変える（ダブルクリックで元に戻す）」（たたんでいないとき）
@@ -48,6 +48,18 @@
 - どちらも [道具を更新する](../guides/update.md) を見る
 
 ## 全体のページ
+
+### Console Home（`/`）
+
+- 見出し「Console Home」と説明、右に「新しい本」（本の一覧へ）
+- エージェントのログインが使えないときだけ、Books と同じ案内とリンク「設定」
+- 4 つの数：「動いている本」（動いている本 / 全部の本）、「あなたの番」、「失敗（24 時間）」（下に脇に置いた章の数）、「費用（今月）」（「実行の始まった月で数える」）
+- 欄「あなたの番」：本ごとの、人の答えを待っているもの（5 つまで）。押すとそれをする場所。右上の「Status」で、あなたの番で絞った状態へ。なければ「あなたの番はありません。ループに任せて大丈夫です。」
+- 欄「動いている本」：動いている本（動かしたいが止まっている本も）。本の題・フェーズ・今の場所（止まっていれば「動かしたいが止まっている」）・合格した章の数。右上の「Books」で本の一覧へ。なければ「動いている本はありません。本を開いて Start で始めます。」
+- 欄「最近の失敗」：24 時間の中で「不合格」「失敗」に終わった仕事（5 つまで）。押すとそのトレース。右上の「Traces」で、昨日からのトレースの一覧へ。なければ「24 時間の中に、不合格や失敗に終わった仕事はありません。」
+- 費用の欄（14 日）：日ごとの費用の棒グラフ。棒に重ねると金額
+- 4 つの基盤の欄：「Generation」（動いているループ・脇に置いた章）、「Evaluation」（本ごとの採点と公開の条件）、「Observability」（24 時間のトレースと失敗の数）、「Delivery」（公開中の本・出し直せる変更がある本・控えが遅れている本）。押すとその基盤のトップ
+- 欄「最近開いた本」：このブラウザで最近開いた本（5 冊まで）
 
 ### Books（本の一覧。`/books`）
 

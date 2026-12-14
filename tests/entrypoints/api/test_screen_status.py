@@ -13,6 +13,8 @@ def test_watch_every_book_and_filter_by_what_it_waits_for(page, server, library)
     library.create("二冊め", simulate=True, book_id="second-book")
     page.goto(f"{server.url}/books")
     nav = page.get_by_role("navigation", name="案内")
+    nav.get_by_role("link", name="Generation").click()  # Status は生成の基盤の中（ADR 0100）
+    page.wait_for_url("**/generation")
     status_link = nav.get_by_role("link", name=re.compile(r"^Status\s*（あなたの番 2 つ）$"))
     status_link.click()
     page.wait_for_url("**/status")

@@ -9,7 +9,7 @@ import {
   useMatches,
   useParams,
 } from "@tanstack/react-router";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useEffect } from "react";
 import type { BookSummary } from "./api/models";
 import { useTrace } from "./api/hooks";
 import { useBook } from "./api/useBook";
@@ -52,6 +52,8 @@ import { RevisePage } from "./pages/RevisePage";
 import { RolesPage } from "./pages/RolesPage";
 import { RunsPage } from "./pages/RunsPage";
 import { PlatformPage } from "./pages/PlatformPage";
+import { ConsoleHomePage } from "./pages/ConsoleHomePage";
+import { rememberBook } from "./lib/recentBooks";
 import { ScoresPage } from "./pages/ScoresPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StatusPage } from "./pages/StatusPage";
@@ -106,6 +108,8 @@ function BookLayout() {
   const { bookId } = bookRoute.useParams();
   const { summary, error, reload } = useBook(bookId);
   const section = useSection();
+  // Console Home の「最近開いた本」に覚える（#515）
+  useEffect(() => rememberBook(bookId), [bookId]);
   const params = useParams({ strict: false });
   const withControlBar = section === "runs" || section === "run";
   const shell = {
@@ -297,12 +301,16 @@ function NotFoundScreen() {
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundScreen });
 
+// Console Home（#515、ADR 0100）。全部の本と 4 つの基盤の今を 1 枚で見せる
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
-  beforeLoad: () => {
-    throw redirect({ to: "/books", replace: true });
-  },
+  staticData: { section: "home" },
+  component: () => (
+    <AppShell section="home">
+      <ConsoleHomePage />
+    </AppShell>
+  ),
 });
 
 const booksRoute = createRoute({

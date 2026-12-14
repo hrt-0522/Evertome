@@ -69,7 +69,7 @@ export function BooksPage() {
  * エージェントのログインが使えないときだけ、全体の設定へ案内する（ログインの欄は /settings。#360）。
  * 使えるあいだは何も出さない。
  */
-function LoginNotice() {
+export function LoginNotice() {
   const { t } = useTranslation();
   const { data: login } = useAgentLogin();
   if (!login || login.state === "ok") return null;
