@@ -18,15 +18,15 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 from opentelemetry import trace
 from opentelemetry.trace import Status, StatusCode
 
 from evertome.common.files import append_json_line, now_iso, write_json_atomic
-from evertome.workflow.tracing import semconv
+from evertome.contracts import telemetry as semconv
+from evertome.contracts.telemetry import SpanStatus
 
-SpanStatus = Literal["ok", "error", "interrupted", "denied"]
 # 外のサービス（モデル）を呼ぶスパン。OpenTelemetry の生成 AI の規約では CLIENT
 AGENT_KINDS = frozenset({semconv.KIND_AGENT, semconv.KIND_CHAT})
 SPANS_FILE = "spans.jsonl"

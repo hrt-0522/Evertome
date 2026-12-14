@@ -1,19 +1,26 @@
-"""スパンの属性の名前。
+"""約束 2「記録の名前と形」（#502。docs/design/observability.md の約束 2、ADR 0091）。
+
+記録（テレメトリー）の属性・出来事・種類の名前の一覧と、spans.jsonl の 1 行（スパン 1 つ）の形。
+記録を作るエンジンも、読む観測の基盤も、ここだけを見る（観測の基盤はエンジンを import しない）。
 
 gen_ai.* は OpenTelemetry の生成 AI 向けの規約（GenAI semantic conventions）に合わせる。
 規約はまだ開発中（Development）で名前が変わることがあるので、名前はここだけに書く。
-graphloop.* はこの仕組み独自の属性。
+graphloop.* はエンジン独自の属性。
 
-名前の一覧にはバージョンを付ける（OpenTelemetry に出すときの schema_url。#334）。名前を変えるときは
-バージョンを上げ、古い名前も読めるようにする（docs/design/observability.md の約束 2）。
+名前の一覧にはバージョンを付ける（OpenTelemetry に出すときの schema_url。#334）。
+名前や形を変えるときはバージョンを上げ、古い名前も読めるようにする。
 """
 
-from typing import Any
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 # 名前の一覧のバージョンと、OpenTelemetry の計装の名前
 NAMES_VERSION = "1.0.0"
 SCHEMA_URL = f"https://github.com/hrt-0522/evertome/schemas/graphloop/{NAMES_VERSION}"
 INSTRUMENTATION_NAME = "graphloop"
+# スパンの 1 行の形の JSON Schema のバージョン（名前の一覧の大きいバージョン）
+SPAN_RECORD_SCHEMA_VERSION = NAMES_VERSION.split(".")[0]
 
 # 規約の名前
 OPERATION_NAME = "gen_ai.operation.name"
@@ -86,30 +93,47 @@ EVENT_SESSION_RETRY = "session.retry"  # 利用枠の上限のあと、同じノ
 EVENT_VIOLATION = "role.violation"
 
 
-def usage_attributes(usage: dict[str, Any] | None) -> dict[str, int]:
-    """Anthropic の usage を規約の属性にする。
+# スパンの状態。止めた（interrupted）・断った（denied）は失敗ではない
+SpanStatus = Literal["ok", "error", "interrupted", "denied"]
 
-    規約の input_tokens はキャッシュの読み書きを含む。Anthropic の input_tokens は
-    含まないので、足し合わせる。
-    """
-    if not usage:
-        return {}
-    plain_input = int(usage.get("input_tokens") or 0)
-    cache_read = int(usage.get("cache_read_input_tokens") or 0)
-    cache_creation = int(usage.get("cache_creation_input_tokens") or 0)
+
+class RecordModel(BaseModel):
+    # 属性の中身は増えていくので、形を決めるのは枠だけ。知らない枠は断る
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class SpanEventRecord(RecordModel):
+    name: str = Field(description="出来事の名前（EVENT_*）")
+    time: str = Field(description="起きた時刻（ISO 8601）")
+    attributes: dict[str, Any] = Field(description="出来事の属性")
+
+
+class SpanLinkRecord(RecordModel):
+    trace_id: str = Field(description="つないだ先のトレースの ID")
+    span_id: str = Field(description="つないだ先のスパンの ID")
+
+
+class SpanRecord(RecordModel):
+    """spans.jsonl の 1 行。終わったスパン 1 つ。"""
+
+    trace_id: str = Field(description="トレースの ID（32 桁の 16 進）")
+    span_id: str = Field(description="スパンの ID（16 桁の 16 進）")
+    parent_span_id: str | None = Field(description="親のスパンの ID（頭のスパンは null）")
+    name: str = Field(description="スパンの名前")
+    start_time: str = Field(description="始まった時刻（ISO 8601）")
+    end_time: str | None = Field(description="終わった時刻（ISO 8601。開いているあいだは null）")
+    status: SpanStatus | None = Field(description="状態（開いているあいだは null）")
+    attributes: dict[str, Any] = Field(description="属性（名前はこの一覧）")
+    events: list[SpanEventRecord] = Field(description="出来事")
+    links: list[SpanLinkRecord] = Field(description="ほかのトレースのスパンへのリンク")
+
+
+def span_record_json_schema() -> dict[str, Any]:
+    """spans.jsonl の 1 行の JSON Schema（Draft 2020-12）。"""
+    schema = SpanRecord.model_json_schema(mode="validation")
     return {
-        INPUT_TOKENS: plain_input + cache_read + cache_creation,
-        OUTPUT_TOKENS: int(usage.get("output_tokens") or 0),
-        CACHE_READ_TOKENS: cache_read,
-        CACHE_CREATION_TOKENS: cache_creation,
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "$id": f"https://github.com/hrt-0522/evertome/contracts/span-record.v{SPAN_RECORD_SCHEMA_VERSION}.schema.json",
+        **schema,
+        "description": "約束 2：記録の形。spans.jsonl の 1 行（終わったスパン 1 つ）",
     }
-
-
-def context_attributes(context: dict[str, Any], keys: list[str]) -> dict[str, Any]:
-    """文脈のうち、トレースに残すキーだけを属性にする（値は文字列か数値に限る）。"""
-    attributes = {}
-    for key in keys:
-        value = context.get(key)
-        if isinstance(value, str | int | float | bool):
-            attributes[CONTEXT_PREFIX + key] = value
-    return attributes

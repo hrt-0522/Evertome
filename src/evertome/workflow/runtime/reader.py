@@ -7,8 +7,8 @@ from pathlib import Path
 from typing import Any
 
 from evertome.common.files import read_json
+from evertome.contracts import telemetry as semconv
 from evertome.workflow.runtime.run_store import RUN_FILE, read_run_record
-from evertome.workflow.tracing import semconv
 from evertome.workflow.tracing.metrics import summarize_run_totals
 
 RUN_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")

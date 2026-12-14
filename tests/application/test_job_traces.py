@@ -5,8 +5,9 @@ import json
 
 from evertome.adapters.storage.library import Library
 from evertome.application.jobs import BOOK_ID, JOB_ID, JOB_KIND, JobBoard, Worker
+from evertome.contracts import telemetry as semconv
 from evertome.entrypoints.bootstrap import make_job_queue, open_book
-from evertome.workflow.tracing import current_span, semconv
+from evertome.workflow.tracing import current_span
 
 
 def read_spans(path):

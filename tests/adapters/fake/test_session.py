@@ -3,8 +3,9 @@ from pathlib import Path
 
 from evertome.adapters.claude import AgentNodeExecutor
 from evertome.adapters.fake.session import SimulatedSession
+from evertome.contracts import telemetry as semconv
 from evertome.workflow.model import NodeContext, Role
-from evertome.workflow.tracing import Tracer, semconv
+from evertome.workflow.tracing import Tracer
 
 
 def make_context(tmp_path: Path) -> NodeContext:

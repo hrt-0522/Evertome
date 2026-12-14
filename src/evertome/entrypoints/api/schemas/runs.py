@@ -9,10 +9,10 @@ from typing import Literal
 
 from pydantic import Field, JsonValue, RootModel
 
+from evertome.contracts import telemetry as semconv
+from evertome.contracts.telemetry import SpanStatus
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.workflow.runtime.run_store import RunStatus
-from evertome.workflow.tracing import semconv
-from evertome.workflow.tracing.tracer import SpanStatus
 
 NodeKind = Literal["agent", "function", "subgraph", "end"]
 

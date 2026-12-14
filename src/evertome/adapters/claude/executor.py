@@ -22,11 +22,13 @@ from evertome.adapters.claude.hooks import ToolHooks
 from evertome.adapters.claude.options import build_options
 from evertome.adapters.claude.session import SessionOutcome, SessionRunner, run_session
 from evertome.adapters.claude.skills import missing_at_start, missing_on_disk, unused_after
+from evertome.adapters.claude.usage import usage_attributes
 from evertome.common.files import changed_stamps, file_stamps
+from evertome.contracts import telemetry as semconv
 from evertome.domain.node_notes import note, noted
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
 from evertome.workflow.runtime.limits import RateLimited
-from evertome.workflow.tracing import Span, semconv
+from evertome.workflow.tracing import Span
 
 # ログインが使えないとき、確かめ直す間隔（入れ直してから動き出すまでの最長の待ち）
 LOGIN_RETRY_SECONDS = 600
@@ -170,7 +172,7 @@ def record_session(
         semconv.PERMISSION_MODE: init.get("permissionMode", ""),
         semconv.SKILLS_USED: list(hooks.skills_used),
         "graphloop.session_status": outcome.status,
-        **semconv.usage_attributes(outcome.usage),
+        **usage_attributes(outcome.usage),
     }
     if outcome.api_error_status is not None:
         attributes["graphloop.api_error_status"] = outcome.api_error_status
@@ -190,7 +192,7 @@ def record_session(
                 semconv.AGENT_NAME: agent_name,
                 semconv.RESPONSE_MODEL: turn.model,
                 semconv.CONVERSATION_ID: outcome.session_id or "",
-                **semconv.usage_attributes(turn.usage),
+                **usage_attributes(turn.usage),
             },
             start_time=start,
         )
