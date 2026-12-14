@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from evertome.common.files import read_json
+from evertome.workflow.runtime.run_store import RUN_FILE, read_run_record
 from evertome.workflow.tracing import semconv
 from evertome.workflow.tracing.metrics import summarize_run_totals
 
@@ -43,7 +44,7 @@ class RunReader:
         if not self.runs_dir.exists():
             return runs
         for path in self.runs_dir.iterdir():
-            record = read_json(path / "run.json") if path.is_dir() else None
+            record = read_run_record(path / RUN_FILE) if path.is_dir() else None
             if record is None:
                 continue
             runs.append({**record, "totals": self.totals(path)})
@@ -62,7 +63,9 @@ class RunReader:
 
     def detail(self, run_id: str) -> dict[str, Any]:
         run_dir = self.run_dir(run_id)
-        return {name.removesuffix(".json"): read_json(run_dir / name) for name in STATE_FILES}
+        detail = {name.removesuffix(".json"): read_json(run_dir / name) for name in STATE_FILES}
+        detail["run"] = read_run_record(run_dir / RUN_FILE)
+        return detail
 
     def spans(self, run_id: str, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
         """offset（バイト）から先のスパンと、次に読む位置。追記だけなので差分で読める。"""

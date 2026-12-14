@@ -4,6 +4,7 @@
 """
 
 import secrets
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -70,6 +71,22 @@ class RunRecord:
     resumed_at: list[str] = field(default_factory=list)
 
 
+# あとから足した、空の既定値を持つ項目。古い run.json では欠けるか null（#481・#498）
+RECORD_DEFAULTS: dict[str, Callable[[], Any]] = {"wait_values": dict, "resumed_at": list}
+
+
+def read_run_record(path: Path) -> dict[str, Any] | None:
+    """run.json を読み、欠けた項目と null の項目を既定値にそろえる。ファイルがなければ None。
+
+    読む側（実行器・ダッシュボード・見回り）はみなここを通るので、入口ごとに補わなくてよい。
+    """
+    data = read_json(path)
+    if data is None:
+        return None
+    filled = {key: make() for key, make in RECORD_DEFAULTS.items() if data.get(key) is None}
+    return {**data, **filled}
+
+
 class RunStore:
     def __init__(self, runs_dir: Path) -> None:
         self.runs_dir = runs_dir
@@ -86,7 +103,7 @@ class RunStore:
         write_json_atomic(self.run_dir(record.run_id) / RUN_FILE, asdict(record))
 
     def load_run(self, run_id: str) -> RunRecord:
-        data = read_json(self.run_dir(run_id) / RUN_FILE)
+        data = read_run_record(self.run_dir(run_id) / RUN_FILE)
         if data is None:
             raise FileNotFoundError(f"実行 {run_id} がありません（{self.runs_dir}）")
         return RunRecord(**data)
