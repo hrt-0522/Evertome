@@ -166,6 +166,7 @@
 | FR-OB-05 | エージェントが見に行った URL と検索語を、本ごとと本をまたいで一覧で見る。引用した資料に見に行った記録がないものも出す | 済 | `get_book_links`・`get_library_links` |
 | FR-OB-06 | トレースを、仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧から開く。本 1 冊か全部の本（#380）を、章・役・結果・期間で絞り込み、単位 1 つのスパンの木と、周ごとの関門の判定と指摘を並べて見る（#349。実行が何日も続いても、なぜ不合格かにすぐ答える） | 済 | `list_traces`・`list_library_traces`・`get_trace` |
 | FR-OB-07 | 全部の本の状態を 1 か所で見張る。本ごとにフェーズ・今のノードと役・待ち（利用枠と戻る時刻・あなたの番・素材）・脇に置いた章の数・あなたの番・控え（未設定・送っていない記録の数・送れなかった理由）・公開（出した時刻と、そのあとに直した記録の数）を並べ、待ちの種類で絞る（#379・#101） | 済 | `get_status` |
+| FR-OB-08 | 本をまたいで、日ごと・本ごとのエージェントの費用（API 換算の額）とトークンを見る。日は読む人の時差で区切る。実行と、チャット・要件定義などの仕事の両方を数える。記録のファイルをその場で読む（[design/observability.md](../design/observability.md)、ADR 0092） | 済 | `get_daily_usage` |
 
 ### 3.11 成果物と公開（OU）
 
@@ -194,6 +195,7 @@
 | FR-EV-02 | 「公開」で上げる前に、テスト公開に出ている本のバージョンの進み具合（脇に置いた章・まだの章・仕上げ）と機械の採点のまとめを、公開のボタンの近くに見せる。見せるだけで、公開は止めない（[design/delivery.md](../design/delivery.md) の公開の条件） | 済 | `get_publish_conditions` |
 | FR-EV-03 | 公開の先に今出ている本を、LLM の採点役であとから章ごとに採点する（内容の正しさ・分かりやすさ・説明の流れ）。本番と同じサブスク（アプリのログイン）で、押したときだけ動かす。数分かかるので仕事として受け付け、採点の記録を残して読み返せる。成果物のページの「採点する」の欄から押し、物差しごとに最新の結果を章ごとに見る | 済 | `evaluate_book_with_llm`・`get_evaluations` |
 | FR-EV-04 | 本の採点の記録を、実行ごと・物差しごとの点の推移として読み返せる。記録のファイルをその場で読んで集計し、置き場は増やさない（[design/evaluation.md](../design/evaluation.md) の置き場所と DuckDB、ADR 0092） | 済 | `get_score_trend` |
+| FR-EV-05 | モデルを比べるため、決まった要件書（問題のセット。バージョンを持ち、書き換えない）から、モデルの組み合わせごとに実験の本を何冊かまとめて作り、要件書を確定して本づくりを始められる。実験の本は公開しない（ADR 0096・0098、#521〜#523） | 済 | `list_problem_sets`・`start_experiment` |
 
 ### 3.14 まだ作っていない要件
 
@@ -234,6 +236,7 @@
 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` | FR-OP-04 |
 | `list_runs`・`run_detail`・`run_spans`・`session_log`・`run_metrics` | FR-OB-01〜FR-OB-04 |
 | `get_book_links`・`get_library_links` | FR-OB-05 |
+| `get_daily_usage` | FR-OB-08 |
 | `list_traces`・`list_library_traces`・`get_trace` | FR-OB-06 |
 | `get_status` | FR-OB-07 |
 | `get_publish_settings`・`save_publish_settings`・`publish_book`・`roll_back_book`・`get_deployments` | FR-OU-02・FR-OU-03 |
@@ -244,6 +247,7 @@
 | `get_publish_conditions` | FR-EV-02 |
 | `evaluate_book_with_llm`・`get_evaluations` | FR-EV-03・FR-EV-01 |
 | `get_score_trend` | FR-EV-04 |
+| `list_problem_sets`・`start_experiment` | FR-EV-05 |
 
 ## 5. 決めていないこと
 

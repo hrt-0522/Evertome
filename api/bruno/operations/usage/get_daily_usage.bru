@@ -1,0 +1,24 @@
+meta {
+  name: Get Daily Usage
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/api/v1/usage/daily
+  body: none
+  auth: inherit
+}
+
+params:query {
+  ~until: 
+  ~days: 
+  ~utc_offset_minutes: 
+}
+
+docs {
+  日ごと・本ごとのエージェントの費用とトークン（実行と、チャットなどの仕事の両方）。
+  
+  期間は until から days 日ぶん（始まりと終わりの順が逆になる指定はできない形にしてある）。
+  記録のファイル（spans.jsonl）をその場で DuckDB で読む（ADR 0092・0099）。
+}
