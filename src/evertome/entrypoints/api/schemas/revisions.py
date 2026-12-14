@@ -4,8 +4,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field
 
-from evertome.domain.revisions import Kind, Source, Status
 from evertome.entrypoints.api.schemas.common import ApiModel
+from evertome.generation.domain.revisions import Kind, Source, Status
 
 # 人が画面で移せる先の状態（domain/revisions.py の ALLOWED_BY_HUMAN の移り先と同じ。
 # 直し中・直した・要確認は直すループだけが付ける）

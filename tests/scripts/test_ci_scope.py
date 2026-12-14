@@ -19,7 +19,9 @@ def test_manual_markdown_is_docs_only():
 
 
 def test_any_code_file_needs_the_heavy_jobs():
-    assert not ci_scope.is_docs_only(["docs/design/ui.md", "src/evertome/domain/book.py"])
+    assert not ci_scope.is_docs_only(
+        ["docs/design/ui.md", "src/evertome/generation/domain/book.py"]
+    )
     assert not ci_scope.is_docs_only(["LICENSE"])
     assert not ci_scope.is_docs_only(["pyproject.toml"])
 

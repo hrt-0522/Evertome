@@ -19,58 +19,58 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
-from evertome.adapters.auth.browser_login import make_browser_login
-from evertome.adapters.auth.oidc import make_verifier
-from evertome.adapters.claude import AgentNodeExecutor
-from evertome.adapters.claude.dialog import ClaudeDialog
-from evertome.adapters.claude.login import AppLogin
-from evertome.adapters.fake.rendering import SimulatedRenderer
-from evertome.adapters.fake.session import SimulatedSession
-from evertome.adapters.notify import default_notifier
-from evertome.adapters.process.launcher import ProcessLauncher
-from evertome.adapters.rendering.browser import BrowserRenderer
-from evertome.adapters.storage.audit import AuditFile
-from evertome.adapters.storage.book_files import BookFileStore
-from evertome.adapters.storage.book_meta import BookMetaFile
-from evertome.adapters.storage.changes import BookChangeProbe
-from evertome.adapters.storage.config_versions import ConfigVersionFiles
-from evertome.adapters.storage.conversations import ChatStore, IntakeStore
-from evertome.adapters.storage.finish import FinishFile
-from evertome.adapters.storage.job_queue import FileJobQueue
-from evertome.adapters.storage.jobs import JobStore
-from evertome.adapters.storage.ledger import LedgerFile
-from evertome.adapters.storage.link_visits import LinkVisitLog
-from evertome.adapters.storage.plan import PlanStore
-from evertome.adapters.storage.progress import (
-    ChapterRounds,
-    FinishSnapshot,
-    ProgressStore,
-    RevisionRounds,
-)
-from evertome.adapters.storage.resources import ResourceStore
-from evertome.adapters.storage.revisions import RevisionFile
-from evertome.adapters.versioning.git_versioning import GitBookVersioning
-from evertome.adapters.versioning.github_repositories import GhBackupRepositories
-from evertome.application.app import make_app
-from evertome.application.loops import DomainApp, SimulatedRequest
-from evertome.application.records import Finishing, Ledger, Revisions
-from evertome.application.services import BookServices
-from evertome.application.supervisor import Supervisor
 from evertome.common.environment import setting
 from evertome.common.file_lock import FileStateLock
 from evertome.delivery.adapters.reading_room import ReadingRoomPublisher
 from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
 from evertome.delivery.application.deployments import Delivery
-from evertome.domain.layout import BookPaths
-from evertome.domain.ports import (
+from evertome.entrypoints.evaluating import Evaluations
+from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
+from evertome.evaluation.adapters.run_store import JsonlRunStore
+from evertome.generation.adapters.auth.browser_login import make_browser_login
+from evertome.generation.adapters.auth.oidc import make_verifier
+from evertome.generation.adapters.claude import AgentNodeExecutor
+from evertome.generation.adapters.claude.dialog import ClaudeDialog
+from evertome.generation.adapters.claude.login import AppLogin
+from evertome.generation.adapters.fake.rendering import SimulatedRenderer
+from evertome.generation.adapters.fake.session import SimulatedSession
+from evertome.generation.adapters.notify import default_notifier
+from evertome.generation.adapters.process.launcher import ProcessLauncher
+from evertome.generation.adapters.rendering.browser import BrowserRenderer
+from evertome.generation.adapters.storage.audit import AuditFile
+from evertome.generation.adapters.storage.book_files import BookFileStore
+from evertome.generation.adapters.storage.book_meta import BookMetaFile
+from evertome.generation.adapters.storage.changes import BookChangeProbe
+from evertome.generation.adapters.storage.config_versions import ConfigVersionFiles
+from evertome.generation.adapters.storage.conversations import ChatStore, IntakeStore
+from evertome.generation.adapters.storage.finish import FinishFile
+from evertome.generation.adapters.storage.job_queue import FileJobQueue
+from evertome.generation.adapters.storage.jobs import JobStore
+from evertome.generation.adapters.storage.ledger import LedgerFile
+from evertome.generation.adapters.storage.link_visits import LinkVisitLog
+from evertome.generation.adapters.storage.plan import PlanStore
+from evertome.generation.adapters.storage.progress import (
+    ChapterRounds,
+    FinishSnapshot,
+    ProgressStore,
+    RevisionRounds,
+)
+from evertome.generation.adapters.storage.resources import ResourceStore
+from evertome.generation.adapters.storage.revisions import RevisionFile
+from evertome.generation.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.generation.adapters.versioning.github_repositories import GhBackupRepositories
+from evertome.generation.application.app import make_app
+from evertome.generation.application.loops import DomainApp, SimulatedRequest
+from evertome.generation.application.records import Finishing, Ledger, Revisions
+from evertome.generation.application.services import BookServices
+from evertome.generation.application.supervisor import Supervisor
+from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.ports import (
     AgentLogin,
     BackupRepositories,
     BookCatalog,
     Renderer,
 )
-from evertome.entrypoints.evaluating import Evaluations
-from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
-from evertome.evaluation.adapters.run_store import JsonlRunStore
 from evertome.workflow.runtime import Runner
 
 

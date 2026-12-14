@@ -2,8 +2,8 @@
 
 import subprocess
 
-from evertome.application.versioning import record_version
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.application.versioning import record_version
 
 from .conftest import NO_KEY, run_job
 

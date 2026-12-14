@@ -4,12 +4,12 @@ from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, model_validator
 
-from evertome.application.status import YourTurnId
-from evertome.application.supervisor import Desired
-from evertome.domain.book import ChapterStatus
 from evertome.entrypoints.api.schemas.common import ApiModel, JsonSchemaDocument, NoteValue
 from evertome.entrypoints.api.schemas.finish import FinishState
 from evertome.entrypoints.api.schemas.revisions import RevisionCounts
+from evertome.generation.application.status import YourTurnId
+from evertome.generation.application.supervisor import Desired
+from evertome.generation.domain.book import ChapterStatus
 from evertome.workflow.runtime.run_store import RunStatus
 
 # 送る中身の形（サーバーの確かめと同じ決まり。合わない値は 422 で、中まで届かない）

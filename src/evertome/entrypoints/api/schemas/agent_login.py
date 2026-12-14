@@ -2,8 +2,8 @@
 
 from pydantic import ConfigDict, Field, field_validator
 
-from evertome.domain.agent_login import API_KEY_PREFIX, LoginState, check_token
 from evertome.entrypoints.api.schemas.common import SPACES, ApiModel
+from evertome.generation.domain.agent_login import API_KEY_PREFIX, LoginState, check_token
 
 # 前後の空白は除いて使う。途中に空白がなく、API キー（従量課金）でないもの
 TOKEN_PATTERN = rf"^[{SPACES}]*(?!{API_KEY_PREFIX})[^{SPACES}]+[{SPACES}]*$"

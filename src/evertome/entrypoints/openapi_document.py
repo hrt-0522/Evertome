@@ -16,7 +16,6 @@ OPENAPI_PATH = REPOSITORY / "api" / "openapi.json"
 
 def openapi_document() -> dict[str, Any]:
     """画面のサーバーと同じ組み立てで API を作り、OpenAPI を返す（本の置き場は一時フォルダ）。"""
-    from evertome.adapters.storage.library import Library
     from evertome.entrypoints.api.app import create_app
     from evertome.entrypoints.api.security import RequestGuard
     from evertome.entrypoints.bootstrap import (
@@ -28,6 +27,7 @@ def openapi_document() -> dict[str, Any]:
         make_supervisor,
         open_book,
     )
+    from evertome.generation.adapters.storage.library import Library
 
     with tempfile.TemporaryDirectory() as books_dir:
         library = Library(Path(books_dir))

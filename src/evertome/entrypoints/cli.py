@@ -23,14 +23,6 @@ import sys
 import time
 from pathlib import Path
 
-from evertome.adapters.storage.library import Library
-from evertome.application.app import PHASE_LABELS
-from evertome.application.loops import print_report, run_daemon
-from evertome.application.versioning import (
-    loop_started_message,
-    loop_stopped_message,
-    record_version,
-)
 from evertome.common.environment import PREFIX, setting
 from evertome.entrypoints.bootstrap import (
     book_app,
@@ -48,6 +40,14 @@ from evertome.entrypoints.launchd import ProcessType, current_path_env, render_l
 from evertome.entrypoints.observing import configure_span_files
 from evertome.entrypoints.telemetry import configure_telemetry
 from evertome.entrypoints.web_build import ensure_web_build
+from evertome.generation.adapters.storage.library import Library
+from evertome.generation.application.app import PHASE_LABELS
+from evertome.generation.application.loops import print_report, run_daemon
+from evertome.generation.application.versioning import (
+    loop_started_message,
+    loop_stopped_message,
+    record_version,
+)
 from evertome.workflow.runtime.reader import RunReader
 
 logger = logging.getLogger(__name__)
@@ -154,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def chapter(root: Path, chapter_id: str) -> int:
-    from evertome.application.checks import machine_check
+    from evertome.generation.application.checks import machine_check
 
     problems = machine_check(open_book(root.resolve()), chapter_id)
     if problems:

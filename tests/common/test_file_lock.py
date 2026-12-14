@@ -8,8 +8,8 @@ import pytest
 from process_workers import hold_for_a_while, raise_inside
 
 from evertome.common.file_lock import FileStateLock
-from evertome.domain.layout import BookPaths
-from evertome.domain.ports import StateLock
+from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.ports import StateLock
 
 
 @pytest.fixture

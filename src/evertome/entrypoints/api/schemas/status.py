@@ -2,11 +2,11 @@
 
 from pydantic import Field
 
-from evertome.application.status import BackupState, WaitKind
-from evertome.application.supervisor import Desired
 from evertome.delivery.domain.publishing import PublishTarget
 from evertome.entrypoints.api.schemas.books import LatestRun, YourTurnItem
 from evertome.entrypoints.api.schemas.common import ApiModel
+from evertome.generation.application.status import BackupState, WaitKind
+from evertome.generation.application.supervisor import Desired
 
 
 class Wait(ApiModel):

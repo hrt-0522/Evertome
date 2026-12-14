@@ -174,6 +174,6 @@ def test_extract_refuses_non_empty_target(tmp_path: Path) -> None:
 def test_slug_rule_matches_generation() -> None:
     """約束に写した公開用の名前の規則が、生成の規則と同じであること。"""
     from evertome.contracts import delivery
-    from evertome.domain import publishing
+    from evertome.generation.domain import publishing
 
     assert delivery.SLUG_PATTERN == publishing.SLUG_PATTERN.pattern

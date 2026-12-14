@@ -2,9 +2,9 @@
 
 from pydantic import Field
 
-from evertome.domain.book import ChapterStatus
 from evertome.entrypoints.api.schemas.common import ApiModel, NoteValue
 from evertome.entrypoints.api.schemas.revisions import Revision
+from evertome.generation.domain.book import ChapterStatus
 
 
 class ChapterItem(ApiModel):

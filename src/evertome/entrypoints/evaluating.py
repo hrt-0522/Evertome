@@ -33,14 +33,10 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from evertome.application.artifacts import BookArtifactReader
 from evertome.contracts.artifacts import BookVersionProgress
 from evertome.contracts.evaluation import EvaluationResult, ScoreLabel
 from evertome.delivery.application.deployments import Delivery, current_release
 from evertome.delivery.domain.publishing import TARGET_LABELS, PublishTarget
-from evertome.domain.book import Book
-from evertome.domain.models import PRODUCTION
-from evertome.domain.ports import AgentDialog, BookVersioning, DialogRequest
 from evertome.evaluation.adapters.artifacts import ArtifactChapterReader
 from evertome.evaluation.adapters.telemetry import OpenTelemetrySink
 from evertome.evaluation.application.grading import evaluator_version, grade_book_version
@@ -55,6 +51,10 @@ from evertome.evaluation.domain.runs import (
     ScoreTrendQuery,
     score_trend,
 )
+from evertome.generation.application.artifacts import BookArtifactReader
+from evertome.generation.domain.book import Book
+from evertome.generation.domain.models import PRODUCTION
+from evertome.generation.domain.ports import AgentDialog, BookVersioning, DialogRequest
 
 # LLM の採点役の 1 章あたりのターンの上限（道具は使わず、答えの形を返すだけ）
 JUDGE_MAX_TURNS = 4

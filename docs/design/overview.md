@@ -5,7 +5,7 @@
 - フェーズは 要件定義 → 計画 → 実行 → 仕上げ → 修正。仕上げのあとは人に返さず、修正のフェーズで直し続ける。
 - エージェントの流れの図：[site/architecture.html](../site/architecture.html) と [site/detailed-design.html](../site/detailed-design.html) の「フェーズのグラフ」
 - 全体の考え方（方針・基盤の分け方・技術の選択）は [architecture/solution-strategy.md](../architecture/solution-strategy.md)。この文書はフェーズの動きを書く。
-- 「エンジン」は src/evertome/workflow/、「本の作り方」は src/evertome/application/（フェーズは application/phases/）、本の規則は domain/。コードの構成は [architecture/](../architecture/layers.md)
+- 「エンジン」は src/evertome/workflow/、「本の作り方」は src/evertome/generation/application/（フェーズは generation/application/phases/）、本の規則は domain/。コードの構成は [architecture/](../architecture/layers.md)
 
 ## フェーズとエージェント
 
@@ -35,7 +35,7 @@
 
 ## 決めたこと
 
-- 計画は最初に 1 回だけ動かし、実行のループには入れない。ただし 1 つのセッションで全部を決めず、本全体の構成 → 部ごとの細分化、の順に分ける（30 章ぶんを 1 回で決めるとコンテキストが膨らむ）。計画レビューの指摘で構成を直したときは、中身（題・ねらい・章）か章の通し番号が変わった部と、指摘のあった部だけを細分化し直す。用語集か本全体の決まりが変わったら、すべての部をやり直す（domain/design.py の parts_needing_detail）。
+- 計画は最初に 1 回だけ動かし、実行のループには入れない。ただし 1 つのセッションで全部を決めず、本全体の構成 → 部ごとの細分化、の順に分ける（30 章ぶんを 1 回で決めるとコンテキストが膨らむ）。計画レビューの指摘で構成を直したときは、中身（題・ねらい・章）か章の通し番号が変わった部と、指摘のあった部だけを細分化し直す。用語集か本全体の決まりが変わったら、すべての部をやり直す（generation/domain/design.py の parts_needing_detail）。
 - 章の一覧のように確定したものは、エージェントに作り直させない。分割の中身が決まっているところは関数のノードで行う。
 - 合否はルールで決め、モデルに決めさせない。全体を指揮するエージェントは置かない（次に誰が動くかはグラフが決める）。
 - 仕上げフェーズにはループを置かない。章と章の食い違いは、一方を直すと別のところとずれやすく、エージェントだけでは収束しにくい。根拠：bookloop の通しの検査は 3 回とも不合格で、章の中で直せない「筆者へ」の指摘が残った。

@@ -6,8 +6,8 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from evertome.application.events import EventLog
 from evertome.entrypoints.api.routers.events import stream
+from evertome.generation.application.events import EventLog
 
 from .conftest import AUTH
 

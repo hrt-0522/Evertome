@@ -5,9 +5,9 @@
 
 from fastapi import APIRouter
 
-from evertome.application.books import finish_view
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.schemas.finish import FinishView
+from evertome.generation.application.books import finish_view
 
 router = APIRouter()
 

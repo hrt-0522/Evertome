@@ -29,7 +29,7 @@
 | D5 | 分野の設定がなく、技術書の決めごとが共通の仕組みに混ざっている | 最初の分野を先に通すため | 評価の物差しを作る前後 | [#133](https://github.com/hrt-0522/evertome/issues/133) |
 | D6 | domain に I/O（BookPaths の glob・図の stat・時刻）が残っている | 移行の途中のため | 層をそろえる作業で | [#138](https://github.com/hrt-0522/evertome/issues/138) |
 | D7 | ProgressRepository が原稿の写しと差分も持つ | 同上 | 同上 | [#137](https://github.com/hrt-0522/evertome/issues/137) |
-| D8 | ページの HTML を書き出す application/site/pages.py の置き場 | 同上 | 同上 | [#136](https://github.com/hrt-0522/evertome/issues/136) |
+| D8 | ページの HTML を書き出す generation/application/site/pages.py の置き場 | 同上 | 同上 | [#136](https://github.com/hrt-0522/evertome/issues/136) |
 | D9 | BookServices を規則寄りの関数にもまるごと渡している | 同上 | 同上 | [#135](https://github.com/hrt-0522/evertome/issues/135) |
 | D10 | launchd の設定のログの名前を内側で決めている | 同上 | 同上 | [#131](https://github.com/hrt-0522/evertome/issues/131) |
 | D11 | 設計の文書に経緯が混ざっている | 文書の決まりより前に書いたため | 文書をそろえる作業で | [#141](https://github.com/hrt-0522/evertome/issues/141) |

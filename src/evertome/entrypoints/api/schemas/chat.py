@@ -4,11 +4,11 @@ import re
 
 from pydantic import ConfigDict, Field, model_validator
 
-from evertome.application.chat.context import ChatPage
-from evertome.application.chat.model import ProposalKind
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.schemas.dialog import Activity, AnswerValue, Question, Speaker
 from evertome.entrypoints.api.schemas.revisions import NOT_BLANK
+from evertome.generation.application.chat.context import ChatPage
+from evertome.generation.application.chat.model import ProposalKind
 
 MESSAGE_TEXT = 20_000
 

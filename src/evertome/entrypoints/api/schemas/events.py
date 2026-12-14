@@ -5,8 +5,8 @@ from typing import Annotated
 from fastapi import Header
 from pydantic import Field
 
-from evertome.application.events import Event, EventType
 from evertome.entrypoints.api.schemas.common import ApiModel
+from evertome.generation.application.events import Event, EventType
 
 # SSE が切れて、つなぎ直すときにブラウザが送る、最後に受けたイベントの番号
 # （None を許す型にすると、約束の上で文字列 "null" も通ってしまうので、空を「付けない」とする）

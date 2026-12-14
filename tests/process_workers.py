@@ -10,8 +10,8 @@ from pathlib import Path
 
 from evertome.common.file_lock import FileStateLock
 from evertome.common.files import write_json_atomic
-from evertome.domain.ledger import LedgerCandidate
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.domain.ledger import LedgerCandidate
 
 
 def write_many(path: str, writer: int, rounds: int) -> None:

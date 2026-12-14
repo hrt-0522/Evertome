@@ -14,19 +14,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from evertome.application import (
-    books,
-    ledger,
-    partial_update,
-    requirements_change,
-    revisions,
-    versioning,
-)
-from evertome.application.chat.turn import ChatTurnRunner
-from evertome.application.jobs import Handler, Worker
-from evertome.application.publishing import NotReadyToPublishError
-from evertome.application.services import BookServices
-from evertome.application.supervisor import Supervisor
 from evertome.delivery.application.deployments import Delivery
 from evertome.delivery.domain.publishing import (
     PublishError,
@@ -34,12 +21,30 @@ from evertome.delivery.domain.publishing import (
     PublishResult,
     PublishTarget,
 )
-from evertome.domain.book import Book
-from evertome.domain.jobs import Job, JobKind
-from evertome.domain.ports import BackupRepositories, BookCatalog, BookVersioning, JobQueue
-from evertome.domain.versioning import BackupRepositoryError, VersioningError
 from evertome.entrypoints import evaluating
 from evertome.entrypoints import publishing as publish_flow
+from evertome.generation.application import (
+    books,
+    ledger,
+    partial_update,
+    requirements_change,
+    revisions,
+    versioning,
+)
+from evertome.generation.application.chat.turn import ChatTurnRunner
+from evertome.generation.application.jobs import Handler, Worker
+from evertome.generation.application.publishing import NotReadyToPublishError
+from evertome.generation.application.services import BookServices
+from evertome.generation.application.supervisor import Supervisor
+from evertome.generation.domain.book import Book
+from evertome.generation.domain.jobs import Job, JobKind
+from evertome.generation.domain.ports import (
+    BackupRepositories,
+    BookCatalog,
+    BookVersioning,
+    JobQueue,
+)
+from evertome.generation.domain.versioning import BackupRepositoryError, VersioningError
 
 logger = logging.getLogger(__name__)
 

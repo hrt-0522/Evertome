@@ -2,9 +2,9 @@
 
 from book_fixtures import REQUIREMENTS, write_two_chapter_book
 
-from evertome.application import requirements_change
 from evertome.common.files import read_json, write_json_atomic
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.application import requirements_change
 
 from .conftest import needs_chromium
 

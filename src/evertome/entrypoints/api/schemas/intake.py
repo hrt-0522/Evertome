@@ -4,11 +4,11 @@ from typing import Literal
 
 from pydantic import Field, JsonValue, RootModel
 
-from evertome.domain.resources import ResourceKind
 from evertome.entrypoints.api.schemas.books import LoopStatus
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.schemas.dialog import Activity, AnswerValue, Question, Speaker
 from evertome.entrypoints.api.schemas.jobs import JobInfo
+from evertome.generation.domain.resources import ResourceKind
 
 ChangeStatus = Literal["assessing", "assessed", "failed", "applying", "apply_failed", "applied"]
 ChangeDecision = Literal["partial", "whole"]

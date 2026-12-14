@@ -8,9 +8,9 @@ from typing import Literal
 
 from pydantic import Field
 
-from evertome.application.phases.finish.schemas import FindingKind
-from evertome.domain.ledger import LedgerKind
 from evertome.entrypoints.api.schemas.common import ApiModel, NoteValue
+from evertome.generation.application.phases.finish.schemas import FindingKind
+from evertome.generation.domain.ledger import LedgerKind
 
 FinishStatus = Literal["completed", "awaiting_human"]
 

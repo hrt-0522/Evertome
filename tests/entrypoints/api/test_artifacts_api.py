@@ -2,20 +2,20 @@
 
 import json
 
-from evertome.adapters.versioning.git_versioning import GitBookVersioning
 from evertome.contracts.artifacts import (
     BookVersionChapters,
     BookVersionProgress,
     ChapterSummary,
     ChapterText,
 )
-from evertome.domain.layout import BookPaths
 from evertome.entrypoints.api.schemas.versions import (
     VersionChapter,
     VersionChapters,
     VersionChapterText,
     VersionProgress,
 )
+from evertome.generation.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.generation.domain.layout import BookPaths
 
 from .conftest import NO_KEY
 

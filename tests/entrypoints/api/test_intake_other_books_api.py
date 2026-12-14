@@ -6,9 +6,6 @@ from dataclasses import replace
 from book_fixtures import REQUIREMENTS
 from fastapi.testclient import TestClient
 
-from evertome.adapters.claude.dialog import ClaudeDialog
-from evertome.adapters.claude.session import SessionOutcome
-from evertome.adapters.fake.backup import LocalBackupRepositories
 from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.security import RequestGuard
 from evertome.entrypoints.bootstrap import (
@@ -17,6 +14,9 @@ from evertome.entrypoints.bootstrap import (
     make_supervisor,
     open_book,
 )
+from evertome.generation.adapters.claude.dialog import ClaudeDialog
+from evertome.generation.adapters.claude.session import SessionOutcome
+from evertome.generation.adapters.fake.backup import LocalBackupRepositories
 
 from .conftest import AUTH, fake_access
 

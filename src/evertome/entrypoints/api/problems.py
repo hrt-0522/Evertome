@@ -14,8 +14,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from evertome.application.jobs import JobBusyError
 from evertome.common.etags import StaleError
+from evertome.generation.application.jobs import JobBusyError
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 

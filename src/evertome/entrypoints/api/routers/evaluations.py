@@ -16,8 +16,6 @@ from fastapi import APIRouter, Response
 
 from evertome.contracts.evaluation import EvaluationResult
 from evertome.delivery.application.deployments import current_release
-from evertome.domain.book import Book
-from evertome.domain.ports import BookVersioning
 from evertome.entrypoints import evaluating
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.problems import ApiProblem
@@ -37,6 +35,8 @@ from evertome.entrypoints.api.schemas.evaluations import (
 from evertome.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
 from evertome.entrypoints.api.schemas.versions import VersionProgress
 from evertome.evaluation.domain.runs import latest_by_rubric
+from evertome.generation.domain.book import Book
+from evertome.generation.domain.ports import BookVersioning
 
 router = APIRouter()
 

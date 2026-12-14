@@ -7,13 +7,13 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query
 from starlette.convertors import Convertor, register_url_convertor
 
-from evertome.application.jobs import JobFinishedError
-from evertome.domain.book import Book
-from evertome.domain.jobs import JOB_ID_PATTERN, Job, JobState
 from evertome.entrypoints.api.deps import ApiContext, Context
 from evertome.entrypoints.api.pagination import DEFAULT_LIMIT, Cursor, Limit, paginate
 from evertome.entrypoints.api.problems import ApiProblem
 from evertome.entrypoints.api.schemas.jobs import JobInfo, JobPage
+from evertome.generation.application.jobs import JobFinishedError
+from evertome.generation.domain.book import Book
+from evertome.generation.domain.jobs import JOB_ID_PATTERN, Job, JobState
 
 router = APIRouter()
 

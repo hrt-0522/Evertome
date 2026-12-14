@@ -8,7 +8,6 @@ import time
 
 from fastapi.testclient import TestClient
 
-from evertome.adapters.fake.backup import LocalBackupRepositories
 from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.deps import RESTART_SERVER
 from evertome.entrypoints.api.security import RequestGuard
@@ -19,6 +18,7 @@ from evertome.entrypoints.bootstrap import (
     make_supervisor,
     open_book,
 )
+from evertome.generation.adapters.fake.backup import LocalBackupRepositories
 
 from .conftest import AUTH, fake_access
 

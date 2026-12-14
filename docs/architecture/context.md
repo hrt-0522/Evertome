@@ -48,13 +48,13 @@ flowchart LR
 | 外部 | 何を渡す | 何を受け取る | 使う場所（コード） | 失敗したら |
 | --- | --- | --- | --- | --- |
 | 本人（ブラウザの画面） | 状態・成果物・確認待ちの一覧 | 操作（Start・Stop など）、要件定義とチャットの言葉、置かれた資料、修正項目の採用 | `entrypoints/api/`、`clients/web/` | ― |
-| Claude（Anthropic のモデル） | 役ごとの指示、本のフォルダのファイル（道具で読ませる） | 原稿・検査の結果・構造化した返答 | `adapters/claude/`（Claude Agent SDK が `claude` を子プロセスで動かす） | 利用枠の上限は戻る時刻まで待って同じノードをやり直す（[never-stop](../design/never-stop.md)）。ログイン切れは試行に数えず「人の対応待ち」にし、10 分ごとに確かめ直す（[ADR 0031](../adr/0031-separate-app-login.md)）。モデルは下げない（[ADR 0003](../adr/0003-quality-first-no-model-downgrade.md)） |
-| Web のページと検索 | 検索語・URL（エージェントが WebSearch・WebFetch で呼ぶ） | 検索結果・ページの中身 | エージェントの道具（`application/agents.py` などの道具の一覧）。記録は `research/visits.jsonl`（[link-visits](../design/link-visits.md)） | 開けないページは同じ公式のページを探し、それでも開けなければ「確認できなかった」とし、推測で支えない（執筆・検査の指示）。結果（開けた・転送・開けない など）は記録に残る |
-| 閉じ込めた作業場（コードの検証役） | 本のサンプルコード | 動かした結果とログ（`verify/`） | `application/agents.py` の `VERIFY_SANDBOX`（Claude Code の閉じ込め。Mac は Seatbelt） | 通信は pypi.org・files.pythonhosted.org・registry.npmjs.org と、本ごとに許したデータの置き場だけ。閉じ込めが使えなければ、外で動かさずに失敗する（`failIfUnavailable`）（[ADR 0026](../adr/0026-code-verifier-in-sandbox.md)） |
-| GitHub（本ごとの控えのリポジトリ `book-<名前>`） | 本のフォルダの git の記録（区切りごと） | ― | `adapters/versioning/`（git push と、リポジトリを作る gh） | 送れなくても本づくりは止めない。最後の失敗を `.git/textbook-creator-backup.json` に残し、画面に出す（[ADR 0030](../adr/0030-per-book-git-history.md)） |
+| Claude（Anthropic のモデル） | 役ごとの指示、本のフォルダのファイル（道具で読ませる） | 原稿・検査の結果・構造化した返答 | `generation/adapters/claude/`（Claude Agent SDK が `claude` を子プロセスで動かす） | 利用枠の上限は戻る時刻まで待って同じノードをやり直す（[never-stop](../design/never-stop.md)）。ログイン切れは試行に数えず「人の対応待ち」にし、10 分ごとに確かめ直す（[ADR 0031](../adr/0031-separate-app-login.md)）。モデルは下げない（[ADR 0003](../adr/0003-quality-first-no-model-downgrade.md)） |
+| Web のページと検索 | 検索語・URL（エージェントが WebSearch・WebFetch で呼ぶ） | 検索結果・ページの中身 | エージェントの道具（`generation/application/agents.py` などの道具の一覧）。記録は `research/visits.jsonl`（[link-visits](../design/link-visits.md)） | 開けないページは同じ公式のページを探し、それでも開けなければ「確認できなかった」とし、推測で支えない（執筆・検査の指示）。結果（開けた・転送・開けない など）は記録に残る |
+| 閉じ込めた作業場（コードの検証役） | 本のサンプルコード | 動かした結果とログ（`verify/`） | `generation/application/agents.py` の `VERIFY_SANDBOX`（Claude Code の閉じ込め。Mac は Seatbelt） | 通信は pypi.org・files.pythonhosted.org・registry.npmjs.org と、本ごとに許したデータの置き場だけ。閉じ込めが使えなければ、外で動かさずに失敗する（`failIfUnavailable`）（[ADR 0026](../adr/0026-code-verifier-in-sandbox.md)） |
+| GitHub（本ごとの控えのリポジトリ `book-<名前>`） | 本のフォルダの git の記録（区切りごと） | ― | `generation/adapters/versioning/`（git push と、リポジトリを作る gh） | 送れなくても本づくりは止めない。最後の失敗を `.git/textbook-creator-backup.json` に残し、画面に出す（[ADR 0030](../adr/0030-per-book-git-history.md)） |
 | GitHub（公開用リポジトリ）と Cloudflare Pages | 書き出した本のサイト（テスト公開は preview、公開は main のブランチ） | Cloudflare Pages の URL | `delivery/adapters/`（配布の基盤。[design/delivery.md](../design/delivery.md)） | 画面のボタンからだけ動く。失敗は画面に返し、本づくりには関わらない（[ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)） |
-| macOS の通知センター | 利用枠の長い待ち、続けて動けないとき など | ― | `adapters/notify/`（osascript） | 通知の失敗では止めない。同じ内容を必ず `runs/notifications.jsonl` に残す |
-| Tailwind の CLI・Chromium | 本の HTML・テーマ | CSS・画面写し・ページの検査の結果 | `adapters/rendering/`（pytailwindcss、Playwright） | 初めて使うときに入れる。書き出しに失敗した章は機械の検査で落ちる |
+| macOS の通知センター | 利用枠の長い待ち、続けて動けないとき など | ― | `generation/adapters/notify/`（osascript） | 通知の失敗では止めない。同じ内容を必ず `runs/notifications.jsonl` に残す |
+| Tailwind の CLI・Chromium | 本の HTML・テーマ | CSS・画面写し・ページの検査の結果 | `generation/adapters/rendering/`（pytailwindcss、Playwright） | 初めて使うときに入れる。書き出しに失敗した章は機械の検査で落ちる |
 
 開発のときだけのつながり（道具を作る側）：
 

@@ -13,7 +13,7 @@
 | 人との関わり | 人はループの外から、判断が要るものだけに関わる。人に返すものは「あなたの確認待ち」にまとめる | [design/human-interaction.md](../design/human-interaction.md)、[ADR 0001](../adr/0001-human-on-the-loop.md)・[0025](../adr/0025-return-only-what-needs-a-human.md) |
 | ログインと秘密 | エージェントはアプリ専用の設定の置き場所と、サブスクリプションの長期トークンで動く。トークンはアプリのフォルダ（0700）の `login.json`（0600）。`ANTHROPIC_API_KEY` は空にして渡す。実験も同じトークンで動かし、API キーは使わない | [ADR 0031](../adr/0031-separate-app-login.md)、[ADR 0095](../adr/0095-experiments-on-subscription-token.md)、[context.md](context.md) |
 | 入口の守り | 入口ごとの鍵と範囲（read・operate・admin）。画面はクッキー（この Mac の画面は鍵なし）で、送り元（Origin）と名前（Host）も確かめる。書き換える操作は監査の記録に残す。既定は `127.0.0.1` だけで待ち受ける | `entrypoints/api/security.py`、[design/api.md](../design/api.md) 5 節、[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md) |
-| 閉じ込め | エージェントが使える道具は役ごとに決める。コード例を動かす検証役は Claude Code の閉じ込めの中で、通信先を決めたものだけにし、閉じ込めが使えなければ動かさない | [ADR 0026](../adr/0026-code-verifier-in-sandbox.md)、`application/agents.py` |
+| 閉じ込め | エージェントが使える道具は役ごとに決める。コード例を動かす検証役は Claude Code の閉じ込めの中で、通信先を決めたものだけにし、閉じ込めが使えなければ動かさない | [ADR 0026](../adr/0026-code-verifier-in-sandbox.md)、`generation/application/agents.py` |
 | エージェントが読めるもの | アプリのエージェントは本のフォルダと同梱の使い方だけを読む。開発用の文書やリポジトリは読ませない | [ADR 0033](../adr/0033-bundle-manual-separate-from-dev-docs.md) |
 | 書き込みと同時の書き換え | 状態のファイルは一時ファイルに書いてから置き換える。画面のサーバーとループが同じ本を書き換えるところは、本ごとのロックで囲む。進み具合を書くのはコードだけ | [contracts.md](contracts.md) |
 | 記録と観測 | すべての役・道具の呼び出し・待ちをトレースに残し、生ログは消さない。名前は OpenTelemetry の規約に合わせる。これから：OTLP で Collector に集め、メトリクスを記録する | [design/observability.md](../design/observability.md)、[ADR 0037](../adr/0037-otlp-and-contracts-first.md) |
@@ -24,7 +24,7 @@
 | 分野の違い | 要件書の項目・検査役の観点・確かめる道具・出典の方針は分野の設定に置き、共通の仕組みに混ぜない（これから：設定の土台） | [ADR 0019](../adr/0019-rename-and-domain-settings.md)、[migration.md](migration.md) |
 | 層の向き | 依存は外から内へだけ。外部を呼ぶコードは adapters、内側は約束（Protocol）だけ。import-linter で CI が確かめる | [layers.md](layers.md)、[ADR 0022](../adr/0022-clean-architecture-import-linter.md) |
 | API の約束 | すべての入口が同じ型付きの `/api/v1` を通る。正本は Pydantic の型で、OpenAPI を書き出し、壊す変更は CI で止める | [design/api.md](../design/api.md)、[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md) |
-| テストのしかた | tests/ は src と同じ分け方。外部につながらずに動かせるよう、adapters を偽物（`adapters/fake/`、作り物の本）に取り替える | [contracts.md](contracts.md)、[development/contributing.md](../development/contributing.md) |
+| テストのしかた | tests/ は src と同じ分け方。外部につながらずに動かせるよう、adapters を偽物（`generation/adapters/fake/`、作り物の本）に取り替える | [contracts.md](contracts.md)、[development/contributing.md](../development/contributing.md) |
 | 言葉 | 画面・本・文書・エージェントへの指示・コミットの要約は日本語。説明はやさしい言葉で、略語に頼らない。道具の言葉の定義は用語集（#187）に置く | [development/contributing.md](../development/contributing.md) 1 節 |
 
 ## 誤りの種類
@@ -35,7 +35,7 @@
 | --- | --- | --- | --- |
 | 利用枠の上限 | 5 時間・週の上限 | 戻る時刻まで待ち、同じノードをやり直す。分からなければ間隔を延ばして待つ（`workflow/runtime/limits.py`） | 数えない |
 | 人の対応が要る | ログイン切れ | 決まった間隔で確かめ直し、1 回目から通知する。人が直せば続きから動く | 数えない |
-| セッションのエラー | エージェントの子プロセスが落ちた | 3 回まで試し直し、続けばその試行を不合格にする（`application/retries.py`） | 数える |
+| セッションのエラー | エージェントの子プロセスが落ちた | 3 回まで試し直し、続けばその試行を不合格にする（`generation/application/retries.py`） | 数える |
 | 検査で不合格 | 内容・出典の誤り | 指摘を返して書き直す。誤りだけで差し戻し、改善は差し戻さない | 数える |
 | 試行の上限まで不合格 | 章が直らない | その章を要確認にして脇に置き、ほかの章を進める | ― |
 | プロセスが死ぬ | 再起動・落ちた | launchd がサーバーを、見回りがループを起こし直し、チェックポイントから続ける | 数えない |

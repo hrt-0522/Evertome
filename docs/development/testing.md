@@ -18,7 +18,7 @@
 | 2 | 使い方の場面 | application の使い方の場面を、本物のファイルで通す（要件・計画・執筆・仕上げ・修正、見回り、台帳） | tests/application/ | pytest・pytest-asyncio | Python ジョブ |
 | 3 | 部品（adapters） | 外とつなぐ部品が約束（ports）どおりに動くか。Claude の実行器は SDK の型の偽物の流れで、保存・git・公開は本物のファイルと手元の bare リポジトリで | tests/adapters/ | pytest | Python ジョブ |
 | 4 | API | 画面のサーバーの操作（入口・答え・失敗の形・送り元とトークンの守り） | tests/entrypoints/api/test_*_api.py | FastAPI の TestClient | Python ジョブ |
-| 5 | 作り物のセッション | グラフを利用枠なしで最後まで動かす。フックも本物と同じ順に呼ぶので、道具のスパン・守るパスの拒否まで同じ経路を通る | src/evertome/adapters/fake/session.py（使う側は tests/application/conftest.py の `run_plan` など） | `make_runner(..., simulate=True)` | Python ジョブ |
+| 5 | 作り物のセッション | グラフを利用枠なしで最後まで動かす。フックも本物と同じ順に呼ぶので、道具のスパン・守るパスの拒否まで同じ経路を通る | src/evertome/generation/adapters/fake/session.py（使う側は tests/application/conftest.py の `run_plan` など） | `make_runner(..., simulate=True)` | Python ジョブ |
 | 6 | 画面 | ビルドした画面を本物のサーバーと Chromium で動かし、人の操作の流れを通す | tests/entrypoints/api/test_screen_*.py | Playwright（`needs_chromium`） | Python ジョブ（Chromium を入れる） |
 | 7 | 同時に動くこと | 画面のサーバーとループが同じファイルを同時に書いても更新が消えないか | tests/application/test_concurrent_writes.py・tests/process_workers.py | multiprocessing | Python ジョブ |
 | 8 | API の約束 | api/openapi.json がコードと合うか、型を付けていない操作の一覧に済んだものが残っていないか、失敗が Problem Details か | tests/entrypoints/api/test_openapi.py | pytest | Python ジョブ |
@@ -30,7 +30,7 @@
 | 14 | 開発の決まりの道具 | PR の決まり・文書の鮮度・Issue の見回りのスクリプト、手で試す要求の集まり（api/bruno/）が約束とずれていないか | tests/scripts/ | pytest | Python ジョブ |
 | 15 | PR の決まり・文書の鮮度 | ブランチ名と `Closes #番号`、コードと一緒に文書を直したか | scripts/check_pr_rules.py・scripts/check_docs_freshness.py | Python | PR の決まり・文書の鮮度のジョブ |
 
-置き場の決まり：tests/ の下は src/evertome/ と同じ形にする（tests/application/phases/write/ は src/evertome/application/phases/write/ を確かめる）。共通の作り物は tests/support.py・book_fixtures.py・pdf_fixtures.py・link_log_fixtures.py に置く。
+置き場の決まり：tests/ の下は src/evertome/ と同じ形にする（tests/application/phases/write/ は src/evertome/generation/application/phases/write/ を確かめる）。共通の作り物は tests/support.py・book_fixtures.py・pdf_fixtures.py・link_log_fixtures.py に置く。
 
 ## 3. どれを書くか
 

@@ -84,8 +84,8 @@ def test_find_an_attempt_and_read_why_it_failed(page, server, traced_book):
 
 
 def test_chapter_page_links_to_its_traces(page, server, traced_book, library):
-    from evertome.adapters.storage.progress import ProgressStore
-    from evertome.domain.book import ChapterProgress, Progress
+    from evertome.generation.adapters.storage.progress import ProgressStore
+    from evertome.generation.domain.book import ChapterProgress, Progress
 
     book = library.get(traced_book)
     ProgressStore(book.paths).save_progress(

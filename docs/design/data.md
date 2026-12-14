@@ -2,7 +2,7 @@
 
 この文書は、今の設計を表す。コードを変えた PR で一緒に直す。知識（台帳・出典・見に行ったリンク）の置き場所をなぜこう決めたかは [ADR 0036](../adr/0036-knowledge-contract-inside-generation.md)。
 
-道具が扱うデータは、すべて本のフォルダ（`books/<本>/`）の中のファイルにある。データベースはない。この文書は、ファイルごとに「形・書く側・読む側・バージョン・バージョンの記録に入るか・残す期間」をまとめる。置き場所の名前はコードでは [domain/layout.py](../../src/evertome/domain/layout.py) の `BookPaths` が正本。
+道具が扱うデータは、すべて本のフォルダ（`books/<本>/`）の中のファイルにある。データベースはない。この文書は、ファイルごとに「形・書く側・読む側・バージョン・バージョンの記録に入るか・残す期間」をまとめる。置き場所の名前はコードでは [generation/domain/layout.py](../../src/evertome/generation/domain/layout.py) の `BookPaths` が正本。
 
 基盤を分けたあと（生成・観測・評価。[設計書の案](https://claude.ai/artifact/UN4bLCgQ6JP4R1kmuDxEbh)）も、本のファイルを書くのは**生成だけ**にする。観測と評価は、決まった口（約束）を通して読むだけにする。
 
@@ -30,24 +30,24 @@ books/
 
 ## 本のファイル
 
-「バージョンの記録」は本ごとの git に入るか（入らないものは [domain/versioning.py](../../src/evertome/domain/versioning.py) の `IGNORED_PATHS`）。「中身のバージョン」は、ファイルの中にバージョンの番号を持つか。
+「バージョンの記録」は本ごとの git に入るか（入らないものは [generation/domain/versioning.py](../../src/evertome/generation/domain/versioning.py) の `IGNORED_PATHS`）。「中身のバージョン」は、ファイルの中にバージョンの番号を持つか。
 
 | ファイル | 形 | 書く側 | 主な読む側 | 中身のバージョン | バージョンの記録 |
 |---|---|---|---|---|---|
-| `book.json` | JSON（名前・作った日・コードを確かめるか など）。形と既定値は domain/book.py の `BookMeta` だけに書き、読み書きは `BookMetaRepository`（adapters/storage/book_meta.py。本のロックで囲む）を通す。ファイルにはあった項目と変えた項目だけを書き、知らない項目も残す | 本を作るとき・画面の設定 | ほぼ全部（`services.meta`・`settings_of`） | なし | 入る |
-| `requirements/conversation.jsonl` | JSON Lines（要件定義の会話） | 要件定義（adapters/storage/conversations.py） | 画面・要件定義 | なし | 入る |
+| `book.json` | JSON（名前・作った日・コードを確かめるか など）。形と既定値は generation/domain/book.py の `BookMeta` だけに書き、読み書きは `BookMetaRepository`（generation/adapters/storage/book_meta.py。本のロックで囲む）を通す。ファイルにはあった項目と変えた項目だけを書き、知らない項目も残す | 本を作るとき・画面の設定 | ほぼ全部（`services.meta`・`settings_of`） | なし | 入る |
+| `requirements/conversation.jsonl` | JSON Lines（要件定義の会話） | 要件定義（generation/adapters/storage/conversations.py） | 画面・要件定義 | なし | 入る |
 | `requirements/draft.json` | JSON（要件書の下書き。主題・読者・範囲・目標 など） | 要件定義のエージェントの提案を道具が書く | 画面・確定 | なし | 入る |
 | `requirements/versions/vNNN.json` | JSON（`version`・`committed_at`・`requirements`） | 要件書の確定 | 計画・執筆・仕上げ・修正の役 | **あり**（番号） | 入る |
 | `requirements/resources/<名前>`・`extracted/` | 置かれた資料そのもの・文字に起こしたもの | 画面から置く・プログラムが起こす（ADR 0029） | 要件定義のエージェント | なし | 入る |
 | `requirements/sessions/*.jsonl` | 生ログ（SDK のメッセージ） | 要件定義のセッション | リンクを集める処理 | なし | 入らない |
-| `design/outline.json`・`parts/<部>.json` | JSON（目次・用語・約束ごと・部ごとの章の設計） | 計画の役（adapters/storage/plan.py） | 執筆の役・画面 | なし | 入る |
+| `design/outline.json`・`parts/<部>.json` | JSON（目次・用語・約束ごと・部ごとの章の設計） | 計画の役（generation/adapters/storage/plan.py） | 執筆の役・画面 | なし | 入る |
 | `design/reviews/round-NN.json`・`issues.md` | JSON・Markdown（設計書の検査の結果） | 計画の検査役 | 計画の役・画面 | 周の番号 | 入る |
 | `design/vNNN.json` | JSON（確定した設計書） | 設計書の確定 | 執筆・進み具合 | **あり**（番号） | 入る |
 | `manuscript/<章>/draft.html` | HTML（原稿の本文） | 執筆・仕上げ・直す役（エージェントがファイルの道具で書く） | 検査役・書き出し・画面 | なし | 入る |
 | `manuscript/<章>/references.tsv` | TSV（キー・題・発行元と日付・URL・確認日・補足） | 執筆の役 | 引用の確かめ役・書き出し | なし | 入る |
 | `figures/fig-NN-*.html`・`code/`・`assets/` | 図の元の HTML・サンプルコード・素材 | 執筆の役 | 図の検査役・コードの検証役・書き出し | なし | 入る |
 | `write/progress.json` | JSON（`design_version`・章ごとの状態・表紙） | ループのコードだけ（エージェントには書かせない） | ループ・画面 | 設計書のバージョンを指す | 入る |
-| `write/ledger.json` | JSON（`updated_at`・`entries`。決めごとの台帳） | 生成（台帳の取り込み。application/ledger.py） | 執筆の役・チャット欄・画面 | なし | 入る |
+| `write/ledger.json` | JSON（`updated_at`・`entries`。決めごとの台帳） | 生成（台帳の取り込み。generation/application/ledger.py） | 執筆の役・チャット欄・画面 | なし | 入る |
 | `write/conflicts.md` | Markdown（台帳のぶつかり） | 台帳の取り込み | 仕上げ・画面 | なし | 入る |
 | `write/rounds/<章>/<試行>-<周>/` | JSON・差分（執筆と各検査役の結果・`changes.diff`） | 執筆のループ | 画面・振り返り | 試行と周の番号 | 入る |
 | `finish/state.json`・`report.json` | JSON（仕上げの状態・報告） | 仕上げ（新しい仕上げで置き換える） | 画面・人の確認 | なし | 入る |
@@ -114,6 +114,6 @@ books/
 
 ## 出典
 
-- [domain/layout.py](../../src/evertome/domain/layout.py)、[domain/versioning.py](../../src/evertome/domain/versioning.py)、[workflow/runtime/run_store.py](../../src/evertome/workflow/runtime/run_store.py)、[workflow/tracing/tracer.py](../../src/evertome/workflow/tracing/tracer.py)
+- [generation/domain/layout.py](../../src/evertome/generation/domain/layout.py)、[generation/domain/versioning.py](../../src/evertome/generation/domain/versioning.py)、[workflow/runtime/run_store.py](../../src/evertome/workflow/runtime/run_store.py)、[workflow/tracing/tracer.py](../../src/evertome/workflow/tracing/tracer.py)
 - 2026-12-10 に本人の Mac の books/ 8 冊で確かめた大きさとファイル
 - [#188](https://github.com/hrt-0522/evertome/issues/188)

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from evertome.contracts import telemetry as semconv
-from evertome.domain.models import HAIKU, OPUS
+from evertome.generation.domain.models import HAIKU, OPUS
 from evertome.observability.adapters.span_files import SpanFileWriter
 from evertome.workflow.tracing import Tracer
 

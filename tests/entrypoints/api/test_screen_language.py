@@ -136,13 +136,13 @@ def book_with_statuses(library):
     """合格の章・要確認の章と、あなたの判断を待つ修正項目がある本。"""
     from book_fixtures import write_two_chapter_book
 
-    from evertome.adapters.storage.progress import ProgressStore
-    from evertome.domain.book import ChapterProgress, Progress
     from evertome.entrypoints.bootstrap import open_book
+    from evertome.generation.adapters.storage.progress import ProgressStore
+    from evertome.generation.domain.book import ChapterProgress, Progress
 
     book = library.create("Status words", simulate=True, book_id="status-words")
     write_two_chapter_book(book.root)
-    from evertome.domain.node_notes import note, put_note
+    from evertome.generation.domain.node_notes import note, put_note
 
     chapters = [
         ChapterProgress(id="ch01", title="One", part_id="p1", plan_digest="", status="passed"),

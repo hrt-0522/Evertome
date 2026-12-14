@@ -30,7 +30,7 @@ def tailwind_ready() -> bool:
         import pytailwindcss
     except ImportError:
         return False
-    from evertome.adapters.rendering.browser import TAILWIND_VERSION
+    from evertome.generation.adapters.rendering.browser import TAILWIND_VERSION
 
     return Path(pytailwindcss.get_bin_path(TAILWIND_VERSION)).exists()
 
@@ -44,7 +44,7 @@ def web_ready() -> bool:
 
 TAILWIND_INSTALL = (
     'uv run python -c "import pytailwindcss; '
-    "from evertome.adapters.rendering.browser import TAILWIND_VERSION; "
+    "from evertome.generation.adapters.rendering.browser import TAILWIND_VERSION; "
     'pytailwindcss.install(TAILWIND_VERSION)"'
 )
 

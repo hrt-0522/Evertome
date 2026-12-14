@@ -4,9 +4,9 @@ from typing import Annotated
 
 from pydantic import Field
 
-from evertome.domain.ledger import LedgerKind, LedgerStatus
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.schemas.revisions import NOT_BLANK
+from evertome.generation.domain.ledger import LedgerKind, LedgerStatus
 
 Phrase = Annotated[str, Field(max_length=1000)]
 

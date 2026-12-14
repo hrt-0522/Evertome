@@ -28,11 +28,11 @@ from book_fixtures import REQUIREMENTS, write_two_chapter_book
 from hypothesis import HealthCheck, settings
 from support import FakeAgent
 
-from evertome.adapters.claude.login import AppLogin
-from evertome.domain.agent_login import LoginStatus
-from evertome.domain.jobs import Job
 from evertome.entrypoints.api.version import API_PREFIX
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.adapters.claude.login import AppLogin
+from evertome.generation.domain.agent_login import LoginStatus
+from evertome.generation.domain.jobs import Job
 from evertome.workflow.model import NodeResult
 from evertome.workflow.runtime import Runner, RunnerSettings
 

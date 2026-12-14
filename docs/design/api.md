@@ -50,7 +50,7 @@
 ## 4. 仕事（長く動く処理）とイベント
 
 - 仕事の形：ID・種類・本・状態（queued・running・succeeded・failed・canceled）・受け付けた／始めた／終えた時刻・結果の URL・失敗（Problem Details）
-- 種類（`domain/jobs.py` の `JobKind`）：要件定義のターン・見積もり・設計書の書き換え、チャットのターン、LLM の採点、テスト公開・公開（`publish`）、戻す（`rollback`）、控えのリポジトリを作る（`backup_repository`）、控えを送る（`backup_push`）、台帳の振り分け（`ledger_triage`）、機械の検査の取り込み（`check_import`）。終わったら読む資源は `schemas/jobs.py` の `RESULT_PATHS`
+- 種類（`generation/domain/jobs.py` の `JobKind`）：要件定義のターン・見積もり・設計書の書き換え、チャットのターン、LLM の採点、テスト公開・公開（`publish`）、戻す（`rollback`）、控えのリポジトリを作る（`backup_repository`）、控えを送る（`backup_push`）、台帳の振り分け（`ledger_triage`）、機械の検査の取り込み（`check_import`）。終わったら読む資源は `schemas/jobs.py` の `RESULT_PATHS`
 - 仕事は結果の一言 `summary`（人が読む文。公開した URL、振り分けの報告、足した数など）を持つ。失敗は `error` に人が読む文で残す（ADR 0064）
 - 同じ本で同じ列の仕事が動いていれば 409 `job_busy`。列は、要件定義（ターン・見積もり・設計書の書き換え）・チャット・LLM の採点・配布（公開・戻す・控えを作る・送る。git の同じ置き場を使う）・取り込み（台帳の振り分け・機械の検査の取り込み。どちらも修正項目を足す）。仕事は本のフォルダ（`jobs/<ID>.json`）に記録し、ワーカーが止まったら、借りていた仕事は期限の切れたところで失敗にする
 - 受け付けたら 202 と `Location: /api/v1/jobs/{id}`。読むのは `GET /jobs/{id}`・`GET /jobs?book_id=&state=`、取り消すのは `POST /jobs/{id}:cancel`（終わっていれば 409 `job_finished`）。答えの `result_url` が、終わったら読みに行く資源
@@ -61,7 +61,7 @@
 - 種類：`book.updated`（増えた・消えたも）・`loop.changed`・`run.updated`・`run.spans_appended`・`job.updated`・`intake.updated`・`chat.updated`・`revisions.updated`・`ledger.updated`・`versions.updated`・`notification.created`・`server.updated`。中身は `EventMessage`（`data` に実行や仕事の ID）。見回りは初めて見た本の印を覚えるだけなので、それまでの変化（仕事の終わりなど）は `book.updated`（`created`）1 つにまとまる。受けた入口は、その本と待っている仕事を読み直す（ADR 0084）
 - 同じ `GET /events` は、Accept が `text/event-stream` でなければ JSON（`EventPage`）で答える。`after` より後のイベントを返し、流しっぱなしにできない CLI・MCP が使う。入口は、まず JSON で `last_event_id` を受け取り、資源を読んでから、その番号を `after` にして SSE でつなぐ（読んだあとの変化を取りこぼさない）
 - 番号は起動した時刻（ミリ秒）から数える。サーバーは新しい方から 2000 件を覚えておき、それより前から続けようとした入口（起こし直したあとも）には `resync`（全部を読み直す）を返す
-- イベントの元は、本のフォルダの変化（`application/events.py` の ChangeWatcher が 1 秒ごとに印を見る。印は `adapters/storage/changes.py`）。ループは別のプロセスでファイルに書くので、書いた側から知らせてもらうのではなく置き場を見る。ワーカーを分けても（#270）同じ仕組みで届く。大きな規模では、書いた側が知らせを出す列（送信箱とメッセージの仲立ち）に替え、入口への形（`EventMessage`）はそのまま使う
+- イベントの元は、本のフォルダの変化（`generation/application/events.py` の ChangeWatcher が 1 秒ごとに印を見る。印は `generation/adapters/storage/changes.py`）。ループは別のプロセスでファイルに書くので、書いた側から知らせてもらうのではなく置き場を見る。ワーカーを分けても（#270）同じ仕組みで届く。大きな規模では、書いた側が知らせを出す列（送信箱とメッセージの仲立ち）に替え、入口への形（`EventMessage`）はそのまま使う
 
 ## 5. ログインと守り
 

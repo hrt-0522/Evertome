@@ -3,8 +3,8 @@
 import json
 import re
 
-from evertome.adapters.versioning.git_versioning import GitBookVersioning
-from evertome.domain.layout import BookPaths
+from evertome.generation.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.generation.domain.layout import BookPaths
 
 from .conftest import needs_chromium
 from .test_screen_narrow_and_axe import axe_violations

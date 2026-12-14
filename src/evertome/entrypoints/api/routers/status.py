@@ -7,14 +7,14 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Query
 
-from evertome.application import status
-from evertome.application.status import WaitKind
 from evertome.delivery.domain.deployments import Deployment, current_deployment
 from evertome.delivery.domain.publishing import TARGET_LABELS, PublishTarget
-from evertome.domain.book import Book
 from evertome.entrypoints.api.deps import ApiContext, Context
 from evertome.entrypoints.api.routers.books import summary_data
 from evertome.entrypoints.api.schemas.status import StatusBoard
+from evertome.generation.application import status
+from evertome.generation.application.status import WaitKind
+from evertome.generation.domain.book import Book
 from evertome.workflow.runtime.reader import UnknownRunError, shared_reader
 
 router = APIRouter()

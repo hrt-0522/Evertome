@@ -2,9 +2,9 @@
 
 import json
 
-from evertome.adapters.versioning.git_versioning import GitBookVersioning
-from evertome.domain.layout import BookPaths
-from evertome.domain.models import HAIKU, OPUS
+from evertome.generation.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.models import HAIKU, OPUS
 
 from .conftest import wait_for_job
 from .test_evaluations_api import PUBLISHED, dialog, llm_client, write  # noqa: F401

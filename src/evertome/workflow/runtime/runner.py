@@ -53,7 +53,10 @@ class GraphVersionChanged(ValueError):
 
 
 class AgentExecutor(Protocol):
-    """エージェントのノードを 1 回動かすもの（evertome.adapters.claude が本物を持つ）。"""
+    """エージェントのノードを 1 回動かすもの。
+
+    本物は evertome.generation.adapters.claude が持つ。
+    """
 
     async def __call__(self, node_context: NodeContext, role: Role) -> NodeResult: ...
 

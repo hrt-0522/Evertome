@@ -4,8 +4,8 @@ from typing import Literal
 
 from pydantic import Field
 
-from evertome.application.dialog import QuestionKind
 from evertome.entrypoints.api.schemas.common import ApiModel
+from evertome.generation.application.dialog import QuestionKind
 
 Speaker = Literal["agent", "user", "system"]
 # 質問への答え：1 つ選ぶ・自由記入は文字列、いくつも選ぶは文字列の並び

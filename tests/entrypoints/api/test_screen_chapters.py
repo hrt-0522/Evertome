@@ -2,10 +2,10 @@
 
 from book_fixtures import write_two_chapter_book
 
-from evertome.adapters.storage.progress import ProgressStore
-from evertome.application.revisions import add_human_revision
-from evertome.domain.book import ChapterProgress, Progress
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.adapters.storage.progress import ProgressStore
+from evertome.generation.application.revisions import add_human_revision
+from evertome.generation.domain.book import ChapterProgress, Progress
 
 from .conftest import needs_chromium
 

@@ -7,8 +7,8 @@ import urllib.parse
 
 import pytest
 
-from evertome.domain.auth import LoginFailedError, TokenSet
 from evertome.entrypoints.api.security import RequestGuard
+from evertome.generation.domain.auth import LoginFailedError, TokenSet
 
 from .conftest import make_token, needs_chromium
 

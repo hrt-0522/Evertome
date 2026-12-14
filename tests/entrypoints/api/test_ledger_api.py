@@ -3,8 +3,8 @@
 1 つの決めごとを変える操作は If-Match が要る。
 """
 
-from evertome.domain.ledger import LedgerCandidate, LedgerEntry
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.domain.ledger import LedgerCandidate, LedgerEntry
 
 from .conftest import NO_KEY, run_job
 

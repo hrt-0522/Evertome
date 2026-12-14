@@ -8,7 +8,6 @@ from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from evertome.adapters.versioning.git_versioning import GitBookVersioning
 from evertome.contracts.evaluation import EVENT_NAME, EvaluatorKind
 from evertome.delivery.adapters.release_store import JsonlDeploymentLedger
 from evertome.delivery.domain.deployments import (
@@ -17,9 +16,6 @@ from evertome.delivery.domain.deployments import (
     DeploymentStatus,
 )
 from evertome.delivery.domain.publishing import PublishTarget
-from evertome.domain.layout import BookPaths
-from evertome.domain.models import PRODUCTION
-from evertome.domain.ports import DialogReply, DialogRequest
 from evertome.entrypoints.api.app import create_app
 from evertome.entrypoints.api.security import RequestGuard
 from evertome.entrypoints.bootstrap import (
@@ -31,6 +27,10 @@ from evertome.entrypoints.bootstrap import (
 from evertome.entrypoints.evaluating import Evaluations, evaluate_published_book
 from evertome.evaluation.adapters.run_store import JsonlRunStore
 from evertome.evaluation.adapters.telemetry import OpenTelemetrySink
+from evertome.generation.adapters.versioning.git_versioning import GitBookVersioning
+from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.models import PRODUCTION
+from evertome.generation.domain.ports import DialogReply, DialogRequest
 
 from .conftest import AUTH, fake_access, wait_for_job
 

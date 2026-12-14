@@ -22,14 +22,14 @@ cd clients/web && npx --yes license-checker-rseidelsohn@4 --production --summary
 
 | 部品 | 使い道 | ライセンス |
 | --- | --- | --- |
-| claude-agent-sdk | エージェントのセッション（adapters/claude） | MIT。ただし同梱の Claude Code 本体（`_bundled/claude`）は別の利用条件（4 節） |
+| claude-agent-sdk | エージェントのセッション（generation/adapters/claude） | MIT。ただし同梱の Claude Code 本体（`_bundled/claude`）は別の利用条件（4 節） |
 | fastapi（starlette） | 画面のサーバーと API | MIT（starlette は BSD-3-Clause） |
 | uvicorn | サーバーを動かす | BSD-3-Clause |
 | pydantic | API の型、ファイルの形 | MIT |
 | playwright | 図と画面のスクリーンショット、画面のテスト | Apache-2.0。動かすときに Chromium を落とす（4 節） |
 | pypdf | 要件の資料（PDF）を読む | BSD-3-Clause |
 | duckdb | 観測と評価の記録のファイル（JSON Lines）を、取り込まずにその場で SQL で読む（observability/adapters/duckdb_queries.py。ADR 0092） | MIT |
-| authlib（joserfc） | ID 提供元のアクセストークン（JWT）の署名・発行元・宛先・期限を確かめる（adapters/auth/oidc.py。ADR 0044） | BSD-3-Clause |
+| authlib（joserfc） | ID 提供元のアクセストークン（JWT）の署名・発行元・宛先・期限を確かめる（generation/adapters/auth/oidc.py。ADR 0044） | BSD-3-Clause |
 | pytailwindcss | 本のサイトの CSS を作る Tailwind CSS の CLI（v3.4.17）を落として動かす | MIT（Tailwind CSS も MIT） |
 
 入れた環境の全体（間接の依存を含む）は MIT・BSD・Apache-2.0・PSF-2.0 だけで、例外は certifi（MPL-2.0。手を入れずに使うだけなので配布に差し支えない）です。
@@ -75,7 +75,7 @@ vite・@vitejs/plugin-react・tailwindcss・@tailwindcss/vite・prettier・prett
 
 | もの | 使い道 | 条件と注意 |
 | --- | --- | --- |
-| Noto Sans JP（可変ウェイト） | 本のサイトの書体。adapters/rendering/theme/fonts/ に同梱し、site/assets/fonts/ に写す | SIL Open Font License 1.1（同梱の LICENSE）。本と一緒に配ってよい。書体だけを売るのは不可 |
+| Noto Sans JP（可変ウェイト） | 本のサイトの書体。generation/adapters/rendering/theme/fonts/ に同梱し、site/assets/fonts/ に写す | SIL Open Font License 1.1（同梱の LICENSE）。本と一緒に配ってよい。書体だけを売るのは不可 |
 | Inter・JetBrains Mono・Noto Sans JP（可変ウェイト） | 画面の書体。@fontsource-variable の 3 つを clients/web/ の依存に入れ、ビルドした画面に同梱する（外のサーバーにはつながない。#275） | SIL Open Font License 1.1 |
 | Claude Code 本体 | claude-agent-sdk が同梱し、エージェントを動かす | オープンソースではなく、Anthropic の利用条件に従う。サブスクのログインは個人の利用だけ（[ADR 0009](../adr/0009-personal-use-subscription.md)）。配る版では各自の API キー（[ADR 0031](../adr/0031-separate-app-login.md)） |
 | Chromium | Playwright が落として使う | BSD-3-Clause ほか（Chromium のライセンス一式）。本には入らない |

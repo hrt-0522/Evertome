@@ -6,16 +6,6 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Query, Response
 from fastapi.responses import FileResponse
 
-from evertome.application import book_ids, book_settings, books, status
-from evertome.application.new_book import create_book as create_new_book
-from evertome.application.publishing import SlugTakenError
-from evertome.application.supervisor import (
-    CHAT_THINKING,
-    INTAKE_THINKING,
-    BookBusyError,
-    BookMissingError,
-)
-from evertome.domain.book import Book
 from evertome.entrypoints.api.deps import (
     ApiContext,
     Context,
@@ -41,6 +31,16 @@ from evertome.entrypoints.api.schemas.books import (
 )
 from evertome.entrypoints.api.schemas.finish import PlanDocuments
 from evertome.entrypoints.api.version import API_PREFIX, API_VERSION
+from evertome.generation.application import book_ids, book_settings, books, status
+from evertome.generation.application.new_book import create_book as create_new_book
+from evertome.generation.application.publishing import SlugTakenError
+from evertome.generation.application.supervisor import (
+    CHAT_THINKING,
+    INTAKE_THINKING,
+    BookBusyError,
+    BookMissingError,
+)
+from evertome.generation.domain.book import Book
 
 router = APIRouter()
 

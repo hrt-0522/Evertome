@@ -80,7 +80,7 @@ flowchart LR
 
 **設定のバージョン**に含めるもの（推奨）：役ごとの指示の文面・モデル・上限（周の数など）・使えるスキルと道具・分野の設定。これらを決まった順に並べた JSON の指紋（SHA-256 の頭 12 桁）にし、元の JSON はバージョンごとに一度だけ残す。理由：評価で「どの設定が良いか」を比べるとき、結果を左右するものが 1 つでも抜けると、違う設定を同じバージョンとして比べてしまう。道具のバージョン（`service.version`）は別に持つ。コードの直しは指示の文面と別に効くため。
 
-作り（#512、[ADR 0097](../adr/0097-config-version-fingerprint.md)）：`domain/config_version.py` の `ConfigSnapshot` が指紋を決め、`application/config_version.py` が今のコードと本の設定（`book.json`）から作る。中身はモデル（`resolve_models`）・指示の文面（`application` の下の `prompts`・`roles`・`agents` のモジュールのソースの指紋）・上限（試行・周・まとめて渡す数）・役ごとの道具・スキル・ターンと費用の上限（`Role.describe()`）・本ごとの動きの設定（コードの検証・自動の修正・作り物）。分野の設定はできたら足す。元の JSON は `books/.config-versions/<指紋>.json` に一度だけ書く。ループを組み立てるとき（`make_app`）に作り、エンジンの `RunnerSettings.run_attributes` で実行の頭のスパンに付け、ノードにも渡す。関門の評価の記録（`EvaluationSubject.config_version`）はそこから取る。外からの採点（公開に出ている本）は、1 冊が複数の設定で書かれうるので、今は付けない（本の git のバージョンで比べる）。
+作り（#512、[ADR 0097](../adr/0097-config-version-fingerprint.md)）：`generation/domain/config_version.py` の `ConfigSnapshot` が指紋を決め、`generation/application/config_version.py` が今のコードと本の設定（`book.json`）から作る。中身はモデル（`resolve_models`）・指示の文面（`application` の下の `prompts`・`roles`・`agents` のモジュールのソースの指紋）・上限（試行・周・まとめて渡す数）・役ごとの道具・スキル・ターンと費用の上限（`Role.describe()`）・本ごとの動きの設定（コードの検証・自動の修正・作り物）。分野の設定はできたら足す。元の JSON は `books/.config-versions/<指紋>.json` に一度だけ書く。ループを組み立てるとき（`make_app`）に作り、エンジンの `RunnerSettings.run_attributes` で実行の頭のスパンに付け、ノードにも渡す。関門の評価の記録（`EvaluationSubject.config_version`）はそこから取る。外からの採点（公開に出ている本）は、1 冊が複数の設定で書かれうるので、今は付けない（本の git のバージョンで比べる）。
 
 ### 2. 記録の形（テレメトリー）
 
