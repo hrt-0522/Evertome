@@ -42,6 +42,7 @@ from evertome.entrypoints.api.security import (
 from evertome.entrypoints.evaluating import Evaluations
 from evertome.evaluation.adapters.problem_sets import PackagedProblemSets
 from evertome.evaluation.domain.problem_sets import ProblemSetLibrary
+from evertome.observability.domain.ports import DailyUsageQuery
 from evertome.workflow.runtime.reader import RunReader, shared_reader
 
 # 同じ本で 1 つずつ動かす仕事の列（どれかが動いていれば、次の仕事は 409）
@@ -86,6 +87,8 @@ class ApiContext:
     # 評価の基盤の部品：採点の記録の置き場と、LLM の採点役の Claude（bootstrap.py の
     # make_evaluations。#346）。create_app が必ず入れる
     evaluations: Evaluations | None = None
+    # 本をまたいだ費用の問い合わせ（観測の基盤。#534）。create_app が必ず入れる
+    usage: DailyUsageQuery | None = None
     # 問題のセット（モデルを比べるための決まった要件書。#523）。既定は道具に同梱したもの
     problem_sets: ProblemSetLibrary = field(default_factory=PackagedProblemSets)
     # 画面のログインのセッション（クッキーの ID → だれか）と、ログインの途中の状態

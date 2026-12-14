@@ -1,8 +1,10 @@
 """資源をまたいで使う型。"""
 
-from typing import Any
+import re
+from datetime import date
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, JsonValue, RootModel
+from pydantic import BaseModel, BeforeValidator, ConfigDict, JsonValue, RootModel
 
 # 型のパターンで空白とみなす文字（Python の str.isspace と同じもの）。\s は JavaScript と Python で
 # 範囲が違う（\x1c〜\x1f など）ので、入口がどちらで確かめても、サーバーの確かめと同じ結果になるよう
@@ -47,3 +49,16 @@ class NoteRef(ApiModel):
 
 # メモの言い方に差し込む値：文字・数・並び・中に入ったメモ
 type NoteValue = str | int | float | bool | None | NoteRef | list[NoteValue]
+
+
+ISO_DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def iso_day(value: object) -> object:
+    """日付は YYYY-MM-DD だけ受け付ける（Pydantic は「0」のような数を時刻として読んでしまう）。"""
+    if isinstance(value, str) and not ISO_DAY.fullmatch(value):
+        raise ValueError("日付は YYYY-MM-DD で書いてください")
+    return value
+
+
+Day = Annotated[date, BeforeValidator(iso_day)]

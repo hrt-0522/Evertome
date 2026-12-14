@@ -1658,6 +1658,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/usage/daily": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Daily Usage
+         * @description 日ごと・本ごとのエージェントの費用とトークン（実行と、チャットなどの仕事の両方）。
+         *
+         *     期間は until から days 日ぶん（始まりと終わりの順が逆になる指定はできない形にしてある）。
+         *     記録のファイル（spans.jsonl）をその場で DuckDB で読む（ADR 0092・0099）。
+         */
+        get: operations["get_daily_usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2707,6 +2730,45 @@ export interface components {
             span_id: string;
             /** Started At */
             started_at: string;
+        };
+        /**
+         * DailyUsage
+         * @description 1 日・1 冊ぶんのエージェントの呼び出しの数・費用・トークン。
+         */
+        DailyUsage: {
+            /**
+             * Agent Calls
+             * @description エージェントを呼んだ回数
+             */
+            agent_calls: number;
+            /** Book Id */
+            book_id: string;
+            /** Cache Creation Tokens */
+            cache_creation_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /**
+             * Cost Usd
+             * @description 費用（USD。サブスクでも API の値段で数えた目安）
+             */
+            cost_usd: number;
+            /**
+             * Date
+             * @description 日（YYYY-MM-DD。utc_offset_minutes の時差で区切る）
+             */
+            date: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /**
+         * DailyUsageList
+         * @description 期間の中の、日ごと・本ごとの費用（日・本の順。記録のない日と本は入らない）。
+         */
+        DailyUsageList: {
+            /** Days */
+            days: components["schemas"]["DailyUsage"][];
         };
         /**
          * Deployment
@@ -9822,6 +9884,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TracePage"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_daily_usage: {
+        parameters: {
+            query: {
+                /** @description 終わりの日（含む。読む人の時差での日） */
+                until: string;
+                /** @description until から遡る日の数（until を含む） */
+                days?: number;
+                /** @description 日を区切る時差（分）。日本は 540 */
+                utc_offset_minutes?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyUsageList"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
