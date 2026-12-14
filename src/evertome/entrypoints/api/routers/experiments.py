@@ -4,18 +4,33 @@
 要件書を確定して計画のループを始める。実験の本は公開しない（#522）。
 """
 
+from dataclasses import asdict
+
 from fastapi import APIRouter, Response
 
-from evertome.entrypoints import experiments
+from evertome.domain.book import Book
+from evertome.entrypoints import evaluating, experiments
 from evertome.entrypoints.api.deps import Context
 from evertome.entrypoints.api.problems import ApiProblem
+from evertome.entrypoints.api.routers.evaluations import (
+    evaluated_target,
+    evaluations_of,
+    scores_of,
+    versioning_opener,
+)
 from evertome.entrypoints.api.schemas.books import BookInfo
 from evertome.entrypoints.api.schemas.experiments import (
+    ExperimentBookEvaluation,
+    ExperimentComparison,
+    ExperimentEvaluation,
+    ExperimentLlmJobs,
     ExperimentRequest,
     ExperimentStarted,
     ProblemSetInfo,
     ProblemSetList,
+    SkippedBook,
 )
+from evertome.entrypoints.api.schemas.jobs import JobInfo
 from evertome.entrypoints.api.version import API_PREFIX
 from evertome.evaluation.domain.problem_sets import (
     ProblemSet,
@@ -76,3 +91,85 @@ def start_experiment(
         problem_set=problem_set_info(problem_set),
         books=[BookInfo.of(book.to_json()) for book in started.books],
     )
+
+
+def experiment_books_or_404(ctx: Context, problem_set: str) -> list[Book]:
+    found = evaluating.experiment_books(ctx.catalog.books(), problem_set)
+    if not found:
+        raise ApiProblem(
+            404, "experiment_missing", f"この問題のセットの実験の本がありません：{problem_set}"
+        )
+    return found
+
+
+@router.post("/experiments/{problem_set}:evaluate")
+def evaluate_experiment(ctx: Context, problem_set: str) -> ExperimentEvaluation:
+    """問題のセットの実験の本を、それぞれ最新の記録のバージョンで、機械の採点役で採点する（#536）。
+
+    実験の本は公開しないので、公開の先は見ない。まだ記録がない本は skipped に入れる。
+    """
+    store = evaluations_of(ctx).store
+    graded: list[ExperimentBookEvaluation] = []
+    skipped: list[SkippedBook] = []
+    for book in experiment_books_or_404(ctx, problem_set):
+        try:
+            evaluation = evaluating.evaluate_published_book(
+                ctx.delivery, versioning_opener(ctx, book), book, store=store
+            )
+        except evaluating.NothingPublishedError as error:
+            skipped.append(SkippedBook(book_id=book.id, reason=str(error)))
+            continue
+        graded.append(
+            ExperimentBookEvaluation(
+                book_id=book.id,
+                target=evaluated_target(evaluation.target),
+                release_id=evaluation.release_id,
+                book_version=evaluation.book_version,
+                rubric=evaluation.rubric,
+                evaluator_version=evaluation.evaluator_version,
+                scores=scores_of(evaluation.results),
+            )
+        )
+    return ExperimentEvaluation(problem_set=problem_set, books=graded, skipped=skipped)
+
+
+@router.post("/experiments/{problem_set}:evaluate-with-llm", status_code=202)
+async def evaluate_experiment_with_llm(ctx: Context, problem_set: str) -> ExperimentLlmJobs:
+    """問題のセットの実験の本ごとに、LLM の採点の仕事を始める（202。利用枠を使う）。
+
+    採点役は本番の表の Opus に固定し、書き手のモデルは見せない。結果は本ごとの
+    GET /books/{id}/evaluations で読む。LLM の採点役がつながっていなければ 503。
+    """
+    books = experiment_books_or_404(ctx, problem_set)
+    if evaluations_of(ctx).dialog is None:
+        raise ApiProblem(503, "llm_unavailable", "LLM の採点役を動かす Claude がつながっていません")
+    jobs: list[JobInfo] = []
+    skipped: list[SkippedBook] = []
+    for book in books:
+        if ctx.services(book).versioning.head() is None:
+            reason = "実験の本に、まだ記録されたバージョンがありません"
+            skipped.append(SkippedBook(book_id=book.id, reason=reason))
+            continue
+        params = {"target": evaluating.EXPERIMENT_TARGET}
+        job = ctx.evaluation_jobs.start(book.id, "llm_evaluation", params, None)
+        jobs.append(JobInfo.of_job(job, book.id))
+    return ExperimentLlmJobs(problem_set=problem_set, jobs=jobs, skipped=skipped)
+
+
+@router.get("/experiments/{problem_set}/comparison")
+def compare_experiment(ctx: Context, problem_set: str) -> ExperimentComparison:
+    """問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べる（#524）。
+
+    進み具合（関門を通った章・1 回目で通った章・試行の数）、使った量（トークン・時間）、
+    最新の実験の採点（項目ごとの平均）。読むだけで、本も利用枠も使わない。
+    """
+    books = experiment_books_or_404(ctx, problem_set)
+    store = evaluations_of(ctx).store
+    compared = experiments.compare_experiment(
+        problem_set,
+        books,
+        ctx.open_book,
+        experiments.run_totals_in,
+        store.runs,
+    )
+    return ExperimentComparison.model_validate(asdict(compared))

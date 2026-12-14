@@ -184,9 +184,11 @@ class FakeDialog:
 
     def __init__(self) -> None:
         self.requests: list[DialogRequest] = []
+        self.prompts: list[str] = []
 
     async def __call__(self, prompt: str, request: DialogRequest, log_path) -> DialogReply:
         self.requests.append(request)
+        self.prompts.append(prompt)
         return DialogReply(status="ok", structured_output=LLM_ANSWER)
 
 
