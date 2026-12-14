@@ -1,5 +1,5 @@
 /**
- * 同梱の使い方（src/evertome/manual/ の Markdown）を画面で読むための場所の計算（#487、ADR 0089）。
+ * 同梱の使い方（サーバーが /manual で出す Markdown）を画面で読むための場所の計算（#487、ADR 0089）。
  * サーバーは使い方のファイルを /manual/<場所> でそのまま出す。画面は /guide/<ページ> で、
  * <ページ> は使い方の中の場所から .md を除いたもの（例：getting-started/tutorial）。
  */

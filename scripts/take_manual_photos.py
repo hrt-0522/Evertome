@@ -7,7 +7,7 @@
 画面を変えたら、これを動かして、変わった写真をまとめてコミットする。
 
 使い方：
-    cd web && npm ci && npm run build && cd ..   # 画面をビルドしてから
+    cd clients/web && npm ci && npm run build && cd ..   # 画面をビルドしてから
     uv run python scripts/take_manual_photos.py
     （Chromium がなければ先に uv run playwright install chromium）
 """

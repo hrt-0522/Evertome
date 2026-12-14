@@ -13,7 +13,7 @@ from .conftest import needs_chromium
 pytestmark = needs_chromium
 
 # axe-core の本体は、Python の開発用の依存 axe-playwright-python に入っているものを使う
-# （画面の CI ではない Python のジョブには web/node_modules がないため）
+# （画面の CI ではない Python のジョブには clients/web/node_modules がないため）
 AXE = Path(axe_playwright_python.__file__).parent / "axe.min.js"
 PHONE = {"width": 375, "height": 812}
 DESKTOP = {"width": 1440, "height": 900}

@@ -1,4 +1,4 @@
-"""画面のソース（web/src）から、使い方の文書と照らすものを取り出す（#485）。
+"""画面のソース（clients/web/src）から、使い方の文書と照らすものを取り出す（#485）。
 
 - 画面の辞書（i18n/locales/ja.ts・en.ts）：鍵 → 言葉
 - 画面の URL（routes.tsx の path を、親から順につないだもの）
@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-WEB_SOURCE = REPOSITORY / "web" / "src"
+WEB_SOURCE = REPOSITORY / "clients" / "web" / "src"
 LOCALES = WEB_SOURCE / "i18n" / "locales"
 
 TOKEN = re.compile(

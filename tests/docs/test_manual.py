@@ -3,7 +3,7 @@
 チャット欄のエージェントは、この文書を読んで画面のことを答える。画面の言葉が変わったのに
 文書が古いままだと、ないボタンを案内してしまう。そこで次を確かめる。
 
-- 「」で囲んだ言葉が、画面のソース（web/src）かサーバーのソースに、そのままあるか
+- 「」で囲んだ言葉が、画面のソース（clients/web/src）かサーバーのソースに、そのままあるか
 - 内部の値と画面の言葉の対応（reference/values.md）が、コードの対応と同じか
 - 写真は、説明の文（代わりの文）が付き、images/ にあり、images/ の写真はどれも使われているか
   （写真は補助。文だけで分かるように書き、写真は scripts/take_manual_photos.py で撮る。ADR 0088）
@@ -21,10 +21,10 @@ from evertome.workflow.runtime.run_store import RunStatus
 REPOSITORY = Path(__file__).resolve().parents[2]
 MANUAL_DIR = REPOSITORY / "src" / "evertome" / "manual"
 VALUES = MANUAL_DIR / "reference" / "values.md"
-SOURCE_FOLDERS = [REPOSITORY / "web" / "src", REPOSITORY / "src" / "evertome"]
+SOURCE_FOLDERS = [REPOSITORY / "clients" / "web" / "src", REPOSITORY / "src" / "evertome"]
 SOURCE_SUFFIXES = {".ts", ".tsx", ".py"}
 
-# 画面の札（web/src/components/ui/Badge.tsx）。実行の状態の値と画面の言葉
+# 画面の札（clients/web/src/components/ui/Badge.tsx）。実行の状態の値と画面の言葉
 RUN_STATUS_LABELS = {
     "running": "実行中",
     "waiting": "上限待ち",
@@ -149,7 +149,7 @@ def test_readme_photo_is_a_manual_photo() -> None:
 def test_run_status_labels_match_badge() -> None:
     """画面の実行の状態の名前は日本語の辞書（ja.ts の runStatus）が正本（#435）。"""
     assert set(RUN_STATUS_LABELS) == set(typing.get_args(RunStatus))
-    dictionary = (REPOSITORY / "web/src/i18n/locales/ja.ts").read_text(encoding="utf-8")
+    dictionary = (REPOSITORY / "clients/web/src/i18n/locales/ja.ts").read_text(encoding="utf-8")
     block = re.search(r"\n  runStatus: \{(.*?)\n  \}", dictionary, re.DOTALL)
     assert block, "ja.ts に runStatus がない"
     written = dict(re.findall(r'(\w+): "([^"]+)"', block.group(1)))

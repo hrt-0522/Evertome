@@ -42,7 +42,7 @@ def test_api_and_screen_are_titled_evertome():
     """画面と API の名前は Evertome（ADR 0075・#447）。"""
     from evertome.entrypoints.api.app import create_app  # noqa: F401  （読み込めること）
 
-    index = (REPOSITORY / "web" / "index.html").read_text(encoding="utf-8")
+    index = (REPOSITORY / "clients" / "web" / "index.html").read_text(encoding="utf-8")
     assert "<title>Evertome</title>" in index
     openapi = (REPOSITORY / "api" / "openapi.json").read_text(encoding="utf-8")
     assert '"title": "Evertome"' in openapi

@@ -1,7 +1,8 @@
 """ビルドした画面を GitHub の Release `web-builds` に添付する（CI が動かす。#495、ADR 0090）。
 
-ビルドした画面（src/evertome/entrypoints/api/static）は git に入れない。CI が web/ をビルドし、
-`web-<印>.tar.gz` にまとめて添付する。印は web/ の git の木のハッシュ（`git rev-parse HEAD:web`）。
+ビルドした画面（clients/web/dist）は git に入れない。CI が clients/web をビルドし、
+`web-<印>.tar.gz` にまとめて添付する。印は clients/web の git の木のハッシュ
+（`git rev-parse HEAD:clients/web`）。
 サーバーは起動するときに、同じ印の添付を受け取る（src/evertome/entrypoints/web_build.py）。
 
 - 同じ印の添付がもうあれば、中身が同じかを確かめるだけにする。違えば落とす（ビルドが毎回同じに
@@ -23,11 +24,11 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-STATIC_DIR = ROOT / "src" / "evertome" / "entrypoints" / "api" / "static"
+BUILD_DIR = ROOT / "clients" / "web" / "dist"  # clients/web で npm run build したもの
 SOURCE_ID_FILE = ".source-id"
 RELEASE_TAG = "web-builds"
 RELEASE_NOTES = (
-    "CI がビルドした画面（web-<web/ の木のハッシュ>.tar.gz）。"
+    "CI がビルドした画面（web-<clients/web/ の木のハッシュ>.tar.gz）。"
     "サーバーが起動するときに受け取る（ADR 0090）。"
 )
 KEEP_ASSETS = 100
@@ -72,7 +73,11 @@ def contents(archive: bytes) -> dict[str, str]:
 
 def git_source_id() -> str:
     return subprocess.run(
-        ["git", "rev-parse", "HEAD:web"], cwd=ROOT, capture_output=True, text=True, check=True
+        ["git", "rev-parse", "HEAD:clients/web"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
 
 
@@ -114,12 +119,12 @@ def prune(repository: str, assets: list[dict[str, object]]) -> None:
 
 def main() -> int:
     repository = os.environ["REPOSITORY"]
-    if not (STATIC_DIR / "index.html").is_file():
-        print(f"::error::{STATIC_DIR} に画面がビルドされていません（web で npm run build）")
+    if not (BUILD_DIR / "index.html").is_file():
+        print(f"::error::{BUILD_DIR} に画面がビルドされていません（clients/web で npm run build）")
         return 1
     source_id = git_source_id()
     name = asset_name(source_id)
-    archive = pack(STATIC_DIR)
+    archive = pack(BUILD_DIR)
     ensure_release(repository)
     assets = release_assets(repository)
     if any(asset["name"] == name for asset in assets):

@@ -12,3 +12,5 @@ src/components/ui/sheet.tsx
 src/components/ui/table.tsx
 src/components/ui/tabs.tsx
 src/components/ui/textarea.tsx
+# ビルドした画面（npm run build。#496）
+dist

@@ -51,13 +51,13 @@
 | ログイン（ID の提供元） | Auth0、Google（OIDC） | Auth0 | 既製（外に任せる） | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md)・[0045](../adr/0045-auth0-configured-with-terraform.md) |
 | トークンの確かめ | authlib、PyJWT | authlib（`adapters/auth/oidc.py`） | 既製 | 2 | [0044](../adr/0044-sso-with-external-identity-provider.md) |
 | ID 提供元の設定 | Terraform | Terraform（`infra/auth0/`） | 既製 | 2 | [0045](../adr/0045-auth0-configured-with-terraform.md) |
-| 画面の土台 | React＋Vite＋Tailwind CSS | 同じ（`web/`） | 既製 | 1 | [design/ui.md](../design/ui.md) |
+| 画面の土台 | React＋Vite＋Tailwind CSS | 同じ（`clients/web/`） | 既製 | 1 | [design/ui.md](../design/ui.md) |
 | 画面の API の型 | openapi-typescript＋openapi-fetch | openapi-typescript（`schema.d.ts`）と openapi-fetch（`api/http.ts`）。手書きの型はない（`models.ts` は名前を付けるだけ） | 既製 | 1 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | 画面のデータの取得と控え | TanStack Query、SWR | TanStack Query（`api/hooks.ts`・`api/queries.ts`）。知らせから控えへの対応は自作の表。実行のスパンの追記だけは自作（`useRunData`） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
-| 画面の場所 | TanStack Router、React Router | TanStack Router とパスの URL（`web/src/routes.tsx`。#353） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md)・[0048](../adr/0048-two-level-navigation-and-path-urls.md) |
-| 画面の言葉（多言語化） | react-i18next、FormatJS（react-intl） | react-i18next（`web/src/i18n/`）。辞書は言語ごとの TypeScript で、形を型でそろえる | 既製 | 2 | [0074](../adr/0074-react-i18next-with-typed-dictionaries.md) |
+| 画面の場所 | TanStack Router、React Router | TanStack Router とパスの URL（`clients/web/src/routes.tsx`。#353） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md)・[0048](../adr/0048-two-level-navigation-and-path-urls.md) |
+| 画面の言葉（多言語化） | react-i18next、FormatJS（react-intl） | react-i18next（`clients/web/src/i18n/`）。辞書は言語ごとの TypeScript で、形を型でそろえる | 既製 | 2 | [0074](../adr/0074-react-i18next-with-typed-dictionaries.md) |
 | 画面の部品と表 | shadcn/ui（Base UI）、TanStack Table | shadcn/ui（Base UI 版を `components/ui/` に手元に持つ）と見た目の決まり（`styles.css`）。一覧の表は TanStack Table（`components/ui/DataTable.tsx`） | 既製 | 2 | [0049](../adr/0049-standard-web-foundation-libraries.md)・[0051](../adr/0051-design-tokens-and-shadcn-kit.md)・[0053](../adr/0053-data-table-on-tanstack-table.md) |
-| 画面の見やすさの検査（アクセシビリティ） | axe-core（Deque） | 同じ。部品のテストは jsdom の上の axe-core（`web/src/test/axe.ts`）、画面のテストは開発用の依存 axe-playwright-python に入った axe-core（`test_screen_narrow_and_axe.py`） | 既製 | ― | [0052](../adr/0052-narrow-screen-drawer-and-contrast.md) |
+| 画面の見やすさの検査（アクセシビリティ） | axe-core（Deque） | 同じ。部品のテストは jsdom の上の axe-core（`clients/web/src/test/axe.ts`）、画面のテストは開発用の依存 axe-playwright-python に入った axe-core（`test_screen_narrow_and_axe.py`） | 既製 | ― | [0052](../adr/0052-narrow-screen-drawer-and-contrast.md) |
 | 図とグラフ | React Flow、Recharts | 同じ | 既製 | 1 | [design/ui.md](../design/ui.md) |
 | 本の見せ方（ループの図・トレースの読み方） | ― | 自作 | 自作 | 3 | [0049](../adr/0049-standard-web-foundation-libraries.md) |
 | コマンド | Typer、Click | 標準ライブラリの argparse（`entrypoints/cli.py`） | 既製（標準ライブラリ） | ― | ― |

@@ -2,7 +2,7 @@
 __pycache__/
 .pytest_cache/
 .ruff_cache/
-web/node_modules/
+clients/web/node_modules/
 logs/
 # このアプリで作った本（道具のコードとは別に扱う）
 /books/
@@ -15,5 +15,7 @@ infra/**/.terraform/
 *.tsbuildinfo
 # terraform plan の書き出し（秘密が入りうる。#482）
 infra/**/*.out
-# ビルドした画面（web/ から npm run build で作る。CI がビルドして Release から配る。#495）
+# Release から受け取ったビルドした画面の置き場（サーバーが起動するときに入れる。#495・#496）
 /src/evertome/entrypoints/api/static/
+# 手元でビルドした画面（clients/web で npm run build。サーバーはあればこれを配る。#496）
+/clients/web/dist/

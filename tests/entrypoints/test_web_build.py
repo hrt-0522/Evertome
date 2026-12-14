@@ -13,6 +13,7 @@ from evertome.entrypoints.web_build import (
     download_url,
     ensure_web_build,
     install_web_build,
+    screen_dir,
     web_source_id,
 )
 
@@ -74,9 +75,13 @@ def test_wheel_still_includes_the_built_screen():
 # ---- ソースの印と受け取り先 ---------------------------------------------------------
 
 
-def test_source_id_is_the_git_tree_of_web():
+def test_source_id_is_the_git_tree_of_the_screen_source():
     expected = subprocess.run(
-        ["git", "rev-parse", "HEAD:web"], cwd=REPOSITORY, capture_output=True, text=True, check=True
+        ["git", "rev-parse", "HEAD:clients/web"],
+        cwd=REPOSITORY,
+        capture_output=True,
+        text=True,
+        check=True,
     ).stdout.strip()
     assert web_source_id(REPOSITORY) == expected
 
@@ -127,15 +132,14 @@ def test_replaces_an_older_build_and_drops_its_files(tmp_path):
     assert [path.name for path in tmp_path.iterdir()] == ["static"]
 
 
-def test_keeps_a_local_build_without_a_source_id(tmp_path):
-    """手元で npm run build したものは、上書きしない（画面を作っている人の作業を消さない）。"""
+def test_replaces_a_build_without_a_source_id(tmp_path):
+    """印のない画面は、前の作り（ビルドの置き場がサーバーの中だったころ）の残り。入れ直す。"""
     static = tmp_path / "static"
     static.mkdir()
-    (static / "index.html").write_text("<html>local</html>", encoding="utf-8")
-    fetch, asked = recording_fetch(ARCHIVE)
-    assert install_web_build(static, "abc123", fetch, "owner/repo") == "local-build"
-    assert asked == []
-    assert (static / "index.html").read_text(encoding="utf-8") == "<html>local</html>"
+    (static / "index.html").write_text("<html>left over</html>", encoding="utf-8")
+    fetch, _ = recording_fetch(ARCHIVE)
+    assert install_web_build(static, "abc123", fetch, "owner/repo") == "installed"
+    assert (static / "index.html").read_text(encoding="utf-8") == "<html>new</html>"
 
 
 def test_keeps_the_old_build_when_the_release_has_none(tmp_path):
@@ -163,9 +167,30 @@ def test_refuses_paths_outside_the_folder(tmp_path):
     assert not static.exists()
 
 
+def test_ensure_uses_a_local_build_without_downloading(tmp_path):
+    """手元で npm run build した画面（clients/web/dist）があれば、それを配る（#496）。"""
+    local = tmp_path / "clients" / "web" / "dist"
+    local.mkdir(parents=True)
+    (local / "index.html").write_text("<html>local</html>", encoding="utf-8")
+    fetch, asked = recording_fetch(ARCHIVE)
+    assert (
+        ensure_web_build(tmp_path / "static", REPOSITORY, fetch, local_build=local) == "local-build"
+    )
+    assert asked == []
+
+
+def test_screen_dir_prefers_the_local_build(tmp_path):
+    local = tmp_path / "dist"
+    installed = tmp_path / "static"
+    assert screen_dir(local, installed) == installed
+    local.mkdir()
+    (local / "index.html").write_text("<html>", encoding="utf-8")
+    assert screen_dir(local, installed) == local
+
+
 def test_ensure_says_no_source_outside_git(tmp_path):
     fetch, asked = recording_fetch(ARCHIVE)
-    result = ensure_web_build(tmp_path / "static", tmp_path, fetch)
+    result = ensure_web_build(tmp_path / "static", tmp_path, fetch, local_build=tmp_path / "dist")
     assert result == "no-source"
     assert asked == []
 
