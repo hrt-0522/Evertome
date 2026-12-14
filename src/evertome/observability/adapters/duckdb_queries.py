@@ -11,6 +11,7 @@ from typing import Any
 import duckdb
 
 from evertome.contracts import telemetry as semconv
+from evertome.observability.domain.usage import DailyUsage, UsageWindow
 
 # spans.jsonl の 1 行の枠（約束 2）。属性は名前に点が入るので JSON のまま読む
 SPAN_COLUMNS = (
@@ -105,3 +106,84 @@ class SpanQueries:
                 "wait_seconds": float(values["wait_seconds"]),
             }
         return totals
+
+
+# 本のフォルダの下の、実行と仕事の記録（books/<本>/runs/<実行>/、books/<本>/jobs/<仕事>/）
+SEPARATOR = "[/\\\\]"
+BOOK_OF_RECORD = (
+    f"regexp_extract(filename, '([^/\\\\]+){SEPARATOR}(?:runs|jobs){SEPARATOR}[^/\\\\]+"
+    f"{SEPARATOR}spans\\.jsonl$', 1)"
+)
+
+
+def daily_usage_sql(globs: list[str]) -> str:
+    agent = f"{attribute(semconv.KIND, 'VARCHAR')} = '{semconv.KIND_AGENT}'"
+    # 時差を足してから日にする（TIMESTAMP にして、セッションの時間帯に左右されないように）
+    local_day = "cast(make_timestamp(cast((epoch(start_time) + ?) * 1000000 as BIGINT)) as DATE)"
+    tokens = ",\n".join(
+        f'coalesce(sum(coalesce({attribute(key, "BIGINT")}, 0)), 0) as "{key}"'
+        for key in TOKEN_KEYS
+    )
+    sources = ", ".join(f"'{glob}'" for glob in globs)
+    return f"""
+        select
+            cast({local_day} as VARCHAR) as day,
+            {BOOK_OF_RECORD} as book_id,
+            count(*) as agent_calls,
+            coalesce(sum(coalesce({attribute(semconv.COST_USD, "DOUBLE")}, 0)), 0) as cost_usd,
+            {tokens}
+        from read_json(
+            [{sources}],
+            format = 'newline_delimited',
+            columns = {SPAN_COLUMNS},
+            ignore_errors = true,
+            filename = true
+        )
+        where span_id is not null and {agent}
+        group by all
+        having day between ? and ? and book_id <> '' and not starts_with(book_id, '.')
+        order by day, book_id
+    """
+
+
+class UsageQueries:
+    """books/ の下の全部の本の実行と仕事の spans.jsonl を、1 つの問い合わせで読む（#534）。"""
+
+    def __init__(self, books_dir: Path) -> None:
+        self.books_dir = books_dir.resolve()
+
+    def daily(self, window: UsageWindow) -> list[DailyUsage]:
+        patterns = [("*", "runs", "*", "spans.jsonl"), ("*", "jobs", "*", "spans.jsonl")]
+        present = [pattern for pattern in patterns if any(self.books_dir.glob("/".join(pattern)))]
+        if not present:
+            return []
+        globs = [
+            self.books_dir.joinpath(*pattern).as_posix().replace("'", "''") for pattern in present
+        ]
+        connection = open_reader(self.books_dir)
+        try:
+            cursor = connection.execute(
+                daily_usage_sql(globs),
+                [
+                    window.utc_offset_minutes * 60,
+                    window.since.isoformat(),
+                    window.until.isoformat(),
+                ],
+            )
+            names = [column[0] for column in cursor.description]
+            rows = [dict(zip(names, row, strict=True)) for row in cursor.fetchall()]
+        finally:
+            connection.close()
+        return [
+            DailyUsage(
+                date=row["day"],
+                book_id=row["book_id"],
+                agent_calls=int(row["agent_calls"]),
+                cost_usd=float(row["cost_usd"]),
+                input_tokens=int(row[semconv.INPUT_TOKENS]),
+                output_tokens=int(row[semconv.OUTPUT_TOKENS]),
+                cache_read_tokens=int(row[semconv.CACHE_READ_TOKENS]),
+                cache_creation_tokens=int(row[semconv.CACHE_CREATION_TOKENS]),
+            )
+            for row in rows
+        ]
