@@ -1,7 +1,7 @@
 # 0065. 画面の場所の名前は IT で定番の英語にし、中身は日本語のままにする
 
 - 日付：2026-12-12
-- 状態：採用（#393）。本の中の区切り（Build・Review・Deliver）は [0095](0095-console-shell-by-platform.md) で基盤の名前に置き換えた
+- 状態：採用（#393）。本の中の区切り（Build・Review・Deliver）は [0096](0096-console-shell-by-platform.md) で基盤の名前に置き換えた
 
 ## 状況
 

@@ -4,7 +4,7 @@ import { EvaluationPanel } from "../components/book/EvaluationPanel";
 import { SECTION_LABELS } from "../lib/router";
 
 /**
- * 採点（評価の基盤。#511、ADR 0095）。書き出した本を機械が採点した結果と、公開の条件。
+ * 採点（評価の基盤。#511、ADR 0096）。書き出した本を機械が採点した結果と、公開の条件。
  * 前は成果物のページの中にあった。仕上げ・修正はループの中の確かめなので生成の基盤に置き、
  * ここは外から点を付けるものだけにする（ADR 0038）
  */

@@ -204,7 +204,7 @@ describe("場所の名前（左の案内・タブ・パンくず。#393、ADR 00
     }
   });
 
-  it("本の中の区切りと全体の Platforms は、サーバーの 4 つの基盤と同じ（#511、ADR 0095）", () => {
+  it("本の中の区切りと全体の Platforms は、サーバーの 4 つの基盤と同じ（#511、ADR 0096）", () => {
     expect(PLATFORMS).toEqual(["generation", "evaluation", "observability", "delivery"]);
     expect(PLATFORM_LABELS).toEqual({
       generation: "Generation",

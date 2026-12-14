@@ -354,7 +354,7 @@ const guidePageRoute = createRoute({
   },
 });
 
-// 基盤のトップ（#511、ADR 0095）。AWS の各サービスのトップのように、基盤の中の案内と本ごとの入口を出す
+// 基盤のトップ（#511、ADR 0096）。AWS の各サービスのトップのように、基盤の中の案内と本ごとの入口を出す
 function platformRoute<Path extends `/${Platform}`>(path: Path, platform: Platform) {
   return createRoute({
     getParentRoute: () => rootRoute,

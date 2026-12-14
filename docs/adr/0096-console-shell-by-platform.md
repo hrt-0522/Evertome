@@ -1,4 +1,4 @@
-# 0095. 画面の外枠をコンソールの形にし、案内を 4 つの基盤で分ける
+# 0096. 画面の外枠をコンソールの形にし、案内を 4 つの基盤で分ける
 
 - 日付：2026-12-14
 - 状態：採用（#511）。[0048](0048-two-level-navigation-and-path-urls.md) の「全体」の項目の並びと、[0065](0065-english-place-names-japanese-content.md) の本の中の区切り（Build・Review・Deliver）を置き換える
