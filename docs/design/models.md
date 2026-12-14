@@ -24,6 +24,16 @@
 
 決め方：
 
-- モデルは役の設定（`Role.model`）で指定し、コードを変えずに設定ファイルで入れ替えられるようにする。バージョンを固定した名前で書き、本の途中でモデルが変わらないようにする。
+- 役 → モデルの表は `domain/models.py` にあり、役の設定（`Role.model`）に入る。バージョンを固定した名前で書き、本の途中でモデルが変わらないようにする。
+- 本ごとに「モデルの組み合わせ」（book.json の `model_lineup`）を持つ（[ADR 0096](../adr/0096-per-book-model-lineups-for-experiments.md)、#521）。本番の本はいつも `production`（上の表）。実験の本（`experiment`）だけ、書く役（計画・執筆・仕上げ）を 1 つのモデルにそろえた組み合わせを選べる。検査役・採点役は替えない（物差しを固定して書く力を比べる）。組み合わせは本を作るとき（`POST /books`）にだけ決め、あとから替えない。役のモデルは `resolve_models(meta)` が決める。
+
+| 組み合わせ | 書く役（計画・執筆・仕上げ） | ほかの役 |
+| --- | --- | --- |
+| `production` | 上の表のまま（計画・執筆は Opus、仕上げは Sonnet） | 上の表のまま |
+| `writers-opus` | Opus | 上の表のまま |
+| `writers-sonnet` | Sonnet | 上の表のまま |
+| `writers-haiku` | Haiku | 上の表のまま |
+| `writers-fable` | Fable | 上の表のまま |
+
 - 利用枠が足りないときに、自動で下のモデルに落とさない。同じ本の中で品質がそろわなくなるので、待つほうを選ぶ（[never-stop](never-stop.md)）。
 - どの役がどのモデルで何トークン使ったかは、トレースにもう残っている。[evaluation](evaluation.md) の eval と並べて、入れ替えたときの品質と利用枠を比べる。

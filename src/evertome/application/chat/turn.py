@@ -15,9 +15,9 @@ from evertome.application.chat.model import ITEM_ACTIONS, ChatTurn, Proposal, ch
 from evertome.application.chat.prompts import INSTRUCTIONS
 from evertome.application.chat.simulated import simulated_turn
 from evertome.application.dialog import Question
-from evertome.application.models import MODELS
 from evertome.application.revisions import revision_pages
 from evertome.application.services import BookServices
+from evertome.domain.models import PRODUCTION
 from evertome.domain.ports import AgentDialog, DialogRequest
 from evertome.domain.revisions import RevisionError, can_rewrite
 
@@ -217,7 +217,7 @@ class ChatTurnRunner:
         return DialogRequest(
             system_prompt=INSTRUCTIONS,
             allowed_tools=READ_TOOLS,
-            model=MODELS["chat"],
+            model=PRODUCTION["chat"],
             agent_name="chat",
             max_turns=MAX_TURNS,
             cwd=self.paths.root,

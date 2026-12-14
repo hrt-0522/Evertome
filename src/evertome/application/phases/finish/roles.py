@@ -20,7 +20,6 @@ from evertome.application.agents import (
     writer_tools,
 )
 from evertome.application.agents import reviewer_protected as phase_reviewer_protected
-from evertome.application.models import MODELS
 from evertome.application.phases.finish import prompts
 from evertome.application.phases.finish.nodes import (
     record_batch,
@@ -39,6 +38,7 @@ from evertome.application.phases.finish.schemas import (
 from evertome.application.reports import schema_titled
 from evertome.application.services import paths_of
 from evertome.common.files import read_json, write_json_atomic
+from evertome.domain.models import RoleModels
 from evertome.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
 
@@ -138,7 +138,7 @@ def finisher_protected(node_context: NodeContext) -> list[Path]:
     ]
 
 
-def make_roles() -> list[Role]:
+def make_roles(models: RoleModels) -> list[Role]:
     common: dict[str, Any] = ROLE_DEFAULTS
     return [
         Role(
@@ -149,7 +149,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(PartReview, PART_REVIEW),
             output_handler=make_review_handler(PartReview, "text"),
-            model=MODELS["consistency_reviewer"],
+            model=models["consistency_reviewer"],
             description="部を通して読み、揺れと食い違いを指摘し、部の要約と決めごとを書き出す",
             **common,
         ),
@@ -161,7 +161,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(Review, FIGURE_REVIEW),
             output_handler=make_review_handler(Review, "figures"),
-            model=MODELS["figure_reviewer"],
+            model=models["figure_reviewer"],
             description="部の図を並べて、描き方の揃いと読みやすさを見る",
             **common,
         ),
@@ -173,7 +173,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(Review, CROSS_REVIEW),
             output_handler=make_review_handler(Review, "cross"),
-            model=MODELS["consistency_reviewer"],
+            model=models["consistency_reviewer"],
             description="部ごとの要約を並べて、部をまたぐ食い違いを探し、原文で確かめる",
             **common,
         ),
@@ -185,7 +185,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(FinisherReport, FINISHER_REPORT),
             output_handler=handle_finisher,
-            model=MODELS["finisher"],
+            model=models["finisher"],
             description="レビューの指摘のうち、表記・用語・言い回し・図だけを指摘どおりに直す",
             **common,
         ),

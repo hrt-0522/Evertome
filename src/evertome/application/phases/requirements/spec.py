@@ -2,10 +2,10 @@
 
 from typing import Any
 
-from evertome.application.models import MODELS
 from evertome.application.phases.requirements.model import IntakeSpec, Problem
 from evertome.application.phases.requirements.prompts import INTERVIEWER, RESEARCHER
 from evertome.application.phases.requirements.simulated import simulated_turn
+from evertome.domain.models import PRODUCTION
 
 TEXT = {"type": "string"}
 
@@ -110,9 +110,9 @@ SPEC = IntakeSpec(
     schema=SCHEMA,
     instructions=INTERVIEWER,
     validate=validate,
-    model=MODELS["requirements"],
+    model=PRODUCTION["requirements"],
     research_instructions=RESEARCHER,
-    research_model=MODELS["research"],
+    research_model=PRODUCTION["research"],
     simulated_turn=simulated_turn,
     first_message=(
         "どんな技術書を作りますか。テーマと、読んでほしい人をざっくり書いてください。"

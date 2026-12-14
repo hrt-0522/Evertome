@@ -30,12 +30,12 @@ from pathlib import Path
 from typing import Any
 
 from evertome.application.artifacts import BookArtifactReader
-from evertome.application.models import MODELS
 from evertome.contracts.artifacts import BookVersionProgress
 from evertome.contracts.evaluation import EvaluationResult, ScoreLabel
 from evertome.delivery.application.deployments import Delivery, current_release
 from evertome.delivery.domain.publishing import TARGET_LABELS, PublishTarget
 from evertome.domain.book import Book
+from evertome.domain.models import PRODUCTION
 from evertome.domain.ports import AgentDialog, BookVersioning, DialogRequest
 from evertome.evaluations.adapters.artifacts import ArtifactChapterReader
 from evertome.evaluations.adapters.telemetry import OpenTelemetrySink
@@ -174,7 +174,7 @@ class ClaudeJudge:
         self,
         log_dir: Path,
         dialog: AgentDialog,
-        model: str = MODELS["external_grader"],
+        model: str = PRODUCTION["external_grader"],
     ) -> None:
         self.log_dir = log_dir
         self.dialog = dialog

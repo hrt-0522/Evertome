@@ -39,13 +39,17 @@ def create_book(
     name: str,
     slug: str,
     simulate: bool = False,
+    experiment: bool = False,
+    model_lineup: str = "production",
 ) -> NewBook:
     """本を作る。名前が規則に合わなければ ValueError、ほかの本と重なれば SlugTakenError か
     FileExistsError（どちらもフォルダを作る前に断る）。"""
     slug = slug.strip()
     if slug or not simulate:
         slug = check_slug_free(catalog, slug)
-    book = catalog.create(name, simulate, book_id=slug)
+    book = catalog.create(
+        name, simulate, book_id=slug, experiment=experiment, model_lineup=model_lineup
+    )
     if slug:
         book = catalog.set_publish_slug(book, slug)
     if simulate:
