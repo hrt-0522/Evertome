@@ -104,3 +104,26 @@ def test_api_refuses_paths_outside_runs(finished_run):
     client = TestClient(create_app(runs_dir))
     assert client.get("/api/v1/runs/..%2F..%2Fetc").status_code == 404
     assert client.get(f"/api/v1/runs/{run_id}/sessions/..%2Frun.json").status_code == 404
+
+
+@pytest.mark.parametrize("old_value", ["missing", None])
+def test_runs_recorded_with_null_or_missing_fields_fit_the_api(finished_run, old_value):
+    """古い run.json は wait_values・resumed_at が欠けるか null。読む層でそろえる（#498）。"""
+    runs_dir, run_id = finished_run
+    path = runs_dir / run_id / "run.json"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    for key in ("wait_values", "resumed_at"):
+        if old_value == "missing":
+            record.pop(key)
+        else:
+            record[key] = None
+    path.write_text(json.dumps(record), encoding="utf-8")
+    client = TestClient(create_app(runs_dir))
+
+    listed = client.get("/api/v1/runs")
+    detail = client.get(f"/api/v1/runs/{run_id}")
+
+    assert listed.status_code == 200 and detail.status_code == 200
+    assert listed.json()["items"][0]["wait_values"] == {}
+    assert detail.json()["run"]["wait_values"] == {}
+    assert detail.json()["run"]["resumed_at"] == []
