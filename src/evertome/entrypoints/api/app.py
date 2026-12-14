@@ -67,6 +67,7 @@ from evertome.entrypoints.api.routers import (
 )
 from evertome.entrypoints.api.routers import evaluations as evaluation_routes
 from evertome.entrypoints.api.routers import status as status_routes
+from evertome.entrypoints.api.routers import usage as usage_routes
 from evertome.entrypoints.api.routers.runs import run_router
 from evertome.entrypoints.api.security import (
     PROTECTED_RESOURCE_PATH,
@@ -79,6 +80,8 @@ from evertome.entrypoints.evaluating import Evaluations
 from evertome.entrypoints.web_build import INSTALLED_DIR, screen_dir
 from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
 from evertome.evaluation.adapters.run_store import JsonlRunStore
+from evertome.observability.adapters.duckdb_queries import UsageQueries
+from evertome.observability.domain.ports import DailyUsageQuery
 
 # Release から受け取った画面の置き場（clients/web をビルドしたもの。#495・#496）
 STATIC_DIR = INSTALLED_DIR
@@ -161,6 +164,7 @@ def create_app(
     audit: AuditLog,
     browser_login: BrowserLogin | None = None,
     evaluations: Evaluations | None = None,
+    usage: DailyUsageQuery | None = None,
     job_queue: JobQueue,
     inline_worker: bool = False,
 ) -> FastAPI:
@@ -202,6 +206,7 @@ def create_app(
         audit=audit,
         browser_login=browser_login,
         evaluations=evaluations,
+        usage=usage or UsageQueries(library.books_dir),
         jobs=JobBoard(queue, wake=wake_worker.set if inline_worker else lambda: None),
         job_queue=queue,
     )
@@ -276,6 +281,7 @@ def create_app(
         publish,
         versions,
         evaluation_routes,
+        usage_routes,
     ):
         app.include_router(
             router.router,

@@ -112,3 +112,4 @@
 | [0095](0095-experiments-on-subscription-token.md) | 2026-12-14 | 実験も API キーを使わず、サブスクリプションの長期トークンで動かす | 採用 |
 | [0096](0096-per-book-model-lineups-for-experiments.md) | 2026-12-14 | モデルの組み合わせを本ごとに持たせ、替えられるのは実験の本だけにする | 採用 |
 | [0097](0097-config-version-fingerprint.md) | 2026-12-14 | 設定のバージョンは、今のコードと本の設定から作る指紋にし、実行の頭のスパンと関門の記録に付ける | 採用 |
+| [0099](0099-daily-usage-before-collector.md) | 2026-12-14 | 本をまたいだ費用の問い合わせは、Collector を待たずに今の記録で作り、読む元を口で差し替える | 採用 |

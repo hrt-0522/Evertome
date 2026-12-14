@@ -266,6 +266,8 @@ SCREEN_OPERATIONS = {
     ("POST", "/api/v1/books/{book_id}:evaluate-with-llm"),
     ("GET", "/api/v1/books/{book_id}/evaluations"),
     ("GET", "/api/v1/books/{book_id}/evaluations/trend"),
+    # 本をまたいだ費用（#534）
+    ("GET", "/api/v1/usage/daily"),
     ("GET", "/api/v1/books/{book_id}/versions/{book_version}/chapters"),
     ("GET", "/api/v1/books/{book_id}/versions/{book_version}/chapters/{chapter_id}"),
     ("GET", "/api/v1/books/{book_id}/backup"),

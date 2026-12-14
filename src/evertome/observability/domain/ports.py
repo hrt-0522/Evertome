@@ -2,6 +2,8 @@
 
 from typing import Any, Protocol
 
+from evertome.observability.domain.usage import DailyUsage, UsageWindow
+
 
 class UnknownRecordError(LookupError):
     """読もうとした実行・スパン・ログの記録がない（置き場の外を指したときも）。"""
@@ -50,4 +52,12 @@ class RunTotalsQuery(Protocol):
 
     def run_totals(self) -> dict[str, dict[str, Any]]:
         """実行ごとの合計（記録のない実行は入らない）。"""
+        ...
+
+
+class DailyUsageQuery(Protocol):
+    """本をまたいで、日ごと・本ごとの費用を数える問い合わせ（#534）。"""
+
+    def daily(self, window: UsageWindow) -> list[DailyUsage]:
+        """日・本の順に並べる。記録のない日と本は入らない。"""
         ...
