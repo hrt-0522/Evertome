@@ -195,6 +195,7 @@
 | FR-EV-02 | 「公開」で上げる前に、テスト公開に出ている本のバージョンの進み具合（脇に置いた章・まだの章・仕上げ）と機械の採点のまとめを、公開のボタンの近くに見せる。見せるだけで、公開は止めない（[design/delivery.md](../design/delivery.md) の公開の条件） | 済 | `get_publish_conditions` |
 | FR-EV-03 | 公開の先に今出ている本を、LLM の採点役であとから章ごとに採点する（内容の正しさ・分かりやすさ・説明の流れ）。本番と同じサブスク（アプリのログイン）で、押したときだけ動かす。数分かかるので仕事として受け付け、採点の記録を残して読み返せる。成果物のページの「採点する」の欄から押し、物差しごとに最新の結果を章ごとに見る | 済 | `evaluate_book_with_llm`・`get_evaluations` |
 | FR-EV-04 | 本の採点の記録を、実行ごと・物差しごとの点の推移として読み返せる。記録のファイルをその場で読んで集計し、置き場は増やさない（[design/evaluation.md](../design/evaluation.md) の置き場所と DuckDB、ADR 0092） | 済 | `get_score_trend` |
+| FR-EV-05 | モデルを比べるため、決まった要件書（問題のセット。バージョンを持ち、書き換えない）から、モデルの組み合わせごとに実験の本を何冊かまとめて作り、要件書を確定して本づくりを始められる。実験の本は公開しない（ADR 0096・0098、#521〜#523） | 済 | `list_problem_sets`・`start_experiment` |
 
 ### 3.14 まだ作っていない要件
 
@@ -246,6 +247,7 @@
 | `get_publish_conditions` | FR-EV-02 |
 | `evaluate_book_with_llm`・`get_evaluations` | FR-EV-03・FR-EV-01 |
 | `get_score_trend` | FR-EV-04 |
+| `list_problem_sets`・`start_experiment` | FR-EV-05 |
 
 ## 5. 決めていないこと
 

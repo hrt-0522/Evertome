@@ -575,6 +575,11 @@
             "title": "Name",
             "type": "string"
           },
+          "problem_set": {
+            "description": "実験の本の題材の問題のセット（<id>@<バージョン>。なければ空）",
+            "title": "Problem Set",
+            "type": "string"
+          },
           "publish_slug": {
             "description": "公開用の名前（空なら未設定）",
             "title": "Publish Slug",
@@ -599,7 +604,8 @@
           "created_at",
           "publish_slug",
           "experiment",
-          "model_lineup"
+          "model_lineup",
+          "problem_set"
         ],
         "title": "BookInfo",
         "type": "object"
@@ -3074,6 +3080,82 @@
           "resync"
         ],
         "title": "EventPage",
+        "type": "object"
+      },
+      "ExperimentRequest": {
+        "additionalProperties": false,
+        "description": "問題のセットから、モデルの組み合わせごとに実験の本を作る。",
+        "properties": {
+          "copies": {
+            "default": 2,
+            "description": "組み合わせごとに作る冊数。LLM の答えは揺れるので 2 以上をすすめる",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Copies",
+            "type": "integer"
+          },
+          "lineups": {
+            "description": "比べるモデルの組み合わせ（重ねない）",
+            "items": {
+              "enum": [
+                "production",
+                "writers-opus",
+                "writers-sonnet",
+                "writers-haiku",
+                "writers-fable"
+              ],
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "title": "Lineups",
+            "type": "array"
+          },
+          "problem_set": {
+            "description": "問題のセット（<id>@<バージョン>）",
+            "pattern": "^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?@[1-9][0-9]{0,3}$",
+            "title": "Problem Set",
+            "type": "string"
+          },
+          "simulate": {
+            "default": false,
+            "description": "作り物のセッションで動かす",
+            "title": "Simulate",
+            "type": "boolean"
+          },
+          "start": {
+            "default": true,
+            "description": "作ったらすぐ計画のループを始める",
+            "title": "Start",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "problem_set",
+          "lineups"
+        ],
+        "title": "ExperimentRequest",
+        "type": "object"
+      },
+      "ExperimentStarted": {
+        "additionalProperties": false,
+        "properties": {
+          "books": {
+            "items": {
+              "$ref": "#/components/schemas/BookInfo"
+            },
+            "title": "Books",
+            "type": "array"
+          },
+          "problem_set": {
+            "$ref": "#/components/schemas/ProblemSetInfo"
+          }
+        },
+        "required": [
+          "problem_set",
+          "books"
+        ],
+        "title": "ExperimentStarted",
         "type": "object"
       },
       "FinishChecks": {
@@ -5740,6 +5822,54 @@
           "type"
         ],
         "title": "ProblemDetails",
+        "type": "object"
+      },
+      "ProblemSetInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "digest": {
+            "description": "中身の指紋（SHA-256）。使ったバージョンは書き換えない",
+            "title": "Digest",
+            "type": "string"
+          },
+          "ref": {
+            "description": "<id>@<バージョン>（例：git-basics@1）",
+            "title": "Ref",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ref",
+          "title",
+          "description",
+          "digest"
+        ],
+        "title": "ProblemSetInfo",
+        "type": "object"
+      },
+      "ProblemSetList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemSetInfo"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ProblemSetList",
         "type": "object"
       },
       "PublishConditions": {
@@ -13953,6 +14083,57 @@
         "x-required-scope": "none"
       }
     },
+    "/api/v1/experiments": {
+      "post": {
+        "description": "問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。\n\nstart なら計画のループを始める（利用枠を使う）。同じ実験の本がもうあれば、何も作らずに 409。\n問題のセットがなければ 404、書き換えられていれば 400。",
+        "operationId": "start_experiment",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExperimentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExperimentStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "security": [],
+        "summary": "Start Experiment",
+        "x-required-scope": "none"
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "生きているか（鍵なしで読める）。",
@@ -14261,6 +14442,47 @@
         },
         "security": [],
         "summary": "Get Library Links",
+        "x-required-scope": "none"
+      }
+    },
+    "/api/v1/problem-sets": {
+      "get": {
+        "description": "道具に同梱した問題のセット（モデルを比べるための決まった要件書）。",
+        "operationId": "list_problem_sets",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemSetList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "security": [],
+        "summary": "List Problem Sets",
         "x-required-scope": "none"
       }
     },
