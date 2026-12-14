@@ -17,8 +17,8 @@ import sys
 from collections.abc import Callable
 
 from evertome.contracts.evaluation import ScoreLabel
-from evertome.evaluations.domain.ports import ChapterToGrade, Grade
-from evertome.evaluations.domain.rubric import Criterion, Rubric
+from evertome.evaluation.domain.ports import ChapterToGrade, Grade
+from evertome.evaluation.domain.rubric import Criterion, Rubric
 
 # 本文の出典の印（{{キー}}。application/site/pages.py の CITATION と同じ書き方。評価は生成を
 # import しないので写す。同じことはテストが確かめる）

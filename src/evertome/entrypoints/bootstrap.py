@@ -68,7 +68,8 @@ from evertome.domain.ports import (
     Renderer,
 )
 from evertome.entrypoints.evaluating import Evaluations
-from evertome.evaluations.adapters.run_store import JsonlRunStore
+from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
+from evertome.evaluation.adapters.run_store import JsonlRunStore
 from evertome.workflow.runtime import Runner
 
 
@@ -161,7 +162,12 @@ def make_evaluations(books_dir: Path) -> Evaluations:
     （本番と同じサブスク）で動く。
     """
     root = books_dir / ".evaluations"
-    return Evaluations(store=JsonlRunStore(root), logs_dir=root / "logs", dialog=ClaudeDialog())
+    return Evaluations(
+        store=JsonlRunStore(root),
+        logs_dir=root / "logs",
+        dialog=ClaudeDialog(),
+        trends=ScoreQueries(root),
+    )
 
 
 def reading_room_dir() -> Path:

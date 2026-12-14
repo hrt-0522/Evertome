@@ -9,6 +9,7 @@
 """
 
 from collections.abc import Callable, Iterable
+from dataclasses import asdict
 
 from fastapi import APIRouter, Response
 
@@ -29,10 +30,12 @@ from evertome.entrypoints.api.schemas.evaluations import (
     PreviewConditions,
     PublishConditions,
     PublishedEvaluation,
+    ScorePoint,
+    ScoreTrend,
 )
 from evertome.entrypoints.api.schemas.jobs import IdempotencyKey, JobInfo
 from evertome.entrypoints.api.schemas.versions import VersionProgress
-from evertome.evaluations.domain.runs import latest_by_rubric
+from evertome.evaluation.domain.runs import latest_by_rubric
 
 router = APIRouter()
 
@@ -142,6 +145,17 @@ def get_evaluations(ctx: Context, book_id: str) -> Evaluations:
         llm_running=ctx.evaluation_jobs.busy(book.id),
         llm_error=ctx.evaluation_jobs.error(book.id),
     )
+
+
+@router.get("/books/{book_id}/evaluations/trend")
+def get_score_trend(ctx: Context, book_id: str) -> ScoreTrend:
+    """残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。
+
+    記録をその場で DuckDB で読む（ADR 0092）。evaluator_version の違う回どうしは点を比べない。
+    """
+    book = ctx.book_or_404(book_id)
+    points = evaluations_of(ctx).score_trend(book.id)
+    return ScoreTrend(points=[ScorePoint(**asdict(point)) for point in points])
 
 
 @router.get("/books/{book_id}/publish-conditions")

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol, runtime_checkable
 
 from evertome.contracts.evaluation import EvaluationResult, ScoreLabel
-from evertome.evaluations.domain.rubric import Criterion
+from evertome.evaluation.domain.rubric import Criterion
 
 
 @dataclass(frozen=True)
