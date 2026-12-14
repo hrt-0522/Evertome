@@ -42,7 +42,11 @@ def traced_book(library, registry):
 
 def test_find_an_attempt_and_read_why_it_failed(page, server, traced_book):
     page.goto(f"{server.url}/books")
-    page.get_by_role("navigation", name="案内").get_by_role("link", name="Traces").click()
+    # トレースは観測の基盤の中（#511）：左の案内の Observability → 開いた基盤の中の Traces
+    navigation = page.get_by_role("navigation", name="案内")
+    navigation.get_by_role("link", name="Observability").click()
+    page.wait_for_url("**/observability")
+    navigation.get_by_role("link", name="Traces", exact=True).click()
     page.wait_for_url("**/traces")
     page.get_by_role("table", name="トレースの一覧").get_by_role(
         "link", name="ch01 の試行 1"

@@ -16,7 +16,8 @@ import { linkOptions } from "@tanstack/react-router";
  *   /books/<本>/revisions                  修正
  *   /books/<本>/ledger                     決めごと台帳
  *   /books/<本>/links                      参照したリンク
- *   /books/<本>/outputs                    成果物（本を読む・書き出し・採点）
+ *   /books/<本>/outputs                    成果物（本を読む・書き出し）
+ *   /books/<本>/scores                     採点（評価の基盤。#511）
  *   /books/<本>/releases                   公開（テスト公開・公開・戻す、バージョンの記録と控え）
  *   /books/<本>/changes?version=<記録>     変更の記録（記録ごとに直した章と本文の差分。#239）
  *   /books/<本>/settings                   本の設定（名前・ID・コードの検証・データの置き場・本を消す）
@@ -24,6 +25,7 @@ import { linkOptions } from "@tanstack/react-router";
  *   /status?wait=<待ち>                    状態（全部の本を見張る。#379）
  *   /traces?book=<本>&chapter=…            トレース（仕事の単位の一覧。本を選ばなければ全部の本。絞り込みは search に残す）
  *   /traces/<単位>?book=<本>               トレース 1 つ（章の 1 試行など）
+ *   /generation・/evaluation・/observability・/delivery  基盤のトップ（#511、ADR 0103）
  *   /guide[/<ページ>]                      ユーザーガイド（同梱の使い方。<ページ> は .md を除いた場所。#487）
  */
 
@@ -55,6 +57,7 @@ export const TAB_LABELS: Record<Tab, string> = {
 /** 左の案内の項目（チャット欄には、名前ではなくこの ID を今いるページとして渡す） */
 export type Section =
   | "books"
+  | "platform"
   | "settings"
   | "status"
   | "traces"
@@ -68,6 +71,7 @@ export type Section =
   | "runs"
   | "run"
   | "outputs"
+  | "scores"
   | "releases"
   | "changes"
   | "finish"
@@ -78,7 +82,10 @@ export type Section =
 
 /** 左の案内・パンくず・見出しで同じ名前を使う（ui.md 5 節） */
 export const SECTION_LABELS: Record<
-  Exclude<Section, "books" | "settings" | "status" | "traces" | "trace" | "guide" | "book" | "run" | "chapter">,
+  Exclude<
+    Section,
+    "books" | "platform" | "settings" | "status" | "traces" | "trace" | "guide" | "book" | "run" | "chapter"
+  >,
   string
 > = {
   intake: "Requirements",
@@ -86,6 +93,7 @@ export const SECTION_LABELS: Record<
   chapters: "Chapters",
   runs: "Runs",
   outputs: "Artifacts",
+  scores: "Scores",
   releases: "Releases",
   changes: "Changelog",
   finish: "Polish",
@@ -95,12 +103,31 @@ export const SECTION_LABELS: Record<
   bookSettings: "Settings",
 };
 
-/** 本の中の左の案内の区切り（押せない見出し。GitLab の Plan・Build・Deploy と同じ動詞の形） */
-export const NAV_GROUP_LABELS = {
-  build: "Build",
-  review: "Review",
-  deliver: "Deliver",
-} as const;
+/**
+ * 基盤（#511、ADR 0103）。サーバーの 4 つの基盤（ADR 0091）と同じ分け方で、全体の案内・上の帯の Platforms・
+ * 本の中の案内の区切り（押せない見出し）に使う。仕上げと修正はループの中の確かめなので Generation に入る
+ */
+export type Platform = "generation" | "evaluation" | "observability" | "delivery";
+export const PLATFORMS: Platform[] = ["generation", "evaluation", "observability", "delivery"];
+export const PLATFORM_LABELS: Record<Platform, string> = {
+  generation: "Generation",
+  evaluation: "Evaluation",
+  observability: "Observability",
+  delivery: "Delivery",
+};
+
+export function platformLink(platform: Platform) {
+  switch (platform) {
+    case "generation":
+      return linkOptions({ to: "/generation" });
+    case "evaluation":
+      return linkOptions({ to: "/evaluation" });
+    case "observability":
+      return linkOptions({ to: "/observability" });
+    case "delivery":
+      return linkOptions({ to: "/delivery" });
+  }
+}
 
 /** 全体の項目と、左の下の操作の名前 */
 export const SHELL_LABELS = {
@@ -108,6 +135,7 @@ export const SHELL_LABELS = {
   status: "Status",
   traces: "Traces",
   settings: "Settings",
+  platforms: "Platforms",
   guide: "User guide",
   allBooks: "All books",
   overview: "Overview",
@@ -269,6 +297,10 @@ export function ledgerLink(bookId: string) {
   return linkOptions({ to: "/books/$bookId/ledger", params: { bookId } });
 }
 
+export function scoresLink(bookId: string) {
+  return linkOptions({ to: "/books/$bookId/scores", params: { bookId } });
+}
+
 export function linksLink(bookId: string) {
   return linkOptions({ to: "/books/$bookId/links", params: { bookId } });
 }
@@ -286,6 +318,8 @@ export function sectionLink(section: keyof typeof SECTION_LABELS, bookId: string
       return runsLink(bookId);
     case "outputs":
       return outputsLink(bookId);
+    case "scores":
+      return scoresLink(bookId);
     case "finish":
       return finishLink(bookId);
     case "revise":
@@ -312,6 +346,7 @@ export type PageLink =
   | ReturnType<typeof tracesLink>
   | ReturnType<typeof traceLink>
   | ReturnType<typeof guideLink>
+  | ReturnType<typeof platformLink>
   | ReturnType<typeof documentsLink>
   | ReturnType<typeof runLink>
   | ReturnType<typeof chapterLink>
@@ -340,6 +375,8 @@ export interface PlaceInBook {
   docId?: string | null;
   chapterId?: string;
   chapterTab?: ChapterTab;
+  /** 基盤のトップ（section が platform のとき） */
+  platform?: Platform;
   /** トレース 1 つ（全体の画面）：絞っている本と、試行の名前 */
   traceBookId?: string;
   traceLabel?: string;
@@ -348,18 +385,26 @@ export interface PlaceInBook {
 /** パンくず。本の一覧より下のページに出す。名前は左の案内と同じにする（ui.md 5 節） */
 export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
   const { section, bookId } = place;
-  if (section === "trace") {
-    // 全体の画面なので、本の一覧の下ではなく、トレースの一覧の下
+  if (section === "traces") {
+    // トレースは観測の基盤の中（#511）
     return [
+      { label: PLATFORM_LABELS.observability, link: platformLink("observability") },
+      { label: SHELL_LABELS.traces, current: true },
+    ];
+  }
+  if (section === "trace") {
+    // 全体の画面なので、本の一覧の下ではなく、観測の基盤のトレースの一覧の下
+    return [
+      { label: PLATFORM_LABELS.observability, link: platformLink("observability") },
       { label: SHELL_LABELS.traces, link: tracesLink(place.traceBookId ? { book: place.traceBookId } : {}) },
       { label: place.traceLabel ?? TAB_LABELS.trace, current: true },
     ];
   }
   if (
     section === "books" ||
+    section === "platform" ||
     section === "settings" ||
     section === "status" ||
-    section === "traces" ||
     section === "guide" ||
     !bookId
   ) {

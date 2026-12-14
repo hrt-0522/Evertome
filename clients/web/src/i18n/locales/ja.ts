@@ -10,6 +10,9 @@ export const ja = {
     resizeHint: "ドラッグで幅を変える（ダブルクリックで元に戻す）",
   },
   shell: {
+    serverOk: "サーバー正常",
+    serverCheck: "サーバーを確かめる",
+    yourTurnPill: "あなたの番 {{count}}",
     tagline: "本をつくるループ",
     navigation: "案内",
     breadcrumbs: "パンくず",
@@ -144,6 +147,34 @@ export const ja = {
     stopped: "止まっています",
     updated: "更新 {{time}}",
     startWithRequirements: "要件定義から始めます",
+  },
+  platform: {
+    byBook: "本ごと",
+    booksUnreadable: "本の一覧を読めませんでした",
+    noBooks: "まだ本がありません。Books から本を作ってください。",
+    generation: {
+      about:
+        "要件書から計画・執筆・仕上げ・修正までを、エージェントのループで回します。仕上げと修正も、ループの中の確かめなのでここに入ります。",
+      byBook: "本を開くと、要件定義・設計書・章・実行・仕上げ・修正を見られます。",
+      status: "全部の本の、今のフェーズ・待っているもの・あなたの番。",
+    },
+    evaluation: {
+      about: "書き出した本を外から採点し、良くなっているかを確かめます。",
+      byBook: "本ごとの採点と、公開の条件を見ます。",
+    },
+    observability: {
+      about: "エージェントが何をして、どこで時間とお金を使い、どこで失敗したかを見ます。",
+      byBook: "本で絞ったトレースの一覧を開きます。",
+      traces: "仕事の単位（章の 1 試行・修正項目の 1 試行）ごとのトレースを、本をまたいで探します。",
+    },
+    delivery: {
+      about: "本を読める形に書き出し、テスト公開・公開し、変更を記録します。",
+      byBook: "本ごとの公開とバージョンの記録を見ます。",
+    },
+  },
+  scores: {
+    about:
+      "書き出した本を機械が採点した結果と、公開の条件です。仕上げと修正はループの中の確かめなので、Generation のほうにあります。",
   },
   status: {
     about:

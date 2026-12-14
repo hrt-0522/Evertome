@@ -25,6 +25,7 @@ import {
   type ChapterTab,
   type Section,
   TABS,
+  type Platform,
   type Tab,
   parseChangesSearch,
   parseStatusSearch,
@@ -50,6 +51,8 @@ import { ChangesPage } from "./pages/ChangesPage";
 import { RevisePage } from "./pages/RevisePage";
 import { RolesPage } from "./pages/RolesPage";
 import { RunsPage } from "./pages/RunsPage";
+import { PlatformPage } from "./pages/PlatformPage";
+import { ScoresPage } from "./pages/ScoresPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StatusPage } from "./pages/StatusPage";
 import { TraceDetailPage } from "./pages/TraceDetailPage";
@@ -68,6 +71,8 @@ declare module "@tanstack/react-router" {
   interface StaticDataRouteOption {
     /** 左の案内で「今ここ」にする項目 */
     section?: Section;
+    /** 基盤のトップ（section が platform のとき） */
+    platform?: Platform;
   }
 }
 
@@ -176,6 +181,11 @@ function ChapterScreen() {
 function OutputsScreen() {
   const { summary } = useBookContext();
   return <OutputsPage summary={summary} />;
+}
+
+function ScoresScreen() {
+  const { summary } = useBookContext();
+  return <ScoresPage summary={summary} />;
 }
 
 function ReleasesScreen() {
@@ -344,6 +354,24 @@ const guidePageRoute = createRoute({
   },
 });
 
+// 基盤のトップ（#511、ADR 0103）。AWS の各サービスのトップのように、基盤の中の案内と本ごとの入口を出す
+function platformRoute<Path extends `/${Platform}`>(path: Path, platform: Platform) {
+  return createRoute({
+    getParentRoute: () => rootRoute,
+    path,
+    staticData: { section: "platform", platform },
+    component: () => (
+      <AppShell section="platform" platform={platform}>
+        <PlatformPage platform={platform} />
+      </AppShell>
+    ),
+  });
+}
+const generationRoute = platformRoute("/generation", "generation");
+const evaluationRoute = platformRoute("/evaluation", "evaluation");
+const observabilityRoute = platformRoute("/observability", "observability");
+const deliveryRoute = platformRoute("/delivery", "delivery");
+
 // 状態（全体の画面。全部の本を見張る。#379）。待ちの種類は URL の search に残す
 const statusRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -440,6 +468,12 @@ const outputsRoute = createRoute({
   staticData: { section: "outputs" },
   component: OutputsScreen,
 });
+const scoresRoute = createRoute({
+  getParentRoute: () => bookRoute,
+  path: "scores",
+  staticData: { section: "scores" },
+  component: ScoresScreen,
+});
 const releasesRoute = createRoute({
   getParentRoute: () => bookRoute,
   path: "releases",
@@ -517,6 +551,10 @@ const routeTree = rootRoute.addChildren([
   booksRoute,
   settingsRoute,
   statusRoute,
+  generationRoute,
+  evaluationRoute,
+  observabilityRoute,
+  deliveryRoute,
   tracesRoute,
   traceRoute,
   guideRoute,
@@ -533,6 +571,7 @@ const routeTree = rootRoute.addChildren([
     runWithoutTabRoute,
     runRoute,
     outputsRoute,
+    scoresRoute,
     releasesRoute,
     changesRoute,
     bookSettingsRoute,

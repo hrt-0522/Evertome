@@ -2585,7 +2585,7 @@ export interface components {
              * Page
              * @description 発言したときに開いていた画面のページ
              */
-            page: ("books" | "settings" | "status" | "traces" | "trace" | "guide" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "changes" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
+            page: ("books" | "settings" | "status" | "traces" | "trace" | "guide" | "platform" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "scores" | "releases" | "changes" | "finish" | "revise" | "ledger" | "links" | "bookSettings") | null;
             /**
              * Proposal
              * @description system：反映した案の ID
@@ -2623,7 +2623,7 @@ export interface components {
              * @default book
              * @enum {string}
              */
-            page?: "books" | "settings" | "status" | "traces" | "trace" | "guide" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "releases" | "changes" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
+            page?: "books" | "settings" | "status" | "traces" | "trace" | "guide" | "platform" | "book" | "intake" | "docs" | "chapters" | "chapter" | "runs" | "run" | "outputs" | "scores" | "releases" | "changes" | "finish" | "revise" | "ledger" | "links" | "bookSettings";
             /**
              * Text
              * @default
