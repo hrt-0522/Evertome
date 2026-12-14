@@ -1,7 +1,7 @@
 """英語の画面がグラフ・ノード・矢印の名前を訳せるか（#440）。
 
 名前の日本語はグラフの定義（application/phases/*/graphs.py）が持ち、API はそのまま返す。
-英語は画面の辞書 web/src/i18n/locales/graphs.en.json が ID で引く。グラフを足したり
+英語は画面の辞書 clients/web/src/i18n/locales/graphs.en.json が ID で引く。グラフを足したり
 ノードの名前を変えたりしたら、辞書にも足す。
 """
 
@@ -12,7 +12,7 @@ import pytest
 
 from evertome.application.app import FINISH_GRAPHS, PLAN, REVISE_GRAPHS, WRITE_GRAPHS
 
-DICTIONARY = Path(__file__).parents[2] / "web/src/i18n/locales/graphs.en.json"
+DICTIONARY = Path(__file__).parents[2] / "clients/web/src/i18n/locales/graphs.en.json"
 GRAPHS = (PLAN, *WRITE_GRAPHS, *FINISH_GRAPHS, *REVISE_GRAPHS)
 
 

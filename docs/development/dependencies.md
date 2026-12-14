@@ -1,6 +1,6 @@
 # 依存とライセンス
 
-Evertome が使っている部品・書体・外のサービスと、そのライセンスと注意点です。道具そのものは MIT ライセンスです（[LICENSE](../../LICENSE)、[ADR 0043](../adr/0043-mit-license.md)）。バージョンの正本は uv.lock（Python）と web/package-lock.json（画面）で、ここには主なものだけを載せます。
+Evertome が使っている部品・書体・外のサービスと、そのライセンスと注意点です。道具そのものは MIT ライセンスです（[LICENSE](../../LICENSE)、[ADR 0043](../adr/0043-mit-license.md)）。バージョンの正本は uv.lock（Python）と clients/web/package-lock.json（画面）で、ここには主なものだけを載せます。
 
 ## 1. 一覧の作り方
 
@@ -12,8 +12,8 @@ Evertome が使っている部品・書体・外のサービスと、そのラ�
 # Python（uv.lock のとおりに入れた環境の全部）
 uv run --with pip-licenses pip-licenses --from=mixed --format=markdown
 
-# 画面（本番に入るものだけ。先に cd web && npm ci）
-cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
+# 画面（本番に入るものだけ。先に cd clients/web && npm ci）
+cd clients/web && npx --yes license-checker-rseidelsohn@4 --production --summary
 ```
 
 ## 2. Python
@@ -45,7 +45,7 @@ cd web && npx --yes license-checker-rseidelsohn@4 --production --summary
 | axe-playwright-python | 画面のテストで使う axe-core の本体（同梱の `axe.min.js` だけを使う。#370） | MIT（LICENSE のファイル。メタデータには書いていないので、ライセンスの検査の例外に入れた）。中の axe-core は MPL-2.0 |
 | hatchling（build-system） | パッケージを組む | MIT |
 
-## 3. 画面（web/）
+## 3. 画面（clients/web/）
 
 ### 3.1 ビルドした画面に入るもの（dependencies）
 
@@ -75,7 +75,7 @@ vite・@vitejs/plugin-react・tailwindcss・@tailwindcss/vite・prettier・prett
 | もの | 使い道 | 条件と注意 |
 | --- | --- | --- |
 | Noto Sans JP（可変ウェイト） | 本のサイトの書体。adapters/rendering/theme/fonts/ に同梱し、site/assets/fonts/ に写す | SIL Open Font License 1.1（同梱の LICENSE）。本と一緒に配ってよい。書体だけを売るのは不可 |
-| Inter・JetBrains Mono・Noto Sans JP（可変ウェイト） | 画面の書体。@fontsource-variable の 3 つを web/ の依存に入れ、ビルドした画面に同梱する（外のサーバーにはつながない。#275） | SIL Open Font License 1.1 |
+| Inter・JetBrains Mono・Noto Sans JP（可変ウェイト） | 画面の書体。@fontsource-variable の 3 つを clients/web/ の依存に入れ、ビルドした画面に同梱する（外のサーバーにはつながない。#275） | SIL Open Font License 1.1 |
 | Claude Code 本体 | claude-agent-sdk が同梱し、エージェントを動かす | オープンソースではなく、Anthropic の利用条件に従う。サブスクのログインは個人の利用だけ（[ADR 0009](../adr/0009-personal-use-subscription.md)）。配る版では各自の API キー（[ADR 0031](../adr/0031-separate-app-login.md)） |
 | Chromium | Playwright が落として使う | BSD-3-Clause ほか（Chromium のライセンス一式）。本には入らない |
 | git | 本のバージョンの記録・控え・公開 | GPL-2.0。別のプログラムとして呼ぶだけ |

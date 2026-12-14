@@ -19,7 +19,7 @@ from typing import Any
 EXEMPT_PREFIXES = ("dependabot/",)
 NO_DOCS_PATTERN = re.compile(r"^\s*文書の変更なし[:：]\s*(?P<reason>\S.*)$", re.MULTILINE)
 # 変えても文書の対象にしないもの
-IGNORED = ("tests/*", "docs/site/data/generated.js", "uv.lock", "web/package-lock.json")
+IGNORED = ("tests/*", "docs/site/data/generated.js", "uv.lock", "clients/web/package-lock.json")
 
 MANUAL = "src/evertome/manual/*"
 DESIGN = "docs/design/*"
@@ -56,7 +56,7 @@ def rules_for(path: str, status: str) -> list[Rule]:
     if matches(path, IGNORED) or path.startswith("docs/") or fnmatch(path, MANUAL):
         return []
     found: list[Rule] = []
-    if path.startswith(("web/src/", "src/evertome/entrypoints/api/")):
+    if path.startswith(("clients/web/src/", "src/evertome/entrypoints/api/")):
         found.append(SCREEN)
     if path == "pyproject.toml" or (
         fnmatch(path, SOURCE) and status in ("added", "removed", "renamed")

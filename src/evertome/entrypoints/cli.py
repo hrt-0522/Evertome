@@ -213,9 +213,12 @@ def write_openapi(check: bool) -> int:
 WEB_BUILD_MESSAGES = {
     "installed": "ソースに合う画面を Release から受け取って入れました",
     "current": "画面はソースに合っています",
-    "local-build": "手元でビルドした画面があるので、そのまま使います（入れ直すなら static を消す）",
+    "local-build": (
+        "手元でビルドした画面（clients/web/dist）を配ります（Release から受け取るなら dist を消す）"
+    ),
     "unavailable": (
-        "ソースに合う画面がまだ Release にありません（CI のビルドを待つか、web で npm run build）"
+        "ソースに合う画面がまだ Release にありません"
+        "（CI のビルドを待つか、clients/web で npm run build）"
     ),
     "broken": "Release の画面のビルドが壊れていました",
     "no-source": "git の外なので、画面のソースの印が分かりません",

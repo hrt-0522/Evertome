@@ -1,6 +1,6 @@
 """画面のファビコン（#413）：配った index.html が指すアイコンが、画像として返る。
 
-元の絵は web/src/assets/icons/icon.svg。favicon.ico と apple-touch-icon.png は
+元の絵は clients/web/src/assets/icons/icon.svg。favicon.ico と apple-touch-icon.png は
 scripts/build_favicons.py が SVG から作る。
 """
 

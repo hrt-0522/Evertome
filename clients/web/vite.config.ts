@@ -2,7 +2,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-// ビルドした画面は Python のパッケージの中に置き、FastAPI が配る
+// ビルドした画面はこのフォルダの dist に置く。サーバーのフォルダには書き出さない（#496）。
+// サーバーは手元のビルド（dist）があればそれを、なければ Release から受け取ったものを配る
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   // tsconfig.json の paths（@/ → src/）を読む。shadcn の CLI が出す部品は @/components/ui/... から読む（#400）
@@ -10,7 +11,7 @@ export default defineConfig({
   // 画面の場所はふつうのパス（/books/...）。どの深さのページからも同じファイルを読むよう、根からのパスにする（#353）
   base: "/",
   build: {
-    outDir: "../src/evertome/entrypoints/api/static",
+    outDir: "dist",
     emptyOutDir: true,
     chunkSizeWarningLimit: 1500,
   },

@@ -10,7 +10,7 @@ Evertome には 5 つの入口がある。どれも `/api/v1` だけを呼び、
  人（机）            人（外出先）        人（ターミナル）     エージェント（Claude）
    |                    |                   |                    |
  画面 / デスクトップ    モバイル            textbook             MCP（/mcp）
- （web/ の React）    （同じ Tauri の殻）   （Python）           （Python）
+ （clients/web）       （同じ Tauri の殻）   （Python）           （Python）
    |  クッキー / PKCE   |  PKCE              |  デバイスフロー     |  OAuth 2.1（read・operate）
    └──────────────┬─────┴────────────────────┴────────────────────┘
                   |  /api/v1（OpenAPI 3.1 から作った呼び出し側のコード）
@@ -20,13 +20,28 @@ Evertome には 5 つの入口がある。どれも `/api/v1` だけを呼び、
            運用の道具 textbook-server（サーバーの上で直接動く。入口ではない）
 ```
 
+### 置き場（[ADR 0093](../../adr/0093-clients-folder.md)）
+
+クライアントは同じリポジトリの `clients/` の下に置く。サーバーは `src/evertome/`。両方をつなぐのは `api/openapi.json` だけ。
+
+```text
+src/evertome/      サーバー（API・MCP・ワーカー・運用のコマンド）
+api/openapi.json   クライアントとサーバーの約束
+clients/
+├── web/           画面（ビルドは clients/web/dist。git に入れない）
+├── app/           Tauri（デスクトップとモバイルで 1 つ。#154・#155）
+└── python/        呼び出し側の部品と、利用者向けの CLI（#152）
+```
+
+clients/ の下は、サーバーのフォルダ（`src/evertome`）を名指ししない（読まない・書き出さない）。`tests/test_client_layout.py` が確かめる。MCP は、Claude などがつなぎに来るサーバーの窓口なので、サーバーに置く。
+
 ## 2. 入口ごとの違い
 
 | | [画面](web.md) | [デスクトップ](desktop.md) | [モバイル](mobile.md) | [CLI](cli.md) | [MCP](mcp.md) |
 | --- | --- | --- | --- | --- | --- |
 | 使う人 | 本を作る人 | 本を作る人 | 本を作る人（外出先） | 本を作る人・スクリプト | Claude などのエージェント |
 | できる操作 | 全部 | 全部（画面と同じ） | 見る・要件定義とチャット・修正項目の採用・Start と Stop | 全部 | 全部（範囲の中で） |
-| 作り | web/（React・Vite） | apps/desktop（Tauri 2 に web/ を組み込む。サーバーは同梱しない） | apps/desktop と同じ殻（iOS・Android） | `textbook`（Python） | `entrypoints/mcp/`（Python、サーバーの機械で動く別のプロセス。リモートの HTTP で `/mcp` に出す） |
+| 作り | clients/web/（React・Vite） | clients/app/（Tauri 2 に clients/web/ を組み込む。サーバーは同梱しない） | clients/app/ と同じ殻（iOS・Android） | clients/python/（`evertome` の利用者向けのコマンド） | `entrypoints/mcp/`（Python、サーバーの機械で動く別のプロセス。リモートの HTTP で `/mcp` に出す） |
 | 呼び出し側のコード | openapi-typescript | 画面と同じ | 画面と同じ | openapi.json から作る Python | CLI と同じ |
 | 既定の範囲 | read・operate・admin | read・operate・admin | read・operate | read・operate（admin は明示） | read・operate |
 | ログインの流れ（[ADR 0044](../../adr/0044-sso-with-external-identity-provider.md)） | 認可コード＋PKCE をサーバーが行い、クッキー（この Mac の画面は提供元なし） | OS のブラウザで認可コード＋PKCE、トークンはキーチェーン | デスクトップと同じ（Keychain・Keystore） | デバイスフロー、トークンはキーチェーン（無人は client credentials） | MCP の仕様の OAuth 2.1 |

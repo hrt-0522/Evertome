@@ -18515,7 +18515,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/entrypoints/web_build.py",
-   "summary": "ビルドした画面を Release から受け取って入れる（#495、ADR 0090）。"
+   "summary": "配る画面を決め、ビルドした画面を Release から受け取って入れる（#495・#496、ADR 0090・0093）。"
   },
   {
    "path": "evertome/entrypoints/worker.py",

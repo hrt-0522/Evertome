@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
-    "api:types": "npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript ../api/openapi.json --default-non-nullable=false -o src/api/schema.d.ts",
+    "api:types": "npx --yes -p typescript@5.9.3 -p openapi-typescript@7.13.0 openapi-typescript ../../api/openapi.json --default-non-nullable=false -o src/api/schema.d.ts",
     "ui": "npx --yes shadcn@4.24.1",
     "ui:diff": "for part in alert badge button card dialog input sheet table tabs textarea; do npx --yes shadcn@4.24.1 add $part --diff; done",
     "test": "vitest run"

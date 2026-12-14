@@ -70,7 +70,7 @@ typeCheckingMode = "standard"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["books", "web"]
+extend-exclude = ["books", "clients/web"]
 
 [tool.ruff.lint]
 select = ["E", "F", "B", "UP", "I"]

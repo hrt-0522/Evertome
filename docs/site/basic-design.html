@@ -48,7 +48,7 @@
           <div class="card"><div class="kind-line" style="background: var(--kind-application)"></div><h4>application</h4><p>本の作り方：フェーズのグラフと役、見回り、要件定義とチャット欄のターン、台帳・修正項目の手順、機械の検査、ページを組む。</p></div>
           <div class="card"><div class="kind-line" style="background: var(--kind-adapter)"></div><h4>adapters</h4><p>Claude Agent SDK、books/ の状態のファイル、Tailwind・Playwright、プロセスの起動、通知、テスト用の作り物。</p></div>
           <div class="card"><div class="kind-line" style="background: var(--kind-entry)"></div><h4>entrypoints</h4><p>textbook コマンド、画面の API（FastAPI のルーター）、launchd の設定、部品の組み立て（open_book・make_supervisor）。</p></div>
-          <div class="card"><div class="kind-line" style="background: var(--kind-screen)"></div><h4>web</h4><p>画面（React + TypeScript + Vite）。ビルドしたものを entrypoints/api/static に置き、サーバーが配る。</p></div>
+          <div class="card"><div class="kind-line" style="background: var(--kind-screen)"></div><h4>clients/web</h4><p>画面（React + TypeScript + Vite）。ビルドしたものは git に入れず、CI が Release に置き、サーバーが起動するときに受け取って配る（ADR 0090・0093）。</p></div>
         </div>
       </section>
 

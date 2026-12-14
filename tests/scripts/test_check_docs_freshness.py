@@ -27,8 +27,8 @@ def test_behavior_change_with_design_doc_passes():
 
 
 def test_screen_change_needs_manual_or_design():
-    assert freshness.problems(changed("web/src/App.tsx"), "")
-    files = changed("web/src/App.tsx", "src/evertome/manual/index.md")
+    assert freshness.problems(changed("clients/web/src/App.tsx"), "")
+    files = changed("clients/web/src/App.tsx", "src/evertome/manual/index.md")
     assert freshness.problems(files, "") == []
 
 

@@ -2,7 +2,7 @@ window.TC_DOCS = window.TC_DOCS || {};
 window.TC_DOCS.architecture = {
  "columns": [
   {"id": "actor", "label": "人と起点", "folder": ""},
-  {"id": "screen", "label": "画面", "folder": "web/src"},
+  {"id": "screen", "label": "画面", "folder": "clients/web/src"},
   {"id": "entry", "label": "API・組み立て", "folder": "entrypoints"},
   {"id": "application", "label": "ユースケース", "folder": "application"},
   {"id": "workflow", "label": "エンジン", "folder": "workflow"},
@@ -24,12 +24,12 @@ window.TC_DOCS.architecture = {
   {"id": "author", "column": "actor", "row": 1, "name": "著者", "sub": "ブラウザで 127.0.0.1:8765", "code": [], "description": "道具を使う人（本人だけ）。すべての操作は 1 つの Web 画面から行い、ターミナルは使わない。"},
   {"id": "launchd", "column": "actor", "row": 4, "name": "launchd", "sub": "サーバーを常駐させる", "code": ["src/evertome/entrypoints/launchd.py"], "description": "Mac のログイン時に画面のサーバー（textbook serve）を起こし、落ちたら起こし直す。ループのプロセスはサーバーが起こすので、launchd は知らない。"},
 
-  {"id": "screen_books", "column": "screen", "row": 0, "name": "本の一覧・本のトップ", "sub": "BooksPage・BookPage・ControlBar", "code": ["web/src/pages/BooksPage.tsx", "web/src/pages/BookPage.tsx", "web/src/components/book/ControlBar.tsx"], "description": "本の一覧と新しい本。本のトップでは状態と進み具合、Start・Stop・新しいコードで続きから、を出す。3 秒ごとに本の状態を読み直す（useBook）。"},
-  {"id": "screen_intake", "column": "screen", "row": 1, "name": "要件定義", "sub": "IntakePage", "code": ["web/src/pages/IntakePage.tsx"], "description": "左に対話、右に要件書の下書き。答えを送ったあとは 1.2 秒ごとに状態を読み直し、考え中の表示とエージェントの答えを出す。"},
-  {"id": "screen_runs", "column": "screen", "row": 3, "name": "実行・トレース", "sub": "RunsPage・OverviewPage・TracePage", "code": ["web/src/pages/RunsPage.tsx", "web/src/pages/OverviewPage.tsx", "web/src/pages/TracePage.tsx", "web/src/api/useRunData.ts"], "description": "実行の一覧、グラフの上の今の位置、スパンの木（トレース）。開いている実行は Server-Sent Events（EventSource）で変わったファイルだけを受け取る。"},
-  {"id": "screen_finish", "column": "screen", "row": 4, "name": "仕上げ", "sub": "FinishPage", "code": ["web/src/pages/FinishPage.tsx"], "description": "仕上げの報告（レビューの指摘、直したことと差分、機械の検査）を読む。ここで決めることはない（#41）。"},
-  {"id": "screen_revise", "column": "screen", "row": 5, "name": "修正・決めごと台帳", "sub": "RevisePage", "code": ["web/src/pages/RevisePage.tsx"], "description": "修正項目の一覧（候補・採用・直し中・要確認・直した・見送り）と、台帳の候補の承認・却下・書き換え。"},
-  {"id": "screen_chat", "column": "screen", "row": 6, "name": "チャット欄", "sub": "ChatPanel（どのページでも）", "code": ["web/src/components/layout/ChatPanel.tsx"], "description": "使い方の説明役。「修正」のページでは修正項目の案も出す。送ったあとは 1 秒ごとに読み直す。"},
+  {"id": "screen_books", "column": "screen", "row": 0, "name": "本の一覧・本のトップ", "sub": "BooksPage・BookPage・ControlBar", "code": ["clients/web/src/pages/BooksPage.tsx", "clients/web/src/pages/BookPage.tsx", "clients/web/src/components/book/ControlBar.tsx"], "description": "本の一覧と新しい本。本のトップでは状態と進み具合、Start・Stop・新しいコードで続きから、を出す。3 秒ごとに本の状態を読み直す（useBook）。"},
+  {"id": "screen_intake", "column": "screen", "row": 1, "name": "要件定義", "sub": "IntakePage", "code": ["clients/web/src/pages/IntakePage.tsx"], "description": "左に対話、右に要件書の下書き。答えを送ったあとは 1.2 秒ごとに状態を読み直し、考え中の表示とエージェントの答えを出す。"},
+  {"id": "screen_runs", "column": "screen", "row": 3, "name": "実行・トレース", "sub": "RunsPage・OverviewPage・TracePage", "code": ["clients/web/src/pages/RunsPage.tsx", "clients/web/src/pages/OverviewPage.tsx", "clients/web/src/pages/TracePage.tsx", "clients/web/src/api/useRunData.ts"], "description": "実行の一覧、グラフの上の今の位置、スパンの木（トレース）。開いている実行は Server-Sent Events（EventSource）で変わったファイルだけを受け取る。"},
+  {"id": "screen_finish", "column": "screen", "row": 4, "name": "仕上げ", "sub": "FinishPage", "code": ["clients/web/src/pages/FinishPage.tsx"], "description": "仕上げの報告（レビューの指摘、直したことと差分、機械の検査）を読む。ここで決めることはない（#41）。"},
+  {"id": "screen_revise", "column": "screen", "row": 5, "name": "修正・決めごと台帳", "sub": "RevisePage", "code": ["clients/web/src/pages/RevisePage.tsx"], "description": "修正項目の一覧（候補・採用・直し中・要確認・直した・見送り）と、台帳の候補の承認・却下・書き換え。"},
+  {"id": "screen_chat", "column": "screen", "row": 6, "name": "チャット欄", "sub": "ChatPanel（どのページでも）", "code": ["clients/web/src/components/layout/ChatPanel.tsx"], "description": "使い方の説明役。「修正」のページでは修正項目の案も出す。送ったあとは 1 秒ごとに読み直す。"},
 
   {"id": "api_guard", "column": "entry", "row": 0, "name": "RequestGuard", "sub": "Host・トークン・範囲", "code": ["src/evertome/entrypoints/api/security.py", "src/evertome/entrypoints/api/deps.py", "src/evertome/adapters/auth/oidc.py"], "description": "Host が受け付ける名前でなければ 421。全部の操作で、ID 提供元のアクセストークン（Bearer）か画面のクッキーを確かめ、なければ 401、範囲（read・operate・admin）が足りなければ 403。クッキーで来た書き換えは送り元（Origin）も確かめる。書き換えは監査の記録に残す（#151）。"},
   {"id": "api_books", "column": "entry", "row": 1, "name": "routers/books", "sub": "一覧・作る・Start・Stop・site/", "code": ["src/evertome/entrypoints/api/routers/books.py"], "description": "本の一覧と詳細（見回りの状態を足す）、新しい本、Start・Restart・Stop、書き出した本（site/）の配信、成果物の一覧。"},
@@ -250,7 +250,7 @@ window.TC_DOCS.architecture = {
    "steps": [
     {"from": "wf_runner", "to": "wf_tracer", "title": "ノード・ツール・待ちをスパンにする", "detail": "OpenTelemetry の GenAI の名前に寄せた属性（モデル、トークン、ツール）を付ける。"},
     {"from": "wf_tracer", "to": "fs_runs", "title": "spans.jsonl に足し、live.json を書く", "detail": "終わったスパンは 1 行ずつ追記、開いているスパンは live.json に置き換えで書く。"},
-    {"from": "screen_runs", "to": "api_events", "title": "GET /api/v1/events?after=…", "detail": "画面全体で 1 本の EventSource を開く（web/src/api/useEvents.ts）。先に JSON で今の番号を受け取り、その続きから流してもらう。"},
+    {"from": "screen_runs", "to": "api_events", "title": "GET /api/v1/events?after=…", "detail": "画面全体で 1 本の EventSource を開く（clients/web/src/api/useEvents.ts）。先に JSON で今の番号を受け取り、その続きから流してもらう。"},
     {"from": "api_events", "to": "fs_runs", "title": "変わったところを見つける", "detail": "1 秒ごとに、新しい 3 つの実行の run.json・graph.json・checkpoint.json・live.json・domain.json・spans.jsonl の更新時刻と大きさを比べ、run.updated・run.spans_appended を出す。"},
     {"from": "screen_runs", "to": "api_runs", "title": "知らせの来たものだけ読み直す", "detail": "run.updated なら概要を、run.spans_appended なら持っている cursor から先のスパンだけを読む。ブラウザを閉じれば切れる。読むだけなので、実行には影響しない。"}
    ]
