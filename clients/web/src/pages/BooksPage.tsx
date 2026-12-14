@@ -20,28 +20,28 @@ export function BooksPage() {
     <div className="mx-auto max-w-6xl">
       <div className="mb-5 flex items-end justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.books}</h1>
+          <h1 className="text-foreground text-xl font-semibold">{SHELL_LABELS.books}</h1>
           <p className="text-muted-foreground text-[13px]">{t("books.about")}</p>
         </div>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={load}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-[12px] text-slate-300 hover:bg-white/10"
+            className="bg-muted text-foreground hover:bg-accent inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px]"
           >
             <RefreshCw size={13} /> {t("books.reload")}
           </button>
           <button
             type="button"
             onClick={() => setCreating(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12px] font-medium text-slate-950 hover:bg-cyan-300"
+            className="bg-primary/90 text-primary-foreground hover:bg-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium"
           >
             <Plus size={13} /> {t("books.newBook")}
           </button>
         </div>
       </div>
       <LoginNotice />
-      {error && <div className="mb-4 rounded-lg bg-rose-500/10 px-3 py-2 text-[12px] text-rose-200">{error}</div>}
+      {error && <div className="bg-destructive/10 text-destructive mb-4 rounded-lg px-3 py-2 text-[12px]">{error}</div>}
       {books === null && !error && (
         <div className="text-muted-foreground py-10 text-center text-[13px]" role="status">
           {t("books.loading")}
@@ -77,7 +77,7 @@ function LoginNotice() {
     <Alert role="status" className="mb-5" data-login-notice={login.state}>
       <AlertDescription>
         {t(`books.login.${login.state}`)}{" "}
-        <Link {...settingsLink()} className="text-cyan-300 underline">
+        <Link {...settingsLink()} className="text-primary underline">
           {SHELL_LABELS.settings}
         </Link>
         {t("books.login.after")}
@@ -91,30 +91,30 @@ function ProjectCard({ summary }: { summary: BookSummary }) {
   const { book, status } = summary;
   const latest = status?.latest_run;
   return (
-    <div data-book-card className="glass group relative rounded-2xl transition hover:ring-1 hover:ring-cyan-400/30">
+    <div data-book-card className="glass group hover:ring-primary/30 relative rounded-2xl transition hover:ring-1">
       <Link {...bookLink(book.id)} className="flex flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-400/10 text-violet-300">
+          <div className="bg-function/10 text-function grid h-9 w-9 shrink-0 place-items-center rounded-xl">
             <BookOpen size={18} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <div className="truncate text-[15px] font-semibold text-slate-100">{book.name}</div>
+              <div className="text-foreground truncate text-[15px] font-semibold">{book.name}</div>
               {book.simulate && (
-                <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-400/10 px-1.5 py-0.5 text-[10px] whitespace-nowrap text-amber-200">
+                <span className="bg-warning/10 text-warning inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] whitespace-nowrap">
                   <FlaskConical size={10} /> {t("books.simulated")}
                 </span>
               )}
             </div>
             <div className="text-muted-foreground truncate text-[12px]">{book.id}</div>
           </div>
-          <ArrowRight size={16} className="text-muted-foreground mt-1 group-hover:text-cyan-300" />
+          <ArrowRight size={16} className="text-muted-foreground group-hover:text-primary mt-1" />
         </div>
         {summary.error ? (
-          <div className="text-[12px] text-rose-300">{summary.error}</div>
+          <div className="text-destructive text-[12px]">{summary.error}</div>
         ) : (
-          <div className="flex flex-wrap items-center gap-2 text-[12px] text-slate-400">
-            <span className={`h-2 w-2 rounded-full ${status?.alive ? "blink bg-cyan-300" : "bg-slate-600"}`} />
+          <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-[12px]">
+            <span className={`h-2 w-2 rounded-full ${status?.alive ? "blink bg-primary" : "bg-secondary"}`} />
             {status?.alive ? t("books.alive") : t("books.stopped")}
             {latest && <StatusBadge status={latest.status} />}
             {latest && (

@@ -118,7 +118,7 @@ export function GraphView({
       const name = `${edge.source}→${edge.target}`;
       const count = counts[`${graph.name}:${name}`] ?? 0;
       const isLast = lastEdge === name;
-      const color = isLast ? "#22d3ee" : count > 0 ? "rgba(148,163,184,0.75)" : "rgba(100,116,139,0.35)";
+      const color = isLast ? "var(--primary)" : count > 0 ? "var(--muted-foreground)" : "var(--input)";
       const condition = edge.when ? ` [${edge.when}]` : "";
       return {
         id: `${name}#${index}`,
@@ -127,8 +127,12 @@ export function GraphView({
         type: "smoothstep",
         animated: isLast,
         label: `${edgeName(graph.name, edge.source, edge.on, edge.label) || (edge.on === "*" ? i18n.t("graph.otherwise") : edge.on)}${condition}${count ? `  ×${count}` : ""}`,
-        labelStyle: { fill: isLast ? "#a5f3fc" : "#94a3b8", fontSize: 10, fontFamily: "JetBrains Mono Variable" },
-        labelBgStyle: { fill: "#0a0e16", fillOpacity: 0.9 },
+        labelStyle: {
+          fill: isLast ? "var(--primary)" : "var(--muted-foreground)",
+          fontSize: 10,
+          fontFamily: "JetBrains Mono Variable",
+        },
+        labelBgStyle: { fill: "var(--card)", fillOpacity: 0.9 },
         labelBgPadding: [4, 2] as [number, number],
         labelBgBorderRadius: 4,
         style: {
@@ -153,7 +157,7 @@ export function GraphView({
         proOptions={{ hideAttribution: true }}
         colorMode="dark"
       >
-        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(148,163,184,0.12)" />
+        <Background variant={BackgroundVariant.Dots} gap={22} size={1} color="rgba(70,50,20,0.14)" />
         <Controls showInteractive={false} />
         <FocusOnNode position={focusNodeId ? (positions[focusNodeId] ?? null) : null} />
       </ReactFlow>

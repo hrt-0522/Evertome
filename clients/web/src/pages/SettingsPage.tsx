@@ -16,7 +16,7 @@ export function SettingsPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-100">{SHELL_LABELS.settings}</h1>
+        <h1 className="text-foreground text-xl font-semibold">{SHELL_LABELS.settings}</h1>
         <p className="text-muted-foreground text-[13px]">{t("settings.about")}</p>
       </div>
       <LanguageSettings />
@@ -35,15 +35,15 @@ function LanguageSettings() {
     <section className="glass space-y-3 rounded-2xl p-4">
       <fieldset className="space-y-2">
         <legend className="flex items-center gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+          <span className="bg-primary/10 text-primary grid h-9 w-9 shrink-0 place-items-center rounded-xl">
             <Languages size={17} />
           </span>
-          <span className="text-[14px] font-semibold text-slate-100">{t("settings.language.section")}</span>
+          <span className="text-foreground text-[14px] font-semibold">{t("settings.language.section")}</span>
         </legend>
         <p className="text-muted-foreground text-[12px]">
           {t("settings.language.about")} {t("settings.language.untranslated")}
         </p>
-        <div className="flex gap-4 text-[13px] text-slate-200">
+        <div className="text-foreground flex gap-4 text-[13px]">
           {LANGUAGES.map((language) => (
             <label key={language} lang={language} className="flex items-center gap-2">
               <input
@@ -69,22 +69,22 @@ function ServerStatus() {
   return (
     <section aria-label={t("settings.server.section")} className="glass space-y-3 rounded-2xl p-4">
       <div className="flex items-center gap-3">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-400/10 text-violet-300">
+        <div className="bg-function/10 text-function grid h-9 w-9 shrink-0 place-items-center rounded-xl">
           <Server size={17} />
         </div>
-        <div className="text-[14px] font-semibold text-slate-100">{t("settings.server.section")}</div>
+        <div className="text-foreground text-[14px] font-semibold">{t("settings.server.section")}</div>
       </div>
-      {error && <p className="text-[12px] text-rose-400">{error}</p>}
+      {error && <p className="text-destructive text-[12px]">{error}</p>}
       {server && (
         <dl className="grid grid-cols-[10rem_1fr] gap-x-3 gap-y-1 text-[12.5px]">
           <dt className="text-muted-foreground">{t("settings.server.apiVersion")}</dt>
-          <dd className="font-mono text-slate-200">{server.api_version}</dd>
+          <dd className="text-foreground font-mono">{server.api_version}</dd>
           <dt className="text-muted-foreground">{t("settings.server.booksDir")}</dt>
-          <dd className="font-mono break-all text-slate-200">{server.books_dir}</dd>
+          <dd className="text-foreground font-mono break-all">{server.books_dir}</dd>
           <dt className="text-muted-foreground">{t("settings.server.startedAt")}</dt>
-          <dd className="text-slate-200">{formatDateTime(new Date(server.started_at * 1000).toISOString())}</dd>
+          <dd className="text-foreground">{formatDateTime(new Date(server.started_at * 1000).toISOString())}</dd>
           <dt className="text-muted-foreground">{t("settings.server.code")}</dt>
-          <dd className={server.code_outdated ? "text-amber-200" : "text-slate-200"}>
+          <dd className={server.code_outdated ? "text-warning" : "text-foreground"}>
             {server.code_outdated ? t("settings.server.outdated") : t("settings.server.latest")}
           </dd>
         </dl>

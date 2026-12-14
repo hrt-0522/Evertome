@@ -34,7 +34,7 @@
 | 部分 | 定番で作るなら | うち | 区分 | 線 | 決めたところ |
 | --- | --- | --- | --- | --- | --- |
 | トレースの記録 | OpenTelemetry SDK＋OTLP＋Collector | `workflow/tracing/tracer.py`（名前は OpenTelemetry の GenAI の決まり、書き先は spans.jsonl）。これから OpenTelemetry SDK と OTLP に移す | 自作（移す予定） | 1 | [0008](../adr/0008-graph-engine-with-otel.md)・[0037](../adr/0037-otlp-and-contracts-first.md) |
-| メトリクス | OpenTelemetry のメトリクス、Prometheus | spans.jsonl を画面を開くたびに集計（`workflow/tracing/metrics.py`） | 自作 | 1 | [design/observability.md](../design/observability.md) |
+| メトリクス | OpenTelemetry のメトリクス、Prometheus | spans.jsonl を画面を開くたびに集計（`observability/domain/aggregation.py`） | 自作 | 1 | [design/observability.md](../design/observability.md) |
 | トレースを探る画面 | Phoenix、Langfuse、Jaeger | 画面の「実行」（自作）。これから Phoenix を手元で | 自作→既製 | 2 | [0037](../adr/0037-otlp-and-contracts-first.md) |
 | 外からの採点（道具が良くなったか） | Inspect、promptfoo、Phoenix の評価 | まだ作っていない（設計だけ） | ― | ― | [0038](../adr/0038-split-gate-and-external-grading.md)・[design/evaluation.md](../design/evaluation.md) |
 

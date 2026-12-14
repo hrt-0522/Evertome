@@ -71,10 +71,10 @@ export function RolesPage({ data }: { data: RunData }) {
 
   return (
     <div className="space-y-6">
-      <p className="text-[12.5px] text-slate-400">{t("roles.about")}</p>
+      <p className="text-muted-foreground text-[12.5px]">{t("roles.about")}</p>
       {groupRoles(graphs, roles).map((group) => (
         <section key={group.title} className="space-y-3">
-          <h2 className="text-[13px] font-semibold tracking-wide text-slate-300">
+          <h2 className="text-foreground text-[13px] font-semibold tracking-wide">
             {group.title}
             <span className="text-muted-foreground ml-2 text-[11.5px] font-normal">
               {t("roles.count", { count: group.roles.length })}
@@ -99,7 +99,7 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
       className="min-w-0"
       title={
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-slate-100">{label}</span>
+          <span className="text-foreground truncate">{label}</span>
           <span className="text-muted-foreground truncate font-mono text-[10.5px] font-normal">{role.name}</span>
         </span>
       }
@@ -112,7 +112,7 @@ function RoleCard({ role, label, usage }: { role: RoleDescription; label: string
       }
     >
       <div className="space-y-3 text-[12px]">
-        {role.description && <p className="text-slate-300">{role.description}</p>}
+        {role.description && <p className="text-foreground">{role.description}</p>}
         <div>
           <div className="text-muted-foreground mb-1 text-[11px]">{t("roles.tools")}</div>
           <div className="flex flex-wrap gap-1">
@@ -147,7 +147,7 @@ function Row({ term, value, mono = false }: { term: string; value: string; mono?
   return (
     <>
       <dt className="text-muted-foreground">{term}</dt>
-      <dd className={`truncate text-slate-300 ${mono ? "font-mono" : ""}`} title={value}>
+      <dd className={`text-foreground truncate ${mono ? "font-mono" : ""}`} title={value}>
         {value}
       </dd>
     </>
@@ -171,12 +171,12 @@ function Skills({ role, usage }: { role: RoleDescription; usage: SkillUsage | un
           const Icon = loaded === false ? CircleAlert : used ? CheckCircle2 : CircleDashed;
           const tone =
             loaded === false
-              ? "text-rose-300"
+              ? "text-destructive"
               : used
-                ? "text-lime-300"
+                ? "text-success"
                 : required && usage
-                  ? "text-amber-300"
-                  : "text-slate-400";
+                  ? "text-warning"
+                  : "text-muted-foreground";
           const label =
             usage === undefined
               ? t("roles.skill.notRun")
@@ -190,7 +190,7 @@ function Skills({ role, usage }: { role: RoleDescription; usage: SkillUsage | un
           return (
             <li key={skill} className="flex min-w-0 items-center gap-2">
               <Icon size={13} className={`shrink-0 ${tone}`} />
-              <span className="truncate font-mono text-slate-200">{skill}</span>
+              <span className="text-foreground truncate font-mono">{skill}</span>
               {required && <Pill tone="amber">{t("roles.required")}</Pill>}
               <span className={`ml-auto shrink-0 text-[11px] ${tone}`}>{label}</span>
             </li>

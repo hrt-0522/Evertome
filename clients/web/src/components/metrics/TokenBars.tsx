@@ -33,7 +33,7 @@ export function TokenBars({ buckets, height }: { buckets: Record<string, Bucket>
 
   return (
     <div>
-      <ul className="mb-1 flex flex-wrap gap-x-4 gap-y-1 px-2 text-[11px] text-slate-400">
+      <ul className="text-muted-foreground mb-1 flex flex-wrap gap-x-4 gap-y-1 px-2 text-[11px]">
         {SEGMENTS.map((segment) => (
           <li key={segment.key} className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full" style={{ background: segment.color }} />
@@ -55,20 +55,20 @@ export function TokenBars({ buckets, height }: { buckets: Record<string, Bucket>
             type="category"
             dataKey="name"
             width={150}
-            tick={{ fill: "#cbd5e1", fontSize: 12 }}
+            tick={{ fill: "var(--foreground)", fontSize: 12 }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip
-            cursor={{ fill: "rgba(255,255,255,0.04)" }}
+            cursor={{ fill: "var(--muted)" }}
             contentStyle={{
-              background: "#0f1522",
-              border: "1px solid rgba(255,255,255,0.08)",
+              background: "var(--popover)",
+              border: "1px solid var(--border)",
               borderRadius: 10,
               fontSize: 12,
             }}
-            labelStyle={{ color: "#e2e8f0" }}
-            itemStyle={{ color: "#cbd5e1" }}
+            labelStyle={{ color: "var(--foreground)" }}
+            itemStyle={{ color: "var(--foreground)" }}
             formatter={(value) => formatTokens(Number(value))}
           />
           {SEGMENTS.map((segment, index) => (
@@ -78,7 +78,7 @@ export function TokenBars({ buckets, height }: { buckets: Record<string, Bucket>
               name={t(`metrics.segment.${segment.key}`)}
               stackId="tokens"
               fill={segment.color}
-              stroke="#0a0e16"
+              stroke="var(--card)"
               strokeWidth={2}
               radius={index === SEGMENTS.length - 1 ? [0, 4, 4, 0] : 0}
               maxBarSize={22}

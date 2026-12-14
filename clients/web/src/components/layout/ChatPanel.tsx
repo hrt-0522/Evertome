@@ -38,7 +38,7 @@ function takePendingInsert(): string | null {
   return text;
 }
 const PRIMARY =
-  "inline-flex items-center gap-1.5 rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
+  "inline-flex items-center gap-1.5 rounded-lg bg-primary/90 px-3 py-1.5 text-[12.5px] font-semibold text-primary-foreground hover:bg-primary disabled:opacity-40";
 
 export function useChatOpen() {
   return useStoredBoolean(OPEN_KEY, false);
@@ -69,12 +69,12 @@ export function ChatPanel({
     <aside
       aria-label={SHELL_LABELS.chat}
       style={{ width: `min(${width}px, 100vw)` }}
-      className="fixed inset-y-0 right-0 z-40 flex shrink-0 flex-col border-l border-white/5 bg-slate-950/95 shadow-2xl backdrop-blur lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:bg-black/20 lg:shadow-none"
+      className="border-border bg-popover lg:bg-inset fixed inset-y-0 right-0 z-40 flex shrink-0 flex-col border-l shadow-2xl backdrop-blur lg:sticky lg:top-0 lg:z-auto lg:h-screen lg:shadow-none"
     >
       <ResizeHandle rule={CHAT_WIDTH} width={width} onResize={onResize} side="left" label={t("chat.resize")} />
-      <header className="flex items-center justify-between border-b border-white/5 px-4 py-3">
+      <header className="border-border flex items-center justify-between border-b px-4 py-3">
         <div>
-          <div className="flex items-center gap-2 text-[13px] font-semibold text-slate-100">
+          <div className="text-foreground flex items-center gap-2 text-[13px] font-semibold">
             <Bot size={15} /> {SHELL_LABELS.chat}
           </div>
           <div className="text-muted-foreground text-[11px]">
@@ -86,7 +86,7 @@ export function ChatPanel({
           onClick={onClose}
           title={t("common.close")}
           aria-label={t("common.close")}
-          className="rounded-lg p-1.5 text-slate-400 hover:bg-white/5"
+          className="text-muted-foreground hover:bg-muted rounded-lg p-1.5"
         >
           <X size={16} />
         </button>
@@ -94,7 +94,7 @@ export function ChatPanel({
       {bookId ? (
         <ChatBody key={bookId} bookId={bookId} section={section} />
       ) : (
-        <div className="p-4 text-[13px] text-slate-400">{t("chat.noBook")}</div>
+        <div className="text-muted-foreground p-4 text-[13px]">{t("chat.noBook")}</div>
       )}
     </aside>
   );
@@ -150,7 +150,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
     <>
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
         {state && state.conversation.length === 0 && (
-          <div className="rounded-xl bg-white/[0.03] p-3 text-[13.5px] leading-relaxed text-slate-400 ring-1 ring-white/5">
+          <div className="bg-muted text-muted-foreground ring-border rounded-xl p-3 text-[13.5px] leading-relaxed ring-1">
             {t("chat.intro")}
             {section === "revise" ? t("chat.introRevise") : t("chat.introDefault")}
           </div>
@@ -171,7 +171,7 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
           />
         ))}
         {busy && (
-          <div className="flex items-start gap-2 text-[13px] text-slate-400">
+          <div className="text-muted-foreground flex items-start gap-2 text-[13px]">
             <Loader2 size={14} className="mt-0.5 animate-spin" />
             <div>
               {t("chat.thinking")}
@@ -185,11 +185,13 @@ function ChatBody({ bookId, section }: { bookId: string; section: Section }) {
         )}
         {!busy && state && <QuestionCards form={form} disabled={disabled} />}
         {(error || state?.error) && (
-          <div className="rounded-xl bg-rose-500/10 px-3 py-2 text-[13.5px] text-rose-200">{error ?? state?.error}</div>
+          <div className="bg-destructive/10 text-destructive rounded-xl px-3 py-2 text-[13.5px]">
+            {error ?? state?.error}
+          </div>
         )}
         <div ref={bottom} />
       </div>
-      <div className="border-t border-white/5 p-3">
+      <div className="border-border border-t p-3">
         <Composer
           form={form}
           disabled={disabled || !state}
@@ -229,14 +231,14 @@ function Entry({
       .flat()
       .map(String);
     return (
-      <div className="ml-8 rounded-xl bg-cyan-400/10 px-3.5 py-2.5 text-[14px] leading-[1.8] whitespace-pre-wrap text-cyan-50 ring-1 ring-cyan-400/20">
+      <div className="bg-primary/10 text-primary ring-primary/20 ml-8 rounded-xl px-3.5 py-2.5 text-[14px] leading-[1.8] whitespace-pre-wrap ring-1">
         {[...answers, entry.text].filter(Boolean).join("\n")}
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <div className="mr-2 rounded-xl bg-white/[0.04] px-3.5 py-2.5 text-[14px] leading-[1.8] text-slate-200 ring-1 ring-white/5">
+      <div className="bg-muted text-foreground ring-border mr-2 rounded-xl px-3.5 py-2.5 text-[14px] leading-[1.8] ring-1">
         <AgentMessage text={entry.text ?? ""} />
       </div>
       {entry.proposals?.map((proposal) => {
@@ -248,33 +250,33 @@ function Entry({
           <div
             key={proposal.id}
             data-proposal={proposal.id}
-            className="mr-2 rounded-xl bg-violet-400/[0.07] p-3 text-[13.5px] leading-relaxed ring-1 ring-violet-400/25"
+            className="bg-function/[0.07] ring-function/25 mr-2 rounded-xl p-3 text-[13.5px] leading-relaxed ring-1"
           >
-            <div className="mb-1 text-[12px] font-medium text-violet-300">
+            <div className="text-function mb-1 text-[12px] font-medium">
               {t("chat.proposalHeading", {
                 title: label.title,
                 targets: [...(onItem ? [proposal.item_id] : []), ...proposal.pages].join(t("chat.listSeparator")),
               })}
             </div>
             {proposal.location && (
-              <div className="text-slate-400">
+              <div className="text-muted-foreground">
                 {t("chat.location")}
                 {proposal.location}
               </div>
             )}
-            <div className="text-slate-100">
-              {onItem && <span className="text-slate-400">{t("chat.reason")}</span>}
+            <div className="text-foreground">
+              {onItem && <span className="text-muted-foreground">{t("chat.reason")}</span>}
               {proposal.problem}
             </div>
             {proposal.request && (
-              <div className="mt-1 text-slate-400">
+              <div className="text-muted-foreground mt-1">
                 {t("chat.request")}
                 {proposal.request}
               </div>
             )}
             <div className="mt-2">
               {itemId ? (
-                <Link {...revisionsLink(bookId)} className="inline-flex items-center gap-1 text-[12px] text-lime-300">
+                <Link {...revisionsLink(bookId)} className="text-success inline-flex items-center gap-1 text-[12px]">
                   <Check size={13} /> {onItem ? t("chat.appliedToItem", { itemId }) : t("chat.madeItem", { itemId })}
                 </Link>
               ) : (

@@ -108,4 +108,5 @@
 | [0091](0091-platforms-first-layers-inside.md) | 2026-12-14 | フォルダは基盤を第一の分け方にし、どの基盤の中も同じ 3 層にそろえる | 採用 |
 | [0092](0092-duckdb-reads-records-in-place.md) | 2026-12-14 | DuckDB は記録のファイルをその場で読む問い合わせの道具にし、置き場にはしない | 採用 |
 | [0093](0093-clients-folder.md) | 2026-12-14 | クライアントは同じリポジトリの clients/ の下に置き、サーバーとの境目を検査で縛る | 採用 |
+| [0094](0094-light-beige-theme-semantic-colors-only.md) | 2026-12-14 | 画面の地を明るいベージュにし、色は意味の名前でだけ書く | 採用 |
 | [0095](0095-experiments-on-subscription-token.md) | 2026-12-14 | 実験も API キーを使わず、サブスクリプションの長期トークンで動かす | 採用 |

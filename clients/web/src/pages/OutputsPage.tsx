@@ -12,9 +12,9 @@ const LATER: { icon: LucideIcon; title: string; body: () => string }[] = [
 ];
 
 const STATUS_STYLE: Record<ChapterStatus, string> = {
-  passed: "bg-lime-400/10 text-lime-300",
-  needs_human: "bg-amber-400/10 text-amber-300",
-  todo: "bg-white/5 text-slate-400",
+  passed: "bg-success/10 text-success",
+  needs_human: "bg-warning/10 text-warning",
+  todo: "bg-muted text-muted-foreground",
 };
 
 /**
@@ -27,10 +27,10 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.outputs}</h1>
-        <p className="mt-1 text-[13px] text-slate-400">
+        <h1 className="text-foreground text-[22px] font-semibold">{SECTION_LABELS.outputs}</h1>
+        <p className="text-muted-foreground mt-1 text-[13px]">
           {writing?.site ? t("outputs.ready") : t("outputs.none")} {t("outputs.publishBefore")}{" "}
-          <Link {...releasesLink(book.id)} className="text-cyan-300 underline">
+          <Link {...releasesLink(book.id)} className="text-primary underline">
             {SECTION_LABELS.releases}
           </Link>
           {t("outputs.publishAfter")}
@@ -38,26 +38,26 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
       </div>
       <div className="glass rounded-2xl p-5">
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-400/10 text-cyan-300">
+          <div className="bg-primary/10 text-primary grid h-10 w-10 place-items-center rounded-xl">
             <BookOpen size={20} />
           </div>
           <div className="flex-1">
-            <div className="text-[15px] font-semibold text-slate-100">{t("outputs.html")}</div>
-            <div className="text-[12.5px] text-slate-400">{t("outputs.htmlAbout")}</div>
+            <div className="text-foreground text-[15px] font-semibold">{t("outputs.html")}</div>
+            <div className="text-muted-foreground text-[12.5px]">{t("outputs.htmlAbout")}</div>
           </div>
           {writing?.site && (
             <a
               href={siteHref(book.id)}
               target="_blank"
               rel="noreferrer"
-              className="rounded-lg bg-cyan-400/90 px-3.5 py-1.5 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300"
+              className="bg-primary/90 text-primary-foreground hover:bg-primary rounded-lg px-3.5 py-1.5 text-[13px] font-semibold"
             >
               {t("outputs.openToc")}
             </a>
           )}
         </div>
         {writing && (
-          <ul className="mt-4 divide-y divide-white/5">
+          <ul className="divide-border mt-4 divide-y">
             <li className="flex items-start gap-3 py-2 text-[13px]">
               <span className="text-muted-foreground w-12 shrink-0 font-mono">index</span>
               <span className="flex-1">
@@ -66,12 +66,12 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
                     href={siteHref(book.id)}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-slate-100 underline decoration-white/20 hover:decoration-cyan-300"
+                    className="text-foreground decoration-foreground/20 hover:decoration-primary underline"
                   >
                     {t("outputs.cover")}
                   </a>
                 ) : (
-                  <span className="text-slate-400">{t("outputs.cover")}</span>
+                  <span className="text-muted-foreground">{t("outputs.cover")}</span>
                 )}
                 <span className="text-muted-foreground mt-0.5 block text-[12px]">
                   {writing.cover.written
@@ -95,12 +95,12 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
                       href={siteHref(book.id, `chapters/${chapter.id}.html`)}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-slate-100 underline decoration-white/20 hover:decoration-cyan-300"
+                      className="text-foreground decoration-foreground/20 hover:decoration-primary underline"
                     >
                       {chapter.title}
                     </a>
                   ) : (
-                    <span className="text-slate-400">{chapter.title}</span>
+                    <span className="text-muted-foreground">{chapter.title}</span>
                   )}
                   {chapter.note && chapter.status !== "todo" && (
                     <span className="text-muted-foreground mt-0.5 block text-[12px]">{noteText(chapter)}</span>
@@ -114,16 +114,16 @@ export function OutputsPage({ summary }: { summary: BookSummary }) {
             ))}
           </ul>
         )}
-        {writing?.conflicts && <p className="mt-3 text-[12px] text-amber-300">{t("outputs.conflicts")}</p>}
+        {writing?.conflicts && <p className="text-warning mt-3 text-[12px]">{t("outputs.conflicts")}</p>}
       </div>
       <EvaluationPanel book={book} />
       <div className="grid gap-4 md:grid-cols-2">
         {LATER.map(({ icon: Icon, title, body }) => (
           <div key={title} className="border-border flex flex-col rounded-2xl border border-dashed p-5">
-            <div className="text-muted-foreground mb-3 grid h-10 w-10 place-items-center rounded-xl bg-white/5">
+            <div className="text-muted-foreground bg-muted mb-3 grid h-10 w-10 place-items-center rounded-xl">
               <Icon size={20} />
             </div>
-            <div className="text-[15px] font-semibold text-slate-300">{title}</div>
+            <div className="text-foreground text-[15px] font-semibold">{title}</div>
             <p className="text-muted-foreground mt-1 text-[12.5px] leading-relaxed">{body()}</p>
           </div>
         ))}

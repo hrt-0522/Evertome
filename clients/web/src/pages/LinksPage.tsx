@@ -11,9 +11,9 @@ import { formatDateTime } from "../lib/format";
 import { SECTION_LABELS } from "../lib/router";
 
 const FIELD =
-  "rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
+  "rounded-lg bg-inset px-3 py-1.5 text-[13px] text-foreground ring-1 ring-border placeholder:text-muted-foreground focus:ring-primary/50 focus:outline-none";
 const BUTTON =
-  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40";
+  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-border text-foreground hover:bg-muted disabled:opacity-40";
 
 // 結果の並びと色（domain/link_visits.py の LinkOutcome と同じ。値はサーバーの日本語なので、辞書の ID に読み替える）
 type OutcomeId = "ok" | "redirect" | "failed" | "empty" | "none";
@@ -72,24 +72,24 @@ export function LinksPage({ bookId }: { bookId: string }) {
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.links}</h1>
-          <p className="mt-1 text-[13px] text-slate-400">{t("links.about")}</p>
+          <h1 className="text-foreground text-[22px] font-semibold">{SECTION_LABELS.links}</h1>
+          <p className="text-muted-foreground mt-1 text-[13px]">{t("links.about")}</p>
         </div>
         <button type="button" className={BUTTON} onClick={reload} disabled={loading} title={t("links.reload")}>
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
         </button>
       </div>
 
-      {error && <div className="rounded-xl bg-rose-500/10 px-4 py-2 text-[13px] text-rose-200">{error}</div>}
+      {error && <div className="bg-destructive/10 text-destructive rounded-xl px-4 py-2 text-[13px]">{error}</div>}
       {!state && !error && <div className="text-muted-foreground text-[13px]">{t("links.loading")}</div>}
 
       {state && (
         <div
-          className="glass flex flex-wrap gap-x-6 gap-y-2 rounded-2xl px-4 py-3 text-[13px] text-slate-300"
+          className="glass text-foreground flex flex-wrap gap-x-6 gap-y-2 rounded-2xl px-4 py-3 text-[13px]"
           data-links-totals
         >
           <span>
-            {t("links.fetchesLabel")} <b className="font-mono text-slate-100">{state.totals.fetches}</b>
+            {t("links.fetchesLabel")} <b className="text-foreground font-mono">{state.totals.fetches}</b>
             {t("links.urls", { count: state.totals.urls })}
           </span>
           <span>{t("links.searches", { count: state.totals.searches })}</span>
@@ -191,7 +191,7 @@ function linkColumns(t: TFunction) {
     }),
     column.accessor("visits", {
       header: t("links.column.visits"),
-      meta: { align: "right", className: "align-top font-mono text-slate-200 tabular-nums" },
+      meta: { align: "right", className: "align-top font-mono text-foreground tabular-nums" },
     }),
     column.accessor("last_outcome", {
       header: t("links.column.result"),
@@ -201,17 +201,17 @@ function linkColumns(t: TFunction) {
     column.accessor((link) => link.places.join(" "), {
       id: "places",
       header: t("links.column.chapters"),
-      meta: { className: "align-top font-mono text-[11.5px] text-slate-300" },
+      meta: { className: "align-top font-mono text-[11.5px] text-foreground" },
     }),
     column.accessor((link) => link.roles.join(t("links.roleSeparator")), {
       id: "roles",
       header: t("links.column.roles"),
-      meta: { className: "align-top text-[11.5px] text-slate-300" },
+      meta: { className: "align-top text-[11.5px] text-foreground" },
     }),
     column.accessor("last_at", {
       header: t("links.column.last"),
       sortFn: "datetime",
-      meta: { className: "align-top text-[11.5px] text-slate-400" },
+      meta: { className: "align-top text-[11.5px] text-muted-foreground" },
       cell: (info) => (info.getValue() ? formatDateTime(info.getValue()) : "―"),
     }),
   ];
@@ -222,16 +222,16 @@ function LinkTarget({ link }: { link: LinkSummary }) {
   return (
     <>
       {link.tool === "WebFetch" ? (
-        <a className="break-all text-cyan-300 hover:underline" href={link.target} target="_blank" rel="noreferrer">
+        <a className="text-primary break-all hover:underline" href={link.target} target="_blank" rel="noreferrer">
           {link.target}
         </a>
       ) : (
-        <span className="text-slate-200">
+        <span className="text-foreground">
           <Pill tone="violet">{t("links.searchTag")}</Pill> {link.target}
         </span>
       )}
       {link.cited && (
-        <div className="mt-1 text-[11.5px] text-slate-400">
+        <div className="text-muted-foreground mt-1 text-[11.5px]">
           <Pill tone="cyan">{t("links.citedTag")}</Pill>{" "}
           {t("links.citedDetail", {
             title: link.title,
@@ -241,7 +241,7 @@ function LinkTarget({ link }: { link: LinkSummary }) {
         </div>
       )}
       {link.last_detail && link.last_outcome !== FETCHED && (
-        <div className="mt-1 text-[11.5px] break-all text-rose-200/80">{link.last_detail}</div>
+        <div className="text-destructive/80 mt-1 text-[11.5px] break-all">{link.last_detail}</div>
       )}
     </>
   );

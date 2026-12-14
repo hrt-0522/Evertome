@@ -134,7 +134,7 @@ export function AppShell(props: AppShellProps) {
       <PhoneBar section={section} bookId={bookId} bookName={bookName} />
       <aside
         style={navCollapsed ? undefined : { width: navWidth }}
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-white/5 bg-black/20 py-5 backdrop-blur transition-[width] md:flex ${
+        className={`border-border bg-inset sticky top-0 hidden h-screen shrink-0 flex-col border-r py-5 backdrop-blur transition-[width] md:flex ${
           navCollapsed ? "w-14 px-2" : "px-3"
         }`}
       >
@@ -148,12 +148,12 @@ export function AppShell(props: AppShellProps) {
           />
         )}
         <Link {...booksLink()} className="mb-6 flex items-center gap-2 px-1.5" title="Evertome">
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
+          <div className="from-primary to-function text-primary-foreground grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-to-br">
             <GitBranch size={17} strokeWidth={2.5} />
           </div>
           {!navCollapsed && (
             <div>
-              <div className="text-sm font-semibold tracking-wide text-slate-100">Evertome</div>
+              <div className="text-foreground text-sm font-semibold tracking-wide">Evertome</div>
               <div className="text-muted-foreground text-[10px]">{t("shell.tagline")}</div>
             </div>
           )}
@@ -168,7 +168,7 @@ export function AppShell(props: AppShellProps) {
             type="button"
             onClick={() => setNavCollapsed(!navCollapsed)}
             title={navCollapsed ? t("shell.expandNav") : t("shell.collapseNav")}
-            className="text-muted-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px] hover:bg-white/5 hover:text-slate-300"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[12px]"
           >
             {navCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
             {!navCollapsed && SHELL_LABELS.collapse}
@@ -225,9 +225,9 @@ function ShellNav({
             label={SHELL_LABELS.allBooks}
           />
           {collapsed ? (
-            <div className="mx-2 my-3 border-t border-white/10" />
+            <div className="border-border mx-2 my-3 border-t" />
           ) : (
-            <div className="mt-4 mb-1 truncate px-2 text-[12px] font-semibold text-slate-200" title={bookName}>
+            <div className="text-foreground mt-4 mb-1 truncate px-2 text-[12px] font-semibold" title={bookName}>
               {bookName ?? bookId}
             </div>
           )}
@@ -242,9 +242,9 @@ function ShellNav({
           {BOOK_NAV.map((group) => (
             <div key={group.heading ?? group.items[0].section} className="flex flex-col gap-1">
               {collapsed || !group.heading ? (
-                <div className={`border-t border-white/5 ${collapsed ? "mx-2 my-2" : "mx-2.5 mt-3 mb-1"}`} />
+                <div className={`border-border border-t ${collapsed ? "mx-2 my-2" : "mx-2.5 mt-3 mb-1"}`} />
               ) : (
-                <div className="mt-3 mb-0.5 px-2.5 text-[11px] text-slate-400">{group.heading}</div>
+                <div className="text-muted-foreground mt-3 mb-0.5 px-2.5 text-[11px]">{group.heading}</div>
               )}
               {group.items.map((item) => (
                 <NavItem
@@ -294,7 +294,7 @@ function ShellNav({
         </>
       )}
       {/* 使い方はどこからでも開ける（本の中でも。#487） */}
-      <div className={`border-t border-white/5 ${collapsed ? "mx-2 my-2" : "mx-2.5 mt-3 mb-1"}`} />
+      <div className={`border-border border-t ${collapsed ? "mx-2 my-2" : "mx-2.5 mt-3 mb-1"}`} />
       <NavItem
         onNavigate={onNavigate}
         collapsed={collapsed}
@@ -332,10 +332,10 @@ function PhoneBar({ section, bookId, bookName }: { section: Section; bookId?: st
         </SheetContent>
       </Sheet>
       <Link {...booksLink()} className="flex min-w-0 items-center gap-2">
-        <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-cyan-400 to-violet-500 text-slate-950">
+        <div className="from-primary to-function text-primary-foreground grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br">
           <GitBranch size={15} strokeWidth={2.5} />
         </div>
-        <span className="truncate text-sm font-semibold text-slate-100">{bookName ?? "Evertome"}</span>
+        <span className="text-foreground truncate text-sm font-semibold">{bookName ?? "Evertome"}</span>
       </Link>
     </header>
   );
@@ -353,7 +353,7 @@ function ChatLauncher({ onOpen }: { onOpen: () => void }) {
       onClick={onOpen}
       aria-label={SHELL_LABELS.chat}
       title={t("shell.openChat")}
-      className="fixed right-5 bottom-5 z-30 grid size-12 place-items-center rounded-full bg-cyan-400 text-slate-950 shadow-lg ring-1 shadow-black/40 ring-cyan-200/40 transition-colors hover:bg-cyan-300 focus-visible:ring-2 focus-visible:ring-cyan-100 focus-visible:outline-none"
+      className="bg-primary text-primary-foreground ring-primary/40 hover:bg-primary focus-visible:ring-primary fixed right-5 bottom-5 z-30 grid size-12 place-items-center rounded-full shadow-lg ring-1 shadow-black/40 transition-colors focus-visible:ring-2 focus-visible:outline-none"
     >
       <MessageCircle size={22} />
     </button>
@@ -415,19 +415,19 @@ function NavItem({
       aria-current={active ? "page" : undefined}
       className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 transition-colors ${
         active
-          ? "bg-cyan-400/10 text-cyan-200 ring-1 ring-cyan-400/20"
-          : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+          ? "bg-primary/10 text-primary ring-primary/20 ring-1"
+          : "text-muted-foreground hover:bg-muted hover:text-foreground"
       }`}
     >
       <Icon size={16} className="shrink-0" />
       {!collapsed && label}
       {badge > 0 &&
         (collapsed ? (
-          <span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-amber-300" />
+          <span aria-hidden="true" className="bg-warning ml-auto size-1.5 rounded-full" />
         ) : (
           <>
             <span className="sr-only">{yourTurn}</span>
-            <span aria-hidden="true" className="ml-auto rounded-full bg-amber-400/15 px-1.5 text-[11px] text-amber-200">
+            <span aria-hidden="true" className="bg-warning/15 text-warning ml-auto rounded-full px-1.5 text-[11px]">
               {badge}
             </span>
           </>
@@ -440,17 +440,17 @@ function NavItem({
 function Breadcrumbs({ crumbs }: { crumbs: ReturnType<typeof breadcrumbsFor> }) {
   const { t } = useTranslation();
   return (
-    <nav aria-label={t("shell.breadcrumbs")} className="mb-3 text-[12px] text-slate-400">
+    <nav aria-label={t("shell.breadcrumbs")} className="text-muted-foreground mb-3 text-[12px]">
       <ol className="flex flex-wrap items-center gap-1">
         {crumbs.map((crumb, index) => (
           <li key={`${index}-${crumb.label}`} className="flex min-w-0 items-center gap-1">
             {index > 0 && <ChevronRight size={12} aria-hidden="true" className="text-muted-foreground shrink-0" />}
             {crumb.current || !crumb.link ? (
-              <span aria-current={crumb.current ? "page" : undefined} className="truncate text-slate-200">
+              <span aria-current={crumb.current ? "page" : undefined} className="text-foreground truncate">
                 {crumb.label}
               </span>
             ) : (
-              <Link {...crumb.link} className="truncate hover:text-slate-200 hover:underline">
+              <Link {...crumb.link} className="hover:text-foreground truncate hover:underline">
                 {crumb.label}
               </Link>
             )}

@@ -15,8 +15,8 @@ import type { PageLink } from "../../lib/router";
 
 const STATE_STYLES: Record<PhaseState, string> = {
   done: "border-border",
-  now: "border-cyan-400/60 ring-1 ring-cyan-400/30",
-  yours: "border-amber-400/60",
+  now: "border-primary/60 ring-1 ring-primary/30",
+  yours: "border-warning/60",
   next: "border-border border-dashed",
   later: "border-border border-dashed",
 };
@@ -30,9 +30,9 @@ const STATE_ICONS: Record<PhaseState, typeof CheckCircle2> = {
 };
 
 const STATE_ICON_STYLES: Record<PhaseState, string> = {
-  done: "text-lime-300",
-  now: "text-cyan-300 blink",
-  yours: "text-amber-300",
+  done: "text-success",
+  now: "text-primary blink",
+  yours: "text-warning",
   next: "text-muted-foreground",
   later: "text-muted-foreground",
 };
@@ -56,7 +56,7 @@ export function LoopDiagram({
   const { t } = useTranslation();
   return (
     <section aria-labelledby="loop-diagram-title" className="glass rounded-2xl p-4">
-      <h2 id="loop-diagram-title" className="text-[15px] font-semibold text-slate-100">
+      <h2 id="loop-diagram-title" className="text-foreground text-[15px] font-semibold">
         {t("loop.title")}
       </h2>
       <p className="text-muted-foreground mt-0.5 text-[12.5px]">{t("loop.about")}</p>
@@ -115,19 +115,19 @@ function PhaseBox({
       )}
       <div className="flex items-center gap-2">
         <span className="text-muted-foreground font-mono text-[11px]">{number}</span>
-        <span className="flex-1 text-[14px] font-semibold text-slate-100">{phase.title}</span>
+        <span className="text-foreground flex-1 text-[14px] font-semibold">{phase.title}</span>
         <span className="text-muted-foreground inline-flex items-center gap-1 text-[11px]">
           <Icon aria-hidden="true" size={14} className={STATE_ICON_STYLES[phase.state]} />
           {t(`loop.state.${phase.state}`)}
         </span>
       </div>
-      <p className="text-[12.5px] leading-relaxed text-slate-300">{phase.summary}</p>
+      <p className="text-foreground text-[12.5px] leading-relaxed">{phase.summary}</p>
       {phase.loop && (
         <InnerLoop title={phase.title} steps={phase.loop} back={phase.loopBack} active={step} traceLink={traceLink} />
       )}
       <div className="mt-auto pt-1 text-[12px]">
         {phase.link ? (
-          <Link {...phase.link} className="group inline-flex items-center gap-1 text-cyan-300 hover:underline">
+          <Link {...phase.link} className="group text-primary inline-flex items-center gap-1 hover:underline">
             {phase.action}{" "}
             <ArrowRight aria-hidden="true" size={13} className="transition group-hover:translate-x-0.5" />
           </Link>
@@ -166,7 +166,7 @@ function InnerLoop({
                 <span className="text-muted-foreground block text-[11px] leading-snug">{step.about}</span>
               </>
             );
-            const tone = now ? "bg-cyan-400/10 text-cyan-100 ring-1 ring-cyan-400/40" : "bg-white/5 text-slate-200";
+            const tone = now ? "bg-primary/10 text-primary ring-1 ring-primary/40" : "bg-muted text-foreground";
             return (
               <li
                 key={step.id}
@@ -188,9 +188,9 @@ function InnerLoop({
         {/* 戻り道：関門（いちばん下）から、輪の頭（いちばん上）へ */}
         <div
           aria-hidden="true"
-          className="absolute top-3 right-1 bottom-3 w-3.5 rounded-r-lg border border-l-0 border-dashed border-cyan-400/50"
+          className="border-primary/50 absolute top-3 right-1 bottom-3 w-3.5 rounded-r-lg border border-l-0 border-dashed"
         />
-        <Undo2 aria-hidden="true" size={12} className="absolute top-1.5 right-0 text-cyan-300" />
+        <Undo2 aria-hidden="true" size={12} className="text-primary absolute top-1.5 right-0" />
       </div>
       {back && <p className="text-muted-foreground text-[11px] leading-snug">{back}</p>}
     </div>

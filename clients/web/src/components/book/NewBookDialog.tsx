@@ -62,10 +62,10 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
         </DialogHeader>
         {backupError ? (
           <div className="space-y-4">
-            <div className="rounded-lg bg-amber-400/10 px-3 py-2 text-[12.5px] whitespace-pre-wrap text-amber-200">
+            <div className="bg-warning/10 text-warning rounded-lg px-3 py-2 text-[12.5px] whitespace-pre-wrap">
               {t("newBook.backupFailed", { message: backupError.message })}
             </div>
-            <p className="text-[12px] text-slate-400">{t("newBook.backupRetry")}</p>
+            <p className="text-muted-foreground text-[12px]">{t("newBook.backupRetry")}</p>
             <DialogFooter>
               <Button type="button" onClick={() => openIntake(backupError.bookId)}>
                 {t("newBook.toRequirements")}
@@ -81,7 +81,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
             }}
           >
             <label className="block">
-              <span className="mb-1 block text-[12px] text-slate-400">{t("newBook.name")}</span>
+              <span className="text-muted-foreground mb-1 block text-[12px]">{t("newBook.name")}</span>
               <Input
                 autoFocus
                 value={name}
@@ -90,7 +90,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
               />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[12px] text-slate-400">{t("newBook.slug")}</span>
+              <span className="text-muted-foreground mb-1 block text-[12px]">{t("newBook.slug")}</span>
               <Input
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
@@ -109,16 +109,16 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
                         : t("newBook.backupRepo", { slug: slugText || t("newBook.slugPlaceholderName") }))}
               </span>
             </label>
-            <label className="flex items-start gap-2 text-[13px] text-slate-300">
+            <label className="text-foreground flex items-start gap-2 text-[13px]">
               <input
                 type="checkbox"
                 checked={simulate}
                 onChange={(event) => setSimulate(event.target.checked)}
-                className="mt-0.5 accent-amber-400"
+                className="accent-warning mt-0.5"
               />
               <span>
                 <span className="inline-flex items-center gap-1">
-                  <FlaskConical size={12} className="text-amber-300" /> {t("newBook.simulate")}
+                  <FlaskConical size={12} className="text-warning" /> {t("newBook.simulate")}
                 </span>
                 <span className="text-muted-foreground block text-[12px]">{t("newBook.simulateAbout")}</span>
               </span>

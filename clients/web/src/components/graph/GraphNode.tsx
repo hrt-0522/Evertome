@@ -24,11 +24,11 @@ export function GraphNodeView({ data, selected }: NodeProps) {
 
   if (def.kind === "end") {
     const tone = /fail|error|blocked|stop/i.test(def.id)
-      ? "text-rose-300 ring-rose-400/30"
-      : "text-lime-300 ring-lime-400/30";
+      ? "text-destructive ring-destructive/30"
+      : "text-success ring-success/30";
     return (
       <div
-        className={`flex h-12 w-[196px] items-center justify-center gap-2 rounded-full bg-white/[0.03] font-mono text-xs ring-1 ${tone} ${state === "visited" ? "bg-white/[0.07]" : ""}`}
+        className={`bg-muted flex h-12 w-[196px] items-center justify-center gap-2 rounded-full font-mono text-xs ring-1 ${tone} ${state === "visited" ? "bg-accent" : ""}`}
       >
         <Handle type="target" position={Position.Left} />
         <Icon size={14} />
@@ -39,22 +39,22 @@ export function GraphNodeView({ data, selected }: NodeProps) {
 
   const ring =
     state === "running"
-      ? "ring-2 ring-cyan-300 running-node"
+      ? "ring-2 ring-primary running-node"
       : state === "active"
-        ? "ring-1 ring-cyan-400/60"
+        ? "ring-1 ring-primary/60"
         : state === "visited"
-          ? "ring-1 ring-white/15"
-          : "ring-1 ring-white/5 opacity-70";
+          ? "ring-1 ring-border"
+          : "ring-1 ring-border opacity-70";
   const accent =
     def.kind === "agent"
-      ? "text-violet-300 bg-violet-400/10"
+      ? "text-function bg-function/10"
       : def.kind === "subgraph"
-        ? "text-amber-300 bg-amber-400/10"
-        : "text-slate-300 bg-white/5";
+        ? "text-warning bg-warning/10"
+        : "text-foreground bg-muted";
 
   return (
     <div
-      className={`w-[196px] rounded-xl bg-[#0f1522]/90 px-3 py-2.5 backdrop-blur ${ring} ${selected ? "outline outline-1 outline-cyan-300/60" : ""}`}
+      className={`bg-card/90 w-[196px] rounded-xl px-3 py-2.5 backdrop-blur ${ring} ${selected ? "outline-primary/60 outline outline-1" : ""}`}
     >
       <Handle type="target" position={Position.Left} />
       <div className="flex items-center gap-2">
@@ -62,20 +62,20 @@ export function GraphNodeView({ data, selected }: NodeProps) {
           <Icon size={13} />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[12.5px] font-semibold text-slate-100">{def.label || def.id}</div>
+          <div className="text-foreground truncate text-[12.5px] font-semibold">{def.label || def.id}</div>
           <div className="text-muted-foreground truncate text-[10px]">
             {t(`graph.kind.${def.kind}`)}
             {def.role ? ` · ${def.role}` : def.subgraph ? ` · ${def.subgraph}` : ""}
           </div>
         </div>
       </div>
-      <div className="mt-2 flex items-center justify-between font-mono text-[10.5px] text-slate-400">
+      <div className="text-muted-foreground mt-2 flex items-center justify-between font-mono text-[10.5px]">
         {state === "running" && runningFor !== null ? (
-          <span className="text-cyan-300">● {formatDuration(runningFor)}</span>
+          <span className="text-primary">● {formatDuration(runningFor)}</span>
         ) : (
           <span>{visits > 0 ? `×${visits} · ${formatDuration(seconds)}` : "—"}</span>
         )}
-        {lastOutcome && <span className="rounded bg-white/5 px-1.5 text-slate-300">{lastOutcome}</span>}
+        {lastOutcome && <span className="bg-muted text-foreground rounded px-1.5">{lastOutcome}</span>}
       </div>
       <Handle type="source" position={Position.Right} />
     </div>

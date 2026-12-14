@@ -14,11 +14,11 @@ import { SECTION_LABELS } from "../lib/router";
 const KINDS = ["用語", "定義", "数値", "バージョン", "名前", "命名の規則", "表記"]; // i18n-ignore
 
 const FIELD =
-  "w-full rounded-lg bg-black/30 px-3 py-1.5 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none";
+  "w-full rounded-lg bg-inset px-3 py-1.5 text-[13px] text-foreground ring-1 ring-border placeholder:text-muted-foreground focus:ring-primary/50 focus:outline-none";
 const BUTTON =
-  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-white/10 text-slate-200 hover:bg-white/5 disabled:opacity-40";
+  "rounded-lg px-3 py-1.5 text-[12.5px] font-medium ring-1 ring-border text-foreground hover:bg-muted disabled:opacity-40";
 const PRIMARY =
-  "rounded-lg bg-cyan-400/90 px-3 py-1.5 text-[12.5px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:opacity-40";
+  "rounded-lg bg-primary/90 px-3 py-1.5 text-[12.5px] font-semibold text-primary-foreground hover:bg-primary disabled:opacity-40";
 
 /** 「使ってはいけない言い方」を画面で書くときの区切り（読点・カンマ・改行）。 */
 function splitPhrases(text: string): string[] {
@@ -81,8 +81,8 @@ export function LedgerPage({ bookId }: { bookId: string }) {
     <div className="mx-auto max-w-5xl space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold text-slate-50">{SECTION_LABELS.ledger}</h1>
-          <p className="mt-1 text-[13px] text-slate-400">{t("ledger.about")}</p>
+          <h1 className="text-foreground text-[22px] font-semibold">{SECTION_LABELS.ledger}</h1>
+          <p className="text-muted-foreground mt-1 text-[13px]">{t("ledger.about")}</p>
         </div>
         <div className="flex items-center gap-2">
           {state && (
@@ -100,8 +100,8 @@ export function LedgerPage({ bookId }: { bookId: string }) {
         </div>
       </div>
 
-      {error && <div className="rounded-xl bg-rose-500/10 px-4 py-2 text-[13px] text-rose-200">{error}</div>}
-      {notice && <div className="rounded-xl bg-cyan-400/10 px-4 py-2 text-[13px] text-cyan-100">{notice}</div>}
+      {error && <div className="bg-destructive/10 text-destructive rounded-xl px-4 py-2 text-[13px]">{error}</div>}
+      {notice && <div className="bg-primary/10 text-primary rounded-xl px-4 py-2 text-[13px]">{notice}</div>}
 
       <LedgerCandidates bookId={bookId} />
 
@@ -112,12 +112,12 @@ export function LedgerPage({ bookId }: { bookId: string }) {
           onChange={(event) => setQuery(event.target.value)}
           placeholder={t("ledger.search")}
         />
-        <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-slate-300">
+        <label className="text-foreground flex cursor-pointer items-center gap-2 text-[12.5px]">
           <input
             type="checkbox"
             checked={showRejected}
             onChange={(event) => setShowRejected(event.target.checked)}
-            className="accent-cyan-400"
+            className="accent-primary"
           />
           {t("ledger.showRejected")}
         </label>
@@ -129,7 +129,7 @@ export function LedgerPage({ bookId }: { bookId: string }) {
       )}
       {groups.map((group) => (
         <section key={group.kind} data-ledger-kind={group.kind} className="space-y-2">
-          <h2 className="text-[13px] font-semibold text-slate-300">
+          <h2 className="text-foreground text-[13px] font-semibold">
             {group.kind} <span className="text-muted-foreground font-normal">{group.entries.length}</span>
           </h2>
           <div className="space-y-2">
@@ -168,7 +168,7 @@ function EntryCard({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-muted-foreground font-mono text-[12px]">{entry.id}</span>
         {!decided && <Pill tone="slate">{t("ledger.rejected")}</Pill>}
-        <span className="text-[13px] text-slate-300">{entry.subject}</span>
+        <span className="text-foreground text-[13px]">{entry.subject}</span>
         <span className="text-muted-foreground text-[12px]">{t("ledger.decidedIn", { place: entry.decided_in })}</span>
         {decided && !editing && (
           <button type="button" className={`${BUTTON} ml-auto`} disabled={busy} onClick={() => setEditing(true)}>
@@ -210,9 +210,9 @@ function EntryCard({
         </form>
       ) : (
         <div className="mt-1.5 space-y-0.5 text-[13px]">
-          <div className="text-[15px] font-semibold text-slate-50">{entry.value}</div>
+          <div className="text-foreground text-[15px] font-semibold">{entry.value}</div>
           {entry.avoid.length > 0 && (
-            <div className="text-slate-400">
+            <div className="text-muted-foreground">
               {t("ledger.avoidShown", { phrases: entry.avoid.join(t("ledger.phraseSeparator")) })}
             </div>
           )}

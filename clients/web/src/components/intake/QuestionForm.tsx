@@ -66,8 +66,8 @@ export function QuestionCards({ form, disabled }: { form: QuestionAnswers; disab
   return (
     <div className="space-y-3">
       {questions.map((question) => (
-        <div key={question.id} className="rounded-xl bg-white/[0.03] p-3 ring-1 ring-white/5">
-          <div className="mb-2 text-[13px] font-medium text-slate-100">{question.text}</div>
+        <div key={question.id} className="bg-muted ring-border rounded-xl p-3 ring-1">
+          <div className="text-foreground mb-2 text-[13px] font-medium">{question.text}</div>
           {question.kind !== "text" && question.options.length > 0 && (
             <div className="flex flex-wrap gap-2">
               {question.options.map((option) => {
@@ -84,8 +84,8 @@ export function QuestionCards({ form, disabled }: { form: QuestionAnswers; disab
                     onClick={() => toggle(question, option)}
                     className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-[12.5px] ring-1 transition ${
                       chosen
-                        ? "bg-cyan-400/15 text-cyan-100 ring-cyan-400/50"
-                        : "bg-white/[0.03] text-slate-300 ring-white/10 hover:bg-white/[0.07]"
+                        ? "bg-primary/15 text-primary ring-primary/50"
+                        : "bg-muted text-foreground ring-border hover:bg-accent"
                     }`}
                   >
                     {chosen && <Check size={12} />}
@@ -104,7 +104,7 @@ export function QuestionCards({ form, disabled }: { form: QuestionAnswers; disab
               disabled={disabled}
               onChange={(event) => setOthers((previous) => ({ ...previous, [question.id]: event.target.value }))}
               placeholder={question.kind === "text" ? t("question.textPlaceholder") : t("question.otherPlaceholder")}
-              className="mt-2 w-full rounded-lg bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
+              className="bg-inset text-foreground ring-border placeholder:text-muted-foreground focus:ring-primary/50 mt-2 w-full rounded-lg px-3 py-2 text-[13px] ring-1 focus:outline-none"
             />
           )}
         </div>
@@ -151,12 +151,12 @@ export function Composer({
         placeholder={
           placeholder ?? (questions.length ? t("question.extraPlaceholder") : t("question.answerPlaceholder"))
         }
-        className="max-h-32 min-h-[44px] flex-1 resize-y rounded-xl bg-black/30 px-3 py-2 text-[13px] text-slate-100 ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-cyan-400/50 focus:outline-none"
+        className="bg-inset text-foreground ring-border placeholder:text-muted-foreground focus:ring-primary/50 max-h-32 min-h-[44px] flex-1 resize-y rounded-xl px-3 py-2 text-[13px] ring-1 focus:outline-none"
       />
       <button
         type="submit"
         disabled={!ready || disabled}
-        className="inline-flex h-[44px] items-center gap-1.5 rounded-xl bg-cyan-400/90 px-4 text-[13px] font-semibold text-slate-950 hover:bg-cyan-300 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+        className="bg-primary/90 text-primary-foreground hover:bg-primary disabled:bg-secondary disabled:text-muted-foreground inline-flex h-[44px] items-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold disabled:cursor-not-allowed"
       >
         <Send size={14} /> {submitLabel ?? t("question.answer")}
       </button>

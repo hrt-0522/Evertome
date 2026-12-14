@@ -11,22 +11,25 @@
 | 画面の部品 | `clients/web/src/components/ui/`（大文字のファイル名）、`components/layout/` | 欄（Panel）・状態の印（StatusBadge）・空のとき（EmptyState）など、ページの型を作る部品 | 少し（実行の状態の名前など） |
 | 本の部品とページ | `clients/web/src/components/book/` ほか、`clients/web/src/pages/` | 本の見せ方（ループの図・トレース）とページ | 知る |
 
-上の層は下の層だけを使う。ページで色の値（`#22d3ee` や `cyan-400`）を書かず、意味の名前を使う（移るあいだは前の書き方が残っている）。
+上の層は下の層だけを使う。ページで色の値（`#0b5a6e` や `cyan-400`）を書かず、意味の名前を使う（#510 で全部置き換えた）。
 
-文字の色は、地との見え方の比（コントラスト）を 4.5 以上にする（WCAG 1.4.3）。控えめな文字は `text-muted-foreground` にし、それより暗い灰色（`slate-500`・`slate-600`）は文字に使わない。まだ使えないものは、薄くする（`opacity`）のではなく点線の枠で表す（薄くすると文字が読みにくくなる）。
+文字の色は、地との見え方の比（コントラスト）を 4.5 以上にする（WCAG 1.4.3）。控えめな文字は `text-muted-foreground` にし、色の名前（`slate-500` など）は文字にも面にも使わない（`tokens.test.ts` が止める）。まだ使えないものは、薄くする（`opacity`）のではなく点線の枠で表す（薄くすると文字が読みにくくなる）。
 
 ## 2. 見た目の決まり（デザイントークン）
 
-名前は shadcn/ui と同じにし、`bg-primary`・`text-muted-foreground`・`border-border` のように使う。画面は暗い色だけなので、明るい色の組は持たない（`index.html` の `html` に `dark` を付けている）。
+名前は shadcn/ui と同じにし、`bg-primary`・`text-muted-foreground`・`border-border` のように使う。地は明るいベージュで、暗い色の組は今は持たない（[ADR 0094](../adr/0094-light-beige-theme-semantic-colors-only.md)）。ページと部品は色を意味の名前でだけ書き、`slate`・`cyan` などの色の名前や `#0a0e16` のような値を直に書かない（`tokens.test.ts` が落とす。例外は影の `shadow-black` と、グラフの系列の値を持つ `lib/palette.ts`）。0051 で足りなかった名前として `function`（関数のノード）・`inset`（へこんだ面）・`input-surface`（入力欄の中）・`sidebar`（左の案内）・`series-1〜4`（グラフの系列）を足した。
 
 | 名前 | 使いどころ |
 | --- | --- |
 | `background`・`foreground` | 画面の地と、ふつうの文字 |
 | `card`・`popover` | 区切った面と、浮いた面（ダイアログ・選択肢） |
-| `primary` | いちばんの操作・選んでいるもの。エージェントの色（水色）と同じ |
+| `primary` | いちばんの操作・選んでいるもの。エージェントの色（深い青緑）と同じ |
 | `secondary`・`muted`・`accent` | 二番目の操作、控えめな面と文字（`muted-foreground`）、指したときの面 |
 | `destructive`・`success`・`warning` | 消す・失敗、終わった・合格、待ち・注意 |
 | `border`・`input`・`ring` | 線、入力の枠、キーボードで選んでいる印 |
+| `function` | 決まった処理（関数）のノードと、その印（紫） |
+| `inset`・`input-surface`・`sidebar` | へこんだ面（コード・ログ）、入力欄の中、左の案内 |
+| `series-1`〜`series-4` | グラフの系列（`lib/palette.ts` と同じ値） |
 | `radius`（`rounded-sm`〜`rounded-4xl`） | 角の丸み。`--radius` から計算する |
 
 ループの図の色（`agent`・`function`）と書体は、前からの `@theme` にある。
