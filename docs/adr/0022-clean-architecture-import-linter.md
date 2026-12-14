@@ -1,7 +1,7 @@
 # 0022. ポートとアダプターの形に移し、層の向きを import-linter で CI が検査する
 
 - 日付：2026-11-11
-- 状態：採用（[0018](0018-one-repo-three-layers.md) の engine ← book ← server を、細かい層に分け直した。移行は途中）
+- 状態：採用（[0018](0018-one-repo-three-layers.md) の engine ← book ← server を、細かい層に分け直した。`src/evertome/` の直下に層を並べる部分は [0091](0091-platforms-first-layers-inside.md) で、基盤を第一の分け方にし中を層で分ける形に置き換えた）
 
 ## 状況
 

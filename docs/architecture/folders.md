@@ -2,6 +2,10 @@
 
 この文書は、コードの構成の約束で、今を表す。構成を変えたら同じ PR で直す。書いてあることとコードが食い違っていたら、どちらかを直す。機能の設計は [design/](../design/overview.md)。
 
+## 今の形
+
+基盤を第一の分け方にする形（[ADR 0091](../adr/0091-platforms-first-layers-inside.md)）に移る途中。移り終えるまで、生成の `domain/`・`application/`・`adapters/` は直下にある。目指す形は下の「目指す形」。
+
 ```text
 src/evertome/
 ├── domain/
@@ -40,6 +44,34 @@ src/evertome/
 infra/
 └── auth0/               ID 提供元（Auth0）の設定（Terraform。docs/operations/identity-provider.md）
 ```
+
+## 目指す形（ADR 0091。移り方は #502〜#507）
+
+直下は基盤 4 つ・どの基盤にも属さない部品 3 つ・組み立て 1 つ。どの基盤の中も `domain/`・`application/`・`adapters/` の 3 層にそろえる。種類（evaluators・collectors・traces・metrics・logs など）のフォルダは作らない。
+
+```text
+src/evertome/
+├── generation/       生成の基盤（今の domain/・application/・adapters/ を移す。#507）
+│   ├── domain/       本・章・設計書・台帳・修正項目、生成が使う口（ports.py）
+│   ├── application/  phases/・supervisor・chat/・site/ ほか。本の言葉でのトレースの読み替えもここ
+│   └── adapters/     claude/・storage/・rendering/・versioning/・auth/ ほか
+├── evaluation/       評価の基盤（今の evaluations/ を改名。#506）
+│   ├── domain/       物差し・採点役・採点の 1 回
+│   ├── application/  採点・点の推移・設定 A と B の比較
+│   └── adapters/     約束 4 で章を読む・結果を OpenTelemetry に出す・採点の記録のファイル・DuckDB で読む
+├── observability/    観測の基盤（#503 で立てる）
+│   ├── domain/       仕事の単位の切り方・集計の決まり
+│   ├── application/  問いごとの手順：実行の合計・本をまたいだトレース・費用・待ち・失敗率
+│   └── adapters/     記録のファイルの書き手（Collector までのつなぎ。#504）・DuckDB で読む（#505）
+├── delivery/         配布の基盤（今のまま）
+├── workflow/         エンジン：model/・runtime/・tracing/（記録を作るだけ。置く・読む・集計するは観測）
+├── contracts/        基盤どうしの約束 1〜5 の型。telemetry.py＝約束 2「記録の名前と形」（#502）
+├── common/           ファイル・時刻・ロック
+├── manual/           同梱の使い方
+└── entrypoints/      組み立てと窓口：api/・cli.py・worker.py・bootstrap.py・mcp/（#153）。2 つ以上の基盤をつなぐのはここだけ
+```
+
+基盤どうしは互いを import しない（import-linter の independence の契約）。物理で分けるときは、その基盤に自分の `entrypoints/` を足す（ADR 0091 の「物理で分けるときの道筋」）。
 
 ## 足すときに触る場所
 
