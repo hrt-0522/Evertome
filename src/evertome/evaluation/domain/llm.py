@@ -14,8 +14,8 @@ import json
 from typing import Any
 
 from evertome.contracts.evaluation import ScoreLabel
-from evertome.evaluations.domain.ports import ChapterToGrade, Grade, Judge, JudgeError
-from evertome.evaluations.domain.rubric import Criterion, Rubric
+from evertome.evaluation.domain.ports import ChapterToGrade, Grade, Judge, JudgeError
+from evertome.evaluation.domain.rubric import Criterion, Rubric
 
 LLM_RUBRIC = Rubric(
     name="本文の LLM の物差し",

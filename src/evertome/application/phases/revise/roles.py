@@ -20,7 +20,6 @@ from evertome.application.agents import (
     screen_edits,
     writer_tools,
 )
-from evertome.application.models import MODELS
 from evertome.application.phases.revise import prompts
 from evertome.application.phases.revise.nodes import item_of, rounds_of
 from evertome.application.phases.revise.schemas import (
@@ -34,6 +33,7 @@ from evertome.application.phases.revise.schemas import (
 from evertome.application.reports import WriterReport, schema_titled
 from evertome.application.services import paths_of, services_of
 from evertome.common.files import write_json_atomic
+from evertome.domain.models import RoleModels
 from evertome.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
 
@@ -213,7 +213,7 @@ def make_review_handler(name: str):
     return handle
 
 
-def make_roles() -> list[Role]:
+def make_roles(models: RoleModels) -> list[Role]:
     common: dict[str, Any] = ROLE_DEFAULTS
     return [
         Role(
@@ -224,7 +224,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(JudgeReport, JUDGE_REPORT),
             output_handler=handle_judge,
-            model=MODELS["revision_judge"],
+            model=models["revision_judge"],
             description="読者と仕上げから届いた候補を、直し方を決めて採用するか、著者に聞くかに振り分ける",
             **common,
         ),
@@ -236,7 +236,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(WriterReport, FIXER_REPORT),
             output_handler=handle_fixer,
-            model=MODELS["writer"],
+            model=models["writer"],
             description="採用した修正項目 1 件を、直すページの範囲で最小限に直す",
             **common,
         ),
@@ -248,7 +248,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(RevisionReview, REVISION_CONTENT_REVIEW),
             output_handler=make_review_handler("content"),
-            model=MODELS["content_reviewer"],
+            model=models["content_reviewer"],
             description="修正項目が直ったかと、直しが新しい誤りを入れていないかを検査する",
             **common,
         ),
@@ -260,7 +260,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(RevisionReview, REVISION_CITATION_REVIEW),
             output_handler=make_review_handler("citations"),
-            model=MODELS["citation_reviewer"],
+            model=models["citation_reviewer"],
             description="直しで変わった出典が、本文の主張を支えているかを確かめる",
             **common,
         ),

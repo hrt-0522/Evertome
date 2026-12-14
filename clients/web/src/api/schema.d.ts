@@ -336,6 +336,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/books/{book_id}/evaluations/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Score Trend
+         * @description 残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。
+         *
+         *     記録をその場で DuckDB で読む（ADR 0092）。evaluator_version の違う回どうしは点を比べない。
+         */
+        get: operations["get_score_trend"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/books/{book_id}/finish": {
         parameters: {
             query?: never;
@@ -1743,6 +1765,19 @@ export interface components {
          */
         BookCreate: {
             /**
+             * Experiment
+             * @description 実験の本にする（モデルを比べるための本。#521）
+             * @default false
+             */
+            experiment?: boolean;
+            /**
+             * Model Lineup
+             * @description モデルの組み合わせ。production 以外は実験の本だけ。作ったあとは替えない
+             * @default production
+             * @enum {string}
+             */
+            model_lineup?: "production" | "writers-opus" | "writers-sonnet" | "writers-haiku" | "writers-fable";
+            /**
              * Name
              * @description 本の名前
              */
@@ -1759,7 +1794,7 @@ export interface components {
              * @default
              */
             slug?: string;
-        };
+        } & (unknown & unknown);
         /**
          * BookIdChange
          * @description ID を移したあとの本。former_ids は前の ID（古い URL でも開ける）。
@@ -1785,10 +1820,20 @@ export interface components {
             /** Created At */
             created_at: string;
             /**
+             * Experiment
+             * @description 実験の本か（モデルを比べるための本。#521）
+             */
+            experiment: boolean;
+            /**
              * Id
              * @description 本の ID（books/ の下のフォルダ名）
              */
             id: string;
+            /**
+             * Model Lineup
+             * @description モデルの組み合わせ（本番の本はいつも production）
+             */
+            model_lineup: string;
             /**
              * Name
              * @description 画面に出す名前
@@ -4980,6 +5025,59 @@ export interface components {
          */
         ScoreLabel: "pass" | "fail" | "needs_human";
         /**
+         * ScorePoint
+         * @description 採点の 1 回・物差しの項目 1 つの、本全体のまとめ（点の推移の 1 点。#506）。
+         */
+        ScorePoint: {
+            /**
+             * Book Version
+             * @description 採点した本のバージョン
+             */
+            book_version: string;
+            /**
+             * Chapters
+             * @description 採点した章の数
+             */
+            chapters: number;
+            /** Finished At */
+            finished_at: string;
+            /**
+             * Mean Score
+             * @description 点が付いた章の平均（0〜1）。なければ null
+             */
+            mean_score: number | null;
+            /**
+             * Name
+             * @description 物差しの項目
+             */
+            name: string;
+            /**
+             * Passed
+             * @description 合格した章の数
+             */
+            passed: number;
+            /**
+             * Rubric
+             * @description 使った物差しの名前
+             */
+            rubric: string;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Scored
+             * @description 点が付いた章の数（needs_human は数えない）
+             */
+            scored: number;
+        };
+        /**
+         * ScoreTrend
+         * @description 本の採点の記録を、採点の 1 回 × 物差しの項目ごとにまとめたもの（終えた順）。
+         */
+        ScoreTrend: {
+            /** Points */
+            points: components["schemas"]["ScorePoint"][];
+        };
+        /**
          * ServerInfo
          * @description サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。
          */
@@ -6476,6 +6574,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Evaluations"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    get_score_trend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                book_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreTrend"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

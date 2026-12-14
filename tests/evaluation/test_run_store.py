@@ -8,8 +8,8 @@ from evertome.contracts.evaluation import (
     EvaluatorKind,
     ScoreLabel,
 )
-from evertome.evaluations.adapters.run_store import JsonlRunStore
-from evertome.evaluations.domain.runs import EvaluationRun, RunStore, latest_by_rubric
+from evertome.evaluation.adapters.run_store import JsonlRunStore
+from evertome.evaluation.domain.runs import EvaluationRun, RunStore, latest_by_rubric
 
 
 def run(run_id: str, rubric: str, book_id: str = "hon") -> EvaluationRun:

@@ -5,7 +5,7 @@
 1. 配布：公開の先（本番 / テスト公開）に今出ているリリースと、本のバージョンを読む
 2. 生成：約束 4 で、その本のバージョンの章を読む
    （application/artifacts.py。作業中のファイルは読まない）
-3. 評価：物差しの項目ごとに採点役で採点し、約束 3 の評価の記録にする（evaluations/）
+3. 評価：物差しの項目ごとに採点役で採点し、約束 3 の評価の記録にする（evaluation/）
 4. 観測：記録を OpenTelemetry の出来事として出す（送り先は entrypoints/telemetry.py）
 
 採点は本を変えない。ループが動いていても止めずに採点できる。採点の 1 回は評価の基盤の置き場
@@ -30,21 +30,27 @@ from pathlib import Path
 from typing import Any
 
 from evertome.application.artifacts import BookArtifactReader
-from evertome.application.models import MODELS
 from evertome.contracts.artifacts import BookVersionProgress
 from evertome.contracts.evaluation import EvaluationResult, ScoreLabel
 from evertome.delivery.application.deployments import Delivery, current_release
 from evertome.delivery.domain.publishing import TARGET_LABELS, PublishTarget
 from evertome.domain.book import Book
+from evertome.domain.models import PRODUCTION
 from evertome.domain.ports import AgentDialog, BookVersioning, DialogRequest
-from evertome.evaluations.adapters.artifacts import ArtifactChapterReader
-from evertome.evaluations.adapters.telemetry import OpenTelemetrySink
-from evertome.evaluations.application.grading import evaluator_version, grade_book_version
-from evertome.evaluations.domain.llm import LLM_RUBRIC, LlmGrader
-from evertome.evaluations.domain.machine import MACHINE_RUBRIC, MachineGrader
-from evertome.evaluations.domain.ports import Grader, JudgeError, ResultSink
-from evertome.evaluations.domain.rubric import Rubric
-from evertome.evaluations.domain.runs import EvaluationRun, RunStore
+from evertome.evaluation.adapters.artifacts import ArtifactChapterReader
+from evertome.evaluation.adapters.telemetry import OpenTelemetrySink
+from evertome.evaluation.application.grading import evaluator_version, grade_book_version
+from evertome.evaluation.domain.llm import LLM_RUBRIC, LlmGrader
+from evertome.evaluation.domain.machine import MACHINE_RUBRIC, MachineGrader
+from evertome.evaluation.domain.ports import Grader, JudgeError, ResultSink
+from evertome.evaluation.domain.rubric import Rubric
+from evertome.evaluation.domain.runs import (
+    EvaluationRun,
+    RunStore,
+    ScorePoint,
+    ScoreTrendQuery,
+    score_trend,
+)
 
 # LLM の採点役の 1 章あたりのターンの上限（道具は使わず、答えの形を返すだけ）
 JUDGE_MAX_TURNS = 4
@@ -61,6 +67,13 @@ class Evaluations:
     store: RunStore
     logs_dir: Path  # LLM の採点役のセッションのログ
     dialog: AgentDialog | None = None
+    # 点の推移を読む問い合わせ（DuckDB。#506）。なければ store から Python で読む
+    trends: ScoreTrendQuery | None = None
+
+    def score_trend(self, book_id: str) -> list[ScorePoint]:
+        if self.trends is not None:
+            return self.trends.score_trend(book_id)
+        return score_trend(self.store.runs(book_id))
 
 
 class LlmUnavailableError(Exception):
@@ -174,7 +187,7 @@ class ClaudeJudge:
         self,
         log_dir: Path,
         dialog: AgentDialog,
-        model: str = MODELS["external_grader"],
+        model: str = PRODUCTION["external_grader"],
     ) -> None:
         self.log_dir = log_dir
         self.dialog = dialog

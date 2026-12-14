@@ -7,12 +7,12 @@
 from typing import Any
 
 from evertome.application.agents import ROLE_DEFAULTS, receives
-from evertome.application.models import MODELS
 from evertome.application.phases.plan import prompts
 from evertome.application.phases.plan.schemas import PlanReview
 from evertome.application.reports import schema_titled
 from evertome.application.services import services_of
 from evertome.domain.design import Outline, PartDetail, parts_needing_detail
+from evertome.domain.models import RoleModels
 from evertome.domain.node_notes import noted
 from evertome.domain.ports import PlanRepository
 from evertome.workflow import NodeContext, NodeResult, Role
@@ -126,7 +126,7 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
     )
 
 
-def make_roles() -> list[Role]:
+def make_roles(models: RoleModels) -> list[Role]:
     common: dict[str, Any] = {
         **ROLE_DEFAULTS,
         "allowed_tools": RESEARCH_TOOLS,
@@ -139,7 +139,7 @@ def make_roles() -> list[Role]:
             prompt=outline_prompt,
             output_schema=schema_titled(Outline),
             output_handler=handle_outline,
-            model=MODELS["planner"],
+            model=models["planner"],
             description="要件書から本の構成（部・章・用語）を決める",
             **common,
         ),
@@ -148,7 +148,7 @@ def make_roles() -> list[Role]:
             prompt=detail_prompt,
             output_schema=schema_titled(PartDetail),
             output_handler=handle_detail,
-            model=MODELS["planner"],
+            model=models["planner"],
             description="部ごとに、章を節・図・コード・合格の条件に細分化する",
             **common,
         ),
@@ -157,7 +157,7 @@ def make_roles() -> list[Role]:
             prompt=review_prompt,
             output_schema=schema_titled(PlanReview),
             output_handler=handle_review,
-            model=MODELS["plan_reviewer"],
+            model=models["plan_reviewer"],
             description="計画を別の目で検査する（誤りと改善を分けて返す）",
             **common,
         ),
