@@ -39,6 +39,7 @@ NOT_DOCUMENTED = {
     "loop.phasesDetail": "詳しい図の読み上げ用の名前",
     "bookConsole.kpis": "数字の欄の読み上げ用の名前",
     "bookConsole.chaptersBar": "内訳の帯の読み上げ用の名前",
+    "platformSummary.kpis": "基盤の数字の欄の読み上げ用の名前",
     "span.list": "スパンの木の読み上げ用の名前",
     "span.expand": "開け閉めの矢印の読み上げ用の名前",
     "span.collapse": "開け閉めの矢印の読み上げ用の名前",

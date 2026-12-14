@@ -112,6 +112,19 @@ export function useLibraryRuns(bookIds: string[]) {
     }),
   });
 }
+/** 本ごとの採点の推移（#514）。採点の控えの下（evaluations の知らせで一緒に読み直す） */
+export function useScoreTrends(bookIds: string[]) {
+  return useQueries({
+    queries: bookIds.map((bookId) => ({
+      queryKey: [...queryKeys.evaluations(bookId), "trend"] as const,
+      queryFn: () => api.scoreTrend(bookId),
+    })),
+    combine: (results) => ({
+      trends: new Map(bookIds.map((bookId, index) => [bookId, results[index]?.data?.points ?? []])),
+      loading: results.some((result) => result.isPending),
+    }),
+  });
+}
 /** 実行 1 つの様子（今のノード・グラフ）。スパンは読まない（本の概要の図が使う）。runId がなければ読まない */
 export const useRunDetail = (bookId: string, runId: string | null) =>
   useLoaded(queryKeys.run(bookId, runId ?? ""), () => api.detail(bookId, runId ?? ""), runId !== null);

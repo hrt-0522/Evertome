@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CircleX, Coins, Loader, Plus, UserRound } from "l
 import { useMemo, useState } from "react";
 import { LoginNotice } from "./BooksPage";
 import { useTranslation } from "react-i18next";
+import { graphName } from "../i18n/vocab";
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { useBooks, useLibraryRuns, useStatus, useTraces } from "../api/hooks";
 import { Panel } from "../components/ui/Panel";
@@ -181,9 +182,9 @@ export function ConsoleHomePage() {
                       >
                         {row.title}
                       </Link>
-                      {row.phase_label && (
+                      {row.phase && (
                         <span className="bg-primary/10 text-primary shrink-0 rounded px-1.5 text-[11px]">
-                          {row.phase_label}
+                          {graphName(row.phase, row.phase_label)}
                         </span>
                       )}
                       <span className="text-muted-foreground min-w-0 flex-1 truncate text-[12px]">
