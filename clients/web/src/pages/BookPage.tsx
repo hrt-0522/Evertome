@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { useAgentLogin, useIntake, useRunDetail, useRuns, useStatus } from "../api/hooks";
+import { useAgentLogin, useIntake, useRunDetail, useDailyUsage, useStatus } from "../api/hooks";
 import type { BookSummary } from "../api/models";
 import { AssetTasks } from "../components/book/AssetTasks";
 import { BookKpis, ChapterStatusPanel, DeliveryPanel, PhaseStrip } from "../components/book/BookConsole";
@@ -29,9 +29,9 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
   const { book, status, writing, revisions } = summary;
   const { data: intake } = useIntake(book.id);
   const { data: login } = useAgentLogin();
-  const { data: runs } = useRuns(book.id);
   const { data: board } = useStatus();
   const [now] = useState(() => new Date());
+  const { data: usage } = useDailyUsage(now);
   const latest = status?.latest_run;
   // 動いている実行の今のノード（図の役を光らせる）。止まっていれば読まない
   const runningId = status?.alive && latest ? latest.run_id : null;
@@ -67,7 +67,7 @@ export function BookPage({ summary, reload }: { summary: BookSummary; reload: ()
         yourTurn={yourTurn.length}
         firstYourTurn={yourTurn[0]?.title ?? null}
         firstPass={firstPassRate(chapters)}
-        cost={bookCost(runs ?? [], now, breakdown.passed)}
+        cost={bookCost(usage?.days ?? [], book.id, now, breakdown.passed)}
       />
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ChapterStatusPanel

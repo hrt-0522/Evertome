@@ -38,16 +38,22 @@ describe("keysForEvent（知らせが来たら、その資源の控えだけ読�
     expect(keysForEvent(created)).toEqual([["book", "b1"], ["job"], queryKeys.books(), queryKeys.status()]);
   });
 
-  it("スパンが増えた知らせは、その本の実行と、スパンから作る仕事の単位のトレース（#349）", () => {
+  it("スパンが増えた知らせは、その本の実行と、スパンから作る仕事の単位のトレースと、日ごとの費用（#349・#541）", () => {
     expect(keysForEvent(event("run.spans_appended"))).toEqual([
       queryKeys.runs("b1"),
       queryKeys.traces("b1"),
       queryKeys.libraryTraces(),
+      queryKeys.usage(),
     ]);
   });
 
-  it("仕事の知らせは、仕事の様子と、要件定義とチャットの対話", () => {
-    expect(keysForEvent(event("job.updated"))).toEqual([["job"], queryKeys.intake("b1"), queryKeys.chat("b1")]);
+  it("仕事の知らせは、仕事の様子と、要件定義とチャットの対話と、日ごとの費用（チャットの費用も入る。#541）", () => {
+    expect(keysForEvent(event("job.updated"))).toEqual([
+      ["job"],
+      queryKeys.intake("b1"),
+      queryKeys.chat("b1"),
+      queryKeys.usage(),
+    ]);
   });
 
   it("本のない知らせ（サーバー）は、サーバーの様子", () => {

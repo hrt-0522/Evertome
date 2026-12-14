@@ -1,3 +1,4 @@
+import { usageWindow } from "../lib/usage";
 import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
 import {
@@ -112,6 +113,11 @@ export function useLibraryRuns(bookIds: string[]) {
     }),
   });
 }
+/** 本と日ごとの費用（#541）。ホーム・本の Overview・観測のトップが同じ控えを使う */
+export const useDailyUsage = (now: Date) => {
+  const window = usageWindow(now);
+  return useLoaded([...queryKeys.usage(), window.until, window.utc_offset_minutes], () => api.dailyUsage(window));
+};
 /** 本ごとの採点の推移（#514）。採点の控えの下（evaluations の知らせで一緒に読み直す） */
 export function useScoreTrends(bookIds: string[]) {
   return useQueries({

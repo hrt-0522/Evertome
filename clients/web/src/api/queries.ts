@@ -43,6 +43,8 @@ export const queryKeys = {
   traces: (bookId: string) => ["book", bookId, "traces"] as const,
   /** 全部の本のトレース（#380）。本の知らせのたびに、本をまたいだ一覧も読み直す */
   libraryTraces: () => ["traces"] as const,
+  /** 本と日ごとの費用（#541）。実行のスパンと仕事（チャット・要件定義）の記録から数える */
+  usage: () => ["usage"] as const,
   trace: (bookId: string, traceId: string) => ["book", bookId, "traces", "detail", traceId] as const,
   runs: (bookId: string) => ["book", bookId, "runs"] as const,
   run: (bookId: string, runId: string) => ["book", bookId, "runs", runId] as const,
@@ -74,9 +76,14 @@ const BOOK_KEYS: Record<EventType, (bookId: string) => QueryKey[]> = {
     queryKeys.status(),
   ],
   // 仕事の単位のトレースもスパンから作る（#349）
-  "run.spans_appended": (bookId) => [queryKeys.runs(bookId), queryKeys.traces(bookId), queryKeys.libraryTraces()],
+  "run.spans_appended": (bookId) => [
+    queryKeys.runs(bookId),
+    queryKeys.traces(bookId),
+    queryKeys.libraryTraces(),
+    queryKeys.usage(),
+  ],
   // 仕事（要件定義のターン・チャットの返事）が進んだら、仕事の様子と、それを映す対話を読み直す
-  "job.updated": (bookId) => [["job"], queryKeys.intake(bookId), queryKeys.chat(bookId)],
+  "job.updated": (bookId) => [["job"], queryKeys.intake(bookId), queryKeys.chat(bookId), queryKeys.usage()],
   // あなたの番（要件定義の質問・変更）は本のまとめと状態に出る（#379）
   "intake.updated": (bookId) => [
     queryKeys.intake(bookId),
