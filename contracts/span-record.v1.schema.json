@@ -1,0 +1,157 @@
+{
+  "$defs": {
+    "SpanEventRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "attributes": {
+          "additionalProperties": true,
+          "description": "出来事の属性",
+          "title": "Attributes",
+          "type": "object"
+        },
+        "name": {
+          "description": "出来事の名前（EVENT_*）",
+          "title": "Name",
+          "type": "string"
+        },
+        "time": {
+          "description": "起きた時刻（ISO 8601）",
+          "title": "Time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "time",
+        "attributes"
+      ],
+      "title": "SpanEventRecord",
+      "type": "object"
+    },
+    "SpanLinkRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "span_id": {
+          "description": "つないだ先のスパンの ID",
+          "title": "Span Id",
+          "type": "string"
+        },
+        "trace_id": {
+          "description": "つないだ先のトレースの ID",
+          "title": "Trace Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "trace_id",
+        "span_id"
+      ],
+      "title": "SpanLinkRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://github.com/hrt-0522/evertome/contracts/span-record.v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "約束 2：記録の形。spans.jsonl の 1 行（終わったスパン 1 つ）",
+  "properties": {
+    "attributes": {
+      "additionalProperties": true,
+      "description": "属性（名前はこの一覧）",
+      "title": "Attributes",
+      "type": "object"
+    },
+    "end_time": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "終わった時刻（ISO 8601。開いているあいだは null）",
+      "title": "End Time"
+    },
+    "events": {
+      "description": "出来事",
+      "items": {
+        "$ref": "#/$defs/SpanEventRecord"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "links": {
+      "description": "ほかのトレースのスパンへのリンク",
+      "items": {
+        "$ref": "#/$defs/SpanLinkRecord"
+      },
+      "title": "Links",
+      "type": "array"
+    },
+    "name": {
+      "description": "スパンの名前",
+      "title": "Name",
+      "type": "string"
+    },
+    "parent_span_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "親のスパンの ID（頭のスパンは null）",
+      "title": "Parent Span Id"
+    },
+    "span_id": {
+      "description": "スパンの ID（16 桁の 16 進）",
+      "title": "Span Id",
+      "type": "string"
+    },
+    "start_time": {
+      "description": "始まった時刻（ISO 8601）",
+      "title": "Start Time",
+      "type": "string"
+    },
+    "status": {
+      "anyOf": [
+        {
+          "enum": [
+            "ok",
+            "error",
+            "interrupted",
+            "denied"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "状態（開いているあいだは null）",
+      "title": "Status"
+    },
+    "trace_id": {
+      "description": "トレースの ID（32 桁の 16 進）",
+      "title": "Trace Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "trace_id",
+    "span_id",
+    "parent_span_id",
+    "name",
+    "start_time",
+    "end_time",
+    "status",
+    "attributes",
+    "events",
+    "links"
+  ],
+  "title": "SpanRecord",
+  "type": "object"
+}

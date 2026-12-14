@@ -3,9 +3,9 @@
 import json
 from pathlib import Path
 
+from evertome.contracts import telemetry as semconv
 from evertome.contracts.delivery import release_manifest_json_schema
 from evertome.delivery.application import telemetry as delivery_telemetry
-from evertome.workflow.tracing import semconv
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 BASE = "https://github.com/hrt-0522/evertome/"

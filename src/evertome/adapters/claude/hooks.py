@@ -11,7 +11,8 @@ from typing import Any, cast
 from claude_agent_sdk import HookCallback, HookContext, HookMatcher
 
 from evertome.common.files import now_iso
-from evertome.workflow.tracing import Span, Tracer, semconv
+from evertome.contracts import telemetry as semconv
+from evertome.workflow.tracing import Span, Tracer
 
 # ファイルを書き換える道具と、その入力でパスが入っている項目
 FILE_WRITING_TOOLS = {

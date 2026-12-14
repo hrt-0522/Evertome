@@ -21,10 +21,11 @@ from typing import Any
 
 from evertome.application.services import BookServices
 from evertome.common.files import now_iso
+from evertome.contracts import telemetry as semconv
+from evertome.contracts.telemetry import SpanStatus
 from evertome.domain.jobs import WORKER_STOPPED, Claim, Job, JobKind, new_job_id
 from evertome.domain.ports import JobQueue
-from evertome.workflow.tracing import Span, Tracer, semconv, span_in_context
-from evertome.workflow.tracing.tracer import SpanStatus
+from evertome.workflow.tracing import Span, Tracer, span_in_context
 
 logger = logging.getLogger(__name__)
 

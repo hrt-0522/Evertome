@@ -17678,6 +17678,10 @@ window.TC_DOCS.generated = {
    "summary": "スキルの取りこぼしの検査（起動の前・開始時・終了後の 3 回）。"
   },
   {
+   "path": "evertome/adapters/claude/usage.py",
+   "summary": "Anthropic の usage を、記録の名前（約束 2）の属性にする。"
+  },
+  {
    "path": "evertome/adapters/documents/__init__.py",
    "summary": "人が渡した文書を、エージェントが読める形にする（PDF の文字起こし）。"
   },
@@ -18170,6 +18174,10 @@ window.TC_DOCS.generated = {
    "summary": "約束 3：評価の記録（docs/design/evaluation.md の「評価の記録の形」、ADR 0038）。"
   },
   {
+   "path": "evertome/contracts/telemetry.py",
+   "summary": "約束 2「記録の名前と形」（#502。docs/design/observability.md の約束 2、ADR 0091）。"
+  },
+  {
    "path": "evertome/delivery/__init__.py",
    "summary": "配布の基盤：公開できる本のバージョンを、公開の先へ出す（docs/design/delivery.md、ADR 0047）。"
   },
@@ -18639,15 +18647,15 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/workflow/tracing/__init__.py",
-   "summary": "トレース：スパンの記録と、属性の名前。"
+   "summary": "トレース：エンジンの実行の記録を作る（計装）。名前と形は約束 2（contracts/telemetry.py）。"
+  },
+  {
+   "path": "evertome/workflow/tracing/attributes.py",
+   "summary": "エンジンの文脈を、記録の属性にする。"
   },
   {
    "path": "evertome/workflow/tracing/metrics.py",
    "summary": "spans.jsonl から集計する（メトリクスは別に記録しない）。"
-  },
-  {
-   "path": "evertome/workflow/tracing/semconv.py",
-   "summary": "スパンの属性の名前。"
   },
   {
    "path": "evertome/workflow/tracing/tracer.py",

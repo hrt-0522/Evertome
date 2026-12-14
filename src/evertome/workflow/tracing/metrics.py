@@ -4,7 +4,7 @@ from collections import defaultdict
 from datetime import datetime
 from typing import Any
 
-from evertome.workflow.tracing import semconv
+from evertome.contracts import telemetry as semconv
 
 TOKEN_KEYS = (
     semconv.INPUT_TOKENS,
