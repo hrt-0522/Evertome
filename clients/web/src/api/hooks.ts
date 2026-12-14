@@ -1,6 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { i18n } from "../i18n";
-import { type QueryKey, QueryObserver, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryKey,
+  QueryObserver,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useCallback } from "react";
 import { api } from "./client";
 import type { ChapterQuery, JobInfo, StatusQuery, TraceQuery } from "./models";
@@ -91,6 +98,20 @@ export const useRevisions = (bookId: string) => useLoaded(queryKeys.revisions(bo
 export const useLedger = (bookId: string) => useLoaded(queryKeys.ledger(bookId), () => api.ledger(bookId));
 export const useChat = (bookId: string) => useLoaded(queryKeys.chat(bookId), () => api.chat(bookId));
 export const useRuns = (bookId: string) => useLoaded(queryKeys.runs(bookId), () => api.runs(bookId));
+
+/**
+ * 全部の本の実行（Console Home の費用。#515）。本ごとの控え（queryKeys.runs）を使うので、
+ * 本の実行が増えた知らせで、その本の分だけ読み直す。読めた本の分だけ返す
+ */
+export function useLibraryRuns(bookIds: string[]) {
+  return useQueries({
+    queries: bookIds.map((bookId) => ({ queryKey: queryKeys.runs(bookId), queryFn: () => api.runs(bookId) })),
+    combine: (results) => ({
+      runs: results.flatMap((result) => result.data ?? []),
+      loading: results.some((result) => result.isPending),
+    }),
+  });
+}
 /** 実行 1 つの様子（今のノード・グラフ）。スパンは読まない（本の概要の図が使う）。runId がなければ読まない */
 export const useRunDetail = (bookId: string, runId: string | null) =>
   useLoaded(queryKeys.run(bookId, runId ?? ""), () => api.detail(bookId, runId ?? ""), runId !== null);

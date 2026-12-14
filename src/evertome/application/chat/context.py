@@ -47,6 +47,7 @@ DOCUMENTS = {
 
 # 画面のページ（右のチャット欄を開いているところ。web の AppShell の Section と同じ）
 ChatPage = Literal[
+    "home",
     "books",
     "settings",
     "status",
@@ -73,6 +74,7 @@ ChatPage = Literal[
 ]
 # 鍵は ChatPage と同じ（テストが確かめる）。名前は画面の左の案内と同じ英語（#393）
 PAGE_LABELS: dict[str, str] = {
+    "home": "Console Home（全部の本と 4 つの基盤の今）",
     "books": "Books（本の一覧）",
     "settings": "Settings（全体の設定：エージェントのログイン・公開の設定・サーバーの状態）",
     "status": "Status（全部の本の、今のノード・待ち・あなたの番）",

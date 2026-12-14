@@ -1737,6 +1737,7 @@
             "anyOf": [
               {
                 "enum": [
+                  "home",
                   "books",
                   "settings",
                   "status",
@@ -1876,6 +1877,7 @@
             "default": "book",
             "description": "今開いている画面のページ",
             "enum": [
+              "home",
               "books",
               "settings",
               "status",

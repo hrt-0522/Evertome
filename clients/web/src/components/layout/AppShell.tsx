@@ -16,6 +16,7 @@ import {
   GitBranch,
   GitCompare,
   LayoutGrid,
+  House,
   Library,
   ListTree,
   LayoutDashboard,
@@ -49,6 +50,7 @@ import {
   sectionLink,
   settingsLink,
   guideLink,
+  homeLink,
   platformLink,
   statusLink,
   tracesLink,
@@ -221,7 +223,7 @@ function TopBar() {
   const { t } = useTranslation();
   return (
     <header className="border-border bg-sidebar sticky top-0 z-30 hidden h-12 shrink-0 items-center gap-3 border-b px-4 md:flex">
-      <Link {...booksLink()} className="flex items-center gap-2" title="Evertome">
+      <Link {...homeLink()} className="flex items-center gap-2" title={SHELL_LABELS.home}>
         <div className="from-primary to-function text-primary-foreground grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-gradient-to-br">
           <GitBranch size={15} strokeWidth={2.5} />
         </div>
@@ -390,12 +392,19 @@ function ShellNav({
           <NavItem
             onNavigate={onNavigate}
             collapsed={collapsed}
+            link={homeLink()}
+            active={section === "home"}
+            icon={House}
+            label={SHELL_LABELS.home}
+          />
+          <NavItem
+            onNavigate={onNavigate}
+            collapsed={collapsed}
             link={booksLink()}
             active={section === "books"}
             icon={Library}
             label={SHELL_LABELS.books}
           />
-          <StatusNavItem onNavigate={onNavigate} collapsed={collapsed} active={section === "status"} />
           {heading(SHELL_LABELS.platforms)}
           {PLATFORMS.map((item) => (
             <div key={item} className="flex flex-col gap-1">
@@ -407,7 +416,12 @@ function ShellNav({
                 icon={PLATFORM_ICONS[item]}
                 label={PLATFORM_LABELS[item]}
               />
-              {/* 開いている基盤の中のページ（AWS の各サービスの左の案内と同じ考え） */}
+              {/* 開いている基盤の中のページ（AWS の各サービスの左の案内と同じ考え）。Status は生成の中（#515） */}
+              {!collapsed && openPlatform === "generation" && item === "generation" && (
+                <div className="border-border ml-4 flex flex-col gap-1 border-l pl-2">
+                  <StatusNavItem onNavigate={onNavigate} collapsed={collapsed} active={section === "status"} />
+                </div>
+              )}
               {!collapsed && openPlatform === "observability" && item === "observability" && (
                 <div className="border-border ml-4 flex flex-col gap-1 border-l pl-2">
                   <NavItem

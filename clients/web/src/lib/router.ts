@@ -4,6 +4,7 @@ import { linkOptions } from "@tanstack/react-router";
  * 画面の場所（ふつうのパス。#353、ADR 0048、docs/design/ui.md 4 節）。
  * ルートの木は routes.tsx にある。ここには、ページへのリンクの作り方と、パンくずと、
  * 古い #/ のブックマークの読み替えを置く。
+ *   /                                      Console Home（全部の本と 4 つの基盤の今。#515）
  *   /books                                 本の一覧
  *   /books/<本>                            本の概要（状態と Start・Stop）
  *   /books/<本>/requirements               要件定義
@@ -56,6 +57,7 @@ export const TAB_LABELS: Record<Tab, string> = {
 
 /** 左の案内の項目（チャット欄には、名前ではなくこの ID を今いるページとして渡す） */
 export type Section =
+  | "home"
   | "books"
   | "platform"
   | "settings"
@@ -84,7 +86,7 @@ export type Section =
 export const SECTION_LABELS: Record<
   Exclude<
     Section,
-    "books" | "platform" | "settings" | "status" | "traces" | "trace" | "guide" | "book" | "run" | "chapter"
+    "home" | "books" | "platform" | "settings" | "status" | "traces" | "trace" | "guide" | "book" | "run" | "chapter"
   >,
   string
 > = {
@@ -131,6 +133,7 @@ export function platformLink(platform: Platform) {
 
 /** 全体の項目と、左の下の操作の名前 */
 export const SHELL_LABELS = {
+  home: "Console Home",
   books: "Books",
   status: "Status",
   traces: "Traces",
@@ -144,6 +147,10 @@ export const SHELL_LABELS = {
   collapse: "Collapse",
   menu: "Menu",
 } as const;
+
+export function homeLink() {
+  return linkOptions({ to: "/" });
+}
 
 export function booksLink() {
   return linkOptions({ to: "/books" });
@@ -339,6 +346,7 @@ export function sectionLink(section: keyof typeof SECTION_LABELS, bookId: string
 
 /** ページへのリンク（Link に広げて渡す） */
 export type PageLink =
+  | ReturnType<typeof homeLink>
   | ReturnType<typeof booksLink>
   | ReturnType<typeof settingsLink>
   | ReturnType<typeof bookLink>
@@ -401,6 +409,7 @@ export function breadcrumbsFor(place: PlaceInBook): Crumb[] {
     ];
   }
   if (
+    section === "home" ||
     section === "books" ||
     section === "platform" ||
     section === "settings" ||

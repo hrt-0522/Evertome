@@ -4761,6 +4761,7 @@ window.TC_DOCS.generated = {
         "anyOf": [
          {
           "enum": [
+           "home",
            "books",
            "settings",
            "status",
@@ -4900,6 +4901,7 @@ window.TC_DOCS.generated = {
         "default": "book",
         "description": "今開いている画面のページ",
         "enum": [
+         "home",
          "books",
          "settings",
          "status",
