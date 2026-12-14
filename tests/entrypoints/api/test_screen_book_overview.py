@@ -27,7 +27,9 @@ def test_a_new_book_asks_you_for_the_requirements(page, server, library):
     page.goto(f"{server.url}/books/{book.id}")
     yours = page.get_by_role("region", name="あなたの番")
     yours.locator("[data-your-turn=requirements]").wait_for()
-    # テストの環境ではエージェントのログインを入れていないので、それもあなたの番
+    # テストの環境ではエージェントのログインを入れていないので、それもあなたの番。
+    # ログインの行は本の概要とは別の問い合わせが届いてから足されるので、待ってから数える（#530）
+    yours.locator("[data-your-turn=login]").wait_for()
     assert yours.locator("[data-your-turn=login]").count() == 1
     assert phase_states(page) == {
         "requirements": "yours",

@@ -301,7 +301,7 @@ function NotFoundScreen() {
 
 const rootRoute = createRootRoute({ component: Outlet, notFoundComponent: NotFoundScreen });
 
-// Console Home（#515、ADR 0097）。全部の本と 4 つの基盤の今を 1 枚で見せる
+// Console Home（#515、ADR 0100）。全部の本と 4 つの基盤の今を 1 枚で見せる
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -362,7 +362,7 @@ const guidePageRoute = createRoute({
   },
 });
 
-// 基盤のトップ（#511、ADR 0096）。AWS の各サービスのトップのように、基盤の中の案内と本ごとの入口を出す
+// 基盤のトップ（#511、ADR 0099）。AWS の各サービスのトップのように、基盤の中の案内と本ごとの入口を出す
 function platformRoute<Path extends `/${Platform}`>(path: Path, platform: Platform) {
   return createRoute({
     getParentRoute: () => rootRoute,

@@ -24,6 +24,7 @@ from typing import Any, Protocol, runtime_checkable
 from evertome.domain.agent_login import LoginStatus
 from evertome.domain.auth import Principal, TokenSet
 from evertome.domain.book import Book, BookMeta, Progress
+from evertome.domain.config_version import ConfigSnapshot
 from evertome.domain.design import Outline, PartDetail
 from evertome.domain.jobs import Claim, Job
 from evertome.domain.layout import BookPaths
@@ -402,8 +403,17 @@ class BookCatalog(Protocol):
         """ID で本を探す。ID を移した本は、前の ID でも見つかる。"""
         ...
 
-    def create(self, name: str, simulate: bool = False, book_id: str = "") -> Book:
+    def create(
+        self,
+        name: str,
+        simulate: bool = False,
+        book_id: str = "",
+        experiment: bool = False,
+        model_lineup: str = "production",
+    ) -> Book:
         """books_dir/<book_id>/ に本を作る。book_id（英語の名前）が空なら道具が付ける。
+
+        実験の本（experiment）だけ、モデルの組み合わせ（model_lineup）を選べる（#521）。
 
         規則に合わなければ ValueError、ほかの本の ID（前の ID を含む）と重なれば FileExistsError。
         """
@@ -597,6 +607,16 @@ class AuditLog(Protocol):
     """書き換える操作の記録（だれが・いつ・何をしたか。#151）。"""
 
     def append(self, record: dict[str, Any]) -> None: ...
+
+
+class ConfigVersionStore(Protocol):
+    """設定のバージョンの元の JSON の置き場（バージョンごとに一度だけ残す。#512）。"""
+
+    def keep(self, snapshot: ConfigSnapshot) -> None:
+        """まだなければ残す。同じバージョンがあれば何もしない（中身は指紋で決まっているので）。"""
+        ...
+
+    def read(self, version: str) -> ConfigSnapshot | None: ...
 
 
 @runtime_checkable

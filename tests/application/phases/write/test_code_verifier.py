@@ -8,6 +8,7 @@ from evertome.application.phases.write.graphs import CHAPTER
 from evertome.application.phases.write.roles import make_roles
 from evertome.common.files import read_json, write_json_atomic
 from evertome.domain.layout import BookPaths
+from evertome.domain.models import PRODUCTION
 from evertome.entrypoints.bootstrap import open_book
 
 from .test_write import run_write, simulated_book
@@ -20,7 +21,7 @@ def verifying_book(root: Path) -> None:
 
 
 def verifier_role():
-    return next(role for role in make_roles() if role.name == "code_verifier")
+    return next(role for role in make_roles(PRODUCTION) if role.name == "code_verifier")
 
 
 def test_verifier_runs_bash_only_in_a_sandbox_without_outside_services():

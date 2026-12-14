@@ -1,7 +1,7 @@
 import type { BookStatusRow, RunListItem, TraceItem, YourTurn } from "../api/models";
 
 /**
- * Console Home（#515、ADR 0097）の数。決め方（待ち・あなたの番）はサーバーの状態（GET /status）で、
+ * Console Home（#515、ADR 0100）の数。決め方（待ち・あなたの番）はサーバーの状態（GET /status）で、
  * ここは全部の本をまとめて数えるだけ。費用は実行ごとの合計（RunTotals.cost_usd）を始まった日で足す。
  */
 

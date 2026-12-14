@@ -16,10 +16,10 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
-from evertome.application.models import MODELS
 from evertome.application.services import BookServices
 from evertome.common.files import now_iso, read_json, write_json_atomic
 from evertome.domain.design import chapter_numbers
+from evertome.domain.models import PRODUCTION
 from evertome.domain.ports import DialogRequest
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
@@ -220,7 +220,7 @@ async def run_assessor(services: BookServices, previous: int, version: int) -> I
     request = DialogRequest(
         system_prompt="あなたは技術書の要件の変更の影響を見積もる役です。読むだけで、書き換えません。",
         allowed_tools=READ_TOOLS,
-        model=MODELS["requirements"],
+        model=PRODUCTION["requirements"],
         agent_name="requirements",
         max_turns=MAX_TURNS,
         cwd=services.paths.root,

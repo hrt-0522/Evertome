@@ -20,7 +20,7 @@ import { SECTION_LABELS, bookSettingsLink, chaptersLink, releasesLink, runLink }
 const CHAPTER_ROWS = 6;
 
 /**
- * 本の Overview（#513、ADR 0098。#358 のハブを置き換える）：AWS のコンソールのサービスのトップにならい、
+ * 本の Overview（#513、ADR 0101。#358 のハブを置き換える）：AWS のコンソールのサービスのトップにならい、
  * 1 行のフェーズの帯 → 数字の欄 → 章の様子・あなたの番・配布 の順に「今どうなっていて、次に何をするか」を 1 枚で見せる。
  * ループの詳しい図はたたんでおく。決め方は lib/bookOverview.ts と lib/bookConsole.ts。
  */

@@ -20,7 +20,7 @@ import { Pill } from "../ui/StatusBadge";
 import { Panel } from "../ui/Panel";
 
 /**
- * 本の Overview の部品（#513、ADR 0098。イメージは 2026-12-14 に本人が承認した 2-book-overview-beige.png）：
+ * 本の Overview の部品（#513、ADR 0101。イメージは 2026-12-14 に本人が承認した 2-book-overview-beige.png）：
  * 1 行のフェーズの帯・数字の欄・章の様子・配布。決め方は lib/bookConsole.ts で、ここは描くだけ。
  */
 

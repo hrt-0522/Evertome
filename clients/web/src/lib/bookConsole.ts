@@ -3,7 +3,7 @@ import type { OverviewPhase } from "./bookOverview";
 import { monthCost } from "./consoleHome";
 
 /**
- * 本の Overview（#513、ADR 0098）の数字と欄を、本の状態から決める。画面は並べて描くだけ。
+ * 本の Overview（#513、ADR 0101）の数字と欄を、本の状態から決める。画面は並べて描くだけ。
  * 5 つのフェーズの状態そのものは lib/bookOverview.ts（#358）が決め、ここは 1 行の帯と数字の欄に読み替える。
  */
 
