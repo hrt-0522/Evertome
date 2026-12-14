@@ -1122,7 +1122,7 @@ export const en: Messages = {
     slugLabel: "Publishing name",
     saveSlug: "Save name",
     slugHint: "Use lowercase letters, digits and hyphens. The published book's URL becomes “site URL/this name/”.",
-    target: { preview: "Preview", production: "Production" },
+    target: { preview: "Preview", production: "Production", experiment: "Latest experiment record" },
     action: { deploy: "built and deployed", promote: "promoted from preview", rollback: "rolled back" },
     deployment: "Book version {{version}} ({{action}} at {{time}})",
     previewing: "Publishing preview…",
