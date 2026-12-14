@@ -1,0 +1,22 @@
+meta {
+  name: Compare Experiment
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/api/v1/experiments/:problem_set/comparison
+  body: none
+  auth: inherit
+}
+
+params:path {
+  problem_set: {{problemSet}}
+}
+
+docs {
+  問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べる（#524）。
+  
+  進み具合（関門を通った章・1 回目で通った章・試行の数）、使った量（トークン・時間）、
+  最新の実験の採点（項目ごとの平均）。読むだけで、本も利用枠も使わない。
+}

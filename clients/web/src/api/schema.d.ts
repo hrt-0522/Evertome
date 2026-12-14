@@ -1346,6 +1346,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiments/{problem_set}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Experiment
+         * @description 問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べる（#524）。
+         *
+         *     進み具合（関門を通った章・1 回目で通った章・試行の数）、使った量（トークン・時間）、
+         *     最新の実験の採点（項目ごとの平均）。読むだけで、本も利用枠も使わない。
+         */
+        get: operations["compare_experiment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/experiments/{problem_set}:evaluate": {
         parameters: {
             query?: never;
@@ -1866,6 +1889,72 @@ export interface components {
              * @description 控えを送る先（https://github.com/<持ち主>/<名前>.git など）。空にすると送るのをやめる（記録は残る）
              */
             remote_url: string;
+        };
+        /**
+         * BookComparison
+         * @description 実験の本 1 冊の、進み具合・使った量・採点（最新の実験の採点）。
+         */
+        BookComparison: {
+            /** Agent Errors */
+            agent_errors: number;
+            /**
+             * Agent Seconds
+             * @description エージェントが動いた時間の合計
+             */
+            agent_seconds: number;
+            /**
+             * Attempts
+             * @description 終えた試行の合計
+             */
+            attempts: number;
+            /** Book Id */
+            book_id: string;
+            /** Cache Creation Tokens */
+            cache_creation_tokens: number;
+            /** Cache Read Tokens */
+            cache_read_tokens: number;
+            /** Chapters */
+            chapters: number;
+            /**
+             * Cost Usd
+             * @description 使った量を API の値段にした目安（サブスクなので支払いではない）
+             */
+            cost_usd: number;
+            /**
+             * First Try Passed
+             * @description 1 回目の試行で関門を通った章
+             */
+            first_try_passed: number;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model Lineup */
+            model_lineup: string;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Passed */
+            passed: number;
+            /**
+             * Scored Version
+             * @description 採点した本のバージョン（採点がなければ空）
+             */
+            scored_version: string;
+            /** Scores */
+            scores: components["schemas"]["CriterionScore"][];
+            /**
+             * Set Aside
+             * @description 上限まで不合格で脇に置いた章
+             */
+            set_aside: number;
+            /**
+             * Wait Seconds
+             * @description 利用枠などを待った時間の合計
+             */
+            wait_seconds: number;
+            /**
+             * Writing Model
+             * @description 書く役（計画・執筆・仕上げ）のモデル
+             */
+            writing_model: string;
         };
         /**
          * BookCreate
@@ -2686,6 +2775,29 @@ export interface components {
              */
             your_turn: components["schemas"]["YourTurnItem"][];
         };
+        /** CriterionScore */
+        CriterionScore: {
+            /**
+             * Average
+             * @description 点の平均（0〜1）。点が付いた章がなければ空
+             */
+            average: number | null;
+            /**
+             * Graded
+             * @description 点が付いた章の数
+             */
+            graded: number;
+            /**
+             * Name
+             * @description 物差しの項目
+             */
+            name: string;
+            /**
+             * Rubric
+             * @description 物差しの名前
+             */
+            rubric: string;
+        };
         /**
          * CriterionSummary
          * @description 物差しの項目 1 つの、本全体のまとめ。
@@ -3100,6 +3212,15 @@ export interface components {
              * @enum {string}
              */
             target: "production" | "preview" | "experiment";
+        };
+        /** ExperimentComparison */
+        ExperimentComparison: {
+            /** Books */
+            books: components["schemas"]["BookComparison"][];
+            /** Lineups */
+            lineups: components["schemas"]["LineupComparison"][];
+            /** Problem Set */
+            problem_set: string;
         };
         /**
          * ExperimentEvaluation
@@ -4041,6 +4162,43 @@ export interface components {
              * @description 新しい値
              */
             value: string;
+        };
+        /**
+         * LineupComparison
+         * @description 組み合わせ 1 つのまとめ。割合は、組み合わせの本の章を全部足してから割る。
+         */
+        LineupComparison: {
+            /** Agent Seconds Mean */
+            agent_seconds_mean: number;
+            /**
+             * Attempts Per Passed
+             * @description 通った章 1 つあたりの試行の数
+             */
+            attempts_per_passed: number | null;
+            /** Books */
+            books: number;
+            /** Cost Usd Mean */
+            cost_usd_mean: number;
+            /**
+             * First Try Ratio
+             * @description 1 回目で関門を通った章の割合
+             */
+            first_try_ratio: number | null;
+            /** Input Tokens Mean */
+            input_tokens_mean: number;
+            /** Model Lineup */
+            model_lineup: string;
+            /** Output Tokens Mean */
+            output_tokens_mean: number;
+            /**
+             * Passed Ratio
+             * @description 関門を通った章の割合
+             */
+            passed_ratio: number | null;
+            /** Scores */
+            scores: components["schemas"]["CriterionScore"][];
+            /** Writing Model */
+            writing_model: string;
         };
         /**
          * LinkSummary
@@ -9189,6 +9347,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExperimentStarted"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    compare_experiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_set: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentComparison"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
