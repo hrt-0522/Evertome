@@ -33,6 +33,7 @@ from evertome.adapters.storage.audit import AuditFile
 from evertome.adapters.storage.book_files import BookFileStore
 from evertome.adapters.storage.book_meta import BookMetaFile
 from evertome.adapters.storage.changes import BookChangeProbe
+from evertome.adapters.storage.config_versions import ConfigVersionFiles
 from evertome.adapters.storage.conversations import ChatStore, IntakeStore
 from evertome.adapters.storage.finish import FinishFile
 from evertome.adapters.storage.job_queue import FileJobQueue
@@ -129,6 +130,8 @@ def open_book(root: Path) -> BookServices:
         link_visits=LinkVisitLog(paths),
         jobs=JobStore(paths),
         changes=BookChangeProbe(paths),
+        # 本をまたいで共有（books/.config-versions/。#512）
+        config_versions=ConfigVersionFiles(root.parent / ".config-versions"),
     )
 
 

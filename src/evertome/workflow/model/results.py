@@ -35,6 +35,8 @@ class NodeContext:
     # 外から差し込んだもの（保存の置き場など）。workflow は中身を知らず、そのまま渡すだけ。
     # 何を入れるかは、ループを組み立てる側（entrypoints/bootstrap.py）が決める
     services: Any = None
+    # 実行の頭のスパンに付けた属性（RunnerSettings.run_attributes の写し）。中身はエンジンは知らない
+    run_attributes: dict[str, Any] = field(default_factory=dict)
 
     def session_log_path(self, label: str) -> Path:
         """エージェントの生ログの置き場所。"""

@@ -1,7 +1,9 @@
 """実行器の設定。"""
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from evertome.workflow.runtime.limits import WaitPolicy
 
@@ -18,3 +20,6 @@ class RunnerSettings:
     error_outcomes: tuple[str, ...] = ("error", "violated")
     # macOS の通知の見出し。None なら DomainApp の name を使う（make_runner が埋める）
     notification_title: str | None = None
+    # 実行の頭のスパンに付け、ノードにも渡す属性（組み立てる側が決める。エンジンは中身を知らない。
+    # 例：設定のバージョン。#512）
+    run_attributes: Mapping[str, Any] = field(default_factory=dict)

@@ -13,6 +13,7 @@ from collections.abc import Callable
 from typing import Any
 
 from evertome.contracts.evaluation import (
+    CONFIG_VERSION,
     EVENT_NAME,
     EvaluationResult,
     EvaluationSubject,
@@ -45,6 +46,8 @@ def subject_of(node_context: NodeContext) -> EvaluationSubject:
         chapter_id=str(context["chapter_id"]),
         attempt=int(context["attempt"]),
         round=int(context["round"]),
+        # 実行の頭のスパンと同じ設定のバージョン（組み立てで run_attributes に入れる。#512）
+        config_version=node_context.run_attributes.get(CONFIG_VERSION),
     )
 
 
