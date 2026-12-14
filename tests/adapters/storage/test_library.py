@@ -23,6 +23,7 @@ def test_create_returns_a_domain_book_with_its_meta(tmp_path):
         "publish_slug": "",
         "experiment": False,
         "model_lineup": "production",
+        "problem_set": "",
     }
     assert book.paths.root == book.root
     meta = json.loads(book.paths.meta_path.read_text(encoding="utf-8"))

@@ -64,7 +64,7 @@ function bookEntry(platform: Platform, bookId: string): { label: string; link: P
 }
 
 /**
- * 基盤のトップ（#511、ADR 0099）。AWS の各サービスのトップと同じく、基盤が何をするかと、
+ * 基盤のトップ（#511、ADR 0103）。AWS の各サービスのトップと同じく、基盤が何をするかと、
  * 本をまたいだ要約（#514、ADR 0102）・本をまたいだページ・本ごとの入口を並べる。
  */
 export function PlatformPage({ platform }: { platform: Platform }) {

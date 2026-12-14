@@ -5,7 +5,7 @@
 
 ## 状況
 
-4 つの基盤のトップ（`/generation`・`/evaluation`・`/observability`・`/delivery`。[0099](0099-console-shell-by-platform.md)）は、基盤がすることの説明と、本をまたいだページ・本ごとの入口を並べるだけだった。本人（2026-12-14）がイメージ画像（3-observability-beige.png）で選んだのは、AWS の各サービスのダッシュボードのように、上に数字、下に要約の欄があり、そこから中へ入る形である。採点の推移の API（`GET /books/{id}/evaluations/trend`、#506）もそろった。
+4 つの基盤のトップ（`/generation`・`/evaluation`・`/observability`・`/delivery`。[0103](0103-console-shell-by-platform.md)）は、基盤がすることの説明と、本をまたいだページ・本ごとの入口を並べるだけだった。本人（2026-12-14）がイメージ画像（3-observability-beige.png）で選んだのは、AWS の各サービスのダッシュボードのように、上に数字、下に要約の欄があり、そこから中へ入る形である。採点の推移の API（`GET /books/{id}/evaluations/trend`、#506）もそろった。
 
 ## 決定
 
