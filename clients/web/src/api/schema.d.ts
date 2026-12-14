@@ -1323,6 +1323,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Experiment
+         * @description 問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。
+         *
+         *     start なら計画のループを始める（利用枠を使う）。同じ実験の本がもうあれば、何も作らずに 409。
+         *     問題のセットがなければ 404、書き換えられていれば 400。
+         */
+        post: operations["start_experiment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -1413,6 +1436,26 @@ export interface paths {
          * @description すべての本をまたいだ一覧。URL ごとに、使った本を並べる。
          */
         get: operations["get_library_links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/problem-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Problem Sets
+         * @description 道具に同梱した問題のセット（モデルを比べるための決まった要件書）。
+         */
+        get: operations["list_problem_sets"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1839,6 +1882,11 @@ export interface components {
              * @description 画面に出す名前
              */
             name: string;
+            /**
+             * Problem Set
+             * @description 実験の本の題材の問題のセット（<id>@<バージョン>。なければ空）
+             */
+            problem_set: string;
             /**
              * Publish Slug
              * @description 公開用の名前（空なら未設定）
@@ -2906,6 +2954,46 @@ export interface components {
              * @description after が覚えている範囲より前（か知らない番号）。全部を GET で読み直してから、last_event_id の続きを受け取る
              */
             resync: boolean;
+        };
+        /**
+         * ExperimentRequest
+         * @description 問題のセットから、モデルの組み合わせごとに実験の本を作る。
+         */
+        ExperimentRequest: {
+            /**
+             * Copies
+             * @description 組み合わせごとに作る冊数。LLM の答えは揺れるので 2 以上をすすめる
+             * @default 2
+             */
+            copies?: number;
+            /**
+             * Lineups
+             * @description 比べるモデルの組み合わせ（重ねない）
+             */
+            lineups: ("production" | "writers-opus" | "writers-sonnet" | "writers-haiku" | "writers-fable")[];
+            /**
+             * Problem Set
+             * @description 問題のセット（<id>@<バージョン>）
+             */
+            problem_set: string;
+            /**
+             * Simulate
+             * @description 作り物のセッションで動かす
+             * @default false
+             */
+            simulate?: boolean;
+            /**
+             * Start
+             * @description 作ったらすぐ計画のループを始める
+             * @default true
+             */
+            start?: boolean;
+        };
+        /** ExperimentStarted */
+        ExperimentStarted: {
+            /** Books */
+            books: components["schemas"]["BookInfo"][];
+            problem_set: components["schemas"]["ProblemSetInfo"];
         };
         /**
          * FinishChecks
@@ -4144,6 +4232,28 @@ export interface components {
              * @default about:blank
              */
             type: string;
+        };
+        /** ProblemSetInfo */
+        ProblemSetInfo: {
+            /** Description */
+            description: string;
+            /**
+             * Digest
+             * @description 中身の指紋（SHA-256）。使ったバージョンは書き換えない
+             */
+            digest: string;
+            /**
+             * Ref
+             * @description <id>@<バージョン>（例：git-basics@1）
+             */
+            ref: string;
+            /** Title */
+            title: string;
+        };
+        /** ProblemSetList */
+        ProblemSetList: {
+            /** Items */
+            items: components["schemas"]["ProblemSetInfo"][];
         };
         /**
          * PublishConditions
@@ -8872,6 +8982,48 @@ export interface operations {
             };
         };
     };
+    start_experiment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExperimentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExperimentStarted"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     health: {
         parameters: {
             query?: never;
@@ -9055,6 +9207,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LinksView"];
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    list_problem_sets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemSetList"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

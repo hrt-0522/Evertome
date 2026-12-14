@@ -409,10 +409,12 @@ class BookCatalog(Protocol):
         book_id: str = "",
         experiment: bool = False,
         model_lineup: str = "production",
+        problem_set: str = "",
     ) -> Book:
         """books_dir/<book_id>/ に本を作る。book_id（英語の名前）が空なら道具が付ける。
 
-        実験の本（experiment）だけ、モデルの組み合わせ（model_lineup）を選べる（#521）。
+        実験の本（experiment）だけ、モデルの組み合わせ（model_lineup）と、題材の問題のセット
+        （problem_set。#523）を持てる。
 
         規則に合わなければ ValueError、ほかの本の ID（前の ID を含む）と重なれば FileExistsError。
         """
