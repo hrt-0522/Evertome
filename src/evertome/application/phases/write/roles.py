@@ -29,7 +29,6 @@ from evertome.application.agents import (
 )
 from evertome.application.assets import assets_summary
 from evertome.application.checks import chapter_plan
-from evertome.application.models import MODELS
 from evertome.application.phases.write import prompts
 from evertome.application.phases.write.nodes import (
     code_files,
@@ -45,6 +44,7 @@ from evertome.application.reports import (
     schema_titled,
 )
 from evertome.application.services import paths_of, services_of, settings_of
+from evertome.domain.models import RoleModels
 from evertome.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
 
@@ -275,7 +275,7 @@ def verifier_protected(node_context: NodeContext) -> list[Path]:
     return reviewer_protected(node_context) + [paths_of(node_context).meta_path]
 
 
-def make_roles() -> list[Role]:
+def make_roles(models: RoleModels) -> list[Role]:
     common: dict[str, Any] = ROLE_DEFAULTS
     return [
         Role(
@@ -286,7 +286,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(WriterReport, "WriterReport"),
             output_handler=handle_writer,
-            model=MODELS["writer"],
+            model=models["writer"],
             description="章の原稿・図・コードを書き、前の周の誤りを直す（検査役は呼ばない）",
             **common,
         ),
@@ -298,7 +298,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(Review, CONTENT_REVIEW),
             output_handler=make_review_handler("content"),
-            model=MODELS["content_reviewer"],
+            model=models["content_reviewer"],
             description="内容・構成・文体・図と、台帳の候補を検査する（誤りと改善を分けて返す）",
             **common,
         ),
@@ -310,7 +310,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(Review, CITATION_REVIEW),
             output_handler=make_review_handler("citations"),
-            model=MODELS["citation_reviewer"],
+            model=models["citation_reviewer"],
             description="出典が本文の主張を支えているかを、資料を開いて 1 件ずつ確かめる",
             **common,
         ),
@@ -322,7 +322,7 @@ def make_roles() -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(VerifyReport, CODE_VERIFY),
             output_handler=handle_verify,
-            model=MODELS["code_verifier"],
+            model=models["code_verifier"],
             description=(
                 "章のコードをサンドボックスで動かして確かめる（外のサービスは作り物に差し替える）"
             ),

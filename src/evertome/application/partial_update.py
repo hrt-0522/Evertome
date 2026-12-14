@@ -19,10 +19,9 @@ from typing import Any
 from pydantic import BaseModel, Field, ValidationError
 
 from evertome.application import requirements_change
-from evertome.application.models import MODELS
 from evertome.application.phases.write.nodes import build_progress
 from evertome.application.revisions import visible_text
-from evertome.application.services import BookServices
+from evertome.application.services import BookServices, settings_of
 from evertome.common.files import write_json_atomic
 from evertome.domain.design import (
     ChapterDetail,
@@ -32,6 +31,7 @@ from evertome.domain.design import (
     chapter_numbers,
     check_part,
 )
+from evertome.domain.models import resolve_models
 from evertome.domain.ports import DialogRequest
 
 READ_TOOLS = ["Read", "Glob", "Grep"]
@@ -198,7 +198,7 @@ async def run_planner(
     request = DialogRequest(
         system_prompt="あなたは技術書の計画役です。章の細分化を作ります。読むだけで、書き換えません。",
         allowed_tools=READ_TOOLS,
-        model=MODELS["planner"],
+        model=resolve_models(settings_of(services))["planner"],
         agent_name="planner",
         max_turns=MAX_TURNS,
         cwd=services.paths.root,

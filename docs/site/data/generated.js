@@ -3433,20 +3433,74 @@ window.TC_DOCS.generated = {
      },
      "BookCreate": {
       "additionalProperties": false,
-      "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
-      "if": {
-       "not": {
-        "properties": {
-         "simulate": {
-          "const": true
+      "allOf": [
+       {
+        "if": {
+         "not": {
+          "properties": {
+           "simulate": {
+            "const": true
+           }
+          },
+          "required": [
+           "simulate"
+          ]
          }
         },
-        "required": [
-         "simulate"
-        ]
+        "then": {
+         "properties": {
+          "slug": {
+           "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+          }
+         },
+         "required": [
+          "slug"
+         ]
+        }
+       },
+       {
+        "if": {
+         "not": {
+          "properties": {
+           "experiment": {
+            "const": true
+           }
+          },
+          "required": [
+           "experiment"
+          ]
+         }
+        },
+        "then": {
+         "properties": {
+          "model_lineup": {
+           "const": "production"
+          }
+         }
+        }
        }
-      },
+      ],
+      "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
       "properties": {
+       "experiment": {
+        "default": false,
+        "description": "実験の本にする（モデルを比べるための本。#521）",
+        "title": "Experiment",
+        "type": "boolean"
+       },
+       "model_lineup": {
+        "default": "production",
+        "description": "モデルの組み合わせ。production 以外は実験の本だけ。作ったあとは替えない",
+        "enum": [
+         "production",
+         "writers-opus",
+         "writers-sonnet",
+         "writers-haiku",
+         "writers-fable"
+        ],
+        "title": "Model Lineup",
+        "type": "string"
+       },
        "name": {
         "description": "本の名前",
         "maxLength": 200,
@@ -3471,16 +3525,6 @@ window.TC_DOCS.generated = {
       "required": [
        "name"
       ],
-      "then": {
-       "properties": {
-        "slug": {
-         "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
-        }
-       },
-       "required": [
-        "slug"
-       ]
-      },
       "title": "BookCreate",
       "type": "object"
      },
@@ -3535,9 +3579,19 @@ window.TC_DOCS.generated = {
         "title": "Created At",
         "type": "string"
        },
+       "experiment": {
+        "description": "実験の本か（モデルを比べるための本。#521）",
+        "title": "Experiment",
+        "type": "boolean"
+       },
        "id": {
         "description": "本の ID（books/ の下のフォルダ名）",
         "title": "Id",
+        "type": "string"
+       },
+       "model_lineup": {
+        "description": "モデルの組み合わせ（本番の本はいつも production）",
+        "title": "Model Lineup",
         "type": "string"
        },
        "name": {
@@ -3567,7 +3621,9 @@ window.TC_DOCS.generated = {
        "root",
        "simulate",
        "created_at",
-       "publish_slug"
+       "publish_slug",
+       "experiment",
+       "model_lineup"
       ],
       "title": "BookInfo",
       "type": "object"
@@ -17906,10 +17962,6 @@ window.TC_DOCS.generated = {
    "summary": "ループ 1 つぶんの組み立て（DomainApp）と、動かすための関数。"
   },
   {
-   "path": "evertome/application/models.py",
-   "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、バージョンを固定した名前で書く。"
-  },
-  {
    "path": "evertome/application/new_book.py",
    "summary": "新しい本を作る手順（#100）：本のフォルダを作り、公開用の名前を決め、控えのリポジトリを用意する。"
   },
@@ -18264,6 +18316,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/domain/link_visits.py",
    "summary": "見に行ったリンクの記録（#168）の規則：記録の 1 件、取得の結果の見分け方、URL ごとのまとめ。"
+  },
+  {
+   "path": "evertome/domain/models.py",
+   "summary": "役ごとのモデルと、本ごとの「モデルの組み合わせ」（仕様書 12.11、#521）。"
   },
   {
    "path": "evertome/domain/node_notes.py",
@@ -18719,7 +18775,9 @@ window.TC_DOCS.generated = {
     "created_at: str",
     "publish_slug: str",
     "former_ids: tuple[str, ...]",
-    "site_frozen: bool"
+    "site_frozen: bool",
+    "experiment: bool",
+    "model_lineup: str"
    ],
    "methods": [
     "paths",
@@ -19089,7 +19147,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate, book_id)",
+    "create(name, simulate, book_id, experiment, model_lineup)",
     "change_id(book, new_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
@@ -19358,7 +19416,7 @@ window.TC_DOCS.generated = {
     "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
-    "create(name, simulate, book_id)",
+    "create(name, simulate, book_id, experiment, model_lineup)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
     "change_id(book, new_id)",

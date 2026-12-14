@@ -1743,6 +1743,19 @@ export interface components {
          */
         BookCreate: {
             /**
+             * Experiment
+             * @description 実験の本にする（モデルを比べるための本。#521）
+             * @default false
+             */
+            experiment?: boolean;
+            /**
+             * Model Lineup
+             * @description モデルの組み合わせ。production 以外は実験の本だけ。作ったあとは替えない
+             * @default production
+             * @enum {string}
+             */
+            model_lineup?: "production" | "writers-opus" | "writers-sonnet" | "writers-haiku" | "writers-fable";
+            /**
              * Name
              * @description 本の名前
              */
@@ -1759,7 +1772,7 @@ export interface components {
              * @default
              */
             slug?: string;
-        };
+        } & (unknown & unknown);
         /**
          * BookIdChange
          * @description ID を移したあとの本。former_ids は前の ID（古い URL でも開ける）。
@@ -1785,10 +1798,20 @@ export interface components {
             /** Created At */
             created_at: string;
             /**
+             * Experiment
+             * @description 実験の本か（モデルを比べるための本。#521）
+             */
+            experiment: boolean;
+            /**
              * Id
              * @description 本の ID（books/ の下のフォルダ名）
              */
             id: string;
+            /**
+             * Model Lineup
+             * @description モデルの組み合わせ（本番の本はいつも production）
+             */
+            model_lineup: string;
             /**
              * Name
              * @description 画面に出す名前
