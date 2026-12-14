@@ -77,7 +77,7 @@ const NAV_WIDTH: PaneWidthRule = {
 type BookSection = keyof typeof SECTION_LABELS;
 
 /**
- * 本の中の左の案内。見出しは押せない区切りで、基盤ごとに分ける（#511、ADR 0096、docs/design/ui.md 2 節）。
+ * 本の中の左の案内。見出しは押せない区切りで、基盤ごとに分ける（#511、ADR 0099、docs/design/ui.md 2 節）。
  * 仕上げと修正はループの中の確かめなので Generation。採点（外から点を付ける）だけが Evaluation。
  * Observability は本で絞った全体の画面へ飛ぶので、本の中には写しを作らない（印 ↗）
  */
@@ -214,7 +214,7 @@ export function AppShell(props: AppShellProps) {
 }
 
 /**
- * 上の帯（#511、ADR 0096）。どのページにも出す（広い画面だけ。狭い画面は PhoneBar）。
+ * 上の帯（#511、ADR 0099）。どのページにも出す（広い画面だけ。狭い画面は PhoneBar）。
  * AWS のコンソールの上の帯にならい、道具の名前・基盤の切り替え・サーバーの様子・あなたの番・使い方・ログアウトを置く
  */
 function TopBar() {
