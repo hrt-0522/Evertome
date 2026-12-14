@@ -409,20 +409,74 @@
       },
       "BookCreate": {
         "additionalProperties": false,
-        "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
-        "if": {
-          "not": {
-            "properties": {
-              "simulate": {
-                "const": true
+        "allOf": [
+          {
+            "if": {
+              "not": {
+                "properties": {
+                  "simulate": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "simulate"
+                ]
               }
             },
-            "required": [
-              "simulate"
-            ]
+            "then": {
+              "properties": {
+                "slug": {
+                  "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+                }
+              },
+              "required": [
+                "slug"
+              ]
+            }
+          },
+          {
+            "if": {
+              "not": {
+                "properties": {
+                  "experiment": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "experiment"
+                ]
+              }
+            },
+            "then": {
+              "properties": {
+                "model_lineup": {
+                  "const": "production"
+                }
+              }
+            }
           }
-        },
+        ],
+        "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
         "properties": {
+          "experiment": {
+            "default": false,
+            "description": "実験の本にする（モデルを比べるための本。#521）",
+            "title": "Experiment",
+            "type": "boolean"
+          },
+          "model_lineup": {
+            "default": "production",
+            "description": "モデルの組み合わせ。production 以外は実験の本だけ。作ったあとは替えない",
+            "enum": [
+              "production",
+              "writers-opus",
+              "writers-sonnet",
+              "writers-haiku",
+              "writers-fable"
+            ],
+            "title": "Model Lineup",
+            "type": "string"
+          },
           "name": {
             "description": "本の名前",
             "maxLength": 200,
@@ -447,16 +501,6 @@
         "required": [
           "name"
         ],
-        "then": {
-          "properties": {
-            "slug": {
-              "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
-            }
-          },
-          "required": [
-            "slug"
-          ]
-        },
         "title": "BookCreate",
         "type": "object"
       },
@@ -511,9 +555,19 @@
             "title": "Created At",
             "type": "string"
           },
+          "experiment": {
+            "description": "実験の本か（モデルを比べるための本。#521）",
+            "title": "Experiment",
+            "type": "boolean"
+          },
           "id": {
             "description": "本の ID（books/ の下のフォルダ名）",
             "title": "Id",
+            "type": "string"
+          },
+          "model_lineup": {
+            "description": "モデルの組み合わせ（本番の本はいつも production）",
+            "title": "Model Lineup",
             "type": "string"
           },
           "name": {
@@ -543,7 +597,9 @@
           "root",
           "simulate",
           "created_at",
-          "publish_slug"
+          "publish_slug",
+          "experiment",
+          "model_lineup"
         ],
         "title": "BookInfo",
         "type": "object"
@@ -7539,6 +7595,96 @@
         "title": "ScoreLabel",
         "type": "string"
       },
+      "ScorePoint": {
+        "additionalProperties": false,
+        "description": "採点の 1 回・物差しの項目 1 つの、本全体のまとめ（点の推移の 1 点。#506）。",
+        "properties": {
+          "book_version": {
+            "description": "採点した本のバージョン",
+            "title": "Book Version",
+            "type": "string"
+          },
+          "chapters": {
+            "description": "採点した章の数",
+            "minimum": 0.0,
+            "title": "Chapters",
+            "type": "integer"
+          },
+          "finished_at": {
+            "title": "Finished At",
+            "type": "string"
+          },
+          "mean_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "点が付いた章の平均（0〜1）。なければ null",
+            "title": "Mean Score"
+          },
+          "name": {
+            "description": "物差しの項目",
+            "title": "Name",
+            "type": "string"
+          },
+          "passed": {
+            "description": "合格した章の数",
+            "minimum": 0.0,
+            "title": "Passed",
+            "type": "integer"
+          },
+          "rubric": {
+            "description": "使った物差しの名前",
+            "title": "Rubric",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scored": {
+            "description": "点が付いた章の数（needs_human は数えない）",
+            "minimum": 0.0,
+            "title": "Scored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "run_id",
+          "rubric",
+          "name",
+          "finished_at",
+          "book_version",
+          "chapters",
+          "scored",
+          "passed",
+          "mean_score"
+        ],
+        "title": "ScorePoint",
+        "type": "object"
+      },
+      "ScoreTrend": {
+        "additionalProperties": false,
+        "description": "本の採点の記録を、採点の 1 回 × 物差しの項目ごとにまとめたもの（終えた順）。",
+        "properties": {
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ScorePoint"
+            },
+            "title": "Points",
+            "type": "array"
+          }
+        },
+        "required": [
+          "points"
+        ],
+        "title": "ScoreTrend",
+        "type": "object"
+      },
       "ServerInfo": {
         "additionalProperties": false,
         "description": "サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。",
@@ -10037,6 +10183,58 @@
         },
         "security": [],
         "summary": "Get Evaluations",
+        "x-required-scope": "none"
+      }
+    },
+    "/api/v1/books/{book_id}/evaluations/trend": {
+      "get": {
+        "description": "残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。\n\n記録をその場で DuckDB で読む（ADR 0092）。evaluator_version の違う回どうしは点を比べない。",
+        "operationId": "get_score_trend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "book_id",
+            "required": true,
+            "schema": {
+              "title": "Book Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoreTrend"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "security": [],
+        "summary": "Get Score Trend",
         "x-required-scope": "none"
       }
     },

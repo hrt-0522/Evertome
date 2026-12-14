@@ -33,6 +33,7 @@ from evertome.adapters.storage.audit import AuditFile
 from evertome.adapters.storage.book_files import BookFileStore
 from evertome.adapters.storage.book_meta import BookMetaFile
 from evertome.adapters.storage.changes import BookChangeProbe
+from evertome.adapters.storage.config_versions import ConfigVersionFiles
 from evertome.adapters.storage.conversations import ChatStore, IntakeStore
 from evertome.adapters.storage.finish import FinishFile
 from evertome.adapters.storage.job_queue import FileJobQueue
@@ -68,7 +69,8 @@ from evertome.domain.ports import (
     Renderer,
 )
 from evertome.entrypoints.evaluating import Evaluations
-from evertome.evaluations.adapters.run_store import JsonlRunStore
+from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
+from evertome.evaluation.adapters.run_store import JsonlRunStore
 from evertome.workflow.runtime import Runner
 
 
@@ -128,6 +130,8 @@ def open_book(root: Path) -> BookServices:
         link_visits=LinkVisitLog(paths),
         jobs=JobStore(paths),
         changes=BookChangeProbe(paths),
+        # 本をまたいで共有（books/.config-versions/。#512）
+        config_versions=ConfigVersionFiles(root.parent / ".config-versions"),
     )
 
 
@@ -161,7 +165,12 @@ def make_evaluations(books_dir: Path) -> Evaluations:
     （本番と同じサブスク）で動く。
     """
     root = books_dir / ".evaluations"
-    return Evaluations(store=JsonlRunStore(root), logs_dir=root / "logs", dialog=ClaudeDialog())
+    return Evaluations(
+        store=JsonlRunStore(root),
+        logs_dir=root / "logs",
+        dialog=ClaudeDialog(),
+        trends=ScoreQueries(root),
+    )
 
 
 def reading_room_dir() -> Path:

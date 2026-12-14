@@ -110,6 +110,8 @@ def create_book(ctx: Context, request: BookCreate, response: Response) -> Create
             request.name,
             request.slug,
             request.simulate,
+            experiment=request.experiment,
+            model_lineup=request.model_lineup,
         )
     except ValueError as error:
         raise ApiProblem(400, "invalid_book", str(error)) from error

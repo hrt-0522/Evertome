@@ -18,6 +18,7 @@ from evertome.common.environment import setting
 from evertome.common.files import now_iso
 from evertome.domain.book import Book, BookMeta, check_book_id
 from evertome.domain.layout import BookPaths
+from evertome.domain.models import PRODUCTION_LINEUP, check_lineup
 
 # evertome のフォルダの books/（src/evertome/adapters/storage/ から 4 つ上）。
 # テストや別の置き場所で試すときは EVERTOME_BOOKS_DIR で変える
@@ -99,10 +100,25 @@ class Library:
             publish_slug=meta.publish_slug,
             former_ids=tuple(meta.former_ids),
             site_frozen=meta.site_frozen,
+            experiment=meta.experiment,
+            model_lineup=meta.model_lineup,
         )
 
-    def create(self, name: str, simulate: bool = False, book_id: str = "") -> Book:
-        """books/<book_id>/ に本を作る。book_id が空なら book-<8 桁> を付ける。"""
+    def create(
+        self,
+        name: str,
+        simulate: bool = False,
+        book_id: str = "",
+        experiment: bool = False,
+        model_lineup: str = PRODUCTION_LINEUP,
+    ) -> Book:
+        """books/<book_id>/ に本を作る。book_id が空なら book-<8 桁> を付ける。
+
+        モデルの組み合わせは作るときにだけ決める（#521）。本番の本は production だけ。
+        """
+        check_lineup(model_lineup)
+        if not experiment and model_lineup != PRODUCTION_LINEUP:
+            raise ValueError("モデルの組み合わせを選べるのは実験の本だけです（ADR 0003）")
         name = name.strip()
         if not name:
             raise ValueError("題を入れてください")
@@ -112,7 +128,12 @@ class Library:
         root = self.books_dir / book_id
         root.mkdir(parents=True)
         BookMetaFile(BookPaths(root).meta_path).create(
-            BookMeta(name=name, simulate=simulate, created_at=now_iso())
+            BookMeta(
+                name=name,
+                simulate=simulate,
+                created_at=now_iso(),
+                **({"experiment": True, "model_lineup": model_lineup} if experiment else {}),
+            )
         )
         book = self.load(root)
         assert book is not None

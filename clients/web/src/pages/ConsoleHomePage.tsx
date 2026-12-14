@@ -42,7 +42,7 @@ function MoreLink({ link, label }: { link: PageLink; label: string }) {
 }
 
 /**
- * Console Home（#515、ADR 0097）。AWS のコンソールのホームにならい、全部の本と 4 つの基盤の今を 1 枚で見せ、
+ * Console Home（#515、ADR 0100）。AWS のコンソールのホームにならい、全部の本と 4 つの基盤の今を 1 枚で見せ、
  * 気になるところから中へ入れるようにする。決め方はサーバー（状態・トレース・実行）で、ここは並べるだけ。
  */
 export function ConsoleHomePage() {

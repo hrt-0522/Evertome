@@ -26,7 +26,7 @@ import { linkOptions } from "@tanstack/react-router";
  *   /status?wait=<待ち>                    状態（全部の本を見張る。#379）
  *   /traces?book=<本>&chapter=…            トレース（仕事の単位の一覧。本を選ばなければ全部の本。絞り込みは search に残す）
  *   /traces/<単位>?book=<本>               トレース 1 つ（章の 1 試行など）
- *   /generation・/evaluation・/observability・/delivery  基盤のトップ（#511、ADR 0096）
+ *   /generation・/evaluation・/observability・/delivery  基盤のトップ（#511、ADR 0099）
  *   /guide[/<ページ>]                      ユーザーガイド（同梱の使い方。<ページ> は .md を除いた場所。#487）
  */
 
@@ -106,7 +106,7 @@ export const SECTION_LABELS: Record<
 };
 
 /**
- * 基盤（#511、ADR 0096）。サーバーの 4 つの基盤（ADR 0091）と同じ分け方で、全体の案内・上の帯の Platforms・
+ * 基盤（#511、ADR 0099）。サーバーの 4 つの基盤（ADR 0091）と同じ分け方で、全体の案内・上の帯の Platforms・
  * 本の中の案内の区切り（押せない見出し）に使う。仕上げと修正はループの中の確かめなので Generation に入る
  */
 export type Platform = "generation" | "evaluation" | "observability" | "delivery";

@@ -195,9 +195,9 @@ source_modules = ["evertome.delivery.domain", "evertome.delivery.adapters"]
 forbidden_modules = ["evertome.delivery.application"]
 
 [[tool.importlinter.contracts]]
-name = "評価の基盤（evaluations）は生成と配布を知らない（docs/design/evaluation.md、ADR 0038）"
+name = "評価の基盤（evaluation）は生成と配布を知らない（docs/design/evaluation.md、ADR 0038）"
 type = "forbidden"
-source_modules = ["evertome.evaluations"]
+source_modules = ["evertome.evaluation"]
 forbidden_modules = [
     "evertome.entrypoints",
     "evertome.application",
@@ -208,7 +208,7 @@ forbidden_modules = [
 ]
 
 [[tool.importlinter.contracts]]
-name = "生成と配布は評価の基盤（evaluations）を知らない（約束を通して話す）"
+name = "生成と配布は評価の基盤（evaluation）を知らない（約束を通して話す）"
 type = "forbidden"
 source_modules = [
     "evertome.application",
@@ -217,14 +217,14 @@ source_modules = [
     "evertome.adapters",
     "evertome.delivery",
 ]
-forbidden_modules = ["evertome.evaluations"]
+forbidden_modules = ["evertome.evaluation"]
 
 [[tool.importlinter.contracts]]
 name = "評価の中の向き：adapters・application → domain。domain は外を知らず、application は adapters を知らない"
 type = "forbidden"
-source_modules = ["evertome.evaluations.domain", "evertome.evaluations.application"]
+source_modules = ["evertome.evaluation.domain", "evertome.evaluation.application"]
 forbidden_modules = [
-    "evertome.evaluations.adapters",
+    "evertome.evaluation.adapters",
     "duckdb",
     "opentelemetry",
     "claude_agent_sdk",
@@ -238,8 +238,8 @@ forbidden_modules = [
 [[tool.importlinter.contracts]]
 name = "評価の domain は手順を知らず、adapters は手順を使わない"
 type = "forbidden"
-source_modules = ["evertome.evaluations.domain", "evertome.evaluations.adapters"]
-forbidden_modules = ["evertome.evaluations.application"]
+source_modules = ["evertome.evaluation.domain", "evertome.evaluation.adapters"]
+forbidden_modules = ["evertome.evaluation.application"]
 
 [[tool.importlinter.contracts]]
 name = "観測の基盤（observability）は生成・評価・配布・エンジンを知らない（ADR 0091。記録の形は約束 2 だけで知る）"
@@ -252,7 +252,7 @@ forbidden_modules = [
     "evertome.workflow",
     "evertome.adapters",
     "evertome.delivery",
-    "evertome.evaluations",
+    "evertome.evaluation",
 ]
 
 [[tool.importlinter.contracts]]
@@ -264,7 +264,7 @@ source_modules = [
     "evertome.workflow",
     "evertome.adapters",
     "evertome.delivery",
-    "evertome.evaluations",
+    "evertome.evaluation",
 ]
 forbidden_modules = ["evertome.observability"]
 

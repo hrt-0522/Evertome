@@ -1,4 +1,4 @@
-"""Console Home（#515、ADR 0097）：全部の本と 4 つの基盤の今を 1 枚で見せ、そこから中へ入る。"""
+"""Console Home（#515、ADR 0100）：全部の本と 4 つの基盤の今を 1 枚で見せ、そこから中へ入る。"""
 
 from .conftest import needs_chromium
 from .test_screen_narrow_and_axe import axe_violations

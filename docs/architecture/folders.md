@@ -24,6 +24,8 @@ src/evertome/
 │   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダも book.json も読まない（読むのは adapters/storage/book_files.py。約束は ports.py の BookFiles。#241。book.json の形は book.py の BookMeta、読み書きは adapters/storage/book_meta.py。#306。取り込んだ本かどうか（site_frozen）は、本を開くとき entrypoints/bootstrap.py の open_book が book.json から渡す。application は BookPaths を作り直さず services.paths を使う。#242）
 │   ├── design.py        設計書の形と、その機械の検査
 │   ├── book.py          本・章とその状態、「人の判断待ち」
+│   ├── models.py        役ごとのモデルと、本ごとのモデルの組み合わせ（resolve_models。本番の本はいつも production、実験の本だけ書く役を替える。ADR 0096・#521）
+│   ├── config_version.py 設定のバージョン（約束 1。結果を左右する設定の指紋 ConfigSnapshot。#512、ADR 0097）
 │   ├── genre.py         ジャンルの設定の型（GenreProfile）
 │   ├── sources.py       参考文献と確認日、確かめ直す期限の判定
 │   ├── feedback.py      読者のフィードバック
@@ -38,7 +40,7 @@ src/evertome/
 ├── application/
 │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   ├── update/          feedback.py・recheck.py・batch.py
-│   └── books.py・loops.py・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて列に積む JobBoard と、列から借りて動かす Worker。#149・#270）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
+│   └── books.py・loops.py・config_version.py（今のコードと本の設定から設定のバージョンを作り、books/.config-versions/ に残す。#512）・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて列に積む JobBoard と、列から借りて動かす Worker。#149・#270）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
 ├── adapters/            storage/・claude/・fake/・web_fetch/・feedback/・rendering/・notify/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
 ├── genres/              tech_book.toml ほか（データ）
 ├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と、Reading Room の望む状態を書き換える順番）
@@ -47,10 +49,10 @@ src/evertome/
 │   ├── domain/          publishing.py（公開の先・設定・URL）・deployments.py（配布の記録の規則。#319）・ports.py（SitePublisher・ReleaseStore・DeploymentLedger）
 │   ├── application/     publishing.py（公開の設定・公開の先に置く）・deployments.py（置く・出す・上げる・戻す・記録を読む。#319）・telemetry.py（流れのスパンと 4 つの指標。#320）
 │   └── adapters/        reading_room.py（テスト公開・公開・戻すの先を Reading Room にする：望む状態を書き換え、reading-room deploy で出し、出せたら push。#416、ADR 0066）・release_store.py（成果物の置き場と配布の記録のファイル）
-├── evaluations/         評価の基盤（外からの採点。docs/design/evaluation.md、ADR 0038。生成・配布と互いに import しない。#339）
+├── evaluation/          評価の基盤（外からの採点。#506 で evaluations/ から改名。docs/design/evaluation.md、ADR 0038。生成・配布と互いに import しない。#339）
 │   ├── domain/          rubric.py（物差し）・ports.py（章を読む口・採点役・結果を出す口）・machine.py（機械の採点役と最初の物差し。#343）・llm.py（LLM の採点役と、その物差し。#346）・runs.py（採点の 1 回と、その置き場の口。#346）
 │   ├── application/     grading.py（章を物差しの項目ごとに採点して、約束 3 の記録にする）
-│   └── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）
+│   └── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）・duckdb_queries.py（採点の記録を DuckDB でその場で読み、点の推移にする。#506、ADR 0092）
 ├── observability/       観測の基盤（ADR 0091。生成・評価・配布・エンジンと互いに import しない。#503）
 │   ├── domain/          aggregation.py（スパンの集計）・units.py（仕事の単位の切り方）・ports.py（記録を読む口）
 │   ├── application/     runs.py（実行 1 つの合計・集計・仕事の単位・スパン・生ログ）
@@ -71,7 +73,7 @@ src/evertome/
 │   ├── domain/       本・章・設計書・台帳・修正項目、生成が使う口（ports.py）
 │   ├── application/  phases/・supervisor・chat/・site/ ほか。本の言葉でのトレースの読み替えもここ
 │   └── adapters/     claude/・storage/・rendering/・versioning/・auth/ ほか
-├── evaluation/       評価の基盤（今の evaluations/ を改名。#506）
+├── evaluation/       評価の基盤（#506 で evaluations/ から改名済み）
 │   ├── domain/       物差し・採点役・採点の 1 回
 │   ├── application/  採点・点の推移・設定 A と B の比較
 │   └── adapters/     約束 4 で章を読む・結果を OpenTelemetry に出す・採点の記録のファイル・DuckDB で読む

@@ -1,4 +1,4 @@
-"""評価の基盤：物差しと、章を採点する手順（evaluations/。#339）。"""
+"""評価の基盤：物差しと、章を採点する手順（evaluation/。#339）。"""
 
 import pytest
 from opentelemetry.sdk.trace import TracerProvider
@@ -11,19 +11,19 @@ from evertome.contracts.evaluation import (
     EvaluatorKind,
     ScoreLabel,
 )
-from evertome.evaluations.adapters.telemetry import OpenTelemetrySink
-from evertome.evaluations.application.grading import (
+from evertome.evaluation.adapters.telemetry import OpenTelemetrySink
+from evertome.evaluation.application.grading import (
     evaluator_version,
     grade_book_version,
 )
-from evertome.evaluations.domain.ports import (
+from evertome.evaluation.domain.ports import (
     ChapterReader,
     ChapterToGrade,
     Grade,
     Grader,
     ResultSink,
 )
-from evertome.evaluations.domain.rubric import Criterion, Rubric
+from evertome.evaluation.domain.rubric import Criterion, Rubric
 
 RUBRIC = Rubric(
     "技術書",

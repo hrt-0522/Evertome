@@ -14,13 +14,13 @@ from evertome.contracts.evaluation import (
     ScoreLabel,
     summarize,
 )
-from evertome.evaluations.domain.ports import (
+from evertome.evaluation.domain.ports import (
     ChapterReader,
     ChapterToGrade,
     Grader,
     ResultSink,
 )
-from evertome.evaluations.domain.rubric import Rubric
+from evertome.evaluation.domain.rubric import Rubric
 
 
 def evaluator_version(grader: Grader, rubric: Rubric) -> str:

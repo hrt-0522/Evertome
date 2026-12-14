@@ -14,6 +14,7 @@ from functools import partial
 from typing import Any
 
 from evertome.application import requirements_change
+from evertome.application.config_version import record_config
 from evertome.application.loops import DomainApp, SimulatedRequest
 from evertome.application.phases.finish import nodes as finish_nodes
 from evertome.application.phases.finish import simulated as finish_simulated
@@ -31,7 +32,9 @@ from evertome.application.phases.write import nodes as write_nodes
 from evertome.application.phases.write import simulated as write_simulated
 from evertome.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from evertome.application.phases.write.roles import make_roles as make_write_roles
-from evertome.application.services import BookServices
+from evertome.application.services import BookServices, settings_of
+from evertome.contracts.evaluation import BOOK_ID, CONFIG_VERSION
+from evertome.domain.models import resolve_models
 from evertome.workflow import Registry, RunnerSettings
 
 PLAN_GRAPH = "plan"
@@ -108,7 +111,13 @@ def build_registry(services: BookServices) -> Registry:
     write_nodes.register(registry)
     finish_nodes.register(registry)
     revise_nodes.register(registry)
-    roles = [*make_plan_roles(), *make_write_roles(), *make_finish_roles(), *make_revise_roles()]
+    models = resolve_models(settings_of(services))  # 本ごとのモデルの組み合わせ（#521）
+    roles = [
+        *make_plan_roles(models),
+        *make_write_roles(models),
+        *make_finish_roles(models),
+        *make_revise_roles(models),
+    ]
     for role in roles:
         registry.add_role(role)
     for graph in (PLAN, *WRITE_GRAPHS, *FINISH_GRAPHS, *REVISE_GRAPHS):
@@ -135,6 +144,7 @@ def make_app(services: BookServices, graph: str | None = None) -> DomainApp:
     """
     paths = services.paths
     root = paths.root
+    config = record_config(services)  # 設定のバージョン（約束 1。#512）
     return DomainApp(
         name="textbook",
         project_root=root,
@@ -144,6 +154,7 @@ def make_app(services: BookServices, graph: str | None = None) -> DomainApp:
             stop_file=paths.stop_file,
             trace_context_keys=("round", "current_part", "chapter_id", "attempt", "revision_id"),
             notification_title="Evertome",
+            run_attributes={BOOK_ID: root.name, CONFIG_VERSION: config.version},
         ),
         entry_graph=graph or next_graph(services),
         simulation_responder=respond,

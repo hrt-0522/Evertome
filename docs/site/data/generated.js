@@ -2437,6 +2437,15 @@ window.TC_DOCS.generated = {
   },
   {
    "method": "GET",
+   "path": "/api/v1/books/{book_id}/evaluations/trend",
+   "router": "evaluations",
+   "function": "get_score_trend",
+   "protected": false,
+   "summary": "Get Score Trend",
+   "description": "残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。"
+  },
+  {
+   "method": "GET",
    "path": "/api/v1/books/{book_id}/finish",
    "router": "finish",
    "function": "get_finish",
@@ -3433,20 +3442,74 @@ window.TC_DOCS.generated = {
      },
      "BookCreate": {
       "additionalProperties": false,
-      "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
-      "if": {
-       "not": {
-        "properties": {
-         "simulate": {
-          "const": true
+      "allOf": [
+       {
+        "if": {
+         "not": {
+          "properties": {
+           "simulate": {
+            "const": true
+           }
+          },
+          "required": [
+           "simulate"
+          ]
          }
         },
-        "required": [
-         "simulate"
-        ]
+        "then": {
+         "properties": {
+          "slug": {
+           "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
+          }
+         },
+         "required": [
+          "slug"
+         ]
+        }
+       },
+       {
+        "if": {
+         "not": {
+          "properties": {
+           "experiment": {
+            "const": true
+           }
+          },
+          "required": [
+           "experiment"
+          ]
+         }
+        },
+        "then": {
+         "properties": {
+          "model_lineup": {
+           "const": "production"
+          }
+         }
+        }
        }
-      },
+      ],
+      "description": "新しい本。\n\nslug（英語の名前）は、本の ID・公開用の名前・控えのリポジトリ book-<slug> の名前になる。\n作り物の本（simulate）だけは slug を空にしてよい（ID は book-<8 桁>）。",
       "properties": {
+       "experiment": {
+        "default": false,
+        "description": "実験の本にする（モデルを比べるための本。#521）",
+        "title": "Experiment",
+        "type": "boolean"
+       },
+       "model_lineup": {
+        "default": "production",
+        "description": "モデルの組み合わせ。production 以外は実験の本だけ。作ったあとは替えない",
+        "enum": [
+         "production",
+         "writers-opus",
+         "writers-sonnet",
+         "writers-haiku",
+         "writers-fable"
+        ],
+        "title": "Model Lineup",
+        "type": "string"
+       },
        "name": {
         "description": "本の名前",
         "maxLength": 200,
@@ -3471,16 +3534,6 @@ window.TC_DOCS.generated = {
       "required": [
        "name"
       ],
-      "then": {
-       "properties": {
-        "slug": {
-         "pattern": "^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"
-        }
-       },
-       "required": [
-        "slug"
-       ]
-      },
       "title": "BookCreate",
       "type": "object"
      },
@@ -3535,9 +3588,19 @@ window.TC_DOCS.generated = {
         "title": "Created At",
         "type": "string"
        },
+       "experiment": {
+        "description": "実験の本か（モデルを比べるための本。#521）",
+        "title": "Experiment",
+        "type": "boolean"
+       },
        "id": {
         "description": "本の ID（books/ の下のフォルダ名）",
         "title": "Id",
+        "type": "string"
+       },
+       "model_lineup": {
+        "description": "モデルの組み合わせ（本番の本はいつも production）",
+        "title": "Model Lineup",
         "type": "string"
        },
        "name": {
@@ -3567,7 +3630,9 @@ window.TC_DOCS.generated = {
        "root",
        "simulate",
        "created_at",
-       "publish_slug"
+       "publish_slug",
+       "experiment",
+       "model_lineup"
       ],
       "title": "BookInfo",
       "type": "object"
@@ -10563,6 +10628,96 @@ window.TC_DOCS.generated = {
       "title": "ScoreLabel",
       "type": "string"
      },
+     "ScorePoint": {
+      "additionalProperties": false,
+      "description": "採点の 1 回・物差しの項目 1 つの、本全体のまとめ（点の推移の 1 点。#506）。",
+      "properties": {
+       "book_version": {
+        "description": "採点した本のバージョン",
+        "title": "Book Version",
+        "type": "string"
+       },
+       "chapters": {
+        "description": "採点した章の数",
+        "minimum": 0.0,
+        "title": "Chapters",
+        "type": "integer"
+       },
+       "finished_at": {
+        "title": "Finished At",
+        "type": "string"
+       },
+       "mean_score": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "点が付いた章の平均（0〜1）。なければ null",
+        "title": "Mean Score"
+       },
+       "name": {
+        "description": "物差しの項目",
+        "title": "Name",
+        "type": "string"
+       },
+       "passed": {
+        "description": "合格した章の数",
+        "minimum": 0.0,
+        "title": "Passed",
+        "type": "integer"
+       },
+       "rubric": {
+        "description": "使った物差しの名前",
+        "title": "Rubric",
+        "type": "string"
+       },
+       "run_id": {
+        "title": "Run Id",
+        "type": "string"
+       },
+       "scored": {
+        "description": "点が付いた章の数（needs_human は数えない）",
+        "minimum": 0.0,
+        "title": "Scored",
+        "type": "integer"
+       }
+      },
+      "required": [
+       "run_id",
+       "rubric",
+       "name",
+       "finished_at",
+       "book_version",
+       "chapters",
+       "scored",
+       "passed",
+       "mean_score"
+      ],
+      "title": "ScorePoint",
+      "type": "object"
+     },
+     "ScoreTrend": {
+      "additionalProperties": false,
+      "description": "本の採点の記録を、採点の 1 回 × 物差しの項目ごとにまとめたもの（終えた順）。",
+      "properties": {
+       "points": {
+        "items": {
+         "$ref": "#/components/schemas/ScorePoint"
+        },
+        "title": "Points",
+        "type": "array"
+       }
+      },
+      "required": [
+       "points"
+      ],
+      "title": "ScoreTrend",
+      "type": "object"
+     },
      "ServerInfo": {
       "additionalProperties": false,
       "description": "サーバーの様子。入口は起動時に api_version を見て、合わなければ更新を促す。",
@@ -13061,6 +13216,58 @@ window.TC_DOCS.generated = {
       },
       "security": [],
       "summary": "Get Evaluations",
+      "x-required-scope": "none"
+     }
+    },
+    "/api/v1/books/{book_id}/evaluations/trend": {
+     "get": {
+      "description": "残してある採点を、採点の 1 回 × 物差しの項目ごとにまとめた点の推移（終えた順。#506）。\n\n記録をその場で DuckDB で読む（ADR 0092）。evaluator_version の違う回どうしは点を比べない。",
+      "operationId": "get_score_trend",
+      "parameters": [
+       {
+        "in": "path",
+        "name": "book_id",
+        "required": true,
+        "schema": {
+         "title": "Book Id",
+         "type": "string"
+        }
+       }
+      ],
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ScoreTrend"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Get Score Trend",
       "x-required-scope": "none"
      }
     },
@@ -17756,6 +17963,10 @@ window.TC_DOCS.generated = {
    "summary": "本のフォルダの変化を見分ける印を集める（#150。約束は domain/ports.py の ChangeProbe）。"
   },
   {
+   "path": "evertome/adapters/storage/config_versions.py",
+   "summary": "設定のバージョンの元の JSON を、本の置き場の隣に残す（books/.config-versions/<指紋>.json）。"
+  },
+  {
    "path": "evertome/adapters/storage/conversations.py",
    "summary": "対話の置き場。要件定義（<本>/requirements/）と、右のチャット欄（<本>/chat/）で使う。"
   },
@@ -17884,6 +18095,10 @@ window.TC_DOCS.generated = {
    "summary": "章の機械の検査（関門の一部）。check_chapter.py（教科書のループ）を移したもの。"
   },
   {
+   "path": "evertome/application/config_version.py",
+   "summary": "今のコードと本の設定から、設定のバージョンを作る（約束 1。#512、ADR 0097）。"
+  },
+  {
    "path": "evertome/application/dialog.py",
    "summary": "対話の質問の形（要件定義とチャット欄で共通）。"
   },
@@ -17910,10 +18125,6 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/application/loops.py",
    "summary": "ループ 1 つぶんの組み立て（DomainApp）と、動かすための関数。"
-  },
-  {
-   "path": "evertome/application/models.py",
-   "summary": "役ごとのモデル（仕様書 12.11）。本の途中で変わらないよう、バージョンを固定した名前で書く。"
   },
   {
    "path": "evertome/application/new_book.py",
@@ -18252,6 +18463,10 @@ window.TC_DOCS.generated = {
    "summary": "本文の差分の規則（#239、ADR 0063）：章の原稿を読むまとまりに分け、まとまりごとに比べる。"
   },
   {
+   "path": "evertome/domain/config_version.py",
+   "summary": "設定のバージョン（約束 1 のバージョンの印の 1 つ。#512、ADR 0097）。"
+  },
+  {
    "path": "evertome/domain/design.py",
    "summary": "設計書の形。計画エージェントは構造化した出力でこの形を返す。"
   },
@@ -18270,6 +18485,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/domain/link_visits.py",
    "summary": "見に行ったリンクの記録（#168）の規則：記録の 1 件、取得の結果の見分け方、URL ごとのまとめ。"
+  },
+  {
+   "path": "evertome/domain/models.py",
+   "summary": "役ごとのモデルと、本ごとの「モデルの組み合わせ」（仕様書 12.11、#521）。"
   },
   {
    "path": "evertome/domain/node_notes.py",
@@ -18540,55 +18759,59 @@ window.TC_DOCS.generated = {
    "summary": "ワーカー（#270）：仕事の列から仕事を借りて、種類ごとの手順で動かす。"
   },
   {
-   "path": "evertome/evaluations/__init__.py",
+   "path": "evertome/evaluation/__init__.py",
    "summary": "評価の基盤（evaluations）：道具が良くなったかを、ループの外から採点する（ADR 0038）。"
   },
   {
-   "path": "evertome/evaluations/adapters/__init__.py",
+   "path": "evertome/evaluation/adapters/__init__.py",
    "summary": ""
   },
   {
-   "path": "evertome/evaluations/adapters/artifacts.py",
+   "path": "evertome/evaluation/adapters/artifacts.py",
    "summary": "採点するものを読む口を、約束 4（成果物を読む口）でつなぐ（#341）。"
   },
   {
-   "path": "evertome/evaluations/adapters/run_store.py",
+   "path": "evertome/evaluation/adapters/duckdb_queries.py",
+   "summary": "採点の記録（books/.evaluations/<本>.jsonl）を DuckDB でその場で読む（#506。ADR 0092）。"
+  },
+  {
+   "path": "evertome/evaluation/adapters/run_store.py",
    "summary": "採点の記録のファイル（#346）：books/.evaluations/<本の ID>.jsonl に 1 回 1 行で足していく。"
   },
   {
-   "path": "evertome/evaluations/adapters/telemetry.py",
+   "path": "evertome/evaluation/adapters/telemetry.py",
    "summary": "採点の結果を、OpenTelemetry の出来事（約束 3）として出す。"
   },
   {
-   "path": "evertome/evaluations/application/__init__.py",
+   "path": "evertome/evaluation/application/__init__.py",
    "summary": ""
   },
   {
-   "path": "evertome/evaluations/application/grading.py",
+   "path": "evertome/evaluation/application/grading.py",
    "summary": "章を採点する手順：物差しの項目ごとに採点役を呼び、外からの採点の記録にして出す。"
   },
   {
-   "path": "evertome/evaluations/domain/__init__.py",
+   "path": "evertome/evaluation/domain/__init__.py",
    "summary": ""
   },
   {
-   "path": "evertome/evaluations/domain/llm.py",
+   "path": "evertome/evaluation/domain/llm.py",
    "summary": "LLM の採点役と、その物差し（#346。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "evertome/evaluations/domain/machine.py",
+   "path": "evertome/evaluation/domain/machine.py",
    "summary": "機械の採点役と、最初の物差し（#343。docs/design/evaluation.md の移り方 3）。"
   },
   {
-   "path": "evertome/evaluations/domain/ports.py",
+   "path": "evertome/evaluation/domain/ports.py",
    "summary": "評価の基盤が外と話す口（docs/design/evaluation.md）。"
   },
   {
-   "path": "evertome/evaluations/domain/rubric.py",
+   "path": "evertome/evaluation/domain/rubric.py",
    "summary": "物差し：何を良しとするか（docs/design/evaluation.md の「中の部品」）。"
   },
   {
-   "path": "evertome/evaluations/domain/runs.py",
+   "path": "evertome/evaluation/domain/runs.py",
    "summary": "採点の 1 回（#346）：どの本のどのバージョンを、どの物差しと採点役で採点し、どうだったか。"
   },
   {
@@ -18725,7 +18948,9 @@ window.TC_DOCS.generated = {
     "created_at: str",
     "publish_slug: str",
     "former_ids: tuple[str, ...]",
-    "site_frozen: bool"
+    "site_frozen: bool",
+    "experiment: bool",
+    "model_lineup: str"
    ],
    "methods": [
     "paths",
@@ -19095,7 +19320,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate, book_id)",
+    "create(name, simulate, book_id, experiment, model_lineup)",
     "change_id(book, new_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
@@ -19141,7 +19366,8 @@ window.TC_DOCS.generated = {
     "versioning: BookVersioning",
     "link_visits: LinkVisitRepository",
     "jobs: JobRepository",
-    "changes: ChangeProbe"
+    "changes: ChangeProbe",
+    "config_versions: ConfigVersionStore"
    ],
    "methods": [],
    "summary": ""
@@ -19364,7 +19590,7 @@ window.TC_DOCS.generated = {
     "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
-    "create(name, simulate, book_id)",
+    "create(name, simulate, book_id, experiment, model_lineup)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
     "change_id(book, new_id)",
@@ -19924,7 +20150,8 @@ window.TC_DOCS.generated = {
     "project_root: Path",
     "run_dir: Path",
     "span: Span",
-    "services: Any"
+    "services: Any",
+    "run_attributes: dict[str, Any]"
    ],
    "methods": [
     "session_log_path(label)"

@@ -223,3 +223,21 @@ def test_sending_the_same_publish_twice_returns_the_same_job(client, headers, li
     assert again.status_code == 202
     assert again.json()["id"] == first.json()["id"]
     assert len(client.get(f"/api/v1/books/{book.id}/deployments").json()["history"]) == 1
+
+
+def test_an_experiment_book_is_never_published(client, headers, library, remote):
+    """モデルを比べるための実験の本は、テスト公開も公開もしない（#522、ADR 0096）。"""
+    from book_fixtures import write_two_chapter_book
+
+    book = library.create("比べる本", simulate=True, experiment=True, model_lineup="writers-haiku")
+    write_two_chapter_book(book.root)
+    book.paths.site_dir.mkdir(parents=True, exist_ok=True)
+    (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
+    save_settings(client, headers, str(remote), "https://x.pages.dev")
+    patch_settings(client, book.id, headers, publish_slug="compare")
+    url = f"/api/v1/books/{book.id}:publish"
+    for target in ("preview", "production"):
+        refused = client.post(url, json={"target": target}, headers=headers)
+        assert refused.status_code == 400, refused.text
+        assert refused.json()["code"] == "publish_not_ready"
+        assert "実験の本" in refused.json()["detail"]

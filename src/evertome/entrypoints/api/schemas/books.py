@@ -1,6 +1,6 @@
 """本・本の設定・進行（ループ）・サーバーの様子の型（#144）。"""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import ConfigDict, Field, model_validator
 
@@ -19,6 +19,10 @@ SLUG_PATTERN = r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$"  # domain/publishing.py
 OPTIONAL_SLUG_PATTERN = r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)?$"
 # application/books.py の DOMAIN（大文字と前後の空白は、サーバーが整える）
 DOMAIN_PATTERN = r"^\s*(\*\.)?[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\s*$"
+# モデルの組み合わせの名前（domain/models.py の LINEUPS と同じ。テストで照らす。#521）
+ModelLineupName = Literal[
+    "production", "writers-opus", "writers-sonnet", "writers-haiku", "writers-fable"
+]
 Domain = Annotated[str, Field(pattern=DOMAIN_PATTERN, max_length=253)]
 
 # ---- サーバー ----
@@ -56,6 +60,8 @@ class BookInfo(ApiModel):
     simulate: bool = Field(description="作り物のセッションで動かす本か")
     created_at: str
     publish_slug: str = Field(description="公開用の名前（空なら未設定）")
+    experiment: bool = Field(description="実験の本か（モデルを比べるための本。#521）")
+    model_lineup: str = Field(description="モデルの組み合わせ（本番の本はいつも production）")
 
 
 class IntakeFieldText(ApiModel):
@@ -258,14 +264,49 @@ class BookCreate(ApiModel):
     model_config = ConfigDict(
         extra="forbid",
         json_schema_extra={
-            "if": {"not": {"properties": {"simulate": {"const": True}}, "required": ["simulate"]}},
-            "then": {"properties": {"slug": {"pattern": SLUG_PATTERN}}, "required": ["slug"]},
+            "allOf": [
+                {
+                    "if": {
+                        "not": {
+                            "properties": {"simulate": {"const": True}},
+                            "required": ["simulate"],
+                        }
+                    },
+                    "then": {
+                        "properties": {"slug": {"pattern": SLUG_PATTERN}},
+                        "required": ["slug"],
+                    },
+                },
+                {
+                    # 組み合わせを選べるのは実験の本だけ（ADR 0096）
+                    "if": {
+                        "not": {
+                            "properties": {"experiment": {"const": True}},
+                            "required": ["experiment"],
+                        }
+                    },
+                    "then": {"properties": {"model_lineup": {"const": "production"}}},
+                },
+            ]
         },
     )
 
     name: str = Field(description="本の名前", pattern=NAME_PATTERN, max_length=200)
     slug: str = Field(default="", pattern=OPTIONAL_SLUG_PATTERN, description="英語の名前")
     simulate: bool = Field(default=False, description="作り物のセッションで動かす")
+    experiment: bool = Field(
+        default=False, description="実験の本にする（モデルを比べるための本。#521）"
+    )
+    model_lineup: ModelLineupName = Field(
+        default="production",
+        description="モデルの組み合わせ。production 以外は実験の本だけ。作ったあとは替えない",
+    )
+
+    @model_validator(mode="after")
+    def lineup_only_for_experiments(self) -> "BookCreate":
+        if not self.experiment and self.model_lineup != "production":
+            raise ValueError("モデルの組み合わせを選べるのは実験の本だけです（ADR 0003）")
+        return self
 
     @model_validator(mode="after")
     def slug_unless_simulated(self) -> "BookCreate":

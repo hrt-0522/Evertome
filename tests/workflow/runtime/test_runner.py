@@ -328,3 +328,14 @@ async def test_node_note_code_and_values_go_to_the_span(tmp_path, registry):
     }
     plain = [span for span in spans if span["name"] == "invoke_agent writer"][1]
     assert "graphloop.note_code" not in plain["attributes"]
+
+
+async def test_run_attributes_go_on_the_root_span(tmp_path, registry):
+    """組み立てる側が渡した属性（本の言葉の印など）を、実行の頭のスパンに付ける（#512）。
+    エンジンは中身を知らない。"""
+    agent = FakeAgent({"writer": ["done", "done"]})
+    runner = make_runner(tmp_path, registry, agent, run_attributes={"example.version": "abc"})
+    report = await runner.start("book")
+    spans = read_spans(tmp_path / "runs" / report.run_id)
+    root = next(span for span in spans if span["parent_span_id"] is None)
+    assert root["attributes"]["example.version"] == "abc"

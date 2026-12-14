@@ -231,6 +231,7 @@ class Runner:
                 semconv.GRAPH: record.graph,
                 "graphloop.run_id": record.run_id,
                 "graphloop.resumed": bool(record.resumed_at),
+                **self.settings.run_attributes,
             },
         )
         self.open_frame_spans(state)
@@ -391,6 +392,7 @@ class Runner:
             run_dir=self.store.run_dir(state.record.run_id),
             span=node_span,
             services=self.services,
+            run_attributes=dict(self.settings.run_attributes),
         )
         if node.kind == "agent":
             assert self.agent_executor is not None
