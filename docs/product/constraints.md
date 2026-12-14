@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | C-01 | 本番の本は、本人の Claude のサブスクリプションの利用枠で動かす。API キー（使った分だけ払う）は使わない | エージェントには `claude setup-token` の長期トークンだけを渡し、`ANTHROPIC_API_KEY` は空にする（adapters/claude/login.py） | [ADR 0009](../adr/0009-personal-use-subscription.md)・[0031](../adr/0031-separate-app-login.md) |
 | C-02 | Anthropic の規約では、Agent SDK を使う道具に他人のサブスクリプションのログインを入れさせたり、預かったりしてはいけない。だから道具は配らない。配るなら各自の API キーが前提になる | ログインは本人のものを、アプリ専用の設定フォルダ（`CLAUDE_CONFIG_DIR`）に置くだけ | [ADR 0031](../adr/0031-separate-app-login.md)、[Legal and compliance](https://code.claude.com/docs/en/legal-and-compliance) |
-| C-03 | 学ぶための実験（自前のハーネス・他社のモデルなど）は、本番の本と分け、提供元ごとの API キーで動かす。本番の利用枠を食わない | 実験用の本の作り方は、実験の段に入るときに決める | [ADR 0040](../adr/0040-separate-experiments-with-api-key.md)、[ロードマップ](roadmap/2026-12-08.md) 4.1・4.3 節 |
+| C-03 | 学ぶための実験は、本番の本と分け、実験用の本だけで行う。資格は本番と同じサブスクリプションの長期トークンで、API キーは使わない。動かせるのは Claude Code と Agent SDK を通す実験だけ | 実験用の本の作り方は、実験の段に入るときに決める。自前のハーネスで API を直接呼ぶ実験・他社のモデル・他の人に使わせる段では資格を決め直す | [ADR 0040](../adr/0040-separate-experiments-with-api-key.md)、[ADR 0095](../adr/0095-experiments-on-subscription-token.md)、[ロードマップ](roadmap/2026-12-08.md) 4.1・4.3 節 |
 | C-04 | 利用枠には上限（週の上限を含む）がある。かかる日数は利用枠で決まるので、約束しない | 上限では戻る時刻まで待って続きから動く。モデルを下げない | [ADR 0003](../adr/0003-quality-first-no-model-downgrade.md)・[0015](../adr/0015-never-stop-the-loop.md)、[never-stop.md](../design/never-stop.md) |
 | C-05 | 本の品質と正しさを、時間とお金より先にする。モデルを自動で下げない。手順を省かない | 役ごとのモデルはバージョンを固定した名前で書く | [ADR 0003](../adr/0003-quality-first-no-model-downgrade.md)・[0016](../adr/0016-model-per-role.md)、[models.md](../design/models.md) |
 | C-06 | クラウドに移したあとの費用は、EC2 で月 1 万円ほどを目安にする。GPU はクラウドで使うときだけ立てて消す | 超えそうな置き方になるときは、先に本人に知らせる | [ロードマップ](roadmap/2026-12-08.md) 6.1 節 |

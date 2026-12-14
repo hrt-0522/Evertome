@@ -54,7 +54,7 @@
 | [0037](0037-otlp-and-contracts-first.md) | 2026-12-10 | 観測は OTLP で Collector に集め、基盤どうしの約束を先に型で固める | 採用 |
 | [0038](0038-split-gate-and-external-grading.md) | 2026-12-09 | 評価を「ループの中の関門」と「外からの採点」に分ける | 採用 |
 | [0039](0039-english-book-id-separate-from-title.md) | 2026-12-09 | 本のフォルダ名（ID）を英語の識別子にし、題と分ける | 採用 |
-| [0040](0040-separate-experiments-with-api-key.md) | 2026-12-10 | 本番と実験を分け、実験は API キーで動かす | 採用 |
+| [0040](0040-separate-experiments-with-api-key.md) | 2026-12-10 | 本番と実験を分け、実験は API キーで動かす | 採用（API キーは置き換えられた → [0095](0095-experiments-on-subscription-token.md)） |
 | [0041](0041-serial-automerge-queue.md) | 2026-12-10 | 自動マージは並べずに、1 本ずつ順番に進める | 採用 |
 | [0042](0042-semver-tags-and-github-releases.md) | 2026-12-10 | 道具のバージョンはコミットの type から自動で決めてタグにし、変更の記録は GitHub の Release にする | 採用 |
 | [0043](0043-mit-license.md) | 2026-12-10 | 道具のライセンスを MIT にする | 採用 |
@@ -109,3 +109,4 @@
 | [0092](0092-duckdb-reads-records-in-place.md) | 2026-12-14 | DuckDB は記録のファイルをその場で読む問い合わせの道具にし、置き場にはしない | 採用 |
 | [0093](0093-clients-folder.md) | 2026-12-14 | クライアントは同じリポジトリの clients/ の下に置き、サーバーとの境目を検査で縛る | 採用 |
 | [0094](0094-light-beige-theme-semantic-colors-only.md) | 2026-12-14 | 画面の地を明るいベージュにし、色は意味の名前でだけ書く | 採用 |
+| [0095](0095-experiments-on-subscription-token.md) | 2026-12-14 | 実験も API キーを使わず、サブスクリプションの長期トークンで動かす | 採用 |
