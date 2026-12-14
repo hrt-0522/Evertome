@@ -54,7 +54,7 @@ src/evertome/
 ├── observability/       観測の基盤（ADR 0091。生成・評価・配布・エンジンと互いに import しない。#503）
 │   ├── domain/          aggregation.py（スパンの集計）・units.py（仕事の単位の切り方）・ports.py（記録を読む口）
 │   ├── application/     runs.py（実行 1 つの合計・集計・仕事の単位・スパン・生ログ）
-│   └── adapters/        span_files.py（実行のフォルダの spans.jsonl・live.json・sessions/ を読む SpanFiles と、エンジンの口に差し込んで書く SpanFileWriter。#504）
+│   └── adapters/        duckdb_queries.py（全部の実行の spans.jsonl を DuckDB でその場で読む。決まった SQL・置き場の外は読ませない。#505、ADR 0092）・span_files.py（実行のフォルダの spans.jsonl・live.json・sessions/ を読む SpanFiles と、エンジンの口に差し込んで書く SpanFileWriter。#504）
 └── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py（ワーカー：仕事の種類ごとの手順。#270）・batch.py・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・observing.py（観測の基盤の組み立て：エンジンの記録の置き場を SpanFileWriter にする configure_span_files（cli.main が最初に呼ぶ。#504）・runs/ ごとに RunTelemetry を使い回し、生成のトレースの読み替えに実行の一覧と仕事の単位を渡す。#503）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・web_build.py（配る画面を決める：手元のビルド clients/web/dist か、Release から受け取って static/ に入れたもの。git には入れない。#495・#496、ADR 0090・0093）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）
 
 infra/

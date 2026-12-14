@@ -18594,6 +18594,10 @@ window.TC_DOCS.generated = {
    "summary": "観測の外とのつながり：記録のファイル。"
   },
   {
+   "path": "evertome/observability/adapters/duckdb_queries.py",
+   "summary": "記録のファイルを DuckDB でその場で読む（#505。ADR 0092）。"
+  },
+  {
    "path": "evertome/observability/adapters/span_files.py",
    "summary": "実行のフォルダの記録のファイル（spans.jsonl・live.json・sessions/）を読み書きする（#503・#504）。"
   },

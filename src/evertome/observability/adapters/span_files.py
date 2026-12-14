@@ -46,6 +46,13 @@ class SpanFiles:
         path = self.run_dir(run_id) / SPANS_FILE
         return path.stat().st_size if path.exists() else 0
 
+    def finished_sizes(self) -> dict[str, int]:
+        if not self.runs_dir.exists():
+            return {}
+        return {
+            path.parent.name: path.stat().st_size for path in self.runs_dir.glob(f"*/{SPANS_FILE}")
+        }
+
     def span_page(
         self, run_id: str, offset: int, limit: int | None
     ) -> tuple[list[dict[str, Any]], int, bool]:

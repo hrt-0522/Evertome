@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from evertome.observability.adapters.duckdb_queries import SpanQueries
 from evertome.observability.adapters.span_files import SpanFiles, SpanFileWriter
 from evertome.observability.application.runs import RunTelemetry
 from evertome.workflow.runtime.reader import RunReader, shared_reader
@@ -33,7 +34,7 @@ def shared_run_telemetry(runs_dir: Path) -> RunTelemetry:
     with _shared_lock:
         telemetry = _shared.get(key)
         if telemetry is None:
-            telemetry = _shared[key] = RunTelemetry(SpanFiles(key))
+            telemetry = _shared[key] = RunTelemetry(SpanFiles(key), SpanQueries(key))
         return telemetry
 
 
