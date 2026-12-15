@@ -214,16 +214,16 @@ def page(server):
 
 
 @pytest.fixture
-def reading_room(monkeypatch, tmp_path) -> tuple[Path, Path]:
-    """Reading Room の手元の写し（作り物）を置き、reading-room deploy を作り物にする（#416）。
+def reading_room(monkeypatch):
+    """GitHub の reading-room を作り物にする（#417）。公開を試すテストで使う。
 
-    公開を試すテストで使う。git の名前は、使う側のモジュールの git_identity で入れる。
+    公開は GitHub の API だけで行うので、API の口と鍵を作り物に差し替える。
     """
-    from reading_room_fakes import make_reading_room, simulate_reading_room_deploy
+    from reading_room_fakes import FakeGitHub
 
     import evertome.delivery.adapters.reading_room as adapter
 
-    clone, origin = make_reading_room(tmp_path)
-    monkeypatch.setenv("EVERTOME_READING_ROOM_DIR", str(clone))
-    monkeypatch.setattr(adapter, "run_command", simulate_reading_room_deploy)
-    return clone, origin
+    github = FakeGitHub()
+    monkeypatch.setattr(adapter, "http_request", github)
+    monkeypatch.setattr(adapter, "gh_auth_token", lambda: "gho_test")
+    return github

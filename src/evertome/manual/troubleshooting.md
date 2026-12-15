@@ -73,8 +73,9 @@ Stop はノードの切れ目で止めます。エージェントのセッショ
 画面に出た理由を [画面に出るエラー](reference/errors.md) で探します。よくあるのは次のものです。
 
 - 公開の設定が空・公開用の名前がない：全体の「Settings」の「公開の設定」と、本の「Releases」の「公開の先」の「公開用の名前（URL）」を入れる
-- git clone・git push が失敗した：手元のターミナルで、公開用リポジトリを clone・push できるかを確かめる（認証が切れていることが多い）
-- Reading Room の手元の写しがない：道具のフォルダの隣に `hrt-0522/reading-room` を clone する
+- GitHub が断った（401・403）：Mac の gh のログインが切れていることが多い。ターミナルで `gh auth status` を見て、切れていれば `gh auth login`
+- 公開用リポジトリが GitHub のリポジトリではない：「公開の設定」の「公開用リポジトリの URL」を `https://github.com/hrt-0522/reading-room` にする
+- 出し終わったのにサイトが変わらない：Cloudflare Pages が組み立て終わるまで 1〜2 分かかる。それでも変わらなければ、Cloudflare の Pages のプロジェクトの「Deployments」で組み立ての失敗を見る
 
 ## 画面の表示が古い
 

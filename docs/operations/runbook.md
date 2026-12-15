@@ -19,7 +19,7 @@
 | ループのプロセス | 本 1 冊につき 1 つ。サーバーとは別のセッションで動くので、サーバーが落ちても動き続ける。動いているあいだは caffeinate で Mac を眠らせない | `python -m evertome loop --book books/<本> …` |
 | 本のフォルダ | 本のファイル一式と実行の記録（[data.md](../design/data.md)） | `books/<本>/` |
 | 本のバージョンの記録と控え | 本ごとの git。区切りのたびに記録し、非公開の GitHub リポジトリに送る（ADR 0030） | `books/<本>/.git` → `hrt-0522/book-<公開用の名前>` |
-| 公開 | リリースを作り、Reading Room の望む状態を書き換え、`reading-room deploy` で組み立てて push する。Cloudflare Pages が出す（ADR 0028・0066） | `books/.publish/releases/` → `reading-room`（`environments/*.json`）→ `hrt-0522/textbook_site`（`preview`・`main`）→ `*.pages.dev` |
+| 公開 | リリースを作り、GitHub の API で reading-room の Release に置き、望む状態を書き換える（テスト公開なら `preview` も進める）。Cloudflare Pages が reading-room を組み立てて出す（ADR 0028・0066・0106） | `books/.publish/releases/` → `hrt-0522/reading-room`（Release・`environments/*.json`・`preview`・`main`）→ Cloudflare Pages → `*.pages.dev` |
 | ログインの提供元 | 外から開いた画面・CLI・アプリ・MCP のログイン。設定は Terraform（[identity-provider.md](identity-provider.md)） | Auth0 のテナント、設定は `infra/auth0/`、サーバーが読む設定は `~/Library/Application Support/Evertome/identity-provider.json` |
 
 ### 記録とログの置き場
@@ -83,7 +83,7 @@ main に入った変更で道具が壊れたときは、その PR を戻す PR�
 
 ### 道具のフォルダを動かす・名前を変える
 
-常駐の登録（plist）とアプリの依存（`.venv`）は、フォルダの場所を中に書いている。フォルダを動かしたら、両方を作り直す。本（`books/`）はフォルダの中にあるので一緒に動く。Reading Room は隣のフォルダ（`../reading-room`）を見るので、同じ親の下に置く（違う場所なら `EVERTOME_READING_ROOM_DIR`）。2026-12-13 に `textbook_creator` から `evertome` に変えたとき（[ADR 0075](../adr/0075-rename-to-evertome.md)・#449）の手順：
+常駐の登録（plist）とアプリの依存（`.venv`）は、フォルダの場所を中に書いている。フォルダを動かしたら、両方を作り直す。本（`books/`）はフォルダの中にあるので一緒に動く。公開は GitHub の API だけで行う（ADR 0106）ので、Reading Room の写しは要らない。2026-12-13 に `textbook_creator` から `evertome` に変えたとき（[ADR 0075](../adr/0075-rename-to-evertome.md)・#449）の手順：
 
 ```bash
 launchctl bootout gui/$(id -u)/local.evertome.server; launchctl bootout gui/$(id -u)/local.evertome.worker; sleep 2
@@ -109,16 +109,16 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.pl
 
 ## 公開
 
-画面の公開のページ（Releases）で「テスト公開」→ 確認用の URL で見る →「公開」の順に押す。テスト公開は本のバージョンから今の道具でページ・CSS・図を組み直してリリースを作り、公開はテスト公開に出ているリリースを作り直さずに上げる（#319）。ループが動いていても止めずに、最後に記録したバージョンから作る（#318）。「公開」のボタンの下には、上げるもの（テスト公開に出ている本のバージョン）の条件として、脇に置いた章・まだの章・仕上げが済んだかと機械の採点が並ぶ（#321。見せるだけで止めない）。おかしな本を出してしまったら、同じ欄の「前に出したものに戻す」のボタンで前のリリースに戻す。出した記録は `books/.publish/deployments.jsonl`、リリースは `books/.publish/releases/`。最初の設定（公開用リポジトリと Cloudflare Pages をつなぐ）は同梱の使い方の [guides/publish.md](../../src/evertome/manual/guides/publish.md) にある。
+画面の公開のページ（Releases）で「テスト公開」→ 確認用の URL で見る →「公開」の順に押す。テスト公開は本のバージョンから今の道具でページ・CSS・図を組み直してリリースを作り、公開はテスト公開に出ているリリースを作り直さずに上げる（#319）。ループが動いていても止めずに、最後に記録したバージョンから作る（#318）。「公開」のボタンの下には、上げるもの（テスト公開に出ている本のバージョン）の条件として、脇に置いた章・まだの章・仕上げが済んだかと機械の採点が並ぶ（#321。見せるだけで止めない）。おかしな本を出してしまったら、同じ欄の「前に出したものに戻す」のボタンで前のリリースに戻す。出した記録は `books/.publish/deployments.jsonl`、リリースは `books/.publish/releases/`。最初の設定（公開用リポジトリ＝reading-room と、Mac の gh のログイン）は同梱の使い方の [guides/publish.md](../../src/evertome/manual/guides/publish.md) にある。Cloudflare Pages のプロジェクトは reading-room の Terraform（`infra/cloudflare/`、GitHub Actions の「Infra」）が作る。
 
 | こんなとき | すること |
 |---|---|
-| push に失敗した（git の出力が画面に出る） | Mac の git の認証を直してから押し直す。Reading Room の写し（道具のフォルダの隣の `reading-room`）は毎回 origin の main に合わせ直すので、手で触らない |
-| 「Reading Room の手元の写しがありません」 | 道具のフォルダの隣に `hrt-0522/reading-room` を clone する |
-| 「望む状態にありません」で止まった | 公開用リポジトリに出ている本が、Reading Room の一覧にない。その本をテスト公開・公開し直して一覧に入れる。消してよい本なら Reading Room の一覧から消してから押し直す |
+| GitHub が断った（401・403） | Mac で `gh auth status` を見て、切れていれば `gh auth login`。押し直す |
+| リリースは置けたが、一覧を書けなかった | 一覧は元のまま。押し直す（リリースは置き直さない） |
+| テスト公開の一覧は書けたが、`preview` を進められなかった | 押し直す（一覧は同じなので書き直さず、`preview` だけ進める） |
 | CSS を作れなかった | 何も出していない。画面の理由を読み、書き出しの道具（Tailwind の CLI）を確かめる |
-| 公開したのにサイトが変わらない | Cloudflare のダッシュボードで、そのブランチのデプロイが失敗していないかを見る |
-| 公開したものを取り下げたい | 取り下げる画面はない。Reading Room の `environments/*.json` からその本の行を消してコミットし、`reading-room deploy --allow-remove` で出し直す |
+| 公開したのにサイトが変わらない | 1〜2 分待つ。変わらなければ Cloudflare のダッシュボードで、そのブランチ（`preview` か `main`）のデプロイ（`reading-room pages-build`）が失敗していないかを見る |
+| 公開したものを取り下げたい | 取り下げる画面はない。reading-room の `environments/*.json` からその本の行を消して main にコミットする（テスト公開なら `preview` も進める）。Pages が組み立て直す |
 
 ## 道具のリポジトリを公開リポジトリにするとき
 

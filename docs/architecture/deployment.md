@@ -31,7 +31,6 @@ flowchart TB
         end
         books[("books/（本ごと）<br>本のファイル・本ごとの git・runs/")]
         appdata[("アプリのフォルダ<br>login.json（0600）・claude の設定")]
-        publishRepo[("reading-room（道具のフォルダの隣）<br>Reading Room の手元の写し")]
         launchd -->|"いつでも起こし直す"| serverP
         launchd -->|"いつでも起こし直す"| workerP
         api -->|"仕事を積む"| queue
@@ -44,12 +43,12 @@ flowchart TB
         agentLoop -.->|"長期トークン"| appdata
     end
     claude["Claude（Anthropic）"]
-    github["GitHub<br>book-名前（控え）・textbook_site（公開）"]
+    github["GitHub<br>book-名前（控え）・reading-room（公開：Release と望む状態）"]
     pages["Cloudflare Pages"]
     agentLoop --> claude
     books -->|"区切りごとに push"| github
-    publishRepo -->|"公開のボタンで push"| github
-    github --> pages
+    worker -->|"公開のボタン：GitHub の API で置く・書き換える"| github
+    github -->|"push で組み立てる（main・preview）"| pages
 ```
 
 ### 動くもの
@@ -71,7 +70,7 @@ flowchart TB
 | `books/`（道具のフォルダの中。道具の git では無視） | 1 冊 1 フォルダ（[design/data.md](../design/data.md)）。置き場所は `EVERTOME_BOOKS_DIR` で変えられる | 本ごとの git → GitHub の非公開リポジトリ `book-<名前>`（[ADR 0030](../adr/0030-per-book-git-history.md)）。`runs/` などは控えに入らない |
 | `books/.evaluations/` | 採点の記録（本ごとの JSON Lines。追記だけ）と、LLM の採点役のセッションのログ（#346） | なし（採点し直せる。観測の基盤の置き場ができたらそちらへ移す） |
 | `books/.config-versions/` | 設定のバージョンの元の JSON（指紋ごとに 1 つ。書き換えない。#512、[ADR 0097](../adr/0097-config-version-fingerprint.md)） | なし（コードと本の設定からいつでも作り直せる） |
-| `books/.publish/` | 公開の設定・リリース（`releases/`）・配布の記録 | 公開用リポジトリ（`textbook_site`）→ Cloudflare Pages（[ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)）。別のリポジトリ Reading Room（`hrt-0522/reading-room`）に移す（[ADR 0066](../adr/0066-split-reading-room-repository.md)） |
+| `books/.publish/` | 公開の設定・リリース（`releases/`）・配布の記録 | リリースは Reading Room（`hrt-0522/reading-room`）の GitHub Release、出すものの一覧は reading-room の `environments/*.json`。Cloudflare Pages が reading-room を組み立てる（[ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)・[0066](../adr/0066-split-reading-room-repository.md)・[0106](../adr/0106-publish-through-github-api-to-pages.md)） |
 | アプリのフォルダ（`~/Library/Application Support/Evertome`。本人だけが読める） | 長期トークン `login.json`、アプリ専用の claude の設定 | なし（失ったら `claude setup-token` で作り直す。[ADR 0031](../adr/0031-separate-app-login.md)） |
 
 ### 道具を新しくするとき

@@ -1113,9 +1113,10 @@ export const en: Messages = {
     notSet: "(not set yet)",
     change: "Change publishing settings",
     settings: "Publishing",
-    settingsAbout: "Shared by all books. Each book is published from its Releases page.",
+    settingsAbout:
+      "Shared by all books. The publishing repository is Reading Room, the GitHub repository Cloudflare Pages builds from. Each book is published from its Releases page.",
     repoUrl: "Publishing repository URL",
-    repoPlaceholder: "https://github.com/<you>/<repository>.git",
+    repoPlaceholder: "https://github.com/hrt-0522/reading-room",
     siteUrlOptional: "Site URL (optional)",
     siteUrl: "Site URL",
     sitePlaceholder: "https://<project>.pages.dev",
@@ -1132,7 +1133,7 @@ export const en: Messages = {
     deployment: "Book version {{version}} ({{action}} at {{time}})",
     previewing: "Publishing preview…",
     publishing: "Publishing…",
-    wait: "The push takes from tens of seconds to a few minutes.",
+    wait: "Uploading to GitHub takes from tens of seconds to a few minutes.",
     promoteHint: "“Publish” puts what's on preview ({{deployment}}) into production without rebuilding it.",
     promoteFirst:
       "“Publish” is available after you publish a preview and check it. What you saw on preview goes to production as is.",

@@ -19,7 +19,6 @@ from typing import Any
 
 from claude_agent_sdk import ClaudeAgentOptions
 
-from evertome.common.environment import setting
 from evertome.common.file_lock import FileStateLock
 from evertome.delivery.adapters.reading_room import ReadingRoomPublisher
 from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
@@ -173,27 +172,16 @@ def make_evaluations(books_dir: Path) -> Evaluations:
     )
 
 
-def reading_room_dir() -> Path:
-    """配布用のサイト Reading Room の手元の写し（ADR 0066）。
-
-    EVERTOME_READING_ROOM_DIR があればそこ、なければ道具のフォルダの隣の reading-room
-    （Mac では ~/Private/Tech/Dev/reading-room）。
-    """
-    configured = setting("READING_ROOM_DIR")
-    if configured:
-        return Path(configured).expanduser()
-    return Path(__file__).resolve().parents[3].parent / "reading-room"
-
-
 def make_delivery(books_dir: Path) -> Delivery:
-    """配布の基盤の部品：Reading Room に出す口・成果物の置き場・配布の記録（#319・#416）。
+    """配布の基盤の部品：Reading Room に出す口・成果物の置き場・配布の記録（#319・#417）。
 
-    TC 側の置き場所は books/.publish/（本としては出ない）：公開の設定・リリース・配布の記録。
+    Evertome 側の置き場所は books/.publish/（本としては出ない）：公開の設定・リリース・配布の記録。
+    Reading Room には GitHub の API だけで出す（手元の写しは使わない。ADR 0106）。
     """
     root = books_dir / ".publish"
     releases = FileReleaseStore(root)
     return Delivery(
-        publisher=ReadingRoomPublisher(root, reading_room_dir(), releases.directory),
+        publisher=ReadingRoomPublisher(root),
         releases=releases,
         deployments=JsonlDeploymentLedger(root),
     )

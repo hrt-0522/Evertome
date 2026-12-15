@@ -3,9 +3,9 @@
 型は schemas/publishing.py（#148）。
 
 本ごとの公開用の名前は、本の設定（PATCH /books/{id}/settings の publish_slug）で決める。
-公開・戻すは git の clone・push を待つので、数十秒から数分かかる。前に分かる問題（設定・公開用の
-名前・テスト公開に出ていない・戻せない）は受け付ける前に確かめて 400 にし、残りは仕事（202）にして
-裏で動かす（#269）。結果は GET /deployments と、仕事の summary（出した URL など）で読む。
+公開・戻すは GitHub にリリースを置くのを待つので、数十秒から数分かかる。前に分かる問題（設定・
+公開用の名前・テスト公開に出ていない・戻せない）は受け付ける前に確かめて 400 にし、残りは仕事（202）
+にして裏で動かす（#269）。結果は GET /deployments と、仕事の summary（出した URL など）で読む。
 """
 
 from collections.abc import Iterator

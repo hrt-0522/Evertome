@@ -18913,7 +18913,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/delivery/adapters/reading_room.py",
-   "summary": "テスト公開・公開・戻すの先を、配布用のサイト Reading Room にする（SitePublisher の実装。#416）。"
+   "summary": "テスト公開・公開・戻すの先を、配布用のサイト Reading Room にする（SitePublisher の実装）。"
   },
   {
    "path": "evertome/delivery/adapters/release_store.py",

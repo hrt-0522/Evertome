@@ -120,3 +120,4 @@
 | [0103](0103-console-shell-by-platform.md) | 2026-12-14 | 画面の外枠をコンソールの形にし、案内を 4 つの基盤で分ける | 採用 |
 | [0104](0104-costs-from-daily-usage.md) | 2026-12-14 | 画面の費用は、本と日ごとの費用の API（GET /usage/daily）から数える | 採用 |
 | [0105](0105-releases-only-publishes-in-two-target-cards.md) | 2026-12-15 | Releases は外に出すことだけにし、テスト公開と公開（本番）を 2 枚のカードに分ける | 採用 |
+| [0106](0106-publish-through-github-api-to-pages.md) | 2026-12-15 | 公開は GitHub の API だけで行い、Cloudflare Pages が reading-room を直接組み立てる | 採用 |

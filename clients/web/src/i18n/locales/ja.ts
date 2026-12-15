@@ -1083,9 +1083,10 @@ export const ja = {
     notSet: "（まだ入れていません）",
     change: "公開の設定を変える",
     settings: "公開の設定",
-    settingsAbout: "全部の本で共通です。本ごとの公開は、本の「Releases」のページで行います。",
+    settingsAbout:
+      "全部の本で共通です。公開用リポジトリは Reading Room（Cloudflare Pages が見て組み立てる GitHub のリポジトリ）です。本ごとの公開は、本の「Releases」のページで行います。",
     repoUrl: "公開用リポジトリの URL",
-    repoPlaceholder: "https://github.com/<あなた>/<リポジトリ>.git",
+    repoPlaceholder: "https://github.com/hrt-0522/reading-room",
     siteUrlOptional: "サイトの URL（任意）",
     siteUrl: "サイトの URL",
     sitePlaceholder: "https://<プロジェクト>.pages.dev",
@@ -1102,7 +1103,7 @@ export const ja = {
     deployment: "本のバージョン {{version}}（{{time}} に{{action}}）",
     previewing: "テスト公開しています…",
     publishing: "公開しています…",
-    wait: "push が終わるまで、数十秒から数分かかります。",
+    wait: "GitHub に置き終わるまで、数十秒から数分かかります。",
     promoteHint: "「公開」は、テスト公開に出ているもの（{{deployment}}）を作り直さずに本番に出します。",
     promoteFirst:
       "「公開」は、先に「テスト公開」で出して確かめてから押せます。テスト公開で見たものを、そのまま本番に出します。",

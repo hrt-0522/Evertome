@@ -2,9 +2,10 @@
 
 公開用の名前の規則は、本の設定なので生成（domain/publishing.py）が持つ。
 
-公開は「公開用の GitHub リポジトリに site/ を置き、Cloudflare Pages がそれを見て出す」形。
-- テスト公開は preview ブランチ、公開は main ブランチに push する
-- リポジトリの中では、本ごとに <公開用の名前>/ のフォルダに置く。トップは本の目次
+公開は「Reading Room（GitHub の reading-room）の望む状態を書き換え、Cloudflare Pages がそれを見て
+組み立てる」形（ADR 0106）。
+- テスト公開は preview ブランチ、公開は main ブランチを Pages が組み立てる
+- サイトの中では、本ごとに <公開用の名前>/ のフォルダに置く。トップは Reading Room の本の一覧
 """
 
 from dataclasses import dataclass
@@ -18,7 +19,7 @@ class PublishTarget(StrEnum):
     PRODUCTION = "production"  # 公開
 
 
-# 公開の先ごとの、公開用リポジトリのブランチ
+# 公開の先ごとの、Reading Room のブランチ（Pages が組み立てるブランチ）
 BRANCHES: dict[PublishTarget, str] = {
     PublishTarget.PREVIEW: "preview",
     PublishTarget.PRODUCTION: "main",
@@ -39,7 +40,7 @@ class UnknownReleaseError(PublishError):
 
 
 class PublishFailedError(Exception):
-    """公開の途中で失敗した（git の clone・fetch・push など）。メッセージに git の出力を含む。"""
+    """公開の途中で失敗した（GitHub の API が断ったなど）。メッセージに何が断られたかを含む。"""
 
 
 @dataclass(frozen=True)
@@ -80,7 +81,7 @@ class PublishCommit:
     """公開用リポジトリに置いた結果。changed が False なら、前と同じ中身で commit していない。"""
 
     changed: bool
-    commit: str | None  # ブランチの先頭の commit（空のリポジトリで変更がなければ None）
+    commit: str | None  # Reading Room の main の commit（望む状態を書いたもの）
 
 
 @dataclass(frozen=True)
