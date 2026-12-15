@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { i18n } from "../../i18n";
 import { Globe } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import {
   useAwaitJob,
@@ -50,6 +50,7 @@ const QUIET_BUTTON =
  * テスト公開は preview ブランチ（確認用の URL）、公開は main ブランチ（本番の URL）。押したときだけ出す。
  * 公開は、テスト公開に出ているものを作り直さずに上げる。前に出したものに戻せる（#319）。
  * 全部の本で共通の「公開の設定」は、全体の設定（/settings）で変える（#360）。ここでは今の値を見せるだけ。
+ * 公開の先の設定と、テスト公開・公開（本番）の 2 枚のカードに分ける（#547）。
  */
 export function PublishPanel({ book, onChange }: { book: Book; onChange: () => void }) {
   const { t } = useTranslation();
@@ -57,21 +58,23 @@ export function PublishPanel({ book, onChange }: { book: Book; onChange: () => v
 
   const configured = !!settings?.repo_url;
   return (
-    <div className="glass space-y-4 rounded-2xl p-5">
-      <div className="flex items-center gap-3">
-        <div className="bg-primary/10 text-primary grid h-10 w-10 place-items-center rounded-xl">
-          <Globe size={20} />
+    <div className="space-y-4">
+      <section aria-label={t("publish.setup")} className="glass space-y-3 rounded-2xl p-5">
+        <div className="flex items-center gap-3">
+          <div className="bg-primary/10 text-primary grid h-10 w-10 place-items-center rounded-xl">
+            <Globe size={20} />
+          </div>
+          <div className="flex-1">
+            <h2 className="text-foreground text-[15px] font-semibold">{t("publish.setup")}</h2>
+            <div className="text-muted-foreground text-[12.5px]">{t("publish.setupAbout")}</div>
+          </div>
         </div>
-        <div className="flex-1">
-          <div className="text-foreground text-[15px] font-semibold">{t("publish.title")}</div>
-          <div className="text-muted-foreground text-[12.5px]">{t("publish.about")}</div>
-        </div>
-      </div>
-      {settingsError && <p className="text-destructive text-[12px]">{settingsError}</p>}
-      {settings && <SettingsSummary settings={settings} />}
-      {/* 保存した名前が変わったら、欄を新しい名前で作り直す */}
-      <SlugForm key={book.publish_slug} book={book} onChange={onChange} />
-      <PublishButtons
+        {settingsError && <p className="text-destructive text-[12px]">{settingsError}</p>}
+        {settings && <SettingsSummary settings={settings} />}
+        {/* 保存した名前が変わったら、欄を新しい名前で作り直す */}
+        <SlugForm key={book.publish_slug} book={book} onChange={onChange} />
+      </section>
+      <PublishTargets
         book={book}
         siteUrlSet={!!settings?.site_url}
         blocker={!configured ? t("publish.needRepo") : !book.publish_slug ? t("publish.needSlug") : null}
@@ -290,10 +293,11 @@ function deploymentLine(deployment: Deployment) {
 }
 
 /**
- * テスト公開と公開のボタン、公開の先ごとに今出ているもの、戻すボタン、最後の結果（#319）。
+ * テスト公開と公開（本番）のカード（#319・#547）。カードごとに、今出ているもの・ボタン・前に出したものに戻す。
  * テスト公開は本のバージョンからリリースを作って出し、公開はテスト公開に出ているリリースを作り直さずに上げる。
+ * 公開の条件は、上げる前に見るものなので、公開のカードに置く。最後の結果は 2 枚の下に出す。
  */
-function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet: boolean; blocker: string | null }) {
+function PublishTargets({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet: boolean; blocker: string | null }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const [summary, setSummary] = useState<string | null>(null);
@@ -326,81 +330,60 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
 
   const environment = (target: PublishTarget) => deployments?.environments.find((item) => item.target === target);
   const previewNow = environment("preview")?.current ?? null;
+  const card = (target: "preview" | "production") => {
+    const item = environment(target);
+    const disabled = busy !== null || blocker !== null || (target === "production" && previewNow === null);
+    return (
+      <TargetCard
+        key={target}
+        target={target}
+        current={item?.current ?? null}
+        rollbackCandidates={!blocker ? (item?.rollback_candidates ?? []) : []}
+        busy={busy}
+        button={
+          <button
+            type="button"
+            disabled={disabled}
+            className={
+              target === "preview"
+                ? "border-primary/40 text-primary hover:bg-primary/10 rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold disabled:opacity-50"
+                : "bg-primary/90 text-primary-foreground hover:bg-primary rounded-lg px-3.5 py-1.5 text-[13px] font-semibold disabled:opacity-50"
+            }
+            onClick={() => void run(target, () => api.publish(book.id, target))}
+          >
+            {busy === target
+              ? t(target === "preview" ? "publish.previewing" : "publish.publishing")
+              : t(`publish.target.${target}`)}
+          </button>
+        }
+        onRollback={(candidate) =>
+          void run(`rollback-${target}-${candidate.release_id}`, () =>
+            api.rollback(book.id, target, candidate.release_id),
+          )
+        }
+      >
+        {target === "production" && !blocker && (
+          <>
+            <p className="text-muted-foreground text-[11.5px]">
+              {previewNow
+                ? t("publish.promoteHint", { deployment: deploymentLine(previewNow) })
+                : t("publish.promoteFirst")}
+            </p>
+            {conditions?.preview && <ConditionsList conditions={conditions.preview} />}
+          </>
+        )}
+      </TargetCard>
+    );
+  };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={busy !== null || blocker !== null}
-          className="border-primary/40 text-primary hover:bg-primary/10 rounded-lg border px-3.5 py-1.5 text-[13px] font-semibold disabled:opacity-50"
-          onClick={() => void run("preview", () => api.publish(book.id, "preview"))}
-        >
-          {busy === "preview" ? t("publish.previewing") : t("publish.target.preview")}
-        </button>
-        <button
-          type="button"
-          disabled={busy !== null || blocker !== null || previewNow === null}
-          className="bg-primary/90 text-primary-foreground hover:bg-primary rounded-lg px-3.5 py-1.5 text-[13px] font-semibold disabled:opacity-50"
-          onClick={() => void run("production", () => api.publish(book.id, "production"))}
-        >
-          {busy === "production" ? t("publish.publishing") : t("publish.target.production")}
-        </button>
-        {busy && <span className="text-muted-foreground text-[12px]">{t("publish.wait")}</span>}
-      </div>
+    <div className="space-y-3">
       {blocker && <p className="text-muted-foreground text-[12px]">{blocker}</p>}
-      {!blocker && (
-        <p className="text-muted-foreground text-[11.5px]">
-          {previewNow
-            ? t("publish.promoteHint", { deployment: deploymentLine(previewNow) })
-            : t("publish.promoteFirst")}
-        </p>
-      )}
-      {conditions?.preview && !blocker && <ConditionsList conditions={conditions.preview} />}
-      {deployments && !blocker && (
-        <ul
-          aria-label={t("publish.environments")}
-          className="border-border space-y-2 rounded-xl border p-3 text-[12.5px]"
-        >
-          {deployments.environments.map((item) => (
-            <li key={item.target} className="space-y-1">
-              <div className="text-foreground">
-                <span className="mr-2 font-semibold">{t(`publish.target.${item.target}`)}</span>
-                {item.current ? (
-                  deploymentLine(item.current)
-                ) : (
-                  <span className="text-muted-foreground">{t("publish.notDeployed")}</span>
-                )}
-              </div>
-              {item.rollback_candidates.length > 0 && (
-                <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 pl-2 text-[11.5px]">
-                  {t("publish.rollbackTo")}
-                  {item.rollback_candidates.map((candidate) => {
-                    const key = `rollback-${item.target}-${candidate.release_id}`;
-                    return (
-                      <button
-                        key={candidate.release_id}
-                        type="button"
-                        disabled={busy !== null}
-                        title={deploymentLine(candidate)}
-                        className={QUIET_BUTTON}
-                        onClick={() => void run(key, () => api.rollback(book.id, item.target, candidate.release_id))}
-                      >
-                        {busy === key
-                          ? t("publish.rollingBack")
-                          : t("publish.rollback", { version: candidate.book_version.slice(0, 7) })}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="grid gap-4 md:grid-cols-2">{(["preview", "production"] as const).map(card)}</div>
+      {busy && <p className="text-muted-foreground text-[12px]">{t("publish.wait")}</p>}
       {error && <p className="text-destructive text-[12px] whitespace-pre-wrap">{error}</p>}
       {summary !== null && (
-        <div className="border-border text-foreground rounded-xl border p-3 text-[12.5px]">
+        <div className="glass text-foreground rounded-2xl p-4 text-[12.5px]">
           <SummaryText text={summary} />
           {!summary.includes("http") && !summary.includes(NOTHING_DONE) && (
             <p className="text-muted-foreground mt-1">
@@ -410,6 +393,72 @@ function PublishButtons({ book, siteUrlSet, blocker }: { book: Book; siteUrlSet:
         </div>
       )}
     </div>
+  );
+}
+
+/** 公開の先 1 つのカード：何のための先か・今出ているもの・ボタン・前に出したものに戻す。 */
+function TargetCard({
+  target,
+  current,
+  rollbackCandidates,
+  busy,
+  button,
+  onRollback,
+  children,
+}: {
+  target: "preview" | "production";
+  current: Deployment | null;
+  rollbackCandidates: Deployment[];
+  busy: string | null;
+  button: ReactNode;
+  onRollback: (candidate: Deployment) => void;
+  children?: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const titleId = useId();
+  return (
+    <section aria-labelledby={titleId} className="glass flex flex-col gap-3 rounded-2xl p-5">
+      <div>
+        <h2 id={titleId} className="text-foreground text-[15px] font-semibold">
+          {t(`publish.target.${target}`)}
+        </h2>
+        <p className="text-muted-foreground text-[12.5px]">{t(`publish.targetAbout.${target}`)}</p>
+      </div>
+      <div className="border-border rounded-xl border p-3 text-[12.5px]">
+        <div className="text-muted-foreground text-[11.5px]">{t("publish.current")}</div>
+        <div className="text-foreground">
+          {current ? (
+            deploymentLine(current)
+          ) : (
+            <span className="text-muted-foreground">{t("publish.notDeployed")}</span>
+          )}
+        </div>
+      </div>
+      <div>{button}</div>
+      {children}
+      {rollbackCandidates.length > 0 && (
+        <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-[11.5px]">
+          {t("publish.rollbackTo")}
+          {rollbackCandidates.map((candidate) => {
+            const key = `rollback-${target}-${candidate.release_id}`;
+            return (
+              <button
+                key={candidate.release_id}
+                type="button"
+                disabled={busy !== null}
+                title={deploymentLine(candidate)}
+                className={QUIET_BUTTON}
+                onClick={() => onRollback(candidate)}
+              >
+                {busy === key
+                  ? t("publish.rollingBack")
+                  : t("publish.rollback", { version: candidate.book_version.slice(0, 7) })}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

@@ -68,7 +68,7 @@
 | [0051](0051-design-tokens-and-shadcn-kit.md) | 2026-12-12 | 見た目の決まりは shadcn/ui の名前で 1 か所に持ち、基本の部品は Base UI 版を手元に置く | 採用 |
 | [0052](0052-narrow-screen-drawer-and-contrast.md) | 2026-12-12 | 狭い画面では案内を引き出しにたたみ、文字の見え方の比は 4.5 以上にする | 採用 |
 | [0053](0053-data-table-on-tanstack-table.md) | 2026-12-12 | 一覧の表は TanStack Table の上に 1 つの部品（DataTable）として作り、行は押させず名前をリンクにする | 採用 |
-| [0054](0054-split-book-settings-releases-and-global-settings.md) | 2026-12-12 | 本の設定・公開・全体の設定を別のページに分け、設定はそれぞれ 1 か所でだけ変える | 採用 |
+| [0054](0054-split-book-settings-releases-and-global-settings.md) | 2026-12-12 | 本の設定・公開・全体の設定を別のページに分け、設定はそれぞれ 1 か所でだけ変える | 採用（公開のページの中身は置き換えられた → [0105](0105-releases-only-publishes-in-two-target-cards.md)） |
 | [0055](0055-book-overview-hub-loop-diagram.md) | 2026-12-12 | 本の概要は「あなたの番」とループの図を置くハブにし、図は HTML の一覧で描く | 採用（図を主役に置く部分は置き換えられた → [0101](0101-book-overview-console.md)） |
 | [0056](0056-chapters-api-and-pages.md) | 2026-12-12 | 章を資源にし、章の一覧と章 1 つのページを足す | 採用 |
 | [0057](0057-trace-per-unit-of-work.md) | 2026-12-12 | トレースは仕事の単位（章の 1 試行・修正項目の 1 試行）で切り、実行とリンクでつなぐ | 採用 |
@@ -119,3 +119,4 @@
 | [0102](0102-platform-summaries.md) | 2026-12-14 | 基盤のトップに、本をまたいだ数字と要約の欄を置く（今ある API を画面でまとめる） | 採用 |
 | [0103](0103-console-shell-by-platform.md) | 2026-12-14 | 画面の外枠をコンソールの形にし、案内を 4 つの基盤で分ける | 採用 |
 | [0104](0104-costs-from-daily-usage.md) | 2026-12-14 | 画面の費用は、本と日ごとの費用の API（GET /usage/daily）から数える | 採用 |
+| [0105](0105-releases-only-publishes-in-two-target-cards.md) | 2026-12-15 | Releases は外に出すことだけにし、テスト公開と公開（本番）を 2 枚のカードに分ける | 採用 |

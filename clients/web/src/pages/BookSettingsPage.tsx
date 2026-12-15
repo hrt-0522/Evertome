@@ -4,13 +4,14 @@ import { Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { api } from "../api/client";
 import type { BookSummary } from "../api/models";
+import { BackupPanel } from "../components/book/BackupPanel";
 import { DeleteBookDialog } from "../components/book/DeleteBookDialog";
 import { Button } from "../components/ui/button";
 import { ENGLISH_NAME_PATTERN, englishNameRule } from "../lib/bookId";
 import { SECTION_LABELS } from "../lib/router";
 
 /**
- * 本の設定（#360、docs/design/ui.md 2 節）：名前・ID（フォルダ名）・コードの検証・データの置き場・本を消す。
+ * 本の設定（#360、docs/design/ui.md 2 節）：名前・ID（フォルダ名）・コードの検証・控え（#547）・本を消す。
  * 本の概要には、本をつくる流れだけを置き、変えることの少ない設定はここに集める。
  */
 export function BookSettingsPage({ summary, reload }: { summary: BookSummary; reload: () => void }) {
@@ -45,6 +46,9 @@ export function BookSettingsPage({ summary, reload }: { summary: BookSummary; re
           etag={summary.settings.etag}
           onChange={reload}
         />
+      </SettingsSection>
+      <SettingsSection title={t("bookSettings.backup")}>
+        <BackupPanel book={book} />
       </SettingsSection>
       <SettingsSection title={t("bookSettings.delete")} danger>
         <div className="flex flex-wrap items-center gap-3">

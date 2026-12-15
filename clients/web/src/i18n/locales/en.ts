@@ -1098,9 +1098,14 @@ export const en: Messages = {
     historyEntryNote: ": {{note}}",
   },
   publish: {
-    title: "Publish",
-    about:
-      "Preview publishes to a URL for checking; “Publish” then puts what you checked on the production URL. Nothing goes out until you press a button.",
+    setup: "Publishing target",
+    setupAbout: "The publishing repository shared by all books, and this book's publishing name (URL).",
+    targetAbout: {
+      preview:
+        "Publishes to a URL for checking. A release is built from the book version, so check it before moving on to Production.",
+      production: "Publishes to the production URL. The release now on Preview goes up as is, without rebuilding.",
+    },
+    current: "Live now",
     needRepo: "First enter the publishing repository URL under “Publishing” in Settings.",
     needSlug: "First choose a publishing name.",
     repo: "Publishing repository: ",
@@ -1131,7 +1136,6 @@ export const en: Messages = {
     promoteHint: "“Publish” puts what's on preview ({{deployment}}) into production without rebuilding it.",
     promoteFirst:
       "“Publish” is available after you publish a preview and check it. What you saw on preview goes to production as is.",
-    environments: "What's live on each target",
     notDeployed: "Nothing deployed yet",
     rollbackTo: "Roll back to an earlier deployment: ",
     rollingBack: "Rolling back…",
@@ -1190,21 +1194,10 @@ export const en: Messages = {
     value: " ({{value}})",
   },
   versions: {
-    title: "Version history",
-    about:
-      "Records the whole book when requirements or design docs are finalized, on chapter results, polishing, revision items, publishing, and before and after loops.",
-    empty: "No records yet. Recording starts when a loop runs or a backup target is set.",
-    files: "{{count}} files · ",
-    newestOnly: "Show newest only",
-    more: "Show more ({{count}})",
-    loading: "Loading…",
-    older: "Load older records",
-    diffBefore: "See diffs on GitHub in the backup repository (or with ",
-    diffAfter: " in the book's folder).",
     createAbout:
       "Creates a private repository {{repo}} on GitHub, sets it as the backup target, and pushes right away.",
     needSlug:
-      "Once you choose a publishing name (in English), you can create a backup repository on GitHub here. Choose the name under “Publish” on the Artifacts page.",
+      "Once you choose a publishing name (in English), you can create a backup repository on GitHub here. Choose the name under “Publishing target” on the Releases page.",
     creating: "Creating…",
     create: "Create backup repository",
     url: "Backup repository URL",
@@ -1283,6 +1276,9 @@ export const en: Messages = {
     id: "ID (folder name)",
     idAbout: "Used for the folder name and the URLs of these screens. It can't be changed after creation.",
     verify: "Code verification",
+    backup: "Backup",
+    backupAbout:
+      "Also pushes the book's version records to a private GitHub repository for this book, so the book survives if the Mac breaks. See the list of records in “Changelog”.",
     delete: "Delete book",
     deleteAbout:
       "Moves the book's folder to books/.trash/. No files are deleted, so moving the folder back restores it.",

@@ -24,7 +24,6 @@ MANUAL_DIR = REPOSITORY / "src" / "evertome" / "manual"
 NOT_DOCUMENTED = {
     "chat.listSeparator": "区切りの読点",
     "intake.valueSeparator": "区切りの読点",
-    "versions.loading": "読んでいる最中の表示",
     "versions.sending": "送っている最中の表示",
     "chapters.loadingMore": "読んでいる最中の表示",
     "traces.loadingMore": "読んでいる最中の表示",

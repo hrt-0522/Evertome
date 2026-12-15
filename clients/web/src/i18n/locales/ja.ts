@@ -1068,9 +1068,14 @@ export const ja = {
     historyEntryNote: "：{{note}}",
   },
   publish: {
-    title: "公開する",
-    about:
-      "テスト公開は確認用の URL に出し、確かめたものを「公開」で本番の URL に出します。ボタンを押したときだけ出ます。",
+    setup: "公開の先",
+    setupAbout: "全部の本で共通の公開用リポジトリと、この本の公開用の名前（URL）です。",
+    targetAbout: {
+      preview:
+        "確認用の URL に出します。本のバージョンからリリースを作って出すので、出たものを確かめてから「公開」に進みます。",
+      production: "本番の URL に出します。テスト公開に出ているリリースを、作り直さずにそのまま上げます。",
+    },
+    current: "今出ているもの",
     needRepo: "先に「Settings」の「公開の設定」で公開用リポジトリの URL を入れてください。",
     needSlug: "先に公開用の名前を決めてください。",
     repo: "公開用リポジトリ：",
@@ -1101,7 +1106,6 @@ export const ja = {
     promoteHint: "「公開」は、テスト公開に出ているもの（{{deployment}}）を作り直さずに本番に出します。",
     promoteFirst:
       "「公開」は、先に「テスト公開」で出して確かめてから押せます。テスト公開で見たものを、そのまま本番に出します。",
-    environments: "公開の先ごとの今の中身",
     notDeployed: "まだ出していません",
     rollbackTo: "前に出したものに戻す：",
     rollingBack: "戻しています…",
@@ -1156,19 +1160,9 @@ export const ja = {
     value: "（{{value}}）",
   },
   versions: {
-    title: "バージョンの記録",
-    about: "要件書や設計書の確定、章の結果、仕上げ、修正項目、公開、ループの前後で、本をまるごと記録します。",
-    empty: "まだ記録はありません。ループを動かすか、控えの先を入れると記録が始まります。",
-    files: "{{count}} ファイル・",
-    newestOnly: "新しい記録だけにする",
-    more: "もっと見る（{{count}} 件）",
-    loading: "読んでいます…",
-    older: "さらに古い記録を読む",
-    diffBefore: "差分は、控えのリポジトリの GitHub で見られます（本のフォルダで ",
-    diffAfter: " でも見られます）。",
     createAbout: "GitHub に非公開のリポジトリ {{repo}} を作って控えの先にし、すぐに送ります。",
     needSlug:
-      "公開用の名前（英語）を決めると、ここから GitHub に控えのリポジトリを作れます。名前は成果物のページの「公開する」で決めます。",
+      "公開用の名前（英語）を決めると、ここから GitHub に控えのリポジトリを作れます。名前は「Releases」の「公開の先」で決めます。",
     creating: "作っています…",
     create: "控えのリポジトリを作る",
     url: "控えのリポジトリの URL",
@@ -1244,6 +1238,9 @@ export const ja = {
     id: "ID（フォルダ名）",
     idAbout: "フォルダ名と画面の URL に使います。作ったあとは変えません。",
     verify: "コードの検証",
+    backup: "控え",
+    backupAbout:
+      "本のバージョンの記録を、本ごとの非公開の GitHub リポジトリにも送ります。Mac が壊れても本が残ります。記録の一覧は「Changelog」で見られます。",
     delete: "本を消す",
     deleteAbout: "本のフォルダを books/.trash/ に移します。ファイルは消えないので、フォルダを戻せば元どおりです。",
     rename: "名前を変える",

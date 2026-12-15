@@ -47,5 +47,7 @@ def test_backup_and_publish_show_on_each_row(page, server, library):
     row = page.get_by_role("table", name="本の状態").get_by_role("row", name=re.compile("一冊め"))
     row.get_by_role("link", name="未設定").wait_for()
     row.get_by_text("公開用の名前なし").wait_for()
+    # 控えは本の設定、公開は Releases で直す（#547）
     row.get_by_role("link", name="未設定").click()
-    page.wait_for_url("**/books/first-book/releases")
+    page.wait_for_url("**/books/first-book/settings")
+    page.get_by_role("region", name="控え").wait_for()
