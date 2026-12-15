@@ -16,11 +16,14 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 
 | 画面 | URL | 主に使う資源 |
 | --- | --- | --- |
+| Console Home（#515） | `/` | books・status・traces・usage/daily（[ADR 0100](../../adr/0100-console-home.md)・[0104](../../adr/0104-costs-from-daily-usage.md)） |
+| 基盤のトップ（#514） | `/generation`・`/evaluation`・`/observability`・`/delivery` | books・status・traces・usage/daily（[ADR 0102](../../adr/0102-platform-summaries.md)） |
 | 本の一覧・新しい本 | `/books`・`/books/new` | books |
 | 状態（#379） | `/status?wait=` | status（本ごとの行とあなたの番、控えと公開。決め方はサーバー）・events |
 | トレース（本を選ばなければ全部の本。#349・#380） | `/traces?book={b}&chapter=&role=&result=&since=&until=`・`/traces/{trace}?book={b}` | traces（全部の本は `GET /traces`）・chapters の周の判定・sessions |
-| 品質と費用 | `/quality` | metrics |
-| 評価 | `/evaluations` | 評価の基盤 |
+| 品質と費用（まだない。#382） | `/quality` | metrics |
+| 評価（まだない） | `/evaluations` | 評価の基盤 |
+| ユーザーガイド | `/guide`・`/guide/{page}` | 同梱の使い方（`/manual/<場所>`） |
 | 設定（エージェントのログイン・公開の設定・サーバー） | `/settings` | agent-login・publish-settings・server |
 | 本の概要（ループの図・あなたの番・Start・Stop） | `/books/{b}` | books（あなたの番は `your_turn`）・loop・runs の今のノード |
 | 要件定義（会話・下書き・資料・変更の見積もり） | `/books/{b}/requirements` | intake・requirements・jobs |
@@ -31,10 +34,11 @@ API の全部の操作。admin の操作（エージェントのログイン、�
 | 修正項目 | `/books/{b}/revisions` | revisions・jobs |
 | 決めごと台帳 | `/books/{b}/ledger` | ledger・jobs |
 | 参照したリンク | `/books/{b}/links` | links |
-| 成果物（読む・書き出し・採点） | `/books/{b}/outputs` | site |
-| 公開（テスト公開・公開・戻す・記録・控え） | `/books/{b}/releases` | publish・versions・backup・jobs |
+| 成果物（読む・書き出し） | `/books/{b}/outputs` | site |
+| 採点 | `/books/{b}/scores` | evaluations・jobs |
+| 公開（公開の先と、テスト公開・公開の 2 枚のカード・戻す。[ADR 0105](../../adr/0105-releases-only-publishes-in-two-target-cards.md)） | `/books/{b}/releases` | publish・deployments・publish-conditions・jobs |
 | 変更の記録（#239） | `/books/{b}/changes?version=` | versions・versions/{v}/changes・versions/{v}/chapters/{c}/diff・deployments（公開の印） |
-| 本の設定 | `/books/{b}/settings` | books |
+| 本の設定（名前・コードの検証・データの置き場・控え・本を消す） | `/books/{b}/settings` | books・backup |
 | チャット欄（どの画面からも開く） | ― | chat・jobs |
 
 ## 4. ログインと鍵

@@ -18,7 +18,7 @@
 | 落ちても戻る | ループのプロセスが落ちてから、続きから動き出すまでが 2 分以内だった回数 ÷ 落ちた回数 | 99% | `runs/loop.log`・`control.json` の `last_spawn` | `textbook.loop.respawn.duration` |
 | 実行が失敗で終わらない | 「失敗」で終わらなかった実行 ÷ 終わった実行 | 95% | 実行の一覧・通知（失敗は必ず通知が来る） | `textbook.run.outcomes`（状態ごとの数） |
 | 画面が応える | 画面のサーバーが `/api/v1/health` に答えた時間 ÷ Mac が起きてログインしている時間 | 99.5% | 測っていない（launchd が落ちたら起こし直す） | 外から 1 分ごとに確かめる（下の「届かないところ」） |
-| 控えが遅れない | 記録してから 1 時間以内に控えのリポジトリに届いた記録 ÷ 記録の数 | 99% | 成果物の「バージョンの記録」（まだ送っていない記録の数）・`.git/textbook-creator-backup.json` | `textbook.backup.lag` |
+| 控えが遅れない | 記録してから 1 時間以内に控えのリポジトリに届いた記録 ÷ 記録の数 | 99% | 本の「Settings」の「控え」と Status の控えの列（まだ送っていない記録の数）・`.git/textbook-creator-backup.json` | `textbook.backup.lag` |
 | 古いコードで動き続けない | main にマージされてから 24 時間以内に、Mac のサーバーとループが新しいコードになった更新 ÷ 更新の数 | 95% | 画面の「古いコードで動いています」の表示 | `textbook.tool.outdated.duration` |
 
 ### 見るだけの指標（目標を置かない）
