@@ -1,7 +1,7 @@
 # 0037. 観測は OTLP で Collector に集め、基盤どうしの約束を先に型で固める
 
 - 日付：2026-12-10
-- 状態：採用（[0032](0032-roadmap-split-services.md) の「別のサービスとして切り出す」の読み方を補う）
+- 状態：採用（[0032](0032-roadmap-split-services.md) の「別のサービスとして切り出す」の読み方を補う）。トレースの単位は [0057](0057-trace-per-unit-of-work.md)、DuckDB で読む形は [0092](0092-duckdb-reads-records-in-place.md) で具体にした
 
 ## 状況
 
