@@ -13,6 +13,7 @@ import {
   type StatusSearch,
   type StatusWait,
   bookLink,
+  bookSettingsLink,
   chaptersLink,
   releasesLink,
   tracesLink,
@@ -136,7 +137,7 @@ function makeColumns(t: TFunction) {
       header: t("status.columns.backup"),
       meta: { className: "text-[12.5px]" },
       cell: ({ row: { original: row } }) => (
-        <Link {...releasesLink(row.book_id)} className={`hover:underline ${BACKUP_STYLE[row.backup.state]}`}>
+        <Link {...bookSettingsLink(row.book_id)} className={`hover:underline ${BACKUP_STYLE[row.backup.state]}`}>
           {backupText(row.backup)}
           {row.backup.error && <span className="text-destructive/80 block text-[11px]">{row.backup.error}</span>}
         </Link>

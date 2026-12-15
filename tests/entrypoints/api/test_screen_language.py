@@ -125,7 +125,7 @@ def test_deliver_pages_in_english(page, server, library):
     page.goto(f"{base}/outputs")
     page.get_by_text("Read as HTML").wait_for()
     page.goto(f"{base}/releases")
-    page.get_by_text("Version history", exact=True).wait_for()
+    page.get_by_role("region", name="Production", exact=True).wait_for()
     page.goto(f"{base}/changes")
     page.get_by_text("For each version record", exact=False).wait_for()
     page.goto(f"{base}/settings")

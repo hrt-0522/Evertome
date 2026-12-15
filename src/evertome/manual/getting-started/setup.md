@@ -84,7 +84,7 @@ brew install gh
 gh auth login
 ```
 
-gh がなくても本は作れます。あとで「Releases」のページの「控えのリポジトリを作る」で作れます（[バージョンの記録と変更の記録](../guides/versions.md)）。
+gh がなくても本は作れます。あとで本の「Settings」の「控え」の「控えのリポジトリを作る」で作れます（[バージョンの記録と変更の記録](../guides/versions.md)）。
 
 ## ほかの端末から開く
 

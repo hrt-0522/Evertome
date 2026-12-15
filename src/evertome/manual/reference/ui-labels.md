@@ -103,19 +103,17 @@
 | 目次を開く | Open contents |
 | 機械で採点する | Score automatically |
 | LLM で採点する | Score with the LLM |
-| 公開する | Publish |
+| 公開の先 | Publishing target |
 | 公開用の名前（URL） | Publishing name (URL) |
 | 名前を保存 | Save name |
 | 公開の条件 | Publishing conditions |
 | 公開の設定 | Publishing |
 | 設定を保存 | Save settings |
 | 公開の設定を変える | Change publishing settings |
-| バージョンの記録 | Version history |
 | 控えのリポジトリを作る | Create backup repository |
 | 保存して送る | Save and push |
 | 今すぐ送る | Push now |
 | 控えの先を変える | Change backup target |
-| さらに古い記録を読む | Load older records |
 | 今の原稿を開く | Open the current draft |
 | 名前を変える | Rename |
 | 英語の名前に移す | Move to the English name |
