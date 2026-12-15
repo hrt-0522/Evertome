@@ -1,9 +1,7 @@
 """公開の設定は全体の設定で入れ、本の「公開」のページから公開する（#74・#360）。
 
-公開用リポジトリは、手元に作った bare リポジトリにする。
+公開用リポジトリは GitHub の reading-room の作り物（tests/reading_room_fakes.py。#417）。
 """
-
-import subprocess
 
 import pytest
 
@@ -23,13 +21,9 @@ def git_identity(monkeypatch, tmp_path):
         monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.com")
 
 
-def test_set_up_then_preview_and_publish_from_the_releases_page(page, server, library, tmp_path):
-    remote = tmp_path / "remote.git"
-    subprocess.run(
-        ["git", "init", "--bare", "--initial-branch=main", str(remote)],
-        check=True,
-        capture_output=True,
-    )
+def test_set_up_then_preview_and_publish_from_the_releases_page(
+    page, server, library, reading_room
+):
     from book_fixtures import write_two_chapter_book
 
     book = library.create("DevOps", simulate=True)
@@ -42,7 +36,7 @@ def test_set_up_then_preview_and_publish_from_the_releases_page(page, server, li
     page.goto(f"{server.url}/books/{book.id}/releases")
     page.get_by_role("link", name="公開の設定を変える").click()
     page.wait_for_url("**/settings")
-    page.get_by_label("公開用リポジトリの URL").fill(str(remote))
+    page.get_by_label("公開用リポジトリの URL").fill("https://github.com/hrt-0522/reading-room")
     page.get_by_label("サイトの URL", exact=True).fill("https://x.pages.dev")
     page.get_by_role("button", name="設定を保存").click()
     page.get_by_role("button", name="公開の設定を変える").wait_for()
@@ -74,7 +68,5 @@ def test_set_up_then_preview_and_publish_from_the_releases_page(page, server, li
     production.get_by_role("button", name="公開", exact=True).click()
     page.get_by_role("link", name="https://x.pages.dev/devops/").wait_for(timeout=30_000)
     production.get_by_text("テスト公開から上げた").wait_for()
-    branches = subprocess.run(
-        ["git", "branch", "--list"], cwd=remote, check=True, capture_output=True, text=True
-    ).stdout
-    assert "main" in branches and "preview" in branches
+    assert set(reading_room.books("preview", "staging")) == {"devops"}
+    assert set(reading_room.books("main", "production")) == {"devops"}

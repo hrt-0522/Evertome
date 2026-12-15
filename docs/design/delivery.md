@@ -49,9 +49,9 @@ flowchart LR
         preview --> ledger
         production --> ledger
     end
-    subgraph outside["外"]
-        site["公開用リポジトリ<br>hrt-0522/textbook_site<br>preview・main ブランチ"]
-        pages["Cloudflare Pages"]
+    subgraph outside["外（ADR 0106）"]
+        site["Reading Room<br>hrt-0522/reading-room<br>Release・望む状態・preview と main"]
+        pages["Cloudflare Pages<br>（push で組み立てる）"]
         site --> pages
     end
     build -->|"約束 5：公開できる本のバージョン"| store
@@ -112,10 +112,10 @@ flowchart LR
 |---|---|---|
 | 1. 作る | 生成 | 本のバージョンを記録し、その写しからページと CSS を組み直し、パッケージを作る |
 | 2. 置く | 配布 | パッケージを確かめ（指紋・説明書きの形）、成果物の置き場に置く |
-| 3. 出す | 配布 | 公開の先の「望む状態」（本ごとにどのリリースか）を書き換え、それを公開用リポジトリのブランチに反映する（ブランチ＝その公開の先の中身） |
+| 3. 出す | 配布 | 公開の先の「望む状態」（本ごとにどのリリースか）を reading-room に書き換える。Cloudflare Pages がそのブランチ（本番は main、テスト公開は preview）を組み立てる（ADR 0106） |
 | 4. 上げる | 配布（人が決める） | テスト公開に出ているリリースを、作り直さずに公開に出す |
 | 5. 戻す | 配布（人が決める） | 前に出したリリースを選び、3 と同じ手順で出し直す |
-| 6. 記録する | 配布 | いつ・どの公開の先に・どのリリースを・誰の操作で・結果・公開用リポジトリのコミットを、配布の記録に残す |
+| 6. 記録する | 配布 | いつ・どの公開の先に・どのリリースを・誰の操作で・結果・reading-room のコミットを、配布の記録に残す |
 
 画面のボタンは、今の 2 つを次の意味にする（2026-12-11 本人が選んだ）：
 
@@ -208,7 +208,7 @@ flowchart LR
         build["リリースを作る<br>（本のバージョンの写しから）"]
         ask["画面のボタン<br>テスト公開・公開・戻す"]
     end
-    registry[("リリースの置き場<br>book-名前 の GitHub Release<br>（書き換えない・名前は指紋）")]
+    registry[("リリースの置き場<br>reading-room の GitHub Release<br>（書き換えない・名前は指紋）")]
     subgraph rr["Reading Room（並べて配る側）"]
         desired[("望む状態<br>environments/staging.json<br>environments/production.json")]
         shell["殻<br>トップ・見た目・ファビコン<br>_headers・robots.txt"]
@@ -216,9 +216,9 @@ flowchart LR
         desired --> assemble
         shell --> assemble
     end
-    pages["Cloudflare Pages"]
-    build -->|"押す：置く"| registry
-    ask -->|"押す：望む状態を変えるコミット"| desired
+    pages["Cloudflare Pages<br>（reading-room を見て組み立てる）"]
+    build -->|"押す：GitHub の API で置く"| registry
+    ask -->|"押す：GitHub の API で望む状態を変えるコミット"| desired
     registry -->|"引く"| assemble
     assemble --> pages
     desired -.->|"git の履歴＝配布の記録"| ask
@@ -234,7 +234,7 @@ flowchart LR
   "books": {
     "llm-intro": {
       "release_id": "<SHA-256>",
-      "store": "github-release:hrt-0522/book-llm-intro@release-<指紋の頭 12 文字>"
+      "store": "github-release:hrt-0522/reading-room@release-<指紋の頭 12 文字>"
     }
   }
 }
@@ -265,9 +265,9 @@ flowchart LR
 1. 【本人】`hrt-0522/reading-room` を作る（クラウドの gh では作れないため、Mac の gh で）
 2. TC：約束 5 の JSON Schema を書き出し、契約テストを足す
 3. Reading Room：土台（uv・ruff・pytest・CI）、殻（今の `top_page.py` の中身・ファビコン）、組み立て。手元の置き場のフォルダから組み立てて、今の `textbook_site` と同じ中身ができることを確かめる
-4. TC：テスト公開・公開・戻すを「置き場に置く＋Reading Room の望む状態を変えるコミット」に替える。組み立てと push は Reading Room の組み立てを呼ぶ。`top_page.py`・`git_publisher.py`・`books/.publish/repo` を消す（#416 で済み。`delivery/adapters/reading_room.py` が手元の写しを main の最新に合わせ、その本の行を書き換え、`reading-room deploy --json`（reading-room #7）で出し、出せたらコミットして push する。出せなければ行を戻す。配布の記録は当面 `deployments.jsonl` のまま。望む状態の履歴から読むのは #424）
-5. 置き場を `book-<名前>` の GitHub Release に替える
-6. Reading Room から Cloudflare Pages に直に出す（下の未決）。`textbook_site` を書庫にする
+4. TC：テスト公開・公開・戻すを「置き場に置く＋Reading Room の望む状態を変えるコミット」に替える。`top_page.py`・`git_publisher.py`・`books/.publish/repo` を消す（#416 で済み。そのときは Mac の手元の写しと `reading-room deploy` で textbook_site に出していた）
+5. 置き場を reading-room の GitHub Release に替える（[ADR 0106](../adr/0106-publish-through-github-api-to-pages.md)。0066 の「本ごとの控えの Release」から改めた）
+6. Cloudflare Pages が reading-room を直接組み立てる（reading-room #18・#20）。Evertome は GitHub の API だけで、Release に置き、望む状態を書き換え、テスト公開なら `preview` を進める（#417）。4 冊を出し直したら `textbook_site` と前の Pages のプロジェクトを片付ける
 7. 公開の先への変更に PR とレビューを必須にする（承認を GitHub の仕組みに移す）
 
 ## 未決事項と推奨
@@ -279,8 +279,7 @@ flowchart LR
 | `books/.publish/` の移し先 | 配布の置き場に移す（設定・公開用リポジトリの写し） | 移り方の 3 |
 | 公開の条件で止めるか | 最初は見せるだけ。止める条件は、評価の採点役を確かめてから | 移り方の 7 |
 | 古いリリースを消す決まり | 公開の先に出ているものと、その前の 5 つは残す。ほかは消してよい | 移り方の 5 |
-| 公開の先への出し方 | Reading Room に移す（ADR 0066）。それまでは今の git のまま（ブランチ＝公開の先の望む状態。履歴が残り、戻すのも同じ手順）。Cloudflare Pages に直に上げる形は、git が遅くて困ったら比べる | 移り方の 5 |
-| Reading Room から Cloudflare Pages への出し方 | Cloudflare Pages の git の組み立て（Reading Room の main を見て組み立てる。GitHub Actions の分を使わない）。置き場の非公開リポジトリを読む鍵を Pages の設定に置く。組み立ては Pages が渡すブランチの名前で公開の先を選ぶ（`main` は `production.json`、`preview` は `staging.json`）か、公開の先ごとに Pages のプロジェクトを分けるかを、ここで比べる。組み立ての道具（Python・uv）が使えなければ、GitHub Actions から直に上げる形と比べる | 移り方（Reading Room）の 6 |
+| 公開の先への出し方 | 決めた：Cloudflare Pages が reading-room の `main`（本番）と `preview`（テスト公開）を見て組み立てる。Evertome は GitHub の API だけで出す（[ADR 0106](../adr/0106-publish-through-github-api-to-pages.md)・reading-room の ADR 0003） | 済み（2026-12-15） |
 | 本のページにファビコンの link を書くか | 書かない。ブラウザはサイトの根の `/favicon.ico` を探す。SVG を使いたくなったら約束 5 の「本のサイトの決まり」に `/favicon.svg` を足す | 移り方（Reading Room）の 3 |
 
 ## 出典

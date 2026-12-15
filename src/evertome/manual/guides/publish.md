@@ -6,15 +6,13 @@
 
 ## 最初に 1 回だけやること
 
-0. 道具のフォルダの隣に Reading Room の手元の写しを置きます（`git clone https://github.com/hrt-0522/reading-room.git`）。違う場所に置くときは、環境変数 `EVERTOME_READING_ROOM_DIR` で場所を指定します。組み立ての道具は、初めて出すときに `uv` が自分で用意します
-1. GitHub に公開用のリポジトリを作ります。**非公開（Private）**にします（公開にすると、GitHub からも全部読めてしまう）。中身は空でかまいません
-2. Cloudflare のダッシュボードで **Workers & Pages** → 作る（Create）→ Pages → **Git に接続（Connect to Git）** を選び、GitHub の許可で 1 のリポジトリだけを選びます
-3. 設定：プロジェクトの名前は推測されにくい長めの名前（これが `<プロジェクト>.pages.dev` になる）、本番のブランチは `main`、フレームワークは「なし」、ビルドのコマンドは空、出力のフォルダは `/`。プレビューのデプロイは、すべてのブランチを出す設定（既定）のままにします（`preview` ブランチが確認用の URL になる）
-4. 全体の「Settings」（本の中からは「All books」で戻る）の「公開の設定」に、「公開用リポジトリの URL」（`https://github.com/<あなた>/<リポジトリ>.git`）と、「サイトの URL（任意）」（`https://<プロジェクト>.pages.dev`）を入れて「設定を保存」を押します
-5. 本の「Releases」の「公開の先」で、本ごとに「公開用の名前（URL）」（英小文字・数字・ハイフン。例：`devops`）を入れて「名前を保存」を押します。新しい本は、作ったときの英語の名前が入っています
-6. 「テスト公開」を押し、出た URL で確かめます。よければ「公開」を押します
+公開の流れ：この道具は GitHub の API で、Reading Room（`hrt-0522/reading-room`）にリリースを置き、どの本のどのリリースを出すかの一覧を書き換えます。Cloudflare Pages が reading-room を見ていて、`main`（本番）と `preview`（テスト公開）への変更のたびにサイトを組み立てて出します。この道具の Mac に要るのは GitHub のログイン（`gh auth login`）だけです。
 
-公開用リポジトリがまだ空のときは、最初の「テスト公開」で `preview` が、最初の「公開」で `main` ができます。Cloudflare Pages をつなぐ前に空のままだと、Pages の作成で止まることがあります。そのときは先に「テスト公開」と「公開」を 1 回ずつ押してから、2 に戻ります。
+1. Mac の gh で GitHub にログインしておきます（`gh auth login`。本の控えでも使っています）。ほかの鍵を使うときは、環境変数 `EVERTOME_GITHUB_TOKEN` に入れます
+2. Cloudflare Pages のプロジェクトは、Reading Room のリポジトリの Terraform（`infra/cloudflare/`）が作ります。最初の 1 回だけ、鍵と Cloudflare の GitHub アプリの用意が要ります（Reading Room の `docs/design/build.md` の「Pages のプロジェクト」）
+3. 全体の「Settings」（本の中からは「All books」で戻る）の「公開の設定」に、「公開用リポジトリの URL」（`https://github.com/hrt-0522/reading-room`）と、「サイトの URL（任意）」（`https://<プロジェクト>.pages.dev`）を入れて「設定を保存」を押します
+4. 本の「Releases」の「公開の先」で、本ごとに「公開用の名前（URL）」（英小文字・数字・ハイフン。例：`devops`）を入れて「名前を保存」を押します。新しい本は、作ったときの英語の名前が入っています
+5. 「テスト公開」を押し、出た URL で確かめます。よければ「公開」を押します
 
 ## テスト公開する
 
@@ -22,8 +20,8 @@
 
 - 本のバージョンの記録から本を取り出し、今の道具でページ・CSS・図の PNG をまるごと作り直してから出します。道具の見た目を直したら（コードのコピーのボタンなど）、出来上がった本にも次の公開で反映されます。作れなかったときは、何も出さずに理由を画面に出します
 - ループが止まっている本は、押した時点の本をバージョンの記録に残してから作ります。ループが動いている本も、止めずに公開できます。そのときは、ループが最後に記録したバージョンから作ります（書き換えの途中のものは出しません）。まだ一度も記録していない本は、記録されるまで待ちます
-- 押しているあいだは「テスト公開しています…」と「push が終わるまで、数十秒から数分かかります。」が出ます。裏の仕事として動くので、ページを離れても続きます
-- 出し終わると、ブランチ・commit・Cloudflare Pages が出し終わるまでの目安（1〜2 分）と、本の URL（確認用の URL：`https://preview.<プロジェクト>.pages.dev/<公開用の名前>/`）が出ます
+- 押しているあいだは「テスト公開しています…」と「GitHub に置き終わるまで、数十秒から数分かかります。」が出ます。裏の仕事として動くので、ページを離れても続きます
+- 出し終わると、ブランチ・commit（Reading Room の一覧を書き換えたもの）・Cloudflare Pages が組み立てて出し終わるまでの目安（1〜2 分）と、本の URL（確認用の URL：`https://preview.<プロジェクト>.pages.dev/<公開用の名前>/`）が出ます
 - 前に出したものと中身が同じなら「前に出したものと中身が同じなので、何もしませんでした」と出ます
 
 押せないときは理由が出ます（公開の設定が空、公開用の名前がない、など）。
@@ -44,12 +42,11 @@
 
 - 出るのはボタンを押したときだけです。ループが本を書き換えても、押すまでは出ません
 - 本は 1 つのサイトに並びます。サイトのトップ（`https://<プロジェクト>.pages.dev/`）は Reading Room で、本ごとに紹介と「目次を開く」を出します。トップ・見た目・ファビコンは Reading Room のリポジトリにあります
-- 出せたときだけ、Reading Room の一覧の変更をコミットして push します。出せなかったときは一覧を元に戻します
-- Reading Room の一覧にない本が公開用リポジトリに出ているときは、Reading Room が止めます（黙って消さないため）
-- **push の認証**：Reading Room の道具も、この道具も、手元の git をそのまま使います（いつもの `git push` と同じ認証）。パスワードを聞かれると止まるので、聞かずに失敗させます。失敗したら、出力がそのまま画面に出ます
-- 組み立てて公開用リポジトリに push するのは Reading Room の道具（`reading-room deploy`）で、Cloudflare Pages がそれを見てサイトを出します
-- **公開用リポジトリの中身**は、Reading Room が組み立てたサイトです（本ごとの `<公開用の名前>/`、トップの `index.html`・`top.css`・本の一覧 `catalog.json`・ファビコン・`robots.txt`・`_headers`）。`_headers` は、検索に載せない・ほかのサイトの枠に入れさせない・ページが読み込めるのを同じサイトのファイルだけにする（Content-Security-Policy）などの応答ヘッダーです。中身の説明は Reading Room の `docs/design/build.md` にあります
+- 押すたびに、この道具は GitHub の API で次の順に動かします：リリースを Reading Room の Release（タグ `release-<リリースの名前の頭 12 文字>`）に置く → 一覧（`environments/staging.json` か `production.json`）のその本の行だけを書き換えてコミットする → テスト公開なら `preview` のブランチを進める。リリースを置けなかったときは、一覧は元のままです
+- この道具の Mac には、Reading Room の写しも組み立ての道具も要りません。組み立てるのは Cloudflare Pages です
+- 仕事が終わったと画面に出るのは、GitHub に置き終わったところです。サイトに見えるのは、Pages が組み立て終わってから（1〜2 分あと）です
+- **サイトの中身**は、Pages が Reading Room で組み立てたものです（本ごとの `<公開用の名前>/`、トップの `index.html`・`top.css`・本の一覧 `catalog.json`・ファビコン・`robots.txt`・`_headers`）。`_headers` は、検索に載せない・ほかのサイトの枠に入れさせない・ページが読み込めるのを同じサイトのファイルだけにする（Content-Security-Policy）などの応答ヘッダーです。中身の説明は Reading Room の `docs/design/build.md` にあります
 - 大量のアクセスで落とす攻撃（DDoS）には、Cloudflare が設定なしで備えています
-- 設定は `books/.publish/settings.json`、リリースは `books/.publish/releases/`、出した記録は `books/.publish/deployments.jsonl` にあります
+- 設定は `books/.publish/settings.json`、リリースの手元の写しは `books/.publish/releases/`、出した記録は `books/.publish/deployments.jsonl` にあります。出ているものの正本は Reading Room の一覧と Release です
 
 失敗したときの見方は [画面に出るエラー](../reference/errors.md) にあります。

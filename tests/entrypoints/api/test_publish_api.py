@@ -1,10 +1,8 @@
-"""本のサイトを公開する API（#74）。公開用リポジトリは、手元に作った bare リポジトリにする。
+"""本のサイトを公開する API（#74）。
 
-出す先は Reading Room（#416）。その手元の写しは作り物で、reading-room deploy も作り物
-（tests/reading_room_fakes.py）が、望む状態に書いたリリースを公開用リポジトリに置く。
+出す先は Reading Room（#416）。GitHub の API だけで出す（#417）ので、GitHub の reading-room を
+作り物（tests/reading_room_fakes.py）にし、そこに置かれたものを確かめる。
 """
-
-import subprocess
 
 import pytest
 
@@ -28,14 +26,9 @@ def git_identity(monkeypatch, tmp_path):
 
 
 @pytest.fixture
-def remote(tmp_path):
-    bare = tmp_path / "remote.git"
-    subprocess.run(
-        ["git", "init", "--bare", "--initial-branch=main", str(bare)],
-        check=True,
-        capture_output=True,
-    )
-    return bare
+def remote():
+    """公開用リポジトリ（GitHub の reading-room。中身は作り物）。"""
+    return "https://github.com/hrt-0522/reading-room"
 
 
 def book_with_site(library, name="DevOps"):
@@ -47,16 +40,6 @@ def book_with_site(library, name="DevOps"):
     book.paths.site_dir.mkdir(parents=True, exist_ok=True)
     (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
     return book
-
-
-def git_files(remote, branch):
-    return subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", branch],
-        cwd=remote,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout.split()
 
 
 def save_settings(client, headers, repo_url, site_url=""):
@@ -94,20 +77,22 @@ def test_settings_need_the_current_etag(client, headers):
     assert client.get(SETTINGS).json()["repo_url"] == "https://github.com/me/site.git"
 
 
-def test_preview_then_production_push_to_their_own_branches(client, headers, library, remote):
+def test_preview_then_production_push_to_their_own_branches(
+    client, headers, library, remote, reading_room
+):
     book = book_with_site(library)
-    save_settings(client, headers, str(remote), "https://x.pages.dev")
+    save_settings(client, headers, remote, "https://x.pages.dev")
     patch_settings(client, book.id, headers, publish_slug="devops")
     url = f"/api/v1/books/{book.id}:publish"
     assert client.post(url, json={"target": "preview"}, headers=NO_KEY).status_code == 401
 
-    # 公開は git の clone・push を待つので、仕事（202）にして裏で動かす（#269）
+    # 公開は GitHub への送り出しを待つので、仕事（202）にして裏で動かす（#269）
     preview_job = run_job(client, client.post(url, json={"target": "preview"}, headers=headers))
     assert preview_job["kind"] == "publish"
     assert preview_job["result_url"] == f"/api/v1/books/{book.id}/deployments"
     assert "テスト公開しました" in preview_job["summary"]
     assert "https://preview.x.pages.dev/devops/" in preview_job["summary"]
-    assert "devops/index.html" in git_files(remote, "preview")
+    assert set(reading_room.books("preview", "staging")) == {"devops"}
     preview = latest_deployment(client, book.id)
     assert (preview["environment"], preview["changed"]) == ("preview", True)
 
@@ -115,7 +100,7 @@ def test_preview_then_production_push_to_their_own_branches(client, headers, lib
         client, client.post(url, json={"target": "production"}, headers=headers)
     )
     assert "https://x.pages.dev/devops/" in production_job["summary"]
-    assert "devops/index.html" in git_files(remote, "main")
+    assert set(reading_room.books("main", "production")) == {"devops"}
 
     # 公開は、テスト公開に出したリリースを作り直さずに上げる（#319）
     production = latest_deployment(client, book.id)
@@ -133,7 +118,7 @@ def latest_deployment(client, book_id: str) -> dict:
 
 def test_production_without_a_preview_is_refused(client, headers, library, remote):
     book = book_with_site(library)
-    save_settings(client, headers, str(remote), "")
+    save_settings(client, headers, remote, "")
     patch_settings(client, book.id, headers, publish_slug="devops")
     response = client.post(
         f"/api/v1/books/{book.id}:publish", json={"target": "production"}, headers=headers
@@ -149,7 +134,7 @@ def test_deployments_and_roll_back(client, headers, library, remote):
     assert empty["history"] == []
     assert [item["current"] for item in empty["environments"]] == [None, None]
 
-    save_settings(client, headers, str(remote), "")
+    save_settings(client, headers, remote, "")
     patch_settings(client, book.id, headers, publish_slug="devops")
     url = f"/api/v1/books/{book.id}:publish"
     run_job(client, client.post(url, json={"target": "preview"}, headers=headers))
@@ -198,22 +183,22 @@ def test_publish_refuses_without_settings_or_slug(client, headers, library):
     assert unknown.status_code == 422
 
 
-def test_a_git_failure_is_reported_as_it_is(client, headers, library, tmp_path):
+def test_a_github_failure_is_reported_as_it_is(client, headers, library):
     book = book_with_site(library)
-    save_settings(client, headers, str(tmp_path / "ない.git"), "")
+    save_settings(client, headers, "https://github.com/hrt-0522/no-such-repository", "")
     patch_settings(client, book.id, headers, publish_slug="devops")
     response = client.post(
         f"/api/v1/books/{book.id}:publish", json={"target": "preview"}, headers=headers
     )
     job = run_job(client, response, succeeded=False)
     assert job["state"] == "failed"
-    assert "公開に失敗しました" in job["error"] and "git clone" in job["error"]
+    assert "公開に失敗しました" in job["error"] and "GitHub の POST /releases" in job["error"]
 
 
 def test_sending_the_same_publish_twice_returns_the_same_job(client, headers, library, remote):
     """利用者が押し直しても、同じ Idempotency-Key なら同じ仕事を返す（#269）。"""
     book = book_with_site(library)
-    save_settings(client, headers, str(remote), "")
+    save_settings(client, headers, remote, "")
     patch_settings(client, book.id, headers, publish_slug="devops")
     url = f"/api/v1/books/{book.id}:publish"
     keyed = {**headers, "Idempotency-Key": "publish-0001"}
@@ -233,7 +218,7 @@ def test_an_experiment_book_is_never_published(client, headers, library, remote)
     write_two_chapter_book(book.root)
     book.paths.site_dir.mkdir(parents=True, exist_ok=True)
     (book.paths.site_dir / "index.html").write_text("目次", encoding="utf-8")
-    save_settings(client, headers, str(remote), "https://x.pages.dev")
+    save_settings(client, headers, remote, "https://x.pages.dev")
     patch_settings(client, book.id, headers, publish_slug="compare")
     url = f"/api/v1/books/{book.id}:publish"
     for target in ("preview", "production"):

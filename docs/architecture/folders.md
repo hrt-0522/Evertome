@@ -44,7 +44,7 @@ src/evertome/
 ├── delivery/            配布の基盤（docs/design/delivery.md、ADR 0047。生成を import しない・生成からも import されない。#317）
 │   ├── domain/          publishing.py（公開の先・設定・URL）・deployments.py（配布の記録の規則。#319）・ports.py（SitePublisher・ReleaseStore・DeploymentLedger）
 │   ├── application/     publishing.py（公開の設定・公開の先に置く）・deployments.py（置く・出す・上げる・戻す・記録を読む。#319）・telemetry.py（流れのスパンと 4 つの指標。#320）
-│   └── adapters/        reading_room.py（テスト公開・公開・戻すの先を Reading Room にする：望む状態を書き換え、reading-room deploy で出し、出せたら push。#416、ADR 0066）・release_store.py（成果物の置き場と配布の記録のファイル）
+│   └── adapters/        reading_room.py（テスト公開・公開・戻すの先を Reading Room にする：GitHub の API で Release に置き、望む状態を書き換え、テスト公開なら preview を進める。#417、ADR 0106）・release_store.py（成果物の置き場と配布の記録のファイル）
 ├── evaluation/          評価の基盤（外からの採点。#506 で evaluations/ から改名。docs/design/evaluation.md、ADR 0038。生成・配布と互いに import しない。#339）
 │   ├── domain/          rubric.py（物差し）・ports.py（章を読む口・採点役・結果を出す口）・machine.py（機械の採点役と最初の物差し。#343）・llm.py（LLM の採点役と、その物差し。#346）・runs.py（採点の 1 回と、その置き場の口。#346）・problem_sets.py（問題のセット：モデルを比べる決まった要件書と、その指紋。#523）
 │   ├── application/     grading.py（章を物差しの項目ごとに採点して、約束 3 の記録にする）
