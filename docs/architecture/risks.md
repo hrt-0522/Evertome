@@ -8,7 +8,7 @@
 
 | # | リスク | 起きやすさ | 影響 | 手当て | Issue |
 | --- | --- | --- | --- | --- | --- |
-| R1 | サブスクのログインでの使い方が、利用条件の「ふつうの個人の使い方」を外れるとみなされる。条件そのものが変わる | 中 | 高（本づくりが止まる） | 本番の本はサブスクのまま個人で使う（[ADR 0009](../adr/0009-personal-use-subscription.md)）。実験は API キーで分ける。配るバージョンは各自の API キー（[ADR 0031](../adr/0031-separate-app-login.md)） | [#214](https://github.com/hrt-0522/evertome/issues/214) |
+| R1 | サブスクのログインでの使い方が、利用条件の「ふつうの個人の使い方」を外れるとみなされる。条件そのものが変わる | 中 | 高（本づくりが止まる） | 本番の本はサブスクのまま個人で使う（[ADR 0009](../adr/0009-personal-use-subscription.md)）。実験も同じ長期トークンで動かし、本番の本とは実験用の本で分ける（[ADR 0095](../adr/0095-experiments-on-subscription-token.md)）。自前のハーネスで API を直接呼ぶ実験や他社のモデルに入るときは、資格を決め直す。配るバージョンは各自の API キー（[ADR 0031](../adr/0031-separate-app-login.md)） | [#214](https://github.com/hrt-0522/evertome/issues/214) |
 | R2 | 利用枠が尽きて、本づくりが何時間も止まる | 高 | 中 | 戻る時刻まで待って自動で再開する（[design/never-stop.md](../design/never-stop.md)）。モデルは下げない | 受け入れる（待てば戻り、品質を下げるよりよい） |
 | R3 | モデルの更新や廃止で、書きぶりや検査役の厳しさが黙って変わる | 中 | 高（品質） | 役ごとにモデルを決めて記録する（[ADR 0016](../adr/0016-model-per-role.md)）。設定のバージョンを持ち、外からの採点で前と比べる（[design/evaluation.md](../design/evaluation.md)） | まだ Issue なし：評価の移り方（design/evaluation.md）の段で起票する |
 | R4 | 誤った内容や古い出典が、関門を通って本に入る | 中 | 高（品質と正確さ） | 検査役と関門、出典の確かめ、決めごと台帳、人の確認（仕上げ・修正）。出版後の確かめ直しは更新のバッチで | [#134](https://github.com/hrt-0522/evertome/issues/134) |
