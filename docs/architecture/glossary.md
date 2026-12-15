@@ -21,7 +21,9 @@
 | 見に行ったリンク | エージェントが Web で検索・取得した URL と結果の記録（[design/link-visits.md](../design/link-visits.md)） | `link_visits` |
 | 本のバージョンの記録 | 区切りのたびに本のフォルダをまるごと本ごとの git に記録したもの（[ADR 0030](../adr/0030-per-book-git-history.md)） | `versioning` |
 | 控え | 本のバージョンの記録を送る、本ごとの非公開の GitHub リポジトリ | `backup` |
-| 公開・テスト公開 | 本のサイトを公開用のリポジトリの main・preview に送り、Cloudflare Pages で出すこと | `publish` |
+| 公開・テスト公開 | 本のリリースを Reading Room の望む状態に書き、Cloudflare Pages に出してもらうこと。テスト公開は `preview`、公開は `main` のブランチを Pages が組み立てる（[ADR 0106](../adr/0106-publish-through-github-api-to-pages.md)） | `publish` |
+| Reading Room | 本を並べて読者に配るサイトと、その別のリポジトリ（`hrt-0522/reading-room`）。トップ・見た目・望む状態を持ち、Cloudflare Pages がこれを組み立てる（[ADR 0066](../adr/0066-split-reading-room-repository.md)） | `reading_room` |
+| 望む状態 | 公開の先ごとに「どの本の、どのリリースを出すか」を書いた Reading Room のファイル（`environments/staging.json`・`production.json`）。変えたコミットの履歴が配布の記録になる | `environments` |
 
 ## 2. フェーズと人の確認
 

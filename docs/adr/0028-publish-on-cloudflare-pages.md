@@ -1,7 +1,7 @@
 # 0028. 本のサイトは、公開用リポジトリを通して Cloudflare Pages で出す
 
 - 日付：2026-11-23
-- 状態：採用
+- 状態：採用（Cloudflare Pages で出すことと、押したときだけ出すことは今も採用。公開用リポジトリに site/ を置く形は [0047](0047-split-delivery-platform.md)（作り直さないリリースを上げる）・[0066](0066-split-reading-room-repository.md)（Reading Room に分ける）・[0106](0106-publish-through-github-api-to-pages.md)（Pages が reading-room を直接組み立てる）で改めた）
 
 ## 状況
 
