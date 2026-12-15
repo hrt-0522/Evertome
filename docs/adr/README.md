@@ -42,7 +42,7 @@
 | [0025](0025-return-only-what-needs-a-human.md) | 2026-11-18 | 人に返すのは、人の手が本当に要るものだけにする | 採用 |
 | [0026](0026-code-verifier-in-sandbox.md) | 2026-11-21 | コード例はサンドボックスで動かして確かめる（コードの検証役） | 採用 |
 | [0027](0027-automerge-with-actions.md) | 2026-11-22 | CI が通った PR は、GitHub Actions で自動でマージする | 採用 |
-| [0028](0028-publish-on-cloudflare-pages.md) | 2026-11-23 | 本のサイトは、公開用リポジトリを通して Cloudflare Pages で出す | 採用 |
+| [0028](0028-publish-on-cloudflare-pages.md) | 2026-11-23 | 本のサイトは、公開用リポジトリを通して Cloudflare Pages で出す | 採用（出し方は改めた → [0066](0066-split-reading-room-repository.md)・[0106](0106-publish-through-github-api-to-pages.md)） |
 | [0029](0029-upload-requirement-resources.md) | 2026-11-25 | 要件定義の資料は画面から置き、読める形にするのはプログラム | 採用 |
 | [0030](0030-per-book-git-history.md) | 2026-11-27 | 本ごとに git でバージョンを記録し、非公開リポジトリに控えを送る | 採用 |
 | [0031](0031-separate-app-login.md) | 2026-12-05 | アプリのログインをターミナルの claude と分ける（API キーは使わない） | 採用 |

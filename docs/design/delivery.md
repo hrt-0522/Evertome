@@ -2,7 +2,7 @@
 
 本のサイトを公開の先へ出す流れを、生成から切り離した 4 つめの基盤にする設計。決めたことは [ADR 0047](../adr/0047-split-delivery-platform.md)。Reading Room を別のリポジトリにすることは [ADR 0066](../adr/0066-split-reading-room-repository.md)。ほかの基盤との分け方は [architecture/solution-strategy.md](../architecture/solution-strategy.md)、記録の形は [observability.md](observability.md)、評価は [evaluation.md](evaluation.md)。
 
-この文書は「これから」の形を書く。今の公開の動きは [book-site.md](book-site.md) と [ADR 0028](../adr/0028-publish-on-cloudflare-pages.md)。
+この文書は今の形を書く。公開の先は Reading Room（GitHub の `hrt-0522/reading-room`）で、Cloudflare Pages がそれを直接組み立てる（[ADR 0106](../adr/0106-publish-through-github-api-to-pages.md)）。まだ作っていないところは、下の「移り方」と「未決事項と推奨」に書く。本のサイトの作り方（ページ・CSS・図）は [book-site.md](book-site.md)。
 
 ## ねらい
 
@@ -11,25 +11,21 @@
 - どの本のどのバージョンが、どこに、いつから出ているかを、いつでも答えられるようにする。前のものに戻せるようにする。
 - 公開の流れの時間・失敗・戻した回数を、観測の基盤で見られるようにする。
 
-## 今あるもの（2026-12-11、main a5caa41）
+## 今あるもの
 
 | 場所 | していること |
 |---|---|
-| `generation/application/publishing.py` | 公開の手順。ループを止めて、今の道具でページと CSS を組み直し、本のバージョンを記録し、`site/` を写して公開用リポジトリに置き、本の控えに送る |
-| `generation/application/site/rebuild.py` | ページと CSS の組み直し |
-| `generation/domain/publishing.py` | 公開の先（テスト公開＝preview、公開＝main）、公開用の名前の規則、URL |
-| `adapters/publish/git_publisher.py`・`top_page.py` | 公開用リポジトリ（`books/.publish/repo`）に本を置き、本の一覧（`catalog.json`）とトップ（Reading Room）を書き、push する（#416 で消した。今は Reading Room） |
-| `entrypoints/api/routers/publish.py` | 公開の設定と、公開の API |
+| `entrypoints/publishing.py` | テスト公開・公開・戻すの流れを組む。生成と配布の両方を知ってよいのはここだけ |
+| `generation/application/publishing.py` | 生成の受け持ち：本のバージョンの記録から本を一時の場所に取り出し、今の道具でページ・CSS・図をまるごと作り直して、リリース（約束 5）にする。ループは止めず、最後に記録したバージョンを使う |
+| `delivery/application/deployments.py` | リリースを置き場に置く・テスト公開に出す・作り直さずに公開に上げる・戻す。出した 1 回を配布の記録に残す |
+| `delivery/application/publishing.py`・`delivery/domain/publishing.py` | 公開の設定、公開の先（テスト公開・公開）、URL |
+| `delivery/adapters/release_store.py` | 成果物の置き場（`books/.publish/releases/<release_id>.tar`）と配布の記録（`books/.publish/deployments.jsonl`、書き換えない） |
+| `delivery/adapters/reading_room.py` | Reading Room に出す（GitHub の API だけ）：Release に tar を添付し、望む状態（`environments/staging.json`・`production.json`）のその本の行を書き換えてコミットし、テスト公開なら `preview` を進める。組み立てて配るのは Cloudflare Pages |
+| `entrypoints/api/routers/publish.py` | 公開の設定と、公開・戻す・配布の記録・公開の条件の API |
 
-困っていること（コードで確かめた）：
+前の形（2026-12-11 まで）で困っていたこと（毎回作り直すのでテスト公開と公開の中身が違いうる、ループが止まっているときしか出せない、出ているものの記録がない、時間と失敗が見えない）は、#318〜#320 と Reading Room への切り替え（#416・#417）で直した。残っているのは、置き場が本の置き場 `books/` の中にあること（下の未決事項）。
 
-1. **テスト公開と公開で、毎回作り直す。** 公開のたびに、その時の道具でページを組み直す（`prepare_publishing`）。あいだに道具や本が変わると、テスト公開で見たものと違うものが公開に出る。
-2. **ループと絡んでいる。** 本のフォルダの `site/` を写すので、ループが止まっているあいだしか写せない（`copy_site_while_idle`）。動いていれば公開できない。
-3. **出ているものの記録がない。** どの本のどのバージョンがどの公開の先に出ているかは、本の git の「公開」の区切りと、公開用リポジトリのコミットの文からたどるしかない。前のものに戻す操作もない。
-4. **時間と失敗が見えない。** 段ごとの秒数は #312 でログの 1 行に出し始めるところ。失敗の回数や戻した回数は数えていない。
-5. **置き場が本の置き場の中にある。** 公開の設定と公開用リポジトリの写しが `books/.publish/` にある。`books/` は生成の置き場。
-
-## 全体の形（これから）
+## 全体の形
 
 ```mermaid
 flowchart LR
