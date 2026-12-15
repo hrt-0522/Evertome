@@ -1,7 +1,7 @@
 # 0033. 使い方はアプリに同梱し、アプリのエージェントに開発用の文書を読ませない
 
 - 日付：2026-12-08
-- 状態：採用（[0021](0021-chat-agent-only-proposes.md) のチャット欄が読むものを変えた）
+- 状態：採用（[0021](0021-chat-agent-only-proposes.md) のチャット欄が読むものを変えた）。使い方の中身と形は [0087](0087-manual-as-multi-page-user-guide.md)、画面で読む作り方は [0089](0089-user-guide-rendered-in-the-app.md) で決めた
 
 ## 状況
 

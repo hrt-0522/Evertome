@@ -31,7 +31,7 @@
 | 出した通知（通知センターに出なかったものも） | `books/<本>/runs/notifications.jsonl` |
 | 本ごとの「動かしたいか・止めたいか」 | `books/<本>/runs/control.json` |
 | 実行の状態・待ちの理由・トレース | `books/<本>/runs/<実行>/run.json`・`spans.jsonl`（画面の「実行」でも見られる） |
-| 控えを送った時刻と最後の失敗 | `books/<本>/.git/textbook-creator-backup.json`（画面の成果物の「バージョンの記録」でも見られる） |
+| 控えを送った時刻と最後の失敗 | `books/<本>/.git/textbook-creator-backup.json`（画面の本の「Settings」の「控え」でも見られる） |
 
 ## 起動・停止・再起動
 
@@ -101,7 +101,7 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.pl
 | こんなとき | すること |
 |---|---|
 | 新しい本 | 作るときに、道具が Mac の gh で非公開の `book-<公開用の名前>` を作り、送り先にする |
-| 控えの先がない本 | 成果物の「バージョンの記録」で「控えのリポジトリを作る」を押す。gh がなければ `brew install gh && gh auth login` のあと押し直す |
+| 控えの先がない本 | 本の「Settings」の「控え」で「控えのリポジトリを作る」を押す。gh がなければ `brew install gh && gh auth login` のあと押し直す |
 | 送れない（画面に理由と、まだ送っていない記録の数が出る） | 理由を読んで直す（多いのは git の認証切れ・ネットワーク）。直したら「今すぐ送る」。記録は手元に残っているので、なくならない |
 | 本を前の状態に戻したい | 戻す画面はまだない（#124）。Stop して止まったのを確かめてから、本のフォルダで git を使う |
 
@@ -167,5 +167,5 @@ launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.evertome.server.pl
 - [entrypoints/launchd.py](../../src/evertome/entrypoints/launchd.py)・[entrypoints/cli.py](../../src/evertome/entrypoints/cli.py)（launchd の設定と再起動のコマンド）
 - [generation/application/supervisor.py](../../src/evertome/generation/application/supervisor.py)（見回り・起こし直し・古いコードの見分け）
 - [workflow/runtime/limits.py](../../src/evertome/workflow/runtime/limits.py)（利用枠の待ちと通知）
-- [generation/adapters/versioning/git_versioning.py](../../src/evertome/generation/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/git_publisher.py](../../src/evertome/delivery/adapters/git_publisher.py)（公開）
+- [generation/adapters/versioning/git_versioning.py](../../src/evertome/generation/adapters/versioning/git_versioning.py)（控え）、[delivery/adapters/reading_room.py](../../src/evertome/delivery/adapters/reading_room.py)（公開）
 - [#194](https://github.com/hrt-0522/evertome/issues/194)

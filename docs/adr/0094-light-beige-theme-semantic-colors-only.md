@@ -33,7 +33,7 @@
 
 - `styles.css` の `:root` が明るい組になり、React Flow・Recharts・トレースの色も変数で引く
 - 使い方の写真（`src/evertome/manual/images/`）を撮り直した
-- 見え方の比は、画面テストの axe（[0052](0052-narrow-screens-and-axe.md)）が確かめる
+- 見え方の比は、画面テストの axe（[0052](0052-narrow-screen-drawer-and-contrast.md)）が確かめる
 
 ## 出典
 
