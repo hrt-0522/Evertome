@@ -72,7 +72,7 @@
 
 | 言葉 | 意味 | コードの名前 |
 | --- | --- | --- |
-| 生成・評価・観測・配布 | 道具を分ける 4 つの基盤。本を作る・作った本を採点する・記録を集めて見せる・本を公開の先へ出す（[design/delivery.md](../design/delivery.md)） | `generation`・`evaluations`・`observability`・`delivery` |
+| 生成・評価・観測・配布 | 道具を分ける 4 つの基盤。本を作る・作った本を採点する・記録を集めて見せる・本を公開の先へ出す（[design/delivery.md](../design/delivery.md)） | `generation`・`evaluation`・`observability`・`delivery` |
 | リリース | 配布に渡す、公開できる本のバージョン（サイトのファイル一式と説明書き）。書き換えない | `release` |
 | 公開の先 | リリースを出す場所。テスト公開（preview）と公開（production） | `environment` |
 | 上げる・戻す | テスト公開のリリースを作り直さずに公開に出すこと・前のリリースを出し直すこと | `promote`・`rollback` |
