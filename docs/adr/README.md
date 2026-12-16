@@ -109,8 +109,8 @@
 | [0092](0092-duckdb-reads-records-in-place.md) | 2026-12-14 | DuckDB は記録のファイルをその場で読む問い合わせの道具にし、置き場にはしない | 採用 |
 | [0093](0093-clients-folder.md) | 2026-12-14 | クライアントは同じリポジトリの clients/ の下に置き、サーバーとの境目を検査で縛る | 採用 |
 | [0094](0094-light-beige-theme-semantic-colors-only.md) | 2026-12-14 | 画面の地を明るいベージュにし、色は意味の名前でだけ書く | 採用 |
-| [0095](0095-experiments-on-subscription-token.md) | 2026-12-14 | 実験も API キーを使わず、サブスクリプションの長期トークンで動かす | 採用 |
-| [0096](0096-per-book-model-lineups-for-experiments.md) | 2026-12-14 | モデルの組み合わせを本ごとに持たせ、替えられるのは実験の本だけにする | 採用 |
+| [0095](0095-experiments-on-subscription-token.md) | 2026-12-14 | 実験も API キーを使わず、サブスクリプションの長期トークンで動かす | 採用（他社のモデルの資格は決めた → [0107](0107-codex-for-reviewers-and-grader.md)） |
+| [0096](0096-per-book-model-lineups-for-experiments.md) | 2026-12-14 | モデルの組み合わせを本ごとに持たせ、替えられるのは実験の本だけにする | 採用（検査役・採点役を替えないは改めた → [0107](0107-codex-for-reviewers-and-grader.md)） |
 | [0097](0097-config-version-fingerprint.md) | 2026-12-14 | 設定のバージョンは、今のコードと本の設定から作る指紋にし、実行の頭のスパンと関門の記録に付ける | 採用 |
 | [0098](0098-problem-sets-for-model-comparison.md) | 2026-12-14 | モデルを比べる題材は同梱の問題のセットにし、指紋で書き換えを止める | 採用 |
 | [0099](0099-daily-usage-before-collector.md) | 2026-12-14 | 本をまたいだ費用の問い合わせは、Collector を待たずに今の記録で作り、読む元を口で差し替える | 採用 |
@@ -121,3 +121,4 @@
 | [0104](0104-costs-from-daily-usage.md) | 2026-12-14 | 画面の費用は、本と日ごとの費用の API（GET /usage/daily）から数える | 採用 |
 | [0105](0105-releases-only-publishes-in-two-target-cards.md) | 2026-12-15 | Releases は外に出すことだけにし、テスト公開と公開（本番）を 2 枚のカードに分ける | 採用 |
 | [0106](0106-publish-through-github-api-to-pages.md) | 2026-12-15 | 公開は GitHub の API だけで行い、Cloudflare Pages が reading-room を直接組み立てる | 採用 |
+| [0107](0107-codex-for-reviewers-and-grader.md) | 2026-12-17 | 検査・レビューの役と採点役を Codex（ChatGPT Pro のサブスクリプション）で動かし、書く役は Claude のままにする | 採用 |
