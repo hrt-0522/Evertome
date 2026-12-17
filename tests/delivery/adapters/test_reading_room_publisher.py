@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from reading_room_fakes import FakeGitHub
+from reading_room_fakes import EMPTY_ENVIRONMENT, FakeGitHub
 
 from evertome.contracts.delivery import (
     ReleaseBook,
@@ -18,6 +18,7 @@ from evertome.contracts.delivery import (
     build_release,
 )
 from evertome.delivery.adapters.reading_room import (
+    HttpRequest,
     ReadingRoomPublisher,
     repository_name,
 )
@@ -52,7 +53,7 @@ def make_release(
     return package, manifest
 
 
-def make_publisher(tmp_path: Path, github: FakeGitHub) -> ReadingRoomPublisher:
+def make_publisher(tmp_path: Path, github: HttpRequest) -> ReadingRoomPublisher:
     publisher = ReadingRoomPublisher(
         tmp_path / "books" / ".publish", token=lambda: TOKEN, http=github
     )
@@ -130,6 +131,64 @@ def test_other_books_stay_in_the_desired_state(tmp_path):
     assert set(github.books("preview", "staging")) == {"devops", "llm-intro"}
 
 
+@pytest.mark.parametrize(
+    ("target", "environment"),
+    [
+        (PublishTarget.PREVIEW, "staging"),
+        (PublishTarget.PRODUCTION, "production"),
+    ],
+)
+def test_a_missing_environment_file_is_created(tmp_path, target, environment):
+    github = FakeGitHub()
+    del github.commits[github.refs["main"]][f"environments/{environment}.json"]
+    package, manifest = make_release(tmp_path)
+
+    make_publisher(tmp_path, github).publish(package, manifest, target)
+
+    assert github.books("main", environment) == {"devops": {"release_id": manifest.release_id}}
+
+
+def test_a_concurrent_environment_file_creation_is_retried(tmp_path):
+    github = FakeGitHub()
+    del github.commits[github.refs["main"]]["environments/staging.json"]
+    created_elsewhere = False
+
+    def create_elsewhere_then_reject(method, url, headers, body):
+        nonlocal created_elsewhere
+        if (
+            method == "PUT"
+            and "/contents/environments/staging.json" in url
+            and not created_elsewhere
+        ):
+            created_elsewhere = True
+            github.push_elsewhere("environments/staging.json", EMPTY_ENVIRONMENT)
+            github.fail("PUT", "/contents/environments/staging.json", 422)
+        return github(method, url, headers, body)
+
+    package, manifest = make_release(tmp_path)
+
+    make_publisher(tmp_path, create_elsewhere_then_reject).publish(
+        package, manifest, PublishTarget.PREVIEW
+    )
+
+    assert github.books("main", "staging") == {"devops": {"release_id": manifest.release_id}}
+
+
+def test_a_non_conflicting_422_while_creating_an_environment_is_reported(tmp_path):
+    github = FakeGitHub()
+    before = github.refs["main"]
+    del github.commits[before]["environments/staging.json"]
+    github.fail("PUT", "/contents/environments/staging.json", 422)
+    package, manifest = make_release(tmp_path)
+
+    with pytest.raises(PublishFailedError, match="PUT.*staging.json.*422.*作り物が断りました"):
+        make_publisher(tmp_path, github).publish(package, manifest, PublishTarget.PREVIEW)
+
+    assert github.refs["main"] == before
+    assert "environments/staging.json" not in github.commits[before]
+    assert "preview" not in github.refs
+
+
 def test_same_release_again_makes_no_new_commit(tmp_path):
     github = FakeGitHub()
     publisher = make_publisher(tmp_path, github)
@@ -188,6 +247,23 @@ def test_an_unauthorized_token_says_how_to_fix_it(tmp_path):
     package, manifest = make_release(tmp_path)
     with pytest.raises(PublishFailedError, match="gh auth login"):
         make_publisher(tmp_path, github).publish(package, manifest, PublishTarget.PREVIEW)
+
+
+def test_an_environment_permission_error_is_not_treated_as_a_missing_file(tmp_path):
+    github = FakeGitHub()
+    before = github.refs["main"]
+    github.fail("GET", "/contents/environments/staging.json", 403)
+    package, manifest = make_release(tmp_path)
+
+    with pytest.raises(PublishFailedError, match="403.*gh auth login"):
+        make_publisher(tmp_path, github).publish(package, manifest, PublishTarget.PREVIEW)
+
+    assert github.refs["main"] == before
+    assert "preview" not in github.refs
+    assert not any(
+        method == "PUT" and path.endswith("/contents/environments/staging.json")
+        for method, path in github.calls
+    )
 
 
 def test_without_settings_nothing_is_sent(tmp_path):
