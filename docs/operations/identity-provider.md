@@ -4,6 +4,8 @@
 
 ## 何があるか
 
+下表は Terraform の設定を示す。利用者向け CLI と専用アプリの開発は当面見送る（[ADR 0108](../adr/0108-web-and-mcp.md)）。
+
 設定はコード（Terraform）で持つ：[infra/auth0/](../../infra/auth0/)。画面（Auth0 のダッシュボード）で直接変えない。変えたら次の `apply` で戻る。
 
 | もの | 中身 |

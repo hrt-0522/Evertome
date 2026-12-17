@@ -1,5 +1,7 @@
 # 入口：MCP
 
+> **今後実装**（[#153](https://github.com/hrt-0522/Evertome/issues/153)・[ADR 0108](../../adr/0108-web-and-mcp.md)）。以下は外部エージェント向けの設計案。`textbook-server` は旧案の仮称で、現行の運用 CLI は `evertome`。
+
 全体と入口ごとの違いは [README.md](README.md)、API の約束は [../api.md](../api.md) にある。
 
 ## 1. 誰が、何のために使うか

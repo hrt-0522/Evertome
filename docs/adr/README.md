@@ -48,7 +48,7 @@
 | [0031](0031-separate-app-login.md) | 2026-12-05 | アプリのログインをターミナルの claude と分ける（API キーは使わない） | 採用 |
 | [0032](0032-roadmap-split-services.md) | 2026-12-08 | 長期の計画：生成・観測・評価を、EC2 へ移す前に別のサービスとして切り出す | 採用 |
 | [0033](0033-bundle-manual-separate-from-dev-docs.md) | 2026-12-08 | 使い方はアプリに同梱し、アプリのエージェントに開発用の文書を読ませない | 採用 |
-| [0034](0034-one-typed-api-for-all-entrypoints.md) | 2026-12-09 | 入口を 5 つにし、すべて 1 つの型付きの API を通す。抜けは CI で止める | 採用 |
+| [0034](0034-one-typed-api-for-all-entrypoints.md) | 2026-12-09 | 入口を 5 つにし、すべて 1 つの型付きの API を通す。抜けは CI で止める | 採用（入口の範囲は [0108](0108-web-and-mcp.md) で変更） |
 | [0035](0035-record-visited-links.md) | 2026-12-09 | 見に行ったリンクを生ログからプログラムで集めて残す | 採用 |
 | [0036](0036-knowledge-contract-inside-generation.md) | 2026-12-09 | 知識は 4 つめの基盤にせず、読み書きの口だけ決めて生成の中に置く | 採用 |
 | [0037](0037-otlp-and-contracts-first.md) | 2026-12-10 | 観測は OTLP で Collector に集め、基盤どうしの約束を先に型で固める | 採用 |
@@ -122,3 +122,4 @@
 | [0105](0105-releases-only-publishes-in-two-target-cards.md) | 2026-12-15 | Releases は外に出すことだけにし、テスト公開と公開（本番）を 2 枚のカードに分ける | 採用 |
 | [0106](0106-publish-through-github-api-to-pages.md) | 2026-12-15 | 公開は GitHub の API だけで行い、Cloudflare Pages が reading-room を直接組み立てる | 採用 |
 | [0107](0107-codex-for-reviewers-and-grader.md) | 2026-12-17 | 検査・レビューの役と採点役を Codex（ChatGPT Pro のサブスクリプション）で動かし、書く役は Claude のままにする | 採用 |
+| [0108](0108-web-and-mcp.md) | 2026-12-17 | 利用者の入口は Web ブラウザに絞り、運用 CLI を残し、エージェントとは MCP でつなぐ | 採用（0034 の入口の範囲を変更） |
