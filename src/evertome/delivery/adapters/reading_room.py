@@ -26,7 +26,7 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 from evertome.common.file_lock import FileStateLock
 from evertome.common.files import read_json, write_json_atomic
@@ -214,6 +214,10 @@ class GitHubSession:
         response = self.http(method, f"{base}/repos/{self.repository}{path}", headers, body)
         if response.status < 300 or response.status in allow:
             return response
+        self._raise_failure(method, path, response)
+
+    def _raise_failure(self, method: str, path: str, response: HttpResponse) -> NoReturn:
+        """許していない GitHub の応答を、元の状態とメッセージを保って知らせる。"""
         message = response.json().get("message", "") if isinstance(response.json(), dict) else ""
         hint = ""
         if response.status in (401, 403):
@@ -272,7 +276,8 @@ class GitHubSession:
         """望む状態のその本の行を書き換える。(変わったか, main の今のコミット)。"""
         path = f"/contents/environments/{environment}.json"
         for _ in range(COMMIT_ATTEMPTS):
-            current = self.call("GET", f"{path}?ref={MAIN_BRANCH}").json()
+            current_response = self.call("GET", f"{path}?ref={MAIN_BRANCH}", allow=(404,))
+            current = current_response.json()
             text = base64.b64decode(current.get("content", "")).decode("utf-8")
             content = json.loads(text) if text.strip() else {"schema_version": "1", "books": {}}
             books = {**content.get("books", {}), slug: {"release_id": release_id}}
@@ -280,18 +285,27 @@ class GitHubSession:
             updated = json.dumps(content, ensure_ascii=False, indent=2) + "\n"
             if updated == text:
                 return False, self.branch_head(MAIN_BRANCH) or ""
+            payload = {
+                "message": f"{environment}: {slug} を {release_id[:12]} にする",
+                "content": base64.b64encode(updated.encode("utf-8")).decode("ascii"),
+                "branch": MAIN_BRANCH,
+            }
+            if current_response.status != 404:
+                payload["sha"] = current.get("sha")
             response = self.call(
                 "PUT",
                 path,
-                {
-                    "message": f"{environment}: {slug} を {release_id[:12]} にする",
-                    "content": base64.b64encode(updated.encode("utf-8")).decode("ascii"),
-                    "sha": current.get("sha"),
-                    "branch": MAIN_BRANCH,
-                },
-                allow=(409,),
+                payload,
+                # 404 のあとに別の公開が先にファイルを作ると、GitHub は 422 を返す。
+                allow=(409, 422) if current_response.status == 404 else (409,),
             )
-            if response.status != 409:
+            if response.status == 422:
+                # 422 は入力エラーにも使われる。再取得で別の公開による作成を確認できた
+                # ときだけ競合とみなし、まだ 404 なら元の 422 をそのまま知らせる。
+                created_elsewhere = self.call("GET", f"{path}?ref={MAIN_BRANCH}", allow=(404,))
+                if created_elsewhere.status == 404:
+                    self._raise_failure("PUT", path, response)
+            elif response.status != 409:
                 return True, response.json()["commit"]["sha"]
         raise PublishFailedError(
             f"environments/{environment}.json を書く間にほかの変更が続きました。"
