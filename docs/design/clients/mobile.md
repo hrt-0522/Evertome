@@ -1,5 +1,7 @@
 # 入口：モバイル（Tauri）
 
+> **当面見送り**（[ADR 0108](../../adr/0108-web-and-mcp.md)）。以下は当時の設計案。利用者は [Web ブラウザ](web.md)で操作する。
+
 全体と入口ごとの違いは [README.md](README.md)、API の約束は [../api.md](../api.md) にある。殻はデスクトップと同じ（[desktop.md](desktop.md)）。
 
 ## 1. 誰が、何のために使うか

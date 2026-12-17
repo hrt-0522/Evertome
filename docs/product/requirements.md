@@ -12,7 +12,7 @@
 
 - **番号**：`FR-<区分>-<番号>`。区分は 3 節の見出しの英字。番号は消さず、やめた要件は「やめた」と書いて残す
 - **状態**：済（コードにある）・一部（足りないところを Issue に書く）・未（Issue の番号）
-- **API**：その要件を満たす `/api/v1` の操作（operation_id。[design/api.md](../design/api.md)・[api/openapi.json](../../api/openapi.json)）。「ループ」はワーカーの中の動きで、API からは Start・Stop と読み取りでしか触れない。どの入口（画面・デスクトップ・モバイル・CLI・MCP）も同じ操作を呼ぶ（[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)）。4 節に、操作から要件を引く表がある
+- **API**：その要件を満たす `/api/v1` の操作（operation_id。[design/api.md](../design/api.md)・[api/openapi.json](../../api/openapi.json)）。「ループ」はワーカーの中の動きで、API からは Start・Stop と読み取りでしか触れない。Web 画面と今後の MCP は同じ操作を呼ぶ（[ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)）。4 節に、操作から要件を引く表がある
 
 ## 1. 範囲
 
@@ -153,7 +153,7 @@
 | FR-OP-04 | アプリ専用のログイン（サブスクリプションの長期トークン）を保存・確認・削除する。切れたらループは「ログイン待ち」で待つ | 済 | `get_agent_login`・`save_agent_login`・`verify_agent_login`・`clear_agent_login` |
 | FR-OP-05 | 外の ID 提供元のアクセストークンと範囲（read・operate・admin）でログインする。画面はクッキー（この Mac の画面は提供元を通さない。外から開いた画面は提供元でログインし、トークンはサーバーが持つ）、書き換える操作の監査の記録 | 済（#151・#283） | `get_session`・`create_local_session`・`delete_session` |
 | FR-OP-06 | 長く動く処理を仕事（job）として受け付け、変化を 1 本のイベントの流れで届ける | 一部（長い処理は全部仕事（#269）。ワーカーのプロセスへの移し替えは #270） | `list_jobs`・`get_job`・`cancel_job`・`list_events` |
-| FR-OP-07 | 画面のほかに、デスクトップ・モバイル・CLI・MCP から同じ操作をする | 未：#152〜#155 | 全部 |
+| FR-OP-07 | エージェントが MCP から Web 画面と同じ操作をする（従来案の専用アプリと利用者向け CLI は当面見送り。[ADR 0108](../adr/0108-web-and-mcp.md)） | 未：#153 | 全部 |
 
 ### 3.10 実行の様子と記録（OB）
 

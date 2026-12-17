@@ -42,7 +42,7 @@ Evertome そのものを作るための文書です。アプリの使い方は�
 | アーキテクチャ | 用語集 | 道具の言葉（周・試行・関門・台帳・修正項目など） | arc42 12 節 | [architecture/glossary.md](architecture/glossary.md) |
 | 詳細設計 | データの形 | books/ と runs/ のファイルの形・バージョン・残す期間 | ― | [design/data.md](design/data.md) |
 | 詳細設計 | API | 資源と操作、誤りの形 | OpenAPI | [design/api.md](design/api.md)・[api/openapi.json](../api/openapi.json)・[site/api-reference.html](site/api-reference.html) |
-| 詳細設計 | 入口ごと | 画面・デスクトップ・モバイル・CLI・MCP | ― | [design/clients/](design/clients/README.md) |
+| 詳細設計 | 入口ごと | Web 画面・運用 CLI・今後の MCP と見送った案 | ― | [design/clients/](design/clients/README.md) |
 | 詳細設計 | 画面 | 画面と操作、部品と見た目の決まり | ― | [design/ui.md](design/ui.md)・[design/components.md](design/components.md) |
 | 詳細設計 | 観測の設計 | トレース・メトリクス・ログの出し方と置き場 | OpenTelemetry | [design/observability.md](design/observability.md) |
 | 詳細設計 | 評価の設計 | ループの中の関門と、外からの採点 | ― | [design/evaluation.md](design/evaluation.md) |

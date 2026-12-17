@@ -89,7 +89,7 @@ flowchart TB
 
 ```mermaid
 flowchart TB
-    person(["本人<br>（Mac・スマホのブラウザ、MCP の利用者）"])
+    person(["本人<br>（Mac・スマホのブラウザ、今後はエージェント経由の MCP）"])
     subgraph tailnet["Tailscale のネットワーク"]
         subgraph ec2["EC2（Linux の仮想マシン。Docker は使わない）"]
             systemd["systemd"]
@@ -135,7 +135,7 @@ flowchart TB
 | 秘密 | サブスクリプションの長期トークンと GitHub のトークンは Parameter Store の SecureString に置き、起動時に読む。Mac はファイルのまま | ロードマップ 5.1 節・6.1 節 |
 | Mac 専用の部品 | 内側に約束を置き、adapters に Mac 用と Linux 用を作って、bootstrap で OS を見て選ぶ（launchd → systemd、caffeinate は要らない、通知は Linux では出さない） | ロードマップ 5.1 節 |
 | 基盤の置き方 | 4 つの基盤（生成・観測・評価・配布）を分けたまま置く。まず同じマシンの中で、プロセスを分けるのは最後 | [ADR 0037](../adr/0037-otlp-and-contracts-first.md) |
-| 入口 | 画面・デスクトップ・モバイル・CLI・MCP は、どれも同じ `/api/v1` を通す。MCP はサーバーの `/mcp`（Streamable HTTP） | [ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)、[design/clients/](../design/clients/README.md) |
+| 入口 | Web 画面は `/api/v1` を通す。今後実装する MCP（`/mcp`、Streamable HTTP）も同じ API を使う | [ADR 0034](../adr/0034-one-typed-api-for-all-entrypoints.md)、[ADR 0108](../adr/0108-web-and-mcp.md)、[design/clients/](../design/clients/README.md) |
 | 費用と GPU | EC2 は月 1 万円ほどを目安。GPU はクラウドで使うときだけ立てて消す | [ADR 0040](../adr/0040-separate-experiments-with-api-key.md)、ロードマップ 6.1 節 |
 
 ## 未決事項と推奨

@@ -2,6 +2,23 @@
 
 この文書は、今の設計を表す。コードを変えた PR で一緒に直す。API の約束そのもの（バージョン・型・失敗の形・仕事・イベント・ログイン）は [../api.md](../api.md)、なぜ 1 つの API にまとめたかは [ADR 0034](../../adr/0034-one-typed-api-for-all-entrypoints.md) にある。
 
+## 現在の方針（[ADR 0108](../../adr/0108-web-and-mcp.md)）
+
+| 誰が使うか | 使うもの | 状態 |
+| --- | --- | --- |
+| 本を作る人 | [Web ブラウザ](web.md)（`clients/web/`） | 提供中。利用者の操作はここに絞る |
+| サーバーの運用者 | 運用 CLI `evertome` | 維持。サーバー上で直接動く |
+| 外部エージェント | [MCP](mcp.md) | 今後実装（#153）。Web と同じ `/api/v1` を通す |
+
+[デスクトップ](desktop.md)・[モバイル](mobile.md)の専用アプリと[利用者向け CLI](cli.md) は当面見送る。運用 CLI の改名も行わない。
+
+## 以前の設計案（1・2 節）
+
+当時の構成、コマンド名、進捗をそのまま残す。[変更前の設計文書一式](https://github.com/hrt-0522/Evertome/tree/927e8962627094cc8f36be7fd3667f549073aecb/docs)も参照できる。
+
+<details>
+<summary>旧案の構成図・置き場・比較表を開く</summary>
+
 Evertome には 5 つの入口がある。どれも `/api/v1` だけを呼び、本づくりの判断を持たない。入口ごとに違うのは「誰が、どこから、何のために使うか」と、それに合わせた見せ方・ログインの流れとトークンのしまい方・切れたときの動きだけ。
 
 ## 1. 全体
@@ -47,6 +64,8 @@ clients/ の下は、サーバーのフォルダ（`src/evertome`）を名指し
 | ログインの流れ（[ADR 0044](../../adr/0044-sso-with-external-identity-provider.md)） | 認可コード＋PKCE をサーバーが行い、クッキー（この Mac の画面は提供元なし） | OS のブラウザで認可コード＋PKCE、トークンはキーチェーン | デスクトップと同じ（Keychain・Keystore） | デバイスフロー、トークンはキーチェーン（無人は client credentials） | MCP の仕様の OAuth 2.1 |
 | 変化の受け取り | `/events` | `/events` | 前にいる間だけ `/events` | `--wait`・`evertome watch` | MCP の `subscriptions/listen` に橋渡し |
 | 状態 | 作り直し中（#144〜#151） | まだ（#154） | まだ（#155） | まだ（#152） | まだ（#153） |
+
+</details>
 
 ## 3. 共通の決まり
 

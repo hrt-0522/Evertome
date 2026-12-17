@@ -10,9 +10,11 @@ api/openapi.json   クライアントとサーバーの約束
 contracts/         基盤どうしの約束の JSON Schema（Reading Room が写しを持つ）
 clients/           クライアント。src/evertome を名指ししない（tests/test_client_layout.py）
 ├── web/           画面（React・Vite。ビルドは dist/、git に入れない）
-├── app/           Tauri（デスクトップとモバイル。まだない。#154・#155）
-└── python/        呼び出し側の部品と利用者向けの CLI（まだない。#152）
+├── app/           Tauri（デスクトップとモバイル。旧案、当面見送り。#154・#155）
+└── python/        呼び出し側の部品と利用者向けの CLI（旧案、当面見送り。#152）
 ```
+
+上の `app/` と `python/` は旧案の置き場で、現在の `clients/` にあるのは `web/` だけ（[ADR 0108](../adr/0108-web-and-mcp.md)）。
 
 ## 今の形
 
