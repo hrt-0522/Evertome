@@ -64,14 +64,7 @@ infra/
 
 基盤どうしは互いを import しない（import-linter の independence の契約）。物理で分けるときは、その基盤に自分の `entrypoints/` を足す（ADR 0091 の「物理で分けるときの道筋」）。
 
-## 足すときに触る場所
-
-| 足したいもの | 触る場所 |
-| --- | --- |
-| 新しいジャンル | まだ形がない（ジャンルの設定は [migration.md](migration.md) の 5） |
-| ジャンルで使い分ける新しい機能（例：章末の練習問題） | GenreProfile の features にスイッチを足し、generation/application/phases/ と必要なら generation/adapters/ に実装する |
-| 外部のサービスへの接続 | generation/domain か workflow に Protocol を足し、generation/adapters/ に実装し、entrypoints/bootstrap.py で差し込む |
-| 画面の API | entrypoints/api/routers/ にルーターを足し、処理は基盤の application/ のユースケースに書く。入出力は Pydantic の型にし、`evertome openapi` で api/openapi.json を作り直す（決まりは design/api.md） |
+## 章の静的教材
 
 ### 説明ごとの学習目標で教材を選ぶ
 
@@ -98,3 +91,18 @@ ffprobe を使う。320×240 の更新列と同じ値から application/site/les
 書き起こしを作る。既存素材は assets/ 内の WebM（VP8/VP9、最大1920×1080、8 MiB）と
 書き起こしを指定する。ファイル名は小文字の英数字、ハイフン、下線で、拡張子は .webm。
 配布先では同じオリジンの video/webm と text/vtt を標準の video 要素で読む。
+
+### テンプレートの改善
+
+entrypoints/template_feedback.py が指定された本の最新版を読み、generation/application/feedback.py
+が不足を種類と機能名でまとめる。検査対象は一時的な写しで再構築する。
+[実行手順](../development/template-feedback.md) を参照。
+
+## 足すときに触る場所
+
+| 足したいもの | 触る場所 |
+| --- | --- |
+| 新しいジャンル | まだ形がない（ジャンルの設定は [migration.md](migration.md) の 5） |
+| ジャンルで使い分ける新しい機能（例：章末の練習問題） | GenreProfile の features にスイッチを足し、generation/application/phases/ と必要なら generation/adapters/ に実装する |
+| 外部のサービスへの接続 | generation/domain か workflow に Protocol を足し、generation/adapters/ に実装し、entrypoints/bootstrap.py で差し込む |
+| 画面の API | entrypoints/api/routers/ にルーターを足し、処理は基盤の application/ のユースケースに書く。入出力は Pydantic の型にし、`evertome openapi` で api/openapi.json を作り直す（決まりは design/api.md） |

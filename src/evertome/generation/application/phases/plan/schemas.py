@@ -12,8 +12,12 @@ class PlanError(BaseModel):
     fix: str = Field(description="どう直せばよいか")
 
 
+class PlanFinding(MaterialFinding):
+    chapter_id: str = Field(pattern=r"^ch[0-9]{2}$")
+
+
 class PlanReview(BaseModel):
-    material_findings: list[MaterialFinding] = Field(default_factory=list)
+    material_findings: list[PlanFinding] = Field(default_factory=list)
     errors: list[PlanError] = Field(
         description="直さないと実行できない誤り。抜け、重なり、矛盾、要件書との食い違い"
     )
