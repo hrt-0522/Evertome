@@ -96,16 +96,35 @@ class MaterialFinding(BaseModel, extra="forbid"):
     fallback: Text
 
 
+class Diagram(BaseModel, extra="forbid"):
+    """flow-v1。上から順にたどる手順。"""
+
+    labels: list[Text] = Field(min_length=2, max_length=12)
+    description: Text
+
+    @model_validator(mode="after")
+    def plain_text(self) -> "Diagram":
+        for text in [*self.labels, self.description]:
+            if len(text) > 180 or re.search(
+                r"[<>\x00-\x1f]|//|(?:javascript|data|https?):", text, re.I
+            ):
+                raise ValueError("図には短い平文だけを指定")
+        return self
+
+
 class Explanation(BaseModel, extra="forbid"):
     topic: Text
     goal: Text
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
     reason: Text
     fallback: Text
+    svg: Diagram | None = None
     findings: list[MaterialFinding] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def consistent(self) -> "Explanation":
+        if self.svg and "svg" not in self.kinds:
+            raise ValueError("選択していない図")
         if len(set(self.kinds)) != len(self.kinds):
             raise ValueError("教材の種類が重複")
         if any((f.topic, f.goal) != (self.topic, self.goal) for f in self.findings):

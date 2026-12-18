@@ -19764,6 +19764,10 @@ window.TC_DOCS.generated = {
    "summary": "付録に差し込む一覧（決まった手順なので、プログラムで作る）。"
   },
   {
+   "path": "evertome/generation/application/site/lessons.py",
+   "summary": "構造化した説明の印を、定義済みの静的教材に展開する。"
+  },
+  {
    "path": "evertome/generation/application/site/pages.py",
    "summary": "原稿から本のページを組み立てる（決まった手順なので、プログラムで行う）。"
   },
