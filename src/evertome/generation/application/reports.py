@@ -9,10 +9,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from evertome.generation.domain.design import MaterialFinding
 from evertome.generation.domain.ledger import LedgerCandidate
 
 
 class WriterReport(BaseModel):
+    material_findings: list[MaterialFinding] = Field(default_factory=list)
     summary: str = Field(description="この周にしたことの要約（2〜3 文）")
     decisions: list[str] = Field(
         default_factory=list,
@@ -64,6 +66,7 @@ class CheckedSource(BaseModel):
 
 
 class Review(BaseModel):
+    material_findings: list[MaterialFinding] = Field(default_factory=list)
     scope: str = Field(description="検査した範囲（初回は章全体、再検査は前の周の誤りと差分）")
     previous_error_checks: list[PreviousErrorCheck] = Field(
         default_factory=list, description="再検査のときだけ。初回は空"
