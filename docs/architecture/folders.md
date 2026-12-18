@@ -78,3 +78,5 @@ infra/
 実験本では bootstrap の RoutedExecutor が役ごとに振り分ける。codex/executor.py は
 内容検査・修正内容検査・章執筆を読み取り専用で実行し、執筆のみアプリが対象章の
 draft.html と references.tsv を保存する。複数ページを直す fixer は Claude のまま。
+
+entrypoints/model_catalog.py は実験作成用に提供元の一覧と対応する役をまとめる。Claude の候補取得で直接使う httpx は配布依存に含める。

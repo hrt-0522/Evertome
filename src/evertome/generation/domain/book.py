@@ -1,7 +1,7 @@
 """本 1 冊（一覧に出す名前と置き場所）と、章の進み具合（実行フェーズの progress.json の中身）と、
 その状態の規則。"""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
@@ -86,6 +86,16 @@ class Book:
             "publish_slug": self.publish_slug,
             "experiment": self.experiment,
             "model_lineup": self.model_lineup,
+            **(
+                {
+                    "role_models": {
+                        role: asdict(value) for role, value in self.model_snapshot.overrides
+                    },
+                    "resolved_models": self.model_snapshot.as_dict(),
+                }
+                if self.model_snapshot and self.experiment
+                else {}
+            ),
             "problem_set": self.problem_set,
         }
 

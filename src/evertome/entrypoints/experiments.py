@@ -9,8 +9,10 @@
 - start が真なら計画のループを始める。どの本も同じサブスクの利用枠を使う（ADR 0095）
 """
 
+import hashlib
+import json
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
@@ -32,7 +34,13 @@ MAX_COPIES = 3
 
 def resolve_models_of(book: Book) -> RoleModels:
     """本の設定から役ごとのモデル（book.json の項目のうち、モデルを決めるものだけを渡す）。"""
-    return resolve_models(BookMeta(experiment=book.experiment, model_lineup=book.model_lineup))
+    return resolve_models(
+        BookMeta(
+            experiment=book.experiment,
+            model_lineup=book.model_lineup,
+            model_snapshot=book.model_snapshot,
+        )
+    )
 
 
 class ExperimentExistsError(FileExistsError):
@@ -76,8 +84,22 @@ def start_experiment(
     *,
     simulate: bool = False,
     start: bool = True,
+    snapshots: Mapping[str, RoleModels] | None = None,
 ) -> Experiment:
     planned = plan_book_ids(problem_set, lineups, copies)
+    if snapshots:
+        planned = [
+            (
+                check_book_id(
+                    f"x-{problem_set.id}-v{problem_set.version}-{configuration_id(snapshots[lineup])}-{copy}"
+                ),
+                lineup,
+                copy,
+            )
+            for _, lineup, copy in planned
+        ]
+    if len({item[0] for item in planned}) != len(planned):
+        raise ValueError("上書き後の構成が重複しています")
     taken = [book_id for book_id, _, _ in planned if catalog.get(book_id) is not None]
     if taken:
         raise ExperimentExistsError("同じ実験の本がもうあります：" + "、".join(taken))
@@ -89,6 +111,7 @@ def start_experiment(
             book_id=book_id,
             experiment=True,
             model_lineup=lineup,
+            model_snapshot=snapshots[lineup] if snapshots else None,
             problem_set=problem_set.ref,
         )
         services = open_book(book.root)
@@ -291,3 +314,7 @@ def compare_experiment(
             )
         )
     return ExperimentComparison(problem_set, tuple(rows), compare_lineups(rows, latest_runs))
+
+
+def configuration_id(models: RoleModels) -> str:
+    return hashlib.sha256(json.dumps(asdict(models), sort_keys=True).encode()).hexdigest()[:16]

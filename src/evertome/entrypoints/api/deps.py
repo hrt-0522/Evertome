@@ -4,10 +4,10 @@
 """
 
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.routing import APIRoute
@@ -33,6 +33,7 @@ from evertome.generation.application.supervisor import Supervisor
 from evertome.generation.domain.auth import InvalidTokenError, Principal
 from evertome.generation.domain.book import Book
 from evertome.generation.domain.jobs import JobKind
+from evertome.generation.domain.models import Candidate
 from evertome.generation.domain.ports import (
     AgentLogin,
     AuditLog,
@@ -65,6 +66,10 @@ SERVER_OUTDATED = (
 )
 
 
+async def offline_models() -> tuple[tuple[Candidate, ...], dict[str, str]]:
+    return (), {"claude": "未接続", "codex": "未接続"}
+
+
 @dataclass
 class ApiContext:
     catalog: BookCatalog
@@ -91,6 +96,9 @@ class ApiContext:
     usage: DailyUsageQuery | None = None
     # 問題のセット（モデルを比べるための決まった要件書。#523）。既定は道具に同梱したもの
     problem_sets: ProblemSetLibrary = field(default_factory=PackagedProblemSets)
+    discover: Callable[[], Coroutine[Any, Any, tuple[tuple[Candidate, ...], dict[str, str]]]] = (
+        offline_models
+    )
     # 画面のログインのセッション（クッキーの ID → だれか）と、ログインの途中の状態
     sessions: Sessions = field(default_factory=Sessions)
     pending_logins: PendingLogins = field(default_factory=PendingLogins)

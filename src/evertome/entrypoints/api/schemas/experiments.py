@@ -7,6 +7,7 @@ from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.schemas.evaluations import PublishedEvaluation
 from evertome.entrypoints.api.schemas.jobs import JobInfo
 from evertome.entrypoints.experiments import MAX_COPIES
+from evertome.generation.domain.models import Candidate, Choice
 
 PROBLEM_SET_REF = r"^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?@[1-9][0-9]{0,3}$"
 
@@ -22,12 +23,19 @@ class ProblemSetList(ApiModel):
     items: list[ProblemSetInfo]
 
 
+class ModelCatalog(ApiModel):
+    candidates: list[Candidate]
+    defaults: dict[str, dict[str, str]]
+    errors: dict[str, str]
+
+
 class ExperimentRequest(ApiModel):
     """問題のセットから、モデルの組み合わせごとに実験の本を作る。"""
 
     problem_set: str = Field(
         pattern=PROBLEM_SET_REF, description="問題のセット（<id>@<バージョン>）"
     )
+    overrides: dict[str, Choice] = Field(default_factory=dict, max_length=14)
     lineups: list[ModelLineupName] = Field(
         min_length=1, max_length=5, description="比べるモデルの組み合わせ（重ねない）"
     )

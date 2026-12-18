@@ -4,6 +4,7 @@
 要件書を確定して計画のループを始める。実験の本は公開しない（#522）。
 """
 
+import asyncio
 from dataclasses import asdict
 
 from fastapi import APIRouter, Response
@@ -25,6 +26,7 @@ from evertome.entrypoints.api.schemas.experiments import (
     ExperimentLlmJobs,
     ExperimentRequest,
     ExperimentStarted,
+    ModelCatalog,
     ProblemSetInfo,
     ProblemSetList,
     SkippedBook,
@@ -37,6 +39,7 @@ from evertome.evaluation.domain.problem_sets import (
     ProblemSetMissingError,
 )
 from evertome.generation.domain.book import Book
+from evertome.generation.domain.models import LINEUPS, freeze_models
 
 router = APIRouter()
 
@@ -56,6 +59,17 @@ def list_problem_sets(ctx: Context) -> ProblemSetList:
     return ProblemSetList(items=[problem_set_info(item) for item in ctx.problem_sets.list()])
 
 
+@router.get("/experiment-models")
+async def experiment_models(ctx: Context) -> ModelCatalog:
+    """認証済みの候補、対応する役と既定の構成。"""
+    candidates, errors = await ctx.discover()
+    return ModelCatalog(
+        candidates=list(candidates),
+        errors=errors,
+        defaults={k: v.models().as_dict() for k, v in LINEUPS.items()},
+    )
+
+
 @router.post("/experiments", status_code=201)
 def start_experiment(
     ctx: Context, request: ExperimentRequest, response: Response
@@ -72,6 +86,15 @@ def start_experiment(
     except ProblemSetError as error:
         raise ApiProblem(400, "invalid_problem_set", str(error)) from error
     try:
+        snapshots = {}
+        if request.overrides:
+            candidates, errors = asyncio.run(ctx.discover())
+            for role, choice in request.overrides.items():
+                if choice.provider in errors:
+                    raise ValueError(f"{role}: {errors[choice.provider]}")
+            snapshots = {
+                name: freeze_models(name, request.overrides, candidates) for name in request.lineups
+            }
         started = experiments.start_experiment(
             ctx.catalog,
             ctx.open_book,
@@ -81,6 +104,7 @@ def start_experiment(
             request.copies,
             simulate=request.simulate,
             start=request.start,
+            snapshots=snapshots,
         )
     except FileExistsError as error:
         raise ApiProblem(409, "experiment_exists", str(error)) from error

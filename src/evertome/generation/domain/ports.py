@@ -30,6 +30,7 @@ from evertome.generation.domain.jobs import Claim, Job
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.ledger import Conflict, LedgerEntry
 from evertome.generation.domain.link_visits import LinkVisit
+from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import Note
 from evertome.generation.domain.resources import Resource
 from evertome.generation.domain.revisions import RevisionItem
@@ -410,6 +411,7 @@ class BookCatalog(Protocol):
         book_id: str = "",
         experiment: bool = False,
         model_lineup: str = "production",
+        model_snapshot: RoleModels | None = None,
         problem_set: str = "",
     ) -> Book:
         """books_dir/<book_id>/ に本を作る。book_id（英語の名前）が空なら道具が付ける。

@@ -10,6 +10,7 @@ from evertome.entrypoints.api.schemas.revisions import RevisionCounts
 from evertome.generation.application.status import YourTurnId
 from evertome.generation.application.supervisor import Desired
 from evertome.generation.domain.book import ChapterStatus
+from evertome.generation.domain.models import Resolved
 from evertome.workflow.runtime.run_store import RunStatus
 
 # 送る中身の形（サーバーの確かめと同じ決まり。合わない値は 422 で、中まで届かない）
@@ -54,6 +55,8 @@ class ServerInfo(ApiModel):
 
 
 class BookInfo(ApiModel):
+    role_models: dict[str, Resolved] | None = None
+    resolved_models: dict[str, str] | None = None
     id: str = Field(description="本の ID（books/ の下のフォルダ名）")
     name: str = Field(description="画面に出す名前")
     root: str = Field(description="本のフォルダ")

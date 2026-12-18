@@ -696,6 +696,34 @@
             "title": "Publish Slug",
             "type": "string"
           },
+          "resolved_models": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Models"
+          },
+          "role_models": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Resolved"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Models"
+          },
           "root": {
             "description": "本のフォルダ",
             "title": "Root",
@@ -708,6 +736,8 @@
           }
         },
         "required": [
+          "role_models",
+          "resolved_models",
           "id",
           "name",
           "root",
@@ -1203,6 +1233,70 @@
           "name"
         ],
         "title": "BookUpdate",
+        "type": "object"
+      },
+      "Candidate": {
+        "additionalProperties": false,
+        "properties": {
+          "efforts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Efforts",
+            "type": "array"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "latest": {
+            "default": false,
+            "title": "Latest",
+            "type": "boolean"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "roles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "family",
+          "model_id",
+          "version",
+          "latest",
+          "efforts",
+          "roles"
+        ],
+        "title": "Candidate",
         "type": "object"
       },
       "ChangeApplied": {
@@ -2250,6 +2344,117 @@
           "current"
         ],
         "title": "Checkpoint",
+        "type": "object"
+      },
+      "Choice-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "policy": {
+            "default": "latest",
+            "enum": [
+              "latest",
+              "fixed"
+            ],
+            "title": "Policy",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "family"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "Choice-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "policy": {
+            "default": "latest",
+            "enum": [
+              "latest",
+              "fixed"
+            ],
+            "title": "Policy",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "family",
+          "policy",
+          "version",
+          "effort"
+        ],
+        "title": "Choice",
         "type": "object"
       },
       "CommittedRequirements": {
@@ -3424,6 +3629,14 @@
             "minItems": 1,
             "title": "Lineups",
             "type": "array"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Choice-Input"
+            },
+            "maxProperties": 14,
+            "title": "Overrides",
+            "type": "object"
           },
           "problem_set": {
             "description": "問題のセット（<id>@<バージョン>）",
@@ -5899,6 +6112,42 @@
         "title": "LoopStatus",
         "type": "object"
       },
+      "ModelCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "defaults": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Defaults",
+            "type": "object"
+          },
+          "errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "object"
+          }
+        },
+        "required": [
+          "candidates",
+          "defaults",
+          "errors"
+        ],
+        "title": "ModelCatalog",
+        "type": "object"
+      },
       "NewChapter": {
         "additionalProperties": false,
         "properties": {
@@ -6850,6 +7099,36 @@
           "next_cursor"
         ],
         "title": "RequirementsVersionPage",
+        "type": "object"
+      },
+      "Resolved": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/Choice-Output"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "choice",
+          "model_id",
+          "version"
+        ],
+        "title": "Resolved",
         "type": "object"
       },
       "ReviewFinding": {
@@ -14511,6 +14790,47 @@
         },
         "security": [],
         "summary": "List Events",
+        "x-required-scope": "none"
+      }
+    },
+    "/api/v1/experiment-models": {
+      "get": {
+        "description": "認証済みの候補、対応する役と既定の構成。",
+        "operationId": "experiment_models",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "security": [],
+        "summary": "Experiment Models",
         "x-required-scope": "none"
       }
     },
