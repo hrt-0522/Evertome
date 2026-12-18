@@ -102,3 +102,15 @@ def test_totals_by_run_counts_again_only_when_records_change(tmp_path, monkeypat
     record_run(runs_dir, "run-b", 1.0, failed=False)
     assert telemetry.totals_by_run(["run-b"])["run-b"]["count"] == 1
     assert len(calls) == 2
+
+
+def test_missing_usage_is_distinct_from_measured_zero(tmp_path):
+    folder = tmp_path / "run"
+    folder.mkdir()
+    tracer = Tracer(folder, "run", sink=SpanFileWriter(folder))
+    agent = tracer.start_span("writer", semconv.KIND_AGENT)
+    agent.set_attributes({semconv.INPUT_TOKENS: 0})
+    agent.end()
+    row = SpanQueries(tmp_path).run_totals(preserve_missing=True)["run"]
+    assert row[semconv.INPUT_TOKENS] == 0
+    assert row[semconv.OUTPUT_TOKENS] is None

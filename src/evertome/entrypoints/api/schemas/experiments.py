@@ -6,8 +6,8 @@ from evertome.entrypoints.api.schemas.books import BookInfo, ModelLineupName
 from evertome.entrypoints.api.schemas.common import ApiModel
 from evertome.entrypoints.api.schemas.evaluations import PublishedEvaluation
 from evertome.entrypoints.api.schemas.jobs import JobInfo
-from evertome.entrypoints.experiments import MAX_COPIES
-from evertome.generation.domain.models import Candidate, Choice
+from evertome.entrypoints.experiments import MAX_COPIES, Measurements
+from evertome.generation.domain.models import Candidate, Choice, Resolved
 
 PROBLEM_SET_REF = r"^[a-z0-9](?:[a-z0-9-]{0,30}[a-z0-9])?@[1-9][0-9]{0,3}$"
 
@@ -111,6 +111,13 @@ class BookComparison(ApiModel):
     agent_errors: int
     scored_version: str = Field(description="採点した本のバージョン（採点がなければ空）")
     scores: list[CriterionScore]
+    configuration: str
+    simulate: bool
+    models: dict[str, str]
+    overrides: dict[str, Resolved]
+    evaluators: dict[str, str]
+    measurements: Measurements
+    different_roles: list[str]
 
 
 class LineupComparison(ApiModel):
@@ -127,6 +134,13 @@ class LineupComparison(ApiModel):
     cost_usd_mean: float
     agent_seconds_mean: float
     scores: list[CriterionScore]
+    configuration: str
+    simulate: bool
+    models: dict[str, str]
+    overrides: dict[str, Resolved]
+    evaluators: dict[str, str]
+    measurements: Measurements
+    different_roles: list[str]
 
 
 class ExperimentComparison(ApiModel):

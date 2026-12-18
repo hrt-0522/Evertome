@@ -3537,10 +3537,28 @@ window.TC_DOCS.generated = {
         "title": "Chapters",
         "type": "integer"
        },
+       "configuration": {
+        "title": "Configuration",
+        "type": "string"
+       },
        "cost_usd": {
         "description": "使った量を API の値段にした目安（サブスクなので支払いではない）",
         "title": "Cost Usd",
         "type": "number"
+       },
+       "different_roles": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Different Roles",
+        "type": "array"
+       },
+       "evaluators": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Evaluators",
+        "type": "object"
        },
        "first_try_passed": {
         "description": "1 回目の試行で関門を通った章",
@@ -3551,13 +3569,30 @@ window.TC_DOCS.generated = {
         "title": "Input Tokens",
         "type": "integer"
        },
+       "measurements": {
+        "$ref": "#/components/schemas/Measurements"
+       },
        "model_lineup": {
         "title": "Model Lineup",
         "type": "string"
        },
+       "models": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Models",
+        "type": "object"
+       },
        "output_tokens": {
         "title": "Output Tokens",
         "type": "integer"
+       },
+       "overrides": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/Resolved"
+        },
+        "title": "Overrides",
+        "type": "object"
        },
        "passed": {
         "title": "Passed",
@@ -3579,6 +3614,10 @@ window.TC_DOCS.generated = {
         "description": "上限まで不合格で脇に置いた章",
         "title": "Set Aside",
         "type": "integer"
+       },
+       "simulate": {
+        "title": "Simulate",
+        "type": "boolean"
        },
        "wait_seconds": {
         "description": "利用枠などを待った時間の合計",
@@ -3609,7 +3648,14 @@ window.TC_DOCS.generated = {
        "wait_seconds",
        "agent_errors",
        "scored_version",
-       "scores"
+       "scores",
+       "configuration",
+       "simulate",
+       "models",
+       "overrides",
+       "evaluators",
+       "measurements",
+       "different_roles"
       ],
       "title": "BookComparison",
       "type": "object"
@@ -8745,9 +8791,27 @@ window.TC_DOCS.generated = {
         "title": "Books",
         "type": "integer"
        },
+       "configuration": {
+        "title": "Configuration",
+        "type": "string"
+       },
        "cost_usd_mean": {
         "title": "Cost Usd Mean",
         "type": "number"
+       },
+       "different_roles": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Different Roles",
+        "type": "array"
+       },
+       "evaluators": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Evaluators",
+        "type": "object"
        },
        "first_try_ratio": {
         "anyOf": [
@@ -8765,13 +8829,30 @@ window.TC_DOCS.generated = {
         "title": "Input Tokens Mean",
         "type": "number"
        },
+       "measurements": {
+        "$ref": "#/components/schemas/Measurements"
+       },
        "model_lineup": {
         "title": "Model Lineup",
         "type": "string"
        },
+       "models": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Models",
+        "type": "object"
+       },
        "output_tokens_mean": {
         "title": "Output Tokens Mean",
         "type": "number"
+       },
+       "overrides": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/Resolved"
+        },
+        "title": "Overrides",
+        "type": "object"
        },
        "passed_ratio": {
         "anyOf": [
@@ -8792,6 +8873,10 @@ window.TC_DOCS.generated = {
         "title": "Scores",
         "type": "array"
        },
+       "simulate": {
+        "title": "Simulate",
+        "type": "boolean"
+       },
        "writing_model": {
         "title": "Writing Model",
         "type": "string"
@@ -8808,7 +8893,14 @@ window.TC_DOCS.generated = {
        "output_tokens_mean",
        "cost_usd_mean",
        "agent_seconds_mean",
-       "scores"
+       "scores",
+       "configuration",
+       "simulate",
+       "models",
+       "overrides",
+       "evaluators",
+       "measurements",
+       "different_roles"
       ],
       "title": "LineupComparison",
       "type": "object"
@@ -9206,6 +9298,87 @@ window.TC_DOCS.generated = {
        "message_values"
       ],
       "title": "LoopStatus",
+      "type": "object"
+     },
+     "Measurements": {
+      "additionalProperties": false,
+      "properties": {
+       "agent_seconds": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Agent Seconds"
+       },
+       "first_pass_ratio": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "First Pass Ratio"
+       },
+       "input_tokens": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Input Tokens"
+       },
+       "output_tokens": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Output Tokens"
+       },
+       "recurrences": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Recurrences"
+       },
+       "revisions": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Revisions"
+       }
+      },
+      "required": [
+       "input_tokens",
+       "output_tokens",
+       "agent_seconds",
+       "revisions",
+       "recurrences",
+       "first_pass_ratio"
+      ],
+      "title": "Measurements",
       "type": "object"
      },
      "ModelCatalog": {
@@ -21342,6 +21515,7 @@ window.TC_DOCS.generated = {
     "evaluations: Evaluations | None",
     "usage: DailyUsageQuery | None",
     "problem_sets: ProblemSetLibrary",
+    "discover: Callable[[], Coroutine[Any, Any, tuple[tuple[Candidate, ...], dict[str, str]]]]",
     "sessions: Sessions",
     "pending_logins: PendingLogins",
     "jobs: JobBoard | None",
@@ -21356,6 +21530,7 @@ window.TC_DOCS.generated = {
     "started_at: float"
    ],
    "methods": [
+    "async discover()",
     "board",
     "renew_session(refresh_token)",
     "server_state()",
