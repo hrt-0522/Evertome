@@ -270,9 +270,15 @@ def test_video_in_chapter(tmp_path, reader):
         return v.currentTime>0 && v.videoWidth===320 && v.textTracks[0].cues?.length===4;
     }""")
     assert page.locator("video").evaluate("v => v.controls && !v.paused")
+    assert page.locator("video").evaluate("v => v.duration") == 4
     assert "0.25" in page.locator("video").evaluate("v => v.textTracks[0].cues[3].text")
     page.locator("video").evaluate("v => v.pause()")
     assert page.locator("video").evaluate("v => v.paused")
+    page.locator("video").evaluate("v => { v.playbackRate=2; return v.play(); }")
+    page.wait_for_function("""() => {
+        const v=document.querySelector("video");
+        return v.textTracks[0].activeCues[0]?.text.includes("損失 = 0.25");
+    }""")
     local = paths.assets_dir / "sample.webm"
     local.parent.mkdir(exist_ok=True)
     local.write_bytes(video.read_bytes())

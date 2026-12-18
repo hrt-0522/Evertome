@@ -3,6 +3,7 @@
 import json
 import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from evertome.generation.domain.design import Video
 
@@ -36,36 +37,40 @@ def build_video(assets: Path, spec: Video) -> bytes:
         if spec.gradient:
             positions = spec.gradient.positions()
             scale = max(map(abs, positions)) or 1
-            content = run(
-                [
-                    "ffmpeg",
-                    "-v",
-                    "error",
-                    "-f",
-                    "rawvideo",
-                    "-pix_fmt",
-                    "rgb24",
-                    "-s",
-                    "320x240",
-                    "-framerate",
-                    "1",
-                    "-i",
-                    "pipe:0",
-                    "-an",
-                    "-c:v",
-                    "libvpx-vp9",
-                    "-threads",
-                    "1",
-                    "-pix_fmt",
-                    "yuv420p",
-                    "-fflags",
-                    "+bitexact",
-                    "-f",
-                    "webm",
-                    "pipe:1",
-                ],
-                b"".join(frame(x / scale) for x in positions),
-            )
+            # シーク可能な出力にして最終フレームの表示時間もヘッダーに含める。
+            with TemporaryDirectory() as tmp:
+                target = Path(tmp) / "lesson.webm"
+                run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-f",
+                        "rawvideo",
+                        "-pix_fmt",
+                        "rgb24",
+                        "-s",
+                        "320x240",
+                        "-framerate",
+                        "1",
+                        "-i",
+                        "pipe:0",
+                        "-an",
+                        "-c:v",
+                        "libvpx-vp9",
+                        "-threads",
+                        "1",
+                        "-pix_fmt",
+                        "yuv420p",
+                        "-fflags",
+                        "+bitexact",
+                        "-f",
+                        "webm",
+                        str(target),
+                    ],
+                    b"".join(frame(x / scale) for x in positions),
+                )
+                content = target.read_bytes()
         else:
             path = assets / (spec.file or "")
             if assets.is_symlink() or not path.resolve().is_relative_to(assets.resolve()):
