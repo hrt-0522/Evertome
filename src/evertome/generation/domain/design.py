@@ -6,9 +6,9 @@
 """
 
 import re
-from typing import Any
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from evertome.generation.domain.layout import COVER_ID
 
@@ -81,10 +81,42 @@ class Outline(BaseModel):
     )
 
 
+Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+Kind = Literal["svg", "animation", "video", "editor"]
+
+
+class MaterialFinding(BaseModel, extra="forbid"):
+    topic: Text
+    goal: Text
+    kind: Kind
+    category: Literal["gap", "defect", "configuration"]
+    need: Text = Field(description="本をまたいで比較できる不足機能の名前")
+    template: Text = Field(description="版を含む名前。該当なしは none")
+    attempted: Text
+    fallback: Text
+
+
+class Explanation(BaseModel, extra="forbid"):
+    topic: Text
+    goal: Text
+    kinds: list[Kind] = Field(description="見せる順。文章のみは空")
+    reason: Text
+    fallback: Text
+    findings: list[MaterialFinding] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def consistent(self) -> "Explanation":
+        if len(set(self.kinds)) != len(self.kinds):
+            raise ValueError("教材の種類が重複")
+        if any((f.topic, f.goal) != (self.topic, self.goal) for f in self.findings):
+            raise ValueError("不足の記録と説明の項目・目標が不一致")
+        return self
+
+
 class SectionPlan(BaseModel):
     id: str = Field(description="節の ID。1.2 のように")
     title: str
-    points: list[str] = Field(description="この節で書くこと（箇条）")
+    points: list[str | Explanation] = Field(description="この節で書くこと（箇条）")
 
 
 class Artifact(BaseModel):

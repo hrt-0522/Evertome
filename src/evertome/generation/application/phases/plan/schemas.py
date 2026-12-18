@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, Field
 
+from evertome.generation.domain.design import MaterialFinding
+
 
 class PlanError(BaseModel):
     target: str = Field(description="直す場所。本の構成なら outline、部なら部の ID（p1 など）")
@@ -11,6 +13,7 @@ class PlanError(BaseModel):
 
 
 class PlanReview(BaseModel):
+    material_findings: list[MaterialFinding] = Field(default_factory=list)
     errors: list[PlanError] = Field(
         description="直さないと実行できない誤り。抜け、重なり、矛盾、要件書との食い違い"
     )
