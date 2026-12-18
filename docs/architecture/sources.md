@@ -13,3 +13,7 @@ source_rag.Index.put でページ順の原文・版・閲覧者を一括置換�
 ## MCP クライアント
 
 source_mcp は運用者が登録した HTTPS 接続先にだけ MCP 2025-06-18 の JSON 要求を送る。SSE のみのサーバーと転送は非対応。検索は読み取り専用として登録した search / search_documents（query, uri → structuredContent.uris）に限る。候補の本文は捨て、登録済み URI 完全一致の resources/read で閲覧権限を再確認する。認証は token_env が示す環境変数から取得する。
+
+## 本の設定
+
+Library.validate_sources が保存前に運用側の接続定義と索引の閲覧権を照合する。新規は最初の book.json に保存し、変更は既存の ETag 付き PATCH で停止中に行う。運用者が設定する単一の閲覧主体ごとにサーバーを分離する。

@@ -122,3 +122,7 @@
 | Schemathesis | #144 で CI に入れた。型を付けた操作は自動で対象になる（ループを動かす `loop:start`・`loop:restart` だけ外す）。外に出る操作（控えを送る・公開・ログインを確かめる）は、git を手元のファイルの先だけにし（`GIT_ALLOW_PROTOCOL=file`）、ログインの確認を偽物にして叩く（#148） |
 
 大きな規模で届かない点（仕事の列が本の置き場のファイルで、同じフォルダを見られるマシンにしかワーカーを置けない、状態が本のフォルダのファイル、使う人の区別がない、利用枠を全部の入口で共有、操作と実行のトレースがつながらない）は、[architecture/](../architecture/layers.md) とロードマップの「どこでも動く形」の段で扱う。
+
+### 本の情報源
+
+POST /books と PATCH /books/{book_id}/settings の sources.routes に kind、target、Web の mode または MCP の uri と tool を送る。GET 設定は未設定に null を返す。PATCH の null は変更なし。空の配列は全停止。実行中の変更は停止してから行う。

@@ -33,6 +33,7 @@ from evertome.generation.domain.link_visits import LinkVisit
 from evertome.generation.domain.node_notes import Note
 from evertome.generation.domain.resources import Resource
 from evertome.generation.domain.revisions import RevisionItem
+from evertome.generation.domain.sources import Policy
 from evertome.generation.domain.versioning import BackupStatus, VersionEntry
 
 # ---- 書き出し ----
@@ -403,6 +404,8 @@ class BookCatalog(Protocol):
         """ID で本を探す。ID を移した本は、前の ID でも見つかる。"""
         ...
 
+    def validate_sources(self, policy: Policy | None, verify_code: bool = False) -> None: ...
+
     def create(
         self,
         name: str,
@@ -411,6 +414,7 @@ class BookCatalog(Protocol):
         experiment: bool = False,
         model_lineup: str = "production",
         problem_set: str = "",
+        sources: Policy | None = None,
     ) -> Book:
         """books_dir/<book_id>/ に本を作る。book_id（英語の名前）が空なら道具が付ける。
 

@@ -34,6 +34,7 @@ from evertome.entrypoints.api.version import API_PREFIX, API_VERSION
 from evertome.generation.application import book_ids, book_settings, books, status
 from evertome.generation.application.new_book import create_book as create_new_book
 from evertome.generation.application.publishing import SlugTakenError
+from evertome.generation.application.services import settings_of
 from evertome.generation.application.supervisor import (
     CHAT_THINKING,
     INTAKE_THINKING,
@@ -103,6 +104,7 @@ def create_book(ctx: Context, request: BookCreate, response: Response) -> Create
     控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。
     """
     try:
+        ctx.catalog.validate_sources(request.sources)
         created = create_new_book(
             ctx.catalog,
             ctx.open_book,
@@ -112,6 +114,7 @@ def create_book(ctx: Context, request: BookCreate, response: Response) -> Create
             request.simulate,
             experiment=request.experiment,
             model_lineup=request.model_lineup,
+            sources=request.sources,
         )
     except ValueError as error:
         raise ApiProblem(400, "invalid_book", str(error)) from error
@@ -218,6 +221,18 @@ def update_book_settings(
     book = ctx.book_or_404(book_id)
     services = ctx.services(book)
     try:
+        current = settings_of(services)
+        if request.sources is not None:
+            if (
+                ctx.supervisor.busy_reason(book)
+                or ctx.chat_jobs.busy(book.id)
+                or ctx.intake_jobs.busy(book.id)
+            ):
+                raise ApiProblem(409, "book_busy", "停止後に情報源を変更してください")
+        ctx.catalog.validate_sources(
+            request.sources or current.sources,
+            current.verify_code if request.verify_code is None else request.verify_code,
+        )
         book_settings.update_settings(
             ctx.catalog,
             services,
