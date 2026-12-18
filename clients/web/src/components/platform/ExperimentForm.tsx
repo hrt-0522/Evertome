@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { ApiError, http, unwrap } from "../../api/http";
 import type { components } from "../../api/schema";
@@ -12,22 +13,6 @@ const read = () =>
 const submit = (body: Request) => unwrap(http.POST("/api/v1/experiments", { body }));
 const button = "rounded-lg border px-3 py-2 text-sm hover:bg-muted disabled:opacity-50";
 const select = "bg-background rounded-md border p-1.5 max-w-full";
-const roles: Record<string, string> = {
-  writer: "執筆",
-  content_reviewer: "内容検査",
-  planner: "計画",
-  plan_reviewer: "計画レビュー",
-  citation_reviewer: "出典検査",
-  consistency_reviewer: "一貫性",
-  figure_reviewer: "図の検査",
-  finisher: "仕上げ",
-  code_verifier: "コード検証",
-  revision_judge: "修正判断",
-  external_grader: "採点",
-  chat: "チャット",
-  research: "調査",
-  requirements: "要件定義",
-};
 function pick(c: Candidate, latest = c.latest): Choice {
   return {
     provider: c.provider,
@@ -51,6 +36,8 @@ function RoleRow({
   change: (v?: Choice) => void;
   review: boolean;
 }) {
+  const labels = useTranslation().t("experimentForm", { returnObjects: true });
+  const roles: Record<string, string> = labels.roles;
   const group = options.filter((c) => c.provider === value?.provider);
   const versions = group.filter((c) => c.family === value?.family);
   const latest = versions.filter((c) => c.latest);
@@ -60,7 +47,9 @@ function RoleRow({
     <div className="flex flex-wrap items-center gap-2 border-t py-3">
       <div className="min-w-44 flex-1">
         <strong>{roles[role] ?? role}</strong>
-        <div className="text-muted-foreground text-xs break-all">既定 {base}</div>
+        <div className="text-muted-foreground text-xs break-all">
+          {labels.base} {base}
+        </div>
       </div>
       {review ? (
         <span>
@@ -68,7 +57,7 @@ function RoleRow({
             ? [
                 value.provider,
                 value.family,
-                value.policy === "latest" ? "最新" : "固定",
+                value.policy === "latest" ? labels.latest : labels.fixed,
                 selected?.model_id,
                 value.effort,
               ]
@@ -77,11 +66,11 @@ function RoleRow({
             : base}
         </span>
       ) : !options.length ? (
-        <span className="text-muted-foreground text-xs">変更不可（未対応または未接続）</span>
+        <span className="text-muted-foreground text-xs">{labels.unavailable}</span>
       ) : (
         <>
           <select
-            aria-label={role + " 提供元"}
+            aria-label={role + " " + labels.provider}
             className={select}
             value={value?.provider ?? ""}
             onChange={(e) => {
@@ -89,7 +78,7 @@ function RoleRow({
               change(item ? pick(item) : undefined);
             }}
           >
-            <option value="">既定に戻す</option>
+            <option value="">{labels.reset}</option>
             {[...new Set(options.map((c) => c.provider))].map((p) => (
               <option key={p} value={p}>
                 {p === "claude" ? "Claude" : "Codex"}
@@ -100,7 +89,7 @@ function RoleRow({
             <>
               <select
                 className={select}
-                aria-label={role + " 種類"}
+                aria-label={role + " " + labels.family}
                 value={value.family}
                 onChange={(e) => change(pick(group.find((c) => c.family === e.target.value)!))}
               >
@@ -110,7 +99,7 @@ function RoleRow({
               </select>
               <select
                 className={select}
-                aria-label={role + " 版"}
+                aria-label={role + " " + labels.version}
                 value={value.policy === "latest" ? "" : selected.model_id}
                 onChange={(e) =>
                   change(
@@ -123,21 +112,25 @@ function RoleRow({
                   )
                 }
               >
-                {latest.length === 1 && <option value="">最新 · {latest[0].model_id}</option>}
+                {latest.length === 1 && (
+                  <option value="">
+                    {labels.latest} · {latest[0].model_id}
+                  </option>
+                )}
                 {versions.map((c) => (
                   <option value={c.model_id} key={c.model_id}>
-                    固定 · {c.model_id}（版 {c.version ?? "不明"}）
+                    {labels.fixed} · {c.model_id} ({labels.version} {c.version ?? labels.unknown})
                   </option>
                 ))}
               </select>
               <select
                 className={select}
-                aria-label={role + " 推論"}
+                aria-label={role + " " + labels.effort}
                 value={value.effort ?? ""}
                 disabled={!selected.efforts.length}
                 onChange={(e) => change({ ...value, effort: e.target.value || undefined })}
               >
-                <option value="">推論は既定</option>
+                <option value="">{labels.standard}</option>
                 {selected.efforts.map((v) => (
                   <option key={v}>{v}</option>
                 ))}
@@ -151,6 +144,8 @@ function RoleRow({
 }
 
 export function ExperimentForm({ load = read, create = submit }: { load?: typeof read; create?: typeof submit }) {
+  const labels = useTranslation().t("experimentForm", { returnObjects: true });
+  const roles: Record<string, string> = labels.roles;
   const [data, setData] = useState<Awaited<ReturnType<typeof read>>>();
   const [problem, setProblem] = useState("");
   const [lineup, setLineup] = useState<Lineup>("production");
@@ -171,7 +166,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
       setData(result);
       setReview(false);
     } catch {
-      setError("候補を取得できません。接続を確認し再取得してください。");
+      setError(labels.failed);
     } finally {
       setBusy(false);
     }
@@ -184,7 +179,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
         await create({ problem_set: problem, lineups: [lineup], overrides: choices, copies, simulate, start: false }),
       );
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "作成できません。選択と接続を確認してください。");
+      setError(err instanceof ApiError ? err.message : labels.invalid);
       setReview(false);
     } finally {
       setBusy(false);
@@ -193,7 +188,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
   if (saved)
     return (
       <section className="bg-card rounded-xl border p-4">
-        <h2>実験を作成しました（読み取り専用）</h2>
+        <h2>{labels.done}</h2>
         {saved.books.map((book) => (
           <details key={book.id} open>
             <summary>{book.id}</summary>
@@ -211,7 +206,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
             setReview(false);
           }}
         >
-          次の構成を試す
+          {labels.next}
         </button>
       </section>
     );
@@ -220,12 +215,12 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
       {error && <p role="alert">{error}</p>}
       {!data ? (
         <button className={button} disabled={busy} onClick={open}>
-          {busy ? "候補を取得中…" : "実験を作成"}
+          {busy ? labels.loading : labels.open}
         </button>
       ) : (
         <>
-          <h2 className="mb-2 font-semibold">{review ? "構成の確認" : "役ごとのモデル"}</h2>
-          <p>公開しない実験本を作ります。作成後、本の画面から開始してください。採点役は固定です。</p>
+          <h2 className="mb-2 font-semibold">{review ? labels.review : labels.title}</h2>
+          <p>{labels.about}</p>
           {Object.entries(data[0].errors).map(([p, msg]) => (
             <p key={p} role="alert">
               {p} · {msg}
@@ -233,7 +228,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
           ))}
           <fieldset disabled={review || busy} className="my-3 flex flex-wrap items-center gap-3">
             <label>
-              問題セット{" "}
+              {labels.set}{" "}
               <select className={select} value={problem} onChange={(e) => setProblem(e.target.value)}>
                 {data[1].items.map((s) => (
                   <option value={s.ref} key={s.ref}>
@@ -243,7 +238,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
               </select>
             </label>
             <label>
-              基準{" "}
+              {labels.lineup}{" "}
               <select className={select} value={lineup} onChange={(e) => setLineup(e.target.value as Lineup)}>
                 {Object.keys(data[0].defaults).map((k) => (
                   <option key={k}>{k}</option>
@@ -251,7 +246,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
               </select>
             </label>
             <label>
-              冊数{" "}
+              {labels.copies}{" "}
               <select className={select} value={copies} onChange={(e) => setCopies(Number(e.target.value))}>
                 {[1, 2, 3].map((n) => (
                   <option key={n}>{n}</option>
@@ -260,7 +255,7 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
             </label>
             <label>
               <input type="checkbox" checked={simulate} onChange={(e) => setSimulate(e.target.checked)} />{" "}
-              シミュレーション（実推論なし）
+              {labels.simulate}
             </label>
           </fieldset>
           {Object.entries(data[0].defaults[lineup]).map(([role, base]) => (
@@ -285,15 +280,15 @@ export function ExperimentForm({ load = read, create = submit }: { load?: typeof
               className="bg-primary text-primary-foreground rounded-lg px-4 py-2"
               onClick={review ? save : () => setReview(true)}
             >
-              {review ? "この構成で作成" : "構成を確認"}
+              {review ? labels.create : labels.confirm}
             </button>
             {review ? (
               <button className={button} disabled={busy} onClick={() => setReview(false)}>
-                編集に戻る
+                {labels.edit}
               </button>
             ) : (
               <button className={button} disabled={busy} onClick={open}>
-                選択をリセットして再取得
+                {labels.reload}
               </button>
             )}
           </div>
