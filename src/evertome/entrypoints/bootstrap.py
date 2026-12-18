@@ -31,6 +31,7 @@ from evertome.generation.adapters.auth.oidc import make_verifier
 from evertome.generation.adapters.claude import AgentNodeExecutor
 from evertome.generation.adapters.claude.dialog import ClaudeDialog
 from evertome.generation.adapters.claude.login import AppLogin
+from evertome.generation.adapters.codex.executor import RoutedExecutor
 from evertome.generation.adapters.fake.rendering import SimulatedRenderer
 from evertome.generation.adapters.fake.session import SimulatedSession
 from evertome.generation.adapters.notify import default_notifier
@@ -61,9 +62,10 @@ from evertome.generation.adapters.versioning.github_repositories import GhBackup
 from evertome.generation.application.app import make_app
 from evertome.generation.application.loops import DomainApp, SimulatedRequest
 from evertome.generation.application.records import Finishing, Ledger, Revisions
-from evertome.generation.application.services import BookServices
+from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.application.supervisor import Supervisor
 from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.models import resolve_models
 from evertome.generation.domain.ports import (
     AgentLogin,
     BackupRepositories,
@@ -222,6 +224,9 @@ def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0
         executor = AgentNodeExecutor(app.project_root, session_runner=session)
     else:
         executor = AgentNodeExecutor(app.project_root)
+        overrides = dict(resolve_models(settings_of(services)).overrides)
+        if overrides:
+            executor = RoutedExecutor(executor, overrides)
     notifier = default_notifier(settings.runs_dir, settings.notification_title or app.name)
     return Runner(
         registry,

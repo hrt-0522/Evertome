@@ -19340,6 +19340,10 @@ window.TC_DOCS.generated = {
    "summary": ""
   },
   {
+   "path": "evertome/generation/adapters/codex/executor.py",
+   "summary": "Codex は全役で read-only。検証した章の原稿だけをアプリが保存する。"
+  },
+  {
    "path": "evertome/generation/adapters/codex/session.py",
    "summary": "専用 app-server だけが認証を管理する。各ワーカーはローカルの proxy で接続する。"
   },
