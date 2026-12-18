@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evertome.generation.application.site import appendix
+from evertome.generation.application.site import appendix, lessons
 from evertome.generation.domain.design import TOC_MARKER, chapter_numbers
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 
@@ -415,7 +415,7 @@ def citations_and_references(fragment: str, references: list[Reference]) -> tupl
 
 
 def build_chapter_page(
-    paths: BookPaths, outline: dict[str, Any], chapter_id: str
+    paths: BookPaths, outline: dict[str, Any], chapter_id: str, detail: dict[str, Any] | None = None
 ) -> tuple[str, list[str]]:
     """章のページを site/chapters/<章>.html に書く。書いたページと、形の誤りを返す。"""
     links = chapter_links(paths, outline)
@@ -425,6 +425,8 @@ def build_chapter_page(
     fragment, sections = section_headings(fill_generated_lists(paths, outline, draft))
     references, problems = page_references(paths, chapter_id)
     body, has_references = citations_and_references(fragment, references)
+    body, issues = lessons.insert(paths, chapter_id, detail or {}, body)
+    problems.extend(issues)
     if has_references:
         sections = [*sections, ("references", "参考文献")]
     previous_link = next((link for link in reversed(links[:index]) if link.available), None)
@@ -512,13 +514,16 @@ def build_index(paths: BookPaths, outline: dict[str, Any]) -> str:
     return text
 
 
-def build_all_pages(paths: BookPaths, outline: dict[str, Any]) -> dict[str, tuple[str, list[str]]]:
+def build_all_pages(
+    paths: BookPaths, outline: dict[str, Any], parts: list[dict[str, Any]] | None = None
+) -> dict[str, tuple[str, list[str]]]:
     """原稿のあるすべての章のページと表紙を組み直す（作りを変えたとき、古いページを残さない）。
 
     章の ID → （ページ、形の誤り）を返す。表紙の本文の原稿があれば、index → 目次のページも入れる。
     """
+    details = {c["chapter_id"]: c for part in parts or [] for c in part.get("chapters", [])}
     built = {
-        link.id: build_chapter_page(paths, outline, link.id)
+        link.id: build_chapter_page(paths, outline, link.id, details.get(link.id))
         for link in chapter_links(paths, outline)
         if link.available
     }

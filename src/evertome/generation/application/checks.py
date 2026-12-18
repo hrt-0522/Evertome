@@ -290,7 +290,7 @@ def check_code(paths: BookPaths, chapter_id: str, problems: list[str]) -> None:
 
 def build_site(paths: BookPaths, design: dict[str, Any], chapter_id: str) -> tuple[str, list[str]]:
     """全章のページを組み直し、この章のページと形の誤りを返す。"""
-    return build_all_pages(paths, design["outline"])[chapter_id]
+    return build_all_pages(paths, design["outline"], design.get("parts"))[chapter_id]
 
 
 def manuscript_problems(paths: BookPaths, chapter_id: str, entries: list[LedgerEntry]) -> list[str]:

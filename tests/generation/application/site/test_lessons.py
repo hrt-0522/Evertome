@@ -1,0 +1,121 @@
+import json
+from datetime import UTC, datetime
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
+from xml.etree import ElementTree
+
+import pytest
+from book_fixtures import write_text, write_two_chapter_book
+from playwright.sync_api import sync_playwright
+from tools import needs_tools
+
+from evertome.contracts.delivery import ReleaseBook, ReleaseMetadata, build_release, extract_release
+from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.adapters.storage.library import Library
+from evertome.generation.application.checks import machine_check
+from evertome.generation.application.site.rebuild import build_site_from_sources
+
+SVG = dict(labels=["学習率を決める" * 10, "勾配を計算", "値を更新"], description="更新の順序")
+
+
+def lesson(tmp_path, **templates):
+    book = Library(tmp_path / "books").create("勾配降下", simulate=True)
+    paths = write_two_chapter_book(book.root)
+    path = paths.design_dir / "v001.json"
+    design = json.loads(path.read_text())
+    design["outline"]["parts"][0]["chapters"].pop()
+    paths.references_path("ch02").unlink()
+    point = dict(
+        topic="更新",
+        goal="学習率の影響を理解",
+        reason="数値を比較",
+        fallback="表で比較",
+        kinds=list(templates),
+        **templates,
+    )
+    section = dict(id="1.1", title="勾配降下", points=[point])
+    chapter = dict(chapter_id="ch01", sections=[section], acceptance=["更新式を説明"])
+    design["parts"] = [dict(part_id="p1", chapters=[chapter])]
+    path.write_text(json.dumps(design))
+    write_text(
+        paths.draft_path("ch01"),
+        "<h2>1.1　勾配降下</h2><p>損失 x² の勾配は 2x。学習率を掛けて引きます{{DOC}}。</p>"
+        "<!--material:1.1:1-->",
+    )
+    return open_book(book.root)
+
+
+def release(paths, tmp_path):
+    package = tmp_path / "lesson.tar"
+    build_release(
+        paths.site_dir,
+        package,
+        book=ReleaseBook(id="lesson", slug="lesson", title="更新", git_version="2142c2e"),
+        metadata=ReleaseMetadata(),
+        service_version="1",
+        built_at=datetime.now(UTC),
+    )
+    target = tmp_path / "release"
+    extract_release(package, target)
+    return target
+
+
+def test_diagram_rebuild_and_release(tmp_path):
+    services = lesson(tmp_path, svg=SVG)
+    paths = services.paths
+    write_text(paths.figures_dir / "fig-01-01_old.html", "<p>旧図</p>")
+    draft = paths.draft_path("ch01")
+    write_text(
+        draft,
+        draft.read_text() + '<figure><img src="../images/fig-01-01_old.png" alt="旧図">'
+        "<figcaption>旧図</figcaption></figure>",
+    )
+    assert build_site_from_sources(services) == []
+    (svg,) = paths.images_dir.glob("*.svg")
+    assert SVG["labels"][0] in "".join(ElementTree.parse(svg).getroot().itertext())
+    svg.unlink()
+    assert machine_check(services, "ch01") == []
+    target = release(paths, tmp_path)
+    page = (target / "chapters/ch01.html").read_text()
+    assert f"../images/{svg.name}" in page and 'alt="更新の順序"' in page
+    assert (target / "images" / svg.name).read_bytes() == svg.read_bytes()
+    assert (target / "images/fig-01-01_old.png").is_file()
+
+
+@pytest.mark.parametrize("bad", ["<script>", "https://outside", "javascript:alert(1)", "//host"])
+def test_bad_diagram(tmp_path, bad):
+    services = lesson(tmp_path, svg=dict(SVG, labels=[bad, "更新"]))
+    assert machine_check(services, "ch01")
+    assert build_site_from_sources(services)
+
+
+@pytest.fixture
+def reader(tmp_path):
+    directory = tmp_path / "release"
+    handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            browser = pw.chromium.launch()
+            page = browser.new_page(viewport={"width": 360, "height": 720})
+            page.set_default_timeout(4000)
+            yield page, f"http://127.0.0.1:{server.server_port}/chapters/ch01.html"
+            browser.close()
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+@needs_tools("chromium")
+def test_responsive_svg(tmp_path, reader):
+    services = lesson(tmp_path, svg=SVG)
+    assert build_site_from_sources(services) == []
+    release(services.paths, tmp_path)
+    page, url = reader
+    page.goto(url)
+    image = page.get_by_alt_text("更新の順序")
+    assert image.evaluate("img => img.naturalWidth > 0 && img.width <= 360")
+    page.set_viewport_size({"width": 1200, "height": 800})
+    assert image.evaluate("img => img.width <= 448")
