@@ -104,6 +104,10 @@ def create_book(ctx: Context, request: BookCreate, response: Response) -> Create
     控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。
     """
     try:
+        if request.sources is not None:
+            raise ApiProblem(
+                400, "sources_unavailable", "情報源の制限は実行制御の導入後に利用できます"
+            )
         ctx.catalog.validate_sources(request.sources)
         created = create_new_book(
             ctx.catalog,
@@ -221,6 +225,10 @@ def update_book_settings(
     book = ctx.book_or_404(book_id)
     services = ctx.services(book)
     try:
+        if request.sources is not None:
+            raise ApiProblem(
+                400, "sources_unavailable", "情報源の制限は実行制御の導入後に利用できます"
+            )
         current = settings_of(services)
         if request.sources is not None:
             if (

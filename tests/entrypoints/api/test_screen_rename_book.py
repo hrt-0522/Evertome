@@ -28,6 +28,5 @@ def test_source_settings(page, server, library):
     page.get_by_role("button", name="Web を追加").click()
     page.get_by_label("URL またはホスト").fill("docs.example.com")
     page.get_by_role("button", name="情報源を保存").click()
-    page.get_by_text("情報源を保存しました").wait_for()
-    page.reload()
-    assert page.get_by_label("URL またはホスト").input_value() == "docs.example.com"
+    page.get_by_text("情報源の制限は実行制御の導入後に利用できます", exact=False).wait_for()
+    assert "sources" not in read_json(book.paths.meta_path)
