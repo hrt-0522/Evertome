@@ -62,3 +62,61 @@ def test_copies_and_lineups_are_bounded(client, headers):
     assert start(client, headers, copies=4).status_code == 422
     assert start(client, headers, lineups=[]).status_code == 422
     assert start(client, headers, lineups=["writers-gpt"]).status_code == 422
+
+
+def test_custom_snapshot(client, headers, library, monkeypatch):
+    from evertome.generation.domain.models import Candidate
+
+    async def catalog():
+        return (
+            Candidate("codex", "test", "verified", roles=("content_reviewer",), efforts=("high",)),
+        ), {}
+
+    monkeypatch.setattr(client.app.state.api, "discover", catalog)
+    assert client.get("/api/v1/experiment-models").json()["candidates"][0]["model_id"] == "verified"
+    choice = {
+        "provider": "codex",
+        "family": "test",
+        "policy": "fixed",
+        "version": "verified",
+        "effort": "high",
+    }
+    bad = start(client, headers, overrides={"planner": choice})
+    assert bad.status_code == 400 and "planner" in bad.text
+    assert not library.books()
+    response = start(client, headers, overrides={"content_reviewer": choice})
+    assert response.status_code == 201, response.text
+    book = response.json()["books"][0]
+    assert book["role_models"]["content_reviewer"]["choice"] == choice
+    assert book["role_models"]["content_reviewer"]["version"] is None
+    saved = client.get("/api/v1/books").json()["items"]
+    assert len(saved) == 4 and saved[0]["book"]["role_models"] == book["role_models"]
+
+
+def test_codex_list_hides_unavailable_and_private_fields(monkeypatch):
+    import asyncio
+    from contextlib import asynccontextmanager
+    from unittest.mock import AsyncMock
+
+    from evertome.entrypoints import model_catalog
+
+    @asynccontextmanager
+    async def connect():
+        server = AsyncMock()
+        server.call.return_value = {
+            "data": [
+                {"hidden": True},
+                {
+                    "model": "available",
+                    "displayName": "Visible",
+                    "supportedReasoningEfforts": [{"reasoningEffort": "medium"}],
+                    "token": "private",
+                },
+            ]
+        }
+        yield server
+
+    monkeypatch.setattr(model_catalog, "connect", connect)
+    result = asyncio.run(model_catalog.codex_models())
+    assert len(result) == 1 and result[0].efforts == ("medium",)
+    assert "private" not in repr(result)

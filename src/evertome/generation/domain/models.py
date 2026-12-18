@@ -151,7 +151,11 @@ def resolve_choice(choice: Choice, candidates: tuple[Candidate, ...]) -> Resolve
         and c.model_id
         and (
             (choice.policy == "latest" and choice.version is None and c.latest)
-            or (choice.policy == "fixed" and choice.version and c.version == choice.version)
+            or (
+                choice.policy == "fixed"
+                and choice.version
+                and (c.version or c.model_id) == choice.version
+            )
         )
         and (choice.effort is None or choice.effort in c.efforts)
     ]

@@ -1323,6 +1323,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiment-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Experiment Models
+         * @description 認証済みの候補、対応する役と既定の構成。
+         */
+        get: operations["experiment_models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/experiments": {
         parameters: {
             query?: never;
@@ -2049,6 +2069,14 @@ export interface components {
              * @description 公開用の名前（空なら未設定）
              */
             publish_slug: string;
+            /** Resolved Models */
+            resolved_models: {
+                [key: string]: string;
+            } | null;
+            /** Role Models */
+            role_models: {
+                [key: string]: components["schemas"]["Resolved"];
+            } | null;
             /**
              * Root
              * @description 本のフォルダ
@@ -2240,6 +2268,35 @@ export interface components {
              * @description 画面に出す名前
              */
             name: string;
+        };
+        /** Candidate */
+        Candidate: {
+            /**
+             * Efforts
+             * @default []
+             */
+            efforts: string[];
+            /** Family */
+            family: string;
+            /**
+             * Latest
+             * @default false
+             */
+            latest: boolean;
+            /** Model Id */
+            model_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "claude" | "codex";
+            /**
+             * Roles
+             * @default []
+             */
+            roles: string[];
+            /** Version */
+            version: string | null;
         };
         /**
          * ChangeApplied
@@ -2702,6 +2759,46 @@ export interface components {
             frames: components["schemas"]["Frame"][];
             /** Step */
             step: number;
+        };
+        /** Choice */
+        "Choice-Input": {
+            /** Effort */
+            effort?: string | null;
+            /** Family */
+            family: string;
+            /**
+             * Policy
+             * @default latest
+             * @enum {string}
+             */
+            policy?: "latest" | "fixed";
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "claude" | "codex";
+            /** Version */
+            version?: string | null;
+        };
+        /** Choice */
+        "Choice-Output": {
+            /** Effort */
+            effort: string | null;
+            /** Family */
+            family: string;
+            /**
+             * Policy
+             * @default latest
+             * @enum {string}
+             */
+            policy: "latest" | "fixed";
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "claude" | "codex";
+            /** Version */
+            version: string | null;
         };
         /**
          * CommittedRequirements
@@ -3268,6 +3365,10 @@ export interface components {
              * @description 比べるモデルの組み合わせ（重ねない）
              */
             lineups: ("production" | "writers-opus" | "writers-sonnet" | "writers-haiku" | "writers-fable")[];
+            /** Overrides */
+            overrides?: {
+                [key: string]: components["schemas"]["Choice-Input"];
+            };
             /**
              * Problem Set
              * @description 問題のセット（<id>@<バージョン>）
@@ -4412,6 +4513,21 @@ export interface components {
             /** Restarting */
             restarting: boolean;
         };
+        /** ModelCatalog */
+        ModelCatalog: {
+            /** Candidates */
+            candidates: components["schemas"]["Candidate"][];
+            /** Defaults */
+            defaults: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Errors */
+            errors: {
+                [key: string]: string;
+            };
+        };
         /** NewChapter */
         NewChapter: {
             /** After */
@@ -4836,6 +4952,14 @@ export interface components {
             items: components["schemas"]["RequirementsVersionInfo"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** Resolved */
+        Resolved: {
+            choice: components["schemas"]["Choice-Output"];
+            /** Model Id */
+            model_id: string;
+            /** Version */
+            version: string | null;
         };
         /**
          * ReviewFinding
@@ -9305,6 +9429,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EventPage"];
                     "text/event-stream": string;
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    experiment_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCatalog"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */

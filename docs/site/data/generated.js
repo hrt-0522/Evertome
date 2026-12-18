@@ -2904,6 +2904,15 @@ window.TC_DOCS.generated = {
    "description": "変化のイベント。受けた側は、知らせが来た資源を GET で読み直す。"
   },
   {
+   "method": "GET",
+   "path": "/api/v1/experiment-models",
+   "router": "experiments",
+   "function": "experiment_models",
+   "protected": false,
+   "summary": "Experiment Models",
+   "description": "認証済みの候補、対応する役と既定の構成。"
+  },
+  {
    "method": "POST",
    "path": "/api/v1/experiments",
    "router": "experiments",
@@ -3783,6 +3792,34 @@ window.TC_DOCS.generated = {
         "title": "Publish Slug",
         "type": "string"
        },
+       "resolved_models": {
+        "anyOf": [
+         {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Resolved Models"
+       },
+       "role_models": {
+        "anyOf": [
+         {
+          "additionalProperties": {
+           "$ref": "#/components/schemas/Resolved"
+          },
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Role Models"
+       },
        "root": {
         "description": "本のフォルダ",
         "title": "Root",
@@ -3795,6 +3832,8 @@ window.TC_DOCS.generated = {
        }
       },
       "required": [
+       "role_models",
+       "resolved_models",
        "id",
        "name",
        "root",
@@ -4290,6 +4329,70 @@ window.TC_DOCS.generated = {
        "name"
       ],
       "title": "BookUpdate",
+      "type": "object"
+     },
+     "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+       "efforts": {
+        "default": [],
+        "items": {
+         "type": "string"
+        },
+        "title": "Efforts",
+        "type": "array"
+       },
+       "family": {
+        "title": "Family",
+        "type": "string"
+       },
+       "latest": {
+        "default": false,
+        "title": "Latest",
+        "type": "boolean"
+       },
+       "model_id": {
+        "title": "Model Id",
+        "type": "string"
+       },
+       "provider": {
+        "enum": [
+         "claude",
+         "codex"
+        ],
+        "title": "Provider",
+        "type": "string"
+       },
+       "roles": {
+        "default": [],
+        "items": {
+         "type": "string"
+        },
+        "title": "Roles",
+        "type": "array"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "provider",
+       "family",
+       "model_id",
+       "version",
+       "latest",
+       "efforts",
+       "roles"
+      ],
+      "title": "Candidate",
       "type": "object"
      },
      "ChangeApplied": {
@@ -5337,6 +5440,117 @@ window.TC_DOCS.generated = {
        "current"
       ],
       "title": "Checkpoint",
+      "type": "object"
+     },
+     "Choice-Input": {
+      "additionalProperties": false,
+      "properties": {
+       "effort": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Effort"
+       },
+       "family": {
+        "title": "Family",
+        "type": "string"
+       },
+       "policy": {
+        "default": "latest",
+        "enum": [
+         "latest",
+         "fixed"
+        ],
+        "title": "Policy",
+        "type": "string"
+       },
+       "provider": {
+        "enum": [
+         "claude",
+         "codex"
+        ],
+        "title": "Provider",
+        "type": "string"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "provider",
+       "family"
+      ],
+      "title": "Choice",
+      "type": "object"
+     },
+     "Choice-Output": {
+      "additionalProperties": false,
+      "properties": {
+       "effort": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Effort"
+       },
+       "family": {
+        "title": "Family",
+        "type": "string"
+       },
+       "policy": {
+        "default": "latest",
+        "enum": [
+         "latest",
+         "fixed"
+        ],
+        "title": "Policy",
+        "type": "string"
+       },
+       "provider": {
+        "enum": [
+         "claude",
+         "codex"
+        ],
+        "title": "Provider",
+        "type": "string"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "provider",
+       "family",
+       "policy",
+       "version",
+       "effort"
+      ],
+      "title": "Choice",
       "type": "object"
      },
      "CommittedRequirements": {
@@ -6511,6 +6725,14 @@ window.TC_DOCS.generated = {
         "minItems": 1,
         "title": "Lineups",
         "type": "array"
+       },
+       "overrides": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/Choice-Input"
+        },
+        "maxProperties": 14,
+        "title": "Overrides",
+        "type": "object"
        },
        "problem_set": {
         "description": "問題のセット（<id>@<バージョン>）",
@@ -8986,6 +9208,42 @@ window.TC_DOCS.generated = {
       "title": "LoopStatus",
       "type": "object"
      },
+     "ModelCatalog": {
+      "additionalProperties": false,
+      "properties": {
+       "candidates": {
+        "items": {
+         "$ref": "#/components/schemas/Candidate"
+        },
+        "title": "Candidates",
+        "type": "array"
+       },
+       "defaults": {
+        "additionalProperties": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "title": "Defaults",
+        "type": "object"
+       },
+       "errors": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Errors",
+        "type": "object"
+       }
+      },
+      "required": [
+       "candidates",
+       "defaults",
+       "errors"
+      ],
+      "title": "ModelCatalog",
+      "type": "object"
+     },
      "NewChapter": {
       "additionalProperties": false,
       "properties": {
@@ -9937,6 +10195,36 @@ window.TC_DOCS.generated = {
        "next_cursor"
       ],
       "title": "RequirementsVersionPage",
+      "type": "object"
+     },
+     "Resolved": {
+      "additionalProperties": false,
+      "properties": {
+       "choice": {
+        "$ref": "#/components/schemas/Choice-Output"
+       },
+       "model_id": {
+        "title": "Model Id",
+        "type": "string"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "choice",
+       "model_id",
+       "version"
+      ],
+      "title": "Resolved",
       "type": "object"
      },
      "ReviewFinding": {
@@ -17601,6 +17889,47 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/experiment-models": {
+     "get": {
+      "description": "認証済みの候補、対応する役と既定の構成。",
+      "operationId": "experiment_models",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ModelCatalog"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Experiment Models",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/experiments": {
      "post": {
       "description": "問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。\n\nstart なら計画のループを始める（利用枠を使う）。同じ実験の本がもうあれば、何も作らずに 409。\n問題のセットがなければ 404、書き換えられていれば 400。",
@@ -19188,6 +19517,10 @@ window.TC_DOCS.generated = {
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
   },
   {
+   "path": "evertome/entrypoints/model_catalog.py",
+   "summary": "認証済みのモデル一覧のみを使用する。推論で利用可否を試さない。"
+  },
+  {
    "path": "evertome/entrypoints/observing.py",
    "summary": "観測の基盤を組み立てる（#503。ADR 0091）。"
   },
@@ -20391,7 +20724,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
+    "create(name, simulate, book_id, experiment, model_lineup, model_snapshot, problem_set)",
     "change_id(book, new_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
@@ -20661,7 +20994,7 @@ window.TC_DOCS.generated = {
     "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
-    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
+    "create(name, simulate, book_id, experiment, model_lineup, model_snapshot, problem_set)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
     "change_id(book, new_id)",
