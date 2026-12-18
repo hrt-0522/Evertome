@@ -84,3 +84,9 @@ generation/application/site/lessons.py が節と項目の印を展開する。fl
 ### 読者の整数計算を専用 Worker で解釈する
 
 site/editor.js は操作ごとに静的な python-int.js を Worker として起動し、停止・初期化・終了・1秒経過で破棄する。入力は Python の整数代入・単一演算・print と限定した反復だけを解釈する。出力は1024文字まで。（[ADR 0112](../adr/0112-python-integer-worker.md)）
+
+### 勾配降下のアニメーション
+
+generation/domain/design.py の Gradient は損失 x² の更新列を計算して最終値と照合する。
+site/lessons.py は数表と SVG を同じ列から作り、gradient.js はキー操作やタイマーで表示する行を選ぶ。
+動きを抑える設定では連続再生を止める。JavaScript が無効でも数表を開ける。

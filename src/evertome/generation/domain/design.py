@@ -6,6 +6,7 @@
 """
 
 import keyword
+import math
 import operator
 import re
 from typing import Annotated, Any, Literal
@@ -166,18 +167,37 @@ class Editor(BaseModel, extra="forbid"):
         return self
 
 
+class Gradient(BaseModel, extra="forbid", allow_inf_nan=False):
+    start: float = Field(ge=-100, le=100)
+    rate: float = Field(gt=0, le=1.5)
+    steps: int = Field(ge=1, le=20)
+    expected: float
+
+    def positions(self) -> list[float]:
+        return [self.start * (1 - 2 * self.rate) ** i for i in range(self.steps + 1)]
+
+    @model_validator(mode="after")
+    def check_result(self) -> "Gradient":
+        if not math.isclose(self.positions()[-1], self.expected, abs_tol=1e-10):
+            raise ValueError("勾配降下の最終値と期待値が不一致")
+        return self
+
+
 class Explanation(BaseModel, extra="forbid"):
     topic: Text
     goal: Text
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
     reason: Text
     fallback: Text
+    animation: Gradient | None = None
     editor: Editor | None = None
     svg: Diagram | None = None
     findings: list[MaterialFinding] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def consistent(self) -> "Explanation":
+        if self.animation and "animation" not in self.kinds:
+            raise ValueError("選択していないアニメーション")
         if self.editor and "editor" not in self.kinds:
             raise ValueError("選択していないコード")
         if self.svg and "svg" not in self.kinds:
