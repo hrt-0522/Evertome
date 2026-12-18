@@ -106,7 +106,7 @@ def create_book(ctx: Context, request: BookCreate, response: Response) -> Create
     try:
         if request.sources is not None:
             raise ApiProblem(
-                400, "sources_unavailable", "情報源の制限は実行制御の導入後に利用できます"
+                409, "sources_unavailable", "情報源の制限は実行制御の導入後に利用できます"
             )
         ctx.catalog.validate_sources(request.sources)
         created = create_new_book(
@@ -227,7 +227,7 @@ def update_book_settings(
     try:
         if request.sources is not None:
             raise ApiProblem(
-                400, "sources_unavailable", "情報源の制限は実行制御の導入後に利用できます"
+                409, "sources_unavailable", "情報源の制限は実行制御の導入後に利用できます"
             )
         current = settings_of(services)
         if request.sources is not None:
