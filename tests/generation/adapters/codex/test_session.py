@@ -43,3 +43,11 @@ def test_workers_serialize(tmp_path):
 
     asyncio.run(run())
     assert visits == [1, 1, 2, 2]
+
+
+def test_transport(tmp_path):
+    from evertome.generation.adapters.codex.session import transport
+
+    assert transport(tmp_path, "stdio") == ["--listen", "stdio://"]
+    with pytest.raises(Exception, match="通信"):
+        transport(tmp_path, "proxy")

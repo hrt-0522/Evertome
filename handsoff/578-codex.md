@@ -10,3 +10,8 @@
 - 検証：pytest -k 'session or limit or resume' 20 passed、ruff。実推論・検査精度実験は対象外。専用サーバー起動とログインは運用者が実施。
 - 残件の Issue：https://github.com/hrt-0522/Evertome/issues/575
 - 次の一手：担当者が依存順に差分を確認する。
+
+## 2026-12-18 10:56 UTC — #593 接続検証
+
+- CLI 0.172.0-alpha.2 で proxy --sock を確認。ネット接続を遮断し空の専用領域で試したが、Unix ソケットは所有者・0700 の検査で起動拒否。
+- 明示選択の stdio 経由で initialize、account/read（未認証）、model/list 成功。候補の利用権と推論は未検証。#575 では認証後のみ提示する。

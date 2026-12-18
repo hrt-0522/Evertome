@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+from evertome.common.environment import setting
 from evertome.generation.adapters.app_data import default_data_dir
 from evertome.workflow.runtime.limits import RateLimited
 
@@ -101,17 +102,14 @@ async def connect() -> AsyncIterator[Session]:
     home = default_data_dir() / "codex"
     try:
         async with exclusive(home), asyncio.timeout(1800):
-            socket = home / "server.sock"
-            if not socket.is_socket():
-                raise failure("connection")
             proc = await asyncio.create_subprocess_exec(
                 "codex",
                 "app-server",
-                "proxy",
-                "--sock",
-                str(socket),
+                *transport(home, setting("CODEX_TRANSPORT") or "proxy"),
+                cwd=home,
                 env={
                     "CODEX_HOME": str(home),
+                    "HOME": str(home),
                     "PATH": os.defpath if "PATH" not in os.environ else os.environ["PATH"],
                 },
                 stdin=asyncio.subprocess.PIPE,
@@ -133,3 +131,12 @@ async def connect() -> AsyncIterator[Session]:
                 await proc.wait()
     except (OSError, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
         raise failure("connection") from None
+
+
+def transport(home: Path, mode: str) -> list[str]:
+    socket = home / "server.sock"
+    if mode == "stdio" and not socket.exists():
+        return ["--listen", "stdio://"]
+    if mode == "proxy" and socket.is_socket():
+        return ["proxy", "--sock", str(socket)]
+    raise failure("connection")
