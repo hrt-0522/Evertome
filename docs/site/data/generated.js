@@ -19452,6 +19452,10 @@ window.TC_DOCS.generated = {
    "summary": "修正項目の読み書き（revise/items.json）。"
   },
   {
+   "path": "evertome/generation/adapters/storage/source_snapshot.py",
+   "summary": "再開時も最初の許可を上限にする。"
+  },
+  {
    "path": "evertome/generation/adapters/versioning/__init__.py",
    "summary": "本のバージョンの記録（#86）。"
   },
@@ -19854,6 +19858,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/domain/revisions.py",
    "summary": "修正項目（本のフォルダの revise/items.json）。"
+  },
+  {
+   "path": "evertome/generation/domain/sources.py",
+   "summary": "本の取得許可。未設定だけを呼び出し側で従来の処理に渡す。"
   },
   {
    "path": "evertome/generation/domain/triage.py",

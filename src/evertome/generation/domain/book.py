@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.publishing import SLUG_PATTERN
+from evertome.generation.domain.sources import Policy
 
 # 本の ID（books/ の下のフォルダ名）の規則。公開用の名前と同じく英小文字・数字・ハイフン（#207）。
 # 題（日本語でよい）とは分け、作ったあとは変えない
@@ -41,6 +42,7 @@ class BookMeta(BaseModel):
     publish_slug: str = ""  # 公開用の名前（#74）
     former_ids: list[str] = Field(default_factory=list)  # 前の ID（#207）
     site_frozen: bool = False  # 取り込んだ本で、site/ を書き出しで変えない（#242）
+    sources: Policy | None = None
     verify_code: bool = False  # 章のコードを検証役が動かして確かめるか（既定は切。#68）
     verify_domains: list[str] = Field(default_factory=list)  # 検証役が取りに行ってよい置き場（#91）
     auto_revise: bool = True  # 採用した修正項目を自動で直すか

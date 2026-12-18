@@ -35,7 +35,7 @@
 | C-20 | Anthropic（Claude） | すべてのエージェント | 1 節の規約と利用枠。モデルの名前と SDK の変更に合わせる | [ADR 0007](../adr/0007-move-to-agent-sdk.md)・[0009](../adr/0009-personal-use-subscription.md) |
 | C-21 | GitHub | 道具のリポジトリ・Issue・CI・自動マージ。本ごとの控え。公開用のリポジトリ | 個人の非公開リポジトリなので、マージキューが使えない（自動マージは GitHub Actions で作った）。ブランチの保護は GitHub Pro にして使う（main のルールセット。[operations/github.md](../operations/github.md)）。自動マージの GITHUB_TOKEN では .github/workflows を書き換えられない。クラウドの Claude からはリポジトリを作れないので、控えのリポジトリは Mac の gh で作る | [ADR 0027](../adr/0027-automerge-with-actions.md)・[0030](../adr/0030-per-book-git-history.md)、[contributing.md](../development/contributing.md) 0 節 |
 | C-22 | Cloudflare Pages | 本のサイトを出す | 公開用の GitHub リポジトリを Pages が見る形。Cloudflare の鍵は手元に置かない | [ADR 0028](../adr/0028-publish-on-cloudflare-pages.md) |
-| C-23 | Web の検索と取得 | 要件定義の調査、出典の確認 | 出典は更新され続ける公式の資料。写しを持たず、その場で検索と取得をする（RAG は使わない） | [ADR 0013](../adr/0013-decision-ledger.md)・[0035](../adr/0035-record-visited-links.md) |
+| C-23 | Web の検索と取得 | 要件定義の調査、出典の確認 | 出典は更新され続ける公式の資料。写しを持たず、その場で検索と取得をする。指定資料群の検索は [ADR 0113](../adr/0113-book-sources.md) に従う | [ADR 0013](../adr/0013-decision-ledger.md)・[0035](../adr/0035-record-visited-links.md) |
 | C-24 | パッケージの置き場（PyPI・npm） | コードの検証役が使う | 検証役の通信は、パッケージの置き場と、本ごとに許したデータの置き場だけ。有料の API とクラウドにはつながない | [ADR 0026](../adr/0026-code-verifier-in-sandbox.md) |
 | C-25 | Tailscale | 外から画面を開く | まだつないでいない | [ロードマップ](roadmap/2026-12-08.md) 6.1 節 |
 
