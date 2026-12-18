@@ -1994,6 +1994,8 @@ export interface components {
              * @default
              */
             slug?: string;
+            /** @description 未設定なら従来の Web、空の routes は取得なし */
+            sources?: components["schemas"]["Policy"] | null;
         } & (unknown & unknown);
         /**
          * BookIdChange
@@ -2114,6 +2116,8 @@ export interface components {
              * @description 公開用の名前（公開したサイトの URL のフォルダ名）
              */
             publish_slug: string;
+            /** @description 未設定なら従来の Web、空の routes は取得なし */
+            sources: components["schemas"]["Policy"] | null;
             /**
              * Verify Code
              * @description 章のコードを検証役が動かして確かめるか
@@ -2134,6 +2138,8 @@ export interface components {
             auto_revise?: boolean | null;
             /** Publish Slug */
             publish_slug?: string | null;
+            /** @description 未設定なら従来の Web、空の routes は取得なし */
+            sources?: components["schemas"]["Policy"] | null;
             /** Verify Code */
             verify_code?: boolean | null;
             /**
@@ -4517,6 +4523,14 @@ export interface components {
             /** Items */
             items: components["schemas"]["PlanDocument"][];
         };
+        /** Policy */
+        Policy: {
+            /**
+             * Routes
+             * @default []
+             */
+            routes?: components["schemas"]["Route"][];
+        };
         /**
          * PreviewConditions
          * @description テスト公開に出ている本のバージョンの、公開の条件（見せるだけで、公開は止めない）。
@@ -5209,6 +5223,32 @@ export interface components {
              * @description 要約（ないときは空）
              */
             summary: string;
+        };
+        /** Route */
+        Route: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "web" | "rag" | "mcp";
+            /**
+             * Mode
+             * @default exact
+             * @enum {string}
+             */
+            mode?: "exact" | "tree" | "host" | "subdomains";
+            /** Target */
+            target: string;
+            /**
+             * Tool
+             * @default
+             */
+            tool?: string;
+            /**
+             * Uri
+             * @default
+             */
+            uri?: string;
         };
         /**
          * RunDetail

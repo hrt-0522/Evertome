@@ -3694,6 +3694,17 @@ window.TC_DOCS.generated = {
         "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)?$",
         "title": "Slug",
         "type": "string"
+       },
+       "sources": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Policy"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "未設定なら従来の Web、空の routes は取得なし"
        }
       },
       "required": [
@@ -3917,6 +3928,17 @@ window.TC_DOCS.generated = {
         "title": "Publish Slug",
         "type": "string"
        },
+       "sources": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Policy"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "未設定なら従来の Web、空の routes は取得なし"
+       },
        "verify_code": {
         "description": "章のコードを検証役が動かして確かめるか",
         "title": "Verify Code",
@@ -3932,6 +3954,7 @@ window.TC_DOCS.generated = {
        }
       },
       "required": [
+       "sources",
        "verify_code",
        "verify_domains",
        "auto_revise",
@@ -3967,6 +3990,17 @@ window.TC_DOCS.generated = {
          }
         ],
         "title": "Publish Slug"
+       },
+       "sources": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Policy"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "未設定なら従来の Web、空の routes は取得なし"
        },
        "verify_code": {
         "anyOf": [
@@ -9222,6 +9256,22 @@ window.TC_DOCS.generated = {
       "title": "PlanDocuments",
       "type": "object"
      },
+     "Policy": {
+      "additionalProperties": false,
+      "properties": {
+       "routes": {
+        "default": [],
+        "items": {
+         "$ref": "#/components/schemas/Route"
+        },
+        "maxItems": 16,
+        "title": "Routes",
+        "type": "array"
+       }
+      },
+      "title": "Policy",
+      "type": "object"
+     },
      "PreviewConditions": {
       "additionalProperties": false,
       "description": "テスト公開に出ている本のバージョンの、公開の条件（見せるだけで、公開は止めない）。",
@@ -10751,6 +10801,53 @@ window.TC_DOCS.generated = {
        "errors"
       ],
       "title": "RoundReview",
+      "type": "object"
+     },
+     "Route": {
+      "additionalProperties": false,
+      "properties": {
+       "kind": {
+        "enum": [
+         "web",
+         "rag",
+         "mcp"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "mode": {
+        "default": "exact",
+        "enum": [
+         "exact",
+         "tree",
+         "host",
+         "subdomains"
+        ],
+        "title": "Mode",
+        "type": "string"
+       },
+       "target": {
+        "maxLength": 512,
+        "minLength": 1,
+        "title": "Target",
+        "type": "string"
+       },
+       "tool": {
+        "default": "",
+        "title": "Tool",
+        "type": "string"
+       },
+       "uri": {
+        "default": "",
+        "title": "Uri",
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "target"
+      ],
+      "title": "Route",
       "type": "object"
      },
      "RunDetail": {
@@ -19384,6 +19481,10 @@ window.TC_DOCS.generated = {
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
   {
+   "path": "evertome/generation/adapters/source_access.py",
+   "summary": "運用環境の権限を読み直す。接続情報・主体は book.json から受け取らない。"
+  },
+  {
    "path": "evertome/generation/adapters/source_mcp.py",
    "summary": "Streamable HTTP の JSON 応答を使う読み取り専用クライアント。"
   },
@@ -20398,7 +20499,8 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
+    "validate_sources(policy, verify_code)",
+    "create(name, simulate, book_id, experiment, model_lineup, problem_set, sources)",
     "change_id(book, new_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
@@ -20663,12 +20765,13 @@ window.TC_DOCS.generated = {
     "books_dir"
    ],
    "methods": [
+    "validate_sources(policy, verify_code)",
     "books()",
     "get(book_id)",
     "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
-    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
+    "create(name, simulate, book_id, experiment, model_lineup, problem_set, sources)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
     "change_id(book, new_id)",

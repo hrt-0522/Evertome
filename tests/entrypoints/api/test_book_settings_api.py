@@ -12,6 +12,7 @@ def test_settings_have_defaults_and_an_etag(client, library):
     body = response.json()
     assert body == {
         "verify_code": False,
+        "sources": None,
         "verify_domains": [],
         "auto_revise": True,
         "publish_slug": "",
@@ -84,3 +85,16 @@ def test_unknown_settings_are_refused(client, library, headers):
     book = library.create("本", simulate=True)
     response = patch_settings(client, book.id, headers, verify_cod=True)
     assert (response.status_code, response.json()["code"]) == (422, "validation_failed")
+
+
+def test_unreleased_sources(client, library, headers):
+    before = library.books()
+    request = {"name": "限定", "simulate": True, "sources": {}}
+    response = client.post("/api/v1/books", json=request, headers=headers)
+    assert response.status_code == 409
+    assert library.books() == before
+    book = library.create("従来", simulate=True)
+    original = book.paths.meta_path.read_bytes()
+    for sources in ({}, {"routes": [{"kind": "web", "target": "docs.example.com"}]}):
+        assert patch_settings(client, book.id, headers, sources=sources).status_code == 409
+        assert book.paths.meta_path.read_bytes() == original

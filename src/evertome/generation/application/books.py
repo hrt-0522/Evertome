@@ -402,6 +402,7 @@ def book_settings(services: BookServices) -> dict[str, Any]:
     """
     meta = settings_of(services)
     return {
+        "sources": meta.sources.model_dump(mode="json") if meta.sources else None,
         "verify_code": meta.verify_code,
         "verify_domains": list(meta.verify_domains),
         "auto_revise": meta.auto_revise,

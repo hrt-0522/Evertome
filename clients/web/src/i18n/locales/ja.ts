@@ -4,6 +4,32 @@
  * {{name}} は差し込む値。
  */
 export const ja = {
+  sourceSelection: {
+    title: "本の情報源",
+    limit: "情報源を限定する",
+    legacy: "未設定 · 従来の Web を利用",
+    empty: "取得なし · 根拠不足は要確認",
+    url: "URL またはホスト",
+    collection: "資料群",
+    server: "接続先",
+    sampleRag: "資料群 training",
+    sampleMcp: "接続先 handbook",
+    remove: "除外",
+    scope: "Web の範囲",
+    host: "ホスト完全一致",
+    children: "サブドメインを含む",
+    exact: "URL 一致",
+    tree: "パス配下",
+    example: "完全一致では api.docs.example.com は対象外。/guide/ 配下に /guide-old/ は含みません。",
+    uri: "リソース URI",
+    operation: "読み取り操作",
+    only: "URI のみ",
+    add: "{{kind}} を追加",
+    note: "登録済みの資料群・URI だけを指定してください。コード検証は併用できません。停止後に変更し、再開時は開始時との共通範囲を使います。",
+    separate: "モデルへの送信先・本の公開先は別設定です。",
+    saved: "情報源を保存しました",
+    save: "情報源を保存",
+  },
   common: {
     loading: "読み込み中…",
     close: "閉じる",

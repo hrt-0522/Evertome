@@ -607,6 +607,17 @@
             "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)?$",
             "title": "Slug",
             "type": "string"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "未設定なら従来の Web、空の routes は取得なし"
           }
         },
         "required": [
@@ -830,6 +841,17 @@
             "title": "Publish Slug",
             "type": "string"
           },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "未設定なら従来の Web、空の routes は取得なし"
+          },
           "verify_code": {
             "description": "章のコードを検証役が動かして確かめるか",
             "title": "Verify Code",
@@ -845,6 +867,7 @@
           }
         },
         "required": [
+          "sources",
           "verify_code",
           "verify_domains",
           "auto_revise",
@@ -880,6 +903,17 @@
               }
             ],
             "title": "Publish Slug"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "未設定なら従来の Web、空の routes は取得なし"
           },
           "verify_code": {
             "anyOf": [
@@ -6135,6 +6169,22 @@
         "title": "PlanDocuments",
         "type": "object"
       },
+      "Policy": {
+        "additionalProperties": false,
+        "properties": {
+          "routes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "maxItems": 16,
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "title": "Policy",
+        "type": "object"
+      },
       "PreviewConditions": {
         "additionalProperties": false,
         "description": "テスト公開に出ている本のバージョンの、公開の条件（見せるだけで、公開は止めない）。",
@@ -7664,6 +7714,53 @@
           "errors"
         ],
         "title": "RoundReview",
+        "type": "object"
+      },
+      "Route": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "web",
+              "rag",
+              "mcp"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "default": "exact",
+            "enum": [
+              "exact",
+              "tree",
+              "host",
+              "subdomains"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          },
+          "tool": {
+            "default": "",
+            "title": "Tool",
+            "type": "string"
+          },
+          "uri": {
+            "default": "",
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target"
+        ],
+        "title": "Route",
         "type": "object"
       },
       "RunDetail": {

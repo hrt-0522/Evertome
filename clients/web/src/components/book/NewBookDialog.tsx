@@ -1,3 +1,5 @@
+import { Sources } from "./Sources";
+import type { Schemas } from "../../api/models";
 import { useTranslation } from "react-i18next";
 import { FlaskConical, FolderPlus } from "lucide-react";
 import { useState } from "react";
@@ -22,6 +24,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [simulate, setSimulate] = useState(false);
+  const [sources, setSources] = useState<Schemas["Policy"] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 本は作れたが、控えのリポジトリを作れなかったとき：その理由と、作った本
@@ -40,7 +43,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      const summary = await api.createBook({ name: name.trim(), slug: slugText, simulate });
+      const summary = await api.createBook({ name: name.trim(), slug: slugText, sources, simulate });
       if (summary.backup_error) setBackupError({ bookId: summary.book.id, message: summary.backup_error });
       else openIntake(summary.book.id);
     } catch (caught) {
@@ -53,7 +56,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
   // 閉じ込め・Escape・外を押して閉じるは、部品（Dialog）に任せる（#370、ADR 0051）
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <FolderPlus size={18} className="text-primary" />
@@ -123,6 +126,7 @@ export function NewBookDialog({ onClose }: { onClose: () => void }) {
                 <span className="text-muted-foreground block text-[12px]">{t("newBook.simulateAbout")}</span>
               </span>
             </label>
+            <Sources value={sources} onChange={setSources} />
             {error && (
               <Alert variant="destructive">
                 <AlertDescription>{error}</AlertDescription>

@@ -1,3 +1,4 @@
+import { SourceSettings } from "../components/book/Sources";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
@@ -38,6 +39,7 @@ export function BookSettingsPage({ summary, reload }: { summary: BookSummary; re
           <BookIdMigration bookId={book.id} suggestion={book.publish_slug} etag={summary.etag} />
         )}
       </SettingsSection>
+      <SourceSettings key={book.id} settings={summary.settings} bookId={book.id} reload={reload} />
       <SettingsSection title={t("bookSettings.verify")}>
         <VerifyCodeToggle
           bookId={book.id}
