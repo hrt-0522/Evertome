@@ -19336,6 +19336,14 @@ window.TC_DOCS.generated = {
    "summary": "Anthropic の usage を、記録の名前（約束 2）の属性にする。"
   },
   {
+   "path": "evertome/generation/adapters/codex/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "evertome/generation/adapters/codex/session.py",
+   "summary": "専用 app-server だけが認証を管理する。各ワーカーはローカルの proxy で接続する。"
+  },
+  {
    "path": "evertome/generation/adapters/documents/__init__.py",
    "summary": "人が渡した文書を、エージェントが読める形にする（PDF の文字起こし）。"
   },
