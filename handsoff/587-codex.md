@@ -10,3 +10,9 @@
 - 検証：先行2件失敗後、サイト・教材22件成功。配信 CSP 下の Chromium でキー、数値、座標、静的代替を確認。
 - 残件の Issue：[#574](https://github.com/hrt-0522/Evertome/issues/574)
 - 次の一手：担当者が依存順に差分をレビューする。自動マージは設定しない。
+
+## 2026-12-18 16:37 UTC — リリース準備（#597）
+
+- 担当 Codex、feat/587-gradient-animation。#605 の負荷時に停止前に次のコマに進む失敗を再現。#597 起点で停止中の1500msと再開後の750msごとの値を確認。本体に変更なし。
+- 検証：Chromium 1 passed, 10 deselected in 23.21s、Ruff、文書鮮度 OK。
+- 次の一手：[親 Issue #574](https://github.com/hrt-0522/Evertome/issues/574) の順にレビュー。Draft のまま維持。
