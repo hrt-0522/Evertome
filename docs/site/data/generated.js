@@ -20008,7 +20008,8 @@ window.TC_DOCS.generated = {
     "site_frozen: bool",
     "experiment: bool",
     "model_lineup: str",
-    "problem_set: str"
+    "problem_set: str",
+    "model_snapshot: RoleModels | None"
    ],
    "methods": [
     "paths",
