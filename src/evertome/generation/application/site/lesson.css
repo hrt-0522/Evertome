@@ -10,3 +10,4 @@
 .lesson-gradient button { color:white; background:#185953; padding:.4rem .7rem; border-radius:.3rem; margin:.5rem 0; }
 .lesson-gradient button:disabled { opacity:.55; }
 .lesson-video video { display:block; width:100%; max-width:40rem; margin:auto; }
+.lesson-rate input { max-width:100%; width:8rem; background:white; border:1px solid #527771; padding:.35rem; }
