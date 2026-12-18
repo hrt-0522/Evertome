@@ -80,3 +80,7 @@ generation/domain/design.py の節の points に説明、目標、教材の順�
 ### 教材を章の組み立て時に静的ファイルへ展開する
 
 generation/application/site/lessons.py が節と項目の印を展開する。flow-v1 は平文の手順だけを受け取り SVG を直接作る。章の検査とバージョンからの再構築は同じ処理を通り、既刊の HTML 図は従来の PNG にする。（[ADR 0111](../adr/0111-static-templates.md)）
+
+### 読者の整数計算を専用 Worker で解釈する
+
+site/editor.js は操作ごとに静的な python-int.js を Worker として起動し、停止・初期化・終了・1秒経過で破棄する。入力は Python の整数代入・単一演算・print と限定した反復だけを解釈する。出力は1024文字まで。（[ADR 0112](../adr/0112-python-integer-worker.md)）

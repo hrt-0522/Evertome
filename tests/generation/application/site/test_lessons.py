@@ -143,3 +143,65 @@ def test_responsive_svg(tmp_path, reader):
     assert image.evaluate("img => img.naturalWidth > 0 && img.width <= 360")
     page.set_viewport_size({"width": 1200, "height": 800})
     assert image.evaluate("img => img.width <= 448")
+
+
+EDITOR = dict(
+    language="python-int-v1",
+    source="x = 4\ng = 2 * x\nstep = g // 4\nprint(x - step)",
+    expected="2",
+)
+
+
+@needs_tools("chromium")
+def test_editor(tmp_path, reader):
+    services = lesson(tmp_path, editor=EDITOR)
+    assert machine_check(services, "ch01") == []
+    release(services.paths, tmp_path)
+    page, url = reader
+    page.goto(url)
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    frame = page.locator(".lesson-editor")
+    code = frame.locator("textarea")
+    run = frame.get_by_text("実行", exact=True)
+    output = frame.locator("output")
+    from playwright.sync_api import expect
+
+    expect(frame).to_contain_text("Python の一部")
+    run.click()
+    expect(output).to_have_text("2")
+    for source, result in [
+        ("a = 2\nprint(a * 3)", "6"),
+        ("print(-5 // 2)", "-3"),
+        ("print(1 // 0)", "エラー"),
+        ("fetch(document.cookie)", "エラー"),
+        ("while True:\n    pass", "時間切れ"),
+        ("while True:\n    print(1)", "出力上限"),
+    ]:
+        code.fill(source)
+        run.click()
+        expect(output).to_have_text(result)
+    code.fill("while True:\n    pass")
+    run.click()
+    frame.get_by_text("停止").click()
+    expect(output).to_have_text("停止しました")
+    frame.get_by_text("初期化").click()
+    expect(code).to_have_value(EDITOR["source"])
+    run.click()
+    expect(output).to_have_text("2")
+    assert requests and all(url.endswith("/assets/python-int.js") for url in requests)
+    offline = page.context.browser.new_page(java_script_enabled=False)
+    offline.goto(url)
+    expect(offline.locator("code")).to_have_text(EDITOR["source"])
+
+
+def test_unsupported_editor(tmp_path):
+    services = lesson(tmp_path, editor=dict(EDITOR, language="javascript", source="<script>"))
+    assert build_site_from_sources(services) == []
+    page = services.paths.page_path("ch01").read_text()
+    assert "&lt;script&gt;" in page and "editor.js" not in page
+
+
+def test_bad_expected_output(tmp_path):
+    services = lesson(tmp_path, editor=dict(EDITOR, expected="3"))
+    assert "不一致" in str(machine_check(services, "ch01"))

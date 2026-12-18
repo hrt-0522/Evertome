@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from evertome.generation.domain.design import Diagram, Explanation
+from evertome.generation.domain.design import Diagram, Editor, Explanation
 from evertome.generation.domain.layout import BookPaths
 
 
@@ -40,11 +40,31 @@ def diagram(paths: BookPaths, name: str, spec: Diagram) -> str:
     )
 
 
+def editor(spec: Editor) -> str:
+    source = escape(spec.source)
+    listing = f"<pre><code>{source}</code></pre><p>期待する出力：{escape(spec.expected)}</p>"
+    if spec.language != "python-int-v1":
+        return f"<p>{escape(spec.language)}（表示のみ）</p>" + listing
+    return (
+        listing + '<section class="lesson-editor">'
+        "<p>Python の一部だけを実行します。9桁以内の整数、変数への代入、print(式)。"
+        "変数は英小文字で始め、英小文字・数字・_ を使います。1行1文、式の + - * // は1回まで。"
+        "末尾の while True: は次の行に空白4個と pass または print(式) のみ。"
+        "最大2048文字、1秒、出力1024文字。外部通信や import は使えません。</p>"
+        '<label>計算を変更<textarea rows="5" maxlength="2048" spellcheck="false">'
+        f"{source}</textarea></label>"
+        "<div hidden><button>実行</button> <button disabled>停止</button> "
+        '<button>初期化</button></div><output aria-live="polite"></output></section>'
+    )
+
+
 def render(paths: BookPaths, name: str, point: Explanation) -> str:
     blocks = []
     for kind in point.kinds:
         if kind == "svg" and point.svg:
             blocks.append(diagram(paths, name, point.svg))
+        elif kind == "editor" and point.editor:
+            blocks.append(editor(point.editor))
         else:
             blocks.append(f"<p>{escape(point.fallback)}</p>")
     return "".join(dict.fromkeys(blocks))
@@ -76,7 +96,10 @@ def insert(
                 problems.append(f"教材 {chapter} {marker}：{exc}")
     if "<!--material:" in body and not problems:
         problems.append(f"教材 {chapter}：設計にない印")
-    if 'class="lesson-diagram"' in body:
+    if 'class="lesson-editor"' in body:
+        asset(paths, "python-int.js")
+        body += asset(paths, "editor.js")
+    if 'class="lesson-diagram"' in body or 'class="lesson-editor"' in body:
         body = asset(paths, "lesson.css") + body
     return body, problems
 

@@ -5,6 +5,8 @@
 設計書の機械の検査（check_outline・check_part）もここに置く。決まった手順なので、プログラムで行う。
 """
 
+import keyword
+import operator
 import re
 from typing import Annotated, Any, Literal
 
@@ -112,17 +114,72 @@ class Diagram(BaseModel, extra="forbid"):
         return self
 
 
+ATOM = r"(?:-?(?:0|[1-9][0-9]{0,8})|[a-z][a-z0-9_]*)"
+EXPR = re.compile(rf"({ATOM})(?: *([+*-]|//) *({ATOM}))?")
+OPS = {"+": operator.add, "-": operator.sub, "*": operator.mul, "//": operator.floordiv}
+
+
+class Editor(BaseModel, extra="forbid"):
+    language: Text
+    source: Text = Field(max_length=2048)
+    expected: Text = Field(max_length=1024)
+
+    @model_validator(mode="after")
+    def check_example(self) -> "Editor":
+        """配布する初期例は直線的な計算だけ。読者の入力は専用 Worker で扱う。"""
+        if self.language != "python-int-v1":
+            return self
+        values: dict[str, int] = {}
+        output = []
+
+        def value(token: str) -> int:
+            if token in values:
+                return values[token]
+            return int(token)
+
+        for line in self.source.split("\n"):
+            assign = re.fullmatch(r"([a-z][a-z0-9_]*) *= *(.+)", line)
+            show = re.fullmatch(r"print\((.+)\)", line)
+            if assign and not keyword.iskeyword(assign[1]) and assign[1] != "print":
+                expr = assign[2]
+            elif show:
+                expr = show[1]
+            else:
+                raise ValueError("整数の代入と print だけを使う")
+            match = EXPR.fullmatch(expr)
+            if not match:
+                raise ValueError("式の演算は1回まで")
+            n = value(match[1])
+            if match[2]:
+                b = value(match[3])
+                if match[2] == "//" and not b:
+                    raise ValueError("ゼロ除算")
+                n = OPS[match[2]](n, b)
+            if abs(n) > 999999999:
+                raise ValueError("整数は9桁以内")
+            if assign:
+                values[assign[1]] = n
+            else:
+                output.append(str(n))
+        if "\n".join(output) != self.expected:
+            raise ValueError("期待する出力と計算結果が不一致")
+        return self
+
+
 class Explanation(BaseModel, extra="forbid"):
     topic: Text
     goal: Text
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
     reason: Text
     fallback: Text
+    editor: Editor | None = None
     svg: Diagram | None = None
     findings: list[MaterialFinding] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def consistent(self) -> "Explanation":
+        if self.editor and "editor" not in self.kinds:
+            raise ValueError("選択していないコード")
         if self.svg and "svg" not in self.kinds:
             raise ValueError("選択していない図")
         if len(set(self.kinds)) != len(self.kinds):
