@@ -200,6 +200,7 @@ async def run_planner(
         allowed_tools=READ_TOOLS,
         model=resolve_models(settings_of(services))["planner"],
         agent_name="planner",
+        source_question="設計の対象：" + str(targets),
         max_turns=MAX_TURNS,
         cwd=services.paths.root,
         output_schema=ChapterDetails.model_json_schema(),

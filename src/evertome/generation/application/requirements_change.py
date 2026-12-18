@@ -222,6 +222,8 @@ async def run_assessor(services: BookServices, previous: int, version: int) -> I
         allowed_tools=READ_TOOLS,
         model=PRODUCTION["requirements"],
         agent_name="requirements",
+        source_question="要件の変更を評価："
+        + str(version_requirements(services, version).get("title", "")),
         max_turns=MAX_TURNS,
         cwd=services.paths.root,
         output_schema=ImpactReport.model_json_schema(),

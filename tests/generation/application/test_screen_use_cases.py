@@ -46,6 +46,7 @@ def test_book_summary_lists_every_part_of_the_book(services):
     # 修正項目は既定で自動で直す。公開用の名前は空。印は book.json の中身から作る（#144）
     assert summary["settings"] == {
         "verify_code": False,
+        "sources": None,
         "verify_domains": [],
         "auto_revise": True,
         "publish_slug": "",

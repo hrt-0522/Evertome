@@ -71,3 +71,45 @@
 - CLI・MCP・デスクトップ・スマホのアプリからのログインは、これから足します（今はまだ使えません）
 
 開けるようにする手順は [準備する](../getting-started/setup.md#ほかの端末から開く) にあります。
+
+## 本の情報源
+
+作成時または停止中の設定で、情報源を限定するにチェックします。Web を追加、RAG を追加、MCP を追加で使うものを並べます。不要な行は除外し、既存の本では情報源を保存します。空なら取得しません。未設定の本は従来の Web 検索を続けます。モデルへの送信、控え、公開はそれぞれ別の設定です。
+
+Web の範囲で完全一致か配下を選びます。MCP は接続先、リソース URI、読み取り操作を指定します。
+
+### 資料群を用意する
+
+サーバーとワーカーを動かす人が、原文を UTF-8 のテキストで用意します。改ページはフォームフィードです。次の例は uv sync 済みの Evertome のルートから始めます。練習用の一時フォルダを作るので、本番では永続保存できる非公開の場所に置き換えてください。索引と原文は本や公開フォルダの外に置いてください。
+
+```sh
+. .venv/bin/activate
+cd "$(mktemp -d)" || exit 1
+export EVERTOME_RAG_DB="$PWD/training.sqlite"
+export EVERTOME_RAG_READER=trainee
+printf '制度の概要\f更新期限は申請から十日です。\n' > guide.txt
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v1 guide.txt trainee
+```
+
+サーバーとワーカーを同じ環境変数で起動します。閲覧者はこのサーバーで共通です。閲覧権の異なる人には同じ環境を使わないでください。RAG の資料群に training を入力し、章の題を更新期限にすると、資料 guide の v1、2 ページ目の断片を引けます。表示名や検索語に機密を含めないでください。
+
+本文を更新するときは同じ資料 ID で取り込み直します。最後に並べた閲覧者で権限も置き換わります。次は新版への更新、trainee の権限取り消し、削除を順に試す例です。
+
+```sh
+printf '更新期限は申請から五日です。\n' > guide.txt
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v2 guide.txt trainee manager
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v2 guide.txt manager
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide delete
+```
+
+### 選び方と確認
+
+- Web は HTTPS 標準ポートに限ります。docs.example.com のホスト完全一致では blog.example.com を除外します。パス配下に https://docs.example.com/guide/ を指定すると /guide-old/ は対象外です。指定ページとそこからたどれる許可リンク最大3件を検索します。
+- MCP は運用者がサーバーとワーカーの EVERTOME_MCP_SERVERS に読み取り専用の接続を登録します。例は下記です。本には handbook と manual://hr/policy を入力します。検索を選ぶ場合は読み取り専用と確認済みの search を登録します。トークン自体は本に入力しません。
+- Web の行を追加しなければ RAG と MCP だけを併用できます。コード検証や Codex 実行器とは併用できません。制限なしへの自動復帰はありません。
+- 要件添付は入力であり、出典として使う原文は別途登録します。制限付き対話では他の本や以前の調査ログを引き継ぎません。章は原文の引用を中心に構成します。複数の原文が手順の前半と後半のように補い合う場合、執筆とは別の出典検査で全引用の裏付けと補完関係を確認します。矛盾や根拠不足、独立の確認ができない模擬実行は要確認です。原文と照合できない部分は章の再執筆で直します。
+- 取得の試行と採用した出典は別です。参照リンク一覧と各章の参考文献・出典検査を確認してください。変更後に再開すると開始時と同じ規則だけが有効です。追加した規則を使うには新しい実行を始めます。過去の原稿や履歴に残った引用は自動で消えません。
+
+```json
+{"handbook":{"endpoint":"https://mcp.example.org/mcp","uris":["manual://hr/policy"],"tools":["search"],"token_env":"HANDBOOK_TOKEN"}}
+```

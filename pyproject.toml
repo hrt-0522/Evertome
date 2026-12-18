@@ -11,6 +11,8 @@ dependencies = [
     "claude-agent-sdk>=0.2.178",
     "duckdb>=2.0.1",
     "fastapi>=0.115",
+    "httpx>=0.27",
+    "jsonschema>=4.26",
     "opentelemetry-api>=1.46",
     "opentelemetry-exporter-otlp-proto-http>=1.46",
     "opentelemetry-sdk>=1.46",
@@ -29,9 +31,7 @@ textbook = "evertome.entrypoints.cli:legacy_main"
 [dependency-groups]
 dev = [
     "axe-playwright-python>=0.1.10",
-    "httpx>=0.27",
     "import-linter>=2.16",
-    "jsonschema>=4.26",
     "pyright>=1.1.414",
     "pytest>=8.3",
     "pytest-asyncio>=0.24",
@@ -44,10 +44,21 @@ dev = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build]
+# uv build は sdist から wheel を作るため、画面の同梱設定は両方に適用する（#495・#619）。
+artifacts = [
+    "/src/evertome/entrypoints/api/static/index.html",
+    "/src/evertome/entrypoints/api/static/.source-id",
+    "/src/evertome/entrypoints/api/static/assets/*.js",
+    "/src/evertome/entrypoints/api/static/assets/*.css",
+    "/src/evertome/entrypoints/api/static/assets/*.woff2",
+    "/src/evertome/entrypoints/api/static/assets/*.svg",
+    "/src/evertome/entrypoints/api/static/assets/*.png",
+    "/src/evertome/entrypoints/api/static/assets/*.ico",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/evertome"]
-# ビルドした画面は git に入れない（.gitignore）が、wheel には入れる（#495）
-artifacts = ["src/evertome/entrypoints/api/static"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

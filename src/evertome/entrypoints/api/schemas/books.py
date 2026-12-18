@@ -10,6 +10,8 @@ from evertome.entrypoints.api.schemas.revisions import RevisionCounts
 from evertome.generation.application.status import YourTurnId
 from evertome.generation.application.supervisor import Desired
 from evertome.generation.domain.book import ChapterStatus
+from evertome.generation.domain.models import Resolved
+from evertome.generation.domain.sources import Policy
 from evertome.workflow.runtime.run_store import RunStatus
 
 # 送る中身の形（サーバーの確かめと同じ決まり。合わない値は 422 で、中まで届かない）
@@ -54,6 +56,8 @@ class ServerInfo(ApiModel):
 
 
 class BookInfo(ApiModel):
+    role_models: dict[str, Resolved] | None = None
+    resolved_models: dict[str, str] | None = None
     id: str = Field(description="本の ID（books/ の下のフォルダ名）")
     name: str = Field(description="画面に出す名前")
     root: str = Field(description="本のフォルダ")
@@ -169,6 +173,7 @@ class RevisionSummary(ApiModel):
 class BookSettings(ApiModel):
     """本ごとの切り替え（book.json）。"""
 
+    sources: Policy | None = Field(None, description="未設定なら従来の Web、空の routes は取得なし")
     verify_code: bool = Field(description="章のコードを検証役が動かして確かめるか")
     verify_domains: list[str] = Field(description="検証役が取りに行ってよいデータの置き場")
     auto_revise: bool = Field(description="採用した修正項目を、見回りが自動で直すか")
@@ -179,6 +184,7 @@ class BookSettings(ApiModel):
 class BookSettingsUpdate(ApiModel):
     """変える設定だけを送る。"""
 
+    sources: Policy | None = Field(None, description="未設定なら従来の Web、空の routes は取得なし")
     verify_code: bool | None = None
     verify_domains: list[Domain] | None = Field(
         default=None, description="ドメインだけ（https:// やパスは付けない）"
@@ -295,6 +301,7 @@ class BookCreate(ApiModel):
     )
 
     name: str = Field(description="本の名前", pattern=NAME_PATTERN, max_length=200)
+    sources: Policy | None = Field(None, description="未設定なら従来の Web、空の routes は取得なし")
     slug: str = Field(default="", pattern=OPTIONAL_SLUG_PATTERN, description="英語の名前")
     simulate: bool = Field(default=False, description="作り物のセッションで動かす")
     experiment: bool = Field(

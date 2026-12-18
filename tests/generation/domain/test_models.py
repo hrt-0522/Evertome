@@ -75,3 +75,46 @@ def test_role_models_is_frozen_and_reads_as_a_plain_dict():
     )
     with pytest.raises(KeyError):
         models["no_such_role"]
+
+
+def test_only_verified_candidates_resolve():
+    from evertome.generation.domain.models import Candidate, Choice, resolve_choice
+
+    candidates = (
+        Candidate("claude", "sonnet", "old", "v1"),
+        Candidate("claude", "sonnet", "current", latest=True),
+        Candidate("codex", "family", "available", latest=True, efforts=("high",)),
+    )
+    latest = resolve_choice(Choice("claude", "sonnet"), candidates)
+    assert latest.model_id == "current" and latest.version is None
+    assert resolve_choice(Choice("claude", "sonnet", "fixed", "v1"), candidates).model_id == "old"
+    assert (
+        resolve_choice(Choice("codex", "family", effort="high"), candidates).model_id == "available"
+    )
+    for choice in (
+        Choice("codex", "other"),
+        Choice("claude", "sonnet", effort="high"),
+        Choice("claude", "sonnet", "fixed"),
+        Choice("claude", "sonnet", version="v1"),
+    ):
+        with pytest.raises(ValueError, match="候補"):
+            resolve_choice(choice, candidates)
+
+
+def test_snapshot_is_experiment_only():
+    from evertome.generation.domain.models import Candidate, Choice, freeze_models
+
+    choices = {"writer": Choice("claude", "sonnet"), "content_reviewer": Choice("codex", "x")}
+    catalog = (
+        Candidate("claude", "sonnet", "s", latest=True, roles=("writer",)),
+        Candidate("codex", "x", "c", latest=True, roles=("content_reviewer",)),
+    )
+    snapshot = freeze_models("writers-haiku", choices, catalog)
+    book = BookMeta(experiment=True, model_lineup="writers-haiku", model_snapshot=snapshot)
+    models = resolve_models(BookMeta.model_validate_json(book.model_dump_json()))
+    assert models["writer"] == "s" and models["content_reviewer"] == "c"
+    assert models["planner"] == HAIKU
+    assert resolve_models(BookMeta(model_snapshot=snapshot)) == PRODUCTION
+    for role in ("typo", "planner"):
+        with pytest.raises(ValueError, match=role):
+            freeze_models("production", {role: choices["content_reviewer"]}, catalog)

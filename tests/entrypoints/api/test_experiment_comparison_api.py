@@ -103,3 +103,59 @@ def test_the_comparison_lines_up_books_and_lineups(client, headers, library):
 def test_an_unknown_experiment_has_no_comparison(client):
     response = client.get("/api/v1/experiments/no-such-set@1/comparison")
     assert response.status_code == 404, response.text
+
+
+def test_compare_snapshots_and_missing_measurements(client, headers, library, monkeypatch):
+    from evertome.generation.domain.models import Candidate
+
+    from .test_experiments_api import start
+
+    async def catalog():
+        return tuple(
+            Candidate("claude", family, family + "-id", latest=True, roles=("writer",))
+            for family in ("a", "b")
+        ), {}
+
+    monkeypatch.setattr(client.app.state.api, "discover", catalog)
+    for family in ("a", "b"):
+        response = start(
+            client,
+            headers,
+            lineups=["production"],
+            overrides={"writer": {"provider": "claude", "family": family}},
+        )
+        assert response.status_code == 201
+        for book in response.json()["books"]:
+            (library.books_dir / book["id"] / "write").mkdir(exist_ok=True)
+            write_progress(library, book["id"], [("passed", 1)])
+            for number in (1, 2):
+                folder = library.books_dir / book["id"] / "write/rounds/ch01" / f"1-{number}"
+                folder.mkdir(parents=True)
+                (folder / "content.json").write_text(
+                    json.dumps({"previous_error_checks": [{"fixed": False}] if number == 2 else []})
+                )
+    data = client.get(f"/api/v1/experiments/{SET}/comparison").json()
+    assert len(data["lineups"]) == 2
+    for row in data["lineups"]:
+        assert row["books"] == 2 and row["different_roles"] == ["writer"]
+        assert row["measurements"]["input_tokens"] is None
+        assert row["measurements"]["revisions"] == 1
+        assert row["measurements"]["recurrences"] == 1
+        assert row["measurements"]["first_pass_ratio"] == 0
+    assert all(row["measurements"]["agent_seconds"] is None for row in data["books"])
+
+
+def test_grade_conditions_partition_identical_models():
+    from dataclasses import replace
+    from pathlib import Path
+
+    from evertome.entrypoints.experiments import compare_book, compare_lineups
+    from evertome.generation.domain.book import Book
+
+    book = Book("one", "title", Path("."), False, "", experiment=True)
+    row = compare_book(book, None, {}, [])
+    assert row.measurements.input_tokens is None
+    assert (
+        len(compare_lineups([row, replace(row, book_id="two", evaluators={"quality": "v2"})], {}))
+        == 2
+    )

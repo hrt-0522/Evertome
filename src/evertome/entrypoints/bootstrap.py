@@ -24,6 +24,7 @@ from evertome.delivery.adapters.reading_room import ReadingRoomPublisher
 from evertome.delivery.adapters.release_store import FileReleaseStore, JsonlDeploymentLedger
 from evertome.delivery.application.deployments import Delivery
 from evertome.entrypoints.evaluating import Evaluations
+from evertome.entrypoints.source_runtime import BookDialog, SourceRun
 from evertome.evaluation.adapters.duckdb_queries import ScoreQueries
 from evertome.evaluation.adapters.run_store import JsonlRunStore
 from evertome.generation.adapters.auth.browser_login import make_browser_login
@@ -31,11 +32,13 @@ from evertome.generation.adapters.auth.oidc import make_verifier
 from evertome.generation.adapters.claude import AgentNodeExecutor
 from evertome.generation.adapters.claude.dialog import ClaudeDialog
 from evertome.generation.adapters.claude.login import AppLogin
+from evertome.generation.adapters.codex.executor import RoutedExecutor
 from evertome.generation.adapters.fake.rendering import SimulatedRenderer
 from evertome.generation.adapters.fake.session import SimulatedSession
 from evertome.generation.adapters.notify import default_notifier
 from evertome.generation.adapters.process.launcher import ProcessLauncher
 from evertome.generation.adapters.rendering.browser import BrowserRenderer
+from evertome.generation.adapters.rendering.video import build_video
 from evertome.generation.adapters.storage.audit import AuditFile
 from evertome.generation.adapters.storage.book_files import BookFileStore
 from evertome.generation.adapters.storage.book_meta import BookMetaFile
@@ -61,9 +64,10 @@ from evertome.generation.adapters.versioning.github_repositories import GhBackup
 from evertome.generation.application.app import make_app
 from evertome.generation.application.loops import DomainApp, SimulatedRequest
 from evertome.generation.application.records import Finishing, Ledger, Revisions
-from evertome.generation.application.services import BookServices
+from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.application.supervisor import Supervisor
 from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.models import resolve_models
 from evertome.generation.domain.ports import (
     AgentLogin,
     BackupRepositories,
@@ -85,7 +89,9 @@ class BookRenderer:
 
     def chosen(self) -> Renderer:
         meta = BookMetaFile(self.paths.meta_path).read()
-        return SimulatedRenderer() if meta and meta.simulate else BrowserRenderer()
+        if meta and meta.simulate:
+            return SimulatedRenderer()
+        return BrowserRenderer(offline=bool(meta and meta.sources is not None))
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         return self.chosen().build_stylesheet(paths)
@@ -120,11 +126,12 @@ def open_book(root: Path) -> BookServices:
         ledger=Ledger(LedgerFile(paths), lock),
         revisions=Revisions(RevisionFile(paths), lock),
         finish=Finishing(FinishFile(paths), progress, lock),
+        video_builder=build_video,
         renderer=BookRenderer(paths),
         finish_snapshot=FinishSnapshot(paths),
         revision_rounds=lambda pages: RevisionRounds(paths, pages),
         lock=lock,
-        dialog=ClaudeDialog(),
+        dialog=BookDialog(paths),
         versioning=GitBookVersioning(paths),
         link_visits=LinkVisitLog(paths),
         jobs=JobStore(paths),
@@ -199,17 +206,29 @@ def make_login() -> AgentLogin:
 
 def book_app(root: Path, graph: str | None = None) -> DomainApp:
     """本のフォルダ 1 つぶんのループ（graph を渡さなければ、次に動かすグラフ）。"""
-    return make_app(open_book(root.resolve()), graph)
+    services = open_book(root.resolve())
+    meta = services.meta.read()
+    if meta and meta.sources is not None:
+        meta.check_source_model()
+    return make_app(services, graph)
 
 
 def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0.4) -> Runner:
+    services = open_book(app.project_root.resolve())
+    sources = SourceRun(services, app.simulation_responder if simulate else None)
+    sources.check()
     registry = app.build_registry()
     settings = app.settings
     if settings.notification_title is None:
         settings = replace(settings, notification_title=app.name)
     # ノードが前に BookPaths(node_context.project_root) で作っていたのと同じく、解決したパスで開く
-    services = open_book(app.project_root.resolve())
-    if simulate:
+    settings = replace(settings, prepare_run=sources.prepare, before_node=sources.check)
+    if sources.initial is not None:
+        if simulate and app.simulation_responder is None:
+            raise ValueError("情報源を限定した模擬実行には模擬応答が必要です")
+        services = replace(services, source_problem=sources.problem)
+        executor = sources
+    elif simulate:
         responder = app.simulation_responder
 
         def respond(options: ClaudeAgentOptions, prompt: str) -> Any:
@@ -222,6 +241,9 @@ def make_runner(app: DomainApp, simulate: bool = False, simulate_step: float = 0
         executor = AgentNodeExecutor(app.project_root, session_runner=session)
     else:
         executor = AgentNodeExecutor(app.project_root)
+        overrides = dict(resolve_models(settings_of(services)).overrides)
+        if overrides:
+            executor = RoutedExecutor(executor, overrides)
     notifier = default_notifier(settings.runs_dir, settings.notification_title or app.name)
     return Runner(
         registry,

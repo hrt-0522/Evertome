@@ -30,9 +30,11 @@ from evertome.generation.domain.jobs import Claim, Job
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.ledger import Conflict, LedgerEntry
 from evertome.generation.domain.link_visits import LinkVisit
+from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import Note
 from evertome.generation.domain.resources import Resource
 from evertome.generation.domain.revisions import RevisionItem
+from evertome.generation.domain.sources import Policy
 from evertome.generation.domain.versioning import BackupStatus, VersionEntry
 
 # ---- 書き出し ----
@@ -344,6 +346,7 @@ class DialogRequest:
     add_dirs: list[Path] = field(default_factory=list)  # cwd のほかに読める場所
     subagents: dict[str, SubAgent] = field(default_factory=dict)
     agent_name: str = "dialog"  # トレースに出すエージェントの名前（#376）
+    source_question: str = ""
 
 
 @dataclass(frozen=True)
@@ -403,6 +406,8 @@ class BookCatalog(Protocol):
         """ID で本を探す。ID を移した本は、前の ID でも見つかる。"""
         ...
 
+    def validate_sources(self, policy: Policy | None, verify_code: bool = False) -> None: ...
+
     def create(
         self,
         name: str,
@@ -410,7 +415,9 @@ class BookCatalog(Protocol):
         book_id: str = "",
         experiment: bool = False,
         model_lineup: str = "production",
+        model_snapshot: RoleModels | None = None,
         problem_set: str = "",
+        sources: Policy | None = None,
     ) -> Book:
         """books_dir/<book_id>/ に本を作る。book_id（英語の名前）が空なら道具が付ける。
 

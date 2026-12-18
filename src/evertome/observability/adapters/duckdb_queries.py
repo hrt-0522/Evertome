@@ -46,9 +46,7 @@ def run_totals_sql(spans_glob: str) -> str:
     wait = f"{attribute(semconv.KIND, 'VARCHAR')} = '{semconv.KIND_WAIT}'"
     seconds = "coalesce(epoch(end_time) - epoch(start_time), 0)"
     tokens = ",\n".join(
-        f"coalesce(sum(coalesce({attribute(key, 'BIGINT')}, 0)) filter (where {agent}), 0)"
-        f' as "{key}"'
-        for key in TOKEN_KEYS
+        f'sum({attribute(key, "BIGINT")}) filter (where {agent}) as "{key}"' for key in TOKEN_KEYS
     )
     return f"""
         select
@@ -80,7 +78,7 @@ class SpanQueries:
     def __init__(self, runs_dir: Path) -> None:
         self.runs_dir = runs_dir.resolve()
 
-    def run_totals(self) -> dict[str, dict[str, Any]]:
+    def run_totals(self, *, preserve_missing: bool = False) -> dict[str, dict[str, Any]]:
         """実行ごとの合計（summarize_run_totals と同じ形と答え）。記録のない実行は入らない。"""
         if not any(self.runs_dir.glob("*/spans.jsonl")):
             return {}
@@ -102,7 +100,12 @@ class SpanQueries:
                 "seconds": float(values["seconds"]),
                 "cost_usd": float(values["cost_usd"]),
                 "errors": int(values["errors"]),
-                **{key: int(values[key]) for key in TOKEN_KEYS},
+                **{
+                    key: (
+                        None if preserve_missing and values[key] is None else int(values[key] or 0)
+                    )
+                    for key in TOKEN_KEYS
+                },
                 "wait_seconds": float(values["wait_seconds"]),
             }
         return totals

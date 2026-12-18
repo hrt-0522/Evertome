@@ -245,6 +245,8 @@ def serve(
     # 受け取れなくてもサーバーは動かす（前の画面のまま。API は使える）
     logger.info(WEB_BUILD_MESSAGES[ensure_web_build()])
     library = Library()
+    from evertome.entrypoints.model_catalog import discover
+
     app = create_app(
         library,
         make_supervisor(library),
@@ -258,6 +260,7 @@ def serve(
         inline_worker=with_worker,
         **make_access(library.books_dir),
     )
+    app.state.api.discover = discover
     print(f"画面：http://{host}:{port}（本の置き場所：{library.books_dir}）")
     uvicorn.run(app, host=host, port=port, log_level="warning")
     return 0

@@ -1323,6 +1323,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/experiment-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Experiment Models
+         * @description 認証済みの候補、対応する役と既定の構成。
+         */
+        get: operations["experiment_models"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/experiments": {
         parameters: {
             query?: never;
@@ -1915,11 +1935,19 @@ export interface components {
             cache_read_tokens: number;
             /** Chapters */
             chapters: number;
+            /** Configuration */
+            configuration: string;
             /**
              * Cost Usd
              * @description 使った量を API の値段にした目安（サブスクなので支払いではない）
              */
             cost_usd: number;
+            /** Different Roles */
+            different_roles: string[];
+            /** Evaluators */
+            evaluators: {
+                [key: string]: string;
+            };
             /**
              * First Try Passed
              * @description 1 回目の試行で関門を通った章
@@ -1927,10 +1955,19 @@ export interface components {
             first_try_passed: number;
             /** Input Tokens */
             input_tokens: number;
+            measurements: components["schemas"]["Measurements"];
             /** Model Lineup */
             model_lineup: string;
+            /** Models */
+            models: {
+                [key: string]: string;
+            };
             /** Output Tokens */
             output_tokens: number;
+            /** Overrides */
+            overrides: {
+                [key: string]: components["schemas"]["Resolved"];
+            };
             /** Passed */
             passed: number;
             /**
@@ -1945,6 +1982,8 @@ export interface components {
              * @description 上限まで不合格で脇に置いた章
              */
             set_aside: number;
+            /** Simulate */
+            simulate: boolean;
             /**
              * Wait Seconds
              * @description 利用枠などを待った時間の合計
@@ -1994,6 +2033,8 @@ export interface components {
              * @default
              */
             slug?: string;
+            /** @description 未設定なら従来の Web、空の routes は取得なし */
+            sources?: components["schemas"]["Policy"] | null;
         } & (unknown & unknown);
         /**
          * BookIdChange
@@ -2049,6 +2090,14 @@ export interface components {
              * @description 公開用の名前（空なら未設定）
              */
             publish_slug: string;
+            /** Resolved Models */
+            resolved_models: {
+                [key: string]: string;
+            } | null;
+            /** Role Models */
+            role_models: {
+                [key: string]: components["schemas"]["Resolved"];
+            } | null;
             /**
              * Root
              * @description 本のフォルダ
@@ -2114,6 +2163,8 @@ export interface components {
              * @description 公開用の名前（公開したサイトの URL のフォルダ名）
              */
             publish_slug: string;
+            /** @description 未設定なら従来の Web、空の routes は取得なし */
+            sources: components["schemas"]["Policy"] | null;
             /**
              * Verify Code
              * @description 章のコードを検証役が動かして確かめるか
@@ -2134,6 +2185,8 @@ export interface components {
             auto_revise?: boolean | null;
             /** Publish Slug */
             publish_slug?: string | null;
+            /** @description 未設定なら従来の Web、空の routes は取得なし */
+            sources?: components["schemas"]["Policy"] | null;
             /** Verify Code */
             verify_code?: boolean | null;
             /**
@@ -2240,6 +2293,35 @@ export interface components {
              * @description 画面に出す名前
              */
             name: string;
+        };
+        /** Candidate */
+        Candidate: {
+            /**
+             * Efforts
+             * @default []
+             */
+            efforts: string[];
+            /** Family */
+            family: string;
+            /**
+             * Latest
+             * @default false
+             */
+            latest: boolean;
+            /** Model Id */
+            model_id: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "claude" | "codex";
+            /**
+             * Roles
+             * @default []
+             */
+            roles: string[];
+            /** Version */
+            version: string | null;
         };
         /**
          * ChangeApplied
@@ -2702,6 +2784,46 @@ export interface components {
             frames: components["schemas"]["Frame"][];
             /** Step */
             step: number;
+        };
+        /** Choice */
+        "Choice-Input": {
+            /** Effort */
+            effort?: string | null;
+            /** Family */
+            family: string;
+            /**
+             * Policy
+             * @default latest
+             * @enum {string}
+             */
+            policy?: "latest" | "fixed";
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "claude" | "codex";
+            /** Version */
+            version?: string | null;
+        };
+        /** Choice */
+        "Choice-Output": {
+            /** Effort */
+            effort: string | null;
+            /** Family */
+            family: string;
+            /**
+             * Policy
+             * @default latest
+             * @enum {string}
+             */
+            policy: "latest" | "fixed";
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "claude" | "codex";
+            /** Version */
+            version: string | null;
         };
         /**
          * CommittedRequirements
@@ -3268,6 +3390,10 @@ export interface components {
              * @description 比べるモデルの組み合わせ（重ねない）
              */
             lineups: ("production" | "writers-opus" | "writers-sonnet" | "writers-haiku" | "writers-fable")[];
+            /** Overrides */
+            overrides?: {
+                [key: string]: components["schemas"]["Choice-Input"];
+            };
             /**
              * Problem Set
              * @description 問題のセット（<id>@<バージョン>）
@@ -4177,8 +4303,16 @@ export interface components {
             attempts_per_passed: number | null;
             /** Books */
             books: number;
+            /** Configuration */
+            configuration: string;
             /** Cost Usd Mean */
             cost_usd_mean: number;
+            /** Different Roles */
+            different_roles: string[];
+            /** Evaluators */
+            evaluators: {
+                [key: string]: string;
+            };
             /**
              * First Try Ratio
              * @description 1 回目で関門を通った章の割合
@@ -4186,10 +4320,19 @@ export interface components {
             first_try_ratio: number | null;
             /** Input Tokens Mean */
             input_tokens_mean: number;
+            measurements: components["schemas"]["Measurements"];
             /** Model Lineup */
             model_lineup: string;
+            /** Models */
+            models: {
+                [key: string]: string;
+            };
             /** Output Tokens Mean */
             output_tokens_mean: number;
+            /** Overrides */
+            overrides: {
+                [key: string]: components["schemas"]["Resolved"];
+            };
             /**
              * Passed Ratio
              * @description 関門を通った章の割合
@@ -4197,6 +4340,8 @@ export interface components {
             passed_ratio: number | null;
             /** Scores */
             scores: components["schemas"]["CriterionScore"][];
+            /** Simulate */
+            simulate: boolean;
             /** Writing Model */
             writing_model: string;
         };
@@ -4412,6 +4557,36 @@ export interface components {
             /** Restarting */
             restarting: boolean;
         };
+        /** Measurements */
+        Measurements: {
+            /** Agent Seconds */
+            agent_seconds: number | null;
+            /** First Pass Ratio */
+            first_pass_ratio: number | null;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Recurrences */
+            recurrences: number | null;
+            /** Revisions */
+            revisions: number | null;
+        };
+        /** ModelCatalog */
+        ModelCatalog: {
+            /** Candidates */
+            candidates: components["schemas"]["Candidate"][];
+            /** Defaults */
+            defaults: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
+            /** Errors */
+            errors: {
+                [key: string]: string;
+            };
+        };
         /** NewChapter */
         NewChapter: {
             /** After */
@@ -4516,6 +4691,14 @@ export interface components {
         PlanDocuments: {
             /** Items */
             items: components["schemas"]["PlanDocument"][];
+        };
+        /** Policy */
+        Policy: {
+            /**
+             * Routes
+             * @default []
+             */
+            routes?: components["schemas"]["Route"][];
         };
         /**
          * PreviewConditions
@@ -4836,6 +5019,14 @@ export interface components {
             items: components["schemas"]["RequirementsVersionInfo"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** Resolved */
+        Resolved: {
+            choice: components["schemas"]["Choice-Output"];
+            /** Model Id */
+            model_id: string;
+            /** Version */
+            version: string | null;
         };
         /**
          * ReviewFinding
@@ -5209,6 +5400,32 @@ export interface components {
              * @description 要約（ないときは空）
              */
             summary: string;
+        };
+        /** Route */
+        Route: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "web" | "rag" | "mcp";
+            /**
+             * Mode
+             * @default exact
+             * @enum {string}
+             */
+            mode?: "exact" | "tree" | "host" | "subdomains";
+            /** Target */
+            target: string;
+            /**
+             * Tool
+             * @default
+             */
+            tool?: string;
+            /**
+             * Uri
+             * @default
+             */
+            uri?: string;
         };
         /**
          * RunDetail
@@ -9305,6 +9522,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EventPage"];
                     "text/event-stream": string;
+                };
+            };
+            /** @description 要求の誤り（Problem Details） */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description サーバーの失敗（Problem Details） */
+            "5XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    experiment_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCatalog"];
                 };
             };
             /** @description 要求の誤り（Problem Details） */
