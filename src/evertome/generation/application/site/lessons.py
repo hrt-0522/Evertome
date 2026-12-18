@@ -75,8 +75,14 @@ def animation(spec: Gradient) -> str:
         rows.append(f'<li data-x="{160 + 140 * u:g}" data-y="{164 - 144 * u * u:g}">{label}</li>')
     start = values[0] / scale
     return (
-        f'<section class="lesson-gradient"><p>損失 x² ｜学習率 {spec.rate:g}。'
+        f'<section class="lesson-gradient" data-start="{spec.start}">'
+        f"<p>損失 x² ｜学習率の初期値 {spec.rate:g}。"
         "各ステップで x から学習率 × 2x を引きます。</p>"
+        '<div hidden class="lesson-rate"><label>学習率 '
+        f'<input type="number" min="0" max="1.5" step="any" required value="{spec.rate}"></label>'
+        "<p>0 より大きく 1.5 以下。0.25 と 1.5 で損失を比べましょう。"
+        "この図と数表だけが変わり、軸は全ステップに合わせて伸縮します。</p>"
+        '<p role="alert"></p></div>'
         '<svg viewBox="0 0 320 192" role="img" aria-label="損失曲線上の現在位置">'
         '<path d="M20 164H300 M160 12V174" stroke="#64748b"/>'
         '<path d="M20 20Q160 308 300 20" fill="none" stroke="#185953" stroke-width="3"/>'
