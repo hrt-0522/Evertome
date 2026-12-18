@@ -2,6 +2,8 @@
 
 import hashlib
 import html
+import re
+import unicodedata
 from datetime import date
 from typing import Any
 
@@ -54,7 +56,7 @@ def compose(
         for hit in hits[i :: len(sections)]:
             quote = html.escape(hit.quote).replace("{", "&#123;").replace("}", "&#125;")
             blocks.append(f"<p>「{quote}」{{{{{identifier(hit)}}}}}</p>")
-        if hits and len({h.quote for h in hits}) == 1:
+        if hits:
             for number_in_section, point in enumerate(section.get("points", []), 1):
                 if isinstance(point, dict) and point.get("kinds"):
                     blocks.append(f"<!--material:{label}:{number_in_section}-->")
@@ -100,7 +102,7 @@ def write(services: BookServices, chapter: str, hits: list[Evidence]) -> dict[st
     return {"summary": f"{chapter} で原文 {len(hits)} 件を引用" if hits else "根拠不足・要確認"}
 
 
-def review(
+def compare(
     services: BookServices, chapter: str, hits: list[Evidence], reason: str = ""
 ) -> dict[str, Any]:
     paths = services.paths
@@ -122,8 +124,6 @@ def review(
         reason = reason or "根拠不足"
     elif not same:
         reason = reason or "原文・版・本文の不一致"
-    elif len({h.quote for h in hits}) > 1:
-        reason = reason or "異なる回答の整合性を要確認"
     errors = (
         [
             {
@@ -146,3 +146,50 @@ def review(
         if not errors
         else [],
     }
+
+
+def combined(hits: list[Evidence]) -> bool:
+    return len({h.quote for h in hits}) > 1
+
+
+def conflicting_values(hits: list[Evidence]) -> bool:
+    """数値だけ異なる同じ回答は、検査役が補完と誤認しても通さない。"""
+    answers: dict[tuple[str, str], str] = {}
+    for hit in hits:
+        text = unicodedata.normalize("NFKC", hit.quote).strip()
+        match = re.fullmatch(r"(.*?(?:は|が|=|:|is |are ))\s*([+-]?\d+(?:\.\d+)?)\s*(.*)", text)
+        if match:
+            subject, value, rest = match.groups()
+            if answers.setdefault((subject, rest), value) != value:
+                return True
+    return False
+
+
+def review(
+    services: BookServices, chapter: str, hits: list[Evidence], reason: str = ""
+) -> dict[str, Any]:
+    """合格記録・再開時は現在の原文と直近の独立検査の両方が必要。"""
+    report = compare(services, chapter, hits, reason)
+    if report["errors"] or not combined(hits):
+        return report
+    saved = services.chapter_rounds.latest_round_file(chapter, "citations")
+    if (
+        saved
+        and saved.get("passed") is True
+        and not saved.get("limitations")
+        and not saved.get("errors")
+        and saved.get("scope") == approval_scope(services, chapter, hits)
+        and saved.get("checked_sources") == report["checked_sources"]
+    ):
+        return report
+    return compare(services, chapter, hits, "複数の資料の整合性を要確認")
+
+
+def approval_scope(services: BookServices, chapter: str, hits: list[Evidence]) -> str:
+    design = services.plan.latest_design()
+    assert design is not None
+    plan = chapter_plan(design, chapter)
+    digest = hashlib.sha256(
+        repr((chapter, plan.chapter, plan.detail, [identifier(h) for h in hits])).encode()
+    ).hexdigest()
+    return f"{chapter} 補完関係を確認 {digest}"

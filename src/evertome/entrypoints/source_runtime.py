@@ -3,9 +3,9 @@
 import json
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictBool
+from pydantic import BaseModel, ConfigDict, StrictBool, ValidationError
 
 from evertome.common.files import now_iso, write_json_atomic
 from evertome.generation.adapters import source_access
@@ -132,6 +132,35 @@ class BookDialog:
         )
 
 
+class CombinedReview(Review):
+    """個々の逐語引用の支持と、問いに対する回答同士の関係を別々に判定する。"""
+
+    model_config = ConfigDict(extra="forbid")
+    relationship: Literal["補完", "矛盾", "確認不能"]
+
+
+def confirms(raw: Any, hits: list[Evidence]) -> bool:
+    expected = {source_chapter.identifier(h): h.quote for h in hits}
+    try:
+        if source_chapter.combined(hits):
+            joint = CombinedReview.model_validate(raw)
+            if joint.relationship != "補完" or source_chapter.conflicting_values(hits):
+                return False
+            checked: Review = joint
+        else:
+            checked = Review.model_validate(raw)
+    except ValidationError:
+        return False
+    rows = checked.checked_sources
+    return (
+        checked.passed
+        and not checked.limitations
+        and len(rows) == len(hits)
+        and {row.key for row in rows} == set(expected)
+        and all(row.result == "支えている" and row.claim == expected[row.key] for row in rows)
+    )
+
+
 class SourceWriting(BaseModel):
     """原文から書けないときは推測を補わない。"""
 
@@ -234,26 +263,39 @@ class SourceRun:
                 output["plan_problems"] = [reason]
         elif name == "citation_reviewer":
             hits, reason = self.evidence(chapter, name)
-            output = source_chapter.review(self.services, chapter, hits, reason)
-            if not self.simulate and not output["errors"]:
+            output = source_chapter.compare(self.services, chapter, hits, reason)
+            joint = source_chapter.combined(hits)
+            if self.simulate and joint and not output["errors"]:
+                output = source_chapter.compare(
+                    self.services, chapter, hits, "複数の資料の整合性を要確認"
+                )
+            elif not self.simulate and not output["errors"]:
                 prompt = (
                     self.topic(chapter) + "\n本文の各主張を引用キーごとに原文と照合してください。"
+                    "checked_sources に各キーを1回、claim にその原文を逐語で記入。"
                 )
+                schema = role.output_schema
+                scope = source_chapter.approval_scope(self.services, chapter, hits)
+                if joint:
+                    schema = CombinedReview.model_json_schema()
+                    prompt += (
+                        "同じ問いに相反する回答があれば矛盾、関係が不明なら確認不能。"
+                        "各資料が異なる部分を裏付け、合わせて矛盾なく答えられる場合だけ補完。"
+                    )
                 draft = self.services.paths.draft_path(chapter).read_text(encoding="utf8")
-                raw = await self.ask(
-                    ctx, role, role.output_schema, prompt + context(hits, reason) + draft
-                )
-                checked = Review.model_validate(raw)
+                raw = await self.ask(ctx, role, schema, prompt + context(hits, reason) + draft)
                 if (
-                    not checked.passed
-                    or checked.limitations
-                    or {r.key for r in checked.checked_sources}
-                    != {source_chapter.identifier(h) for h in hits}
-                    or any(r.result != "支えている" for r in checked.checked_sources)
+                    not confirms(raw, hits)
+                    or self.evidence(chapter, name) != (hits, reason)
+                    or scope != source_chapter.approval_scope(self.services, chapter, hits)
                 ):
-                    output = source_chapter.review(
+                    output = source_chapter.compare(
                         self.services, chapter, hits, "出典検査で裏付けを確認できません"
                     )
+                else:
+                    output = source_chapter.compare(self.services, chapter, hits, reason)
+                    if joint and not output["errors"]:
+                        output["scope"] = scope
         elif name == "finisher":
             output = {
                 "summary": "原文引用を保持し変更は要確認",
@@ -312,7 +354,10 @@ class SourceRun:
             pages = [chapter] if name == "content_reviewer" else self.services.files.all_pages()
             for page in pages:
                 hits, reason = self.evidence(page, name)
-                report = source_chapter.review(self.services, page, hits, reason)
+                check = (
+                    source_chapter.compare if name == "content_reviewer" else source_chapter.review
+                )
+                report = check(self.services, page, hits, reason)
                 prompt += "\n今回の対象：" + page
                 if report["errors"]:
                     prompt += " 要確認：" + report["limitations"]

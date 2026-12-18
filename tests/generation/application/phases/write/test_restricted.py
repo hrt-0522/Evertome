@@ -295,3 +295,116 @@ def test_no_provider_fallback_in_simulation(book):
     open_book(book).meta.update(name="限定", sources=Policy())
     with pytest.raises(ValueError, match="模擬応答"):
         make_runner(replace(book_app(book), simulation_responder=None), simulate=True)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        "complement",
+        "conflict",
+        "false_complement",
+        "wrong_key",
+        "tamper",
+        "limited",
+        "unknown",
+        "omitted",
+        "duplicate",
+        "wrong",
+        "unsupported",
+        "revoked",
+        "unverified",
+        "declined",
+    ],
+)
+async def test_combined_evidence(book, run_plan, monkeypatch, case):
+    import json
+    from types import SimpleNamespace
+
+    from evertome.entrypoints import source_runtime
+    from evertome.generation.adapters import source_access
+
+    db = book.parent / "procedures.db"
+    monkeypatch.setenv("EVERTOME_RAG_DB", str(db))
+    monkeypatch.setenv("EVERTOME_RAG_READER", "reader")
+    monkeypatch.setattr(source_access, "web", lambda *_: pytest.fail("web"))
+    index = Index(db, "reader")
+    first, last = "全体像の前半は申請書の作成です。", "全体像の後半は承認者への提出です。"
+    if case in ("conflict", "false_complement"):
+        first, last = "全体像の申請期限は10日です。", "全体像の申請期限は30日です。"
+    for key, text in (("a", first), ("b", last)):
+        index.put("manual", key, "1", ["reader"], [text])
+    services = open_book(book)
+    services.meta.update(
+        name="手順", simulate=True, sources=Policy(routes=(Route(kind="rag", target="manual"),))
+    )
+    await run_plan(book)
+    path = services.paths.design_dir / "v001.json"
+    design = json.loads(path.read_text())
+    design["parts"][0]["chapters"][0]["sections"][0]["points"] = [
+        dict(
+            topic="全体像",
+            goal="手順の復習",
+            reason="順番を示す",
+            fallback="原文",
+            kinds=["svg"],
+            svg=dict(labels=["作成", "提出"], description="申請の順序"),
+        )
+    ]
+    path.write_text(json.dumps(design))
+    reviewed = []
+
+    async def isolated(prompt, model, schema, folder):
+        output = {"scope": "章", "errors": []}
+        if schema["title"] == "SourceWriting":
+            output = {"supported": True}
+        elif schema["title"] == "CombinedReview":
+            excerpts = json.loads(
+                next(line for line in prompt.splitlines() if line.startswith('[{"key":'))
+            )
+            assert {e["text"] for e in excerpts} == {first, last}
+            reviewed.append(True)
+            rows = [dict(key=e["key"], claim=e["text"], result="支えている") for e in excerpts]
+            output.update(
+                relationship={"conflict": "矛盾", "unknown": "確認不能"}.get(case, "補完"),
+                checked_sources=rows,
+            )
+            if case == "wrong_key":
+                rows[0]["key"] = "SRC-fake"
+            if case == "tamper":
+                services.paths.references_path("ch01").write_text("不正引用")
+            if case == "limited":
+                output["limitations"] = "未確認の箇所あり"
+            if case == "omitted":
+                rows.pop()
+            if case == "duplicate":
+                rows.append(rows[0])
+            if case == "wrong":
+                rows[0]["claim"] = "別の回答"
+            if case == "unsupported":
+                rows[0]["result"] = "確認できなかった"
+            if case == "declined":
+                output["passed"] = False
+            if case == "unverified":
+                output.pop("relationship")
+            if case == "revoked":
+                index.put("manual", "b", "1", [], [last])
+        return SimpleNamespace(status="ok", structured_output=output)
+
+    monkeypatch.setattr(source_runtime, "isolated", isolated)
+    report = await make_runner(book_app(book, WRITE_GRAPH), simulate=False).start(WRITE_GRAPH, {})
+    assert report.status == "completed"
+    passed = case == "complement"
+    assert reviewed
+    assert services.chapter_rounds.latest_round_file("ch01", "citations")["passed"] == passed
+    assert services.progress.progress().chapters[0].status == (
+        "passed" if passed else "needs_human"
+    )
+    if passed:
+        draft = services.paths.draft_path("ch01").read_text()
+        assert first in draft and last in draft and "<!--material:" in draft
+        assert len(services.paths.references_path("ch01").read_text().splitlines()) == 3
+        run = source_runtime.SourceRun(services, None)
+        assert not run.problem("ch01")
+        design["parts"][0]["chapters"][0]["sections"][0]["points"][0]["goal"] = "違う目標"
+        path.write_text(json.dumps(design))
+        assert run.problem("ch01")
