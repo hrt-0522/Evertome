@@ -9,3 +9,7 @@ source_web は HTTPS の 443、ASCII の DNS 名、英数字と . _ ~ - / のパ
 ## RAG
 
 source_rag.Index.put でページ順の原文・版・閲覧者を一括置換する。800文字ごとに40文字重ね、連続2文字の転置索引を作る。閲覧者と資料群で絞って一致数上位4件を返す。原文の場所はページ.断片。削除は delete。再照合も同じ読み取り専用 SQL を通す。
+
+## MCP クライアント
+
+source_mcp は運用者が登録した HTTPS 接続先にだけ MCP 2025-06-18 の JSON 要求を送る。SSE のみのサーバーと転送は非対応。検索は読み取り専用として登録した search / search_documents（query, uri → structuredContent.uris）に限る。候補の本文は捨て、登録済み URI 完全一致の resources/read で閲覧権限を再確認する。認証は token_env が示す環境変数から取得する。
