@@ -1935,11 +1935,19 @@ export interface components {
             cache_read_tokens: number;
             /** Chapters */
             chapters: number;
+            /** Configuration */
+            configuration: string;
             /**
              * Cost Usd
              * @description 使った量を API の値段にした目安（サブスクなので支払いではない）
              */
             cost_usd: number;
+            /** Different Roles */
+            different_roles: string[];
+            /** Evaluators */
+            evaluators: {
+                [key: string]: string;
+            };
             /**
              * First Try Passed
              * @description 1 回目の試行で関門を通った章
@@ -1947,10 +1955,19 @@ export interface components {
             first_try_passed: number;
             /** Input Tokens */
             input_tokens: number;
+            measurements: components["schemas"]["Measurements"];
             /** Model Lineup */
             model_lineup: string;
+            /** Models */
+            models: {
+                [key: string]: string;
+            };
             /** Output Tokens */
             output_tokens: number;
+            /** Overrides */
+            overrides: {
+                [key: string]: components["schemas"]["Resolved"];
+            };
             /** Passed */
             passed: number;
             /**
@@ -1965,6 +1982,8 @@ export interface components {
              * @description 上限まで不合格で脇に置いた章
              */
             set_aside: number;
+            /** Simulate */
+            simulate: boolean;
             /**
              * Wait Seconds
              * @description 利用枠などを待った時間の合計
@@ -4278,8 +4297,16 @@ export interface components {
             attempts_per_passed: number | null;
             /** Books */
             books: number;
+            /** Configuration */
+            configuration: string;
             /** Cost Usd Mean */
             cost_usd_mean: number;
+            /** Different Roles */
+            different_roles: string[];
+            /** Evaluators */
+            evaluators: {
+                [key: string]: string;
+            };
             /**
              * First Try Ratio
              * @description 1 回目で関門を通った章の割合
@@ -4287,10 +4314,19 @@ export interface components {
             first_try_ratio: number | null;
             /** Input Tokens Mean */
             input_tokens_mean: number;
+            measurements: components["schemas"]["Measurements"];
             /** Model Lineup */
             model_lineup: string;
+            /** Models */
+            models: {
+                [key: string]: string;
+            };
             /** Output Tokens Mean */
             output_tokens_mean: number;
+            /** Overrides */
+            overrides: {
+                [key: string]: components["schemas"]["Resolved"];
+            };
             /**
              * Passed Ratio
              * @description 関門を通った章の割合
@@ -4298,6 +4334,8 @@ export interface components {
             passed_ratio: number | null;
             /** Scores */
             scores: components["schemas"]["CriterionScore"][];
+            /** Simulate */
+            simulate: boolean;
             /** Writing Model */
             writing_model: string;
         };
@@ -4512,6 +4550,21 @@ export interface components {
             pid: number | null;
             /** Restarting */
             restarting: boolean;
+        };
+        /** Measurements */
+        Measurements: {
+            /** Agent Seconds */
+            agent_seconds: number | null;
+            /** First Pass Ratio */
+            first_pass_ratio: number | null;
+            /** Input Tokens */
+            input_tokens: number | null;
+            /** Output Tokens */
+            output_tokens: number | null;
+            /** Recurrences */
+            recurrences: number | null;
+            /** Revisions */
+            revisions: number | null;
         };
         /** ModelCatalog */
         ModelCatalog: {
