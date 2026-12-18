@@ -44,6 +44,11 @@
 未指定の役も含む ID の表と、指定した役の種類・版の選び方・推論設定・確定結果を
 model_snapshot に固定する。既存本は従来どおり model_lineup、本番は常に production を使う。
 
+Codex の実行結果は画面の言語で表示する。未対応の役は `codex_role`、構造化した出力や
+執筆先が不正な場合は `codex_output` として処理を止める。保存するメモは
+`domain/node_notes.py` の定型文とコードを使い、英語の画面は `notes.en.json` から
+同じコードを引く。応答本文や認証情報はエラーの説明に含めない。
+
 認証は[専用サーバー](../development/codex-experiments.md)が管理する。
 上限と再ログイン待ちは既存の RateLimited とチェックポイントで処理し、
 モデルの非対応や通信失敗では他の提供元に切り替えない。
