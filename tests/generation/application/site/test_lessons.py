@@ -302,3 +302,61 @@ def test_video_in_chapter(tmp_path, reader):
 def test_video_path(tmp_path, file):
     services = lesson(tmp_path, video=dict(file=file, description="更新", transcript="順番"))
     assert build_site_from_sources(services)
+
+
+def test_feedback_rechecks_original_chapters_without_publishing(tmp_path):
+    from evertome.entrypoints.template_feedback import report
+
+    first = lesson(tmp_path, svg=SVG, editor=dict(EDITOR, expected="3"), animation=ANIMATION)
+    second = lesson(tmp_path, svg=SVG)
+    finding = dict(
+        topic="更新",
+        goal="学習率の影響を理解",
+        kind="svg",
+        category="gap",
+        need="二つの曲線の比較",
+        template="flow-v1",
+        attempted="並列",
+        fallback="表で比較",
+    )
+    for book in [first, second]:
+        for attempt in [1, 2]:
+            book.chapter_rounds.save_round_file(
+                "ch01",
+                attempt,
+                1,
+                "content",
+                dict(
+                    material_findings=[
+                        finding,
+                        dict(finding, category="defect", need="文字の重なり"),
+                    ]
+                ),
+            )
+    path = first.paths.design_dir / "v001.json"
+    data = json.loads(path.read_text())
+    point = data["parts"][0]["chapters"][0]["sections"][0]["points"][0]
+    point["findings"] = [finding]
+    path.write_text(json.dumps(data))
+    second.plan.save_review(
+        1, dict(material_findings=[dict(finding, chapter_id="ch01", attempted="別案")])
+    )
+    roots = [first.paths.root, second.paths.root]
+    before = report(roots)
+    (gap,) = before["gaps"]
+    assert gap["books"] == 2 and len(gap["targets"]) == 2
+    assert sum(len(target["examples"]) for target in gap["targets"]) == 3
+    assert "二つの曲線" in gap["proposal"] and len(before["individual"]) == 2
+    assert "不一致" in str(before["checks"][first.paths.root.name]["ch01"])
+    point["editor"] = EDITOR
+    point["findings"] = []
+    path.write_text(json.dumps(data))
+    first.chapter_rounds.save_round_file("ch01", 3, 1, "content", dict(material_findings=[]))
+    after = report(roots, before)
+    assert after["gaps"][0]["books"] == 1
+    assert after["comparison"][first.paths.root.name]["ch01"]["no_longer_reported"] == [
+        "svg / 二つの曲線の比較"
+    ]
+    assert after["checks"][first.paths.root.name]["ch01"] == []
+    assert after["comparison"][first.paths.root.name]["ch01"]["removed"]
+    assert not first.paths.site_dir.exists()

@@ -19204,6 +19204,10 @@ window.TC_DOCS.generated = {
    "summary": "OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。"
   },
   {
+   "path": "evertome/entrypoints/template_feedback.py",
+   "summary": "ローカルの本を読み、教材の不足と機械検査の差を JSON で標準出力に書く。"
+  },
+  {
    "path": "evertome/entrypoints/web_build.py",
    "summary": "配る画面を決め、ビルドした画面を Release から受け取って入れる（#495・#496、ADR 0090・0093）。"
   },
@@ -19554,6 +19558,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/application/events.py",
    "summary": "変化をイベントとして全部の入口に届ける（#150。docs/design/api.md 4 節）。"
+  },
+  {
+   "path": "evertome/generation/application/feedback.py",
+   "summary": "章の再試行で件数を増やさず、表現の不足と個別の指摘を集計する。"
   },
   {
    "path": "evertome/generation/application/jobs.py",
