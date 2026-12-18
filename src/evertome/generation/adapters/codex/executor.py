@@ -11,6 +11,7 @@ from jsonschema import ValidationError, validate
 
 from evertome.generation.adapters.codex.session import CodexError, connect, failure
 from evertome.generation.domain.models import Resolved
+from evertome.generation.domain.node_notes import noted
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
 from evertome.workflow.runtime.runner import AgentExecutor
 
@@ -100,7 +101,7 @@ class RoutedExecutor:
             or not role.output_handler
             or not role.output_schema
         ):
-            return NodeResult("error", note="Codex 未対応の役")
+            return NodeResult("error", **noted("codex_role"))
         schema = strict(role.output_schema)
         prompt = role.prompt(ctx)
         if key == "writer":
@@ -122,5 +123,5 @@ class RoutedExecutor:
         except CodexError as exc:
             return NodeResult("error", note=str(exc))
         except (ValueError, ValidationError, OSError, KeyError, TypeError):
-            return NodeResult("error", note="Codex の出力形式または執筆先が不正です")
+            return NodeResult("error", **noted("codex_output"))
         return as_node_result(role.output_handler(ctx, data))
