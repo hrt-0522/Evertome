@@ -33,3 +33,27 @@ def test_the_document_is_kept_once_beside_the_books(book):
     written = path.stat().st_mtime_ns
     assert record_config(services).version == snapshot.version
     assert path.stat().st_mtime_ns == written  # 同じバージョンは書き直さない
+
+
+def test_config_distinguishes_effort_and_preserves_unknown_version(book):
+    from evertome.generation.domain.models import Candidate, Choice, freeze_models
+
+    services = open_book(book)
+    candidates = (
+        Candidate(
+            "codex", "available", "id", latest=True, efforts=("low", "high"), roles=("writer",)
+        ),
+    )
+
+    def snapshot(effort):
+        models = freeze_models(
+            "production", {"writer": Choice("codex", "available", effort=effort)}, candidates
+        )
+        services.meta.update(experiment=True, model_snapshot=models)
+        return record_config(services)
+
+    low = snapshot("low")
+    high = snapshot("high")
+    assert low.version != high.version
+    assert high.book["role_models"]["writer"]["version"] is None
+    assert high.book["role_models"]["writer"]["choice"]["policy"] == "latest"

@@ -50,3 +50,47 @@ def test_review_rejects_writes(tmp_path):
     )
     assert asyncio.run(route(ctx, role)).outcome == "error"
     assert not list(tmp_path.iterdir())
+
+
+def test_turn_records_usage_without_output(tmp_path, monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from evertome.contracts import telemetry as semconv
+    from evertome.generation.adapters.codex import executor
+
+    server = AsyncMock()
+    server.call.side_effect = [{"model": "id", "thread": {"id": "t"}}, {"turn": {"id": "one"}}]
+    server.receive.side_effect = [
+        {
+            "method": "thread/tokenUsage/updated",
+            "params": {
+                "threadId": "t",
+                "tokenUsage": {
+                    "total": {"inputTokens": 10, "outputTokens": 7, "private": "secret"}
+                },
+            },
+        },
+        {
+            "method": "item/completed",
+            "params": {
+                "threadId": "t",
+                "item": {"type": "agentMessage", "text": '{"draft":"private"}'},
+            },
+        },
+        {
+            "method": "turn/completed",
+            "params": {"threadId": "t", "turn": {"id": "one", "status": "completed"}},
+        },
+    ]
+
+    @asynccontextmanager
+    async def connect():
+        yield server
+
+    monkeypatch.setattr(executor, "connect", connect)
+    ctx = Mock(project_root=tmp_path)
+    attrs = {}
+    ctx.span.set_attributes.side_effect = attrs.update
+    asyncio.run(executor.turn(ctx, Resolved(Choice("codex", "family"), "id", None), "private", {}))
+    assert attrs[semconv.INPUT_TOKENS] == 10 and attrs[semconv.RESPONSE_MODEL] == "id"
+    assert "private" not in repr(attrs) and "secret" not in repr(attrs)
