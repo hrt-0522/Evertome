@@ -123,3 +123,4 @@
 | [0106](0106-publish-through-github-api-to-pages.md) | 2026-12-15 | 公開は GitHub の API だけで行い、Cloudflare Pages が reading-room を直接組み立てる | 採用 |
 | [0107](0107-codex-for-reviewers-and-grader.md) | 2026-12-17 | 検査・レビューの役と採点役を Codex（ChatGPT Pro のサブスクリプション）で動かし、書く役は Claude のままにする | 採用 |
 | [0108](0108-web-and-mcp.md) | 2026-12-17 | 利用者の入口は Web ブラウザに絞り、運用 CLI を残し、エージェントとは MCP でつなぐ | 採用（0034 の入口の範囲を変更） |
+| [0576](0576-experiment-models.md) | 2026-12-18 | 実験本で役ごとのモデル指定と確定結果を分ける | 提案 |

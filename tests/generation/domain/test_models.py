@@ -75,3 +75,27 @@ def test_role_models_is_frozen_and_reads_as_a_plain_dict():
     )
     with pytest.raises(KeyError):
         models["no_such_role"]
+
+
+def test_only_verified_candidates_resolve():
+    from evertome.generation.domain.models import Candidate, Choice, resolve_choice
+
+    candidates = (
+        Candidate("claude", "sonnet", "old", "v1"),
+        Candidate("claude", "sonnet", "current", latest=True),
+        Candidate("codex", "family", "available", latest=True, efforts=("high",)),
+    )
+    latest = resolve_choice(Choice("claude", "sonnet"), candidates)
+    assert latest.model_id == "current" and latest.version is None
+    assert resolve_choice(Choice("claude", "sonnet", "fixed", "v1"), candidates).model_id == "old"
+    assert (
+        resolve_choice(Choice("codex", "family", effort="high"), candidates).model_id == "available"
+    )
+    for choice in (
+        Choice("codex", "other"),
+        Choice("claude", "sonnet", effort="high"),
+        Choice("claude", "sonnet", "fixed"),
+        Choice("claude", "sonnet", version="v1"),
+    ):
+        with pytest.raises(ValueError, match="候補"):
+            resolve_choice(choice, candidates)
