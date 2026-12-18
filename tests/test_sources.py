@@ -77,3 +77,44 @@ def test_rag(tmp_path):
     assert broker.verify(new, "更新期限").status == "denied"
     index.delete("training", "guide")
     assert not broker.search(route, "更新期限").hits
+
+
+def test_mcp():
+    from evertome.generation.adapters.source_mcp import Server, read
+
+    uri = "manual://hr/policy"
+    route = Route(kind="mcp", target="handbook", uri=uri, tool="search")
+    calls = []
+    server = Server(endpoint="https://mcp.example.org/mcp", uris=[uri], tools=["search"])
+
+    def rpc(method, params):
+        calls.append(method)
+        if method == "tools/call":
+            return {"structuredContent": {"uris": [uri, "manual://hr/private"]}}
+        assert params == {"uri": uri}
+        return {
+            "contents": [
+                {"uri": uri, "text": "期限 20日"},
+                {"uri": "manual://hr/private", "text": "秘密"},
+            ]
+        }
+
+    for change in ({"tool": "delete"}, {"uri": uri + "/../private"}, {"target": "else"}):
+        with pytest.raises(PermissionError):
+            read(route.model_copy(update=change), "期限", {"handbook": server}, rpc)
+    assert calls == []
+    (hit,) = read(route, "期限", {"handbook": server}, rpc)
+    assert hit.quote == "期限 20日"
+    assert calls == ["tools/call", "resources/read"]
+    for error, status in ((PermissionError, "denied"), (ConnectionError, "unavailable")):
+
+        def fail(*args, error=error):
+            raise error
+
+        policy = Policy(routes=(route,))
+        broker = Broker(
+            policy,
+            lambda policy=policy: policy,
+            lambda r, q, fail=fail: read(r, q, {"handbook": server}, fail),
+        )
+        assert broker.search(route, "期限").status == status

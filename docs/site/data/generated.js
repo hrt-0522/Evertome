@@ -19384,6 +19384,10 @@ window.TC_DOCS.generated = {
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
   {
+   "path": "evertome/generation/adapters/source_mcp.py",
+   "summary": "Streamable HTTP の JSON 応答を使う読み取り専用クライアント。"
+  },
+  {
    "path": "evertome/generation/adapters/source_rag.py",
    "summary": "運用者が投入する版付きの原文と転置索引。閲覧主体はサーバー側で固定する。"
   },
