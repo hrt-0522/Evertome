@@ -80,13 +80,15 @@ Web の範囲で完全一致か配下を選びます。MCP は接続先、リソ
 
 ### 資料群を用意する
 
-サーバーとワーカーを動かす人が、原文を UTF-8 のテキストで用意します。改ページはフォームフィードです。次の例は練習用の新しいフォルダで実行します。索引と原文は本や公開フォルダの外に置いてください。
+サーバーとワーカーを動かす人が、原文を UTF-8 のテキストで用意します。改ページはフォームフィードです。次の例は uv sync 済みの Evertome のルートから始めます。練習用の一時フォルダを作るので、本番では永続保存できる非公開の場所に置き換えてください。索引と原文は本や公開フォルダの外に置いてください。
 
 ```sh
+. .venv/bin/activate
+cd "$(mktemp -d)" || exit 1
 export EVERTOME_RAG_DB="$PWD/training.sqlite"
 export EVERTOME_RAG_READER=trainee
 printf '制度の概要\f更新期限は申請から十日です。\n' > guide.txt
-uv run python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v1 guide.txt trainee
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v1 guide.txt trainee
 ```
 
 サーバーとワーカーを同じ環境変数で起動します。閲覧者はこのサーバーで共通です。閲覧権の異なる人には同じ環境を使わないでください。RAG の資料群に training を入力し、章の題を更新期限にすると、資料 guide の v1、2 ページ目の断片を引けます。表示名や検索語に機密を含めないでください。
@@ -95,9 +97,9 @@ uv run python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide p
 
 ```sh
 printf '更新期限は申請から五日です。\n' > guide.txt
-uv run python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v2 guide.txt trainee manager
-uv run python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v2 guide.txt manager
-uv run python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide delete
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v2 guide.txt trainee manager
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide put v2 guide.txt manager
+python -m evertome.entrypoints.ingest "$EVERTOME_RAG_DB" training guide delete
 ```
 
 ### 選び方と確認
