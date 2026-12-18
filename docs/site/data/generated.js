@@ -19384,6 +19384,10 @@ window.TC_DOCS.generated = {
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
   {
+   "path": "evertome/generation/adapters/source_web.py",
+   "summary": "検索語を外部に送らず、指定ページと一段下のリンクを読む。"
+  },
+  {
    "path": "evertome/generation/adapters/storage/__init__.py",
    "summary": ""
   },
