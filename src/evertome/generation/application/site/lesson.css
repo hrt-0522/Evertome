@@ -1,1 +1,6 @@
 .lesson-diagram { display:block; width:100%; max-width:28rem; height:auto; margin:auto; }
+.lesson-editor { padding:1rem; background:#edf6f4; color:#133834; border-radius:.6rem; }
+.lesson-editor textarea, .lesson-editor output { display:block; width:100%; box-sizing:border-box; font:16px/1.5 monospace; margin:.5rem 0; padding:.5rem; white-space:pre-wrap; overflow:auto; max-height:14rem; }
+.lesson-editor textarea { background:white; border:1px solid #527771; }
+.lesson-editor button { background:#185953; color:white; padding:.4rem .9rem; border-radius:.3rem; }
+.lesson-editor button:disabled { opacity:.55; }
