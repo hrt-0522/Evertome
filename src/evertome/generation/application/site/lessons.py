@@ -1,7 +1,9 @@
 """構造化した説明の印を、定義済みの静的教材に展開する。"""
 
 import re
+import shutil
 from html import escape
+from pathlib import Path
 from typing import Any
 
 from evertome.generation.domain.design import Diagram, Explanation
@@ -33,7 +35,7 @@ def diagram(paths: BookPaths, name: str, spec: Diagram) -> str:
     paths.images_dir.mkdir(parents=True, exist_ok=True)
     (paths.images_dir / f"{name}.svg").write_text(svg, encoding="utf-8")
     return (
-        f'<figure><img style="width:100%;max-width:28rem;height:auto;margin:auto" '
+        '<figure><img class="lesson-diagram" '
         f'src="../images/{name}.svg" alt="{desc}"><figcaption>{desc}</figcaption></figure>'
     )
 
@@ -74,4 +76,18 @@ def insert(
                 problems.append(f"教材 {chapter} {marker}：{exc}")
     if "<!--material:" in body and not problems:
         problems.append(f"教材 {chapter}：設計にない印")
+    if 'class="lesson-diagram"' in body:
+        body = asset(paths, "lesson.css") + body
     return body, problems
+
+
+def asset(paths: BookPaths, filename: str) -> str:
+    """配信先の CSP に合わせて、同梱の固定ファイルだけを同じオリジンから読む。"""
+    target = paths.stylesheet_path.parent / filename
+    target.parent.mkdir(parents=True, exist_ok=True)
+    source = Path(__file__).with_name(filename)
+    if not target.exists() or source.read_bytes() != target.read_bytes():
+        shutil.copyfile(source, target)
+    if filename.endswith(".css"):
+        return f'<link rel="stylesheet" href="../assets/{filename}">'
+    return f'<script defer src="../assets/{filename}"></script>'

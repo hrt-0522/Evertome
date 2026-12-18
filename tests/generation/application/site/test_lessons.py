@@ -90,10 +90,26 @@ def test_bad_diagram(tmp_path, bad):
     assert build_site_from_sources(services)
 
 
+class StaticHandler(SimpleHTTPRequestHandler):
+    # reading-room/public/_headers
+    def end_headers(self):
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("X-Robots-Tag", "noindex, nofollow")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; "
+            "font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
+            "frame-ancestors 'none'",
+        )
+        super().end_headers()
+
+
 @pytest.fixture
 def reader(tmp_path):
     directory = tmp_path / "release"
-    handler = partial(SimpleHTTPRequestHandler, directory=str(directory))
+    handler = partial(StaticHandler, directory=str(directory))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -101,8 +117,16 @@ def reader(tmp_path):
             browser = pw.chromium.launch()
             page = browser.new_page(viewport={"width": 360, "height": 720})
             page.set_default_timeout(4000)
+            violations = []
+            page.on(
+                "console",
+                lambda msg: (
+                    violations.append(msg.text) if "Content Security Policy" in msg.text else None
+                ),
+            )
             yield page, f"http://127.0.0.1:{server.server_port}/chapters/ch01.html"
             browser.close()
+            assert not violations
         finally:
             server.shutdown()
             thread.join()
