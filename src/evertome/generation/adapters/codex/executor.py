@@ -9,6 +9,7 @@ from typing import Any
 
 from jsonschema import ValidationError, validate
 
+from evertome.contracts import telemetry as semconv
 from evertome.generation.adapters.codex.session import CodexError, connect, failure
 from evertome.generation.domain.models import Resolved
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
@@ -41,6 +42,10 @@ async def turn(ctx: NodeContext, model: Resolved, prompt: str, schema: Data) -> 
         )
         if thread["model"] != model.model_id:
             raise failure("unsupported model")
+        ctx.span.set_attributes({semconv.RESPONSE_MODEL: thread["model"]})
+        effort = thread.get("reasoningEffort")
+        if effort and not model.choice.effort:
+            ctx.span.set_attributes({"experiment.thread_effort": effort})
         thread_id = thread["thread"]["id"]
         started = await server.call(
             "turn/start",
@@ -55,6 +60,18 @@ async def turn(ctx: NodeContext, model: Resolved, prompt: str, schema: Data) -> 
             params = event.get("params", {})
             if params.get("threadId") != thread_id:
                 continue
+            if event["method"] == "thread/tokenUsage/updated":
+                totals = params["tokenUsage"]["total"]
+                keys = {
+                    "inputTokens": semconv.INPUT_TOKENS,
+                    "outputTokens": semconv.OUTPUT_TOKENS,
+                    "cachedInputTokens": semconv.CACHE_READ_TOKENS,
+                }
+                ctx.span.set_attributes(
+                    {attr: totals[k] for k, attr in keys.items() if isinstance(totals.get(k), int)}
+                )
+            if event["method"] == "model/rerouted":
+                raise failure("unsupported model")
             if event["method"] == "item/completed" and params["item"]["type"] == "agentMessage":
                 output = params["item"]["text"]
             if (
@@ -91,8 +108,40 @@ class RoutedExecutor:
 
     async def __call__(self, node_context: NodeContext, role: Role) -> NodeResult:
         ctx = node_context
-        key = {"revision_content_reviewer": "content_reviewer"}.get(role.name, role.name)
+        key = {
+            "revision_content_reviewer": "content_reviewer",
+            "revision_citation_reviewer": "citation_reviewer",
+            "planner_detail": "planner",
+            "planner_outline": "planner",
+            "part_reviewer": "consistency_reviewer",
+            "cross_reviewer": "consistency_reviewer",
+            "fixer": "writer",
+        }.get(role.name, role.name)
         model = self.overrides.get(key)
+        if role.name == "fixer" and model and model.choice.provider == "codex":
+            model = None
+        attributes = {
+            semconv.REQUEST_MODEL: role.model or "",
+            "experiment.book": ctx.project_root.name,
+            "experiment.role": role.name,
+            "experiment.provider": model.choice.provider if model else "claude",
+        }
+        if model:
+            attributes.update(
+                {
+                    "experiment.family": model.choice.family,
+                    "experiment.policy": model.choice.policy,
+                    "experiment.resolved_id": model.model_id,
+                }
+            )
+            optional = {
+                "experiment.requested_version": model.choice.version,
+                "experiment.resolved_version": model.version,
+                "experiment.requested_effort": model.choice.effort,
+            }
+            attributes.update({k: v for k, v in optional.items() if v is not None})
+        ctx.span.set_attributes(attributes)
+        ctx.span.add_event("experiment.invocation", attributes)
         if not model or model.choice.provider == "claude":
             return await self.claude(ctx, role)
         if (
