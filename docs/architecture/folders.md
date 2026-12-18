@@ -39,7 +39,7 @@ src/evertome/
 │   ├── application/
 │   │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   │   └── books.py・loops.py・config_version.py（今のコードと本の設定から設定のバージョンを作り、books/.config-versions/ に残す。#512）・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて列に積む JobBoard と、列から借りて動かす Worker。#149・#270）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
-│   └── adapters/        storage/・claude/・fake/・rendering/・notify/・versioning/・documents/・process/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
+│   └── adapters/        storage/・claude/・codex/（専用 app-server の排他接続）・fake/・rendering/・notify/・versioning/・documents/・process/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
 ├── workflow/            model/・runtime/・tracing/（記録を作る。名前は約束 2。文脈の属性は attributes.py）・ports.py
 ├── common/              files.py（壊れない書き込み・時刻）・text.py（文字の切り詰め）・timing.py（段ごとの秒数を測る。#312）・etags.py（資源の印と StaleError）・file_lock.py（fcntl のロック。本の状態と、Reading Room の望む状態を書き換える順番）
 ├── contracts/           基盤どうしの約束の型（標準ライブラリと Pydantic だけ）。telemetry.py＝約束 2「記録の名前と形」（属性の名前の一覧と spans.jsonl の 1 行。エンジンと観測が共有。#502）・evaluation.py＝約束 3「評価の記録」（#337）・artifacts.py＝約束 4「成果物を読む口」（#341）・delivery.py＝約束 5「公開できる本のバージョン」（#316）
@@ -64,6 +64,44 @@ infra/
 
 基盤どうしは互いを import しない（import-linter の independence の契約）。物理で分けるときは、その基盤に自分の `entrypoints/` を足す（ADR 0091 の「物理で分けるときの道筋」）。
 
+## 章の静的教材
+
+### 説明ごとの学習目標で教材を選ぶ
+
+generation/domain/design.py の節の points に説明、目標、教材の順、理由、静的な代替をまとめる。既刊の文字列も受け付ける。計画・執筆・検査は共通の MaterialFinding で表現の不足と不具合・設定ミスを分ける。（[ADR 0110](../adr/0110-material-selection.md)）
+
+### 教材を章の組み立て時に静的ファイルへ展開する
+
+generation/application/site/lessons.py が節と項目の印を展開する。flow-v1 は平文の手順だけを受け取り SVG を直接作る。章の検査とバージョンからの再構築は同じ処理を通り、既刊の HTML 図は従来の PNG にする。（[ADR 0111](../adr/0111-static-templates.md)）
+
+### 読者の整数計算を専用 Worker で解釈する
+
+site/editor.js は操作ごとに静的な python-int.js を Worker として起動し、停止・初期化・終了・1秒経過で破棄する。入力は Python の整数代入・単一演算・print と限定した反復だけを解釈する。出力は1024文字まで。（[ADR 0112](../adr/0112-python-integer-worker.md)）
+
+### 勾配降下のアニメーション
+
+generation/domain/design.py の Gradient は損失 x² の更新列を計算して最終値と照合する。
+site/lessons.py は数表と SVG を同じ列から作り、gradient.js はキー操作やタイマーで表示する行を選ぶ。
+読者が学習率を変えると再生を止め、初期値から x を毎回 (1 − 2 × 学習率) 倍して
+全ステップを求め直す。図の横軸は今回の |x| の最大値、縦軸はその二乗で正規化する。
+学習率が 1 未満なら原点に近づき、1 より大きいと原点以外からは発散する。
+初期化では生成時の値と座標を復元する。動画とコードの初期例は変えない。
+動きを抑える設定では連続再生を止める。JavaScript が無効でも数表を開ける。
+
+### 動画と字幕
+
+generation/adapters/rendering/video.py は動画がある本の生成時だけ ffmpeg（libvpx-vp9）と
+ffprobe を使う。320×240 の更新列と同じ値から application/site/lessons.py が WebVTT と
+書き起こしを作る。既存素材は assets/ 内の WebM（VP8/VP9、最大1920×1080、8 MiB）と
+書き起こしを指定する。ファイル名は小文字の英数字、ハイフン、下線で、拡張子は .webm。
+配布先では同じオリジンの video/webm と text/vtt を標準の video 要素で読む。
+
+### テンプレートの改善
+
+entrypoints/template_feedback.py が指定された本の最新版を読み、generation/application/feedback.py
+が不足を種類と機能名でまとめる。検査対象は一時的な写しで再構築する。
+[実行手順](../development/template-feedback.md) を参照。
+
 ## 足すときに触る場所
 
 | 足したいもの | 触る場所 |
@@ -72,3 +110,11 @@ infra/
 | ジャンルで使い分ける新しい機能（例：章末の練習問題） | GenreProfile の features にスイッチを足し、generation/application/phases/ と必要なら generation/adapters/ に実装する |
 | 外部のサービスへの接続 | generation/domain か workflow に Protocol を足し、generation/adapters/ に実装し、entrypoints/bootstrap.py で差し込む |
 | 画面の API | entrypoints/api/routers/ にルーターを足し、処理は基盤の application/ のユースケースに書く。入出力は Pydantic の型にし、`evertome openapi` で api/openapi.json を作り直す（決まりは design/api.md） |
+
+実験本の Codex 応答は実行時依存の jsonschema で検証し、失敗理由は日英の辞書で表示する。
+
+実験本では bootstrap の RoutedExecutor が役ごとに振り分ける。codex/executor.py は
+内容検査・修正内容検査・章執筆を読み取り専用で実行し、執筆のみアプリが対象章の
+draft.html と references.tsv を保存する。複数ページを直す fixer は Claude のまま。
+
+entrypoints/model_catalog.py は実験作成用に提供元の一覧と対応する役をまとめる。Claude の候補取得で直接使う httpx は配布依存に含める。

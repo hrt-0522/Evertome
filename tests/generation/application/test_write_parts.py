@@ -443,3 +443,12 @@ def test_machine_check_needs_the_required_assets_in_the_figures(tmp_path):
         check_chapter(paths, BookFileStore(paths), design, "ch01", entries(), SimulatedRenderer())
         == []
     )
+
+
+@needs_tools("chromium", "tailwind")
+def test_restricted_renderer_without_remote_resources(tmp_path):
+    paths = write_chapter(tmp_path)
+    renderer = BrowserRenderer(offline=True)
+    assert not renderer.build_stylesheet(paths)
+    assert not renderer.render_figures(paths, BookFileStore(paths).figure_sources("ch01"))
+    assert (paths.images_dir / "fig-01-01_overview.png").read_bytes().startswith(b"\x89PNG")

@@ -1,0 +1,13 @@
+.lesson-diagram { display:block; width:100%; max-width:28rem; height:auto; margin:auto; }
+.lesson-editor { padding:1rem; background:#edf6f4; color:#133834; border-radius:.6rem; }
+.lesson-editor textarea, .lesson-editor output { display:block; width:100%; box-sizing:border-box; font:16px/1.5 monospace; margin:.5rem 0; padding:.5rem; white-space:pre-wrap; overflow:auto; max-height:14rem; }
+.lesson-editor textarea { background:white; border:1px solid #527771; }
+.lesson-editor button { background:#185953; color:white; padding:.4rem .9rem; border-radius:.3rem; }
+.lesson-editor button:disabled { opacity:.55; }
+.lesson-gradient { padding:1rem; background:#f5f8fa; color:#133834; border-radius:.6rem; }
+.lesson-gradient svg { width:100%; max-width:32rem; margin:auto; display:block; }
+.lesson-gradient output { display:block; font-variant-numeric:tabular-nums; font-weight:bold; }
+.lesson-gradient button { color:white; background:#185953; padding:.4rem .7rem; border-radius:.3rem; margin:.5rem 0; }
+.lesson-gradient button:disabled { opacity:.55; }
+.lesson-video video { display:block; width:100%; max-width:40rem; margin:auto; }
+.lesson-rate input { max-width:100%; width:8rem; background:white; border:1px solid #527771; padding:.35rem; }

@@ -119,7 +119,9 @@ def load_design(node_context: NodeContext) -> NodeResult:
     # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
     with services.lock.hold():
         old = store.progress()
-        progress = build_progress(design, version_name, old, imported_cover(paths))
+        progress = build_progress(
+            design, version_name, old, not services.source_problem and imported_cover(paths)
+        )
         if old is not None:
             kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
             kept |= {COVER_ID} if progress.cover.attempts else set()
@@ -217,6 +219,8 @@ def record_passed(node_context: NodeContext) -> NodeResult:
     chapter_id = node_context.context["chapter_id"]
     store = store_of(node_context)
     services = services_of(node_context)
+    if services.source_problem and services.source_problem(chapter_id):
+        raise ValueError("合格記録の前に根拠が変わりました。再検査してください")
     # 進み具合を読んでから書くまで、ほかの書き手と同じロックで囲む
     with services.lock.hold():
         progress = store.progress()
@@ -429,6 +433,9 @@ def gate(node_context: NodeContext) -> NodeResult:
     subject = gate_records.subject_of(node_context)
     machine = run_machine_check(node_context)
     problems = list(machine)
+    validate = services_of(node_context).source_problem
+    if validate and (reason := validate(chapter_id)):
+        problems.append(reason)
     records = [
         gate_records.verdict(gate_records.MACHINE_CHECK, machine, GATE_VERSIONS["machine"], subject)
     ]

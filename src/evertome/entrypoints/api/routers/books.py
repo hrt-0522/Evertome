@@ -34,6 +34,7 @@ from evertome.entrypoints.api.version import API_PREFIX, API_VERSION
 from evertome.generation.application import book_ids, book_settings, books, status
 from evertome.generation.application.new_book import create_book as create_new_book
 from evertome.generation.application.publishing import SlugTakenError
+from evertome.generation.application.services import settings_of
 from evertome.generation.application.supervisor import (
     CHAT_THINKING,
     INTAKE_THINKING,
@@ -103,6 +104,10 @@ def create_book(ctx: Context, request: BookCreate, response: Response) -> Create
     控えのリポジトリを作れなくても本は作り、backup_error に理由を入れて返す。
     """
     try:
+        ctx.catalog.validate_sources(request.sources)
+    except ValueError as error:
+        raise ApiProblem(409, "sources_unavailable", str(error)) from error
+    try:
         created = create_new_book(
             ctx.catalog,
             ctx.open_book,
@@ -112,6 +117,7 @@ def create_book(ctx: Context, request: BookCreate, response: Response) -> Create
             request.simulate,
             experiment=request.experiment,
             model_lineup=request.model_lineup,
+            sources=request.sources,
         )
     except ValueError as error:
         raise ApiProblem(400, "invalid_book", str(error)) from error
@@ -218,13 +224,29 @@ def update_book_settings(
     book = ctx.book_or_404(book_id)
     services = ctx.services(book)
     try:
-        book_settings.update_settings(
-            ctx.catalog,
-            services,
-            book,
-            if_match,
-            request.model_dump(exclude_none=True),
+        current = settings_of(services)
+        if request.sources is not None:
+            current.check_source_model()
+            if (
+                ctx.supervisor.busy_reason(book)
+                or ctx.chat_jobs.busy(book.id)
+                or ctx.intake_jobs.busy(book.id)
+            ):
+                raise ApiProblem(409, "book_busy", "停止後に情報源を変更してください")
+        ctx.catalog.validate_sources(
+            request.sources or current.sources,
+            current.verify_code if request.verify_code is None else request.verify_code,
         )
+
+        def apply_settings() -> None:
+            book_settings.update_settings(
+                ctx.catalog, services, book, if_match, request.model_dump(exclude_none=True)
+            )
+
+        if request.sources is None:
+            apply_settings()
+        elif not ctx.supervisor.run_while_idle(book, apply_settings):
+            raise ApiProblem(409, "book_busy", "停止後に情報源を変更してください")
     except book_settings.StaleBookError as error:
         raise ApiProblem(412, "precondition_failed", str(error)) from error
     except SlugTakenError as error:
@@ -248,11 +270,22 @@ def get_loop(ctx: Context, book_id: str) -> LoopStatus:
         raise missing_book(error) from error
 
 
+def check_source_access(ctx: Context, book_id: str) -> None:
+    meta = settings_of(ctx.services(ctx.book_or_404(book_id)))
+    if meta.sources is not None:
+        try:
+            meta.check_source_model()
+            ctx.catalog.validate_sources(meta.sources, meta.verify_code)
+        except ValueError as error:
+            raise ApiProblem(400, "invalid_settings", str(error)) from error
+
+
 @router.post("/books/{book_id}/loop:start")
 def start_loop(ctx: Context, book_id: str, request: LoopStart) -> LoopStatus:
     """ループを動かす。fresh なら最初から（続きからなら {} を送る）。"""
     fresh = request.fresh
     try:
+        check_source_access(ctx, book_id)
         return LoopStatus.of(ctx.supervisor.start(ctx.book_or_404(book_id), fresh=fresh).to_json())
     except BookMissingError as error:  # 本を引いたあとに消された
         raise missing_book(error) from error
@@ -262,6 +295,7 @@ def start_loop(ctx: Context, book_id: str, request: LoopStart) -> LoopStatus:
 def restart_loop(ctx: Context, book_id: str) -> LoopStatus:
     """道具を更新したあと、動いているループを新しいコードで続きから動かす。"""
     try:
+        check_source_access(ctx, book_id)
         return LoopStatus.of(ctx.supervisor.restart(ctx.book_or_404(book_id)).to_json())
     except BookMissingError as error:
         raise missing_book(error) from error

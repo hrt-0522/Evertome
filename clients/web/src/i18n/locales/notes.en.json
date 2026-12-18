@@ -4,6 +4,8 @@
     "session_retry": "Error (attempt {streak}). Trying again",
     "session_gave_up": "The agent session kept failing (check the session log)",
     "session_error": "Session error",
+    "codex_role": "Codex does not support this role",
+    "codex_output": "Invalid Codex output format or manuscript destination",
     "output_invalid": "The output had the wrong shape: {message}",
     "output_missing": "No structured output came back",
     "skills_missing": "Skills not loaded: {skills}",

@@ -441,10 +441,28 @@
             "title": "Chapters",
             "type": "integer"
           },
+          "configuration": {
+            "title": "Configuration",
+            "type": "string"
+          },
           "cost_usd": {
             "description": "使った量を API の値段にした目安（サブスクなので支払いではない）",
             "title": "Cost Usd",
             "type": "number"
+          },
+          "different_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Different Roles",
+            "type": "array"
+          },
+          "evaluators": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Evaluators",
+            "type": "object"
           },
           "first_try_passed": {
             "description": "1 回目の試行で関門を通った章",
@@ -455,13 +473,30 @@
             "title": "Input Tokens",
             "type": "integer"
           },
+          "measurements": {
+            "$ref": "#/components/schemas/Measurements"
+          },
           "model_lineup": {
             "title": "Model Lineup",
             "type": "string"
           },
+          "models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "object"
+          },
           "output_tokens": {
             "title": "Output Tokens",
             "type": "integer"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Resolved"
+            },
+            "title": "Overrides",
+            "type": "object"
           },
           "passed": {
             "title": "Passed",
@@ -483,6 +518,10 @@
             "description": "上限まで不合格で脇に置いた章",
             "title": "Set Aside",
             "type": "integer"
+          },
+          "simulate": {
+            "title": "Simulate",
+            "type": "boolean"
           },
           "wait_seconds": {
             "description": "利用枠などを待った時間の合計",
@@ -513,7 +552,14 @@
           "wait_seconds",
           "agent_errors",
           "scored_version",
-          "scores"
+          "scores",
+          "configuration",
+          "simulate",
+          "models",
+          "overrides",
+          "evaluators",
+          "measurements",
+          "different_roles"
         ],
         "title": "BookComparison",
         "type": "object"
@@ -607,6 +653,17 @@
             "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)?$",
             "title": "Slug",
             "type": "string"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "未設定なら従来の Web、空の routes は取得なし"
           }
         },
         "required": [
@@ -696,6 +753,34 @@
             "title": "Publish Slug",
             "type": "string"
           },
+          "resolved_models": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Models"
+          },
+          "role_models": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/Resolved"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role Models"
+          },
           "root": {
             "description": "本のフォルダ",
             "title": "Root",
@@ -708,6 +793,8 @@
           }
         },
         "required": [
+          "role_models",
+          "resolved_models",
           "id",
           "name",
           "root",
@@ -830,6 +917,17 @@
             "title": "Publish Slug",
             "type": "string"
           },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "未設定なら従来の Web、空の routes は取得なし"
+          },
           "verify_code": {
             "description": "章のコードを検証役が動かして確かめるか",
             "title": "Verify Code",
@@ -845,6 +943,7 @@
           }
         },
         "required": [
+          "sources",
           "verify_code",
           "verify_domains",
           "auto_revise",
@@ -880,6 +979,17 @@
               }
             ],
             "title": "Publish Slug"
+          },
+          "sources": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Policy"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "未設定なら従来の Web、空の routes は取得なし"
           },
           "verify_code": {
             "anyOf": [
@@ -1203,6 +1313,70 @@
           "name"
         ],
         "title": "BookUpdate",
+        "type": "object"
+      },
+      "Candidate": {
+        "additionalProperties": false,
+        "properties": {
+          "efforts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Efforts",
+            "type": "array"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "latest": {
+            "default": false,
+            "title": "Latest",
+            "type": "boolean"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "roles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "family",
+          "model_id",
+          "version",
+          "latest",
+          "efforts",
+          "roles"
+        ],
+        "title": "Candidate",
         "type": "object"
       },
       "ChangeApplied": {
@@ -2250,6 +2424,117 @@
           "current"
         ],
         "title": "Checkpoint",
+        "type": "object"
+      },
+      "Choice-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "policy": {
+            "default": "latest",
+            "enum": [
+              "latest",
+              "fixed"
+            ],
+            "title": "Policy",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "family"
+        ],
+        "title": "Choice",
+        "type": "object"
+      },
+      "Choice-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "family": {
+            "title": "Family",
+            "type": "string"
+          },
+          "policy": {
+            "default": "latest",
+            "enum": [
+              "latest",
+              "fixed"
+            ],
+            "title": "Policy",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "claude",
+              "codex"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "provider",
+          "family",
+          "policy",
+          "version",
+          "effort"
+        ],
+        "title": "Choice",
         "type": "object"
       },
       "CommittedRequirements": {
@@ -3424,6 +3709,14 @@
             "minItems": 1,
             "title": "Lineups",
             "type": "array"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Choice-Input"
+            },
+            "maxProperties": 14,
+            "title": "Overrides",
+            "type": "object"
           },
           "problem_set": {
             "description": "問題のセット（<id>@<バージョン>）",
@@ -5436,9 +5729,27 @@
             "title": "Books",
             "type": "integer"
           },
+          "configuration": {
+            "title": "Configuration",
+            "type": "string"
+          },
           "cost_usd_mean": {
             "title": "Cost Usd Mean",
             "type": "number"
+          },
+          "different_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Different Roles",
+            "type": "array"
+          },
+          "evaluators": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Evaluators",
+            "type": "object"
           },
           "first_try_ratio": {
             "anyOf": [
@@ -5456,13 +5767,30 @@
             "title": "Input Tokens Mean",
             "type": "number"
           },
+          "measurements": {
+            "$ref": "#/components/schemas/Measurements"
+          },
           "model_lineup": {
             "title": "Model Lineup",
             "type": "string"
           },
+          "models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "object"
+          },
           "output_tokens_mean": {
             "title": "Output Tokens Mean",
             "type": "number"
+          },
+          "overrides": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Resolved"
+            },
+            "title": "Overrides",
+            "type": "object"
           },
           "passed_ratio": {
             "anyOf": [
@@ -5483,6 +5811,10 @@
             "title": "Scores",
             "type": "array"
           },
+          "simulate": {
+            "title": "Simulate",
+            "type": "boolean"
+          },
           "writing_model": {
             "title": "Writing Model",
             "type": "string"
@@ -5499,7 +5831,14 @@
           "output_tokens_mean",
           "cost_usd_mean",
           "agent_seconds_mean",
-          "scores"
+          "scores",
+          "configuration",
+          "simulate",
+          "models",
+          "overrides",
+          "evaluators",
+          "measurements",
+          "different_roles"
         ],
         "title": "LineupComparison",
         "type": "object"
@@ -5899,6 +6238,123 @@
         "title": "LoopStatus",
         "type": "object"
       },
+      "Measurements": {
+        "additionalProperties": false,
+        "properties": {
+          "agent_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent Seconds"
+          },
+          "first_pass_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Pass Ratio"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "recurrences": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrences"
+          },
+          "revisions": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revisions"
+          }
+        },
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "agent_seconds",
+          "revisions",
+          "recurrences",
+          "first_pass_ratio"
+        ],
+        "title": "Measurements",
+        "type": "object"
+      },
+      "ModelCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "defaults": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "title": "Defaults",
+            "type": "object"
+          },
+          "errors": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Errors",
+            "type": "object"
+          }
+        },
+        "required": [
+          "candidates",
+          "defaults",
+          "errors"
+        ],
+        "title": "ModelCatalog",
+        "type": "object"
+      },
       "NewChapter": {
         "additionalProperties": false,
         "properties": {
@@ -6133,6 +6589,22 @@
           "items"
         ],
         "title": "PlanDocuments",
+        "type": "object"
+      },
+      "Policy": {
+        "additionalProperties": false,
+        "properties": {
+          "routes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "maxItems": 16,
+            "title": "Routes",
+            "type": "array"
+          }
+        },
+        "title": "Policy",
         "type": "object"
       },
       "PreviewConditions": {
@@ -6850,6 +7322,36 @@
           "next_cursor"
         ],
         "title": "RequirementsVersionPage",
+        "type": "object"
+      },
+      "Resolved": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "$ref": "#/components/schemas/Choice-Output"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "choice",
+          "model_id",
+          "version"
+        ],
+        "title": "Resolved",
         "type": "object"
       },
       "ReviewFinding": {
@@ -7664,6 +8166,53 @@
           "errors"
         ],
         "title": "RoundReview",
+        "type": "object"
+      },
+      "Route": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "web",
+              "rag",
+              "mcp"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "mode": {
+            "default": "exact",
+            "enum": [
+              "exact",
+              "tree",
+              "host",
+              "subdomains"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          },
+          "tool": {
+            "default": "",
+            "title": "Tool",
+            "type": "string"
+          },
+          "uri": {
+            "default": "",
+            "title": "Uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target"
+        ],
+        "title": "Route",
         "type": "object"
       },
       "RunDetail": {
@@ -14511,6 +15060,47 @@
         },
         "security": [],
         "summary": "List Events",
+        "x-required-scope": "none"
+      }
+    },
+    "/api/v1/experiment-models": {
+      "get": {
+        "description": "認証済みの候補、対応する役と既定の構成。",
+        "operationId": "experiment_models",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "要求の誤り（Problem Details）"
+          },
+          "5XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "サーバーの失敗（Problem Details）"
+          }
+        },
+        "security": [],
+        "summary": "Experiment Models",
         "x-required-scope": "none"
       }
     },

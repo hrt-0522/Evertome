@@ -44,6 +44,7 @@ def tailwind_config(paths: BookPaths) -> str:
 @dataclass
 class BrowserRenderer:
     figure_timeout_seconds: int = FIGURE_TIMEOUT_SECONDS
+    offline: bool = False
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         import pytailwindcss
@@ -58,7 +59,7 @@ class BrowserRenderer:
                     ["-c", str(config), "-i", str(THEME_DIR / "input.css"), "-o", str(built)]
                     + ["--minify"],
                     cwd=str(paths.root),
-                    auto_install=True,
+                    auto_install=not self.offline,
                     version=TAILWIND_VERSION,
                 )
             except subprocess.CalledProcessError as error:
@@ -80,6 +81,7 @@ class BrowserRenderer:
             str(paths.images_dir),
             "--timeout",
             str(self.figure_timeout_seconds),
+            *(["--offline"] if self.offline else []),
             *map(str, sources),
         ]
         # ブラウザを入れる時間（初回だけ）と、1 枚ごとの時間を足した分で打ち切る
