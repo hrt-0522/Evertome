@@ -44,10 +44,21 @@ dev = [
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.hatch.build]
+# uv build は sdist から wheel を作るため、画面の同梱設定は両方に適用する（#495・#619）。
+artifacts = [
+    "/src/evertome/entrypoints/api/static/index.html",
+    "/src/evertome/entrypoints/api/static/.source-id",
+    "/src/evertome/entrypoints/api/static/assets/*.js",
+    "/src/evertome/entrypoints/api/static/assets/*.css",
+    "/src/evertome/entrypoints/api/static/assets/*.woff2",
+    "/src/evertome/entrypoints/api/static/assets/*.svg",
+    "/src/evertome/entrypoints/api/static/assets/*.png",
+    "/src/evertome/entrypoints/api/static/assets/*.ico",
+]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/evertome"]
-# ビルドした画面は git に入れない（.gitignore）が、wheel には入れる（#495）
-artifacts = ["src/evertome/entrypoints/api/static"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
