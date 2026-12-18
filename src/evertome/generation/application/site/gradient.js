@@ -12,7 +12,7 @@ for (const box of document.querySelectorAll(".lesson-gradient")) {
     clearInterval(timer);
     timer = undefined;
     pause.disabled = true;
-    play.disabled = reduced.matches || !!error.textContent;
+    play.disabled = reduced.matches || !!error?.textContent;
     play.title = reduced.matches ? "動きを抑える設定です。一歩進むを使えます" : "";
   }
   function show(i) {
@@ -48,8 +48,11 @@ for (const box of document.querySelectorAll(".lesson-gradient")) {
     });
     show(0);
   }
-  rate.oninput = recalculate;
-  box.querySelector(".lesson-rate").hidden = false;
+  // 旧ページがキャッシュに残っていても、生成済みの数表で操作できる。
+  if (rate) {
+    rate.oninput = recalculate;
+    box.querySelector(".lesson-rate").hidden = false;
+  }
   play.onclick = () => {
     if (step.disabled) show(0);
     play.disabled = true;
@@ -58,7 +61,15 @@ for (const box of document.querySelectorAll(".lesson-gradient")) {
   };
   pause.onclick = stop;
   step.onclick = () => { stop(); show(index + 1); };
-  reset.onclick = () => { rate.value = rate.defaultValue; recalculate(); };
+  reset.onclick = () => {
+    if (rate) {
+      rate.value = rate.defaultValue;
+      recalculate();
+    } else {
+      stop();
+      show(0);
+    }
+  };
   reduced.addEventListener("change", stop);
   addEventListener("pagehide", stop);
   stop();

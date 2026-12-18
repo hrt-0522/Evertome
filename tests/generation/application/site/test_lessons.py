@@ -404,3 +404,25 @@ def test_rate_recomputes_curve_and_table(tmp_path, reader):
     expect(offline.get_by_label("学習率")).to_be_hidden()
     expect(offline.locator(".lesson-gradient")).to_contain_text("0.25")
     expect(offline.locator(".lesson-gradient li").last).to_contain_text("損失 = 0.25")
+
+
+@needs_tools("chromium")
+def test_cached_animation_without_rate_input(tmp_path, reader):
+    """変更前の静的 HTML から新しいスクリプトを読んでも一歩ずつ操作できる。"""
+    from playwright.sync_api import expect
+
+    services = lesson(tmp_path, animation=ANIMATION)
+    assert machine_check(services, "ch01") == []
+    target = release(services.paths, tmp_path)
+    path = target / "chapters/ch01.html"
+    text = path.read_text()
+    start = text.index('<div hidden class="lesson-rate">')
+    path.write_text(text[:start] + text[text.index("<svg", start) :])
+    page, url = reader
+    page.goto(url)
+    step = page.get_by_text("一歩進む")
+    expect(step).to_be_visible(timeout=1200)
+    step.click()
+    expect(page.locator("output")).to_contain_text("x = 2、損失 = 4")
+    page.get_by_text("初期化").click()
+    expect(page.locator("output")).to_contain_text("x = 4、損失 = 16")
