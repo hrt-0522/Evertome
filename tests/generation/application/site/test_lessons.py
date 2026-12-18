@@ -224,10 +224,17 @@ def test_animation(tmp_path, reader):
     step.press("Enter")
     expect(output).to_contain_text("x = 2、損失 = 4")
     assert page.locator("circle").get_attribute("cx") == "230"
+    # 操作にかかる実時間とアニメーションの時間を分け、停止中にも時計を進める。
+    page.clock.install(time=datetime(2026, 1, 1, tzinfo=UTC))
+    page.clock.pause_at(datetime(2026, 1, 2, tzinfo=UTC))
     page.get_by_text("再生").click()
     page.get_by_text("一時停止").click()
+    page.clock.run_for(1500)
     expect(output).to_contain_text("x = 2、損失 = 4")
     page.get_by_text("再生").click()
+    page.clock.run_for(750)
+    expect(output).to_contain_text("x = 1、損失 = 1")
+    page.clock.run_for(750)
     expect(output).to_contain_text("x = 0.5、損失 = 0.25")
     page.get_by_text("初期化").click()
     expect(output).to_contain_text("x = 4、損失 = 16")
