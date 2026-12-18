@@ -9,6 +9,8 @@ import keyword
 import math
 import operator
 import re
+from collections.abc import Callable
+from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
@@ -183,12 +185,34 @@ class Gradient(BaseModel, extra="forbid", allow_inf_nan=False):
         return self
 
 
+class Video(BaseModel, extra="forbid"):
+    description: Text
+    gradient: Gradient | None = None
+    file: Text | None = None
+    transcript: Text | None = None
+
+    @model_validator(mode="after")
+    def source(self) -> "Video":
+        if bool(self.gradient) == bool(self.file):
+            raise ValueError("更新列または素材を一つ指定")
+        if self.file and (
+            not self.transcript
+            or not re.fullmatch(r"(?:[a-z0-9_-]+/)*[a-z0-9_-]+[.]webm", self.file)
+        ):
+            raise ValueError("assets 内の WebM と書き起こしを指定")
+        return self
+
+
+VideoBuilder = Callable[[Path, Video], bytes]
+
+
 class Explanation(BaseModel, extra="forbid"):
     topic: Text
     goal: Text
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
     reason: Text
     fallback: Text
+    video: Video | None = None
     animation: Gradient | None = None
     editor: Editor | None = None
     svg: Diagram | None = None
@@ -196,6 +220,8 @@ class Explanation(BaseModel, extra="forbid"):
 
     @model_validator(mode="after")
     def consistent(self) -> "Explanation":
+        if self.video and "video" not in self.kinds:
+            raise ValueError("選択していない動画")
         if self.animation and "animation" not in self.kinds:
             raise ValueError("選択していないアニメーション")
         if self.editor and "editor" not in self.kinds:

@@ -19384,6 +19384,10 @@ window.TC_DOCS.generated = {
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
   {
+   "path": "evertome/generation/adapters/rendering/video.py",
+   "summary": "動画を選んだ本だけが生成時に FFmpeg を使う。入力はローカルのバイト列に限定。"
+  },
+  {
    "path": "evertome/generation/adapters/storage/__init__.py",
    "summary": ""
   },
@@ -20420,6 +20424,7 @@ window.TC_DOCS.generated = {
     "ledger: Ledger",
     "revisions: Revisions",
     "finish: Finishing",
+    "video_builder: VideoBuilder",
     "renderer: Renderer",
     "finish_snapshot: RoundsRepository",
     "revision_rounds: Callable[[list[str]], RoundsRepository]",

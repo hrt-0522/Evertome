@@ -1,4 +1,5 @@
 import json
+import shutil
 from datetime import UTC, datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -243,3 +244,55 @@ def test_animation(tmp_path, reader):
 def test_bad_gradient(tmp_path):
     services = lesson(tmp_path, animation=dict(ANIMATION, expected=3))
     assert "不一致" in str(machine_check(services, "ch01"))
+
+
+VIDEO = dict(gradient=ANIMATION, description="学習率を 0.25 にすると x は毎回半分になります。")
+
+
+@needs_tools("chromium")
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="FFmpeg が必要"
+)
+def test_video_in_chapter(tmp_path, reader):
+    services = lesson(tmp_path, svg=SVG, editor=EDITOR, animation=ANIMATION, video=VIDEO)
+    assert machine_check(services, "ch01") == []
+    paths = services.paths
+    (video,) = paths.site_dir.rglob("*.webm")
+    assert video.stat().st_size < 8 * 1024**2
+    video.unlink()
+    assert build_site_from_sources(services) == []
+    release(paths, tmp_path)
+    page, url = reader
+    page.goto(url)
+    page.locator("video").evaluate("v => v.play()")
+    page.wait_for_function("""() => {
+        const v=document.querySelector("video");
+        return v.currentTime>0 && v.videoWidth===320 && v.textTracks[0].cues?.length===4;
+    }""")
+    assert page.locator("video").evaluate("v => v.controls && !v.paused")
+    assert "0.25" in page.locator("video").evaluate("v => v.textTracks[0].cues[3].text")
+    page.locator("video").evaluate("v => v.pause()")
+    assert page.locator("video").evaluate("v => v.paused")
+    local = paths.assets_dir / "sample.webm"
+    local.parent.mkdir(exist_ok=True)
+    local.write_bytes(video.read_bytes())
+    path = paths.design_dir / "v001.json"
+    data = json.loads(path.read_text())
+    data["parts"][0]["chapters"][0]["sections"][0]["points"][0]["video"] = dict(
+        file="sample.webm", description="更新の例", transcript="損失は16から0.25に減ります。"
+    )
+    path.write_text(json.dumps(data))
+    assert build_site_from_sources(services) == []
+    assert "損失は16から" in paths.page_path("ch01").read_text()
+    local.write_bytes(b"fake")
+    assert build_site_from_sources(services)
+    local.write_bytes(b"x" * (8 * 1024**2 + 1))
+    assert build_site_from_sources(services)
+    local.unlink()
+    assert build_site_from_sources(services)
+
+
+@pytest.mark.parametrize("file", ["../evil.webm", "https://host/movie.webm", "clip.html"])
+def test_video_path(tmp_path, file):
+    services = lesson(tmp_path, video=dict(file=file, description="更新", transcript="順番"))
+    assert build_site_from_sources(services)

@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from evertome.generation.application.site import appendix, lessons
-from evertome.generation.domain.design import TOC_MARKER, chapter_numbers
+from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, chapter_numbers
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 
 CITATION = re.compile(r"\{\{([A-Za-z0-9][A-Za-z0-9_.-]*)\}\}")
@@ -415,7 +415,11 @@ def citations_and_references(fragment: str, references: list[Reference]) -> tupl
 
 
 def build_chapter_page(
-    paths: BookPaths, outline: dict[str, Any], chapter_id: str, detail: dict[str, Any] | None = None
+    paths: BookPaths,
+    outline: dict[str, Any],
+    chapter_id: str,
+    detail: dict[str, Any] | None = None,
+    video_builder: VideoBuilder | None = None,
 ) -> tuple[str, list[str]]:
     """章のページを site/chapters/<章>.html に書く。書いたページと、形の誤りを返す。"""
     links = chapter_links(paths, outline)
@@ -425,7 +429,7 @@ def build_chapter_page(
     fragment, sections = section_headings(fill_generated_lists(paths, outline, draft))
     references, problems = page_references(paths, chapter_id)
     body, has_references = citations_and_references(fragment, references)
-    body, issues = lessons.insert(paths, chapter_id, detail or {}, body)
+    body, issues = lessons.insert(paths, chapter_id, detail or {}, body, video_builder)
     problems.extend(issues)
     if has_references:
         sections = [*sections, ("references", "参考文献")]
@@ -515,7 +519,10 @@ def build_index(paths: BookPaths, outline: dict[str, Any]) -> str:
 
 
 def build_all_pages(
-    paths: BookPaths, outline: dict[str, Any], parts: list[dict[str, Any]] | None = None
+    paths: BookPaths,
+    outline: dict[str, Any],
+    parts: list[dict[str, Any]] | None = None,
+    video_builder: VideoBuilder | None = None,
 ) -> dict[str, tuple[str, list[str]]]:
     """原稿のあるすべての章のページと表紙を組み直す（作りを変えたとき、古いページを残さない）。
 
@@ -523,7 +530,7 @@ def build_all_pages(
     """
     details = {c["chapter_id"]: c for part in parts or [] for c in part.get("chapters", [])}
     built = {
-        link.id: build_chapter_page(paths, outline, link.id, details.get(link.id))
+        link.id: build_chapter_page(paths, outline, link.id, details.get(link.id), video_builder)
         for link in chapter_links(paths, outline)
         if link.available
     }
