@@ -12,6 +12,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal
 
 from evertome.generation.domain.book import BookMeta
 
@@ -107,3 +108,50 @@ def resolve_models(meta: BookMeta) -> RoleModels:
     if not meta.experiment:
         return PRODUCTION
     return check_lineup(meta.model_lineup).models()
+
+
+@dataclass(frozen=True)
+class Choice:
+    provider: Literal["claude", "codex"]
+    family: str
+    policy: Literal["latest", "fixed"] = "latest"
+    version: str | None = None
+    effort: str | None = None
+
+
+@dataclass(frozen=True)
+class Candidate:
+    provider: Literal["claude", "codex"]
+    family: str
+    model_id: str
+    version: str | None = None
+    latest: bool = False
+    efforts: tuple[str, ...] = ()
+    roles: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class Resolved:
+    choice: Choice
+    model_id: str
+    version: str | None
+
+
+def resolve_choice(choice: Choice, candidates: tuple[Candidate, ...]) -> Resolved:
+    """提供元が明示した版と最新指定だけを信用する。順番・IDからは推測しない。"""
+    matches = [
+        c
+        for c in candidates
+        if c.provider == choice.provider
+        and c.family == choice.family
+        and c.model_id
+        and (
+            (choice.policy == "latest" and choice.version is None and c.latest)
+            or (choice.policy == "fixed" and choice.version and c.version == choice.version)
+        )
+        and (choice.effort is None or choice.effort in c.efforts)
+    ]
+    if len(matches) != 1:
+        raise ValueError("候補が一意に決まりません。提供元・種類・版・推論設定を確認してください")
+    candidate = matches[0]
+    return Resolved(choice, candidate.model_id, candidate.version)
