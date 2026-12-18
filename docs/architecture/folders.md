@@ -73,6 +73,8 @@ infra/
 | 外部のサービスへの接続 | generation/domain か workflow に Protocol を足し、generation/adapters/ に実装し、entrypoints/bootstrap.py で差し込む |
 | 画面の API | entrypoints/api/routers/ にルーターを足し、処理は基盤の application/ のユースケースに書く。入出力は Pydantic の型にし、`evertome openapi` で api/openapi.json を作り直す（決まりは design/api.md） |
 
+実験本の Codex 応答は実行時依存の jsonschema で検証し、失敗理由は日英の辞書で表示する。
+
 実験本では bootstrap の RoutedExecutor が役ごとに振り分ける。codex/executor.py は
 内容検査・修正内容検査・章執筆を読み取り専用で実行し、執筆のみアプリが対象章の
 draft.html と references.tsv を保存する。複数ページを直す fixer は Claude のまま。
