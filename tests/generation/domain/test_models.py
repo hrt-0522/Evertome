@@ -99,3 +99,22 @@ def test_only_verified_candidates_resolve():
     ):
         with pytest.raises(ValueError, match="候補"):
             resolve_choice(choice, candidates)
+
+
+def test_snapshot_is_experiment_only():
+    from evertome.generation.domain.models import Candidate, Choice, freeze_models
+
+    choices = {"writer": Choice("claude", "sonnet"), "content_reviewer": Choice("codex", "x")}
+    catalog = (
+        Candidate("claude", "sonnet", "s", latest=True, roles=("writer",)),
+        Candidate("codex", "x", "c", latest=True, roles=("content_reviewer",)),
+    )
+    snapshot = freeze_models("writers-haiku", choices, catalog)
+    book = BookMeta(experiment=True, model_lineup="writers-haiku", model_snapshot=snapshot)
+    models = resolve_models(BookMeta.model_validate_json(book.model_dump_json()))
+    assert models["writer"] == "s" and models["content_reviewer"] == "c"
+    assert models["planner"] == HAIKU
+    assert resolve_models(BookMeta(model_snapshot=snapshot)) == PRODUCTION
+    for role in ("typo", "planner"):
+        with pytest.raises(ValueError, match=role):
+            freeze_models("production", {role: choices["content_reviewer"]}, catalog)

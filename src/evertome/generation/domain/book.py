@@ -8,6 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from evertome.generation.domain.layout import COVER_ID, BookPaths
+from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.publishing import SLUG_PATTERN
 
 # 本の ID（books/ の下のフォルダ名）の規則。公開用の名前と同じく英小文字・数字・ハイフン（#207）。
@@ -47,6 +48,7 @@ class BookMeta(BaseModel):
     experiment: bool = False  # 実験の本（モデルを比べる。公開しない。#521・#522）
     model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py。作るときに決める）
     problem_set: str = ""  # 実験の本の題材（問題のセットの <id>@<バージョン>。#523）
+    model_snapshot: RoleModels | None = None
 
     def to_file(self) -> dict[str, Any]:
         """ファイルに書く形（ファイルにあった項目と、変えた項目だけ）。"""
@@ -68,6 +70,7 @@ class Book:
     experiment: bool = False  # 実験の本（モデルを比べる。#521）
     model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py）
     problem_set: str = ""  # 実験の本の題材（問題のセットの <id>@<バージョン>。#523）
+    model_snapshot: RoleModels | None = None
 
     @property
     def paths(self) -> BookPaths:
