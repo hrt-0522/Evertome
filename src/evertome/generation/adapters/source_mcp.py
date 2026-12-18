@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict
 
-from evertome.generation.domain.sources import Evidence, Route
+from evertome.generation.domain.sources import Evidence, Route, matches
 
 
 class Server(BaseModel):
@@ -137,6 +137,6 @@ def read(
             raise OSError
         version = hashlib.sha256(text.encode()).hexdigest()
         for n, line in enumerate(text.splitlines(), 1):
-            if any(word.casefold() in line.casefold() for word in question.split()):
+            if matches(question, line):
                 hits.append(Evidence(route, route.uri, version, str(n), line[:800]))
     return hits[:4]

@@ -11,6 +11,10 @@ import argparse
 import subprocess
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page, Route
 
 WIDTH, HEIGHT, SCALE = 1280, 720, 2
 
@@ -23,11 +27,41 @@ def ensure_browser() -> None:
     )
 
 
+def offline_figure(page: "Page", source: Path, assets: Path) -> None:
+    # ファイル名を要求から組み立てず、生成済みの CSS と同梱書体だけを返す。
+    origin = "https://figure.invalid/"
+    allowed = {origin + "site/assets/book.css": assets / "book.css"}
+    for font in (assets / "fonts").rglob("*.woff2"):
+        if font.resolve().is_relative_to(assets.resolve()):
+            allowed[origin + "site/assets/" + font.relative_to(assets).as_posix()] = font
+
+    def respond(route: "Route") -> None:
+        url = route.request.url
+        if url == origin + "figures/page.html":
+            route.fulfill(
+                content_type="text/html; charset=utf-8",
+                body=source.read_bytes(),
+                headers={
+                    "Content-Security-Policy": (
+                        "default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'"
+                    )
+                },
+            )
+        elif url in allowed and allowed[url].is_file():
+            route.fulfill(path=allowed[url])
+        else:
+            route.abort()
+
+    page.context.route("**/*", respond)
+    page.goto(origin + "figures/page.html")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=120)
     parser.add_argument("sources", nargs="+", type=Path)
+    parser.add_argument("--offline", action="store_true")
     arguments = parser.parse_args(argv)
 
     from playwright.sync_api import Error, sync_playwright
@@ -37,15 +71,24 @@ def main(argv: list[str] | None = None) -> int:
         try:
             browser = playwright.chromium.launch()
         except Error:
+            if arguments.offline:
+                raise
             ensure_browser()
             browser = playwright.chromium.launch()
         for source in arguments.sources:
             output = arguments.output_dir / f"{source.stem}.png"
             page = browser.new_page(
-                viewport={"width": WIDTH, "height": HEIGHT}, device_scale_factor=SCALE
+                viewport={"width": WIDTH, "height": HEIGHT},
+                device_scale_factor=SCALE,
+                offline=arguments.offline,
+                java_script_enabled=not arguments.offline,
+                service_workers="block" if arguments.offline else "allow",
             )
             try:
-                page.goto(source.resolve().as_uri(), timeout=arguments.timeout * 1000)
+                if arguments.offline:
+                    offline_figure(page, source, arguments.output_dir.parent / "assets")
+                else:
+                    page.goto(source.resolve().as_uri(), timeout=arguments.timeout * 1000)
                 page.wait_for_load_state("networkidle", timeout=arguments.timeout * 1000)
                 page.evaluate("document.fonts.ready.then(() => true)")  # 書体を読み終えてから撮る
                 page.screenshot(path=str(output), timeout=arguments.timeout * 1000)

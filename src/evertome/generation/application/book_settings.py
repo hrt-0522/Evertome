@@ -54,6 +54,13 @@ def update_settings(
         updates["sources"] = Policy.model_validate(changes["sources"])
     if updates:
         services.meta.update(**updates)
+    if "sources" in updates:
+        with services.lock.hold():
+            progress = services.progress.progress()
+            if progress:
+                for chapter in [*progress.chapters, progress.cover]:
+                    chapter.status = "todo"
+                services.progress.save_progress(progress)
     updated = catalog.get(book.id)
     assert updated is not None
     return updated

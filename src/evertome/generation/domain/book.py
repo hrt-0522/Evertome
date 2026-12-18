@@ -50,6 +50,14 @@ class BookMeta(BaseModel):
     model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py。作るときに決める）
     problem_set: str = ""  # 実験の本の題材（問題のセットの <id>@<バージョン>。#523）
 
+    def check_source_model(self) -> None:
+        # 実験ブランチのモデル設定も、別の実行器に渡す前に検査する。
+        snapshot_data = self.model_dump(mode="json").get("model_snapshot")
+        if snapshot_data and any(
+            pair[1]["choice"]["provider"] != "claude" for pair in snapshot_data.get("overrides", [])
+        ):
+            raise ValueError("Codex 実行器では情報源の制限を保証できません")
+
     def to_file(self) -> dict[str, Any]:
         """ファイルに書く形（ファイルにあった項目と、変えた項目だけ）。"""
         return self.model_dump(mode="json", exclude_unset=True)

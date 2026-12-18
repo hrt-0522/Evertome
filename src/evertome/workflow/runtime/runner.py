@@ -131,6 +131,8 @@ class Runner:
         self.preflight(graph_name)
         graph = self.registry.graphs[graph_name]
         run_id = self.store.new_run_id(graph_name)
+        if self.settings.prepare_run:
+            self.settings.prepare_run(self.store.run_dir(run_id), False)
         started = now_iso()
         record = RunRecord(
             run_id=run_id,
@@ -160,6 +162,8 @@ class Runner:
                     f"{current_version}）。新しい実行として始めてください"
                 )
         self.preflight(record.graph)
+        if self.settings.prepare_run:
+            self.settings.prepare_run(self.store.run_dir(run_id), True)
         checkpoint = self.store.load_checkpoint(run_id)
         record.status = "running"
         record.error = None
@@ -386,6 +390,8 @@ class Runner:
         self, state: RunState, graph: Graph, node: Node, node_span: Span
     ) -> NodeResult:
         frame = state.checkpoint.frames[-1]
+        if self.settings.before_node:
+            self.settings.before_node()
         node_context = NodeContext(
             run_id=state.record.run_id,
             graph_name=graph.name,

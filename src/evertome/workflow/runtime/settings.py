@@ -1,6 +1,6 @@
 """実行器の設定。"""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -23,3 +23,6 @@ class RunnerSettings:
     # 実行の頭のスパンに付け、ノードにも渡す属性（組み立てる側が決める。エンジンは中身を知らない。
     # 例：設定のバージョン。#512）
     run_attributes: Mapping[str, Any] = field(default_factory=dict)
+    # 外部権限の上限を開始時に保存し、再開前に復元する。
+    prepare_run: Callable[[Path, bool], None] | None = None
+    before_node: Callable[[], None] | None = None
