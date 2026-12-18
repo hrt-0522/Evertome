@@ -55,3 +55,25 @@ def test_web():
         "https://a@docs.example.com/",
     ):
         assert not allowed(route, url)
+
+
+def test_rag(tmp_path):
+    from evertome.generation.adapters.source_rag import Index
+
+    index = Index(tmp_path / "db", "reader")
+    route = Route(kind="rag", target="training")
+    broker = Broker(Policy(routes=(route,)), lambda: Policy(routes=(route,)), index.search)
+    index.put("other", "wrong", "1", ["reader"], ["更新期限 90日"])
+    index.put("training", "hidden", "1", ["admin"], ["更新期限 40日"])
+    index.put("training", "guide", "1", ["reader"], ["序文", "更新期限 30日"])
+    (old,) = broker.search(route, "更新期限").hits
+    assert (old.document, old.location, old.quote) == ("guide", "2.1", "更新期限 30日")
+    assert broker.search(route, "費用").status == "missing"
+    index.put("training", "guide", "2", ["reader"], ["更新期限 10日"])
+    assert broker.verify(old, "更新期限").status == "missing"
+    (new,) = broker.search(route, "更新期限").hits
+    assert new.version == "2"
+    index.put("training", "guide", "2", [], ["更新期限 10日"])
+    assert broker.verify(new, "更新期限").status == "denied"
+    index.delete("training", "guide")
+    assert not broker.search(route, "更新期限").hits
