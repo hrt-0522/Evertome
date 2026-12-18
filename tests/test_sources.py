@@ -27,3 +27,31 @@ def test_resume(tmp_path):
 
     assert snapshot(tmp_path, Policy()) == Policy()
     assert snapshot(tmp_path, Policy(routes=(Route(kind="rag", target="x"),))) == Policy()
+
+
+def test_web():
+    from evertome.generation.adapters.source_web import allowed, web
+
+    route = Route(kind="web", target="docs.example.com", mode="host")
+    for host in ("api.docs.example.com", "blog.example.com", "docs.example.com.invalid"):
+        assert not allowed(route, f"https://{host}/")
+    assert allowed(route.model_copy(update={"mode": "subdomains"}), "https://api.docs.example.com/")
+    tree = Route(kind="web", target="https://docs.example.com/guide/", mode="tree")
+    assert allowed(tree, "https://DOCS.example.com:443/guide/a")
+    for path in ("guide-old/", "guide/../x", "guide/%2e%2e/x", "guide//x", "guide/x?q=1"):
+        assert not allowed(tree, "https://docs.example.com/" + path)
+    calls = []
+
+    def request(url):
+        calls.append(url)
+        return 302, "/guide/b" if len(calls) == 1 else "//bad.example.com", ""
+
+    with pytest.raises(PermissionError):
+        web(tree, "q", request)
+    assert calls == [tree.target, tree.target + "b"]
+    for url in (
+        "http://docs.example.com/",
+        "https://docs.example.com:444/",
+        "https://a@docs.example.com/",
+    ):
+        assert not allowed(route, url)
