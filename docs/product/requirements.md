@@ -34,7 +34,7 @@
 | チャット欄のエージェントが原稿を直す | 直すのはループだけで、どの直しも関門を通す（[ADR 0021](../adr/0021-chat-agent-only-proposes.md)） |
 | 仕上げのあとに実行と仕上げへ戻る・「完成」の区切り | 仕上げのあとは修正のフェーズで直し続ける（[ADR 0024](../adr/0024-finish-does-not-return-to-human.md)） |
 | ほかの人と一緒に使う | 使うのは本人だけ（[ADR 0009](../adr/0009-personal-use-subscription.md)） |
-| 問題集・辞書・動く教材のように形の違う成果物、電子書籍 | [vision.md](vision.md) |
+| 辞書のように形の違う成果物、電子書籍。読むときにサーバーや LLM を使うこと | [vision.md](vision.md)・[ADR 0114](../adr/0114-interactive-learning-workspace.md)（動く教材は 2026-12-18 からやること） |
 
 ## 2. 本のライフサイクル
 
