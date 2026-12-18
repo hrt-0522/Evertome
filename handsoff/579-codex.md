@@ -16,3 +16,9 @@
 - 担当 Codex、feat/579-codex-executor。#604 の日英メモ修正をこの段階で適用。間接依存に頼らず jsonschema を配布依存に明記。
 - 検証：直書きと依存の失敗を再現後、ノードメモ・Codex・配布依存・ADR 111 件成功。Ruff、lint-imports、uv lock --check 成功。
 - 次の一手：[親 Issue #575](https://github.com/hrt-0522/Evertome/issues/575) の順にレビュー。Draft のまま維持。
+
+## 2026-12-18 16:30 UTC — リリース準備（#596）
+
+- 担当 Codex、feat/579-codex-executor。辞書の追加を設計文書にも反映。codex_role と codex_output の原因と表示方法を記載。
+- 検証：鮮度検査の失敗をローカルでも再現。設計追記後に PR 差分で scripts/check_docs_freshness.py の problems が空。
+- 次の一手：[親 Issue #575](https://github.com/hrt-0522/Evertome/issues/575) の順にレビュー。Draft のまま維持。
