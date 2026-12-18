@@ -36,6 +36,7 @@ from evertome.generation.adapters.fake.session import SimulatedSession
 from evertome.generation.adapters.notify import default_notifier
 from evertome.generation.adapters.process.launcher import ProcessLauncher
 from evertome.generation.adapters.rendering.browser import BrowserRenderer
+from evertome.generation.adapters.rendering.video import build_video
 from evertome.generation.adapters.storage.audit import AuditFile
 from evertome.generation.adapters.storage.book_files import BookFileStore
 from evertome.generation.adapters.storage.book_meta import BookMetaFile
@@ -120,6 +121,7 @@ def open_book(root: Path) -> BookServices:
         ledger=Ledger(LedgerFile(paths), lock),
         revisions=Revisions(RevisionFile(paths), lock),
         finish=Finishing(FinishFile(paths), progress, lock),
+        video_builder=build_video,
         renderer=BookRenderer(paths),
         finish_snapshot=FinishSnapshot(paths),
         revision_rounds=lambda pages: RevisionRounds(paths, pages),

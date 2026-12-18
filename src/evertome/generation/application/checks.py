@@ -19,7 +19,7 @@ from evertome.generation.application.assets import placed_files, required_assets
 from evertome.generation.application.services import BookServices
 from evertome.generation.application.site.pages import CITATION, build_all_pages, read_references
 from evertome.generation.application.site.rebuild import rebuild_site
-from evertome.generation.domain.design import TOC_MARKER, cover_plan
+from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, cover_plan
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import LedgerEntry, avoid_hits
 from evertome.generation.domain.ports import BookFiles, Renderer
@@ -288,9 +288,14 @@ def check_code(paths: BookPaths, chapter_id: str, problems: list[str]) -> None:
         problems.append(f"code/{chapter_id}/ に確かめ方の記録（RUN_LOG.md）がない")
 
 
-def build_site(paths: BookPaths, design: dict[str, Any], chapter_id: str) -> tuple[str, list[str]]:
+def build_site(
+    paths: BookPaths,
+    design: dict[str, Any],
+    chapter_id: str,
+    video_builder: VideoBuilder | None = None,
+) -> tuple[str, list[str]]:
     """全章のページを組み直し、この章のページと形の誤りを返す。"""
-    return build_all_pages(paths, design["outline"], design.get("parts"))[chapter_id]
+    return build_all_pages(paths, design["outline"], design.get("parts"), video_builder)[chapter_id]
 
 
 def manuscript_problems(paths: BookPaths, chapter_id: str, entries: list[LedgerEntry]) -> list[str]:
@@ -322,6 +327,7 @@ def check_chapter(
     chapter_id: str,
     entries: list[LedgerEntry],
     renderer: Renderer,
+    video_builder: VideoBuilder | None = None,
 ) -> list[str]:
     """機械で確かめられる条件をすべて見て、不合格の理由を返す（空なら合格）。
 
@@ -333,7 +339,7 @@ def check_chapter(
         return problems
 
     # ページ → CSS（ページと図のクラスから作る）→ 図の PNG の順に書き出してから、ページを確かめる
-    page_html, build_problems = build_site(paths, design, chapter_id)
+    page_html, build_problems = build_site(paths, design, chapter_id, video_builder)
     problems += build_problems
     problems += renderer.build_stylesheet(paths)
     for source in files.figure_sources(chapter_id):
@@ -366,6 +372,7 @@ def machine_check(services: BookServices, chapter_id: str) -> list[str]:
         chapter_id,
         services.ledger.entries(),
         services.renderer,
+        services.video_builder,
     )
 
 

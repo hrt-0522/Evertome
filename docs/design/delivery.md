@@ -284,3 +284,9 @@ flowchart LR
 - 2026-12-11 本人：「デプロイのパイプラインもちゃんと分離した方がいい。生成の中にある必要はない。責任分離した方がいい」「本来あるべき設計の姿は切り離した存在」
 - [OpenTelemetry の CI/CD のスパンの規約](https://opentelemetry.io/docs/specs/semconv/cicd/cicd-spans/)、[deployment の属性](https://opentelemetry.io/docs/specs/semconv/registry/attributes/deployment/)（2026-12-11 に確かめた）
 - [OpenTelemetry が CI/CD の観測に広がる（2025）](https://opentelemetry.io/ja/blog/2025/otel-cicd-sig/)
+
+### 教材を含む本
+
+章から参照する images/ の SVG、assets/ の固定スクリプトと CSS、media/ の WebM と WebVTT も
+通常のリリースに含める。生成時の動画の条件は [構成](../architecture/folders.md) を参照。
+読者側は同一オリジンから配信する。外部の実行サービスや AI の接続先は不要。

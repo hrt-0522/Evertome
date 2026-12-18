@@ -6,7 +6,14 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from evertome.generation.domain.design import Diagram, Editor, Explanation, Gradient
+from evertome.generation.domain.design import (
+    Diagram,
+    Editor,
+    Explanation,
+    Gradient,
+    Video,
+    VideoBuilder,
+)
 from evertome.generation.domain.layout import BookPaths
 
 
@@ -83,11 +90,42 @@ def animation(spec: Gradient) -> str:
     )
 
 
-def render(paths: BookPaths, name: str, point: Explanation) -> str:
+def video(paths: BookPaths, name: str, spec: Video, builder: VideoBuilder | None) -> str:
+    if builder is None:
+        raise ValueError("動画の書き出しが未設定")
+    folder = paths.build_dir / "media"
+    folder.mkdir(parents=True, exist_ok=True)
+    content = builder(paths.assets_dir, spec)
+    (folder / f"{name}.webm").write_bytes(content)
+    track = ""
+    transcript = spec.transcript or ""
+    if spec.gradient:
+        lines = [
+            f"{i} 歩目：x = {x:g}、損失 = {x * x:g}"
+            for i, x in enumerate(spec.gradient.positions())
+        ]
+        transcript = "。".join(lines)
+        cues = [
+            f"00:00:{i:02}.000 --> 00:00:{i + 1:02}.000\n{line}\n" for i, line in enumerate(lines)
+        ]
+        (folder / f"{name}.vtt").write_text("WEBVTT\n\n" + "\n".join(cues), encoding="utf-8")
+        track = (
+            f'<track default kind="captions" srclang="ja" label="日本語" src="../media/{name}.vtt">'
+        )
+    return (
+        f'<section class="lesson-video"><p>{escape(spec.description)}</p>'
+        f'<video controls preload="metadata" src="../media/{name}.webm">{track}</video>'
+        f"<details><summary>書き起こし</summary>{escape(transcript)}</details></section>"
+    )
+
+
+def render(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilder | None) -> str:
     blocks = []
     for kind in point.kinds:
         if kind == "svg" and point.svg:
             blocks.append(diagram(paths, name, point.svg))
+        elif kind == "video" and point.video:
+            blocks.append(video(paths, name, point.video, builder))
         elif kind == "animation" and point.animation:
             blocks.append(animation(point.animation))
         elif kind == "editor" and point.editor:
@@ -98,7 +136,7 @@ def render(paths: BookPaths, name: str, point: Explanation) -> str:
 
 
 def insert(
-    paths: BookPaths, chapter: str, detail: dict[str, Any], body: str
+    paths: BookPaths, chapter: str, detail: dict[str, Any], body: str, builder: VideoBuilder | None
 ) -> tuple[str, list[str]]:
     problems = []
     for section in detail.get("sections", []):
@@ -118,7 +156,7 @@ def insert(
                 if body.count(marker) != 1:
                     raise ValueError("本文に印を1回置く")
                 name = f"lesson-{chapter}-{sid}-{index}"
-                body = body.replace(marker, render(paths, name, point))
+                body = body.replace(marker, render(paths, name, point, builder))
             except ValueError as exc:
                 problems.append(f"教材 {chapter} {marker}：{exc}")
     if "<!--material:" in body and not problems:

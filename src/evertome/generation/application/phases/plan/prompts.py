@@ -51,6 +51,7 @@ def detail_prompt(
         "- 節（sections）は、1 つのセッションで書ける大きさにし、書くことを points に箇条で書く",
         "- 新規の points は文字列を避け、説明ごとに topic、学習目標 goal、教材 kinds、選択理由 reason、静的な代替 fallback を書く。節内の説明順に配置する。図 SVG、アニメーション、動画、実行できるコードエディタで何を見せ試せるかを先に考え、自律的に複数選択してよい。文章のみも可。種類別の最低数はない。",
         "- 未対応の教材は実装を要求せず代替を本文に残す。表現の不足は findings の gap、既存部品の不具合は defect、設定誤りは configuration に分ける。",
+        "- video は代替説明 description と、字幕付き更新動画の gradient（animation と同じ指定）か、assets 内の既存 WebM の file と書き起こし transcript のどちらか。外部URL不可。",
         "- animation は gradient-v1（損失 x²）。初期値 start、学習率 rate、更新回数 steps（1〜20）と最終 x の期待値 expected を指定。",
         "- editor は language=python-int-v1。source は9桁以内の整数、変数への代入と print(式) を1行1文、式に + - * // の演算は1回まで。expected に出力を書く。他言語は表示だけ。",
         "- 新しい図は svg に flow-v1 の labels（手順順に平文2〜12個、各180字以内）と description を指定。figures は既刊HTML図専用で新規は空。表せない場合は代替と不足を記録。",

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from evertome.generation.application.records import Finishing, Ledger, Revisions
 from evertome.generation.domain.book import BookMeta
+from evertome.generation.domain.design import VideoBuilder
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.ports import (
     AgentDialog,
@@ -47,6 +48,7 @@ class BookServices:
     ledger: Ledger  # 決めごと台帳
     revisions: Revisions  # 修正項目
     finish: Finishing  # 仕上げの人の確認の状態と報告
+    video_builder: VideoBuilder
     renderer: Renderer  # ページの CSS と図の PNG
     finish_snapshot: RoundsRepository  # 仕上げエージェントが直す前の写しと差分（finish/before）
     # 修正項目ごとの周の記録（revise/rounds/<項目>/）。写しと差分は、直すページすべてにわたる

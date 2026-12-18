@@ -90,3 +90,11 @@ site/editor.js は操作ごとに静的な python-int.js を Worker として起
 generation/domain/design.py の Gradient は損失 x² の更新列を計算して最終値と照合する。
 site/lessons.py は数表と SVG を同じ列から作り、gradient.js はキー操作やタイマーで表示する行を選ぶ。
 動きを抑える設定では連続再生を止める。JavaScript が無効でも数表を開ける。
+
+### 動画と字幕
+
+generation/adapters/rendering/video.py は動画がある本の生成時だけ ffmpeg（libvpx-vp9）と
+ffprobe を使う。320×240 の更新列と同じ値から application/site/lessons.py が WebVTT と
+書き起こしを作る。既存素材は assets/ 内の WebM（VP8/VP9、最大1920×1080、8 MiB）と
+書き起こしを指定する。ファイル名は小文字の英数字、ハイフン、下線で、拡張子は .webm。
+配布先では同じオリジンの video/webm と text/vtt を標準の video 要素で読む。
