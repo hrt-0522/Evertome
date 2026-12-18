@@ -26,6 +26,8 @@ NOTES: dict[str, str] = {
     "session_retry": "エラー（{streak} 回目）。試し直す",
     "session_gave_up": "エージェントのセッションのエラーが続いた（セッションのログを確かめる）",
     "session_error": "セッションのエラー",
+    "codex_role": "Codex 未対応の役",
+    "codex_output": "Codex の出力形式または執筆先が不正です",
     "output_invalid": "出力の形が違う：{message}",
     "output_missing": "構造化した出力を受け取れなかった",
     "skills_missing": "スキルが読み込まれていない：{skills}",

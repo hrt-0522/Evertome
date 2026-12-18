@@ -15,3 +15,9 @@
 
 - 全画面テストの直書き検査で検出された表示文を日英の辞書へ移動。検査は維持。
 - ExperimentForm と i18n の 126 件成功。次は #575 の統合検証。
+
+## 2026-12-18 16:41 UTC — リリース準備（#600）
+
+- 担当 Codex、feat/581-experiment-form。依存元 feat/580-experiment-models の文書生成・リリース準備の修正を取り込み、この段階の設計資料を再生成して先行分を差分から外す。
+- 検証：生成一致・ADR・モデル・辞書等 128 passed, 1 warning in 23.63s、文書鮮度 OK。
+- 次の一手：[親 Issue #575](https://github.com/hrt-0522/Evertome/issues/575) の順にレビュー。Draft のまま維持。

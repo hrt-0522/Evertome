@@ -21342,6 +21342,7 @@ window.TC_DOCS.generated = {
     "evaluations: Evaluations | None",
     "usage: DailyUsageQuery | None",
     "problem_sets: ProblemSetLibrary",
+    "discover: Callable[[], Coroutine[Any, Any, tuple[tuple[Candidate, ...], dict[str, str]]]]",
     "sessions: Sessions",
     "pending_logins: PendingLogins",
     "jobs: JobBoard | None",
@@ -21356,6 +21357,7 @@ window.TC_DOCS.generated = {
     "started_at: float"
    ],
    "methods": [
+    "async discover()",
     "board",
     "renew_session(refresh_token)",
     "server_state()",
