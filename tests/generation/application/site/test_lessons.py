@@ -205,3 +205,41 @@ def test_unsupported_editor(tmp_path):
 def test_bad_expected_output(tmp_path):
     services = lesson(tmp_path, editor=dict(EDITOR, expected="3"))
     assert "不一致" in str(machine_check(services, "ch01"))
+
+
+ANIMATION = dict(start=4, rate=0.25, steps=3, expected=0.5)
+
+
+@needs_tools("chromium")
+def test_animation(tmp_path, reader):
+    services = lesson(tmp_path, animation=ANIMATION)
+    assert machine_check(services, "ch01") == []
+    release(services.paths, tmp_path)
+    page, url = reader
+    page.goto(url)
+    from playwright.sync_api import expect
+
+    output = page.locator(".lesson-gradient output")
+    step = page.get_by_text("一歩進む")
+    step.press("Enter")
+    expect(output).to_contain_text("x = 2、損失 = 4")
+    assert page.locator("circle").get_attribute("cx") == "230"
+    page.get_by_text("再生").click()
+    page.get_by_text("一時停止").click()
+    expect(output).to_contain_text("x = 2、損失 = 4")
+    page.get_by_text("再生").click()
+    expect(output).to_contain_text("x = 0.5、損失 = 0.25")
+    page.get_by_text("初期化").click()
+    expect(output).to_contain_text("x = 4、損失 = 16")
+    page.emulate_media(reduced_motion="reduce")
+    expect(page.get_by_text("再生")).to_be_disabled()
+    step.press("Space")
+    expect(output).to_contain_text("x = 2、損失 = 4")
+    offline = page.context.browser.new_page(java_script_enabled=False)
+    offline.goto(url)
+    expect(offline.locator("details")).to_contain_text("損失 = 0.25")
+
+
+def test_bad_gradient(tmp_path):
+    services = lesson(tmp_path, animation=dict(ANIMATION, expected=3))
+    assert "不一致" in str(machine_check(services, "ch01"))

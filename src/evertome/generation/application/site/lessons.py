@@ -6,7 +6,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
-from evertome.generation.domain.design import Diagram, Editor, Explanation
+from evertome.generation.domain.design import Diagram, Editor, Explanation, Gradient
 from evertome.generation.domain.layout import BookPaths
 
 
@@ -58,11 +58,38 @@ def editor(spec: Editor) -> str:
     )
 
 
+def animation(spec: Gradient) -> str:
+    values = spec.positions()
+    scale = max(map(abs, values)) or 1
+    rows = []
+    for i, x in enumerate(values):
+        u = x / scale
+        label = f"{i} 歩目：x = {x:g}、損失 = {x * x:g}"
+        rows.append(f'<li data-x="{160 + 140 * u:g}" data-y="{164 - 144 * u * u:g}">{label}</li>')
+    start = values[0] / scale
+    return (
+        f'<section class="lesson-gradient"><p>損失 x² ｜学習率 {spec.rate:g}。'
+        "各ステップで x から学習率 × 2x を引きます。</p>"
+        '<svg viewBox="0 0 320 192" role="img" aria-label="損失曲線上の現在位置">'
+        '<path d="M20 164H300 M160 12V174" stroke="#64748b"/>'
+        '<path d="M20 20Q160 308 300 20" fill="none" stroke="#185953" stroke-width="3"/>'
+        f'<circle cx="{160 + 140 * start:g}" cy="{164 - 144 * start * start:g}" '
+        'r="6" fill="#c2410c"/>'
+        '<text x="160" y="188">0</text><text x="302" y="164">x</text></svg>'
+        f'<output aria-live="polite">0 歩目：x = {spec.start:g}、損失 = {spec.start**2:g}</output>'
+        "<div hidden><button>再生</button> <button>一時停止</button> "
+        "<button>一歩進む</button> <button>初期化</button></div>"
+        f"<details><summary>各ステップの値</summary><ol>{''.join(rows)}</ol></details></section>"
+    )
+
+
 def render(paths: BookPaths, name: str, point: Explanation) -> str:
     blocks = []
     for kind in point.kinds:
         if kind == "svg" and point.svg:
             blocks.append(diagram(paths, name, point.svg))
+        elif kind == "animation" and point.animation:
+            blocks.append(animation(point.animation))
         elif kind == "editor" and point.editor:
             blocks.append(editor(point.editor))
         else:
@@ -99,7 +126,9 @@ def insert(
     if 'class="lesson-editor"' in body:
         asset(paths, "python-int.js")
         body += asset(paths, "editor.js")
-    if 'class="lesson-diagram"' in body or 'class="lesson-editor"' in body:
+    if 'class="lesson-gradient"' in body:
+        body += asset(paths, "gradient.js")
+    if 'class="lesson-' in body:
         body = asset(paths, "lesson.css") + body
     return body, problems
 
