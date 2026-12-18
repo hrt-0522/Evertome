@@ -126,3 +126,5 @@
 ### 本の情報源
 
 POST /books と PATCH /books/{book_id}/settings の sources.routes に kind、target、Web の mode または MCP の uri と tool を送る。GET 設定は未設定に null を返す。PATCH の null は変更なし。空の配列は全停止。実行中の変更は停止してから行う。
+
+情報源の制限を有効にすると、未対応のモデル実行器・コード検証・登録外の資料群と接続先を実行前に拒否する。再開は開始時の規則との共通部分に限る。現在の本の設定は状態の照会で確認でき、実行単位の範囲は [情報源の記録](../architecture/sources.md) に残る。

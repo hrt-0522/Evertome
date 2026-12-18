@@ -19281,6 +19281,10 @@ window.TC_DOCS.generated = {
    "summary": "問題のセットから、モデルの組み合わせごとに実験の本を作る手順（#523、ADR 0096・0098）。"
   },
   {
+   "path": "evertome/entrypoints/ingest.py",
+   "summary": "指定資料群に UTF-8 の原文を取り込む運用コマンド。"
+  },
+  {
    "path": "evertome/entrypoints/launchd.py",
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
   },
@@ -19295,6 +19299,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/entrypoints/publishing.py",
    "summary": "テスト公開・公開・戻すの流れを組む（#74・#319）。"
+  },
+  {
+   "path": "evertome/entrypoints/source_runtime.py",
+   "summary": "本の取得ポリシーを、対話・各ノード・再開・再試行で適用する。"
   },
   {
    "path": "evertome/entrypoints/telemetry.py",
@@ -19419,6 +19427,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/adapters/claude/options.py",
    "summary": "役の定義から、Agent SDK の ClaudeAgentOptions を作る。"
+  },
+  {
+   "path": "evertome/generation/adapters/claude/restricted.py",
+   "summary": "モデルには構造化応答だけを許す。作業ツリーも前回のログも渡さない。"
   },
   {
    "path": "evertome/generation/adapters/claude/session.py",
@@ -19887,6 +19899,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/application/site/rebuild.py",
    "summary": "ページと CSS を一緒に作り直す（#82）。"
+  },
+  {
+   "path": "evertome/generation/application/source_chapter.py",
+   "summary": "許可された原文から引用中心の章を組版する。検査時は原文から再構成する。"
   },
   {
    "path": "evertome/generation/application/status.py",
@@ -20461,7 +20477,8 @@ window.TC_DOCS.generated = {
     "output_schema: dict[str, Any]",
     "add_dirs: list[Path]",
     "subagents: dict[str, SubAgent]",
-    "agent_name: str"
+    "agent_name: str",
+    "source_question: str"
    ],
    "methods": [],
    "summary": "対話の 1 ターンで、エージェントに渡すもの。どう呼ぶか（SDK の設定）は adapters が決める。"
@@ -20547,7 +20564,8 @@ window.TC_DOCS.generated = {
     "link_visits: LinkVisitRepository",
     "jobs: JobRepository",
     "changes: ChangeProbe",
-    "config_versions: ConfigVersionStore"
+    "config_versions: ConfigVersionStore",
+    "source_problem: Callable[[str], str] | None"
    ],
    "methods": [],
    "summary": ""
@@ -21052,7 +21070,8 @@ window.TC_DOCS.generated = {
    "kind": "class",
    "bases": [],
    "fields": [
-    "figure_timeout_seconds: int"
+    "figure_timeout_seconds: int",
+    "offline: bool"
    ],
    "methods": [
     "build_stylesheet(paths)",

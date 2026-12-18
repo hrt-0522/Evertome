@@ -60,3 +60,14 @@ class Broker:
         if fresh.status != "ok":
             return fresh
         return Result("ok", (evidence,)) if evidence in fresh.hits else Result("missing")
+
+
+def matches(question: str, line: str) -> bool:
+    """空白を含まない日本語も、内容語の連続一致で探す。"""
+    import re
+
+    text = line.casefold()
+    for term in re.findall(r"[一-龥ァ-ヶー]+|[a-z0-9]+|[ぁ-ん]{3,}", question.casefold()):
+        if term in text and len(term) >= 2:
+            return True
+    return False

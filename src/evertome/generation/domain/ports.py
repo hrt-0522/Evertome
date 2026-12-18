@@ -345,6 +345,7 @@ class DialogRequest:
     add_dirs: list[Path] = field(default_factory=list)  # cwd のほかに読める場所
     subagents: dict[str, SubAgent] = field(default_factory=dict)
     agent_name: str = "dialog"  # トレースに出すエージェントの名前（#376）
+    source_question: str = ""
 
 
 @dataclass(frozen=True)

@@ -68,6 +68,7 @@ def role_descriptions(models: RoleModels) -> tuple[dict[str, Any], ...]:
 def book_settings(meta: BookMeta) -> dict[str, Any]:
     """本ごとの設定のうち、本づくりの結果を左右するもの（名前や公開の名前は入れない）。"""
     return {
+        **({"sources": meta.sources.model_dump(mode="json")} if meta.sources is not None else {}),
         "verify_code": meta.verify_code,
         "verify_domains": sorted(meta.verify_domains),
         "auto_revise": meta.auto_revise,

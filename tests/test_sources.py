@@ -118,3 +118,98 @@ def test_mcp():
             lambda r, q, fail=fail: read(r, q, {"handbook": server}, fail),
         )
         assert broker.search(route, "期限").status == status
+
+
+def test_japanese_web():
+    from evertome.generation.adapters.source_web import web
+
+    route = Route(kind="web", target="docs.example.com", mode="host")
+    hits = web(route, "更新期限は何日ですか", lambda url: (200, "", "<p>更新期限は30日です。</p>"))
+    assert hits[0].quote == "更新期限は30日です。"
+
+
+async def test_tools(tmp_path):
+    from evertome.generation.adapters.claude.restricted import isolated, refuse
+
+    for name in ("WebSearch", "WebFetch", "Bash", "Read", "Task", "Agent", "mcp__other"):
+        result = await refuse({"tool_name": name})
+        assert result["hookSpecificOutput"]["permissionDecision"] == "deny"
+    calls = []
+
+    async def session(prompt, options, log):
+        calls.append(prompt)
+        assert not options.tools and not options.allowed_tools and not options.agents
+        assert options.strict_mcp_config and not options.mcp_servers
+        assert not options.setting_sources and not options.add_dirs
+        return "ok"
+
+    assert await isolated("q", "claude-test", {}, tmp_path, session) == "ok"
+    with pytest.raises(ValueError):
+        await isolated("q", "codex", {}, tmp_path, session)
+    assert calls == ["q"]
+
+
+def test_import(tmp_path):
+    from evertome.entrypoints.ingest import main
+    from evertome.generation.adapters.source_rag import Index
+
+    file = tmp_path / "sample.txt"
+    file.write_text("概要\f更新期限は十日です")
+    db = tmp_path / "demo.sqlite"
+    args = [str(db), "manual", "guide"]
+    main([*args, "put", "v1", str(file), "reader"])
+    route = Route(kind="rag", target="manual")
+    index = Index(db, "reader")
+    (hit,) = index.search(route, "更新期限は何日ですか")
+    assert hit.location == "2.1"
+    assert not index.search(route, "契約価格は何円ですか")
+    main([*args, "delete"])
+    with pytest.raises(PermissionError):
+        index.search(route, "更新期限")
+
+
+def test_mcp_server_protocol(monkeypatch):
+    import json
+
+    from evertome.generation.adapters import source_mcp
+
+    uri = "manual://hr/policy"
+    requests = []
+
+    class MockServer:
+        def __init__(self, host, timeout):
+            assert host == "mcp.example.org"
+
+        def request(self, verb, path, body, headers):
+            assert verb == "POST" and path == "/mcp"
+            self.data = json.loads(body)
+            requests.append(self.data["method"])
+            if len(requests) > 1:
+                assert headers["Mcp-Session-Id"] == "test"
+
+        def getresponse(self):
+            self.status = 200 if "id" in self.data else 202
+            return self
+
+        def getheader(self, name):
+            return "test"
+
+        def close(self):
+            pass
+
+        def read(self, size):
+            result = {
+                "initialize": {"protocolVersion": "2025-06-18"},
+                "tools/call": {"structuredContent": {"uris": [uri]}},
+                "resources/read": {"contents": [{"uri": uri, "text": "更新期限は10日です"}]},
+            }[self.data["method"]]
+            return json.dumps({"jsonrpc": "2.0", "id": self.data["id"], "result": result}).encode()
+
+    monkeypatch.setattr(source_mcp, "HTTPSConnection", MockServer)
+    route = Route(kind="mcp", target="hr", uri=uri, tool="search")
+    server = source_mcp.Server(endpoint="https://mcp.example.org/mcp", uris=[uri], tools=["search"])
+    assert (
+        source_mcp.read(route, "更新期限は何日ですか", {"hr": server})[0].quote
+        == "更新期限は10日です"
+    )
+    assert requests == ["initialize", "notifications/initialized", "tools/call", "resources/read"]

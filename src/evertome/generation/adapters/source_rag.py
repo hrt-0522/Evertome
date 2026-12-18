@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from evertome.generation.domain.sources import Evidence, Route
+from evertome.generation.domain.sources import Evidence, Route, matches
 
 
 def terms(text: str) -> set[str]:
@@ -74,6 +74,6 @@ class Index:
                     GROUP BY d,loc ORDER BY count(*) DESC,d,loc LIMIT 4""",
                     (route.target, self.reader, *keys),
                 )
-                return [Evidence(route, *row) for row in rows]
+                return [Evidence(route, *row) for row in rows if matches(question, row[3])]
         except sqlite3.Error as exc:
             raise OSError from exc

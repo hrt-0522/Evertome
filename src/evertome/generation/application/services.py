@@ -66,6 +66,7 @@ class BookServices:
     changes: ChangeProbe
     # 設定のバージョンの元の JSON（books/.config-versions/。#512）
     config_versions: ConfigVersionStore
+    source_problem: Callable[[str], str] | None = None
 
 
 def services_of(node_context: NodeContext) -> BookServices:

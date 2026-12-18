@@ -28,5 +28,24 @@ def test_source_settings(page, server, library):
     page.get_by_role("button", name="Web を追加").click()
     page.get_by_label("URL またはホスト").fill("docs.example.com")
     page.get_by_role("button", name="情報源を保存").click()
-    page.get_by_text("情報源の制限は実行制御の導入後に利用できます", exact=False).wait_for()
-    assert "sources" not in read_json(book.paths.meta_path)
+    page.get_by_text("情報源を保存しました").wait_for()
+    page.reload()
+    assert page.get_by_label("URL またはホスト").input_value() == "docs.example.com"
+
+
+def test_source_creation(page, server, library):
+    page.set_viewport_size({"width": 375, "height": 812})
+    page.goto(f"{server.url}/books")
+    page.get_by_role("button", name="新しい本", exact=True).first.click(timeout=5000)
+    page.get_by_label("題（仮でよい。要件定義で変えられます）").fill("テスト")
+    page.get_by_label("作り物で動かす").check()
+    page.get_by_label("情報源を限定する").check()
+    page.get_by_role("button", name="Web を追加").click()
+    page.get_by_label("URL またはホスト").fill("docs.example.org")
+    page.get_by_label("Web の範囲").select_option("subdomains")
+    page.get_by_role("button", name="作って要件定義へ").click()
+    page.wait_for_url("**/requirements", timeout=5000)
+    assert (
+        read_json(library.books()[0].paths.meta_path)["sources"]["routes"][0]["mode"]
+        == "subdomains"
+    )

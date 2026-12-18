@@ -10,7 +10,7 @@ from html.parser import HTMLParser
 from http.client import HTTPException, HTTPSConnection
 from urllib.parse import urljoin, urlsplit
 
-from evertome.generation.domain.sources import Evidence, Route
+from evertome.generation.domain.sources import Evidence, Route, matches
 
 
 def canonical(url: str) -> str:
@@ -130,7 +130,7 @@ def web(
                     break
         version = hashlib.sha256(body.encode()).hexdigest()
         for n, line in enumerate(page.lines, 1):
-            if any(word.casefold() in line.casefold() for word in question.split()):
+            if matches(question, line):
                 hits.append(Evidence(route, url, version, str(n), line[:800]))
                 if len(hits) >= 4:
                     return hits

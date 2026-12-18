@@ -87,14 +87,23 @@ def test_unknown_settings_are_refused(client, library, headers):
     assert (response.status_code, response.json()["code"]) == (422, "validation_failed")
 
 
-def test_unreleased_sources(client, library, headers):
-    before = library.books()
-    request = {"name": "限定", "simulate": True, "sources": {}}
-    response = client.post("/api/v1/books", json=request, headers=headers)
-    assert response.status_code == 409
-    assert library.books() == before
-    book = library.create("従来", simulate=True)
-    original = book.paths.meta_path.read_bytes()
-    for sources in ({}, {"routes": [{"kind": "web", "target": "docs.example.com"}]}):
-        assert patch_settings(client, book.id, headers, sources=sources).status_code == 409
-        assert book.paths.meta_path.read_bytes() == original
+def test_sources_roundtrip(client, headers, library):
+    url = "/api/v1/books"
+    created = client.post(
+        url, json={"name": "限定", "simulate": True, "sources": {}}, headers=headers
+    )
+    assert created.status_code == 201, created.text
+    book = created.json()["book"]["id"]
+    assert client.get(f"{url}/{book}/settings").json()["sources"] == {"routes": []}
+    routes = [{"kind": "web", "target": "docs.example.com", "mode": "host"}]
+    assert patch_settings(client, book, headers, sources={"routes": routes}).status_code == 200
+    assert (
+        client.get(f"{url}/{book}/settings").json()["sources"]["routes"][0]["target"]
+        == "docs.example.com"
+    )
+    for route in (
+        {"kind": "rag", "target": "secret"},
+        {"kind": "web", "target": "https://a/b?token=x"},
+    ):
+        assert patch_settings(client, book, headers, sources={"routes": [route]}).status_code == 400
+    assert patch_settings(client, book, headers, verify_code=True).status_code == 400
