@@ -247,6 +247,8 @@ def insert(
         body += asset(paths, "gradient.js")
     if 'class="lesson-' in body:
         body = asset(paths, "lesson.css") + body
+    if "data-inline=" in body:
+        body = inline_figures(paths, body, chapter, problems)
     return body, problems
 
 
@@ -260,3 +262,27 @@ def asset(paths: BookPaths, filename: str) -> str:
     if filename.endswith(".css"):
         return f'<link rel="stylesheet" href="../assets/{filename}">'
     return f'<script defer src="../assets/{filename}"></script>'
+
+
+def inline_figures(paths: BookPaths, body: str, chapter: str, problems: list[str]) -> str:
+    """操作図の選択は固定名だけ。原稿の代替説明をそのまま静的な紙面に残す。"""
+    kinds = {"secant", "difference", "gradient", "chain", "descent", "paths"}
+    markers = re.findall(r'<div data-inline="([a-z]+)"><p>[^<>]+</p></div>', body)
+    if len(markers) != body.count("data-inline=") or not set(markers) <= kinds:
+        problems.append(f"教材 {chapter}：操作図の種類または代替説明を確認してください")
+        return body
+
+    # 先頭の画像と明示指定は保ち、後続の図（実験ノートを含む）を遅延読み込みにする。
+    first = True
+
+    def lazy(match: re.Match[str]) -> str:
+        nonlocal first
+        tag = match[0]
+        if first or re.search(r"\sloading\s*=", tag, re.I):
+            first = False
+            return tag
+        return tag.replace("<img ", '<img loading="lazy" ', 1)
+
+    body = re.sub(r"<img [^>]*>", lazy, body)
+    body = re.sub(r'(<video\b[^>]*?\s)preload="metadata"', r'\1preload="none"', body)
+    return asset(paths, "inline.css") + asset(paths, "inline.js") + body

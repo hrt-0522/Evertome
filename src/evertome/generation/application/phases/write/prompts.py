@@ -15,6 +15,8 @@ from evertome.generation.application.prompts import (
     CONTENT_ERRORS,
     CONTENT_IMPROVEMENTS,
     FIGURE_RULES,
+    INLINE_GUIDE,
+    INLINE_REVIEW,
     PAGE_RULES,
     REVIEW_KINDS,
     STYLE_RULES,
@@ -192,6 +194,8 @@ def writer_prompt(
             "ここにある正しい値で書き、「使ってはいけない言い方」は本文にも図にも書かない（機械の検査が止める）。\n\n"
             + ledger_text,
             book_context(requirements, design),
+            INLINE_GUIDE
+            + '原稿には <div data-inline="固定名"><p>操作なしで分かる数値と理由の平文</p></div> と書く。操作図自体には material の印を付けない。任意の JS は禁止。',
             WRITER_STEPS.format(check_command=check_command),
             PAGE_RULES.format(chapter_id=chapter_id, number=number),
             FIGURE_RULES.format(number2=file_number),
@@ -292,6 +296,7 @@ def content_review_prompt(
             REVIEW_KINDS.format(
                 error_examples=CONTENT_ERRORS, improvement_examples=CONTENT_IMPROVEMENTS
             ),
+            INLINE_REVIEW,
             CONTENT_STEPS.format(
                 chapter_id=chapter_id,
                 number2=figure_number(chapter_id),

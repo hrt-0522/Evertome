@@ -1,0 +1,93 @@
+/* Applied only on pages using a fixed inline figure. */
+main {
+  min-width: 0;
+}
+main math[display="block"] {
+  overflow-x: auto;
+  max-width: 100%;
+}
+[data-inline] {
+  container-type: inline-size;
+  margin: 1.7em 0 2em;
+  padding: 1em 0;
+  border-block: 1px solid #bed3d0;
+  color: #1b3436;
+  font:
+    16px/1.75 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+[data-inline] header,
+[data-inline] label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4em;
+  flex-wrap: wrap;
+}
+[data-inline] header {
+  color: #125f59;
+  font-weight: 700;
+  margin-bottom: 0.75em;
+}
+[data-inline] button {
+  color: #185953;
+  border: 1px solid #97b6b0;
+  padding: 0.35em 0.7em;
+  border-radius: 0.5em;
+  font-size: 0.9em;
+  cursor: pointer;
+  background: white;
+}
+[data-inline] button:hover {
+  background: #e5f4f1;
+}
+[data-inline] button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+[data-inline] :focus-visible {
+  outline: 3px solid #a7410f;
+  outline-offset: 2px;
+}
+[data-inline] input {
+  display: block;
+  width: 100%;
+  height: 32px;
+  accent-color: #12695f;
+  cursor: pointer;
+}
+[data-inline] svg {
+  width: 100%;
+  max-width: 27rem;
+  margin: auto;
+  display: block;
+  font-size: 15px;
+}
+[data-inline] output {
+  display: block;
+  white-space: pre-line;
+  margin: 0.7em 0;
+  padding: 0.5em 0.7em;
+  border-left: 3px solid #167568;
+  background: #eff7f6;
+  font-weight: 600;
+  line-height: 1.65;
+}
+[data-inline] p {
+  margin: 0;
+}
+[data-inline] .trace {
+  margin-block: 0.65em;
+  text-align: center;
+  font-size: 0.94em;
+}
+@container (min-width: 39rem) {
+  [data-inline] .explore {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    align-items: center;
+    gap: 1.5em;
+  }
+}
