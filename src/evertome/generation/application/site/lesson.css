@@ -11,3 +11,67 @@
 .lesson-gradient button:disabled { opacity:.55; }
 .lesson-video video { display:block; width:100%; max-width:40rem; margin:auto; }
 .lesson-rate input { max-width:100%; width:8rem; background:white; border:1px solid #527771; padding:.35rem; }
+
+/* 説明ごとに、本文の実際の幅で段組みを決める。 */
+.lesson-workspace {
+  container-type:inline-size;
+  margin:2rem 0;
+  padding:clamp(.9rem, 3vw, 2rem);
+  border:1px solid #c9dcd6;
+  border-top:4px solid #17665d;
+  border-radius:12px;
+  background:#fbfdfc;
+  color:#203937;
+  font-size:16px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+.lesson-workspace header { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1rem; }
+.lesson-workspace header span { font-size:14px; color:#14675b; font-weight:700; letter-spacing:.09em; }
+.lesson-workspace h3 { margin:0; font-size:clamp(20px, 3cqw, 26px); line-height:1.45; }
+.lesson-workspace p { margin:.5rem 0 1.25rem; text-align:left; }
+.experiment-grid, .experiment-extra { display:grid; gap:1.5rem; }
+.experiment-grid { border-block:1px solid #d5e4df; padding:1.4rem 0; }
+.experiment-grid > *, .experiment-extra > * { min-width:0; }
+.experiment-grid section { padding:0; background:none; }
+.experiment-grid b, .experiment-extra b { color:#165c54; font-size:17px; }
+.experiment-grid p, .experiment-extra p { font-size:15px; margin:.4rem 0 .9rem; }
+.experiment-grid label, .experiment-grid details, .lesson-workspace .update-rule,
+.experiment-extra details { font-size:14px; color:#485e5c; }
+.experiment-grid textarea {
+  color:#effaf6; background:#183835; border:none; border-radius:8px;
+  padding:.9rem 1rem; line-height:1.65; margin:.3rem 0 .8rem; resize:vertical;
+}
+.experiment-grid button {
+  color:#174f48; background:#fff; border:1px solid #aac6c0;
+  padding:.42rem .82rem; min-height:42px; margin:.15rem 0; border-radius:6px;
+}
+.experiment-grid button:first-child { background:#14675b; color:white; border-color:#14675b; }
+.experiment-grid button:enabled, .lesson-workspace summary { cursor:pointer; }
+.experiment-grid button:enabled:hover { box-shadow:0 0 0 2px #93c5b9; }
+.experiment-grid output {
+  display:block; padding:.55rem 0; margin:0; line-height:1.6;
+  font-family:inherit; font-size:15px; font-weight:600; font-variant-numeric:tabular-nums;
+}
+.experiment-grid strong { color:#aa451e; font-variant-numeric:tabular-nums; }
+.experiment-grid svg { max-width:21rem; font-size:12px; fill:#486563; }
+.experiment-grid .positions { fill:white; stroke:#15776c; stroke-width:2; }
+.experiment-grid .current { fill:#ce501d; stroke:white; stroke-width:1.8; }
+.lesson-workspace .update-rule { margin:1rem 0; }
+.lesson-workspace table { width:100%; border-collapse:collapse; table-layout:fixed; font-variant-numeric:tabular-nums; margin-bottom:1rem; }
+.lesson-workspace th, .lesson-workspace td {
+  padding:.38rem .25rem; border:0; border-bottom:1px solid #dce7e4;
+  background:transparent; text-align:center; vertical-align:middle;
+}
+.lesson-workspace thead th { background:#e9f2ef; }
+.lesson-workspace th:first-child { width:16%; }
+.lesson-workspace tr > :last-child { color:#526462; width:33%; }
+.lesson-workspace tr[aria-current] { background:#fff0da; color:#873811; }
+.experiment-extra figure { margin:0; padding:0; border:0; background:transparent; }
+.experiment-extra figcaption { text-align:center; }
+.experiment-extra video { border-radius:8px; margin-bottom:.4rem; }
+@container (min-width: 640px) {
+  .experiment-grid .lesson-editor textarea { height:9.25rem; }
+  .experiment-grid { grid-template-columns: 1fr 1.15fr; gap:5cqw; }
+  .experiment-extra:has(> :nth-child(2)) { grid-template-columns:1fr 1.15fr; align-items:center; }
+}

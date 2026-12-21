@@ -118,3 +118,11 @@ entrypoints/template_feedback.py が指定された本の最新版を読み、ge
 draft.html と references.tsv を保存する。複数ページを直す fixer は Claude のまま。
 
 entrypoints/model_catalog.py は実験作成用に提供元の一覧と対応する役をまとめる。Claude は anthropic、Codex は openai-codex を使う。生成側の Claude は claude-agent-sdk を使う。
+
+### 説明ごとの教材の連携
+
+[実験ノート](../development/linked-learning-workspace.md)は既存の教材を組み合わせる。
+`Explanation.link` が `rate-percent` のときだけ `site/lessons.py` が一つの領域にまとめる。
+`editor.js` は [Worker の制限](../adr/0112-python-integer-worker.md)を保ち、
+現在の実行から返った整数だけを同じ領域の `gradient.js` に渡す。古い応答は無視する。
+読者が入力したコードや結果を保存・送信しない。初期例の損失列と動画は生成時のまま残す。

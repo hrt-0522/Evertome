@@ -125,7 +125,80 @@ def video(paths: BookPaths, name: str, spec: Video, builder: VideoBuilder | None
     )
 
 
+def workspace(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilder | None) -> str:
+    """同じ説明に属する教材だけをまとめる。出力と初期値は検証済み。"""
+    code, spec = point.editor, point.animation
+    assert code and spec
+    percent = code.expected
+    values = spec.positions()
+    scale = max(map(abs, values)) or 1
+    rows = []
+    dots = []
+    for i, x in enumerate(values):
+        u = x / scale
+        cx, cy = 160 + 140 * u, 164 - 144 * u * u
+        rows.append(
+            f'<tr data-x="{cx:g}" data-y="{cy:g}"><th scope="row">{i}</th>'
+            f"<td>{x:g}</td><td>{x * x:g}</td><td>{x * x:g}</td></tr>"
+        )
+        dots.append(f'<circle cx="{cx:g}" cy="{cy:g}" r="3.5"/>')
+    extra = []
+    for kind in point.kinds:
+        if kind == "svg" and point.svg:
+            extra.append(diagram(paths, name, point.svg))
+        if kind == "video" and point.video:
+            extra.append(
+                f"<div><b>解説動画　初期例 {percent}%（固定）</b>"
+                + video(paths, name, point.video, builder)
+                + "</div>"
+            )
+    return (
+        f'<section class="lesson-workspace" aria-label="{escape(point.topic)}">'
+        "<header><span>実験ノート</span>"
+        f"<h3>{escape(point.topic)}</h3></header><p>{escape(point.goal)}</p>"
+        '<div class="experiment-grid">'
+        '<section class="lesson-editor"><b>01　学習率を決める</b>'
+        "<p>1〜150 の整数をひとつ出力します。値を 25 と 150 に変え、実行して比べましょう。</p>"
+        "<label>Python（整数計算）"
+        '<textarea readonly rows="5" maxlength="2048" spellcheck="false">'
+        f"{escape(code.source)}</textarea></label>"
+        "<div hidden><button>実行</button> <button disabled>停止</button> "
+        "<button>初期化</button></div>"
+        f'<output aria-live="polite">初期の学習率　{percent}%</output>'
+        "<details><summary>使える式と実行の制限</summary>"
+        "9桁以内の整数、代入、print(式) を1行に1文。式の + - * // は1回まで。"
+        "最大2048文字、実行は1秒まで。通信や import はできません。</details></section>"
+        f'<section class="lesson-gradient" data-start="{spec.start}" data-percent="{percent}">'
+        "<b>02　損失の変化を追う</b>"
+        f"<p>学習率 <strong>{percent}%</strong>　｜　{spec.steps} 歩後の損失 "
+        f"<strong>{values[-1] ** 2:g}</strong></p>"
+        '<svg viewBox="0 0 320 192" role="img" aria-label="損失曲線と各ステップの位置">'
+        '<path d="M20 20H300 M20 68H300 M20 116H300" stroke="#dce7e4" stroke-dasharray="3 4"/>'
+        '<path d="M20 164H300 M160 12V174" stroke="#93aaa8"/>'
+        '<path d="M20 20Q160 308 300 20" fill="none" stroke="#15776c" stroke-width="2.5"/>'
+        '<text x="160" y="188">0</text><text x="306" y="168">x</text>'
+        f'<text class="minimum" x="20" y="183">{-scale:g}</text>'
+        f'<text class="maximum" x="300" y="183" text-anchor="end">{scale:g}</text>'
+        '<text x="168" y="21">損失 x²</text>'
+        f'<g class="positions">{"".join(dots)}</g>'
+        f'<circle class="current" cx="{160 + 140 * spec.start / scale:g}" '
+        f'cy="{164 - 144 * (spec.start / scale) ** 2:g}" r="6"/>'
+        "</svg>"
+        f'<output aria-live="polite">0 歩目：x = {spec.start:g}、損失 = {spec.start**2:g}</output>'
+        "<div hidden><button>再生</button> <button>一時停止</button> "
+        "<button>一歩進む</button></div></section></div>"
+        '<p class="update-rule">更新式　x ← x − 学習率 × 2x　'
+        "（図の目盛りは計算結果に合わせて変わります）</p>"
+        "<table><thead><tr><th>歩数</th><th>位置 x</th><th>損失 x²</th>"
+        f"<th>初期例の損失（{percent}%）</th></tr></thead><tbody>{''.join(rows)}</tbody></table>"
+        f"<p>{escape(point.fallback)}</p>"
+        f'<div class="experiment-extra">{"".join(extra)}</div></section>'
+    )
+
+
 def render(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilder | None) -> str:
+    if point.link:
+        return workspace(paths, name, point, builder)
     blocks = []
     for kind in point.kinds:
         if kind == "svg" and point.svg:

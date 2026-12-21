@@ -20,7 +20,7 @@ from evertome.generation.application.site.rebuild import build_site_from_sources
 SVG = dict(labels=["学習率を決める" * 10, "勾配を計算", "値を更新"], description="更新の順序")
 
 
-def lesson(tmp_path, **templates):
+def lesson(tmp_path, *, link=None, **templates):
     book = Library(tmp_path / "books").create("勾配降下", simulate=True)
     paths = write_two_chapter_book(book.root)
     path = paths.design_dir / "v001.json"
@@ -33,6 +33,7 @@ def lesson(tmp_path, **templates):
         reason="数値を比較",
         fallback="表で比較",
         kinds=list(templates),
+        **({"link": link} if link else {}),
         **templates,
     )
     section = dict(id="1.1", title="勾配降下", points=[point])
@@ -433,3 +434,196 @@ def test_cached_animation_without_rate_input(tmp_path, reader):
     expect(page.locator("output")).to_contain_text("x = 2、損失 = 4")
     page.get_by_text("初期化").click()
     expect(page.locator("output")).to_contain_text("x = 4、損失 = 16")
+
+
+RATE_CODE = dict(language="python-int-v1", source="rate = 25\nprint(rate)", expected="25")
+
+
+def test_link_mismatch_repair_and_rebuild(tmp_path):
+    services = lesson(tmp_path, link="rate-percent", editor=EDITOR, animation=ANIMATION)
+    assert "不一致" in str(machine_check(services, "ch01"))
+    assert "不一致" in str(build_site_from_sources(services))
+    path = services.paths.design_dir / "v001.json"
+    data = json.loads(path.read_text())
+    point = data["parts"][0]["chapters"][0]["sections"][0]["points"][0]
+    point["editor"] = RATE_CODE
+    path.write_text(json.dumps(data))
+    assert machine_check(services, "ch01") == []
+    assert build_site_from_sources(services) == []
+    page = services.paths.page_path("ch01").read_text()
+    assert "lesson-workspace" in page and "25%" in page
+
+
+@needs_tools("chromium")
+def test_linked_examples_are_independent(tmp_path, reader):
+    from playwright.sync_api import expect
+
+    services = lesson(tmp_path, link="rate-percent", editor=RATE_CODE, animation=ANIMATION)
+    paths = services.paths
+    path = paths.design_dir / "v001.json"
+    data = json.loads(path.read_text())
+    points = data["parts"][0]["chapters"][0]["sections"][0]["points"]
+    points.append(
+        dict(
+            points[0],
+            editor=dict(RATE_CODE, source="print(50)", expected="50"),
+            animation=dict(ANIMATION, rate=0.5, expected=0),
+        )
+    )
+    path.write_text(json.dumps(data))
+    draft = paths.draft_path("ch01")
+    write_text(draft, draft.read_text() + "<!--material:1.1:2-->")
+    assert machine_check(services, "ch01") == []
+    release(paths, tmp_path)
+    page, url = reader
+    page.goto(url)
+    first, second = page.locator(".lesson-workspace").all()
+    code = first.locator("textarea")
+    run = first.get_by_role("button", name="実行", exact=True)
+    status = first.locator(".lesson-editor output")
+    last = first.locator("tbody tr").last
+    for width in (1280, 360, 320):
+        page.set_viewport_size(dict(width=width, height=800))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        left = code.bounding_box()
+        right = first.locator(".lesson-gradient svg").bounding_box()
+        if width == 1280:
+            assert left["x"] + left["width"] <= right["x"]
+        else:
+            assert left["y"] + left["height"] <= right["y"]
+    code.fill("a = 75\nprint(a * 2)")
+    run.click()
+    expect(status).to_contain_text("150%")
+    expect(last.locator("td")).to_have_text(["-32", "1024", "0.25"])
+    expect(second.locator("tbody tr").last.locator("td")).to_have_text(["0", "0", "0"])
+    first.get_by_text("一歩進む").click()
+    expect(first.locator(".lesson-gradient output")).to_contain_text("損失 = 64")
+    expect(first.locator("circle.current")).to_have_attribute("cx", "125")
+    for invalid in ["print(0)", "print(151)", "print(25)\nprint(50)", "import os"]:
+        code.fill(invalid)
+        run.click()
+        expect(status).to_contain_text("エラー")
+        expect(last.locator("td")).to_have_text(["-32", "1024", "0.25"])
+    code.fill("while True:\n    pass")
+    run.click()
+    first.get_by_text("停止", exact=True).click()
+    expect(status).to_contain_text("停止")
+    run.click()
+    first.get_by_text("初期化", exact=True).click()
+    expect(code).to_have_value(RATE_CODE["source"])
+    expect(last.locator("td")).to_have_text(["0.5", "0.25", "0.25"])
+    expect(first.locator("circle.current")).to_have_attribute("cx", "300")
+    page.wait_for_timeout(1100)
+    expect(status).to_contain_text("25%")
+    offline = page.context.browser.new_page(java_script_enabled=False)
+    offline.goto(url)
+    static = offline.locator(".lesson-workspace").first
+    expect(static).to_contain_text("学習率の影響を理解")
+    expect(static.locator("textarea")).to_have_value(RATE_CODE["source"])
+    expect(static.locator("tbody tr").last).to_contain_text("0.25")
+    expect(static.get_by_role("button")).to_have_count(0)
+
+
+@needs_tools("chromium", "tailwind")
+@pytest.mark.skipif(
+    not (shutil.which("ffmpeg") and shutil.which("ffprobe")), reason="FFmpeg が必要"
+)
+def test_workspace_example_release(tmp_path, reader):
+    """配布アーカイブから展開した見本を実際の紙面の CSS で開く。"""
+    import subprocess
+    import sys
+    from pathlib import Path
+    from urllib.parse import urlsplit
+
+    from playwright.sync_api import expect
+
+    script = Path(__file__).resolve().parents[4] / "scripts/build_workspace_example.py"
+    subprocess.run([sys.executable, str(script), str(tmp_path / "release")], check=True)
+    page, url = reader
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    page.goto(url)
+    page.evaluate("document.fonts.ready")
+    box = page.locator(".lesson-workspace")
+    assert box.locator("img").evaluate("img => img.naturalWidth > 0")
+    for width in (320, 390, 1024, 1340):
+        page.set_viewport_size(dict(width=width, height=900))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert box.evaluate("""el => {
+            const right = el.getBoundingClientRect().right;
+            return [...el.querySelectorAll('svg, img, video, table, button, textarea')]
+                .every(node => node.getBoundingClientRect().right <= right);
+        }""")
+    run = box.get_by_role("button", name="実行", exact=True)
+    run.press("Enter")
+    status = box.locator(".lesson-editor output")
+    expect(status).to_have_text("実行結果　25%")
+    box.get_by_text("再生", exact=True).click()
+    expect(box.locator("tbody tr").nth(1)).to_have_attribute("aria-current", "step")
+    box.get_by_text("一時停止").click()
+    box.locator("textarea").fill("print(150)")
+    run.click()
+    expect(box.locator("tbody tr").last.locator("td")).to_have_text(["64", "4096", "0.0625"])
+    video = box.locator("video")
+    video.evaluate("v => v.play()")
+    page.wait_for_function("document.querySelector('video').textTracks[0].cues?.length === 5")
+    assert "0.0625" in video.evaluate("v => v.textTracks[0].cues[4].text")
+    assert all(urlsplit(req).netloc == urlsplit(url).netloc for req in requests)
+
+
+@needs_tools("chromium")
+def test_stale_worker_cannot_change_new_run(tmp_path, reader):
+    from playwright.sync_api import expect
+
+    services = lesson(tmp_path, link="rate-percent", editor=RATE_CODE, animation=ANIMATION)
+    assert machine_check(services, "ch01") == []
+    release(services.paths, tmp_path)
+    page, url = reader
+    page.add_init_script("""window.jobs = [];
+        window.Worker = class {
+            postMessage() { jobs.push(this); }
+            terminate() {}
+        };""")
+    page.goto(url)
+    page.evaluate("""() => {
+        const [run,stop,reset] = document.querySelectorAll('.lesson-editor button');
+        run.click(); reset.click();
+        document.querySelector('textarea').value = 'print(50)';
+        run.click();
+        jobs[0].onmessage({data:'150'});
+        jobs[0].onerror();
+        jobs[1].onmessage({data:'50'});
+        jobs[0].onmessage({data:'125'});
+    }""")
+    expect(page.locator(".lesson-editor output")).to_contain_text("50%")
+    expect(page.locator("tbody tr").last.locator("td")).to_have_text(["0", "0", "0.25"])
+
+
+@needs_tools("chromium")
+def test_chromium_detects_inconsistent_initial_example(tmp_path, reader):
+    from playwright.sync_api import expect
+
+    services = lesson(tmp_path, link="rate-percent", editor=RATE_CODE, animation=ANIMATION)
+    assert machine_check(services, "ch01") == []
+    target = release(services.paths, tmp_path)
+    path = target / "chapters/ch01.html"
+    valid = path.read_text()
+    page, url = reader
+    for source, message in [(valid.replace("rate = 25", "rate = 35"), "不一致"), (valid, "25%")]:
+        path.write_text(source)
+        page.goto(url)
+        page.get_by_role("button", name="実行", exact=True).click()
+        expect(page.locator(".lesson-editor output")).to_contain_text(message, timeout=2000)
+        expect(page.locator("tbody tr").last.locator("td")).to_have_text(["0.5", "0.25", "0.25"])
+
+
+def test_link_is_opt_in_even_when_output_matches(tmp_path):
+    services = lesson(tmp_path, editor=RATE_CODE, animation=ANIMATION)
+    assert build_site_from_sources(services) == []
+    page = services.paths.page_path("ch01").read_text()
+    assert "lesson-workspace" not in page and 'class="lesson-rate"' in page
+    old = Library(tmp_path / "old").create("既存形式", simulate=True)
+    paths = write_two_chapter_book(old.root)
+    assert build_site_from_sources(open_book(old.root)) == []
+    assert "lesson-" not in paths.page_path("ch01").read_text()
+    assert not (paths.stylesheet_path.parent / "editor.js").exists()

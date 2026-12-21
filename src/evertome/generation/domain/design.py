@@ -212,6 +212,9 @@ class Explanation(BaseModel, extra="forbid"):
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
     reason: Text
     fallback: Text
+    link: Literal["rate-percent"] | None = Field(
+        default=None, description="整数コードの出力を学習率（%）にするときだけ指定"
+    )
     video: Video | None = None
     animation: Gradient | None = None
     editor: Editor | None = None
@@ -220,6 +223,17 @@ class Explanation(BaseModel, extra="forbid"):
 
     @model_validator(mode="after")
     def consistent(self) -> "Explanation":
+        if self.link:
+            if not self.editor or self.editor.language != "python-int-v1" or not self.animation:
+                raise ValueError("学習率の連携には整数コードと勾配降下の両方が必要")
+            output = self.editor.expected
+            if (
+                not re.fullmatch(r"[1-9][0-9]{0,2}", output)
+                or int(output) / 100 != self.animation.rate
+            ):
+                raise ValueError("コードの出力と学習率が不一致。1〜150 の整数を1つ出力")
+            if self.video and self.video.gradient != self.animation:
+                raise ValueError("連携した動画の更新列とアニメーションの初期設定が不一致")
         if self.video and "video" not in self.kinds:
             raise ValueError("選択していない動画")
         if self.animation and "animation" not in self.kinds:
