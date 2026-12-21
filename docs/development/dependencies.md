@@ -22,6 +22,8 @@ cd clients/web && npx --yes license-checker-rseidelsohn@4 --production --summary
 
 | 部品 | 使い道 | ライセンス |
 | --- | --- | --- |
+| anthropic | 専用 OAuth での Claude のモデル一覧 | Apache-2.0 |
+| openai-codex・openai-codex-cli-bin | Codex のモデル一覧と実行環境 | Apache-2.0 |
 | claude-agent-sdk | エージェントのセッション（generation/adapters/claude） | MIT。ただし同梱の Claude Code 本体（`_bundled/claude`）は別の利用条件（4 節） |
 | fastapi（starlette） | 画面のサーバーと API | MIT（starlette は BSD-3-Clause） |
 | uvicorn | サーバーを動かす | BSD-3-Clause |

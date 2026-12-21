@@ -84,7 +84,7 @@ async def test_without_a_token_the_terminal_login_is_still_not_used(monkeypatch,
     login = AppLogin(tmp_path / "app")
     _, env = await run_with(monkeypatch, tmp_path, login, [ok_result()])
     assert env["CLAUDE_CONFIG_DIR"] == str(tmp_path / "app" / "claude")
-    assert "CLAUDE_CODE_OAUTH_TOKEN" not in env
+    assert env["CLAUDE_CODE_OAUTH_TOKEN"] == ""  # SDK が継承する親の値も消す
 
 
 async def test_authentication_error_is_unauthenticated_and_recorded(monkeypatch, tmp_path):
@@ -149,3 +149,14 @@ async def test_dialog_shows_the_login_notice(tmp_path):
     )
     reply = await ClaudeDialog(fake_session)("やって", request, tmp_path / "d.jsonl")
     assert reply.status == "error" and reply.error_message == LOGIN_NOTICE
+
+
+async def test_parent_and_role_cannot_replace_dedicated_login(monkeypatch, tmp_path):
+    login = AppLogin(tmp_path / "app")
+    monkeypatch.setenv("CLAUDE_CODE_OAUTH_TOKEN", "personal")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://invalid.example")
+    options = ClaudeAgentOptions(env={"ANTHROPIC_API_KEY": "role", "VERIFY": "1"})
+    _, env = await run_with(monkeypatch, tmp_path, login, [ok_result()], options)
+    assert env["CLAUDE_CODE_OAUTH_TOKEN"] == env["ANTHROPIC_API_KEY"] == ""
+    assert env["ANTHROPIC_BASE_URL"] == "https://api.anthropic.com"
+    assert env["VERIFY"] == "1"
