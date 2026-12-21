@@ -650,6 +650,9 @@ def test_inline_assets_are_fixed_and_local(tmp_path):
     assert html.count(marker) == 2
     bad, issues = insert(paths, "ch01", {}, '<div data-inline="../bad.js"></div>', None)
     assert issues and "<script" not in bad
+    assert insert(paths, "ch01", {}, marker.replace("secant", "boundary"), None)[1]
+    forged = '<div data-inline="compare" id="learn-1-1-1" data-practice="{}"></div>'
+    assert insert(paths, "ch01", {}, forged, None)[1]
 
 
 @needs_tools("chromium")
@@ -681,7 +684,7 @@ def test_inline_release_with_keyboard(tmp_path, reader):
     difference.locator("input").press("End")
     expect(difference.locator("output")).to_contain_text("前進 ≈ 4.67077")
     expect(gradient.locator("output")).to_contain_text("(2, 4)")
-    gradient.locator("input").last.press("Home")
+    gradient.get_by_role("slider", name="x₂").press("Home")
     expect(gradient.locator("output")).to_contain_text("(2, -6)")
     expect(chain.locator("output")).to_contain_text("dy/dx ≈ 0.25")
     chain.locator("input").press("End")
@@ -700,3 +703,89 @@ def test_inline_release_with_keyboard(tmp_path, reader):
     fallback.goto(url)
     expect(fallback.get_by_text("静的な説明")).to_have_count(6)
     fallback.close()
+
+
+def weather():
+    trial = dict(
+        condition="雨",
+        question="道は？",
+        options=["ぬれる", "乾く"],
+        correct=0,
+        result="路面に水滴",
+        why="雨が路面に落ちる",
+    )
+    point = dict(
+        topic="天気",
+        goal="路面の様子を予測",
+        reason="条件を比べる",
+        kinds=[],
+        fallback="雨なら路面に水滴が残る。",
+        practice=dict(
+            mode="compare",
+            anchor="空を観察",
+            misconception="いつも乾燥",
+            action="天気を変える",
+            observe="水滴の有無",
+            trials=[
+                trial,
+                dict(
+                    trial,
+                    condition="晴れ",
+                    question="日なたでは？",
+                    correct=1,
+                    result="乾いた路面",
+                    why="日射で蒸発する",
+                ),
+            ],
+        ),
+    )
+    detail = dict(sections=[dict(id="1.1", points=[point])])
+    intro = "<h2>1.1　気象</h2><p>空を観察します。</p>"
+    marker = "<!--material:1.1:1:compare-->"
+    return detail, intro, marker
+
+
+def test_practice_follows_declared_paragraph(tmp_path):
+    from evertome.generation.application.site.lessons import insert
+
+    paths = lesson(tmp_path, svg=SVG).paths
+    detail, intro, marker = weather()
+    for wrong in [
+        "",
+        marker * 2,
+        "<p>別の話</p>" + marker,
+        "<p>空を観察" + marker + "</p>",
+        "<h2>1.2　風</h2><p>空を観察</p>" + marker,
+        marker.replace("compare", "chain"),
+    ]:
+        assert insert(paths, "ch01", detail, intro + wrong, None)[1]
+    html, issues = insert(paths, "ch01", detail, intro + marker, None)
+    assert not issues and 'id="learn-1-1-1"' in html and "日なたでは" in html
+
+
+@needs_tools("chromium")
+def test_compare_release_predict_before_feedback(tmp_path, reader):
+    services = lesson(tmp_path, svg=SVG)
+    path = services.paths.design_dir / "v001.json"
+    design = json.loads(path.read_text())
+    detail, intro, marker = weather()
+    practice = detail["sections"][0]["points"][0]["practice"]
+    practice["trials"][0]["why"] += '<img src="x" onerror="alert(1)">'
+    design["parts"][0]["chapters"][0]["sections"] = detail["sections"]
+    path.write_text(json.dumps(design))
+    services.paths.draft_path("ch01").write_text(intro.replace("。", "。{{DOC}}") + marker)
+    assert machine_check(services, "ch01") == []
+    release(services.paths, tmp_path)
+    page, url = reader
+    page.goto(url)
+    block = page.locator("#learn-1-1-1")
+    run = block.get_by_role("button", name="この条件で試す")
+    assert run.is_disabled() and "水滴が残る" not in block.inner_text()
+    block.get_by_role("button", name="乾く").press("Enter")
+    run.press("Enter")
+    assert "雨が路面に落ちる<img" in block.inner_text() and not block.locator("img").count()
+    block.get_by_role("button", name="別の条件へ").press("Enter")
+    assert run.is_disabled() and "日射で蒸発" not in block.inner_text()
+    block.get_by_role("button", name="乾く").press("Enter")
+    run.press("Enter")
+    assert "予想どおり" in block.inner_text() and "日射で蒸発" in block.inner_text()

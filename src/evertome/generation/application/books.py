@@ -172,6 +172,9 @@ def design_markdown(design: dict[str, Any], frozen: bool, language: DocumentLang
                         lines.append(f"  - {point}")
                     else:
                         kinds = ", ".join(point["kinds"]) or "文章"
+                        if practice := point.get("practice"):
+                            kinds += f" / {practice['mode']}（{practice['action']}"
+                            kinds += f" → {practice['observe']}）"
                         lines.append(
                             f"  - {point['topic']}（{point['goal']}）{kinds}："
                             f"{point['reason']}。代替：{point['fallback']}"

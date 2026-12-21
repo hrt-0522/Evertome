@@ -165,13 +165,17 @@ def content_prompt(node_context: NodeContext) -> str:
     chapter_id, attempt, round_number = position(node_context)
     design = design_of(node_context)
     store = services_of(node_context).chapter_rounds
-    return prompts.content_review_prompt(
-        node_context.context["requirements"],
-        design,
-        chapter_plan(design, chapter_id),
-        ledger_text(node_context),
-        store.round_file(chapter_id, attempt, round_number, "writer"),
-        recheck_of(node_context, "content"),
+    return (
+        prompts.content_review_prompt(
+            node_context.context["requirements"],
+            design,
+            chapter_plan(design, chapter_id),
+            ledger_text(node_context),
+            store.round_file(chapter_id, attempt, round_number, "writer"),
+            recheck_of(node_context, "content"),
+        )
+        + "\n組み立て時の教材指摘（本文と照合）："
+        + str(node_context.context.get("practice_errors", []))
     )
 
 

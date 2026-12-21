@@ -2,17 +2,20 @@
 
 import re
 import shutil
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from typing import Any
 
 from evertome.generation.domain.design import (
+    CONTROL_RANGES,
     Diagram,
     Editor,
     Explanation,
     Gradient,
+    Practice,
     Video,
     VideoBuilder,
+    practice_errors,
 )
 from evertome.generation.domain.layout import BookPaths
 
@@ -214,10 +217,80 @@ def render(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilde
     return "".join(dict.fromkeys(blocks))
 
 
+def practice_block(p: Practice, fallback: str, anchor_id: str) -> str:
+    data = escape(p.model_dump_json())
+    notes = "".join(
+        f"<details><summary>{escape(t.condition)}　{escape(t.question)}</summary>"
+        f"<p>{escape(t.result)}　{escape(t.why)}</p></details>"
+        for t in p.trials
+    )
+    content = f"<p>{escape(fallback)}</p>{notes}"
+    if p.mode == "paper":
+        return f'<div id="{anchor_id}">{content}</div>'
+    return f'<div data-inline="{p.mode}" id="{anchor_id}" data-practice="{data}">{content}</div>'
+
+
+def check_position(body: str, marker: str, sid: str, practice: Practice) -> None:
+    before = body.split(marker)[0]
+    headings = list(re.finditer(r"<h2\b[^>]*>(.*?)</h2>", before, re.S))
+    if not headings or not re.match(
+        re.escape(sid) + r"(?:\s|$)", unescape(re.sub("<[^>]*>", "", headings[-1][1])).strip()
+    ):
+        raise ValueError(f"{sid} 節内に置く")
+    section = before[headings[-1].end() :]
+    # A paragraph or the text of the current list item must immediately precede the marker.
+    chunks = re.split(r"<(p|li)\b[^>]*>", section)
+    last = chunks[-1].strip().removesuffix("</p>")
+    text = unescape(re.sub("<[^>]*>", "", last))
+    if (
+        len(chunks) < 3
+        or (chunks[-2] == "p" and not chunks[-1].strip().endswith("</p>"))
+        or (chunks[-2] == "li" and not body.split(marker, 1)[1].lstrip().startswith("</li>"))
+        or re.search(r"</?(?:p|li|h[2-6]|figure|pre|section|div)\b|<!--", last)
+        or practice.anchor not in text
+    ):
+        raise ValueError(f"「{practice.anchor}」を含む説明の直後に置く")
+
+
+def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
+    """改稿候補と執筆の両方で、同じ原稿・設計の対応を検査する。"""
+    errors = []
+    expected = set()
+    for section in detail.get("sections", []):
+        sid = section["id"]
+        for index, point in enumerate(section.get("points", []), 1):
+            if not isinstance(point, dict) or not point.get("practice"):
+                continue
+            try:
+                spec = Practice.model_validate(point["practice"])
+            except ValueError:
+                errors.append(f"{sid} #{index} の操作の設定が不正")
+                continue
+            errors.extend(f"{sid} #{index}：{error}" for error in practice_errors(spec))
+            marker = f"<!--material:{sid}:{index}:{spec.mode}-->"
+            expected.add(marker)
+            if fragment.count(marker) != 1:
+                errors.append(f"{marker} を本文に1回置く")
+                continue
+            try:
+                check_position(fragment, marker, sid, spec)
+            except ValueError as exc:
+                errors.append(f"{marker}：{exc}")
+    for extra in re.findall(r"<!--material:[^>]*?:[^:>]*?:[^:>]*?-->", fragment):
+        if extra not in expected:
+            errors.append(f"設計と違う印 {extra} を確認する")
+    if re.search(r"<[^>]+\sdata-practice\s*=", fragment, re.I):
+        errors.append("操作の設定は設計から生成する。原稿には印だけを置く")
+    if expected and re.search(r"<div\s+data-inline=", fragment):
+        errors.append("設計で宣言した操作図を原稿に重ねて置かない")
+    return errors
+
+
 def insert(
     paths: BookPaths, chapter: str, detail: dict[str, Any], body: str, builder: VideoBuilder | None
 ) -> tuple[str, list[str]]:
-    problems = []
+    problems = [f"教材 {chapter} {error}" for error in practice_problems(detail, body)]
+    seen: set[str] = set()
     for section in detail.get("sections", []):
         sid = section["id"]
         for index, raw in enumerate(section.get("points", []), 1):
@@ -226,7 +299,13 @@ def insert(
             marker = f"<!--material:{sid}:{index}-->"
             try:
                 point = Explanation.model_validate(raw)
-                if not point.kinds:
+                practice = point.practice
+                if practice:
+                    errors = practice_errors(practice)
+                    if errors:
+                        raise ValueError("、".join(errors))
+                    marker = f"<!--material:{sid}:{index}:{practice.mode}-->"
+                if not point.kinds and not practice:
                     continue
                 if not re.fullmatch(r"ch[0-9]{2}", chapter) or not re.fullmatch(
                     r"[0-9]+(?:[.][0-9]+)+", sid
@@ -235,7 +314,16 @@ def insert(
                 if body.count(marker) != 1:
                     raise ValueError("本文に印を1回置く")
                 name = f"lesson-{chapter}-{sid}-{index}"
-                body = body.replace(marker, render(paths, name, point, builder))
+                block = ""
+                if practice:
+                    signature = practice.mode + str([t.question for t in practice.trials])
+                    if signature in seen:
+                        raise ValueError("同じ操作と問いが重複。別の条件にする")
+                    seen.add(signature)
+                    block = practice_block(
+                        practice, point.fallback, "learn-" + sid.replace(".", "-") + f"-{index}"
+                    )
+                body = body.replace(marker, block + render(paths, name, point, builder))
             except ValueError as exc:
                 problems.append(f"教材 {chapter} {marker}：{exc}")
     if "<!--material:" in body and not problems:
@@ -249,7 +337,7 @@ def insert(
         body = asset(paths, "lesson.css") + body
     if "data-inline=" in body:
         body = inline_figures(paths, body, chapter, problems)
-    return body, problems
+    return body, list(dict.fromkeys(problems))
 
 
 def asset(paths: BookPaths, filename: str) -> str:
@@ -266,8 +354,14 @@ def asset(paths: BookPaths, filename: str) -> str:
 
 def inline_figures(paths: BookPaths, body: str, chapter: str, problems: list[str]) -> str:
     """操作図の選択は固定名だけ。原稿の代替説明をそのまま静的な紙面に残す。"""
-    kinds = {"secant", "difference", "gradient", "chain", "descent", "paths"}
+    kinds = set(CONTROL_RANGES) - {"paper"}
     markers = re.findall(r'<div data-inline="([a-z]+)"><p>[^<>]+</p></div>', body)
+    if set(markers) - {"secant", "difference", "gradient", "chain", "descent", "paths"}:
+        problems.append(f"教材 {chapter}：この操作には設計に対応する印が必要")
+        return body
+    markers += re.findall(
+        r'<div data-inline="([a-z]+)" id="learn-[0-9-]+" data-practice="[^"]+">', body
+    )
     if len(markers) != body.count("data-inline=") or not set(markers) <= kinds:
         problems.append(f"教材 {chapter}：操作図の種類または代替説明を確認してください")
         return body

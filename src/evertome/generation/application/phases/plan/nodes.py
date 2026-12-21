@@ -5,7 +5,12 @@ from typing import Any
 from evertome.generation.application.retries import error_streak
 from evertome.generation.application.services import BookServices, services_of
 from evertome.generation.application.versioning import design_message, record_version
-from evertome.generation.domain.design import check_outline, check_part
+from evertome.generation.domain.design import (
+    check_outline,
+    check_part,
+    practice_issues,
+    use_static_alternatives,
+)
 from evertome.generation.domain.node_notes import noted
 from evertome.generation.domain.ports import PlanRepository
 from evertome.workflow import NodeContext, NodeResult, Registry
@@ -85,6 +90,15 @@ def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
             }
             for problem in check_part(outline, detail)
         ]
+        for chapter, section, i, reason in practice_issues(detail):
+            errors.append(
+                dict(
+                    target=part.id,
+                    location=f"{chapter} {section.id} #{i + 1}",
+                    problem=reason,
+                    fix="読者と到達目標に戻り、説明の位置・試す条件・観察・理由をそろえる。未対応なら実例の比較か紙上演習を使う",
+                )
+            )
     return errors
 
 
@@ -129,9 +143,12 @@ def route(node_context: NodeContext) -> NodeResult:
 
 def freeze_design(node_context: NodeContext) -> NodeResult:
     context = node_context.context
-    path = store_of(node_context).freeze(
-        context.get("requirements_version", 0), context.get("errors", [])
-    )
+    store = store_of(node_context)
+    if context.get("errors"):
+        for detail in store.details():
+            if use_static_alternatives(detail):
+                store.save_part(detail)
+    path = store.freeze(context.get("requirements_version", 0), context.get("errors", []))
     record_version(services_of(node_context), design_message(path.stem))
     return NodeResult(
         "frozen",

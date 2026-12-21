@@ -25,11 +25,13 @@ from typing import Any
 from evertome.common.files import now_iso
 from evertome.generation.application.checks import (
     PLACEHOLDER_PROBLEM,
+    chapter_plan,
     manuscript_problems,
     visible_text,
 )
 from evertome.generation.application.etags import check_item_etag, item_etag
 from evertome.generation.application.services import BookServices, settings_of
+from evertome.generation.application.site.lessons import practice_problems
 from evertome.generation.application.site.pages import read_references
 from evertome.generation.domain.design import chapter_ids, chapter_numbers
 from evertome.generation.domain.layout import BookPaths
@@ -103,6 +105,19 @@ def check_candidates(services: BookServices) -> list[Candidate]:
     verifying = settings_of(services).verify_code
     candidates: list[Candidate] = []
     for chapter_id in chapter_ids(design["outline"]):
+        draft = paths.draft_path(chapter_id)
+        if draft.is_file():
+            for error in practice_problems(
+                chapter_plan(design, chapter_id).detail, draft.read_text(encoding="utf-8")
+            ):
+                candidates.append(
+                    (
+                        [chapter_id],
+                        f"教材 {chapter_id} {error}",
+                        "設計の説明と照合し、条件、位置、印を直して再検査する",
+                        "fix",
+                    )
+                )
         for problem in manuscript_problems(paths, chapter_id, entries):
             if problem.startswith((KEY_CONFLICT_PREFIX, LEDGER_PREFIX)):
                 continue  # キーごと・決めごとと部ごとにまとめて下で足す

@@ -25,10 +25,11 @@ from evertome.generation.application.services import (
     services_of,
     settings_of,
 )
+from evertome.generation.application.site.lessons import check_position, practice_problems
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import chapter_message, record_version
 from evertome.generation.domain.book import ChapterProgress, Progress, new_cover
-from evertome.generation.domain.design import cover_plan
+from evertome.generation.domain.design import cover_plan, practice_errors
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import initial_entries
 from evertome.generation.domain.node_notes import Note, checked, note, noted, put_note
@@ -341,7 +342,10 @@ def prepare_review(node_context: NodeContext) -> NodeResult:
     problems = run_machine_check(node_context)
     return NodeResult(
         "ready",
-        updates={"materials_digest": materials_digest(node_context, chapter_id)},
+        updates={
+            "materials_digest": materials_digest(node_context, chapter_id),
+            "practice_errors": [e for e in problems if e.startswith("教材 ")],
+        },
         attributes={"book.check.problems": len(problems)},
         **checked(summary, problems).result(),
     )
@@ -432,6 +436,21 @@ def gate(node_context: NodeContext) -> NodeResult:
     rounds = rounds_of(node_context)
     subject = gate_records.subject_of(node_context)
     machine = run_machine_check(node_context)
+    material_errors = [item for item in machine if item.startswith("教材 ")]
+    previous = rounds.latest_round_file(chapter_id, "practice") or {}
+    if material_errors or previous.get("problems"):
+        rounds.save_round_file(
+            chapter_id,
+            attempt,
+            round_number,
+            "practice",
+            {
+                "problems": material_errors,
+                "resolved": [
+                    item for item in previous.get("problems", []) if item not in material_errors
+                ],
+            },
+        )
     problems = list(machine)
     validate = services_of(node_context).source_problem
     if validate and (reason := validate(chapter_id)):
@@ -485,7 +504,9 @@ def gate(node_context: NodeContext) -> NodeResult:
 
 # 関門の採点役のバージョン（判定を左右する指示の文面と決まりの指紋。#337）
 GATE_VERSIONS = {
-    "machine": gate_records.fingerprint(run_machine_check, machine_check),
+    "machine": gate_records.fingerprint(
+        run_machine_check, machine_check, practice_problems, check_position, practice_errors
+    ),
     "content": gate_records.fingerprint(content_review_prompt),
     "citations": gate_records.fingerprint(citation_review_prompt),
     "verify": gate_records.fingerprint(verify_prompt, verify_problems, saved_log),

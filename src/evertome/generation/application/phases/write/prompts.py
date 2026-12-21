@@ -18,6 +18,7 @@ from evertome.generation.application.prompts import (
     INLINE_GUIDE,
     INLINE_REVIEW,
     PAGE_RULES,
+    PRACTICE_PLACEMENT,
     REVIEW_KINDS,
     STYLE_RULES,
     book_context,
@@ -34,7 +35,7 @@ WRITER_STEPS = """## 手順
 
 1. 前の周・前の試行の結果（上に書いた）があれば、それを最初に片づける。ないときは、設計書のこの章の節・図・コード・合格の条件を全部読む。この章の原稿が既にあれば（設計書の前のバージョンで書いたもの）、そこから今の設計書に合わせて直す。
 2. 資料を集める：この章の根拠の資料から始め、公式のページを WebFetch で実際に開いて内容を確かめる。検索結果の抜粋だけで「確かめた」としない。開けない資料は使わないか、本文で二次情報だと明記する。
-3. points の説明ごとに goal と reason に沿い、対応テンプレートだけを使う。未対応なら fallback を本文で説明し、不足は material_findings の gap、部品の不具合は defect に記録する。新しい図はHTMLで描かない。教材を選んだ各項目の直後に <!--material:節ID:項目番号-->（例 <!--material:1.1:1-->、points の先頭が1）を1回置く。定義済み教材は自動で組み込まれる。link=rate-percent はコードを変える例と比較する損失を説明する。本文を書き、references.tsv を作る。設計書にない話で膨らませない。設計書の誤りに気づいたら、直せる範囲で筋の通るように書き、報告の plan_problems に書く。
+3. points の説明ごとに goal と reason に沿い、対応テンプレートだけを使う。未対応なら fallback を本文で説明し、不足は material_findings の gap、部品の不具合は defect に記録する。新しい図はHTMLで描かない。practice のない旧設計で kinds がある場合だけ各項目の直後に <!--material:節ID:項目番号-->（例 <!--material:1.1:1-->、points の先頭が1）を1回置く。定義済み教材は自動で組み込まれる。link=rate-percent はコードを変える例と比較する損失を説明する。本文を書き、references.tsv を作る。設計書にない話で膨らませない。設計書の誤りに気づいたら、直せる範囲で筋の通るように書き、報告の plan_problems に書く。
 4. 機械の検査を動かす：`{check_command}`。ページ・CSS・図の PNG を作り直し、問題を 1 行ずつ出す（2 つの検査役の判定は含まない）。問題がなくなるまで直す。
 5. 報告を返す（下の「返すもの」）。
 
@@ -194,8 +195,8 @@ def writer_prompt(
             "ここにある正しい値で書き、「使ってはいけない言い方」は本文にも図にも書かない（機械の検査が止める）。\n\n"
             + ledger_text,
             book_context(requirements, design),
-            INLINE_GUIDE
-            + '原稿には <div data-inline="固定名"><p>操作なしで分かる数値と理由の平文</p></div> と書く。操作図自体には material の印を付けない。任意の JS は禁止。',
+            INLINE_GUIDE,
+            PRACTICE_PLACEMENT,
             WRITER_STEPS.format(check_command=check_command),
             PAGE_RULES.format(chapter_id=chapter_id, number=number),
             FIGURE_RULES.format(number2=file_number),

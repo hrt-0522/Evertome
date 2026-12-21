@@ -91,3 +91,178 @@ main math[display="block"] {
     gap: 1.5em;
   }
 }
+[data-inline],
+.equation {
+  scroll-margin-top: 1.5rem;
+}
+[data-inline] .actions,
+[data-inline] .verdict,
+.equation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+[data-inline] button {
+  min-height: 42px;
+}
+[data-inline] button[aria-pressed="true"],
+[data-inline] .predict > button:enabled {
+  background: #125d57;
+  color: white;
+}
+[data-inline] button[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+[data-inline] .predict:not(:empty) {
+  padding: 1rem;
+  background: #f5f6f3;
+  border-radius: 0.6rem;
+  margin-bottom: 1rem;
+}
+[data-inline] .predict .actions {
+  margin: 0.65rem 0;
+}
+[data-inline] .feedback:not(:empty) {
+  border-left: 3px solid #ad4819;
+  padding: 0.6rem 0.8rem;
+  margin: 0 0 1rem;
+}
+[data-inline] output[hidden] {
+  display: none;
+}
+[data-inline] input:not([type="range"]),
+[data-inline] select,
+.equation input {
+  font: 16px/1.5 monospace;
+  background: white;
+  color: #143d43;
+  max-width: 100%;
+  width: 7em;
+  border: 1px solid #8ea9a5;
+  border-radius: 0.35rem;
+  padding: 0.3rem;
+  cursor: text;
+  height: auto;
+}
+[data-inline] input[type="text"] {
+  width: 100%;
+}
+[data-inline] select {
+  width: auto;
+}
+[data-inline] label {
+  margin: 0.5rem 0;
+}
+[data-inline] .program,
+.equation,
+[data-inline] .flow {
+  background: #eef4f6;
+  color: #193a46;
+  padding: 0.85rem;
+  border-radius: 0.5rem;
+  margin-block: 0.8rem;
+  line-height: 1.8;
+}
+.equation input {
+  width: 5em;
+}
+.equation label {
+  white-space: nowrap;
+}
+.equation div,
+.equation small {
+  width: 100%;
+}
+.equation input:invalid,
+[data-inline] [role="alert"] {
+  color: #9f3515;
+}
+.reference-figure,
+.worked-answers {
+  margin: 1em 0;
+}
+.reference-figure summary,
+.worked-answers summary {
+  cursor: pointer;
+  color: #185953;
+  font-size: 1rem;
+}
+[data-inline] .history {
+  white-space: pre-line;
+  font-size: 0.92em;
+}
+[data-inline] [data-handle],
+[data-inline="gradient"] .graph svg {
+  cursor: grab;
+  touch-action: none;
+}
+[data-inline] [data-handle] {
+  stroke-width: 14;
+  stroke: transparent;
+  pointer-events: all;
+}
+[data-inline] .surface {
+  border-top: 1px dashed #9db3b4;
+}
+[data-inline="descent"] .explore {
+  align-items: start;
+}
+[data-inline="descent"] .graph {
+  position: sticky;
+  top: 1rem;
+  background: white;
+  z-index: 1;
+}
+[data-inline] .story p {
+  padding: 1.2em 0.7em;
+  min-height: 22vh;
+  border-left: 2px solid #d2dfdb;
+}
+[data-inline] .story p.active {
+  border-color: #b44314;
+  background: #faf6ef;
+}
+[data-inline="descent"] .knobs {
+  position: sticky;
+  top: 1rem;
+}
+@container (max-width:38.99rem) {
+  [data-inline="descent"] .knobs {
+    position: static;
+  }
+  [data-inline="descent"] .graph svg {
+    max-height: 36vh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-inline] .story {
+    display: none;
+  }
+  [data-inline="descent"] .graph,
+  [data-inline="descent"] .knobs {
+    position: static;
+  }
+}
+@container (max-width:38.99rem) {
+  [data-inline="descent"] .drawing {
+    display: contents;
+  }
+  [data-inline="descent"] .explore {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  [data-inline="descent"] .story {
+    order: 2;
+  }
+  [data-inline="descent"] .graph {
+    top: 0;
+  }
+}
+[data-inline] .program input {
+  scroll-margin-top: 38vh;
+}
+[data-inline] .predict > p {
+  font-weight: 600;
+}
