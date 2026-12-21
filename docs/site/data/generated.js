@@ -2904,6 +2904,15 @@ window.TC_DOCS.generated = {
    "description": "変化のイベント。受けた側は、知らせが来た資源を GET で読み直す。"
   },
   {
+   "method": "GET",
+   "path": "/api/v1/experiment-models",
+   "router": "experiments",
+   "function": "experiment_models",
+   "protected": false,
+   "summary": "Experiment Models",
+   "description": "認証済みの候補、対応する役と既定の構成。"
+  },
+  {
    "method": "POST",
    "path": "/api/v1/experiments",
    "router": "experiments",
@@ -3528,10 +3537,28 @@ window.TC_DOCS.generated = {
         "title": "Chapters",
         "type": "integer"
        },
+       "configuration": {
+        "title": "Configuration",
+        "type": "string"
+       },
        "cost_usd": {
         "description": "使った量を API の値段にした目安（サブスクなので支払いではない）",
         "title": "Cost Usd",
         "type": "number"
+       },
+       "different_roles": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Different Roles",
+        "type": "array"
+       },
+       "evaluators": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Evaluators",
+        "type": "object"
        },
        "first_try_passed": {
         "description": "1 回目の試行で関門を通った章",
@@ -3542,13 +3569,30 @@ window.TC_DOCS.generated = {
         "title": "Input Tokens",
         "type": "integer"
        },
+       "measurements": {
+        "$ref": "#/components/schemas/Measurements"
+       },
        "model_lineup": {
         "title": "Model Lineup",
         "type": "string"
        },
+       "models": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Models",
+        "type": "object"
+       },
        "output_tokens": {
         "title": "Output Tokens",
         "type": "integer"
+       },
+       "overrides": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/Resolved"
+        },
+        "title": "Overrides",
+        "type": "object"
        },
        "passed": {
         "title": "Passed",
@@ -3570,6 +3614,10 @@ window.TC_DOCS.generated = {
         "description": "上限まで不合格で脇に置いた章",
         "title": "Set Aside",
         "type": "integer"
+       },
+       "simulate": {
+        "title": "Simulate",
+        "type": "boolean"
        },
        "wait_seconds": {
         "description": "利用枠などを待った時間の合計",
@@ -3600,7 +3648,14 @@ window.TC_DOCS.generated = {
        "wait_seconds",
        "agent_errors",
        "scored_version",
-       "scores"
+       "scores",
+       "configuration",
+       "simulate",
+       "models",
+       "overrides",
+       "evaluators",
+       "measurements",
+       "different_roles"
       ],
       "title": "BookComparison",
       "type": "object"
@@ -3694,6 +3749,17 @@ window.TC_DOCS.generated = {
         "pattern": "^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)?$",
         "title": "Slug",
         "type": "string"
+       },
+       "sources": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Policy"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "未設定なら従来の Web、空の routes は取得なし"
        }
       },
       "required": [
@@ -3783,6 +3849,34 @@ window.TC_DOCS.generated = {
         "title": "Publish Slug",
         "type": "string"
        },
+       "resolved_models": {
+        "anyOf": [
+         {
+          "additionalProperties": {
+           "type": "string"
+          },
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Resolved Models"
+       },
+       "role_models": {
+        "anyOf": [
+         {
+          "additionalProperties": {
+           "$ref": "#/components/schemas/Resolved"
+          },
+          "type": "object"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Role Models"
+       },
        "root": {
         "description": "本のフォルダ",
         "title": "Root",
@@ -3795,6 +3889,8 @@ window.TC_DOCS.generated = {
        }
       },
       "required": [
+       "role_models",
+       "resolved_models",
        "id",
        "name",
        "root",
@@ -3917,6 +4013,17 @@ window.TC_DOCS.generated = {
         "title": "Publish Slug",
         "type": "string"
        },
+       "sources": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Policy"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "未設定なら従来の Web、空の routes は取得なし"
+       },
        "verify_code": {
         "description": "章のコードを検証役が動かして確かめるか",
         "title": "Verify Code",
@@ -3932,6 +4039,7 @@ window.TC_DOCS.generated = {
        }
       },
       "required": [
+       "sources",
        "verify_code",
        "verify_domains",
        "auto_revise",
@@ -3967,6 +4075,17 @@ window.TC_DOCS.generated = {
          }
         ],
         "title": "Publish Slug"
+       },
+       "sources": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/Policy"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "description": "未設定なら従来の Web、空の routes は取得なし"
        },
        "verify_code": {
         "anyOf": [
@@ -4290,6 +4409,70 @@ window.TC_DOCS.generated = {
        "name"
       ],
       "title": "BookUpdate",
+      "type": "object"
+     },
+     "Candidate": {
+      "additionalProperties": false,
+      "properties": {
+       "efforts": {
+        "default": [],
+        "items": {
+         "type": "string"
+        },
+        "title": "Efforts",
+        "type": "array"
+       },
+       "family": {
+        "title": "Family",
+        "type": "string"
+       },
+       "latest": {
+        "default": false,
+        "title": "Latest",
+        "type": "boolean"
+       },
+       "model_id": {
+        "title": "Model Id",
+        "type": "string"
+       },
+       "provider": {
+        "enum": [
+         "claude",
+         "codex"
+        ],
+        "title": "Provider",
+        "type": "string"
+       },
+       "roles": {
+        "default": [],
+        "items": {
+         "type": "string"
+        },
+        "title": "Roles",
+        "type": "array"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "provider",
+       "family",
+       "model_id",
+       "version",
+       "latest",
+       "efforts",
+       "roles"
+      ],
+      "title": "Candidate",
       "type": "object"
      },
      "ChangeApplied": {
@@ -5337,6 +5520,117 @@ window.TC_DOCS.generated = {
        "current"
       ],
       "title": "Checkpoint",
+      "type": "object"
+     },
+     "Choice-Input": {
+      "additionalProperties": false,
+      "properties": {
+       "effort": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Effort"
+       },
+       "family": {
+        "title": "Family",
+        "type": "string"
+       },
+       "policy": {
+        "default": "latest",
+        "enum": [
+         "latest",
+         "fixed"
+        ],
+        "title": "Policy",
+        "type": "string"
+       },
+       "provider": {
+        "enum": [
+         "claude",
+         "codex"
+        ],
+        "title": "Provider",
+        "type": "string"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "provider",
+       "family"
+      ],
+      "title": "Choice",
+      "type": "object"
+     },
+     "Choice-Output": {
+      "additionalProperties": false,
+      "properties": {
+       "effort": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Effort"
+       },
+       "family": {
+        "title": "Family",
+        "type": "string"
+       },
+       "policy": {
+        "default": "latest",
+        "enum": [
+         "latest",
+         "fixed"
+        ],
+        "title": "Policy",
+        "type": "string"
+       },
+       "provider": {
+        "enum": [
+         "claude",
+         "codex"
+        ],
+        "title": "Provider",
+        "type": "string"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "provider",
+       "family",
+       "policy",
+       "version",
+       "effort"
+      ],
+      "title": "Choice",
       "type": "object"
      },
      "CommittedRequirements": {
@@ -6511,6 +6805,14 @@ window.TC_DOCS.generated = {
         "minItems": 1,
         "title": "Lineups",
         "type": "array"
+       },
+       "overrides": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/Choice-Input"
+        },
+        "maxProperties": 14,
+        "title": "Overrides",
+        "type": "object"
        },
        "problem_set": {
         "description": "問題のセット（<id>@<バージョン>）",
@@ -8523,9 +8825,27 @@ window.TC_DOCS.generated = {
         "title": "Books",
         "type": "integer"
        },
+       "configuration": {
+        "title": "Configuration",
+        "type": "string"
+       },
        "cost_usd_mean": {
         "title": "Cost Usd Mean",
         "type": "number"
+       },
+       "different_roles": {
+        "items": {
+         "type": "string"
+        },
+        "title": "Different Roles",
+        "type": "array"
+       },
+       "evaluators": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Evaluators",
+        "type": "object"
        },
        "first_try_ratio": {
         "anyOf": [
@@ -8543,13 +8863,30 @@ window.TC_DOCS.generated = {
         "title": "Input Tokens Mean",
         "type": "number"
        },
+       "measurements": {
+        "$ref": "#/components/schemas/Measurements"
+       },
        "model_lineup": {
         "title": "Model Lineup",
         "type": "string"
        },
+       "models": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Models",
+        "type": "object"
+       },
        "output_tokens_mean": {
         "title": "Output Tokens Mean",
         "type": "number"
+       },
+       "overrides": {
+        "additionalProperties": {
+         "$ref": "#/components/schemas/Resolved"
+        },
+        "title": "Overrides",
+        "type": "object"
        },
        "passed_ratio": {
         "anyOf": [
@@ -8570,6 +8907,10 @@ window.TC_DOCS.generated = {
         "title": "Scores",
         "type": "array"
        },
+       "simulate": {
+        "title": "Simulate",
+        "type": "boolean"
+       },
        "writing_model": {
         "title": "Writing Model",
         "type": "string"
@@ -8586,7 +8927,14 @@ window.TC_DOCS.generated = {
        "output_tokens_mean",
        "cost_usd_mean",
        "agent_seconds_mean",
-       "scores"
+       "scores",
+       "configuration",
+       "simulate",
+       "models",
+       "overrides",
+       "evaluators",
+       "measurements",
+       "different_roles"
       ],
       "title": "LineupComparison",
       "type": "object"
@@ -8986,6 +9334,123 @@ window.TC_DOCS.generated = {
       "title": "LoopStatus",
       "type": "object"
      },
+     "Measurements": {
+      "additionalProperties": false,
+      "properties": {
+       "agent_seconds": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Agent Seconds"
+       },
+       "first_pass_ratio": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "First Pass Ratio"
+       },
+       "input_tokens": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Input Tokens"
+       },
+       "output_tokens": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Output Tokens"
+       },
+       "recurrences": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Recurrences"
+       },
+       "revisions": {
+        "anyOf": [
+         {
+          "type": "number"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Revisions"
+       }
+      },
+      "required": [
+       "input_tokens",
+       "output_tokens",
+       "agent_seconds",
+       "revisions",
+       "recurrences",
+       "first_pass_ratio"
+      ],
+      "title": "Measurements",
+      "type": "object"
+     },
+     "ModelCatalog": {
+      "additionalProperties": false,
+      "properties": {
+       "candidates": {
+        "items": {
+         "$ref": "#/components/schemas/Candidate"
+        },
+        "title": "Candidates",
+        "type": "array"
+       },
+       "defaults": {
+        "additionalProperties": {
+         "additionalProperties": {
+          "type": "string"
+         },
+         "type": "object"
+        },
+        "title": "Defaults",
+        "type": "object"
+       },
+       "errors": {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "title": "Errors",
+        "type": "object"
+       }
+      },
+      "required": [
+       "candidates",
+       "defaults",
+       "errors"
+      ],
+      "title": "ModelCatalog",
+      "type": "object"
+     },
      "NewChapter": {
       "additionalProperties": false,
       "properties": {
@@ -9220,6 +9685,22 @@ window.TC_DOCS.generated = {
        "items"
       ],
       "title": "PlanDocuments",
+      "type": "object"
+     },
+     "Policy": {
+      "additionalProperties": false,
+      "properties": {
+       "routes": {
+        "default": [],
+        "items": {
+         "$ref": "#/components/schemas/Route"
+        },
+        "maxItems": 16,
+        "title": "Routes",
+        "type": "array"
+       }
+      },
+      "title": "Policy",
       "type": "object"
      },
      "PreviewConditions": {
@@ -9937,6 +10418,36 @@ window.TC_DOCS.generated = {
        "next_cursor"
       ],
       "title": "RequirementsVersionPage",
+      "type": "object"
+     },
+     "Resolved": {
+      "additionalProperties": false,
+      "properties": {
+       "choice": {
+        "$ref": "#/components/schemas/Choice-Output"
+       },
+       "model_id": {
+        "title": "Model Id",
+        "type": "string"
+       },
+       "version": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Version"
+       }
+      },
+      "required": [
+       "choice",
+       "model_id",
+       "version"
+      ],
+      "title": "Resolved",
       "type": "object"
      },
      "ReviewFinding": {
@@ -10751,6 +11262,53 @@ window.TC_DOCS.generated = {
        "errors"
       ],
       "title": "RoundReview",
+      "type": "object"
+     },
+     "Route": {
+      "additionalProperties": false,
+      "properties": {
+       "kind": {
+        "enum": [
+         "web",
+         "rag",
+         "mcp"
+        ],
+        "title": "Kind",
+        "type": "string"
+       },
+       "mode": {
+        "default": "exact",
+        "enum": [
+         "exact",
+         "tree",
+         "host",
+         "subdomains"
+        ],
+        "title": "Mode",
+        "type": "string"
+       },
+       "target": {
+        "maxLength": 512,
+        "minLength": 1,
+        "title": "Target",
+        "type": "string"
+       },
+       "tool": {
+        "default": "",
+        "title": "Tool",
+        "type": "string"
+       },
+       "uri": {
+        "default": "",
+        "title": "Uri",
+        "type": "string"
+       }
+      },
+      "required": [
+       "kind",
+       "target"
+      ],
+      "title": "Route",
       "type": "object"
      },
      "RunDetail": {
@@ -17601,6 +18159,47 @@ window.TC_DOCS.generated = {
       "x-required-scope": "none"
      }
     },
+    "/api/v1/experiment-models": {
+     "get": {
+      "description": "認証済みの候補、対応する役と既定の構成。",
+      "operationId": "experiment_models",
+      "responses": {
+       "200": {
+        "content": {
+         "application/json": {
+          "schema": {
+           "$ref": "#/components/schemas/ModelCatalog"
+          }
+         }
+        },
+        "description": "Successful Response"
+       },
+       "4XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "要求の誤り（Problem Details）"
+       },
+       "5XX": {
+        "content": {
+         "application/problem+json": {
+          "schema": {
+           "$ref": "#/components/schemas/ProblemDetails"
+          }
+         }
+        },
+        "description": "サーバーの失敗（Problem Details）"
+       }
+      },
+      "security": [],
+      "summary": "Experiment Models",
+      "x-required-scope": "none"
+     }
+    },
     "/api/v1/experiments": {
      "post": {
       "description": "問題のセットから、組み合わせごとに copies 冊の実験の本を作り、要件書を確定する。\n\nstart なら計画のループを始める（利用枠を使う）。同じ実験の本がもうあれば、何も作らずに 409。\n問題のセットがなければ 404、書き換えられていれば 400。",
@@ -19184,8 +19783,16 @@ window.TC_DOCS.generated = {
    "summary": "問題のセットから、モデルの組み合わせごとに実験の本を作る手順（#523、ADR 0096・0098）。"
   },
   {
+   "path": "evertome/entrypoints/ingest.py",
+   "summary": "指定資料群に UTF-8 の原文を取り込む運用コマンド。"
+  },
+  {
    "path": "evertome/entrypoints/launchd.py",
    "summary": "macOS の launchd の設定（常駐させる plist を書き出す）。"
+  },
+  {
+   "path": "evertome/entrypoints/model_catalog.py",
+   "summary": "認証済みのモデル一覧のみを使用する。推論で利用可否を試さない。"
   },
   {
    "path": "evertome/entrypoints/observing.py",
@@ -19200,8 +19807,16 @@ window.TC_DOCS.generated = {
    "summary": "テスト公開・公開・戻すの流れを組む（#74・#319）。"
   },
   {
+   "path": "evertome/entrypoints/source_runtime.py",
+   "summary": "本の取得ポリシーを、対話・各ノード・再開・再試行で適用する。"
+  },
+  {
    "path": "evertome/entrypoints/telemetry.py",
    "summary": "OpenTelemetry の SDK と送り先を組み立てる（#334。docs/design/observability.md の移り方 2）。"
+  },
+  {
+   "path": "evertome/entrypoints/template_feedback.py",
+   "summary": "ローカルの本を読み、教材の不足と機械検査の差を JSON で標準出力に書く。"
   },
   {
    "path": "evertome/entrypoints/web_build.py",
@@ -19324,6 +19939,10 @@ window.TC_DOCS.generated = {
    "summary": "役の定義から、Agent SDK の ClaudeAgentOptions を作る。"
   },
   {
+   "path": "evertome/generation/adapters/claude/restricted.py",
+   "summary": "モデルには構造化応答だけを許す。作業ツリーも前回のログも渡さない。"
+  },
+  {
    "path": "evertome/generation/adapters/claude/session.py",
    "summary": "Claude Agent SDK でエージェントを 1 回動かし、結果を型付きで返す。"
   },
@@ -19334,6 +19953,18 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/adapters/claude/usage.py",
    "summary": "Anthropic の usage を、記録の名前（約束 2）の属性にする。"
+  },
+  {
+   "path": "evertome/generation/adapters/codex/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "evertome/generation/adapters/codex/executor.py",
+   "summary": "Codex は全役で read-only。検証した章の原稿だけをアプリが保存する。"
+  },
+  {
+   "path": "evertome/generation/adapters/codex/session.py",
+   "summary": "専用 app-server だけが認証を管理する。各ワーカーはローカルの proxy で接続する。"
   },
   {
    "path": "evertome/generation/adapters/documents/__init__.py",
@@ -19382,6 +20013,26 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/adapters/rendering/screenshot.py",
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
+  },
+  {
+   "path": "evertome/generation/adapters/rendering/video.py",
+   "summary": "動画を選んだ本だけが生成時に FFmpeg を使う。入力はローカルのバイト列に限定。"
+  },
+  {
+   "path": "evertome/generation/adapters/source_access.py",
+   "summary": "運用環境の権限を読み直す。接続情報・主体は book.json から受け取らない。"
+  },
+  {
+   "path": "evertome/generation/adapters/source_mcp.py",
+   "summary": "Streamable HTTP の JSON 応答を使う読み取り専用クライアント。"
+  },
+  {
+   "path": "evertome/generation/adapters/source_rag.py",
+   "summary": "運用者が投入する版付きの原文と転置索引。閲覧主体はサーバー側で固定する。"
+  },
+  {
+   "path": "evertome/generation/adapters/source_web.py",
+   "summary": "検索語を外部に送らず、指定ページと一段下のリンクを読む。"
   },
   {
    "path": "evertome/generation/adapters/storage/__init__.py",
@@ -19450,6 +20101,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/adapters/storage/revisions.py",
    "summary": "修正項目の読み書き（revise/items.json）。"
+  },
+  {
+   "path": "evertome/generation/adapters/storage/source_snapshot.py",
+   "summary": "再開時も最初の許可を上限にする。"
   },
   {
    "path": "evertome/generation/adapters/versioning/__init__.py",
@@ -19550,6 +20205,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/application/events.py",
    "summary": "変化をイベントとして全部の入口に届ける（#150。docs/design/api.md 4 節）。"
+  },
+  {
+   "path": "evertome/generation/application/feedback.py",
+   "summary": "章の再試行で件数を増やさず、表現の不足と個別の指摘を集計する。"
   },
   {
    "path": "evertome/generation/application/jobs.py",
@@ -19764,12 +20423,20 @@ window.TC_DOCS.generated = {
    "summary": "付録に差し込む一覧（決まった手順なので、プログラムで作る）。"
   },
   {
+   "path": "evertome/generation/application/site/lessons.py",
+   "summary": "構造化した説明の印を、定義済みの静的教材に展開する。"
+  },
+  {
    "path": "evertome/generation/application/site/pages.py",
    "summary": "原稿から本のページを組み立てる（決まった手順なので、プログラムで行う）。"
   },
   {
    "path": "evertome/generation/application/site/rebuild.py",
    "summary": "ページと CSS を一緒に作り直す（#82）。"
+  },
+  {
+   "path": "evertome/generation/application/source_chapter.py",
+   "summary": "許可された原文から引用中心の章を組版する。検査時は原文から再構成する。"
   },
   {
    "path": "evertome/generation/application/status.py",
@@ -19854,6 +20521,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/domain/revisions.py",
    "summary": "修正項目（本のフォルダの revise/items.json）。"
+  },
+  {
+   "path": "evertome/generation/domain/sources.py",
+   "summary": "本の取得許可。未設定だけを呼び出し側で従来の処理に渡す。"
   },
   {
    "path": "evertome/generation/domain/triage.py",
@@ -20008,7 +20679,8 @@ window.TC_DOCS.generated = {
     "site_frozen: bool",
     "experiment: bool",
     "model_lineup: str",
-    "problem_set: str"
+    "problem_set: str",
+    "model_snapshot: RoleModels | None"
    ],
    "methods": [
     "paths",
@@ -20340,7 +21012,8 @@ window.TC_DOCS.generated = {
     "output_schema: dict[str, Any]",
     "add_dirs: list[Path]",
     "subagents: dict[str, SubAgent]",
-    "agent_name: str"
+    "agent_name: str",
+    "source_question: str"
    ],
    "methods": [],
    "summary": "対話の 1 ターンで、エージェントに渡すもの。どう呼ぶか（SDK の設定）は adapters が決める。"
@@ -20378,7 +21051,8 @@ window.TC_DOCS.generated = {
    "methods": [
     "books()",
     "get(book_id)",
-    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
+    "validate_sources(policy, verify_code)",
+    "create(name, simulate, book_id, experiment, model_lineup, model_snapshot, problem_set, sources)",
     "change_id(book, new_id)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
@@ -20416,6 +21090,7 @@ window.TC_DOCS.generated = {
     "ledger: Ledger",
     "revisions: Revisions",
     "finish: Finishing",
+    "video_builder: VideoBuilder",
     "renderer: Renderer",
     "finish_snapshot: RoundsRepository",
     "revision_rounds: Callable[[list[str]], RoundsRepository]",
@@ -20425,7 +21100,8 @@ window.TC_DOCS.generated = {
     "link_visits: LinkVisitRepository",
     "jobs: JobRepository",
     "changes: ChangeProbe",
-    "config_versions: ConfigVersionStore"
+    "config_versions: ConfigVersionStore",
+    "source_problem: Callable[[str], str] | None"
    ],
    "methods": [],
    "summary": ""
@@ -20643,12 +21319,13 @@ window.TC_DOCS.generated = {
     "books_dir"
    ],
    "methods": [
+    "validate_sources(policy, verify_code)",
     "books()",
     "get(book_id)",
     "folder_names()",
     "id_taken(book_id, moving)",
     "load(root)",
-    "create(name, simulate, book_id, experiment, model_lineup, problem_set)",
+    "create(name, simulate, book_id, experiment, model_lineup, model_snapshot, problem_set, sources)",
     "rename(book, name)",
     "set_publish_slug(book, slug)",
     "change_id(book, new_id)",
@@ -20929,7 +21606,8 @@ window.TC_DOCS.generated = {
    "kind": "class",
    "bases": [],
    "fields": [
-    "figure_timeout_seconds: int"
+    "figure_timeout_seconds: int",
+    "offline: bool"
    ],
    "methods": [
     "build_stylesheet(paths)",
@@ -20996,6 +21674,7 @@ window.TC_DOCS.generated = {
     "evaluations: Evaluations | None",
     "usage: DailyUsageQuery | None",
     "problem_sets: ProblemSetLibrary",
+    "discover: Callable[[], Coroutine[Any, Any, tuple[tuple[Candidate, ...], dict[str, str]]]]",
     "sessions: Sessions",
     "pending_logins: PendingLogins",
     "jobs: JobBoard | None",
@@ -21010,6 +21689,7 @@ window.TC_DOCS.generated = {
     "started_at: float"
    ],
    "methods": [
+    "async discover()",
     "board",
     "renew_session(refresh_token)",
     "server_state()",

@@ -1,3 +1,4 @@
+import { ExperimentForm } from "../components/platform/ExperimentForm";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowRight,
@@ -82,6 +83,7 @@ export function PlatformPage({ platform }: { platform: Platform }) {
         <p className="text-muted-foreground mt-1 text-[13px]">{t(`platform.${platform}.about`)}</p>
       </div>
       <PlatformSummary platform={platform} />
+      {platform === "evaluation" && <ExperimentForm />}
       {features.length > 0 && (
         <div className="grid gap-4 md:grid-cols-2">
           {features.map((feature) => (

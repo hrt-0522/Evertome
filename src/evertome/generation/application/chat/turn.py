@@ -219,6 +219,9 @@ class ChatTurnRunner:
             allowed_tools=READ_TOOLS,
             model=PRODUCTION["chat"],
             agent_name="chat",
+            source_question=render_entry(self.store.conversation()[-1])
+            if self.store.conversation() and self.store.conversation()[-1]["role"] == "user"
+            else "",
             max_turns=MAX_TURNS,
             cwd=self.paths.root,
             add_dirs=[MANUAL_DIR],

@@ -19,6 +19,7 @@ from evertome.generation.application.services import BookServices
 from evertome.generation.application.versioning import create_backup_repository
 from evertome.generation.domain.book import Book
 from evertome.generation.domain.ports import BackupRepositories, BookCatalog
+from evertome.generation.domain.sources import Policy
 from evertome.generation.domain.versioning import BackupRepositoryError, VersioningError
 
 logger = logging.getLogger(__name__)
@@ -41,6 +42,7 @@ def create_book(
     simulate: bool = False,
     experiment: bool = False,
     model_lineup: str = "production",
+    sources: Policy | None = None,
 ) -> NewBook:
     """本を作る。名前が規則に合わなければ ValueError、ほかの本と重なれば SlugTakenError か
     FileExistsError（どちらもフォルダを作る前に断る）。"""
@@ -48,7 +50,12 @@ def create_book(
     if slug or not simulate:
         slug = check_slug_free(catalog, slug)
     book = catalog.create(
-        name, simulate, book_id=slug, experiment=experiment, model_lineup=model_lineup
+        name,
+        simulate,
+        book_id=slug,
+        experiment=experiment,
+        model_lineup=model_lineup,
+        sources=sources,
     )
     if slug:
         book = catalog.set_publish_slug(book, slug)

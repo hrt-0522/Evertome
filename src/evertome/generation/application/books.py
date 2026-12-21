@@ -167,7 +167,15 @@ def design_markdown(design: dict[str, Any], frozen: bool, language: DocumentLang
             lines += ["", words["sections"], ""]
             for section in detail["sections"]:
                 lines.append(f"- **{section['id']} {section['title']}**")
-                lines += [f"  - {point}" for point in section["points"]]
+                for point in section["points"]:
+                    if isinstance(point, str):
+                        lines.append(f"  - {point}")
+                    else:
+                        kinds = ", ".join(point["kinds"]) or "文章"
+                        lines.append(
+                            f"  - {point['topic']}（{point['goal']}）{kinds}："
+                            f"{point['reason']}。代替：{point['fallback']}"
+                        )
             if detail.get("figures"):
                 lines += ["", words["figures"], ""]
                 lines += [words["item"].format(**f) for f in detail["figures"]]
@@ -402,6 +410,7 @@ def book_settings(services: BookServices) -> dict[str, Any]:
     """
     meta = settings_of(services)
     return {
+        "sources": meta.sources.model_dump(mode="json") if meta.sources else None,
         "verify_code": meta.verify_code,
         "verify_domains": list(meta.verify_domains),
         "auto_revise": meta.auto_revise,

@@ -10,7 +10,7 @@
 
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -201,6 +201,13 @@ class IntakeTurnRunner:
         if self.dialog is None:
             raise RuntimeError("エージェントとの対話の口が差し込まれていない")
         request = self.request()
+
+        request = replace(
+            request,
+            source_question=render_entry(conversation[-1])
+            if conversation and conversation[-1]["role"] == "user"
+            else "",
+        )
         prompt = self.prompt(conversation, draft)
         outcome = await self.dialog(prompt, request, self.store.session_log_path())
         if outcome.status != "ok" or not isinstance(outcome.structured_output, dict):

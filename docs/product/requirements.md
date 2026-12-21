@@ -28,7 +28,7 @@
 
 | やらないこと | 理由 |
 | --- | --- |
-| RAG（ベクトル検索） | 材料は更新され続ける公式の資料なので、その場で検索と取得をする（[ADR 0013](../adr/0013-decision-ledger.md)） |
+| 公式サイト全体の無指定の RAG | 材料は更新され続ける公式の資料なので、その場で検索と取得をする（[ADR 0013](../adr/0013-decision-ledger.md)） |
 | 全体を指揮するエージェント | 次に誰が動くかはグラフが、合否はルールが決める（[ADR 0014](../adr/0014-deterministic-in-code.md)） |
 | 利用枠が足りないときに下のモデルに落とす | 同じ本の品質がそろわなくなるので、待つ（[ADR 0003](../adr/0003-quality-first-no-model-downgrade.md)） |
 | チャット欄のエージェントが原稿を直す | 直すのはループだけで、どの直しも関門を通す（[ADR 0021](../adr/0021-chat-agent-only-proposes.md)） |
@@ -195,7 +195,7 @@
 | FR-EV-02 | 「公開」で上げる前に、テスト公開に出ている本のバージョンの進み具合（脇に置いた章・まだの章・仕上げ）と機械の採点のまとめを、公開のボタンの近くに見せる。見せるだけで、公開は止めない（[design/delivery.md](../design/delivery.md) の公開の条件） | 済 | `get_publish_conditions` |
 | FR-EV-03 | 公開の先に今出ている本を、LLM の採点役であとから章ごとに採点する（内容の正しさ・分かりやすさ・説明の流れ）。本番と同じサブスク（アプリのログイン）で、押したときだけ動かす。数分かかるので仕事として受け付け、採点の記録を残して読み返せる。成果物のページの「採点する」の欄から押し、物差しごとに最新の結果を章ごとに見る | 済 | `evaluate_book_with_llm`・`get_evaluations` |
 | FR-EV-04 | 本の採点の記録を、実行ごと・物差しごとの点の推移として読み返せる。記録のファイルをその場で読んで集計し、置き場は増やさない（[design/evaluation.md](../design/evaluation.md) の置き場所と DuckDB、ADR 0092） | 済 | `get_score_trend` |
-| FR-EV-05 | モデルを比べるため、決まった要件書（問題のセット。バージョンを持ち、書き換えない）から、モデルの組み合わせごとに実験の本を何冊かまとめて作り、要件書を確定して本づくりを始められる。実験の本は公開しない（ADR 0096・0098、#521〜#523） | 済 | `list_problem_sets`・`start_experiment` |
+| FR-EV-05 | 認証済みの候補から役別設定を選び、決まった要件書（問題のセット。バージョンを持ち、書き換えない）から、モデルの組み合わせごとに実験の本を何冊かまとめて作り、要件書を確定して本づくりを始められる。実験の本は公開しない（ADR 0096・0098、#521〜#523） | 済 | `list_problem_sets`・`experiment_models`・`start_experiment` |
 | FR-EV-06 | 実験の本は公開しないので、問題のセットの実験の本をまとめて、それぞれの最新の記録のバージョンで採点できる（機械はその場で、LLM は本ごとの仕事で）。採点役は本番の Opus に固定し、書き手のモデルを見せない（#536） | 済 | `evaluate_experiment`・`evaluate_experiment_with_llm` |
 | FR-EV-07 | 問題のセットの実験の本を、1 冊ずつと、モデルの組み合わせごとに並べて比べられる：関門を通った章の割合・1 回目で通った割合・通った章あたりの試行・トークン・時間・最新の実験の採点（項目ごとの平均）。読むだけで、本も利用枠も使わない（#524） | 済 | `compare_experiment` |
 
@@ -249,7 +249,7 @@
 | `get_publish_conditions` | FR-EV-02 |
 | `evaluate_book_with_llm`・`get_evaluations` | FR-EV-03・FR-EV-01 |
 | `get_score_trend` | FR-EV-04 |
-| `list_problem_sets`・`start_experiment` | FR-EV-05 |
+| `list_problem_sets`・`experiment_models`・`start_experiment` | FR-EV-05 |
 | `evaluate_experiment`・`evaluate_experiment_with_llm` | FR-EV-06 |
 | `compare_experiment` | FR-EV-07 |
 
@@ -260,3 +260,5 @@
 | 最初の 1 章（見本の章）だけ本人が見て OK を出すか | 出さない。人をループに戻すことになり、[ADR 0001](../adr/0001-human-on-the-loop.md) とぶつかる。気になる章は修正項目で直す | #132 |
 | 前のバージョンに画面から戻す操作を作るか | 作る。ただし Stop したあとに限り、戻したことも記録の区切りにする | #124 |
 | 演習問題と解答の検査、数式の表示を分野の設定でどう扱うか | 分野の設定を作る段（#133）でまとめて決める | #139 |
+
+本ごとに Web・指定資料群の RAG・外部 MCP を併用できる。取得前に許可を判定し原文と版を照合する（[ADR 0113](../adr/0113-book-sources.md)）。

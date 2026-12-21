@@ -12,6 +12,7 @@ def test_settings_have_defaults_and_an_etag(client, library):
     body = response.json()
     assert body == {
         "verify_code": False,
+        "sources": None,
         "verify_domains": [],
         "auto_revise": True,
         "publish_slug": "",
@@ -84,3 +85,25 @@ def test_unknown_settings_are_refused(client, library, headers):
     book = library.create("本", simulate=True)
     response = patch_settings(client, book.id, headers, verify_cod=True)
     assert (response.status_code, response.json()["code"]) == (422, "validation_failed")
+
+
+def test_sources_roundtrip(client, headers, library):
+    url = "/api/v1/books"
+    created = client.post(
+        url, json={"name": "限定", "simulate": True, "sources": {}}, headers=headers
+    )
+    assert created.status_code == 201, created.text
+    book = created.json()["book"]["id"]
+    assert client.get(f"{url}/{book}/settings").json()["sources"] == {"routes": []}
+    routes = [{"kind": "web", "target": "docs.example.com", "mode": "host"}]
+    assert patch_settings(client, book, headers, sources={"routes": routes}).status_code == 200
+    assert (
+        client.get(f"{url}/{book}/settings").json()["sources"]["routes"][0]["target"]
+        == "docs.example.com"
+    )
+    for route in (
+        {"kind": "rag", "target": "secret"},
+        {"kind": "web", "target": "https://a/b?token=x"},
+    ):
+        assert patch_settings(client, book, headers, sources={"routes": [route]}).status_code == 400
+    assert patch_settings(client, book, headers, verify_code=True).status_code == 400

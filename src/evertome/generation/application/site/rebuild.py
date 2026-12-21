@@ -14,8 +14,11 @@ def rebuild_site(services: BookServices) -> list[str]:
     design = services.plan.latest_design()
     if design is None:
         return []
-    build_all_pages(services.paths, design["outline"])
-    return services.renderer.build_stylesheet(services.paths)
+    pages = build_all_pages(
+        services.paths, design["outline"], design.get("parts"), services.video_builder
+    )
+    issues = [p for _, errors in pages.values() for p in errors if p.startswith("教材 ")]
+    return issues + services.renderer.build_stylesheet(services.paths)
 
 
 def build_site_from_sources(services: BookServices) -> list[str]:

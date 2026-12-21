@@ -15,11 +15,13 @@ from typing import Any
 
 from evertome.common.environment import setting
 from evertome.common.files import now_iso
+from evertome.generation.adapters.source_access import validate_sources
 from evertome.generation.adapters.storage.book_meta import BookMetaFile
 from evertome.generation.adapters.storage.conversations import IntakeStore
 from evertome.generation.domain.book import Book, BookMeta, check_book_id
 from evertome.generation.domain.layout import BookPaths
-from evertome.generation.domain.models import PRODUCTION_LINEUP, check_lineup
+from evertome.generation.domain.models import PRODUCTION_LINEUP, RoleModels, check_lineup
+from evertome.generation.domain.sources import Policy
 
 # evertome のフォルダの books/（src/evertome/generation/adapters/storage/ から 5 つ上）。
 # テストや別の置き場所で試すときは EVERTOME_BOOKS_DIR で変える
@@ -35,6 +37,8 @@ def generated_book_id() -> str:
 
 
 class Library:
+    validate_sources = staticmethod(validate_sources)
+
     def __init__(self, books_dir: Path | None = None) -> None:
         self.books_dir = books_dir or DEFAULT_BOOKS_DIR
 
@@ -103,6 +107,7 @@ class Library:
             site_frozen=meta.site_frozen,
             experiment=meta.experiment,
             model_lineup=meta.model_lineup,
+            model_snapshot=meta.model_snapshot,
             problem_set=meta.problem_set,
         )
 
@@ -113,13 +118,17 @@ class Library:
         book_id: str = "",
         experiment: bool = False,
         model_lineup: str = PRODUCTION_LINEUP,
+        model_snapshot: RoleModels | None = None,
         problem_set: str = "",
+        sources: Policy | None = None,
     ) -> Book:
         """books/<book_id>/ に本を作る。book_id が空なら book-<8 桁> を付ける。
 
         モデルの組み合わせは作るときにだけ決める（#521）。本番の本は production だけ。
         """
         check_lineup(model_lineup)
+        if model_snapshot and not experiment:
+            raise ValueError("実験専用です")
         if not experiment and model_lineup != PRODUCTION_LINEUP:
             raise ValueError("モデルの組み合わせを選べるのは実験の本だけです（ADR 0003）")
         if problem_set and not experiment:
@@ -136,6 +145,10 @@ class Library:
         experiment_fields: dict[str, Any] = (
             {"experiment": True, "model_lineup": model_lineup} if experiment else {}
         )
+        if sources is not None:
+            experiment_fields["sources"] = sources
+        if model_snapshot:
+            experiment_fields["model_snapshot"] = model_snapshot
         if problem_set:
             experiment_fields["problem_set"] = problem_set
         BookMetaFile(BookPaths(root).meta_path).create(

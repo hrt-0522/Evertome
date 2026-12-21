@@ -33,7 +33,7 @@ from evertome.generation.application.phases.revise.schemas import (
 )
 from evertome.generation.application.reports import WriterReport, schema_titled
 from evertome.generation.application.services import paths_of, services_of
-from evertome.generation.domain.models import RoleModels
+from evertome.generation.domain.models import PRODUCTION, RoleModels
 from evertome.generation.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
 
@@ -236,7 +236,11 @@ def make_roles(models: RoleModels) -> list[Role]:
             shared_paths=screen_edits,
             output_schema=schema_titled(WriterReport, FIXER_REPORT),
             output_handler=handle_fixer,
-            model=models["writer"],
+            model=(
+                PRODUCTION["writer"]
+                if any(k == "writer" and v.choice.provider == "codex" for k, v in models.overrides)
+                else models["writer"]
+            ),
             description="採用した修正項目 1 件を、直すページの範囲で最小限に直す",
             **common,
         ),

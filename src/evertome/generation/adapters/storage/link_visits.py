@@ -47,6 +47,11 @@ class LinkVisitLog:
         # 画面のサーバーとループが同時に読み直しても、記録を取りこぼさないように囲む
         self.lock = FileStateLock.for_path(paths.research_dir / ".visits.lock")
 
+    def record(self, visit: LinkVisit) -> None:
+        with self.lock.hold():
+            with self.paths.link_visits_path.open("a", encoding="utf8") as log:
+                log.write(visit.model_dump_json() + "\n")
+
     def visits(self) -> list[LinkVisit]:
         path = self.paths.link_visits_path
         if not path.exists():

@@ -150,7 +150,7 @@ export const api = {
   books: allBooks,
   book: (bookId: string) => unwrap(http.GET("/api/v1/books/{book_id}", book(bookId))),
   /** 新しい本。slug（公開用の名前）があれば、控えのリポジトリ book-<slug> も作る（#100）。 */
-  createBook: (body: { name: string; slug?: string; simulate?: boolean }) =>
+  createBook: (body: { name: string; slug?: string; simulate?: boolean; sources?: BookSettingsUpdate["sources"] }) =>
     unwrap(http.POST("/api/v1/books", { body })),
   /** 本のフォルダを books/.trash/ に移す（消さない）。動いている本は断られる。 */
   deleteBook: (bookId: string) => unwrap(http.DELETE("/api/v1/books/{book_id}", book(bookId))),

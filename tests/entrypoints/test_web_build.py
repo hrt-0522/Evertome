@@ -1,9 +1,11 @@
 """ビルドした画面を git に入れず、CI がビルドしたものを Release から受け取る（#495）。"""
 
 import io
+import shutil
 import subprocess
 import tarfile
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 
@@ -67,9 +69,49 @@ def test_built_screen_is_ignored_by_git():
     assert ignored.returncode == 0
 
 
-def test_wheel_still_includes_the_built_screen():
-    pyproject = (REPOSITORY / "pyproject.toml").read_text(encoding="utf-8")
-    assert f'artifacts = ["{STATIC}"]' in pyproject
+@pytest.mark.parametrize("built", [True, False])
+def test_default_build_preserves_only_screen_artifacts(tmp_path, built):
+    """既定の uv build は sdist を作り、そこから wheel を作る（#619）。"""
+    for name in ("pyproject.toml", ".gitignore", "README.md", "LICENSE"):
+        shutil.copyfile(REPOSITORY / name, tmp_path / name)
+    package = tmp_path / "src/evertome"
+    package.mkdir(parents=True)
+    (package / "__init__.py").touch()
+    expected = {}
+    if built:
+        screen = tmp_path / STATIC
+        (screen / "assets").mkdir(parents=True)
+        for name in (
+            "index.html",
+            ".source-id",
+            "assets/app.js",
+            "assets/app.css",
+            "assets/text.woff2",
+            "assets/icon.svg",
+            "assets/icon.png",
+            "assets/icon.ico",
+        ):
+            expected[name] = name.encode()
+            (screen / name).write_bytes(expected[name])
+        for name in (".env", "assets/app.js.map", "assets/notes.txt"):
+            (screen / name).write_text("not a web asset", encoding="utf-8")
+
+    subprocess.run(["uv", "build"], cwd=tmp_path, check=True)
+    dist = tmp_path / "dist"
+    with tarfile.open(next(dist.glob("*.tar.gz"))) as archive:
+        assert any(n.endswith("/src/evertome/__init__.py") for n in archive.getnames())
+        files = {
+            member.name.split(f"/{STATIC}/", 1)[1]: archive.extractfile(member).read()
+            for member in archive
+            if member.isfile() and f"/{STATIC}/" in member.name
+        }
+        assert files == expected
+    prefix = STATIC.removeprefix("src/") + "/"
+    with ZipFile(next(dist.glob("*.whl"))) as wheel:
+        assert "evertome/__init__.py" in wheel.namelist()
+        assert {
+            n.removeprefix(prefix): wheel.read(n) for n in wheel.namelist() if n.startswith(prefix)
+        } == expected
 
 
 # ---- ソースの印と受け取り先 ---------------------------------------------------------

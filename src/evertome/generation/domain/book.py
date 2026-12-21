@@ -1,14 +1,16 @@
 """本 1 冊（一覧に出す名前と置き場所）と、章の進み具合（実行フェーズの progress.json の中身）と、
 その状態の規則。"""
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from evertome.generation.domain.layout import COVER_ID, BookPaths
+from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.publishing import SLUG_PATTERN
+from evertome.generation.domain.sources import Policy
 
 # 本の ID（books/ の下のフォルダ名）の規則。公開用の名前と同じく英小文字・数字・ハイフン（#207）。
 # 題（日本語でよい）とは分け、作ったあとは変えない
@@ -41,12 +43,22 @@ class BookMeta(BaseModel):
     publish_slug: str = ""  # 公開用の名前（#74）
     former_ids: list[str] = Field(default_factory=list)  # 前の ID（#207）
     site_frozen: bool = False  # 取り込んだ本で、site/ を書き出しで変えない（#242）
+    sources: Policy | None = None
     verify_code: bool = False  # 章のコードを検証役が動かして確かめるか（既定は切。#68）
     verify_domains: list[str] = Field(default_factory=list)  # 検証役が取りに行ってよい置き場（#91）
     auto_revise: bool = True  # 採用した修正項目を自動で直すか
     experiment: bool = False  # 実験の本（モデルを比べる。公開しない。#521・#522）
     model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py。作るときに決める）
     problem_set: str = ""  # 実験の本の題材（問題のセットの <id>@<バージョン>。#523）
+    model_snapshot: RoleModels | None = None
+
+    def check_source_model(self) -> None:
+        # 実験ブランチのモデル設定も、別の実行器に渡す前に検査する。
+        snapshot_data = self.model_dump(mode="json").get("model_snapshot")
+        if snapshot_data and any(
+            pair[1]["choice"]["provider"] != "claude" for pair in snapshot_data.get("overrides", [])
+        ):
+            raise ValueError("Codex 実行器では情報源の制限を保証できません")
 
     def to_file(self) -> dict[str, Any]:
         """ファイルに書く形（ファイルにあった項目と、変えた項目だけ）。"""
@@ -68,6 +80,7 @@ class Book:
     experiment: bool = False  # 実験の本（モデルを比べる。#521）
     model_lineup: str = "production"  # モデルの組み合わせ（domain/models.py）
     problem_set: str = ""  # 実験の本の題材（問題のセットの <id>@<バージョン>。#523）
+    model_snapshot: RoleModels | None = None
 
     @property
     def paths(self) -> BookPaths:
@@ -83,6 +96,16 @@ class Book:
             "publish_slug": self.publish_slug,
             "experiment": self.experiment,
             "model_lineup": self.model_lineup,
+            **(
+                {
+                    "role_models": {
+                        role: asdict(value) for role, value in self.model_snapshot.overrides
+                    },
+                    "resolved_models": self.model_snapshot.as_dict(),
+                }
+                if self.model_snapshot and self.experiment
+                else {}
+            ),
             "problem_set": self.problem_set,
         }
 

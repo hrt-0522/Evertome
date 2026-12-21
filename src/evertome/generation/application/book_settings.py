@@ -13,6 +13,7 @@ from evertome.generation.application.publishing import check_slug_free
 from evertome.generation.application.services import BookServices
 from evertome.generation.domain.book import Book
 from evertome.generation.domain.ports import BookCatalog
+from evertome.generation.domain.sources import Policy
 
 
 class StaleBookError(StaleError):
@@ -49,8 +50,17 @@ def update_settings(
         updates["verify_domains"] = clean_domains(changes["verify_domains"])
     if changes.get("publish_slug") is not None:
         updates["publish_slug"] = check_slug_free(catalog, changes["publish_slug"], book.id)
+    if "sources" in changes:
+        updates["sources"] = Policy.model_validate(changes["sources"])
     if updates:
         services.meta.update(**updates)
+    if "sources" in updates:
+        with services.lock.hold():
+            progress = services.progress.progress()
+            if progress:
+                for chapter in [*progress.chapters, progress.cover]:
+                    chapter.status = "todo"
+                services.progress.save_progress(progress)
     updated = catalog.get(book.id)
     assert updated is not None
     return updated
