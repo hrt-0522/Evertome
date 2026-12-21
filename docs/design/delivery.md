@@ -290,3 +290,16 @@ flowchart LR
 章から参照する images/ の SVG、assets/ の固定スクリプトと CSS、media/ の WebM と WebVTT も
 通常のリリースに含める。生成時の動画の条件は [構成](../architecture/folders.md) を参照。
 読者側は同一オリジンから配信する。外部の実行サービスや AI の接続先は不要。
+
+#### 同じ説明のコードと勾配降下を連携する
+
+[計画の判断](../adr/0110-material-selection.md)に沿って説明ごとに選ぶ。設計書の
+`sections[].points[]` で `link: "rate-percent"` を明示すると、同じ項目の
+`editor`（python-int-v1）と `animation`（gradient-v1）を並べ、学習目標と試し方を添える。
+指定のない項目は複数選択でも独立させる。文字列の旧項目には教材を加えない。
+
+- 初期コードの出力は 1〜150 の整数 1 個。100 で割った値が `animation.rate` と一致し、最後の x が `animation.expected` と合うことを検査する。動画を選ぶ場合は `video.gradient` を初期設定と一致させる。SVG と動画は任意で、同じ説明の下に選んだ順で置く。
+- 実行すると学習率、曲線上の点、各歩の位置・損失を更新する。初期例の損失の列、手順図、字幕と動画は固定する。エラーや停止では直前の計算を保つ。JavaScript が無効でも初期コード、結果、目標、代替説明と書き起こしを読める。
+- [章の展開](../adr/0111-static-templates.md)と再構築は同じ処理を通る。配布形式は従来と同じ。新しい教材の種類や通信先を追加しない。
+
+[見本の画面・再現方法](../development/linked-learning-workspace.md)
