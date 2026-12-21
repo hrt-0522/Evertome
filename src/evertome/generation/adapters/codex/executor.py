@@ -1,5 +1,6 @@
 """Codex は全役で read-only。検証した章の原稿だけをアプリが保存する。"""
 
+import asyncio
 import json
 import re
 from collections.abc import Awaitable, Callable
@@ -8,6 +9,16 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 from jsonschema import ValidationError, validate
+from openai_codex import CodexError as SDKError
+from openai_codex.generated.v2_all import ModelReroutedNotification, ThreadStartParams
+from openai_codex.models import ItemCompletedNotification
+from openai_codex.types import (
+    AskForApproval,
+    SandboxMode,
+    ThreadTokenUsageUpdatedNotification,
+    TurnCompletedNotification,
+    TurnStatus,
+)
 
 from evertome.contracts import telemetry as semconv
 from evertome.generation.adapters.codex.session import CodexError, connect, failure
@@ -33,55 +44,63 @@ def strict(value: Any) -> Any:
 
 async def turn(ctx: NodeContext, model: Resolved, prompt: str, schema: Data) -> Data:
     async with connect() as server:
-        thread = await server.call(
-            "thread/start",
+        params = ThreadStartParams(
             model=model.model_id,
             cwd=str(ctx.project_root),
-            sandbox="read-only",
-            approvalPolicy="never",
+            sandbox=SandboxMode.read_only,
+            approval_policy=AskForApproval.model_validate("never"),
             ephemeral=True,
         )
-        if thread["model"] != model.model_id:
+        started = await server.thread_start(params)
+        if started.model != model.model_id or started.model_provider != "openai":
             raise failure("unsupported model")
-        ctx.span.set_attributes({semconv.RESPONSE_MODEL: thread["model"]})
-        effort = thread.get("reasoningEffort")
-        if effort and not model.choice.effort:
-            ctx.span.set_attributes({"experiment.thread_effort": effort})
-        thread_id = thread["thread"]["id"]
-        started = await server.call(
-            "turn/start",
-            threadId=thread_id,
-            input=[{"type": "text", "text": prompt}],
-            effort=model.choice.effort,
-            outputSchema=schema,
+        policy = started.sandbox.root
+        if (
+            started.approval_policy != params.approval_policy
+            or policy.type != "readOnly"
+            or policy.network_access
+        ):
+            raise failure("unexpected permissions")
+        ctx.span.set_attributes({semconv.RESPONSE_MODEL: started.model})
+        if started.reasoning_effort and not model.choice.effort:
+            ctx.span.set_attributes({"experiment.thread_effort": started.reasoning_effort.value})
+        thread_id = started.thread.id
+        response = await server.turn_start(
+            thread_id, prompt, {"effort": model.choice.effort, "outputSchema": schema}
         )
+        turn_id = response.turn.id
         output = ""
-        while True:
-            event = await server.receive()
-            params = event.get("params", {})
-            if params.get("threadId") != thread_id:
-                continue
-            if event["method"] == "thread/tokenUsage/updated":
-                totals = params["tokenUsage"]["total"]
-                keys = {
-                    "inputTokens": semconv.INPUT_TOKENS,
-                    "outputTokens": semconv.OUTPUT_TOKENS,
-                    "cachedInputTokens": semconv.CACHE_READ_TOKENS,
-                }
-                ctx.span.set_attributes(
-                    {attr: totals[k] for k, attr in keys.items() if isinstance(totals.get(k), int)}
-                )
-            if event["method"] == "model/rerouted":
-                raise failure("unsupported model")
-            if event["method"] == "item/completed" and params["item"]["type"] == "agentMessage":
-                output = params["item"]["text"]
-            if (
-                event["method"] == "turn/completed"
-                and params["turn"]["id"] == started["turn"]["id"]
-            ):
-                if params["turn"]["status"] != "completed":
-                    raise failure(str(params["turn"].get("error")))
-                break
+        try:
+            while True:
+                event = (await server.next_turn_notification(turn_id)).payload
+                if isinstance(event, ThreadTokenUsageUpdatedNotification):
+                    total = event.token_usage.total
+                    ctx.span.set_attributes(
+                        {
+                            semconv.INPUT_TOKENS: total.input_tokens,
+                            semconv.OUTPUT_TOKENS: total.output_tokens,
+                            semconv.CACHE_READ_TOKENS: total.cached_input_tokens,
+                        }
+                    )
+                elif isinstance(event, ModelReroutedNotification):
+                    raise failure("unsupported model")
+                elif isinstance(event, ItemCompletedNotification):
+                    item = event.item.root
+                    if item.type == "agentMessage":
+                        output = item.text
+                elif isinstance(event, TurnCompletedNotification):
+                    if event.turn.status != TurnStatus.completed:
+                        raise failure(str(event.turn.error))
+                    break
+        except asyncio.CancelledError:
+            try:
+                async with asyncio.timeout(2):
+                    await server.turn_interrupt(thread_id, turn_id)
+            except (SDKError, OSError, TimeoutError):
+                pass  # 中断要求に失敗しても、接続を閉じて元のキャンセルを伝える。
+            raise
+        finally:
+            server.unregister_turn_notifications(turn_id)
     return json.loads(output)
 
 

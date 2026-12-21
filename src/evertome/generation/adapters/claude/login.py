@@ -67,10 +67,13 @@ class AppLogin:
             "CLAUDE_CONFIG_DIR": str(self.config_dir),
             "ANTHROPIC_API_KEY": "",
             "ANTHROPIC_AUTH_TOKEN": "",
+            "ANTHROPIC_BASE_URL": "https://api.anthropic.com",
+            "ANTHROPIC_CUSTOM_HEADERS": "",
+            "CLAUDE_CODE_USE_BEDROCK": "0",
+            "CLAUDE_CODE_USE_VERTEX": "0",
+            "CLAUDE_CODE_USE_FOUNDRY": "0",
+            "CLAUDE_CODE_OAUTH_TOKEN": self.token() or "",
         }
-        token = self.token()
-        if token:
-            environment["CLAUDE_CODE_OAUTH_TOKEN"] = token
         return environment
 
     def token(self) -> str | None:

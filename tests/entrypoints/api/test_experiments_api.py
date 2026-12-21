@@ -96,27 +96,76 @@ def test_custom_snapshot(client, headers, library, monkeypatch):
 def test_codex_list_hides_unavailable_and_private_fields(monkeypatch):
     import asyncio
     from contextlib import asynccontextmanager
-    from unittest.mock import AsyncMock
+    from unittest.mock import create_autospec
+
+    from openai_codex.async_client import AsyncCodexClient
+    from openai_codex.types import ModelListResponse
 
     from evertome.entrypoints import model_catalog
 
+    server = create_autospec(AsyncCodexClient, instance=True)
+    row = dict(
+        id="private",
+        model="available",
+        displayName="Visible",
+        description="",
+        defaultReasoningEffort="medium",
+        isDefault=False,
+        hidden=False,
+        supportedReasoningEfforts=[dict(reasoningEffort="medium", description="")],
+    )
+    server.model_list.return_value = ModelListResponse.model_validate(
+        {
+            "data": [dict(row, hidden=True), dict(row, inputModalities=["image"])],
+            "nextCursor": "two",
+        }
+    )
+    server.request.return_value = ModelListResponse.model_validate({"data": [row]})
+
     @asynccontextmanager
     async def connect():
-        server = AsyncMock()
-        server.call.return_value = {
-            "data": [
-                {"hidden": True},
-                {
-                    "model": "available",
-                    "displayName": "Visible",
-                    "supportedReasoningEfforts": [{"reasoningEffort": "medium"}],
-                    "token": "private",
-                },
-            ]
-        }
         yield server
 
     monkeypatch.setattr(model_catalog, "connect", connect)
     result = asyncio.run(model_catalog.codex_models())
     assert len(result) == 1 and result[0].efforts == ("medium",)
     assert "private" not in repr(result)
+    assert server.request.call_args.args[1]["cursor"] == "two"
+
+
+def test_claude_oauth_catalog_pages(monkeypatch):
+    import asyncio
+
+    import httpx2
+    from anthropic import DefaultAsyncHttpxClient
+
+    from evertome.entrypoints import model_catalog
+
+    def page(request):
+        assert request.url.host == "api.anthropic.com"
+        assert request.headers["authorization"] == "Bearer dedicated"
+        assert request.headers["anthropic-beta"] == "oauth-2025-04-20"
+        assert "x-api-key" not in request.headers
+        first = "after_id" not in request.url.params
+        if not first:
+            assert request.url.params["after_id"] == "exact-1"
+        n = 1 if first else 2
+        item = dict(
+            type="model",
+            id=f"exact-{n}",
+            display_name="Claude Opus",
+            lifecycle="active",
+            created_at=f"2026-01-0{n}T00:00:00Z",
+        )
+        return httpx2.Response(200, json=dict(data=[item], last_id=item["id"], has_more=first))
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "personal")
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://invalid.example")
+    monkeypatch.setattr(model_catalog.AppLogin, "token", lambda self: "dedicated")
+    monkeypatch.setattr(
+        model_catalog,
+        "DefaultAsyncHttpxClient",
+        lambda **kw: DefaultAsyncHttpxClient(transport=httpx2.MockTransport(page), **kw),
+    )
+    rows = asyncio.run(model_catalog.claude_models())
+    assert [(r.model_id, r.latest) for r in rows] == [("exact-1", False), ("exact-2", True)]

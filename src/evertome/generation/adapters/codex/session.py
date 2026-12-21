@@ -1,15 +1,17 @@
-"""専用 app-server だけが認証を管理する。各ワーカーはローカルの proxy で接続する。"""
+"""専用の ChatGPT ログインを使い、公式 SDK の有効期間を排他する。"""
 
 import asyncio
 import fcntl
-import json
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from evertome.common.environment import setting
+from openai_codex import CodexConfig, JsonRpcError, TransportClosedError
+from openai_codex import CodexError as SDKError
+from openai_codex.async_client import AsyncCodexClient
+
 from evertome.generation.adapters.app_data import default_data_dir
 from evertome.workflow.runtime.limits import RateLimited
 
@@ -30,14 +32,36 @@ def failure(detail: str) -> CodexError | RateLimited:
             needs_person=True,
             retry_after_seconds=600,
         )
-    if any(x in text for x in ("expired", "401", "unauthorized", "invalid_grant")):
+    if any(
+        x in text
+        for x in (
+            "expired",
+            "401",
+            "unauthorized",
+            "invalid_grant",
+            "refresh_token",
+            "invalid_token",
+        )
+    ):
         return RateLimited(
             "Codex の認証切れ。再ログイン後に再開",
             limit_type="expired",
             needs_person=True,
             retry_after_seconds=600,
         )
-    if any(x in text for x in ("usagelimit", "usage limit", "429", "rate limit", "quota")):
+    if any(
+        x in text
+        for x in (
+            "usagelimit",
+            "ratelimitexceeded",
+            "usage limit",
+            "429",
+            "rate limit",
+            "quota",
+            "rate_limit",
+            "usage_limit",
+        )
+    ):
         return RateLimited("Codex 上限。回復まで待機または中断", limit_type="quota")
     if "model" in text:
         return CodexError("model", "Codex の指定モデルが利用可能か確認して再開")
@@ -47,41 +71,6 @@ def failure(detail: str) -> CodexError | RateLimited:
     ):
         return CodexError("network", "Codex 専用サーバーと通信を確認して再開")
     return CodexError("execution", "Codex の実行に失敗。実行環境を確認して再開")
-
-
-class Session:
-    def __init__(self, process: asyncio.subprocess.Process):
-        self.process = process
-        self.sequence = 0
-
-    async def receive(self) -> dict[str, Any]:
-        assert self.process.stdout
-        line = await self.process.stdout.readline()
-        if not line:
-            raise failure("connection")
-        data = json.loads(line)
-        if not isinstance(data, dict):
-            raise failure("connection")
-        if data.get("error"):
-            raise failure(str(data["error"]))
-        if "method" in data and "id" in data:
-            raise failure("approval request")
-        return data
-
-    async def call(self, method: str, **params: Any) -> dict[str, Any]:
-        assert self.process.stdin
-        self.sequence += 1
-        request: dict[str, Any] = {"method": method, "params": params}
-        if method != "initialized":
-            request["id"] = self.sequence
-        self.process.stdin.write(json.dumps(request).encode() + b"\n")
-        await self.process.stdin.drain()
-        if method == "initialized":
-            return {}
-        while True:
-            data = await self.receive()
-            if data.get("id") == self.sequence:
-                return data["result"]
 
 
 @asynccontextmanager
@@ -97,46 +86,62 @@ async def exclusive(home: Path) -> AsyncIterator[None]:
         yield
 
 
+def configuration(home: Path) -> CodexConfig:
+    # SDK は親環境に上書きする。親の鍵やほかのサービスの設定は子へ渡さない。
+    env = {key: "" for key in os.environ if key not in {"PATH", "LANG", "LC_ALL", "TMPDIR"}}
+    env.update(HOME=str(home), CODEX_HOME=str(home))
+    return CodexConfig(
+        cwd=str(home),
+        env=env,
+        config_overrides=(
+            'forced_login_method="chatgpt"',
+            'cli_auth_credentials_store="file"',
+            'model_provider="openai"',
+            'web_search="disabled"',
+        ),
+    )
+
+
+async def finish_lifecycle(operation: Coroutine[Any, Any, None]) -> None:
+    # SDK の起動・終了は別スレッド。中断時も処理が済むまで排他を解かない。
+    task = asyncio.create_task(operation)
+    try:
+        await asyncio.shield(task)
+    except asyncio.CancelledError:
+        await asyncio.gather(task, return_exceptions=True)
+        raise
+
+
 @asynccontextmanager
-async def connect() -> AsyncIterator[Session]:
-    home = default_data_dir() / "codex"
+async def connect() -> AsyncIterator[AsyncCodexClient]:
+    home = (default_data_dir() / "codex").absolute()
     try:
         async with exclusive(home), asyncio.timeout(1800):
-            proc = await asyncio.create_subprocess_exec(
-                "codex",
-                "app-server",
-                *transport(home, setting("CODEX_TRANSPORT") or "proxy"),
-                cwd=home,
-                env={
-                    "CODEX_HOME": str(home),
-                    "HOME": str(home),
-                    "PATH": os.defpath if "PATH" not in os.environ else os.environ["PATH"],
-                },
-                stdin=asyncio.subprocess.PIPE,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.DEVNULL,
-                limit=16 * 1024 * 1024,
-            )
+            if (home / "server.sock").exists():
+                raise CodexError(
+                    "network", "旧 Codex 常駐サーバーを停止し server.sock を確認してください"
+                )
+            client = AsyncCodexClient(configuration(home))
             try:
-                session = Session(proc)
-                await session.call("initialize", clientInfo={"name": "evertome", "version": "1"})
-                await session.call("initialized")
-                account = (await session.call("account/read", refreshToken=False)).get("account")
-                if not account or account.get("type") != "chatgpt":
+                await finish_lifecycle(client.start())
+                await client.initialize()
+                account = (await client.account_read()).account
+                if account is None or account.root.type != "chatgpt":
                     raise failure("not logged in")
-                yield session
+                yield client
             finally:
-                if proc.returncode is None:
-                    proc.kill()
-                await proc.wait()
-    except (OSError, TimeoutError, ValueError, KeyError, TypeError, AttributeError):
+                await finish_lifecycle(client.close())
+    except JsonRpcError as exc:
+        raise failure(f"{exc.code} {exc.message} {exc.data}") from None
+    except (
+        TransportClosedError,
+        OSError,
+        TimeoutError,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+    ):
         raise failure("connection") from None
-
-
-def transport(home: Path, mode: str) -> list[str]:
-    socket = home / "server.sock"
-    if mode == "stdio" and not socket.exists():
-        return ["--listen", "stdio://"]
-    if mode == "proxy" and socket.is_socket():
-        return ["proxy", "--sock", str(socket)]
-    raise failure("connection")
+    except SDKError as exc:
+        raise failure(str(exc)) from None

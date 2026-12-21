@@ -120,7 +120,7 @@ async def run_session(
 ) -> SessionOutcome:
     login = login or AppLogin()
     # 役が決めた環境変数（検証役の VERIFY_ENV など）は残し、ログインの分だけ足す
-    options = dataclasses.replace(options, env={**login.agent_environment(), **options.env})
+    options = dataclasses.replace(options, env={**options.env, **login.agent_environment()})
     log_path.parent.mkdir(parents=True, exist_ok=True)
     started_at = now_iso()
     result: ResultMessage | None = None

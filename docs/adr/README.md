@@ -129,3 +129,4 @@
 | [0112](0112-python-integer-worker.md) | 2026-12-18 | 読者の整数計算を専用 Worker で解釈する | 採用 |
 | [0113](0113-book-sources.md) | 2026-12-18 | 本が指定した原文だけを取得し、照合する | 採用 |
 | [0114](0114-interactive-learning-workspace.md) | 2026-12-18 | 製品のテーマを「触って試せる学習の場」へ広げ、教材はデータ、動きは共通のランタイムにする | 採用 |
+| [0115](0115-official-provider-sdks.md) | 2026-12-21 | Codex と Claude の通信は公式 SDK に任せる | 採用 |

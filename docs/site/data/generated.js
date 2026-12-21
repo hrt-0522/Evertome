@@ -19964,7 +19964,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/generation/adapters/codex/session.py",
-   "summary": "専用 app-server だけが認証を管理する。各ワーカーはローカルの proxy で接続する。"
+   "summary": "専用の ChatGPT ログインを使い、公式 SDK の有効期間を排他する。"
   },
   {
    "path": "evertome/generation/adapters/documents/__init__.py",

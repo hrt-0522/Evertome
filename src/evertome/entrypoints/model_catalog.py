@@ -1,10 +1,17 @@
 """認証済みのモデル一覧のみを使用する。推論で利用可否を試さない。"""
 
 import asyncio
+import os
 import re
-from datetime import datetime
 
-import httpx
+from anthropic import (
+    AnthropicError,
+    AsyncAnthropic,
+    AuthenticationError,
+    DefaultAsyncHttpxClient,
+    RateLimitError,
+)
+from openai_codex.types import ModelListResponse
 
 from evertome.generation.adapters.claude.login import AppLogin
 from evertome.generation.adapters.codex.session import CodexError, connect
@@ -23,30 +30,22 @@ async def claude_models() -> list[Candidate]:
     token = AppLogin().token()
     if not token:
         return []
+    # SDK は環境のカスタムヘッダーも取り込む。別の認証情報を混ぜない。
+    if os.environ.get("ANTHROPIC_CUSTOM_HEADERS"):
+        raise ValueError("ANTHROPIC_CUSTOM_HEADERS")
     rows = []
-    async with httpx.AsyncClient(timeout=5, trust_env=False) as client:
-        params = {"limit": "100"}
-        while True:
-            response = await client.get(
-                "https://api.anthropic.com/v1/models",
-                params=params,
-                headers={
-                    "authorization": f"Bearer {token}",
-                    "anthropic-version": "2023-06-01",
-                    "anthropic-beta": "oauth-2025-04-20",
-                },
-            )
-            response.raise_for_status()
-            page = response.json()
-            for item in page["data"]:
-                match = re.search(r"\b(opus|sonnet|haiku|fable)\b", item["display_name"], re.I)
-                if match and item["type"] == "model":
-                    rows.append(
-                        (match[1].lower(), item["id"], datetime.fromisoformat(item["created_at"]))
-                    )
-            if not page.get("has_more"):
-                break
-            params["after_id"] = page["last_id"]
+    async with AsyncAnthropic(
+        auth_token=token,
+        base_url="https://api.anthropic.com",
+        default_headers={"anthropic-beta": "oauth-2025-04-20"},
+        http_client=DefaultAsyncHttpxClient(trust_env=False, follow_redirects=False),
+        timeout=5,
+        max_retries=0,
+    ) as client:
+        async for item in client.models.list(limit=100):
+            match = re.search(r"\b(opus|sonnet|haiku|fable)\b", item.display_name, re.I)
+            if match and item.type == "model" and item.lifecycle != "retired":
+                rows.append((match[1].lower(), item.id, item.created_at))
     return [
         Candidate(
             "claude",
@@ -62,26 +61,32 @@ async def claude_models() -> list[Candidate]:
 async def codex_models() -> list[Candidate]:
     result = []
     async with connect() as server:
-        cursor = None
+        page = await server.model_list(include_hidden=False)
         while True:
-            page = await server.call("model/list", cursor=cursor, includeHidden=False)
-            for item in page["data"]:
-                if item.get("hidden") or "text" not in item.get("inputModalities", ["text"]):
+            for item in page.data:
+                if item.hidden or not any(
+                    getattr(mode, "value", mode) == "text" for mode in item.input_modalities or ()
+                ):
                     continue
                 result.append(
                     Candidate(
                         "codex",
-                        item["displayName"],
-                        item["model"],
+                        item.display_name,
+                        item.model,
                         efforts=tuple(
-                            e["reasoningEffort"] for e in item["supportedReasoningEfforts"]
+                            e.reasoning_effort.value for e in item.supported_reasoning_efforts
                         ),
                         roles=("writer", "content_reviewer"),
                     )
                 )
-            cursor = page.get("nextCursor")
-            if not cursor:
+            if not page.next_cursor:
                 return result
+            # model_list の引数は include_hidden だけ。続きも SDK の型付き API で取得する。
+            page = await server.request(
+                "model/list",
+                {"cursor": page.next_cursor, "includeHidden": False},
+                response_model=ModelListResponse,
+            )
 
 
 async def discover() -> tuple[tuple[Candidate, ...], dict[str, str]]:
@@ -96,6 +101,10 @@ async def discover() -> tuple[tuple[Candidate, ...], dict[str, str]]:
             result.extend(candidates)
         except (RateLimited, CodexError) as exc:
             errors[provider] = str(exc)
-        except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError, AttributeError):
+        except AuthenticationError:
+            errors[provider] = "Claude の専用ログインを確認してください"
+        except RateLimitError:
+            errors[provider] = "Claude の利用上限。回復後に再試行してください"
+        except (AnthropicError, OSError, ValueError, TypeError, KeyError, AttributeError):
             errors[provider] = "候補取得失敗。接続と認証を確認してください"
     return tuple(result), errors
