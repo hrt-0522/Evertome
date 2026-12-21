@@ -609,11 +609,17 @@ def test_chromium_detects_inconsistent_initial_example(tmp_path, reader):
     path = target / "chapters/ch01.html"
     valid = path.read_text()
     page, url = reader
-    for source, message in [(valid.replace("rate = 25", "rate = 35"), "不一致"), (valid, "25%")]:
-        path.write_text(source)
-        page.goto(url)
+    mismatch = "初期例の出力と学習率が不一致です。図は変更していません。"
+    for rate, message in [(35, mismatch), (25, "実行結果　25%")]:
+        source = f"rate = {rate}\nprint(rate)"
+        path.write_text(valid.replace(RATE_CODE["source"], source))
+        # 同じ秒に書き換えても、前の版の HTML をキャッシュから再利用させない。
+        page.goto(f"{url}?rate={rate}")
+        expect(page.locator(".lesson-editor textarea")).to_have_value(source)
+        output = page.locator(".lesson-editor output")
+        expect(output).to_have_text("初期の学習率　25%")
         page.get_by_role("button", name="実行", exact=True).click()
-        expect(page.locator(".lesson-editor output")).to_contain_text(message, timeout=2000)
+        expect(output).to_have_text(message, timeout=2000)
         expect(page.locator("tbody tr").last.locator("td")).to_have_text(["0.5", "0.25", "0.25"])
 
 
