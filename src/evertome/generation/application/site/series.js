@@ -97,7 +97,9 @@
       line.setAttribute(
         "aria-label",
         s.label +
-          "の数直線。" +
+          "の数直線（" +
+          s.unit +
+          "）。" +
           data.map(fmt).join("、") +
           "。下のボタンとスライダーで変更できます。",
       );
@@ -119,7 +121,7 @@
       }
       [...points.children].forEach((b, i) => {
         b.textContent = fmt(data[i]);
-        b.setAttribute("aria-label", i + 1 + "番目 " + fmt(data[i]));
+        b.setAttribute("aria-label", i + 1 + "番目 " + fmt(data[i]) + s.unit);
         b.setAttribute("aria-pressed", String(i === selected));
       });
       range.value = data[selected];
@@ -144,15 +146,18 @@
           "（初期値との差 " +
           (diff > 0 ? "+" : "") +
           fmt(diff) +
+          (k === "count" ? "個" : s.unit) +
           "）";
         out.append(v);
       }
       const sorted = [...data].sort((a, b) => a - b),
         mid = Math.floor(data.length / 2);
       const why = {
-        mean: `合計 ${fmt(m.sum)} を ${m.count} 個で割ります。どの値の変化も合計に反映されます。`,
+        mean: `合計 ${fmt(m.sum)}${s.unit} を ${m.count} 個で割ります。どの値の変化も合計に反映されます。`,
         median:
-          "小さい順に並べると " +
+          "小さい順に並べると（" +
+          s.unit +
+          "）" +
           sorted.map(fmt).join("、") +
           "。" +
           (m.count % 2
@@ -166,8 +171,8 @@
         min: "最も小さい値です。他の値がこれより小さくなると入れ替わります。",
         max: "最も大きい値です。他の値がこれより大きくなると入れ替わります。",
         count: "数えた個数です。移動では変わらず、追加や削除で変わります。",
-        range: `最大値 ${fmt(m.max)} から最小値 ${fmt(m.min)} を引きます。両端の値だけで決まります。`,
-        change: `最後の ${fmt(data.at(-1))} から最初の ${fmt(data[0])} を引きます。途中の値は使いません。`,
+        range: `最大値 ${fmt(m.max)}${s.unit} から最小値 ${fmt(m.min)}${s.unit} を引きます。両端の値だけで決まります。`,
+        change: `最後の ${fmt(data.at(-1))}${s.unit} から最初の ${fmt(data[0])}${s.unit} を引きます。途中の値は使いません。`,
       };
       el(".reason").textContent =
         (marker ? "破線は" + names[key] + "です。 " : "") + why[key];
@@ -178,14 +183,16 @@
       const t = p.trials[index],
         key = s.targets[index],
         v = t.values;
+      const unit = key === "count" ? "個" : s.unit;
       const change =
         v.length === 1
-          ? fmt(v[0]) + " を追加"
-          : v[0] + 1 + "番目を " + fmt(v[1]) + " に変更";
+          ? fmt(v[0]) + s.unit + " を追加"
+          : v[0] + 1 + "番目を " + fmt(v[1]) + s.unit + " に変更";
       el(".task").textContent =
         (trial ? "別の条件　" : "予想する　") +
         t.condition +
-        "。初期状態から " +
+        (/[。！？.?!]$/u.test(t.condition) ? "" : "。") +
+        "初期状態から " +
         change +
         "。" +
         t.question +
@@ -197,7 +204,7 @@
       el(".feedback").textContent = "";
       el(".again").hidden = el(".transfer").hidden = true;
       t.options.forEach((opt, i) =>
-        button(el(".choices"), opt, () => {
+        button(el(".choices"), opt + unit, () => {
           if (answered) return;
           data = [...s.data];
           if (v.length === 1) {
@@ -213,16 +220,27 @@
           answered = true;
           for (const b of el(".choices").children) b.disabled = true;
           const value = measure(data)[key];
+          const first = p.answer_order === "reason-first";
+          const working =
+            p.answer_order === "ascending-first"
+              ? "昇順（" +
+                s.unit +
+                "）" +
+                [...data]
+                  .sort((a, b) => a - b)
+                  .map(fmt)
+                  .join("、") +
+                "　"
+              : first
+                ? t.why + "　"
+                : "";
           el(".prediction").textContent =
-            "試した結果　" + names[key] + " " + fmt(value);
+            working + "試した結果　" + names[key] + " " + fmt(value) + unit;
           el(".feedback").textContent =
             (i === t.correct
               ? "予想どおり。"
-              : "予想は " +
-                opt +
-                "。" +
-                p.misconception +
-                " という見方を確かめましょう。") + t.why;
+              : "予想は " + opt + unit + "。計算結果と比べましょう。") +
+            (first ? "" : t.why);
           el(".again").hidden = el(".transfer").hidden = false;
           el(".transfer").textContent = trial ? "最初の条件へ" : "別の条件へ";
         }),

@@ -423,3 +423,45 @@ def test_prediction_hint_cannot_copy_the_answer_or_identify_a_choice():
     assert not reader_errors(point, "")
     trial.question += "（答えは1人）"
     assert any("先出し" in e for e in reader_errors(point, ""))
+
+
+async def test_plan_repairs_order_and_layout_before_writing(book, run_plan):
+    visits = []
+
+    def plan(options, prompt, services):
+        data = simulated.respond(options, prompt, services)
+        schema = options.output_format["schema"]["title"]
+        if schema == "Outline":
+            data["parts"][0]["chapters"][0]["interactions"] = [
+                dict(
+                    requirement="図で場合分けを見てから受付の差を紙で計算し、途中式から結論を確認",
+                    mode="paper",
+                    figure_position="before",
+                    layout="branch",
+                    answer_order="reason-first",
+                )
+            ]
+        if schema == "PartDetail" and data["part_id"] == "p1":
+            visits.append(prompt)
+            point = queue()
+            point["practice"]["mode"] = "paper"
+            if len(visits) > 1:
+                point["svg"].update(
+                    position="before", branches=["空きがあれば案内", "満席なら待機"]
+                )
+                point["practice"]["answer_order"] = "reason-first"
+            data["chapters"][0]["sections"][0]["points"] = [point]
+        return data
+
+    assert (await run_plan(book, plan)).outcome == "planned"
+    assert len(visits) == 2
+    assert all(
+        k in visits[-1]
+        for k in ("figure_position=before", "layout=branch", "answer_order=reason-first")
+    )
+    design = open_book(book).plan.latest_design()
+    assert not design["unresolved"]
+    point = design["parts"][0]["chapters"][0]["sections"][0]["points"][0]
+    assert (
+        point["svg"]["position"] == "before" and point["practice"]["answer_order"] == "reason-first"
+    )

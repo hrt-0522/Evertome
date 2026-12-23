@@ -22,6 +22,8 @@ def cases(detail: Data, *, paper: bool = False) -> list[Data]:
             id="learn-" + section["id"].replace(".", "-") + f"-{i}",
             practice=p,
             fallback=point["fallback"],
+            svg=point.get("svg"),
+            figure_suffix=f"{section['id']}-{i}",
         )
         for section in detail["sections"]
         for i, point in enumerate(section["points"], 1)
