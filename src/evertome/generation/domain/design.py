@@ -113,7 +113,9 @@ class Diagram(BaseModel, extra="forbid"):
     """flow-v1。上から順にたどる手順。"""
 
     labels: list[Text] = Field(min_length=2, max_length=12)
-    description: Text
+    description: Text = Field(
+        description="図の意味・順序を伝える読者向けの説明。alt と図注にそのまま掲載"
+    )
 
     @model_validator(mode="after")
     def plain_text(self) -> "Diagram":
@@ -278,6 +280,41 @@ def condition_matches(mode: str, trial: Trial) -> bool:
         if m and m[1] in targets and not math.isclose(targets[m[1]], float(m[2])):
             return False
     return True
+
+
+def editorial(text: str) -> bool:
+    """教材の作成・配置・開示を指示する文は読者への補足として使わない。"""
+    return bool(
+        re.search(
+            r"details|<summary|<!--material:|fallback|執筆(者|役)|編集者|原稿に|"
+            r"(?:JS|JavaScript).{0,12}(?:無効|なくても|なし).{0,50}(?:書く|載せ|表示させ|配置)|"
+            r"(?:答え|解答|正解|計算過程|設問|本文|選択肢).{0,40}"
+            r"(?:書く|書いて|載せ|記載|配置|表示する|隠す|入れる|折り[畳た]|示すこと)",
+            text,
+            re.I | re.S,
+        )
+    )
+
+
+def diagram_instruction(text: str) -> bool:
+    return editorial(text) or bool(
+        re.search(
+            r"(?:図示|作図|描画|図を作成)(?:する|して|せよ|[。.]?$)|"
+            r"描(?:くこと|いてください|け$)|図にする|(?:示す|記す|配置する)こと|"
+            r"(?:図|矢印|ラベル|ボックス|枠|色).{0,32}"
+            r"(?:配置する|結ぶ|つなぐ|付ける|置く|描く|示すように|してください|すること)[。.]?$",
+            text,
+            re.S,
+        )
+    )
+
+
+def supplement(p: Practice, fallback: str) -> str:
+    if editorial(fallback) or any(
+        fallback in (t.result, t.why, t.question) or t.question in fallback for t in p.trials
+    ):
+        return ""
+    return fallback
 
 
 def practice_errors(p: Practice) -> list[str]:
@@ -642,14 +679,68 @@ def check_part(outline: Outline, detail: PartDetail) -> list[str]:
     return problems
 
 
-def practice_issues(detail: PartDetail) -> list[tuple[str, SectionPlan, int, str]]:
+def reader_errors(point: Explanation, style: str) -> list[str]:
+    """文体を明示した本だけ、説明文の明らかな終止形を検査。ラベルや数式は対象外。"""
+    texts = {"fallback": point.fallback}
+    errors = []
+    if editorial(point.fallback):
+        errors.append("【設計】fallback の編集指示を読者向けの補足に直す")
+    if point.svg:
+        texts["svg.description"] = point.svg.description
+        if diagram_instruction(point.svg.description):
+            errors.append("【設計】svg.description は作図指示を除き図の順序と意味を読者に伝える")
+    if point.video:
+        texts["video.description"] = point.video.description
+    if point.practice:
+        for i, trial in enumerate(point.practice.trials):
+            p = point.practice
+            visible = (trial.question, trial.condition, p.action, p.observe, *trial.options)
+            label = (
+                re.escape(trial.options[trial.correct])
+                if trial.correct < len(trial.options)
+                else None
+            )
+            if any(
+                trial.why in text
+                or (len(trial.result) >= 6 and trial.result in text and text not in trial.options)
+                or re.search(r"[（(]正解[）)]", text)
+                or (label and re.search(rf"(?:答え|正解)[は：:]\s*{label}", text))
+                for text in visible
+            ):
+                errors.append(
+                    f"【設計】trials[{i}] の正答・理由の先出しを除き result と why に移す"
+                )
+            texts[f"trials[{i}].why"] = trial.why
+            texts[f"trials[{i}].result"] = trial.result
+    polite = bool(re.search("です[・、/ ]*ます|敬体", style))
+    plain = bool(re.search("である調|常体|だ・である|^である$", style))
+    for field, text in texts.items():
+        if field == "video.description" and editorial(text):
+            errors.append("【設計】video.description に編集指示を入れず内容を説明する")
+        if polite == plain:
+            continue
+        mismatch = (
+            r"[うくぐすつぬぶむるいだ]。|(?:である|なのだ|からだ|となる|になる|する)$"
+            if polite
+            else r"(?:です|ます|ました|でした|ません)(?:。|$)"
+        )
+        if polite:
+            text = re.sub(r"(?:です|ます|ください|ませんでした)。", "", text)
+        if re.search(mismatch, text):
+            errors.append(
+                f"【設計】{field} の説明文を要件の{'です・ます' if polite else '常体'}にそろえる"
+            )
+    return errors
+
+
+def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, SectionPlan, int, str]]:
     """新規の計画に適用する。確定済みの文字列の設計書はそのまま読める。"""
     issues = []
     for chapter in detail.chapters:
         seen = set()
         for section in chapter.sections:
             for i, point in enumerate(section.points):
-                reasons = []
+                reasons = reader_errors(point, style) if isinstance(point, Explanation) else []
                 if isinstance(point, Explanation) and point.reading_only and not point.practice:
                     if any(getattr(point, k) is None for k in point.kinds):
                         reasons.append("選択した教材の設定がない")
@@ -658,6 +749,28 @@ def practice_issues(detail: PartDetail) -> list[tuple[str, SectionPlan, int, str
                 else:
                     p = point.practice
                     reasons.extend(practice_errors(p))
+                    if not editorial(point.fallback) and not supplement(p, point.fallback):
+                        reasons.append(
+                            "【設計】fallback は読者向けの別手順にし、編集指示や設問の再掲を除く"
+                        )
+                    if any(editorial(x) for x in (p.action, p.observe, p.misconception)):
+                        reasons.append("【設計】操作説明に編集指示を含めず読者の言葉に直す")
+                    for j, trial in enumerate(p.trials):
+                        if trial.question in p.anchor:
+                            reasons.append("【設計】anchor は問いを含まない導入段落の語句にする")
+                        if any(
+                            editorial(x)
+                            for x in (
+                                trial.condition,
+                                trial.question,
+                                trial.why,
+                                trial.result,
+                                *trial.options,
+                            )
+                        ):
+                            reasons.append(
+                                f"【設計】trials[{j}] の編集指示を除き読者向けの文に直す"
+                            )
                     signature = tuple(
                         sorted((normalized(t.question), normalized(t.why)) for t in p.trials)
                     )
@@ -680,6 +793,8 @@ def use_static_alternatives(detail: PartDetail) -> bool:
     for _, section, i, reason in issues:
         point = section.points[i]
         if isinstance(point, str):
+            continue
+        if "【設計】" in reason:
             continue
         trial = point.practice
         if trial:

@@ -14,15 +14,38 @@ from evertome.generation.domain.series import displayed, normalized
 Data = dict[str, Any]
 
 
-def cases(detail: Data) -> list[Data]:
+def cases(detail: Data, *, paper: bool = False) -> list[Data]:
     if not detail.get("quality_version"):
         return []
     return [
-        dict(id="learn-" + section["id"].replace(".", "-") + f"-{i}", practice=p)
+        dict(
+            id="learn-" + section["id"].replace(".", "-") + f"-{i}",
+            practice=p,
+            fallback=point["fallback"],
+        )
         for section in detail["sections"]
         for i, point in enumerate(section["points"], 1)
-        if isinstance(point, dict) and (p := point.get("practice")) and p["mode"] != "paper"
+        if isinstance(point, dict)
+        and (p := point.get("practice"))
+        and (paper or p["mode"] != "paper")
     ]
+
+
+def upstream(review: Data) -> list[str]:
+    """査読者が明示した、原稿の変更では直せない指摘だけを取り出す。"""
+    return [
+        f"{e['problem']}（{e['location']}）{e['fix']}"
+        for e in review.get("errors", [])
+        if e.get("problem", "").startswith(("【設計】", "【組立】"))
+    ]
+
+
+def blocked(context: Data) -> bool:
+    return any(
+        problem.startswith(("【設計】", "【組立】", "教材 計画の未解決 "))
+        or bool(re.search(r"教材 ch[0-9]+ (?:learn-[0-9-]+ )?【(?:設計|組立)】", problem))
+        for problem in context.get("gate_problems", [])
+    )
 
 
 def gaps(design: Data) -> list[str]:
@@ -33,7 +56,9 @@ def gaps(design: Data) -> list[str]:
     return [
         "教材 計画の未解決 " + issue["problem"]
         for issue in design.get("unresolved", [])
-        if "要件未達" in issue["problem"]
+        if "【設計】" in issue["problem"]
+        or "【組立】" in issue["problem"]
+        or "要件未達" in issue["problem"]
         or "未対応の操作" in issue["problem"]
         or "数列" in issue["problem"]
     ]
@@ -55,22 +80,32 @@ def measure(
     release: bool = False,
     save: bool = False,
 ) -> list[str]:
-    tests = cases(detail)
+    tests = cases(detail, paper=True)
     if not tests:
         return []
     errors = []
     if not paths.draft_path(chapter).is_file() or not paths.page_path(chapter).is_file():
         return [f"教材 {chapter} 原稿かページがなく未実測"]
     report = renderer.probe_learning(paths, chapter, tests)
+    # 紙上問題だけのシミュレーションは実測・承認の証跡を作らない。
+    if report.get("engine") == "substitute" and not cases(detail):
+        return []
     errors.extend(report.get("errors", []))
     for case in tests:
         key = case["id"]
         steps = report.get("observations", {}).get(key, [])
-        required = {"wrong", "retry", "transfer"}
+        required = {"wrong", "retry", "transfer", "static"}
+        if case["practice"]["mode"] == "paper":
+            required = {"static", "paper"}
         if case["practice"]["mode"] == "series":
             required.update(["initial", "move", "drag", "add", "remove", "reset", "static"])
         if report.get("engine") != "chromium" or not required.issubset(x["action"] for x in steps):
             errors.append(f"{key} 操作の実測不足")
+    # v1 で承認済みの操作結果の指紋に後から紙上問題を混ぜない。
+    if detail.get("quality_version") == 1:
+        for case in tests:
+            if case["practice"]["mode"] == "paper":
+                report.get("observations", {}).pop(case["id"], None)
     report.update(stamp(paths, chapter, detail))
     report.update(
         page=hashlib.sha256(paths.page_path(chapter).read_bytes()).hexdigest(), errors=errors

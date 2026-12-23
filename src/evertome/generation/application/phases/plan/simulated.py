@@ -63,7 +63,7 @@ def paper(topic: str) -> dict[str, Any]:
         goal=f"{topic}を説明する",
         kinds=[],
         reason="二つの条件を読み比べる",
-        fallback="実行した結果と期待した結果を比べる。",
+        fallback="実行した結果と期待した結果を比べます。",
         practice=dict(
             mode="paper",
             anchor=topic,
@@ -77,7 +77,7 @@ def paper(topic: str) -> dict[str, Any]:
                     options=["一致", "不一致"],
                     correct=n - 1,
                     result=f"差は{n - 1}",
-                    why=f"期待値{n}から実測値1を引く",
+                    why=f"期待値{n}から実測値1を引きます。",
                 )
                 for n in (1, 2)
             ],

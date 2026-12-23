@@ -8,7 +8,7 @@ from typing import Any
 
 from playwright.sync_api import Error, Locator, Route, sync_playwright
 
-from evertome.generation.domain.design import Practice
+from evertome.generation.domain.design import Practice, supplement
 from evertome.generation.domain.series import LABELS, Series, displayed
 
 ROOT = "https://lesson.invalid/"
@@ -96,7 +96,11 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
         assert s is not None
         log.append(dict(action=action, data=data, observed=observe(root, s, data)))
 
+    work = root.locator(".practice-work")
     if s:
+        require(not root.locator("output").is_visible(), "【組立】計算の先出し")
+        require(root.locator(".initial").is_visible(), "初期データが読めない")
+        work.locator("summary").press("Enter")
         record("initial", s.data)
         dot = root.locator("svg circle").first
         dot.scroll_into_view_if_needed()
@@ -110,6 +114,7 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
         mouse.up()
         record("drag", [end, *s.data[1:]])
         root.locator("header button").click()
+        work.locator("summary").press("Enter")
         slider = root.locator("input[type=range]")
         value = s.high if s.data[0] != s.high else s.low
         slider.press("End" if value == s.high else "Home")
@@ -124,7 +129,9 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
             root.locator("select").select_option(key)
             require(bool(root.locator(".reason").inner_text()), "観測の説明がない")
         root.locator("header button").click()
+        work.locator("summary").press("Enter")
         record("reset", s.data)
+        work.locator("summary").press("Enter")
     for i, wrong in [(0, True), (0, False), (1, False)]:
         trial = p.trials[i]
         choice = (trial.correct + int(wrong)) % len(trial.options)
@@ -133,9 +140,13 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
             trial.question in root.inner_text() and trial.why not in root.inner_text(),
             "予想前の表示を確認",
         )
+        if p.mode != "compare":
+            require(not root.locator("output").is_visible(), "【組立】予想前の計算が見える")
         buttons.nth(choice).click()
         if not s:
             root.get_by_role("button", name="この条件で試す").click()
+        if p.mode != "compare":
+            require(root.locator("output").is_visible(), "試行後の計算が見えない")
         feedback = root.locator(".feedback").inner_text()
         require(trial.why in feedback and ("予想どおり" in feedback) != wrong, "正誤か理由が不一致")
         action = "wrong" if wrong else ("transfer" if i else "retry")
@@ -166,6 +177,60 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
             ).click()
 
 
+def compact(text: str) -> str:
+    return "".join(text.split())
+
+
+def decimal_label(value: float) -> str:
+    return f"{value:.3f}".rstrip("0").rstrip(".") if value else "0"
+
+
+def read_answers(root: Locator, practice: Practice, extra: str) -> None:
+    """閉じた紙面全体と、一問ずつ開き直した紙面を照合する。"""
+    require(root.is_visible(), "紙面の設問がない")
+    parts = []
+    positions = []
+    if s := practice.series:
+        parts.append(f"{s.label}（{s.unit}）" + "、".join(map(decimal_label, s.data)))
+    for n, trial in enumerate(practice.trials, 1):
+        parts.append(trial.condition)
+        if practice.series:
+            v = trial.values
+            change = (
+                f"{decimal_label(v[0])}を追加"
+                if len(v) == 1
+                else f"{int(v[0]) + 1}番目を{decimal_label(v[1])}に変更"
+            )
+            parts.append(f"（初期状態から{change}）")
+        parts.extend([trial.question, "／".join(trial.options), f"問{n}の答えと理由"])
+        positions.append(len(parts))
+    if extra:
+        parts.append("補足を読む")
+        positions.append(len(parts))
+    closed = compact("".join(parts))
+    require(compact(root.inner_text()) == closed, "【組立】解答前の紙面に漏れ・重複・不足")
+    boxes = root.locator("details")
+    answers = [t.result + t.why for t in practice.trials]
+    if extra:
+        answers.append(extra)
+    require(boxes.count() == len(answers), "【組立】解答欄の数が違う")
+    for i, answer in enumerate(answers):
+        box = boxes.nth(i)
+        summary = box.locator("summary")
+        require(not box.locator("p").is_visible(), "【組立】予想前に解答が見える")
+        summary.press("Enter")
+        pos = positions[i]
+        opened = compact("".join([*parts[:pos], answer, *parts[pos:]]))
+        require(compact(root.inner_text()) == opened, "【組立】開いた問以外の解答が混在")
+        require(
+            box.locator("p").is_visible()
+            and compact(box.locator("p").inner_text()) == compact(answer),
+            "【組立】展開後の解答・理由・補足が読めない",
+        )
+        summary.press("Space")
+        require(compact(root.inner_text()) == closed, "【組立】閉じた後も答えが残る")
+
+
 def probe(job: dict[str, Any]) -> dict[str, Any]:
     errors: list[str] = []
     observations = {}
@@ -186,7 +251,11 @@ def probe(job: dict[str, Any]) -> dict[str, Any]:
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
-        static = browser.new_page(java_script_enabled=False, service_workers="block")
+        static = browser.new_page(
+            java_script_enabled=False,
+            service_workers="block",
+            viewport={"width": 320, "height": 800},
+        )
         static.set_default_timeout(2000)
         static.route("**/*", route)
         static.goto(url, wait_until="domcontentloaded")
@@ -203,15 +272,20 @@ def probe(job: dict[str, Any]) -> dict[str, Any]:
             observations[key] = []
             try:
                 practice = Practice.model_validate(case["practice"])
-                fallback = static.locator("#" + key)
-                require(fallback.is_visible(), "JS 無効時の説明がない")
-                for i, t in enumerate(practice.trials):
-                    box = fallback.locator("details").nth(i)
-                    require(not box.locator("p").is_visible(), "予想前に正答が見える")
-                    box.locator("summary").click()
-                    require(t.why in box.inner_text(), "JS 無効時の理由がない")
+                extra = supplement(practice, case.get("fallback", ""))
+                read_answers(static.locator("#" + key), practice, extra)
                 observations[key].append(dict(action="static"))
-                exercise(root, practice, observations[key])
+                if practice.mode == "paper":
+                    read_answers(root, practice, extra)
+                    observations[key].append(dict(action="paper"))
+                else:
+                    if extra:
+                        more = root.locator(".practice-extra")
+                        require(not more.locator("p").is_visible(), "補足の先出し")
+                        more.locator("summary").press("Enter")
+                        require(extra in more.inner_text(), "展開後の補足がない")
+                        more.locator("summary").press("Enter")
+                    exercise(root, practice, observations[key])
             except Error:
                 errors.append(f"{key} 操作不能。要素・読み込み・配置を確認")
             except ValueError as exc:

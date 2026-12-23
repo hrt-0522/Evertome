@@ -336,3 +336,40 @@ async def test_the_machine_check_of_the_cover_needs_its_sections_a_figure_and_th
     assert "0.2" in problems and "0.3" in problems  # 表紙の節がない
     assert "図が設計書の 1 枚に対して 0 枚" in problems
     assert "<!--TOC-->" in problems
+
+
+async def test_review_returns_design_problem_to_owner_without_rewriting(book, run_plan):
+    simulated_book(book)
+    await run_plan(book)
+
+    def reviewer(options, prompt, services):
+        output = respond(options, prompt, services)
+        if (
+            options.output_format["schema"]["title"] == "ContentReview"
+            and simulated.chapter_in(prompt) == "ch01"
+        ):
+            output["errors"] = [
+                dict(
+                    location="1.1",
+                    problem="【設計】選択肢から答えが分かる",
+                    reason="正答だけ説明つき",
+                    fix="全て同じ形式にする",
+                )
+            ]
+        return output
+
+    assert (await run_write(book, reviewer)).outcome == "set_aside"
+    assert writer_rounds(BookPaths(book), "ch01") == ["1-1"]
+    chapter = open_book(book).progress.progress().find("ch01")
+    assert chapter.status == "needs_human" and "選択肢から答え" in chapter.note
+    details = {}
+
+    def plan(options, prompt, services):
+        result = respond(options, prompt, services)
+        if options.output_format["schema"]["title"] == "PartDetail":
+            details[result["part_id"]] = prompt
+        return result
+
+    assert (await run_plan(book, plan)).outcome == "planned"
+    assert "全て同じ形式にする" in details["p1"]
+    assert "全て同じ形式にする" not in details["p2"]

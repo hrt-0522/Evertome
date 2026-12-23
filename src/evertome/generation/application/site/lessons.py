@@ -2,6 +2,7 @@
 
 import re
 import shutil
+import unicodedata
 from html import escape, unescape
 from pathlib import Path
 from typing import Any
@@ -15,7 +16,10 @@ from evertome.generation.domain.design import (
     Practice,
     Video,
     VideoBuilder,
+    diagram_instruction,
+    editorial,
     practice_errors,
+    supplement,
 )
 from evertome.generation.domain.layout import BookPaths
 
@@ -36,7 +40,10 @@ def diagram(paths: BookPaths, name: str, spec: Diagram) -> str:
         for i, line in enumerate(lines):
             elements.append(f'<text x="160" y="{y + 27 + i * 24}">{escape(line)}</text>')
         y += height
-    desc = escape(spec.description)
+    description = spec.description
+    if diagram_instruction(description):
+        description = " → ".join(spec.labels)
+    desc = escape(description)
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 {y + 8}" '
         f'font-family="sans-serif" font-size="16" fill="#113532" text-anchor="middle">'
@@ -121,8 +128,11 @@ def video(paths: BookPaths, name: str, spec: Video, builder: VideoBuilder | None
         track = (
             f'<track default kind="captions" srclang="ja" label="日本語" src="../media/{name}.vtt">'
         )
+    description = spec.description
+    if editorial(description):
+        description = "動画の内容は書き起こしでも確認できます。"
     return (
-        f'<section class="lesson-video"><p>{escape(spec.description)}</p>'
+        f'<section class="lesson-video"><p>{escape(description)}</p>'
         f'<video controls preload="metadata" src="../media/{name}.webm">{track}</video>'
         f"<details><summary>書き起こし</summary>{escape(transcript)}</details></section>"
     )
@@ -194,8 +204,12 @@ def workspace(paths: BookPaths, name: str, point: Explanation, builder: VideoBui
         "（図の目盛りは計算結果に合わせて変わります）</p>"
         "<table><thead><tr><th>歩数</th><th>位置 x</th><th>損失 x²</th>"
         f"<th>初期例の損失（{percent}%）</th></tr></thead><tbody>{''.join(rows)}</tbody></table>"
-        f"<p>{escape(point.fallback)}</p>"
-        f'<div class="experiment-extra">{"".join(extra)}</div></section>'
+        + (
+            ""
+            if point.practice or editorial(point.fallback)
+            else f"<p>{escape(point.fallback)}</p>"
+        )
+        + f'<div class="experiment-extra">{"".join(extra)}</div></section>'
     )
 
 
@@ -213,22 +227,45 @@ def render(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilde
         elif kind == "editor" and point.editor:
             blocks.append(editor(point.editor))
         else:
-            blocks.append(f"<p>{escape(point.fallback)}</p>")
+            if not point.practice and not editorial(point.fallback):
+                blocks.append(f"<p>{escape(point.fallback)}</p>")
     return "".join(dict.fromkeys(blocks))
+
+
+def series_number(value: float) -> str:
+    # 小数3桁までの入力値を JS の表示と同じく、桁を落とさず十進で示す。
+    return str(int(value)) if value.is_integer() else str(value)
 
 
 def practice_block(p: Practice, fallback: str, anchor_id: str) -> str:
     data = escape(p.model_dump_json(exclude=set() if p.series else {"series"}))
-    notes = "".join(
-        f"<details><summary>{escape(t.condition)}　{escape(t.question)}</summary>"
-        f"<p>{escape(t.result)}　{escape(t.why)}</p></details>"
-        for t in p.trials
-    )
-    content = f"<p>{escape(fallback)}</p>{notes}"
-    if p.mode == "series" and p.series:
+    content = ""
+    if p.series:
         s = p.series
-        initial = f"{escape(s.label)}（{escape(s.unit)}） " + "、".join(map(str, s.data))
-        return f'<div id="{anchor_id}" data-series="{data}"><p>{initial}</p>{content}</div>'
+        initial = "、".join(map(series_number, s.data))
+        content = f"<p>{escape(s.label)}（{escape(s.unit)}） {initial}</p>"
+    for n, t in enumerate(p.trials, 1):
+        condition = escape(t.condition)
+        if p.series:
+            change = (
+                f"{series_number(t.values[0])} を追加"
+                if len(t.values) == 1
+                else f"{int(t.values[0]) + 1}番目を {series_number(t.values[1])} に変更"
+            )
+            condition += f"（初期状態から {change}）"
+        choices = " ／ ".join(map(escape, t.options))
+        content += (
+            f'<div class="practice-trial"><p>{condition}　{escape(t.question)}</p>'
+            f"<p>{choices}</p><details><summary>問{n}の答えと理由</summary>"
+            f"<p>{escape(t.result)}　{escape(t.why)}</p></details></div>"
+        )
+    if extra := supplement(p, fallback):
+        content += (
+            '<details class="practice-extra"><summary>補足を読む</summary>'
+            f"<p>{escape(extra)}</p></details>"
+        )
+    if p.mode == "series" and p.series:
+        return f'<div id="{anchor_id}" data-series="{data}">{content}</div>'
     if p.mode == "paper":
         return f'<div id="{anchor_id}">{content}</div>'
     return f'<div data-inline="{p.mode}" id="{anchor_id}" data-practice="{data}">{content}</div>'
@@ -256,10 +293,29 @@ def check_position(body: str, marker: str, sid: str, practice: Practice) -> None
         raise ValueError(f"「{practice.anchor}」を含む説明の直後に置く")
 
 
+def prose_key(text: str) -> str:
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+
+
+def repeated_choices(fragment: str, marker: str, spec: Practice) -> bool:
+    before, _, after = fragment.partition(marker)
+    intro = re.split(r"<(?:p|li|h[1-6])\b[^>]*>", before)[-1]
+    following = re.split(r"<(?:h[1-6]|pre|figure)\b|<!--material:", after)[0][:320]
+    text = unescape(re.sub(r"<[^>]*>", " ", intro + following))
+    if re.search(r"選択肢\s*[:：]|①.*②|[AＡ][.．:：)）].+[BＢ][.．:：)）]", text, re.S):
+        return True
+    for trial in spec.trials:
+        labels = "|".join(map(re.escape, trial.options))
+        if re.search(rf"(?:{labels})\s*[/／|｜]\s*(?:{labels})(?![0-9])", text):
+            return True
+    return False
+
+
 def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
     """改稿候補と執筆の両方で、同じ原稿・設計の対応を検査する。"""
     errors = []
     expected = set()
+    prose = prose_key(unescape(re.sub(r"<[^>]*>", "", fragment)))
     for section in detail.get("sections", []):
         sid = section["id"]
         for index, point in enumerate(section.get("points", []), 1):
@@ -270,9 +326,18 @@ def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
             except ValueError:
                 errors.append(f"{sid} #{index} の操作の設定が不正")
                 continue
-            errors.extend(f"{sid} #{index}：{error}" for error in practice_errors(spec))
+            errors.extend(f"【設計】{sid} #{index}：{error}" for error in practice_errors(spec))
             marker = f"<!--material:{sid}:{index}:{spec.mode}-->"
             expected.add(marker)
+            if any(prose_key(t.question) in prose_key(spec.anchor) for t in spec.trials):
+                errors.append(f"【設計】{sid} #{index} の anchor に問題文を含めず前提の語句にする")
+            elif any(prose_key(t.question) in prose for t in spec.trials):
+                errors.append(f"{marker} と本文の設問が重複。本文には前提と印だけを残す")
+            if marker in fragment and repeated_choices(fragment, marker, spec):
+                errors.append(f"{marker} の選択肢は設計から生成する。本文の一覧を除く")
+            answers = [point.get("fallback", ""), *(t.why for t in spec.trials)]
+            if any(len(key := prose_key(text)) >= 8 and key in prose for text in answers):
+                errors.append(f"{marker} の解説が本文と重複。理由や補足の転記を除く")
             if fragment.count(marker) != 1:
                 errors.append(f"{marker} を本文に1回置く")
                 continue

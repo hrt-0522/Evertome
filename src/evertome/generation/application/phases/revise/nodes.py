@@ -233,7 +233,10 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
         progress.find(chapter_id).attempts = attempt  # 次の試行の記録を別の置き場にする
         services.progress.save_progress(progress)
     item = services.revisions.finish(
-        context["revision_id"], False, text_of(reason) or "書き直せなかった", MAX_ATTEMPTS
+        context["revision_id"],
+        False,
+        text_of(reason) or "書き直せなかった",
+        1 if quality.blocked(context) else MAX_ATTEMPTS,
     )
     if item.status == "accepted":
         outcome = f"{chapter_id} の書き直しを次の試行で続ける"
@@ -325,7 +328,10 @@ def record_unfixed(node_context: NodeContext) -> NodeResult:
     paths = paths_of(node_context)
     reason = failure_of(context) or "；".join(context.get("gate_problems", [])[:3])
     item = services.revisions.finish(
-        context["revision_id"], False, text_of(reason) or "直らなかった", MAX_ATTEMPTS
+        context["revision_id"],
+        False,
+        text_of(reason) or "直らなかった",
+        1 if quality.blocked(context) else MAX_ATTEMPTS,
     )
     if item.status == "needs_human":
         restore_original(paths, services.files, item.id, item.pages)
@@ -426,6 +432,7 @@ def revision_gate(node_context: NodeContext) -> NodeResult:
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
+            problems[:0] = quality.upstream(review)
             if not review.get("item_resolved", False):
                 problems.append(
                     f"{label}：修正項目がまだ直っていない（{review.get('item_note', '')}）"

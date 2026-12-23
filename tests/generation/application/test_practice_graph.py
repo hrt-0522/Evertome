@@ -38,7 +38,7 @@ def queue():
         topic="窓口の待ち行列",
         goal="列の増加を予想する",
         reason="入場と受付を比べる",
-        fallback="毎分6人が来て5人を受け付けると1人ずつ増える。",
+        fallback="毎分6人が来て5人を受け付けると1人ずつ増えます。",
         kinds=["svg"],
         svg=dict(labels=["入場", "受付"], description="入場してから受付へ"),
         practice=dict(
@@ -327,3 +327,99 @@ async def test_detail_union_feedback_is_private_scoped_and_cleared(book, run_pla
     assert len(failures) == 1 and failures[0]["role"] == "planner_detail"
     assert failures[0]["validation"] == hint.splitlines()[-1]
     assert "DO_NOT_ECHO" not in failures[0]["validation"]
+
+
+async def test_planner_repairs_editor_notes_before_writing(book, run_plan):
+    prompts = []
+
+    def agent(options, prompt, services):
+        schema = options.output_format["schema"]["title"]
+        if schema == "PlanReview":
+            return dict(errors=[], summary="確認済み")
+        data = simulated.respond(options, prompt, services)
+        if schema == "PartDetail" and data["part_id"] == "p2":
+            prompts.append(prompt)
+            if len(prompts) == 1:
+                point = data["chapters"][0]["sections"][0]["points"][0]
+                point["fallback"] = "JSがなくても答え（計算過程と数値）をdetailsの中だけに書く"
+        return data
+
+    assert (await run_plan(book, agent)).outcome == "planned"
+    assert len(prompts) == 2 and "読者向け" in prompts[1]
+    assert not open_book(book).plan.latest_design()["unresolved"]
+
+
+async def test_readers_style_and_illustration_are_repaired_in_plan(book, run_plan):
+    visits = []
+
+    def agent(options, prompt, services):
+        schema = options.output_format["schema"]["title"]
+        if schema == "PlanReview":
+            return dict(errors=[], improvements=["別の順序も好みです"], summary="合格")
+        data = simulated.respond(options, prompt, services)
+        if schema == "PartDetail" and data["part_id"] == "p1":
+            visits.append(prompt)
+            point = data["chapters"][0]["sections"][0]["points"][0]
+            point["kinds"] = ["svg"]
+            point["svg"] = dict(labels=["入口", "出口"], description="入口から出口に進みます。")
+            if len(visits) == 1:
+                point["svg"]["description"] = "入口と出口の関係を図示すること"
+                point["practice"]["trials"][0]["why"] = "条件によって結果が変わる。"
+        return data
+
+    assert (await run_plan(book, agent)).outcome == "planned"
+    assert len(visits) == 2
+    assert "svg.description" in visits[1] and "trials[0].why" in visits[1]
+    assert not open_book(book).plan.latest_design()["unresolved"]
+
+
+def test_style_is_a_requirement_not_a_default_or_preference():
+    from evertome.generation.domain.design import Explanation, reader_errors
+
+    point = Explanation.model_validate(queue())
+    point.practice.trials[0].why = "到着率が処理能力を上回る。"
+    assert not reader_errors(point, "")
+    assert any("trials[0].why" in e for e in reader_errors(point, "です・ます調"))
+    point.practice.trials[0].why = "到着率が処理能力を上回ります。"
+    assert not reader_errors(point, "です・ます調")
+    assert reader_errors(point, "常体")
+
+
+async def test_authoring_note_exhaustion_never_goes_to_writer(book, run_plan):
+    from evertome.generation.application.phases.plan.nodes import MAX_ROUNDS
+
+    attempts = []
+
+    def agent(options, prompt, services):
+        data = simulated.respond(options, prompt, services)
+        if options.output_format["schema"]["title"] == "PartDetail" and data["part_id"] == "p1":
+            attempts.append(prompt)
+            data["chapters"][0]["sections"][0]["points"][0]["fallback"] = "解答はdetailsに入れる"
+        return data
+
+    assert (await run_plan(book, agent)).outcome == "planned"
+    assert len(attempts) == MAX_ROUNDS
+    assert "【設計】" in open_book(book).plan.latest_design()["unresolved"][0]["problem"]
+
+    def forbidden(*args):
+        raise AssertionError("固定された設計を執筆役では直せない")
+
+    app = dataclasses.replace(book_app(book, WRITE_GRAPH), simulation_responder=forbidden)
+    result = await make_runner(app, simulate=True, simulate_step=0).start(WRITE_GRAPH, {})
+    assert result.outcome == "set_aside"
+    chapter = open_book(book).progress.progress().find("ch01")
+    assert chapter.attempts == 0 and "fallback" in chapter.note
+
+
+def test_prediction_hint_cannot_copy_the_answer_or_identify_a_choice():
+    from evertome.generation.domain.design import Explanation, reader_errors
+
+    point = Explanation.model_validate(queue())
+    trial = point.practice.trials[0]
+    point.practice.observe = trial.why
+    assert any("先出し" in e for e in reader_errors(point, ""))
+    point.practice.observe = "待ち行列の長さ"
+    trial.question = "正解はどれですか？"
+    assert not reader_errors(point, "")
+    trial.question += "（答えは1人）"
+    assert any("先出し" in e for e in reader_errors(point, ""))
