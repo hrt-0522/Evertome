@@ -387,3 +387,33 @@ def test_finish_matches_required_groups_run_and_contents():
     assert finish_errors(groups, dict(finish, run="other"), rows)
     reviews[0]["summary"] = "changed"
     assert finish_errors(groups, finish, rows)
+
+
+@needs_tools("chromium")
+def test_series_closed_calculation_and_observation_with_same_plan(tmp_path):
+    from evertome.generation.adapters.rendering.learning import probe
+    from evertome.generation.application.site.lessons import insert
+    from evertome.generation.domain.layout import BookPaths
+
+    paths = BookPaths(tmp_path)
+    point = simulated.paper("待ち時間")
+    point.update(practice=sample(), fallback="合計に20分を足して5人で割ると8分です。")
+    detail = dict(quality_version=2, sections=[dict(id="1.1", points=[point])])
+    fragment = "<h2>1.1 時間</h2><p>待ち時間を比べます。</p><!--material:1.1:1:series-->"
+    page = paths.page_path("ch01")
+    page.parent.mkdir(parents=True, exist_ok=True)
+    job = dict(
+        page=str(page), assets=str(paths.stylesheet_path.parent), cases=quality.cases(detail)
+    )
+    html, errors = insert(paths, "ch01", detail, fragment, None)
+    assert not errors
+
+    def inspect(body):
+        page.write_text('<meta charset="utf-8">' + body)
+        return probe(job)["errors"]
+
+    assert "2、3、4、5、6" in html and "2.0、" not in html
+    assert inspect(html.replace("<details", "<p>平均は8分です。</p><details", 1))
+    rebuilt, errors = insert(paths, "ch01", detail, fragment, None)
+    assert not errors and rebuilt == html
+    assert not (issues := inspect(rebuilt)), issues

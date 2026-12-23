@@ -789,3 +789,121 @@ def test_compare_release_predict_before_feedback(tmp_path, reader):
     block.get_by_role("button", name="乾く").press("Enter")
     run.press("Enter")
     assert "予想どおり" in block.inner_text() and "日射で蒸発" in block.inner_text()
+
+
+@pytest.mark.parametrize("mode", ["paper", "compare", "secant"])
+@needs_tools("chromium")
+def test_reader_answers_are_closed_until_requested(tmp_path, mode):
+    from evertome.generation.adapters.rendering.learning import probe
+    from evertome.generation.application.site.lessons import insert
+
+    paths = lesson(tmp_path, svg=SVG).paths
+    detail, intro, marker = weather()
+    point = detail["sections"][0]["points"][0]
+    spec = point["practice"]
+    spec["mode"] = mode
+    if mode == "secant":
+        spec["trials"][0]["values"] = [1, 0.1]
+        spec["trials"][1]["values"] = [1, 0.2]
+    marker = marker.replace("compare", mode)
+    point["fallback"] = "雨なら路面に水滴が残る。"
+    body, errors = insert(paths, "ch01", detail, intro + marker, None)
+    assert not errors
+    assert insert(paths, "ch01", detail, intro + marker, None)[0] == body
+    page = paths.page_path("ch01")
+    job = dict(
+        page=str(page),
+        assets=str(paths.stylesheet_path.parent),
+        cases=[dict(id="learn-1-1-1", practice=spec, fallback=point["fallback"])],
+    )
+
+    def check(html):
+        write_text(page, '<meta charset="utf-8">' + html)
+        return probe(job)
+
+    report = check(body)
+    assert not report["errors"], report
+    # 以前の検査では閉じた details の隣に解答を足しても通った。
+    for leak in ["路面に水滴", "雨が路面に落ちる", point["fallback"], "編集者用の文"]:
+        changed = body.replace("<details", f"<p>{leak}</p><details", 1)
+        assert check(changed)["errors"], leak
+    point["fallback"] = "JSがなくても答え（計算過程と数値）をdetailsの中だけに書く"
+    legacy, errors = insert(paths, "ch01", detail, intro + marker, None)
+    assert not errors and "detailsの中" not in legacy
+    point["fallback"] = "雨なら路面に水滴が残る。"
+    assert not insert(paths, "ch01", detail, intro + marker, None)[1]
+    for repeat in [
+        "<p>雨　道は?</p>",
+        "<p>雨なら路面に水滴が残る。</p>",
+        "<li>日なた<strong>では</strong>？</li>",
+    ]:
+        assert any(
+            "重複" in e for e in insert(paths, "ch01", detail, intro + marker + repeat, None)[1]
+        )
+
+
+@needs_tools("chromium")
+def test_paper_only_formal_measurement_and_rebuild(tmp_path):
+    from evertome.generation.adapters.rendering.browser import BrowserRenderer
+    from evertome.generation.application.site import quality
+    from evertome.generation.application.site.lessons import insert
+
+    paths = lesson(tmp_path, svg=SVG).paths
+    detail, intro, marker = weather()
+    detail["quality_version"] = 2
+    point = detail["sections"][0]["points"][0]
+    point["practice"]["mode"] = "paper"
+    point.update(kinds=["svg"], svg=SVG)
+    fragment = intro + marker.replace("compare", "paper")
+    write_text(paths.draft_path("ch01"), fragment)
+    renderer = BrowserRenderer(offline=True)
+    html, errors = insert(paths, "ch01", detail, fragment, None)
+    assert not errors and html.count(point["fallback"]) == 1
+    page = paths.page_path("ch01")
+    write_text(page, '<meta charset="utf-8">' + html)
+    assert not quality.measure(paths, "ch01", detail, renderer, save=True)
+    report = json.loads((paths.write_dir / "measurements/ch01.json").read_text())
+    assert [v["action"] for v in report["observations"]["learn-1-1-1"]] == ["static", "paper"]
+    page.write_text(page.read_text().replace("<details", "<p>先出し</p><details", 1))
+    assert quality.measure(paths, "ch01", detail, renderer, release=True)
+    rebuilt, errors = insert(paths, "ch01", detail, fragment, None)
+    assert not errors and rebuilt == html
+    write_text(page, '<meta charset="utf-8">' + rebuilt)
+    assert not quality.measure(paths, "ch01", detail, renderer, release=True)
+
+
+def test_legacy_diagram_uses_steps_instead_of_author_instructions(tmp_path):
+    from evertome.generation.application.site.lessons import diagram
+    from evertome.generation.domain.design import Diagram
+
+    paths = lesson(tmp_path, svg=SVG).paths
+    spec = Diagram(
+        labels=["温度を測る", "時刻とともに記録"], description="手順を矢印でつないだ図を描くこと"
+    )
+    html = diagram(paths, "old", spec)
+    title = ElementTree.parse(paths.images_dir / "old.svg").getroot()[0].text
+    assert "描くこと" not in html and "描くこと" not in title
+    assert all(step in title for step in spec.labels)
+    assert f'alt="{title}"' in html and f"<figcaption>{title}</figcaption>" in html
+
+
+def test_manuscript_choices_even_when_they_disagree():
+    from evertome.generation.application.site.lessons import practice_problems
+
+    detail, intro, marker = weather()
+    for copy in ["選択肢：ぬれる／凍る", "A. ぬれる　B. 凍る", "①雨天　②晴天", "ぬれる / 乾く"]:
+        errors = practice_problems(detail, intro.replace("します。", "します。" + copy) + marker)
+        assert any("選択肢" in e for e in errors), copy
+    assert not practice_problems(
+        detail, intro.replace("します。", "します。選択肢の違いを考えます。") + marker
+    )
+
+
+def test_meaningful_figure_text_survives_even_if_it_mentions_the_diagram(tmp_path):
+    from evertome.generation.application.site.lessons import diagram
+    from evertome.generation.domain.design import Diagram
+
+    paths = lesson(tmp_path, svg=SVG).paths
+    description = "この図は、矢印で水が移動する向きを示す。"
+    html = diagram(paths, "flow", Diagram(labels=["上流", "下流"], description=description))
+    assert f'alt="{description}"' in html and f"<figcaption>{description}</figcaption>" in html

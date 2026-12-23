@@ -247,3 +247,31 @@ async def test_rewrite_item_on_the_cover_writes_the_cover_with_the_cover_attempt
     assert item.id in cover.note
     index = (paths.site_dir / "index.html").read_text(encoding="utf-8")
     assert ">0.2" in index and '<img src="images/fig-00-01_' in index
+
+
+async def test_revision_does_not_retry_generated_answer_defect(book, run_plan):
+    paths = await written_book(book, run_plan)
+    before = paths.draft_path("ch01").read_bytes()
+    store = open_book(book).revisions
+    item = store.add("human", ["ch01"], "1.1 の説明が短い", request="1 段落足す")
+
+    def reviewer(options, prompt, services):
+        output = respond(options, prompt, services)
+        if options.output_format["schema"]["title"] == "RevisionContentReview":
+            output["errors"] = [
+                dict(
+                    location="1.1",
+                    problem="【組立】答えを先に表示",
+                    reason="解答の重複",
+                    fix="出力側を直す",
+                )
+            ]
+        return output
+
+    app = dataclasses.replace(book_app(book, REVISE_GRAPH), simulation_responder=reviewer)
+    await make_runner(app, simulate=True, simulate_step=0).start(REVISE_GRAPH, {})
+    saved = store.find(item.id)
+    assert (saved.status, saved.attempts) == ("needs_human", 1)
+    assert "【組立】" in saved.history[-1].note
+    assert not (paths.revision_rounds_dir(item.id) / "1-2").exists()
+    assert paths.draft_path("ch01").read_bytes() == before

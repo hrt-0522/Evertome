@@ -41,15 +41,16 @@
     const initial = measure(s.data),
       view = document.createElement("div");
     view.innerHTML = `<header><b></b><button type="button">初期値に戻す</button></header>
-      <p class="task"></p><div class="choices"></div>
+      <p class="initial"></p><p class="task"></p><div class="choices"></div>
       <div class="prediction" aria-live="polite"></div>
+      <details class="practice-work"><summary>数直線と計算を開く</summary>
       <svg role="img"></svg><div class="points"></div>
       <label>選んだ値<input type="range"></label>
       <div class="entry"><label>値を入力 <input type="number"></label>
       <label>追加する値 <input class="new-value" required type="number"></label><button type="button" class="add">値を追加</button>
       <button type="button" class="remove">選択を削除</button></div>
       <output aria-live="polite"></output><label>詳しく見る <select></select></label>
-      <p class="reason"></p><p class="feedback" aria-live="polite"></p>
+      <p class="reason"></p></details><p class="feedback" aria-live="polite"></p>
       <button class="again" type="button">やり直す</button>
       <button class="transfer" type="button">別の条件へ</button>`;
     const el = (q) => view.querySelector(q),
@@ -59,6 +60,8 @@
       select = el("select");
     let data, selected, trial, drag, answered;
     el("b").textContent = s.label + "（" + s.unit + "）";
+    el(".initial").textContent = "初期値　" + s.data.map(fmt).join("、");
+    const work = el(".practice-work");
     const extra = el(".new-value");
     for (const input of [field, range, extra])
       Object.assign(input, { min: s.low, max: s.high, step: s.step });
@@ -204,6 +207,7 @@
             selected = v[0];
             data[selected] = v[1];
           }
+          work.open = true;
           select.value = key;
           draw();
           answered = true;
@@ -225,6 +229,7 @@
       );
     }
     function reset(index) {
+      work.open = false;
       extra.value = s.high;
       data = [...s.data];
       selected = 0;
@@ -281,6 +286,8 @@
       drag = null;
     };
     reset(0);
+    const supplement = root.querySelector(".practice-extra");
     root.replaceChildren(view);
+    if (supplement) root.append(supplement);
   }
 })();

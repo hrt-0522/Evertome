@@ -532,6 +532,14 @@
       code = find("[type=text]");
     const predict = find(".predict"),
       verdict = find(".verdict");
+    const work = lesson && plot ? document.createElement("details") : null;
+    if (work) {
+      work.className = "practice-work";
+      work.innerHTML = "<summary>図と計算を開く</summary>";
+      const panel = find(".explore");
+      panel.before(work);
+      work.append(panel);
+    }
     const formula = mode === "secant" && root.previousElementSibling?.previousElementSibling;
     const fields = [];
     let manual = false,
@@ -612,6 +620,7 @@
       const t = lesson.trials[trialIndex];
       choice = -1;
       explained = false;
+      if (work) work.open = false;
       predict.replaceChildren();
       verdict.replaceChildren();
       const question = document.createElement("p");
@@ -637,11 +646,12 @@
           eta.value = t.values[0];
           code.value = defaultRule;
         }
+        if (work) work.open = true;
         t.values.forEach((v, i) => (inputs[i].value = v));
         draw();
         if (!plot) {
           const row = document.createElement("p");
-          row.textContent = t.condition + "　" + t.result;
+          row.textContent = t.condition;
           graph.replaceChildren(row);
           find("output").textContent = lesson.observe;
         }
@@ -682,6 +692,7 @@
     function change() {
       manual = true;
       if (explained) ask();
+      if (work) work.open = true;
       draw();
     }
     inputs.forEach(
@@ -808,9 +819,11 @@
     }
   }
   for (const root of document.querySelectorAll("div[data-inline]")) {
+    const extra = root.querySelector(".practice-extra");
     const mode = root.dataset.inline,
       lesson = JSON.parse(root.dataset.practice || "null");
     if (lesson && ["derivative", "direction", "boundary"].includes(mode)) exam(root, mode, lesson);
     else explore(root, mode, lesson);
+    if (extra) root.append(extra);
   }
 })();

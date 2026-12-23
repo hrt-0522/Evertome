@@ -26,6 +26,35 @@ def store_of(node_context: NodeContext) -> PlanRepository:
     return services_of(node_context).plan
 
 
+def design_feedback(services: BookServices, version: int) -> list[dict[str, Any]]:
+    """同じ要件で計画し直すとき、直近の設計の担当部にだけ指摘を戻す。"""
+    design = services.plan.latest_design()
+    if not design or design.get("requirements_version") != version:
+        return []
+    errors = [issue for issue in design.get("unresolved", []) if "【設計】" in issue["problem"]]
+    progress = services.progress.progress()
+    if not progress or progress.design_version != f"v{design['version']:03d}":
+        return errors
+    owners = {
+        c["chapter_id"]: part["part_id"] for part in design["parts"] for c in part["chapters"]
+    }
+    notes = [(c.id, c.note) for c in progress.chapters if c.status == "needs_human"]
+    for item in services.revisions.items():
+        if item.status == "needs_human" and item.history:
+            notes.extend((page, item.history[-1].note) for page in item.pages)
+    for chapter, note in notes:
+        if chapter in owners and note.startswith("【設計】"):
+            errors.append(
+                dict(
+                    target=owners[chapter],
+                    location=chapter,
+                    problem=note,
+                    fix="設計側で修正し、初期表示と展開後の両方を再確認する",
+                )
+            )
+    return errors
+
+
 def load_requirements(node_context: NodeContext) -> NodeResult:
     store = services_of(node_context).intake
     versions = store.versions()
@@ -41,7 +70,7 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
             "round": 1,
             "machine_failures": 0,
             "review_attempts": 0,
-            "errors": [],
+            "errors": design_feedback(services_of(node_context), version.number),
             "review_errors": [],
             "error_streak": 0,
         },
@@ -65,7 +94,7 @@ def pick_part(node_context: NodeContext) -> NodeResult:
     )
 
 
-def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
+def machine_errors(store: PlanRepository, style: str) -> list[dict[str, Any]]:
     outline = store.outline()
     if outline is None:
         return [
@@ -140,7 +169,7 @@ def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
                         fix="全例の file・stdout・figures をそろえ、未対応は検証済み出力にする",
                     )
                 )
-        for chapter, section, i, reason in practice_issues(detail):
+        for chapter, section, i, reason in practice_issues(detail, style):
             point = section.points[i]
             errors.append(
                 dict(
@@ -161,7 +190,7 @@ def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
 
 def validate_design(node_context: NodeContext) -> NodeResult:
     store = store_of(node_context)
-    errors = machine_errors(store)
+    errors = machine_errors(store, node_context.context["requirements"].get("style", ""))
     details = list(store.details())
     practices = []
     seen = set()

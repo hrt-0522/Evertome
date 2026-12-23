@@ -130,6 +130,12 @@ def load_design(node_context: NodeContext) -> NodeResult:
             for chapter in [*old.chapters, old.cover]:
                 if chapter.id not in kept and chapter.attempts:
                     services.chapter_rounds.set_aside_rounds(chapter.id, old.design_version)
+        # 確定済みの全体検査で必ず不合格になる設計は、執筆で再試行しない。
+        if gaps := quality.gaps(design):
+            for chapter in [*progress.chapters, progress.cover]:
+                if chapter.status == "todo":
+                    chapter.status = "needs_human"
+                    put_note(chapter, gaps[0])
         store.save_progress(progress)
     ledger = services.ledger
     if not paths.ledger_path.exists():
@@ -268,7 +274,7 @@ def record_failed(node_context: NodeContext) -> NodeResult:
         problems = context.get("gate_problems") or []
         reason = failure_of(context) or "；".join(problems[:5]) or note("chapter_failed")
         put_note(chapter, reason)
-        if chapter.attempts >= MAX_ATTEMPTS:
+        if quality.blocked(context) or chapter.attempts >= MAX_ATTEMPTS:
             chapter.status = "needs_human"
         store.save_progress(progress)
     refresh_index(node_context)
@@ -477,6 +483,7 @@ def gate(node_context: NodeContext) -> NodeResult:
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
+            problems[:0] = quality.upstream(review)
             problems.append(f"{label}が合格にしていない（誤り {len(review.get('errors', []))} 件）")
     if context.get("verify_planned"):
         verify = verify_problems(
@@ -551,7 +558,7 @@ def mark_invalid(node_context: NodeContext) -> NodeResult:
 
 
 def rounds_left(context: dict[str, Any]) -> bool:
-    return int(context.get("round", 0)) < ROUNDS_PER_ATTEMPT
+    return not quality.blocked(context) and int(context.get("round", 0)) < ROUNDS_PER_ATTEMPT
 
 
 def domain_view(services: BookServices) -> dict[str, Any] | None:
