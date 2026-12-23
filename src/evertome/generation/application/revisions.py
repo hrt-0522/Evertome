@@ -31,7 +31,7 @@ from evertome.generation.application.checks import (
 )
 from evertome.generation.application.etags import check_item_etag, item_etag
 from evertome.generation.application.services import BookServices, settings_of
-from evertome.generation.application.site import listings
+from evertome.generation.application.site import listings, quality
 from evertome.generation.application.site.lessons import practice_problems
 from evertome.generation.application.site.pages import read_references
 from evertome.generation.domain.design import chapter_ids, chapter_numbers
@@ -96,7 +96,7 @@ def citation_key_conflicts(paths: BookPaths) -> dict[str, list[str]]:
     }
 
 
-def check_candidates(services: BookServices) -> list[Candidate]:
+def check_candidates(services: BookServices, *, pending_review: bool = False) -> list[Candidate]:
     """（直すページ、問題、頼み方、項目の種類）の並び。"""
     paths = services.paths
     design = services.plan.latest_design()
@@ -108,6 +108,18 @@ def check_candidates(services: BookServices) -> list[Candidate]:
     for chapter_id in chapter_ids(design["outline"]):
         draft = paths.draft_path(chapter_id)
         if draft.is_file():
+            if not pending_review:
+                for error in quality.approval_errors(
+                    paths, chapter_id, chapter_plan(design, chapter_id).detail
+                ):
+                    candidates.append(
+                        (
+                            [chapter_id],
+                            f"教材 {chapter_id} {error}",
+                            "段落と実測値を照合して再査読する",
+                            "fix",
+                        )
+                    )
             for error in listings.verify(
                 paths, chapter_id, chapter_plan(design, chapter_id).detail, services.renderer
             ):

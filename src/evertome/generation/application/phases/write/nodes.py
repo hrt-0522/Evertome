@@ -25,7 +25,7 @@ from evertome.generation.application.services import (
     services_of,
     settings_of,
 )
-from evertome.generation.application.site import listings
+from evertome.generation.application.site import listings, quality
 from evertome.generation.application.site.lessons import check_position, practice_problems
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import chapter_message, record_version
@@ -345,6 +345,11 @@ def prepare_review(node_context: NodeContext) -> NodeResult:
         "ready",
         updates={
             "materials_digest": materials_digest(node_context, chapter_id),
+            "measurements": quality.measurements(
+                paths_of(node_context),
+                [chapter_id],
+                services_of(node_context).plan.latest_design() or {},
+            ),
             "practice_errors": [e for e in problems if e.startswith("教材 ")],
         },
         attributes={"book.check.problems": len(problems)},
@@ -485,6 +490,19 @@ def gate(node_context: NodeContext) -> NodeResult:
         )
     if materials_digest(node_context, chapter_id) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
+    if reports := context.get("measurements"):
+        evidence = quality.assess(
+            paths_of(node_context),
+            services_of(node_context).plan.latest_design() or {},
+            reports,
+            rounds.round_file(chapter_id, attempt, round_number, "content") or {},
+            rounds.round_file(chapter_id, attempt, round_number, "citations") or {},
+            problems,
+            node_context.run_id,
+            attempt,
+            round_number,
+        )
+        rounds.save_round_file(chapter_id, attempt, round_number, "quality", evidence)
     records.append(
         gate_records.verdict(gate_records.CHAPTER_GATE, problems, GATE_VERSIONS["gate"], subject)
     )
@@ -511,14 +529,18 @@ GATE_VERSIONS = {
         practice_problems,
         check_position,
         practice_errors,
+        quality.measure,
+        quality.gaps,
         listings.expand,
         listings.verify,
         listings.validate,
     ),
-    "content": gate_records.fingerprint(content_review_prompt),
+    "content": gate_records.fingerprint(
+        content_review_prompt, quality.instructions, quality.review_errors
+    ),
     "citations": gate_records.fingerprint(citation_review_prompt),
     "verify": gate_records.fingerprint(verify_prompt, verify_problems, saved_log),
-    "gate": gate_records.fingerprint(gate, verify_problems, saved_log),
+    "gate": gate_records.fingerprint(gate, verify_problems, saved_log, quality.assess),
 }
 
 

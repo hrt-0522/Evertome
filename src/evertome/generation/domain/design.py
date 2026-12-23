@@ -16,9 +16,17 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from evertome.generation.domain.layout import COVER_ID
+from evertome.generation.domain.series import Metric, Series, normalized, series_errors
+
+
+class Interaction(BaseModel, extra="forbid"):
+    requirement: str = Field(min_length=1, description="要件書の読者操作の原文")
+    mode: str = Field(min_length=1, description="必要な操作。実現不能なら unsupported")
+    metrics: list[Metric] = Field(default_factory=list, description="数列で必須の観測量")
 
 
 class ChapterPlan(BaseModel):
+    interactions: list[Interaction] = Field(default_factory=list)
     id: str = Field(description="章の ID。ch01 のように 2 桁の番号")
     title: str
     scope: str = Field(description="この章で扱うこと（2〜3 文）")
@@ -220,6 +228,7 @@ class Practice(BaseModel, extra="forbid"):
     """本文の一節で予想して試し、条件を変えて確かめる。"""
 
     mode: Text
+    series: Series | None = None
     anchor: Text = Field(description="直前の説明に一度だけ出る短い語句")
     misconception: Text
     action: Text
@@ -229,6 +238,7 @@ class Practice(BaseModel, extra="forbid"):
 
 # 入力順と範囲は配信する操作部品と合わせる。比較・紙上演習は数式を必要としない。
 CONTROL_RANGES: dict[str, list[tuple[float, float, float]]] = {
+    "series": [],
     "compare": [],
     "paper": [],
     "secant": [(-2, 2, 0.1), (0.01, 2, 0.01)],
@@ -274,7 +284,9 @@ def practice_errors(p: Practice) -> list[str]:
     ranges = CONTROL_RANGES.get(p.mode)
     if ranges is None:
         return [f"未対応の操作 {p.mode}。実測例の compare または紙上比較 paper と不足記録に替える"]
-    errors = []
+    errors = series_errors(p) if p.mode == "series" else []
+    if p.mode != "series" and p.series:
+        errors.append("数列の設定と操作の種類が不一致")
     first, second = p.trials
     if (
         first.condition == second.condition
@@ -289,6 +301,8 @@ def practice_errors(p: Practice) -> list[str]:
             or t.result == t.why
         ):
             errors.append("選択肢・正答と、観察結果とは別の理由を確認する")
+        if p.mode == "series":
+            continue
         if len(ranges) != len(t.values) or any(
             not lo <= v <= hi
             or not math.isclose((v - lo) / step, round((v - lo) / step), abs_tol=1e-8)
@@ -302,6 +316,7 @@ def practice_errors(p: Practice) -> list[str]:
 
 class Explanation(BaseModel, extra="forbid"):
     practice: Practice | None = None
+    reading_only: Text | None = None
     topic: Text
     goal: Text
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
@@ -383,6 +398,8 @@ class Listing(BaseModel, extra="forbid"):
 
 
 class ChapterDetail(BaseModel):
+    quality_version: int | None = None
+    unmet: list[Text] = Field(default_factory=list)
     listings: list[Listing] | None = None
     chapter_id: str
     sections: list[SectionPlan]
@@ -633,12 +650,17 @@ def practice_issues(detail: PartDetail) -> list[tuple[str, SectionPlan, int, str
         for section in chapter.sections:
             for i, point in enumerate(section.points):
                 reasons = []
-                if isinstance(point, str) or not point.practice:
+                if isinstance(point, Explanation) and point.reading_only and not point.practice:
+                    if any(getattr(point, k) is None for k in point.kinds):
+                        reasons.append("選択した教材の設定がない")
+                elif isinstance(point, str) or not point.practice:
                     reasons.append("読者の誤解、予想、観察、別条件の practice がない")
                 else:
                     p = point.practice
                     reasons.extend(practice_errors(p))
-                    signature = tuple(sorted(t.question.strip() for t in p.trials))
+                    signature = tuple(
+                        sorted((normalized(t.question), normalized(t.why)) for t in p.trials)
+                    )
                     if signature in seen:
                         reasons.append("同じ予想と確認の重複。観察する量か別条件を見直す")
                     seen.add(signature)
@@ -664,10 +686,13 @@ def use_static_alternatives(detail: PartDetail) -> bool:
             paper = trial.model_copy(
                 update={
                     "mode": "paper",
+                    "series": None,
                     "trials": [t.model_copy(update={"values": []}) for t in trial.trials],
                 }
             )
-            point.practice = None if practice_errors(paper) or "重複" in reason else paper
+            point.practice = (
+                None if trial.series or practice_errors(paper) or "重複" in reason else paper
+            )
         point.findings.append(
             MaterialFinding(
                 topic=point.topic,

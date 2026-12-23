@@ -42,6 +42,10 @@ from evertome.generation.domain.versioning import BackupStatus, VersionEntry
 
 @runtime_checkable
 class Renderer(Protocol):
+    def probe_learning(
+        self, paths: BookPaths, chapter: str, cases: list[dict[str, Any]]
+    ) -> dict[str, Any]: ...
+
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]: ...
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]: ...

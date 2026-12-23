@@ -22,6 +22,7 @@ from evertome.generation.application.reports import WriterReport
 from evertome.generation.application.retries import NO_FAILURE, error_streak, failure, failure_of
 from evertome.generation.application.revisions import check_candidates, import_check_candidates
 from evertome.generation.application.services import BookServices, paths_of, services_of
+from evertome.generation.application.site import quality
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import record_version, revision_message
 from evertome.generation.domain.layout import BookPaths
@@ -373,7 +374,14 @@ def prepare_revision_review(node_context: NodeContext) -> NodeResult:
     problems = page_problems(services_of(node_context), context["pages"])
     return NodeResult(
         "ready",
-        updates={"materials_digest": materials_digest(node_context)},
+        updates={
+            "measurements": quality.measurements(
+                paths_of(node_context),
+                context["pages"],
+                services_of(node_context).plan.latest_design() or {},
+            ),
+            "materials_digest": materials_digest(node_context),
+        },
         attributes={"book.check.problems": len(problems)},
         **checked(summary, problems).result(),
     )
@@ -397,7 +405,7 @@ def check_item_remains(node_context: NodeContext) -> list[str]:
         return []
     remaining = {
         (tuple(pages), problem)
-        for pages, problem, _, _ in check_candidates(services_of(node_context))
+        for pages, problem, _, _ in check_candidates(services_of(node_context), pending_review=True)
     }
     if (tuple(item.pages), item.problem) in remaining:
         return [f"修正項目の誤りが、機械の検査にまだ出ている：{item.problem}"]
@@ -426,6 +434,20 @@ def revision_gate(node_context: NodeContext) -> NodeResult:
                 problems.append(f"{label}：直しで入った誤り {len(review['errors'])} 件")
     if materials_digest(node_context) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
+    if reports := context.get("measurements"):
+        evidence = quality.assess(
+            paths_of(node_context),
+            services_of(node_context).plan.latest_design() or {},
+            reports,
+            rounds.round_file(context["revision_id"], attempt, round_number, "content") or {},
+            rounds.round_file(context["revision_id"], attempt, round_number, "citations") or {},
+            problems,
+            node_context.run_id,
+            attempt,
+            round_number,
+            context["revision_id"],
+        )
+        rounds.save_round_file(context["revision_id"], attempt, round_number, "quality", evidence)
     if not problems:
         return NodeResult("passed", updates={"gate_problems": []}, **noted("gate_passed"))
     return NodeResult(

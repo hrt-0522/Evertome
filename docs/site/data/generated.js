@@ -19819,6 +19819,10 @@ window.TC_DOCS.generated = {
    "summary": "ローカルの本を読み、教材の不足と機械検査の差を JSON で標準出力に書く。"
   },
   {
+   "path": "evertome/entrypoints/verify_learning.py",
+   "summary": "白紙からの検証と、停止中の検証本の再検査。配布や控えの登録はしない。"
+  },
+  {
    "path": "evertome/entrypoints/web_build.py",
    "summary": "配る画面を決め、ビルドした画面を Release から受け取って入れる（#495・#496、ADR 0090・0093）。"
   },
@@ -20013,6 +20017,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/adapters/rendering/lab.py",
    "summary": "検査用 Chromium。外のページは開かず、組み立てと同じ Worker だけを実行する。"
+  },
+  {
+   "path": "evertome/generation/adapters/rendering/learning.py",
+   "summary": "生成済みページを外部通信なしで操作し、画面の表示を宣言から独立に再計算する。"
   },
   {
    "path": "evertome/generation/adapters/rendering/screenshot.py",
@@ -20443,6 +20451,10 @@ window.TC_DOCS.generated = {
    "summary": "原稿から本のページを組み立てる（決まった手順なので、プログラムで行う）。"
   },
   {
+   "path": "evertome/generation/application/site/quality.py",
+   "summary": "教材の観測、査読、再構築の対応を保つ。旧設計には証跡を要求しない。"
+  },
+  {
    "path": "evertome/generation/application/site/rebuild.py",
    "summary": "ページと CSS を一緒に作り直す（#82）。"
   },
@@ -20461,6 +20473,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/application/traces.py",
    "summary": "本 1 冊のトレース（#349）：仕事の単位（章の 1 試行・修正項目の 1 試行）の一覧と、単位 1 つ。"
+  },
+  {
+   "path": "evertome/generation/application/validation.py",
+   "summary": "検証器の入力、任意の辞書キーや例外文はモデルや実行記録に転記しない。"
   },
   {
    "path": "evertome/generation/application/versioning.py",
@@ -20493,6 +20509,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/domain/design.py",
    "summary": "設計書の形。計画エージェントは構造化した出力でこの形を返す。"
+  },
+  {
+   "path": "evertome/generation/domain/evidence.py",
+   "summary": "生成物の実測とモデル呼び出しを照合するための指紋。"
   },
   {
    "path": "evertome/generation/domain/jobs.py",
@@ -20533,6 +20553,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/domain/revisions.py",
    "summary": "修正項目（本のフォルダの revise/items.json）。"
+  },
+  {
+   "path": "evertome/generation/domain/series.py",
+   "summary": "順序のある観測データ。式の評価や原稿側のプログラムを必要としない。"
   },
   {
    "path": "evertome/generation/domain/sources.py",
@@ -20856,6 +20880,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [],
    "methods": [
+    "probe_learning(paths, chapter, cases)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
@@ -21623,6 +21648,7 @@ window.TC_DOCS.generated = {
     "offline: bool"
    ],
    "methods": [
+    "probe_learning(paths, chapter, cases)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
@@ -21635,6 +21661,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [],
    "methods": [
+    "probe_learning(paths, chapter, cases)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
@@ -21666,6 +21693,7 @@ window.TC_DOCS.generated = {
    ],
    "methods": [
     "chosen()",
+    "probe_learning(paths, chapter, cases)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"

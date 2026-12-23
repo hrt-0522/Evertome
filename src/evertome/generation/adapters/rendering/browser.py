@@ -51,6 +51,28 @@ class BrowserRenderer:
 
     _checked: set[bytes] = field(default_factory=set, init=False, repr=False, compare=False)
 
+    def probe_learning(
+        self, paths: BookPaths, chapter: str, cases: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        try:
+            result = subprocess.run(
+                [sys.executable, "-m", "evertome.generation.adapters.rendering.learning"],
+                input=json.dumps(
+                    dict(
+                        page=str(paths.page_path(chapter)),
+                        assets=str(paths.stylesheet_path.parent),
+                        cases=cases,
+                    )
+                ),
+                text=True,
+                capture_output=True,
+                check=True,
+                timeout=30 + 20 * len(cases),
+            )
+            return json.loads(result.stdout)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            return dict(engine="unavailable", errors=["Chromium の操作検査を完了できませんでした"])
+
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         # 起動中のグラフのイベントループとは別のプロセスで、例ごとに Worker を捨てる。
         job = json.dumps(dict(worker=worker, examples=examples, offline=self.offline))

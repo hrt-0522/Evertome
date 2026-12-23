@@ -22,6 +22,7 @@ from openai_codex.types import (
 
 from evertome.contracts import telemetry as semconv
 from evertome.generation.adapters.codex.session import CodexError, connect, failure
+from evertome.generation.domain.evidence import invocation
 from evertome.generation.domain.models import Resolved
 from evertome.generation.domain.node_notes import noted
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
@@ -180,6 +181,9 @@ class RoutedExecutor:
             )
         try:
             data = await self.call(ctx, model, prompt, schema)
+            ctx.span.set_attributes(
+                invocation("openai-codex" if self.call is turn else "substitute", prompt, data)
+            )
             validate(data, schema)
             if key == "writer":
                 save(
