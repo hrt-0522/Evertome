@@ -6,12 +6,14 @@
 
 from typing import Any
 
+from evertome.common.files import read_json, write_json_atomic
 from evertome.generation.application.agents import ROLE_DEFAULTS, receives
-from evertome.generation.application.phases.plan import prompts
+from evertome.generation.application.phases.plan import prompts, repair
 from evertome.generation.application.phases.plan.schemas import PlanReview
 from evertome.generation.application.reports import schema_titled
 from evertome.generation.application.services import services_of
 from evertome.generation.domain.design import Outline, PartDetail, parts_needing_detail
+from evertome.generation.domain.evidence import plan_review_key
 from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import noted
 from evertome.generation.domain.ports import PlanRepository
@@ -30,8 +32,8 @@ def errors_for(context: dict[str, Any], target: str) -> list[dict[str, Any]]:
 
 def outline_prompt(node_context: NodeContext) -> str:
     context = node_context.context
-    previous = store_of(node_context).outline()
-    return prompts.outline_prompt(
+    previous = repair.view(node_context).outline()
+    return repair.scope(node_context) + prompts.outline_prompt(
         context["requirements"],
         previous.model_dump() if previous else None,
         errors_for(context, "outline"),
@@ -47,7 +49,12 @@ def handle_outline(node_context: NodeContext, outline: Outline) -> NodeResult:
     # 2 周目からは、中身が変わった部と指摘のあった部だけやり直す（#130）
     previous = store.outline() if context.get("round", 1) > 1 else None
     flagged = {str(error.get("target")) for error in context.get("errors", [])}
-    store.save_outline(outline)
+    extra: dict[str, Any] = {"outline_round": context["round"]}
+    if context.get("candidate"):
+        extra["candidate"] = repair.merge_outline(node_context, outline)
+        outline = repair.Candidate(extra["candidate"]).outline()
+    else:
+        store.save_outline(outline)
     parts = [part.id for part in outline.parts]
     todo = [
         part_id
@@ -55,10 +62,12 @@ def handle_outline(node_context: NodeContext, outline: Outline) -> NodeResult:
         if part_id in parts_needing_detail(previous, outline, flagged)
         or store.part(part_id) is None
     ]
+    if context.get("candidate"):
+        todo = [part_id for part_id in parts if part_id in flagged]
     chapters = sum(len(part.chapters) for part in outline.parts)
     return NodeResult(
         "done",
-        updates={"parts_todo": todo, "error_streak": 0},
+        updates={"parts_todo": todo, "error_streak": 0, **extra},
         attributes={"book.parts": len(parts), "book.chapters": chapters},
         **(
             noted("plan_outline", parts=len(parts), chapters=chapters, todo=todo)
@@ -70,12 +79,12 @@ def handle_outline(node_context: NodeContext, outline: Outline) -> NodeResult:
 
 def detail_prompt(node_context: NodeContext) -> str:
     context = node_context.context
-    store = store_of(node_context)
+    store = repair.view(node_context)
     part_id = context["current_part"]
     outline = store.outline()
     assert outline is not None
     previous = store.part(part_id)
-    return prompts.detail_prompt(
+    return repair.scope(node_context) + prompts.detail_prompt(
         context["requirements"],
         outline.model_dump(),
         part_id,
@@ -92,11 +101,18 @@ def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
         chapter.quality_version = 2
         if chapter.listings is None:
             chapter.listings = []
-    store_of(node_context).save_part(detail)
+    ctx = node_context.context
+    extra: dict[str, Any] = {
+        "detail_runs": {**ctx.get("detail_runs", {}), detail.part_id: ctx["round"]}
+    }
+    if ctx.get("candidate"):
+        extra["candidate"] = repair.merge_detail(node_context, detail)
+    else:
+        store_of(node_context).save_part(detail)
     sections = sum(len(chapter.sections) for chapter in detail.chapters)
     return NodeResult(
         "done",
-        updates={"error_streak": 0},
+        updates={"error_streak": 0, **extra},
         **noted(
             "plan_detail", part=detail.part_id, chapters=len(detail.chapters), sections=sections
         ),
@@ -105,10 +121,10 @@ def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
 
 def review_prompt(node_context: NodeContext) -> str:
     context = node_context.context
-    store = store_of(node_context)
+    store = repair.view(node_context)
     outline = store.outline()
     assert outline is not None
-    return prompts.review_prompt(
+    return repair.scope(node_context) + prompts.review_prompt(
         context["requirements"],
         outline.model_dump(),
         [detail.model_dump() for detail in store.details()],
@@ -120,7 +136,12 @@ def review_prompt(node_context: NodeContext) -> str:
 @receives(PlanReview)
 def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
     round_number = node_context.context.get("round", 1)
-    store_of(node_context).save_review(round_number, review.model_dump())
+    if not node_context.context.get("candidate"):
+        store_of(node_context).save_review(round_number, review.model_dump())
+    else:
+        write_json_atomic(
+            node_context.run_dir / f"repair-review-{round_number}.json", review.model_dump()
+        )
     errors = [error.model_dump() for error in review.errors]
     return NodeResult(
         "passed" if review.passed else "failed",
@@ -131,7 +152,12 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
             "last_check": "review",
             "review_attempts": node_context.context.get("review_attempts", 0) + 1,
         },
-        attributes={"book.review.errors": len(errors)},
+        attributes={
+            "book.review.errors": len(errors),
+            "evertome.review.sha256": plan_review_key(
+                read_json(node_context.run_dir / f"quality-plan-{round_number}.json", {})
+            ),
+        },
         note=review.summary,
     )
 

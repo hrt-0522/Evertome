@@ -33,16 +33,9 @@ def cases(detail: Data, *, paper: bool = False) -> list[Data]:
     ]
 
 
-def upstream(review: Data) -> list[str]:
-    """査読者が明示した、原稿の変更では直せない指摘だけを取り出す。"""
-    return [
-        f"{e['problem']}（{e['location']}）{e['fix']}"
-        for e in review.get("errors", [])
-        if e.get("problem", "").startswith(("【設計】", "【組立】"))
-    ]
-
-
 def blocked(context: Data) -> bool:
+    if any(e["owner"] != "writer" for e in context.get("review_issues", [])):
+        return True
     return any(
         problem.startswith(("【設計】", "【組立】", "教材 計画の未解決 "))
         or bool(re.search(r"教材 ch[0-9]+ (?:learn-[0-9-]+ )?【(?:設計|組立)】", problem))

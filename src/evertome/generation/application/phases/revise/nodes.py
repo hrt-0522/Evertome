@@ -15,6 +15,7 @@ import shutil
 from typing import Any
 
 from evertome.common.files import digest, file_stamps, read_json, write_json_atomic
+from evertome.generation.application import review_returns as returns
 from evertome.generation.application.agents import MAX_ATTEMPTS
 from evertome.generation.application.checks import page_problems
 from evertome.generation.application.ledger import triage_candidates
@@ -115,8 +116,36 @@ def skip_judging(node_context: NodeContext) -> NodeResult:
 
 def pick_revision(node_context: NodeContext) -> NodeResult:
     store = services_of(node_context).revisions
-    item = store.next_accepted()
-    if item is None:
+    services = services_of(node_context)
+    progress = services.progress.progress()
+    design = services.plan.latest_design() or {}
+    # 保留章の再執筆を先に行う。先に仕上げ由来の部分修正を当てると、
+    # 査読時の原稿との一致を検証できなくなる。
+    held = (
+        {c.id for c in progress.chapters if c.status == "needs_human" and c.review_return}
+        if progress
+        else set()
+    )
+    accepted = [i for i in store.items() if i.status == "accepted"]
+    accepted.sort(
+        key=lambda i: (
+            not (i.kind == "rewrite" and i.source == "check" and held.intersection(i.pages)),
+            i.id,
+        )
+    )
+    for item in accepted:
+        if (
+            not progress
+            or item.source in ("human", "chat")
+            or not any(
+                ch.id in item.pages and returns.protected(services, ch, design)
+                for ch in progress.chapters
+            )
+        ):
+            break
+        store.start_fixing(item.id)
+        store.finish(item.id, False, "設計・組立の未解決または原稿変更のため保留", 1)
+    else:
         return NodeResult("none_left", **noted("revise_none_accepted"))
     if item.kind == "rewrite":
         return start_rewrite(node_context, item)
@@ -130,6 +159,7 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
             "attempt": item.attempts + 1,
             "round": 0,
             "gate_problems": [],
+            "review_issues": [],
             **NO_FAILURE,
             "error_streak": 0,
         },
@@ -158,6 +188,7 @@ def start_rewrite(node_context: NodeContext, item: RevisionItem) -> NodeResult:
             "attempt": attempts + 1,
             "round": 0,
             "gate_problems": [],
+            "review_issues": [],
             **NO_FAILURE,
             "error_streak": 0,
             "rewrite_reason": f"修正項目 {item.id}：{reason}",
@@ -185,6 +216,7 @@ def record_rewritten(node_context: NodeContext) -> NodeResult:
         assert progress is not None
         chapter = progress.find(chapter_id)
         chapter.status = "passed"
+        chapter.review_return = {}
         chapter.attempts = attempt
         put_note(chapter, note("chapter_rewritten", item=item_id))
         services.progress.save_progress(progress)
@@ -225,12 +257,19 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
     services = services_of(node_context)
     context = node_context.context
     chapter_id, attempt = context["chapter_id"], int(context["attempt"])
-    reason = failure_of(context) or "；".join(context.get("gate_problems", [])[:3])
+    reason = (
+        "；".join(context.get("gate_problems", []))
+        if context.get("review_issues")
+        else failure_of(context) or "；".join(context.get("gate_problems", [])[:3])
+    )
     base_attempt = services.revisions.find(context["revision_id"]).rewrite_base_attempt
     with services.lock.hold():
         progress = services.progress.progress()
         assert progress is not None
-        progress.find(chapter_id).attempts = attempt  # 次の試行の記録を別の置き場にする
+        ch = progress.find(chapter_id)
+        if ch.review_return and context.get("materials_digest"):
+            ch.review_return["materials"] = context["materials_digest"]
+        ch.attempts = attempt  # 次の試行の記録を別の置き場にする
         services.progress.save_progress(progress)
     item = services.revisions.finish(
         context["revision_id"],
@@ -326,7 +365,11 @@ def record_unfixed(node_context: NodeContext) -> NodeResult:
     services = services_of(node_context)
     context = node_context.context
     paths = paths_of(node_context)
-    reason = failure_of(context) or "；".join(context.get("gate_problems", [])[:3])
+    reason = (
+        "；".join(context.get("gate_problems", []))
+        if context.get("review_issues")
+        else failure_of(context) or "；".join(context.get("gate_problems", [])[:3])
+    )
     item = services.revisions.finish(
         context["revision_id"],
         False,
@@ -426,19 +469,21 @@ def revision_gate(node_context: NodeContext) -> NodeResult:
     context = node_context.context
     attempt, round_number = int(context["attempt"]), int(context["round"])
     rounds = rounds_of(node_context)
+    issues = [e for e in context.get("review_issues", []) if e["owner"] == "assembly"]
     problems = new_problems(node_context) + check_item_remains(node_context)
     for name, label in (("content", "内容の検査"), ("citations", "出典の検査")):
         review = rounds.round_file(context["revision_id"], attempt, round_number, name)
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
-            problems[:0] = quality.upstream(review)
+            issues.extend(returns.findings(review, name))
             if not review.get("item_resolved", False):
                 problems.append(
                     f"{label}：修正項目がまだ直っていない（{review.get('item_note', '')}）"
                 )
             if review.get("errors"):
                 problems.append(f"{label}：直しで入った誤り {len(review['errors'])} 件")
+    problems[:0] = [returns.describe(e) for e in issues]
     if materials_digest(node_context) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
     if reports := context.get("measurements"):
@@ -461,6 +506,7 @@ def revision_gate(node_context: NodeContext) -> NodeResult:
         "failed",
         updates={
             "gate_problems": problems,
+            "review_issues": issues,
             **NO_FAILURE,
             "failure_reason": "；".join(problems[:5]),
         },

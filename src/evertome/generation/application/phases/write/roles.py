@@ -43,6 +43,7 @@ from evertome.generation.application.reports import (
     WriterReport,
     schema_titled,
 )
+from evertome.generation.application.review_returns import describe
 from evertome.generation.application.services import paths_of, services_of, settings_of
 from evertome.generation.application.site import quality
 from evertome.generation.domain.evidence import fingerprint
@@ -66,6 +67,13 @@ def previous_results(node_context: NodeContext) -> dict[str, Any]:
     """前の周（同じ試行）か、前の試行の最後の周の指摘。"""
     store = services_of(node_context).chapter_rounds
     chapter_id, attempt, round_number = position(node_context)
+    if attempt == 1 and round_number == 1 and node_context.context.get("returned"):
+        return {
+            "reopen_reason": "再承認された設計に合わせ、本文・出典の指摘を直す。組立は変更しない。",
+            "gate_problems": [
+                describe(e) for e in node_context.context["returned"] if e["owner"] != "assembly"
+            ],
+        }
     rewrite_reason = node_context.context.get("rewrite_reason")
     if rewrite_reason and round_number <= 1:
         if not node_context.context.get("rewrite_continues"):
@@ -136,7 +144,25 @@ def handle_writer(node_context: NodeContext, report: WriterReport) -> NodeResult
 
 def writer_protected(node_context: NodeContext) -> list[Path]:
     paths = paths_of(node_context)
+    s = services_of(node_context)
+    chapter = node_context.context["chapter_id"]
+    progress = s.progress.progress()
+    others = (
+        [
+            path
+            for ch in [*progress.chapters, progress.cover]
+            if ch.id != chapter
+            for path in [
+                paths.chapter_dir(ch.id),
+                paths.code_dir / ch.id,
+                *s.files.figure_sources(ch.id),
+            ]
+        ]
+        if progress
+        else []
+    )
     return [
+        *others,
         paths.write_dir,
         paths.design_dir,
         paths.requirements_dir,

@@ -17,13 +17,19 @@ from evertome.entrypoints.observing import configure_span_files
 from evertome.generation.adapters.claude.login import AppLogin
 from evertome.generation.adapters.rendering.browser import BrowserRenderer
 from evertome.generation.adapters.storage.library import Library
-from evertome.generation.application.app import REVISE_GRAPH, has_revision_work, next_graph
+from evertome.generation.application.app import (
+    REVISE_GRAPH,
+    automatic_revision,
+    following,
+    next_graph,
+)
 from evertome.generation.application.books import commit_requirements, intake
 from evertome.generation.application.checks import page_problems
 from evertome.generation.application.phases.finish.nodes import groups_of
+from evertome.generation.application.review_returns import current, stopped
 from evertome.generation.application.site import quality
 from evertome.generation.application.site.rebuild import build_site_from_sources
-from evertome.generation.domain.evidence import fingerprint
+from evertome.generation.domain.evidence import fingerprint, plan_review_key
 
 Data = dict[str, Any]
 
@@ -51,17 +57,28 @@ async def generate(destination: Path, requirements: Data) -> Path:
     intake(services, False).edit_draft(requirements)
     commit_requirements(services, False)
     async with asyncio.timeout(7200):
-        for _ in range(6):
-            graph = next_graph(services)
-            if graph == REVISE_GRAPH and not has_revision_work(services):
-                break
-            runner = make_runner(book_app(book.root, graph), simulate=False)
-            result = await runner.start(graph, {})
-            if result.outcome not in ("planned", "written", "finished", "fixed"):
-                break
-            if graph != REVISE_GRAPH and next_graph(services) == graph:
-                break
+        await drive(book.root)
     return book.root
+
+
+async def drive(root: Path) -> None:
+    services = open_book(root)
+    graph = next_graph(services)
+    while not stopped(services):
+        if graph == REVISE_GRAPH and not automatic_revision(services):
+            break
+        runner = make_runner(book_app(root, graph), simulate=False)
+        result = await runner.start(graph, {})
+        upcoming = following(services, graph, result.status)
+        if upcoming is None:
+            if (
+                result.status != "completed"
+                or graph == REVISE_GRAPH
+                or not automatic_revision(services)
+            ):
+                break
+            upcoming = REVISE_GRAPH
+        graph = upcoming
 
 
 def calls(root: Path) -> list[Data]:
@@ -142,12 +159,62 @@ def plan_evidence(plan: Data, report: Data, valid: list[Data]) -> bool:
         or plan["errors"]
     ):
         return False
+    if "design" in report:
+        return approved_chain(plan, report, valid)
     rows = [a for a in valid if a["run"] == plan["run"]]
     return (
         any(a["role"] == "planner_outline" for a in rows)
         and set(plan["parts"]) <= {a["part"] for a in rows if a["role"] == "planner_detail"}
         and any(a["role"] == "plan_reviewer" and a["round"] == plan["round"] for a in rows)
     )
+
+
+def approved_chain(plan: Data, report: Data, valid: list[Data]) -> bool:
+    """採用版から各親版へ。未変更の部だけ親の証跡を使える。"""
+    if plan.get("design") != report["design"] or plan.get("outline") != report.get("outline"):
+        return False
+    seen = set()
+    while True:
+        run = plan["run"]
+        if run in seen or plan["errors"] or plan["requirements"] != report["requirements"]:
+            return False
+        seen.add(run)
+        rows = [a for a in valid if a["run"] == run]
+        if not any(
+            a["role"] == "plan_reviewer"
+            and a["round"] == plan["round"]
+            and a.get("review") == plan_review_key(plan)
+            for a in rows
+        ):
+            return False
+        outline = plan.get("outline_round")
+        if outline and not any(
+            a["role"] == "planner_outline" and a["round"] == outline for a in rows
+        ):
+            return False
+        details = plan.get("detail_runs", {})
+        if not set(details) <= set(plan["parts"]) or any(
+            not any(
+                a["role"] == "planner_detail" and a["part"] == part and a["round"] == turn
+                for a in rows
+            )
+            for part, turn in details.items()
+        ):
+            return False
+        if not plan.get("parent"):
+            return bool(outline and set(plan["parts"]) == set(details))
+        parents = [p for p in report["planning"] if p.get("design") == plan["parent"]]
+        if len(parents) != 1 or not (details or outline):
+            return False
+        parent = parents[0]
+        if (
+            parent["version"] + 1 != plan["version"]
+            or parent["parts"].keys() != plan["parts"].keys()
+            or (not outline and parent["outline"] != plan["outline"])
+            or any(parent["parts"][k] != v for k, v in plan["parts"].items() if k not in details)
+        ):
+            return False
+        plan = parent
 
 
 def finish_errors(groups: list[Data], finish: Data, valid: list[Data]) -> list[str]:
@@ -178,7 +245,7 @@ def verify(root: Path, rows: list[Data]) -> Data:
     valid = successful(rows)
     if any(a["source"] not in ("claude-agent-sdk", "openai-codex") for a in rows):
         problems.append("代役または由来不明の呼び出しを含む")
-    if not design or not requirements or design.get("unresolved"):
+    if not design or not requirements or design.get("unresolved") or not current(s, design):
         problems.append("要件・計画が不足または未解決")
     progress = s.progress.progress()
     finish = read_json(s.paths.finish_report_path, {})
@@ -189,6 +256,8 @@ def verify(root: Path, rows: list[Data]) -> Data:
     pending = [i.id for i in s.revisions.items() if i.status not in ("fixed", "declined")]
     if pending:
         problems.append("未解決の修正 " + ",".join(pending))
+    if progress and design and progress.design_version != f"v{design['version']:03d}":
+        problems.append("進捗と採用した設計の版が不一致")
     if progress is None or progress.cover.status != "passed":
         problems.append("表紙または進捗の合格記録がない")
     chapters = {}
@@ -221,6 +290,7 @@ def verify(root: Path, rows: list[Data]) -> Data:
             ):
                 problems.append(f"{chapter} 実測と査読の実行記録が対応しない")
             chapters[chapter] = dict(
+                feedback=progress.find(chapter).review_return if progress and status else {},
                 status=status,
                 accepted=verdict,
                 attempts=[
@@ -252,6 +322,7 @@ def verify(root: Path, rows: list[Data]) -> Data:
         passed=not problems,
         requirements=fingerprint(requirements),
         design=fingerprint(design),
+        outline=fingerprint(design.get("outline")),
         parts={p["part_id"]: fingerprint(p) for p in design.get("parts", [])},
         problems=list(dict.fromkeys(problems)),
         chapters=chapters,
@@ -277,6 +348,17 @@ def audit(root: Path) -> Data:
             for path in sorted((root / "runs").glob("*/quality-plan-*.json"))
             if path.stem.rsplit("-", 1)[1].isdigit()
         ]
+        # 同内容の別の成功記録で採用版を代用しない。
+        for plan in plans:
+            if plan.get("design"):
+                frozen = read_json(root / "design" / f"v{plan['version']:03d}.json", {})
+                if (
+                    not frozen
+                    or fingerprint(frozen) != plan["design"]
+                    or fingerprint(frozen["outline"]) != plan.get("outline")
+                    or {p["part_id"]: fingerprint(p) for p in frozen["parts"]} != plan["parts"]
+                ):
+                    plan["errors"].append("確定版と検査記録が不一致")
         report["planning"] = plans
         valid = successful(report["calls"])
         if not any(plan_evidence(r, report, valid) for r in plans):

@@ -123,6 +123,7 @@ class ChapterProgress(BaseModel):
     plan_digest: str  # 設計書の章の中身の印。変わったら書き直す
     status: ChapterStatus = "todo"
     attempts: int = 0  # 終えた試行の数
+    review_return: dict[str, Any] = Field(default_factory=dict)
     note: str = ""  # 最後の結果
     # 最後の結果の言い方の code と値（決まった文のとき。画面が言い直す。domain/node_notes.py・#470）
     note_code: str = ""

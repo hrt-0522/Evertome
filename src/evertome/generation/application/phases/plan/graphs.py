@@ -20,7 +20,7 @@ PLAN = Graph(
         Node(
             "load_requirements",
             "function",
-            ("ready", "missing"),
+            ("ready", "parts", "missing"),
             function="load_requirements",
             label="要件書を読む",
         ),
@@ -53,7 +53,7 @@ PLAN = Graph(
         Node(
             "freeze_design",
             "function",
-            ("frozen",),
+            ("frozen", "held"),
             function="freeze_design",
             label="設計書を確定する",
         ),
@@ -78,12 +78,14 @@ PLAN = Graph(
             function="review_error",
             label="試し直す",
         ),
+        Node("set_aside", "end", label="再計画を保留"),
         Node("planned", "end", label="設計書ができた"),
         Node("no_requirements", "end", label="要件書がない"),
         Node("failed", "end", label="エラーが続いた"),
     ),
     edges=(
         Edge("load_requirements", "ready", "outline"),
+        Edge("load_requirements", "parts", "pick_part"),
         Edge("load_requirements", "missing", "no_requirements"),
         Edge("outline", "done", "pick_part"),
         Edge("outline", "*", "outline_error"),
@@ -106,6 +108,7 @@ PLAN = Graph(
         Edge("route", "exhausted", "freeze_design", label="指摘を記録して確定"),
         Edge("route", "revise_outline", "outline", label="構成から直す"),
         Edge("route", "revise_parts", "pick_part", label="部だけ直す"),
+        Edge("freeze_design", "held", "set_aside"),
         Edge("freeze_design", "frozen", "planned"),
     ),
 )

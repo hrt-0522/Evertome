@@ -361,3 +361,31 @@ def test_code_changed_since_compares_with_the_newest_code_time(supervisor, launc
     assert supervisor.code_changed_since(4_999.0)
     assert not supervisor.code_changed_since(5_000.0)
     assert not supervisor.code_changed_since(6_000.0)
+
+
+async def test_watch_follows_review_returns_and_respects_stop(supervisor, launcher, book, run_plan):
+    from .test_review_returns import run, scenario
+
+    await run_plan(book.root)
+    log = []
+    agent = scenario(log, ["【組立】表示", "【設計】配置", "出典の記載"])
+    supervisor.start(book)
+    for graph in ("write", "plan", "write", "finish"):
+        assert launcher.spawned[-1] == (book.id, "run", graph)
+        await run(book.root, graph, agent)
+        launcher.finish(book)
+        if len(launcher.spawned) == 1:
+            supervisor.stop(book)
+            supervisor.tick_book(book)
+            assert len(launcher.spawned) == 1
+            supervisor.start(book)
+        else:
+            supervisor.tick_book(book)
+    supervisor.tick_book(book)
+    assert [row[2] for row in launcher.spawned] == ["write", "plan", "write", "finish", "revise"]
+    await run(book.root, "revise", agent)
+    launcher.finish(book)
+    supervisor.tick_book(book)
+    supervisor.tick_book(book)
+    assert len(launcher.spawned) == 5
+    assert open_book(book.root).progress.progress().find("ch01").status == "needs_human"
