@@ -20,6 +20,7 @@ from evertome.generation.adapters.storage.library import Library
 from evertome.generation.application.app import REVISE_GRAPH, has_revision_work, next_graph
 from evertome.generation.application.books import commit_requirements, intake
 from evertome.generation.application.checks import page_problems
+from evertome.generation.application.phases.finish.nodes import groups_of
 from evertome.generation.application.site import quality
 from evertome.generation.application.site.rebuild import build_site_from_sources
 from evertome.generation.domain.evidence import fingerprint
@@ -79,11 +80,13 @@ def calls(root: Path) -> list[Data]:
                         role=a.get("gen_ai.agent.name"),
                         source=a.get("evertome.agent.source", "unknown"),
                         model=a.get("gen_ai.response.model"),
+                        part=a.get("graphloop.context.current_part"),
                         chapter=a.get("graphloop.context.chapter_id"),
                         revision=a.get("graphloop.context.revision_id"),
                         attempt=a.get("graphloop.context.attempt"),
                         round=a.get("graphloop.context.round"),
                         outcome=a.get("graphloop.outcome"),
+                        review=a.get("evertome.review.sha256"),
                         validation=a.get("evertome.agent.validation"),
                         input=a.get("evertome.agent.input_sha256"),
                         output=a.get("evertome.agent.output_sha256"),
@@ -92,39 +95,97 @@ def calls(root: Path) -> list[Data]:
     return rows
 
 
+def final_evidence(
+    chapter: str, verdict: Data, valid: list[Data], pages: dict[str, list[str]]
+) -> bool:
+    """執筆は章、部分改稿は修正項目を実行単位とする。別の周の成功は流用しない。"""
+    revision = verdict.get("revision")
+    hashes = verdict.get("review_hashes", {})
+    if not verdict.get("passed") or not all(hashes.get(k) for k in ("content", "citations")):
+        return False
+    if revision and chapter not in pages.get(revision, []):
+        return False
+    prefix = "revision_" if revision else ""
+    expected = {
+        "fixer" if revision else "writer": None,
+        prefix + "content_reviewer": hashes["content"],
+        prefix + "citation_reviewer": hashes["citations"],
+    }
+    for row in valid:
+        if (
+            row["outcome"] == "done"
+            and row["chapter"] == (revision or chapter)
+            and (not revision or row["revision"] == revision)
+            and all(row[k] == verdict.get(k) for k in ("run", "attempt", "round"))
+            and row["role"] in expected
+            and row.get("review") == expected[row["role"]]
+        ):
+            del expected[row["role"]]
+    return not expected
+
+
+def successful(rows: list[Data]) -> list[Data]:
+    return [
+        a
+        for a in rows
+        if a["source"] in ("claude-agent-sdk", "openai-codex")
+        and a["model"]
+        and all(re.fullmatch("[0-9a-f]{64}", a[k] or "") for k in ("input", "output"))
+        and a["outcome"] == ("passed" if a["role"] == "plan_reviewer" else "done")
+    ]
+
+
+def plan_evidence(plan: Data, report: Data, valid: list[Data]) -> bool:
+    if (
+        plan["requirements"] != report["requirements"]
+        or plan["parts"] != report["parts"]
+        or plan["errors"]
+    ):
+        return False
+    rows = [a for a in valid if a["run"] == plan["run"]]
+    return (
+        any(a["role"] == "planner_outline" for a in rows)
+        and set(plan["parts"]) <= {a["part"] for a in rows if a["role"] == "planner_detail"}
+        and any(a["role"] == "plan_reviewer" and a["round"] == plan["round"] for a in rows)
+    )
+
+
+def finish_errors(groups: list[Data], finish: Data, valid: list[Data]) -> list[str]:
+    problems = []
+    expected = {"zz-cross": "cross_reviewer"}
+    for group in groups:
+        expected[group["id"] + "-text"] = "part_reviewer"
+        if group["figures"]:
+            expected[group["id"] + "-figures"] = "figure_reviewer"
+    reviews = {r["name"]: r for r in finish.get("reviews", [])}
+    for name, role in expected.items():
+        if name not in reviews or not any(
+            a["role"] == role
+            and a["run"] == finish.get("run")
+            and a["review"] == fingerprint(reviews[name])
+            for a in valid
+        ):
+            problems.append(f"{name} {role} の仕上げ記録が一致しない")
+    return problems
+
+
 def verify(root: Path, rows: list[Data]) -> Data:
     """コピー上でだけ再構築。欠けた証跡は実モデルの成功に数えない。"""
     s = replace(open_book(root), renderer=BrowserRenderer(offline=True))
     design = s.plan.latest_design() or {}
     requirements = s.intake.latest() or {}
     problems = []
-    roles = {
-        "planner_outline",
-        "planner_detail",
-        "plan_reviewer",
-        "part_reviewer",
-        "figure_reviewer",
-        "cross_reviewer",
-    }
-    valid = [
-        a
-        for a in rows
-        if a["source"] in ("claude-agent-sdk", "openai-codex")
-        and a["model"]
-        and a["input"]
-        and a["output"]
-        and a["outcome"] in ("done", "passed")
-    ]
+    valid = successful(rows)
     if any(a["source"] not in ("claude-agent-sdk", "openai-codex") for a in rows):
         problems.append("代役または由来不明の呼び出しを含む")
-    for role in sorted(roles - {a["role"] for a in valid}):
-        problems.append(f"{role} の実モデルの成功記録がない")
     if not design or not requirements or design.get("unresolved"):
         problems.append("要件・計画が不足または未解決")
     progress = s.progress.progress()
     finish = read_json(s.paths.finish_report_path, {})
     if not s.finish.completed() or not finish or finish.get("limitations"):
         problems.append("仕上げまたは全体査読が不完全")
+    if design:
+        problems += finish_errors(groups_of(s.paths, s.files, design), finish, valid)
     pending = [i.id for i in s.revisions.items() if i.status not in ("fixed", "declined")]
     if pending:
         problems.append("未解決の修正 " + ",".join(pending))
@@ -145,17 +206,18 @@ def verify(root: Path, rows: list[Data]) -> Data:
             required = {"writer", "content_reviewer", "citation_reviewer"}
             for name in sorted(required - {a["role"] for a in valid if a["chapter"] == chapter}):
                 problems.append(f"{chapter} {name} の実モデルの記録がない")
-            for reviewer in ["content", "citations"]:
-                review = s.chapter_rounds.latest_round_file(chapter, reviewer) or {}
-                if not review.get("passed") or not review.get("scope") or review.get("limitations"):
-                    problems.append(f"{chapter} {reviewer} の査読不足")
-            if quality.cases(detail) and not any(
-                a["run"] == verdict.get("run")
-                and a["role"] in ("content_reviewer", "revision_content_reviewer")
-                and a["chapter"] == (verdict.get("revision") or chapter)
-                and a["attempt"] == verdict.get("attempt")
-                and a["round"] == verdict.get("round")
-                for a in valid
+            # 実測教材は再構築時に採用した周の両査読を照合する。後の失敗周とは混ぜない。
+            if not quality.cases(detail):
+                for reviewer in ["content", "citations"]:
+                    review = s.chapter_rounds.latest_round_file(chapter, reviewer) or {}
+                    if (
+                        not review.get("passed")
+                        or not review.get("scope")
+                        or review.get("limitations")
+                    ):
+                        problems.append(f"{chapter} {reviewer} の査読不足")
+            elif not final_evidence(
+                chapter, verdict, valid, {i.id: i.pages for i in s.revisions.items()}
             ):
                 problems.append(f"{chapter} 実測と査読の実行記録が対応しない")
             chapters[chapter] = dict(
@@ -210,14 +272,14 @@ def audit(root: Path) -> Data:
             ),
         )
         report = verify(copy, calls(root))
-        plans = [read_json(path) for path in sorted((root / "runs").glob("*/quality-plan-*.json"))]
+        plans = [
+            dict(read_json(path), run=path.parent.name, round=int(path.stem.rsplit("-", 1)[1]))
+            for path in sorted((root / "runs").glob("*/quality-plan-*.json"))
+            if path.stem.rsplit("-", 1)[1].isdigit()
+        ]
         report["planning"] = plans
-        if not any(
-            r["requirements"] == report["requirements"]
-            and r["parts"] == report["parts"]
-            and not r["errors"]
-            for r in plans
-        ):
+        valid = successful(report["calls"])
+        if not any(plan_evidence(r, report, valid) for r in plans):
             report["problems"].append("確定要件と対応する計画検査の合格記録がない")
             report["passed"] = False
         return report

@@ -147,15 +147,31 @@ async def test_series_graph(book, run_plan, monkeypatch):
         a["source"] == "substitute" and a["output"] for a in proof["calls"]
     )
     assert proof["chapters"]["ch01"]["measurement"]["engine"] == "chromium"
+    # 判定器の正常系だけをメモリ上の架空の SDK 応答で確認。実行記録は変更しない。
+    from evertome.entrypoints import verify_learning
+
+    with monkeypatch.context() as scenario:
+        rows = [dict(row, source="claude-agent-sdk") for row in proof["calls"]]
+        scenario.setattr(verify_learning, "calls", lambda _: rows)
+        checked = audit(book)
+        assert checked["passed"], checked["problems"]
     assert not build_site_from_sources(s)
     report = json.loads((s.paths.write_dir / "measurements/ch01.json").read_text())
     assert report["observations"]["learn-1-1-1"][-1]["observed"]["median"] == 4.5
     detail = s.plan.latest_design()["parts"][0]["chapters"][0]
     asset = s.paths.stylesheet_path.parent / "series.js"
-    asset.write_text(asset.read_text().replace("mean: sum / count", "mean: sum"))
+    asset.write_text(asset.read_text().replace("mean: total / (1000 * count)", "mean: total"))
     assert any("再計算" in x for x in quality.measure(s.paths, "ch01", detail, s.renderer))
     asset.write_text("")
     assert quality.measure(s.paths, "ch01", detail, s.renderer)
+    receipt = s.paths.rounds_dir("ch01") / "1-2/quality.json"
+    saved = receipt.read_bytes()
+    changed = json.loads(saved)
+    changed["measurements"]["ch01"]["observations"] = {}
+    write_json_atomic(receipt, changed)
+    assert quality.approval_errors(s.paths, "ch01", detail)
+    receipt.write_bytes(saved)
+    assert not quality.approval_errors(s.paths, "ch01", detail)
     review = s.paths.rounds_dir("ch01") / "1-2/content.json"
     original = review.read_bytes()
     review.write_text("{}")
@@ -232,3 +248,142 @@ def test_union_diagnostics_never_echo_arbitrary_values():
     message = diagnostics(error.value, Answer)
     assert "SECRET" not in message and "文字列で指定" not in message
     assert "entries[0]" in message and "entries[1]" in message
+
+
+def test_only_explicit_observations_and_precise_trial_diagnostics():
+    p = Practice.model_validate(sample())
+    req = {
+        "constraints": ["数直線で値を動かすと平均と中央値が変わる", "個数は奇数。合計時間は短く"]
+    }
+    assert not unmet(req, [p])
+    assert not unmet({"theme": "平均的な読者がスライダーで音量を操作して試す"}, [])
+    assert not unmet({"theme": "初期値を動かして速度を比べる"}, [])
+    assert unmet({"goals": ["数直線で値を動かし、最大値と最小値を表示する"]}, [p])
+    for field, value, hint in [
+        ("values", [5, 3], "0〜4"),
+        ("values", [0, 2], "同じ"),
+        ("values", [2, 45], "範囲"),
+        ("values", [2, 3.5], "刻み"),
+        ("result", "8分", "result"),
+        ("options", ["8", "8.0"], "重複"),
+        ("options", ["7.9999999", "8"], "小数"),
+        ("correct", 0, "correct"),
+    ]:
+        q = deepcopy(p)
+        setattr(q.trials[0], field, value)
+        errors = practice_errors(q)
+        assert any("trials[0]" in e and hint in e for e in errors), errors
+
+
+def test_rounding_for_repeating_mean_and_decimal_steps():
+    p = Practice.model_validate(sample())
+    p.series.step = 0.1
+    p.trials[0].values = [2.1]
+    p.trials[0].result = "3.683333"
+    p.trials[0].options = ["3", "3.683333"]
+    assert not practice_errors(p)
+    p.trials[0].result = "3.68"
+    assert any("3.683333" in e and "result" in e for e in practice_errors(p))
+
+
+def test_final_proof_needs_both_reviews_in_the_accepted_run():
+    from evertome.entrypoints.verify_learning import final_evidence
+
+    verdict = dict(
+        run="finish-run",
+        attempt=2,
+        round=1,
+        revision="r0007",
+        passed=True,
+        review_hashes={"content": "a" * 64, "citations": "b" * 64},
+    )
+    rows = [
+        dict(
+            run="finish-run",
+            chapter="r0007",
+            revision="r0007",
+            attempt=2,
+            round=1,
+            role=role,
+            review=receipt,
+            outcome="done",
+        )
+        for role, receipt in [
+            ("fixer", None),
+            ("revision_content_reviewer", "a" * 64),
+            ("revision_citation_reviewer", "b" * 64),
+        ]
+    ]
+    assert final_evidence("ch03", verdict, rows, {"r0007": ["ch03"]})
+    assert not final_evidence("ch04", verdict, rows, {"r0007": ["ch03"]})
+    for field, value in [
+        ("run", "old"),
+        ("chapter", "ch03"),
+        ("revision", "r0006"),
+        ("attempt", 1),
+        ("round", 2),
+        ("role", "citation_reviewer"),
+        ("review", "a" * 64),
+        ("outcome", "error"),
+    ]:
+        assert not final_evidence(
+            "ch03", verdict, [*rows[:2], dict(rows[2], **{field: value})], {"r0007": ["ch03"]}
+        )
+
+
+def test_numeric_options_and_result_need_strings_without_echoing_input():
+    import pytest
+    from pydantic import ValidationError
+
+    from evertome.generation.application.validation import diagnostics
+
+    data = sample()
+    data["trials"][0].update(options=[12345678, "1"], result=12345678)
+    with pytest.raises(ValidationError) as exc:
+        Practice.model_validate(data)
+    message = diagnostics(exc.value, Practice)
+    assert "trials[0].options[0]" in message and "trials[0].result" in message
+    assert "引用符" in message and "12345678" not in message
+
+
+def test_plan_review_cannot_substitute_another_run_or_round():
+    from evertome.entrypoints.verify_learning import plan_evidence
+
+    report = dict(requirements="requirements", parts={"p1": "part"})
+    plan = dict(report, run="plan", round=3, errors=[])
+    rows = [
+        dict(run="plan", role="planner_outline"),
+        dict(run="plan", role="planner_detail", part="p1"),
+        dict(run="plan", role="plan_reviewer", round=3),
+    ]
+    assert plan_evidence(plan, report, rows)
+    for change in [dict(run="old"), dict(round=2), dict(role="planner_detail", part="p2")]:
+        assert not plan_evidence(plan, report, [*rows[:2], dict(rows[2], **change)])
+
+
+def test_decimal_midpoints_and_small_output_noise():
+    from decimal import Decimal
+
+    from evertome.generation.domain.series import displayed
+
+    assert displayed(-0.0000625) == Decimal("-0.000063")
+    assert displayed(0.0000625) == Decimal("0.000063")
+    assert displayed(0.1 + 0.2) == displayed(0.3)
+
+
+def test_finish_matches_required_groups_run_and_contents():
+    from evertome.entrypoints.verify_learning import finish_errors
+    from evertome.generation.domain.evidence import fingerprint
+
+    groups = [dict(id="p1", figures=[])]
+    reviews = [dict(name="p1-text"), dict(name="zz-cross")]
+    finish = dict(run="finish", reviews=reviews)
+    rows = [
+        dict(run="finish", role=role, review=fingerprint(review))
+        for role, review in zip(["part_reviewer", "cross_reviewer"], reviews, strict=True)
+    ]
+    assert not finish_errors(groups, finish, rows)
+    assert finish_errors([dict(id="p1", figures=["fig"])], finish, rows)
+    assert finish_errors(groups, dict(finish, run="other"), rows)
+    reviews[0]["summary"] = "changed"
+    assert finish_errors(groups, finish, rows)

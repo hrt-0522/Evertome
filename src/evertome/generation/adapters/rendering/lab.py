@@ -138,6 +138,8 @@ def check(job: dict[str, Any]) -> list[str]:
                 errors.append(
                     f"{spec['file']} 出力または図が設計と不一致。実測 "
                     f"{result['out'][:600]} 図 {result['png']}"
+                    "。浮動小数点は途中で丸めず、表示時に桁数を指定し、"
+                    "末尾のゼロ・改行も stdout に合わせる。計算式と図の順序も再検算する"
                 )
         browser.close()
     return errors

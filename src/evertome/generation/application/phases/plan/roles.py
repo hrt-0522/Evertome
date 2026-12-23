@@ -113,7 +113,7 @@ def review_prompt(node_context: NodeContext) -> str:
         outline.model_dump(),
         [detail.model_dump() for detail in store.details()],
         context.get("review_errors", []),
-        context.get("round", 1),
+        context.get("review_attempts", 0) + 1,
     )
 
 
@@ -124,7 +124,13 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
     errors = [error.model_dump() for error in review.errors]
     return NodeResult(
         "passed" if review.passed else "failed",
-        updates={"errors": errors, "review_errors": errors, "error_streak": 0},
+        updates={
+            "errors": errors,
+            "review_errors": errors,
+            "error_streak": 0,
+            "last_check": "review",
+            "review_attempts": node_context.context.get("review_attempts", 0) + 1,
+        },
         attributes={"book.review.errors": len(errors)},
         note=review.summary,
     )

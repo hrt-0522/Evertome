@@ -9,7 +9,7 @@ from typing import Any
 from playwright.sync_api import Error, Locator, Route, sync_playwright
 
 from evertome.generation.domain.design import Practice
-from evertome.generation.domain.series import LABELS, Series
+from evertome.generation.domain.series import LABELS, Series, displayed
 
 ROOT = "https://lesson.invalid/"
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'"
@@ -41,7 +41,8 @@ def observe(root: Locator, s: Series, data: list[float]) -> dict[str, float]:
         )
         actual = float(text[len(LABELS[key]) + 1 : -len(unit)])
         require(
-            abs(actual - expected) < 0.00000051, f"{key} 表示 {actual} と再計算 {expected} が不一致"
+            actual == float(displayed(expected)),
+            f"{key} 表示 {actual} と再計算 {expected} が不一致",
         )
         seen[key] = actual
     return seen

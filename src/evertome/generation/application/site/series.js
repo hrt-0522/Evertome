@@ -10,20 +10,24 @@
     count: "個数",
     change: "最後と最初の差",
   };
-  const fmt = (n) => String(+n.toFixed(6));
+  const decimal = new Intl.NumberFormat("en-US", {
+    useGrouping: false,
+    maximumFractionDigits: 6,
+  });
+  const fmt = (n) => decimal.format(n).replace(/^-0$/, "0");
   function measure(data) {
     const sorted = [...data].sort((a, b) => a - b),
       count = data.length,
       mid = Math.floor(count / 2);
     const min = sorted[0],
       max = sorted[count - 1],
-      sum = data.reduce((a, b) => a + b, 0);
+      total = data.reduce((a, b) => a + Math.round(b * 1000), 0);
     const median =
       count % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
     return {
-      mean: sum / count,
+      mean: total / (1000 * count),
       median,
-      sum,
+      sum: total / 1000,
       min,
       max,
       range: max - min,

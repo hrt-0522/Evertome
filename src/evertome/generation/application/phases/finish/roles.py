@@ -38,6 +38,7 @@ from evertome.generation.application.phases.finish.schemas import (
 )
 from evertome.generation.application.reports import schema_titled
 from evertome.generation.application.services import paths_of
+from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
@@ -47,14 +48,13 @@ def make_review_handler(model: type[BaseModel], kind: str):
     @receives(model)
     def handle(node_context: NodeContext, review: BaseModel) -> NodeResult:
         name, title = review_name(node_context, kind)
-        write_json_atomic(
-            review_path(paths_of(node_context), name),
-            {"title": title.text(), **review.model_dump()},
-        )
+        saved = {"title": title.text(), **review.model_dump()}
+        write_json_atomic(review_path(paths_of(node_context), name), saved)
         count = len(review.findings)  # type: ignore[attr-defined]
         return NodeResult(
             "done",
             updates={"error_streak": 0},
+            attributes={"evertome.review.sha256": fingerprint({"name": name, **saved})},
             **noted("finish_review_done", title=title, count=count),
         )
 

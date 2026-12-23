@@ -329,6 +329,8 @@ def check_chapter(
     entries: list[LedgerEntry],
     renderer: Renderer,
     video_builder: VideoBuilder | None = None,
+    *,
+    save_measurements: bool = False,
 ) -> list[str]:
     """機械で確かめられる条件をすべて見て、不合格の理由を返す（空なら合格）。
 
@@ -336,6 +338,9 @@ def check_chapter(
     """
     plan = chapter_plan(design, chapter_id)
     problems = manuscript_problems(paths, chapter_id, entries)
+    if save_measurements and plan.detail.get("quality_version"):
+        # 正式検査だけが古い実測を失効させる。章コマンドは成功・失敗とも記録を変えない。
+        (paths.write_dir / "measurements" / f"{chapter_id}.json").unlink(missing_ok=True)
     if not paths.draft_path(chapter_id).exists():
         return problems
 
@@ -348,9 +353,9 @@ def check_chapter(
     if plan.detail.get("quality_version"):
         problems += quality.gaps(design)
         if not build_problems:
-            problems += quality.measure(paths, chapter_id, plan.detail, renderer)
-        else:
-            (paths.write_dir / "measurements" / f"{chapter_id}.json").unlink(missing_ok=True)
+            problems += quality.measure(
+                paths, chapter_id, plan.detail, renderer, save=save_measurements
+            )
     for source in files.figure_sources(chapter_id):
         text = source.read_text(encoding="utf-8")
         check_markup(text, f"図 {source.name} ", FIGURE_FONT_SIZES, problems)
@@ -368,7 +373,9 @@ def check_chapter(
     return list(dict.fromkeys(problems))
 
 
-def machine_check(services: BookServices, chapter_id: str) -> list[str]:
+def machine_check(
+    services: BookServices, chapter_id: str, *, save_measurements: bool = False
+) -> list[str]:
     """1 章の書き出しと機械の検査（関門と、執筆が動かす textbook chapter の両方が使う）。"""
     paths = services.paths
     design = services.plan.latest_design()
@@ -382,6 +389,7 @@ def machine_check(services: BookServices, chapter_id: str) -> list[str]:
         services.ledger.entries(),
         services.renderer,
         services.video_builder,
+        save_measurements=save_measurements,
     )
 
 
@@ -401,7 +409,10 @@ def page_problems(services: BookServices, pages: list[str]) -> list[str]:
     chapters = chapter_pages(design, pages)
     problems: list[str] = []
     for chapter_id in chapters:
-        problems += [f"{chapter_id}：{problem}" for problem in machine_check(services, chapter_id)]
+        problems += [
+            f"{chapter_id}：{problem}"
+            for problem in machine_check(services, chapter_id, save_measurements=True)
+        ]
     others = [page for page in pages if page not in chapters]
     if others:
         problems += rebuild_site(services)  # 表紙・付録も、ページと CSS を一緒に作り直す（#82）

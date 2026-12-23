@@ -267,3 +267,63 @@ def test_book_wide_rules_redo_every_part():
         "p1",
         "p2",
     ]
+
+
+async def test_mechanical_retries_leave_review_budget_and_recheck_owner(book, run_plan):
+    visits = []
+    reviews = []
+
+    def responder(options, prompt, services):
+        schema = options.output_format["schema"]["title"]
+        if schema == "PlanReview":
+            reviews.append(prompt)
+            if len(reviews) == 3:
+                return dict(errors=[], summary="初見で解ける")
+            return dict(
+                errors=[
+                    dict(
+                        target="p2",
+                        location="ch03",
+                        problem=f"査読指摘{len(reviews)}",
+                        fix="答えを隠す",
+                    )
+                ],
+                summary="要修正",
+            )
+        data = simulated.respond(options, prompt, services)
+        if schema == "PartDetail":
+            visits.append((data["part_id"], prompt))
+            if data["part_id"] == "p2" and sum(part == "p2" for part, _ in visits) <= 2:
+                data["chapters"][0]["sections"][0]["points"][0]["practice"]["mode"] = "unknown"
+        return data
+
+    assert (await run_plan(book, responder)).outcome == "planned"
+    assert [part for part, _ in visits] == ["p1"] + ["p2"] * 5
+    assert len(reviews) == 3 and "査読指摘2" in reviews[-1]
+    assert "査読指摘2" in visits[-1][1] and "査読指摘1" not in visits[-1][1]
+    assert not open_book(book).plan.latest_design()["unresolved"]
+
+
+async def test_machine_limit_preserves_last_unchecked_review(book, run_plan):
+    reviews = 0
+
+    def responder(options, prompt, services):
+        nonlocal reviews
+        schema = options.output_format["schema"]["title"]
+        if schema == "PlanReview":
+            reviews += 1
+            return dict(
+                errors=[dict(target="p2", location="ch03", problem=f"未確認{reviews}", fix="直す")],
+                summary="残件あり",
+            )
+        data = simulated.respond(options, prompt, services)
+        if schema == "PartDetail" and reviews == MAX_ROUNDS - 1:
+            data["chapters"][0]["sections"][0]["points"][0]["practice"]["mode"] = "unknown"
+        return data
+
+    assert (await run_plan(book, responder)).outcome == "planned"
+    assert reviews == MAX_ROUNDS - 1
+    assert len(list((book / "runs").glob("*/quality-plan-*.json"))) == 2 * MAX_ROUNDS - 1
+    issues = open_book(book).plan.latest_design()["unresolved"]
+    assert len(issues) >= 2 and issues[-1]["problem"] == f"未確認{reviews}"
+    assert all(i["problem"] != "未確認1" for i in issues)
