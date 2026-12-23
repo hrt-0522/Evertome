@@ -465,3 +465,72 @@ async def test_plan_repairs_order_and_layout_before_writing(book, run_plan):
     assert (
         point["svg"]["position"] == "before" and point["practice"]["answer_order"] == "reason-first"
     )
+
+
+def test_parallel_conditions_need_a_shared_decision():
+    from evertome.generation.domain.design import Explanation, reader_errors
+
+    point = Explanation.model_validate(queue())
+
+    def flagged(*labels):
+        point.svg.labels = list(labels)
+        return any("branches" in e for e in reader_errors(point, ""))
+
+    assert flagged("個数を調べる", "個数が奇数なら、中央を取る", "個数が偶数なら、中央二つを平均")
+    assert flagged("信号が赤なら、停止", "信号が青なら、進む")
+    assert not flagged("個数が奇数なら、中央を取る", "答えを記す")
+    assert not flagged("初めてなら、例を読む", "慣れているなら、先へ進む")
+    assert not flagged("箱が空なら、補充", "ふたが開いているなら、閉める")
+    assert not flagged("値が正なら、倍にする", "値が正なら、記録")
+    assert not flagged("値が負なら、符号を変える", "次に値が正なら、計算する")
+    assert not flagged("値が空の場合は入力", "次に値が不正の場合は修正")
+    assert not flagged("図が必要なら、確認", "表が必要なら、確認")
+    assert not flagged("あなたが初心者なら、最初から読む", "あなたが経験者なら、飛ばす")
+    assert not flagged("点が並ぶようにならべる", "点が重ならないよう調整")
+
+
+def test_figure_order_without_explicit_fields():
+    from evertome.generation.domain.design import Explanation, Outline, check_outline, reader_errors
+
+    data = simulated.outline("")
+    point = Explanation.model_validate(queue())
+    point.practice.mode = "paper"
+    for text, expected in [
+        ("図の手順を上から順に紙に書きながら進めます", True),
+        ("手順の図のあとに、別の条件で解く紙上の問題を置く", True),
+        ("図の後に演習を置く", True),
+        ("図のあとは参考文献です。次章は紙上の問題から始めます", False),
+        ("図のあとに演習を置くなら、余白を設ける", False),
+        ("図のあとに演習を置かない", False),
+        ("図の手順を紙に書くなら、余白を残しましょう", False),
+        ("紙上の問題を解いたあとに手順の図で確認する", False),
+    ]:
+        data["parts"][0]["chapters"][0]["interactions"] = [dict(mode="paper", requirement=text)]
+        errors = check_outline(Outline.model_validate(data))
+        assert any("figure_position=before" in e for e in errors) == expected, text
+        point.practice.action = text
+        assert any("svg.position" in e for e in reader_errors(point, "")) == expected, text
+
+
+async def test_implicit_diagram_constraints_return_to_detail(book, run_plan):
+    visits = []
+
+    def plan(options, prompt, services):
+        data = simulated.respond(options, prompt, services)
+        if options.output_format["schema"]["title"] == "PartDetail" and data["part_id"] == "p1":
+            visits.append(prompt)
+            point = queue()
+            point["practice"].update(
+                mode="paper", action="図の手順を上から順に紙に書きながら進めます"
+            )
+            labels = ["人数を調べる", "人数が定員未満なら、案内", "人数が定員以上なら、待機"]
+            if len(visits) == 1:
+                point["svg"]["labels"] = labels
+            else:
+                point["svg"].update(position="before", labels=labels[:1], branches=labels[1:])
+            data["chapters"][0]["sections"][0]["points"] = [point]
+        return data
+
+    assert (await run_plan(book, plan)).outcome == "planned"
+    assert len(visits) == 2 and "branches" in visits[-1] and "svg.position" in visits[-1]
+    assert not open_book(book).plan.latest_design()["unresolved"]

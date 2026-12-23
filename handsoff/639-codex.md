@@ -14,3 +14,10 @@
 - ruff check と format --check（src tests scripts）、pyright、lint-imports（14契約）、node --check（inline.js、series.js）、git diff --check に合格。scripts/build_docs_data.py で生成差分なし。差分をレビューし最新 main と分岐元の一致を確認。
 - 関連範囲に限定しフルスイート未実施。依頼により外部 AI・実モデルの実行、マージ、Ready 化、運用反映、配信は行わない。
 - 残件の Issue は [#639](https://github.com/hrt-0522/Evertome/issues/639)。Draft PR の URL と CI 結果は同 Issue に追記。次は依頼元が差分を確認して取り込みを判断する。
+
+## 2026-12-23 06:37 UTC — [Draft #640](https://github.com/hrt-0522/Evertome/pull/640) 追加レビュー
+
+- [再開宣言](https://github.com/hrt-0522/Evertome/issues/639#issuecomment-7982408893)。同じ Cloud とブランチで、PR 先頭 6a5e0eb と作業ツリーの一致を確認。修正前は「個数が奇数なら、…」「個数が偶数なら、…」の直列と、図の手順を紙に書きながら進む指定が通った。新しい欄を省いた代役グラフでも誤った図が初回で確定し、追加試験3件が失敗した。
+- 既存の条件語の個数だけでは順次手順も誤検出した。隣り合うラベルの対象と条件を比較し、読者への仮定、単一条件、対象の違う処理や「次に」などを区別する。図の先行指定は構成の要件抜粋と細分化の各項目を同じ規則で調べる。「手順の図のあとに、…紙上の問題」も対象。否定や仮定、文をまたいだ偶然の一致を対照例にした。
+- 修正後の pytest は計画・代役グラフ・数列の対象44件、旧設計の再構築を含む教材の対象5件（1件重複）、文書リンク2件が合格。Chromium で JS 有効・無効を確認。旧設計は直列・図が後のまま再生成され、従来の実測記録の扱いも維持した。Ruff、Pyright、lint-imports（14契約）、git diff --check に合格。フルスイートは対象外。実モデル、運用、既存書籍には触れていない。
+- 語句の検出は明示的な表現に限定する。離れた条件、主語の省略や意味上の排他性は引き続き査読で確認する。残件は [#639](https://github.com/hrt-0522/Evertome/issues/639)。通常 push 後に Draft CI を確認して同 Issue に追記し、依頼元へ判断を引き継ぐ。

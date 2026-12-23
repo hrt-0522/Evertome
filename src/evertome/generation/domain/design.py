@@ -640,6 +640,45 @@ def cover_plan(outline: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any],
     return {"id": "front", "title": "表紙"}, chapter, detail
 
 
+def figure_first(text: str) -> bool:
+    """図を前提にした作業と、図の直後に解く指定を一つの文の中で探す。"""
+    for sentence in re.split(r"[。！？!?\n]", text):
+        match = re.search(
+            r"図(?:を|で手順を)(?:見て|読んで|確認して)から"
+            r"|図の(?:あと|後|直後)に.{0,40}?(?:紙上の問題|演習|練習問題|設問|問題を解)"
+            r"|図の手順を.{0,20}?紙に(?:書き|写し)ながら(?:進め|解|計算)",
+            sentence,
+        )
+        if match and not re.match(
+            r"[^、,]{0,16}(?:なら(?:ば)?[、, ]|としたら|の場合は|置かない|設けない|配置しない)",
+            sentence[match.end() :],
+        ):
+            return True
+    return False
+
+
+def parallel_conditions(labels: list[str]) -> bool:
+    """単独の「なら」は仮定や順次手順にも現れる。同じ判断対象の別条件を探す。"""
+    previous = None
+    for label in labels:
+        condition = re.match(
+            r"([^、,。]+?)(の場合|のとき|の時は|ならば|なら(?=[、,：:\s]|$))", label
+        )
+        if not condition or label.startswith(("次に", "その後", "続いて", "あなた", "読者")):
+            previous = None
+            continue
+        parts = re.split("[がは]", condition[1], maxsplit=1)
+        if len(parts) == 1 and condition[2] == "なら":
+            # 「初めてなら」のような読者への助言から分岐を推定しない。
+            previous = None
+            continue
+        subject, value = parts if len(parts) == 2 else ("", parts[0])
+        if previous and previous[0] == subject and previous[1] != value:
+            return True
+        previous = (subject, value)
+    return False
+
+
 def check_outline(outline: Outline) -> list[str]:
     problems = []
     chapters = [chapter for part in outline.parts for chapter in part.chapters]
@@ -662,9 +701,7 @@ def check_outline(outline: Outline) -> list[str]:
                 need.unit or need.metrics or need.answer_order == "ascending-first"
             ):
                 problems.append(f"{where} 数列の単位・観測量・自動昇順は series に指定")
-            if need.figure_position != "before" and re.search(
-                "図(?:を|で手順を)(?:見て|読んで|確認して)から", need.requirement
-            ):
+            if need.figure_position != "before" and figure_first(need.requirement):
                 problems.append(f"{where} 図を先に見る指定を figure_position=before に反映")
             if need.layout != "branch" and re.search("図で場合分け|分岐図", need.requirement):
                 problems.append(f"{where} 分岐図の指定を layout=branch に反映")
@@ -744,12 +781,23 @@ def reader_errors(point: Explanation, style: str) -> list[str]:
         texts["svg.description"] = svg.description
         if any(editorial(label) for label in [*svg.labels, *svg.branches]):
             errors.append("【設計】図の手順・分岐から編集指示を除く")
-        if sum(bool(re.search("の場合|のとき|の時は|ならば", label)) for label in svg.labels) >= 2:
+        if parallel_conditions(svg.labels):
             errors.append("【設計】場合別の手順は直列の labels から並列の branches に移す")
         if (
             point.practice
             and svg.position == "after"
-            and re.search("図を(?:見て|読んで|確認して)から", point.reason + point.practice.action)
+            and any(
+                figure_first(text)
+                for text in (
+                    point.reason,
+                    point.goal,
+                    point.topic,
+                    svg.description,
+                    point.practice.anchor,
+                    point.practice.action,
+                    point.practice.observe,
+                )
+            )
         ):
             errors.append("【設計】図を先に読むなら svg.position を before にする")
         if diagram_instruction(point.svg.description):

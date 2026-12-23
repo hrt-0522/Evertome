@@ -842,8 +842,9 @@ def test_reader_answers_are_closed_until_requested(tmp_path, mode):
         )
 
 
+@pytest.mark.parametrize("legacy", [False, True])
 @needs_tools("chromium")
-def test_paper_only_formal_measurement_and_rebuild(tmp_path):
+def test_paper_only_formal_measurement_and_rebuild(tmp_path, legacy):
     from evertome.generation.adapters.rendering.browser import BrowserRenderer
     from evertome.generation.application.site import quality
     from evertome.generation.application.site.lessons import insert
@@ -854,6 +855,14 @@ def test_paper_only_formal_measurement_and_rebuild(tmp_path):
     point = detail["sections"][0]["points"][0]
     point["practice"]["mode"] = "paper"
     point.update(kinds=["svg"], svg=SVG)
+    if legacy:
+        # 新規計画では差し戻す直列の条件と図先行の指示も、確定済みなら改変しない。
+        detail["quality_version"] = 1
+        point["practice"]["action"] = "図の手順を上から順に紙に書きながら進めます"
+        point["svg"] = dict(
+            labels=["天気が雨なら、傘を持つ", "天気が晴れなら、帽子をかぶる"],
+            description="天気と持ち物の関係です。",
+        )
     fragment = intro + marker.replace("compare", "paper")
     write_text(paths.draft_path("ch01"), fragment)
     renderer = BrowserRenderer(offline=True)
@@ -863,7 +872,11 @@ def test_paper_only_formal_measurement_and_rebuild(tmp_path):
     write_text(page, '<meta charset="utf-8">' + html)
     assert not quality.measure(paths, "ch01", detail, renderer, save=True)
     report = json.loads((paths.write_dir / "measurements/ch01.json").read_text())
-    assert [v["action"] for v in report["observations"]["learn-1-1-1"]] == ["static", "paper"]
+    if legacy:
+        assert html.index("learn-1-1-1") < html.index("lesson-diagram")
+        assert "learn-1-1-1" not in report["observations"]
+    else:
+        assert [v["action"] for v in report["observations"]["learn-1-1-1"]] == ["static", "paper"]
     page.write_text(page.read_text().replace("<details", "<p>先出し</p><details", 1))
     assert quality.measure(paths, "ch01", detail, renderer, release=True)
     rebuilt, errors = insert(paths, "ch01", detail, fragment, None)
