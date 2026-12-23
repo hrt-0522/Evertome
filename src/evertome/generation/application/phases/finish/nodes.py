@@ -337,6 +337,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
     check_items = [item.id for item in import_check_candidates(services)]
     report = {
         "created_at": now_iso(),
+        "run": node_context.run_id,
         "reviews": reviews,
         "automatic": findings.get("automatic", []),
         "finisher": finisher,

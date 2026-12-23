@@ -9,7 +9,7 @@ from evertome.common.files import read_json, write_json_atomic
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.ports import Renderer
-from evertome.generation.domain.series import normalized
+from evertome.generation.domain.series import displayed, normalized
 
 Data = dict[str, Any]
 
@@ -47,7 +47,13 @@ def stamp(paths: BookPaths, chapter: str, detail: Data) -> Data:
 
 
 def measure(
-    paths: BookPaths, chapter: str, detail: Data, renderer: Renderer, *, release: bool = False
+    paths: BookPaths,
+    chapter: str,
+    detail: Data,
+    renderer: Renderer,
+    *,
+    release: bool = False,
+    save: bool = False,
 ) -> list[str]:
     tests = cases(detail)
     if not tests:
@@ -71,7 +77,7 @@ def measure(
     )
     if release:
         errors += approval_errors(paths, chapter, detail, report)
-    else:
+    elif save:
         write_json_atomic(paths.write_dir / "measurements" / f"{chapter}.json", report)
     return [f"教材 {chapter} {e}" for e in errors]
 
@@ -95,6 +101,22 @@ def approval_errors(
         return ["査読の周の記録が不足"]
     files = directory / position
     reviews = [read_json(files / f"{key}.json", {}) for key in ("content", "citations")]
+    if "review_hashes" in accepted:
+        receipt = read_json(files / "quality.json", {})
+        if receipt.get("records", {}).get(chapter) != accepted or receipt.get("problems"):
+            return ["合格した周の実測・査読の記録が一致しない"]
+        measured = receipt.get("measurements", {}).get(chapter, {})
+        if (
+            measured.get("engine") != "chromium"
+            or measured.get("errors") != []
+            or any(measured.get(k) != accepted[k] for k in ("draft", "design"))
+            or fingerprint(measured.get("observations")) != accepted.get("observed")
+        ):
+            return ["合格した周の操作実測が不足または変更された"]
+        if accepted["review_hashes"] != dict(
+            content=fingerprint(reviews[0]), citations=fingerprint(reviews[1])
+        ):
+            return ["査読の指紋が不一致"]
     if fingerprint(reviews) != accepted.get("reviews") or review_errors(
         chapter, cases(detail), *reviews
     ):
@@ -123,7 +145,8 @@ def instructions(reports: Data) -> str:
 各教材の実測を独立に検算し、直前の本文との対応、単位と誤解を点検。
 learning_checks に章 chapter と教材 id ごとに本文の anchor、
 誤答の原因 diagnosis、別条件に応用できる理由 transfer、
-series では targets 順の再計算値 actual（数値2個。他は空）を返す。
+series は各試行を初期列から独立に計算し、最後に小数第7位を四捨五入。
+targets 順に actual（引用符なしの数値2個。他は空）を返す。
 操作不能・未達・不足は errors に残す。未確認事項がない場合 limitations は空文字にする。
 """ + json.dumps(reports, ensure_ascii=False)
 
@@ -155,9 +178,13 @@ def review_errors(chapter: str, tests: list[Data], content: Data, citations: Dat
             continue
         actual = check["actual"]
         if len(actual) != 2 or any(
-            abs(v - float(t["result"])) > 0.000001 for v, t in zip(actual, p["trials"], strict=True)
+            abs(v) > 1e8 or displayed(v) != displayed(float(t["result"]))
+            for v, t in zip(actual, p["trials"], strict=True)
         ):
-            errors.append(f"{key} の査読値と結果が不一致。実測を再計算")
+            errors.append(
+                f"{key} の査読値と結果が不一致。各試行を初期列から再計算し"
+                " targets 順に小数6桁で actual に記入"
+            )
     return errors
 
 
@@ -197,6 +224,7 @@ def assess(
                 draft=report.get("draft"),
                 observed=fingerprint(report.get("observations")),
                 reviews=fingerprint([content, citations]),
+                review_hashes=dict(content=fingerprint(content), citations=fingerprint(citations)),
             )
     for chapter, item in records.items():
         item["passed"] = not problems

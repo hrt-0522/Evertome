@@ -183,7 +183,9 @@ async def run_session(
         outcome.num_turns = result.num_turns
         outcome.cost_usd = result.total_cost_usd
         outcome.usage = result.usage or {}
-        outcome.models = list((result.model_usage or {}).keys())
+        outcome.models = list((result.model_usage or {}).keys()) or list(
+            dict.fromkeys(turn.model for turn in outcome.turns if turn.model)
+        )
         outcome.duration_ms = result.duration_ms
         outcome.api_error_status = result.api_error_status
         outcome.subtype = result.subtype

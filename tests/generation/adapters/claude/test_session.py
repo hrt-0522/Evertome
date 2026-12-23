@@ -109,3 +109,10 @@ async def test_timeout_after_the_session_started_is_still_an_error(monkeypatch, 
         monkeypatch, tmp_path, [init], raise_after=Exception("Control request timeout: initialize")
     )
     assert outcome.status == "error"
+
+
+async def test_model_from_response_only_when_usage_missing(monkeypatch, tmp_path):
+    result = result_message(model_usage=None)
+    assert not (await run_with(monkeypatch, tmp_path, [result])).models
+    observed = await run_with(monkeypatch, tmp_path, [assistant("m1", 3), result])
+    assert observed.models == ["claude-opus-5-5"]

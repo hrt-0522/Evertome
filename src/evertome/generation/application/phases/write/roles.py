@@ -45,6 +45,7 @@ from evertome.generation.application.reports import (
 )
 from evertome.generation.application.services import paths_of, services_of, settings_of
 from evertome.generation.application.site import quality
+from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
@@ -196,17 +197,19 @@ def make_review_handler(name: str):
     @receives(Review)
     def handle(node_context: NodeContext, review: Review) -> NodeResult:
         chapter_id, attempt, round_number = position(node_context)
+        saved = {**review.model_dump(), "passed": review.passed}
         services_of(node_context).chapter_rounds.save_round_file(
             chapter_id,
             attempt,
             round_number,
             name,
-            {**review.model_dump(), "passed": review.passed},
+            saved,
         )
         return NodeResult(
             "done",
             updates={"error_streak": 0},
             attributes={
+                "evertome.review.sha256": fingerprint(saved),
                 f"book.review.{name}.passed": review.passed,
                 f"book.review.{name}.errors": len(review.errors),
             },

@@ -53,6 +53,11 @@ def diagnostics(error: ValidationError, model: type[BaseModel]) -> str:
         else:
             rank = 2 if e["type"] in ("string_type", "model_type") else 1
             fix = RULES.get(e["type"], "型・範囲と関連項目の整合を出力仕様に合わせる")
+        if e["type"] == "string_type" and (".options[" in path or path.endswith(".result")):
+            rank = 1
+            fix = (
+                "options と result は引用符付き文字列。series なら単位なしの数値を小数6桁以内にする"
+            )
         hints.append((rank, path or "全体", fix))
     lines = []
     for rank, path, fix in sorted(hints, key=lambda h: h[0]):

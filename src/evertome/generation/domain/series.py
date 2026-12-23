@@ -1,9 +1,9 @@
 """順序のある観測データ。式の評価や原稿側のプログラムを必要としない。"""
 
-import math
 import re
 import statistics
 import unicodedata
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -38,26 +38,36 @@ class Series(BaseModel, extra="forbid", allow_inf_nan=False):
     def contains(self, value: float) -> bool:
         if not self.low <= value <= self.high:
             return False
-        n = (value - self.low) / self.step
-        return abs(n - round(n)) < 1e-6
+        return (
+            round(value, 3) == value
+            and (round(value * 1000) - round(self.low * 1000)) % round(self.step * 1000) == 0
+        )
 
     def changed(self, values: list[float]) -> list[float]:
         data = self.data.copy()
         if len(values) == 1:
             data.append(values[0])
-        elif len(values) == 2 and 0 <= values[0] < len(data) and float(values[0]).is_integer():
+        elif len(values) == 2:
+            if not (0 <= values[0] < len(data) and float(values[0]).is_integer()):
+                raise ValueError(f"values[0] は0始まりの位置。0〜{len(data) - 1} の整数を指定")
             data[int(values[0])] = values[1]
         else:
             raise ValueError("条件は [追加値] または [0始まりの位置, 変更後の値]")
-        if not self.contains(values[-1]) or data == self.data:
-            raise ValueError("範囲と刻みに合う別の値にする")
+        if not self.low <= values[-1] <= self.high:
+            raise ValueError(f"変更・追加する値を範囲 {self.low}〜{self.high} に収める")
+        if not self.contains(values[-1]):
+            raise ValueError(f"{self.low} から刻み {self.step} の倍数だけ進めた値にする")
+        if data == self.data:
+            raise ValueError("変更前と同じ値。別の値にするか追加なら [追加値] だけを指定")
         return data
 
     def measure(self, data: list[float]) -> dict[str, float]:
+        # 刻みの最小単位で加算し、表示直前まで丸めない。
+        total = sum(round(x * 1000) for x in data)
         results = dict(
-            mean=statistics.mean(data),
+            mean=total / (1000 * len(data)),
             median=statistics.median(data),
-            sum=sum(data),
+            sum=total / 1000,
             min=min(data),
             max=max(data),
             range=max(data) - min(data),
@@ -71,45 +81,72 @@ def normalized(text: str) -> str:
     return re.sub(r"[\W\d_]+", "", unicodedata.normalize("NFKC", text).casefold())
 
 
+def displayed(value: float) -> Decimal:
+    """表示の小数6桁に合わせる。負の中点も絶対値の大きい側へ丸める。"""
+    return Decimal(str(value)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
+
+
 def series_errors(p: "Practice") -> list[str]:
     s = p.series
     if not s:
         return ["series の初期データ、範囲、観測量がない"]
-    errors = []
     if (
         s.high <= s.low
-        or not all(s.contains(v) for v in [*s.data, s.high])
-        or len(set(s.metrics)) != len(s.metrics)
-        or set(s.targets) - set(s.metrics)
-        or any(round(v, 3) != v for v in (s.low, s.high, s.step))
+        or any(round(x, 3) != x for x in (s.low, s.high, s.step))
+        or not s.contains(s.high)
     ):
-        return ["数列の初期値・範囲・刻み（小数3桁まで）・観測量を確認"]
+        return ["low < high とし、low から step の整数倍で high に届く小数3桁以内の範囲にする"]
+    errors = [
+        f"data[{i}] を {s.low}〜{s.high} の刻み {s.step} にそろえる"
+        for i, x in enumerate(s.data)
+        if not s.contains(x)
+    ]
+    if len(set(s.metrics)) != len(s.metrics):
+        errors.append("metrics の重複を除く")
+    for i, key in enumerate(s.targets):
+        if key not in s.metrics:
+            errors.append(f"targets[{i}] の {key} を metrics に含める")
+    if errors:
+        return errors
     observations = []
-    for t, key in zip(p.trials, s.targets, strict=True):
+    for i, (t, key) in enumerate(zip(p.trials, s.targets, strict=True)):
+        where = f"trials[{i}]（{LABELS[key]}）"
         try:
             data = s.changed(t.values)
-            result = s.measure(data)
-            observations.append(result)
-            actual = result[key]
-            choices = [float(item) for item in t.options]
-            if (
-                not all(map(math.isfinite, choices))
-                or len({round(x, 6) for x in choices}) != len(choices)
-                or t.correct >= len(choices)
-                or abs(choices[t.correct] - actual) > 0.00000051
-                or not math.isfinite(float(t.result))
-                or abs(float(t.result) - actual) > 0.00000051
-            ):
-                errors.append(f"{t.condition} の正答・結果が実測 {LABELS[key]} {actual:g} と不一致")
-        except (ValueError, OverflowError):
-            errors.append("values は [追加値] か [位置, 新しい値]。刻み・範囲・数値の選択肢を確認")
+        except ValueError as exc:
+            errors.append(f"{where} {exc}")
+            continue
+        result = s.measure(data)
+        observations.append(result)
+        expected = displayed(result[key])
+        hint = f"初期列からこの条件だけを適用した実測は {expected:f}"
+        choices = []
+        for j, item in enumerate([*t.options, t.result]):
+            name = f"options[{j}]" if j < len(t.options) else "result"
+            if not re.fullmatch(r"[+-]?[0-9]+(?:[.][0-9]{1,6})?", item):
+                errors.append(
+                    f"{where} {name} は単位なしの数値文字列。小数6桁以内に四捨五入。{hint}"
+                )
+                continue
+            value = Decimal(item)
+            if name == "result":
+                if value != expected:
+                    errors.append(f"{where} result が不一致。{hint}")
+            else:
+                if value in choices:
+                    errors.append(f"{where} {name} が数値として重複。別の誤答を使う")
+                choices.append(value)
+                if j == t.correct and value != expected:
+                    errors.append(f"{where} {name} が不一致。{hint}。correct は0始まりで正答を指す")
+        if t.correct >= len(t.options):
+            errors.append(f"{where} correct は0〜{len(t.options) - 1} の位置。{hint}")
     a, b = p.trials
     if (
         a.values == b.values
         or normalized(a.why) == normalized(b.why)
         or not normalized(a.why)
         or not normalized(b.why)
-        or all(m == s.measure(s.data) for m in observations)
+        or (len(observations) == 2 and all(m == s.measure(s.data) for m in observations))
     ):
         errors.append("結果の変化または別条件に移す理由がなく、操作が表面的な反復")
     return errors
@@ -121,23 +158,32 @@ def unmet(requirements: dict[str, Any], practices: list["Practice"]) -> list[str
     for field in ("goals", "in_scope", "constraints", "format", "theme", "done_definition"):
         value = requirements.get(field, [])
         lines.extend(value if isinstance(value, list) else [value])
-    text = "\n".join(str(x) for x in lines)
-    numeric = bool(
-        re.search(
-            r"数値列を(?:編集|操作|変更)|値を(?:追加|足す|動か)|データを(?:追加|動か)|観測値を(?:変更|編集)|数直線.{0,30}(?:操作|動か|編集|変更)",
+    errors = []
+    for text in re.split(r"[。！？\n]", "\n".join(str(x) for x in lines)):
+        # 数列操作と同じ文で観察対象になった量だけ。章数や背景説明を拾わない。
+        requested = {
+            k
+            for k, v in LABELS.items()
+            if re.search(v + r"(?:値)?(?=[をがはもとやのにで、・／/ ,]|$)", text)
+            and not re.search(v + r"(?:は|の)(?:奇数|偶数|上限|下限|制限)", text)
+        }
+        numeric = re.search(
+            r"数値列を(?:編集|操作|変更)|(?:観測値|数値|(?<![一-龥])値|データ)を(?:追加|足す|動か)|"
+            r"観測値を(?:変更|編集)|数直線.{0,30}(?:操作|動か|編集|変更)",
             text,
         )
-    )
-    requested = {k for k, v in LABELS.items() if v in text}
-    if not numeric and not (requested and re.search("その場で|即時|操作して|スライダー", text)):
-        return []
-    if any(
-        p.mode == "series"
-        and p.series
-        and not series_errors(p)
-        and requested.issubset(p.series.metrics)
-        for p in practices
-    ):
-        return []
-    names = "・".join(LABELS[k] for k in sorted(requested))
-    return [f"要件未達：数列の追加・移動と数直線での観測（{names}）に対応する series がない"]
+        if not numeric and not (requested and re.search("その場で|即時|操作して|スライダー", text)):
+            continue
+        if any(
+            p.mode == "series"
+            and p.series
+            and not series_errors(p)
+            and requested.issubset(p.series.metrics)
+            for p in practices
+        ):
+            continue
+        names = "・".join(LABELS[k] for k in sorted(requested)) or "指定した観測量"
+        errors.append(
+            f"要件未達：数列の追加・移動と数直線での観測（{names}）に対応する series がない"
+        )
+    return list(dict.fromkeys(errors))

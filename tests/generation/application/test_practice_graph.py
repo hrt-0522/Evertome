@@ -6,7 +6,7 @@ from book_fixtures import REQUIREMENTS
 from tools import needs_tools
 
 from evertome.common.files import write_json_atomic
-from evertome.entrypoints import bootstrap
+from evertome.entrypoints import bootstrap, cli
 from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
 from evertome.generation.adapters.rendering.browser import BrowserRenderer
 from evertome.generation.application.app import REVISE_GRAPH, WRITE_GRAPH, respond
@@ -88,6 +88,13 @@ async def test_requirements_to_checked_practice_and_repair(book, run_plan, monke
     marker = "<!--material:1.1:1:compare-->"
     draft = s.paths.draft_path("ch01")
     calls = []
+    measurement = s.paths.write_dir / "measurements/ch01.json"
+    probes = []
+
+    def trial(expected):
+        old = measurement.read_bytes() if measurement.exists() else None
+        assert cli.chapter(book, "ch01") == expected
+        probes.append((old, measurement.read_bytes() if measurement.exists() else None))
 
     def agent(options, prompt, services):
         schema = options.output_format["schema"]["title"]
@@ -95,9 +102,13 @@ async def test_requirements_to_checked_practice_and_repair(book, run_plan, monke
         if schema == "WriterReport" and chapter_in(prompt) == "ch01":
             assert "受付能力" in prompt and "受付担当者" in prompt
             calls.append(prompt)
+            trial(0)
             if len(calls) == 1:
                 draft.write_text(draft.read_text().replace(marker, ""))
+                trial(1)
         if schema in ("ContentReview", "RevisionContentReview") and "## 操作実測と査読" in prompt:
+            if measurement.exists():
+                assert "chromium" in prompt
             result["learning_checks"] = [
                 dict(
                     chapter="ch01",
@@ -109,7 +120,9 @@ async def test_requirements_to_checked_practice_and_repair(book, run_plan, monke
             ]
         if schema == "RevisionFixerReport":
             assert "受付能力" in prompt
+            trial(1)
             draft.write_text(draft.read_text().replace("<!--material:1.1:1:chain-->", marker))
+            trial(0)
         return result
 
     async def run(graph):
@@ -117,6 +130,8 @@ async def test_requirements_to_checked_practice_and_repair(book, run_plan, monke
         return await make_runner(app, simulate=True, simulate_step=0).start(graph, {})
 
     assert (await run(WRITE_GRAPH)).outcome == "written"
+    assert probes == [(None, None)] * 3
+    assert measurement.exists()
     assert len(calls) == 2 and marker in calls[-1] and "1回" in calls[-1]
     assert s.chapter_rounds.round_file("ch01", 1, 1, "practice")["problems"]
     assert not s.chapter_rounds.round_file("ch01", 1, 2, "practice")["problems"]
@@ -128,7 +143,17 @@ async def test_requirements_to_checked_practice_and_repair(book, run_plan, monke
     assert any("compare" in c[1] for c in check_candidates(s))
     write_json_atomic(s.paths.finish_state_path, {"status": "completed"})
     assert (await run(REVISE_GRAPH)).outcome == "fixed"
+    assert len(probes) == 5 and all(before == after for before, after in probes)
     assert marker in draft.read_text() and not check_candidates(s)
+    from evertome.common.files import read_json
+    from evertome.entrypoints.verify_learning import calls as trace_calls
+    from evertome.entrypoints.verify_learning import final_evidence
+
+    verdict = read_json(s.paths.write_dir / "accepted/ch01.json")
+    assert verdict["revision"]
+    assert final_evidence(
+        "ch01", verdict, trace_calls(book), {i.id: i.pages for i in s.revisions.items()}
+    )
     assert not machine_check(s, "ch01")
 
 
@@ -222,7 +247,7 @@ async def test_listing_graph_runs_and_rechecks_real_output(book, run_plan, monke
         if schema == "WriterReport" and chapter_in(prompt) == "ch01":
             assert "stock.py" in prompt and "書店員" in prompt
             calls.append(prompt)
-            source = "print(10 + 3)" if len(calls) == 1 else "print(10 - 3)"
+            source = "print(13 + 0.1 + 0.2)" if len(calls) == 1 else "print(10 - 3)"
             directory.mkdir(exist_ok=True, parents=True)
             file.write_text(source + "\n")
             (directory / "RUN_LOG.md").write_text("在庫から販売分を引く。")
@@ -238,7 +263,8 @@ async def test_listing_graph_runs_and_rechecks_real_output(book, run_plan, monke
         return await make_runner(app, simulate=True, simulate_step=0).start(graph, {})
 
     assert (await run(WRITE_GRAPH)).outcome == "written"
-    assert len(calls) == 2 and "実測 13" in calls[-1]
+    assert len(calls) == 2 and "実測 13.299999999999999" in calls[-1]
+    assert "浮動小数点" in calls[-1]
     assert "実測 13" in str(s.chapter_rounds.round_file("ch01", 1, 2, "practice")["resolved"])
     assert 'id="run-stock-py"' in s.paths.page_path("ch01").read_text()
     file.write_text("print(8)\n")

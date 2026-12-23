@@ -330,7 +330,9 @@ def materials_digest(node_context: NodeContext, chapter_id: str) -> str:
 
 
 def run_machine_check(node_context: NodeContext) -> list[str]:
-    return machine_check(services_of(node_context), node_context.context["chapter_id"])
+    return machine_check(
+        services_of(node_context), node_context.context["chapter_id"], save_measurements=True
+    )
 
 
 def prepare_review(node_context: NodeContext) -> NodeResult:

@@ -19,7 +19,7 @@ from evertome.generation.domain.ports import PlanRepository
 from evertome.generation.domain.series import normalized, unmet
 from evertome.workflow import NodeContext, NodeResult, Registry
 
-MAX_ROUNDS = 4  # 計画レビューの周の上限。超えたら、残った指摘を記録して確定する
+MAX_ROUNDS = 4  # 機械検査の不合格と内容査読に別々に適用。超えたら、残った指摘を記録して確定する
 
 
 def store_of(node_context: NodeContext) -> PlanRepository:
@@ -39,6 +39,8 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
             "requirements": requirements,
             "requirements_version": version.number,
             "round": 1,
+            "machine_failures": 0,
+            "review_attempts": 0,
             "errors": [],
             "review_errors": [],
             "error_streak": 0,
@@ -195,10 +197,21 @@ def validate_design(node_context: NodeContext) -> NodeResult:
                                 )
                             seen.add(signature)
     ctx = node_context.context
+    outline = store.outline()
     for issue in unmet(ctx["requirements"], practices):
+        # 宣言された操作を直す担当に返す。未割当なら構成で割り当て直す。
+        owners = [
+            part.id
+            for part in (outline.parts if outline else [])
+            for chapter in part.chapters
+            for need in chapter.interactions
+            if need.mode == "series" and issue in unmet({"goals": [need.requirement]}, [])
+        ]
         errors.append(
             dict(
-                target=details[0].part_id if details else "outline",
+                target=owners[0]
+                if owners
+                else (details[0].part_id if len(details) == 1 else "outline"),
                 location="全体",
                 problem=issue,
                 fix="要件の操作と観測量を満たす節を選び、series で設計する",
@@ -215,7 +228,11 @@ def validate_design(node_context: NodeContext) -> NodeResult:
     if errors:
         return NodeResult(
             "invalid",
-            updates={"errors": errors},
+            updates={
+                "errors": errors,
+                "machine_failures": ctx.get("machine_failures", 0) + 1,
+                "last_check": "machine",
+            },
             attributes={"book.check.errors": len(errors)},
             **noted("plan_machine_errors", count=len(errors)),
         )
@@ -229,8 +246,16 @@ def route(node_context: NodeContext) -> NodeResult:
     if not errors:
         return NodeResult("passed")
     round_number = context.get("round", 1)
-    if round_number >= MAX_ROUNDS:
-        return NodeResult("exhausted", **noted("plan_exhausted", rounds=MAX_ROUNDS))
+    # round は記録の通し番号。機械の不合格だけで査読の機会を使い切らない。
+    machine = context.get("last_check") == "machine"
+    count = context.get("machine_failures" if machine else "review_attempts", round_number)
+    if count >= MAX_ROUNDS:
+        pending = context.get("review_errors", []) if machine else []
+        return NodeResult(
+            "exhausted",
+            updates={"errors": errors + [e for e in pending if e not in errors]},
+            **noted("plan_exhausted", rounds=round_number),
+        )
     outline = store_of(node_context).outline()
     part_ids = [part.id for part in outline.parts] if outline else []
     targets = {error.get("target") for error in errors}
