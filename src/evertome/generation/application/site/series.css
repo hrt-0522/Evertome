@@ -48,7 +48,7 @@
   outline: 3px solid #ad4517;
   outline-offset: 2px;
 }
-[data-series] svg {
+[data-series] .line-axis {
   display: block;
   width: 100%;
   max-width: 35rem;
@@ -92,4 +92,32 @@
 [data-series] .feedback:empty,
 [data-series] [hidden] {
   display: none;
+}
+.line-plot {
+  margin: 0.75rem 0;
+  color: #1c3b38;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.line-plot svg {
+  display: block;
+  width: 100%;
+  max-width: 35rem;
+  margin: 0 auto;
+  font: 15px sans-serif;
+}
+.line-plot summary {
+  padding: 0.45rem 0;
+  cursor: pointer;
+}
+.line-plot .line-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: #573c90;
+  justify-content: center;
+  margin-top: 0.4rem;
+}
+.line-plot span {
+  max-width: 100%;
 }

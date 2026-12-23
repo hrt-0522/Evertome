@@ -20488,6 +20488,10 @@ window.TC_DOCS.generated = {
    "summary": "原稿の掲載コードを保持し、設計と照合して固定の実行部品を添える。"
   },
   {
+   "path": "evertome/generation/application/site/number_lines.py",
+   "summary": "紙面と操作図の共通の初期表示。単位・位置・印の形を自由記述から切り離す。"
+  },
+  {
    "path": "evertome/generation/application/site/pages.py",
    "summary": "原稿から本のページを組み立てる（決まった手順なので、プログラムで行う）。"
   },

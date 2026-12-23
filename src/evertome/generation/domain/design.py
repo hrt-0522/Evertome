@@ -16,7 +16,17 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from evertome.generation.domain.layout import COVER_ID
-from evertome.generation.domain.series import Metric, Series, normalized, series_errors
+from evertome.generation.domain.series import (
+    MARKS,
+    Metric,
+    NumberLine,
+    Series,
+    line_errors,
+    line_needs,
+    missing_line,
+    normalized,
+    series_errors,
+)
 
 Position = Literal["before", "after"]
 AnswerOrder = Literal["result-first", "reason-first", "ascending-first"]
@@ -248,6 +258,9 @@ class Practice(BaseModel, extra="forbid"):
     mode: Text
     answer_order: AnswerOrder = "result-first"
     series: Series | None = None
+    number_line: NumberLine | None = Field(
+        default=None, description="紙上演習の初期値の数直線。印は mean,median,min,max"
+    )
     anchor: Text = Field(description="直前の説明に一度だけ出る短い語句")
     misconception: Text
     action: Text
@@ -345,6 +358,10 @@ def practice_errors(p: Practice) -> list[str]:
         )
     if p.answer_order == "reason-first" and p.mode in ("derivative", "direction", "boundary"):
         errors.append("専用の章末操作は result-first のみ。途中式が先なら paper で示す")
+    if p.number_line:
+        errors.extend(line_errors(p.number_line))
+        if p.mode != "paper":
+            errors.append("number_line は紙上演習専用。series は自身の初期値と観測量で描く")
     if p.mode != "series" and p.series:
         errors.append("数列の設定と操作の種類が不一致")
     first, second = p.trials
@@ -424,14 +441,24 @@ def satisfies(point: Explanation, need: Interaction) -> bool:
     p, svg = point.practice, point.svg
     if not p or p.mode != need.mode:
         return False
+    marks = line_needs(need.requirement)
+    line = p.series or p.number_line
+    if marks is not None and (
+        not line or not marks <= MARKS.keys() or not marks.issubset(line.metrics)
+    ):
+        return False
     if need.metrics or need.unit:
-        if not p.series or not set(need.metrics) <= set(p.series.metrics):
+        if not line or not set(need.metrics) <= set(line.metrics):
             return False
-        if need.unit and need.unit != p.series.unit:
+        if need.unit and need.unit != line.unit:
             return False
     if need.answer_order and need.answer_order != p.answer_order:
         return False
-    if need.figure_position and (not svg or svg.position != need.figure_position):
+    if (
+        need.figure_position
+        and not (marks is not None and line and need.figure_position == "before")
+        and (not svg or svg.position != need.figure_position)
+    ):
         return False
     if need.layout and (not svg or bool(svg.branches) != (need.layout == "branch")):
         return False
@@ -697,8 +724,19 @@ def check_outline(outline: Outline) -> list[str]:
     for chapter in chapters:
         for index, need in enumerate(chapter.interactions):
             where = f"要件未達：{chapter.id} interactions[{index}]"
+            marks = line_needs(need.requirement)
+            if marks is not None and (
+                need.mode not in ("paper", "series")
+                or not marks <= MARKS.keys()
+                or not marks.issubset(need.metrics)
+            ):
+                problems.append(
+                    f"{where} 数直線は series または paper。比較する位置 {sorted(marks)}"
+                    " を metrics にそろえる。印にできるのは mean,median,min,max"
+                )
             if need.mode != "series" and (
-                need.unit or need.metrics or need.answer_order == "ascending-first"
+                need.answer_order == "ascending-first"
+                or (need.mode != "paper" and (need.unit or need.metrics))
             ):
                 problems.append(f"{where} 数列の単位・観測量・自動昇順は series に指定")
             if need.figure_position != "before" and figure_first(need.requirement):
@@ -770,6 +808,17 @@ def check_part(outline: Outline, detail: PartDetail) -> list[str]:
     return problems
 
 
+def instruction(text: str) -> bool:
+    return editorial(text) or bool(
+        re.search(
+            r"(?:読者|学習者|生徒|ユーザー)(?:に|へ).{0,60}(?:させ|促す|示す|提示|答えさ|選ばせ|考えさ|見せ|気づかせ)|"
+            r"(?:比較|操作|確認|観察|移動|追加|予想|入力)させ(?:る|ます|て)|"
+            r"(?:凡例|印|点|破線|数直線|スライダー|ボタン).{0,24}(?:描画|実装|配置|表示)(?:する|して|させ|せよ|すること)",
+            text,
+        )
+    )
+
+
 def reader_errors(point: Explanation, style: str) -> list[str]:
     """文体を明示した本だけ、説明文の明らかな終止形を検査。ラベルや数式は対象外。"""
     texts = {"fallback": point.fallback}
@@ -804,8 +853,35 @@ def reader_errors(point: Explanation, style: str) -> list[str]:
             errors.append("【設計】svg.description は作図指示を除き図の順序と意味を読者に伝える")
     if point.video:
         texts["video.description"] = point.video.description
+    p = point.practice
+    descriptions = [point.topic, point.goal, point.reason, point.fallback]
+    if point.svg:
+        descriptions.append(point.svg.description)
+    if p:
+        descriptions.extend(
+            [
+                p.anchor,
+                p.action,
+                p.observe,
+                *(t.condition for t in p.trials),
+                *(t.question for t in p.trials),
+            ]
+        )
+    line = (p.series or p.number_line) if p else None
+    for text in descriptions:
+        if (marks := line_needs(text)) is not None and (
+            not line or not marks <= MARKS.keys() or not marks.issubset(line.metrics)
+        ):
+            errors.append(
+                "【設計】数直線には series または paper.number_line が必要。"
+                "比較する印を同じ metrics に指定：" + ",".join(sorted(marks))
+            )
+            break
     if point.practice:
+        texts.update(action=point.practice.action, observe=point.practice.observe)
         for i, trial in enumerate(point.practice.trials):
+            texts[f"trials[{i}].condition"] = trial.condition
+            texts[f"trials[{i}].question"] = trial.question
             p = point.practice
             visible = (trial.question, trial.condition, p.action, p.observe, *trial.options)
             if point.svg:
@@ -830,17 +906,21 @@ def reader_errors(point: Explanation, style: str) -> list[str]:
     polite = bool(re.search("です[・、/ ]*ます|敬体", style))
     plain = bool(re.search("である調|常体|だ・である|^である$", style))
     for field, text in texts.items():
+        if (
+            field in ("action", "observe") or field.endswith((".condition", ".question"))
+        ) and instruction(text):
+            errors.append(f"【設計】{field} の制作指示を除き、読者自身の操作・条件・観察に直す")
         if field == "video.description" and editorial(text):
             errors.append("【設計】video.description に編集指示を入れず内容を説明する")
         if polite == plain:
             continue
         mismatch = (
-            r"[うくぐすつぬぶむるいだ]。|(?:である|なのだ|からだ|となる|になる|する)$"
+            r"[うくぐすつぬぶむるいだた]。|(?:である|なのだ|からだ|となる|になる|する)$"
             if polite
             else r"(?:です|ます|ました|でした|ません)(?:。|$)"
         )
         if polite:
-            text = re.sub(r"(?:です|ます|ください|ませんでした)。", "", text)
+            text = re.sub(r"(?:です|ます|ください|ました|でした)。", "", text)
         if re.search(mismatch, text):
             errors.append(
                 f"【設計】{field} の説明文を要件の{'です・ます' if polite else '常体'}にそろえる"
@@ -854,8 +934,19 @@ def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, Sect
     for chapter in detail.chapters:
         seen = set()
         for section in chapter.sections:
+            plots = [
+                set[str](line.metrics)
+                for item in section.points
+                if isinstance(item, Explanation)
+                and item.practice
+                and (line := item.practice.series or item.practice.number_line)
+            ]
             for i, point in enumerate(section.points):
                 reasons = reader_errors(point, style) if isinstance(point, Explanation) else []
+                if i == 0 and missing_line(section.title, plots):
+                    reasons.append(
+                        "【設計】節題の数直線と印を同じ節の series または paper.number_line に指定"
+                    )
                 if isinstance(point, Explanation) and "svg" in point.kinds and not point.svg:
                     reasons.append("【設計】選択した図の svg に手順と説明を指定")
                 if isinstance(point, Explanation) and point.reading_only and not point.practice:

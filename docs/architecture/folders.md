@@ -188,6 +188,12 @@ EVERTOME_LAB_RUNTIME=/path/to/lab-v1 uv run pytest -q \
 - generation/application/site/series.js と series.css は該当する章だけが読み込む。点の移動、値の追加・削除、計算の理由、予想と別条件、初期化を同じ図で試せる。JS 無効時は静的な説明と折り畳んだ解答を残す。
 - generation/adapters/rendering/learning.py は組み立てた章と固定の JS・CSS だけを Chromium に渡す。外部通信を遮断し、幅320pxで操作し、数列の表示値と座標を Python の計算に照らす。generation/application/site/quality.py が査読と再検査を結び付ける。未実測、再計算の不一致、査読不足は執筆・改稿へ戻す。新しい操作教材の再構築では原稿・設計、査読記録、操作結果の一致も要求する。
 
+#### 数直線と比較する値（#641）
+
+- 構成の interactions と各節の説明、原稿、描画後の節で数直線の約束を照合する。操作には series、紙上には practice.number_line を使う。後者には label、unit、data、low、high、step、metrics を指定する。点だけを示すときは metrics を空にする。手順図だけでは数直線の代わりにならない。
+- generation/application/site/number_lines.py が静的な図を作り、series.js は同じ図の点と凡例を更新する。平均・中央値・最小値・最大値は同じ目盛りの別段に異なる形で示す。個数・合計・範囲幅・差は数値欄で扱う。予想前には答えを伏せ、JS がない場合も初期値の印と各解答は個別に開ける。
+- action と observe は設計・査読用に残し、読者には条件・操作量・予想の問いを出す。明示された文体や制作指示の混入は計画時に調べる。Chromium は幅 320px で初期表示と変更後を調べ、数値欄と別に印の形・実座標・可視性、凡例の値と単位を確かめる。自由な言い換えや説明の意味は査読でも確認する。
+
 #### 設問の表示と差し戻し（#637）
 
 - 著者が書く本文は前提と印まで。問い・選択肢・結果・理由は practice.trials の一組から作る。手順図の description は図注と代替テキストに使う読者向けの説明。旧設計で作図指示と判定したときは labels の手順を順に読めるようにする。

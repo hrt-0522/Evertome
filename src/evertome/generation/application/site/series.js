@@ -53,6 +53,12 @@
       <p class="reason"></p></details><p class="feedback" aria-live="polite"></p>
       <button class="again" type="button">やり直す</button>
       <button class="transfer" type="button">別の条件へ</button>`;
+    // 初期図と同じ凡例・印を再利用し、操作時は位置と数値だけを更新する。
+    const plot = root.querySelector(".line-plot");
+    if (!plot) continue;
+    const box = plot.querySelector("details");
+    if (box) box.replaceWith(box.querySelector(".line-key"));
+    view.querySelector("svg").replaceWith(plot);
     const el = (q) => view.querySelector(q),
       line = el("svg"),
       range = el("[type=range]"),
@@ -103,12 +109,23 @@
           data.map(fmt).join("、") +
           "。下のボタンとスライダーで変更できます。",
       );
-      const marker =
-        m[key] >= s.low && m[key] <= s.high && key !== "count"
-          ? `<path d="M${pos(m[key])} ${-top}V0" stroke="#573c90" stroke-width="2" stroke-dasharray="4 3"/>`
-          : "";
-      line.innerHTML = `<path d="M16 0H304M16 -5v10M304 -5v10" stroke="currentColor"/>${dots}${marker}
+      line.innerHTML = `<path d="M16 0H304M16 -5v10M304 -5v10" stroke="currentColor"/>${dots}
         <text x="5" y="26">${s.low}</text><text x="315" y="26" text-anchor="end">${s.high}</text>`;
+      plot.querySelectorAll("[data-mark]").forEach((mark, i) => {
+        const k = mark.dataset.mark;
+        mark.setAttribute(
+          "transform",
+          `translate(${pos(m[k])} ${10 + 20 * i})`,
+        );
+        const label = el('[data-legend="' + k + '"]');
+        label.textContent =
+          label.textContent.split(" ")[0] +
+          " " +
+          names[k] +
+          " " +
+          fmt(m[k]) +
+          s.unit;
+      });
       const points = el(".points");
       if (points.childElementCount !== data.length) {
         points.replaceChildren();
@@ -174,8 +191,7 @@
         range: `最大値 ${fmt(m.max)}${s.unit} から最小値 ${fmt(m.min)}${s.unit} を引きます。両端の値だけで決まります。`,
         change: `最後の ${fmt(data.at(-1))}${s.unit} から最初の ${fmt(data[0])}${s.unit} を引きます。途中の値は使いません。`,
       };
-      el(".reason").textContent =
-        (marker ? "破線は" + names[key] + "です。 " : "") + why[key];
+      el(".reason").textContent = why[key];
     }
     function ask(index) {
       trial = index;
@@ -200,7 +216,8 @@
         names[key] +
         "）";
       el(".choices").replaceChildren();
-      el(".prediction").textContent = p.action + "　" + p.observe;
+      el(".prediction").textContent =
+        "予想を一つ選択 → 変更後の数直線と計算を確認";
       el(".feedback").textContent = "";
       el(".again").hidden = el(".transfer").hidden = true;
       t.options.forEach((opt, i) =>
