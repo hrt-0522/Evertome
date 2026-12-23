@@ -25,6 +25,7 @@ from evertome.generation.application.services import (
     services_of,
     settings_of,
 )
+from evertome.generation.application.site import listings
 from evertome.generation.application.site.lessons import check_position, practice_problems
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import chapter_message, record_version
@@ -505,7 +506,14 @@ def gate(node_context: NodeContext) -> NodeResult:
 # 関門の採点役のバージョン（判定を左右する指示の文面と決まりの指紋。#337）
 GATE_VERSIONS = {
     "machine": gate_records.fingerprint(
-        run_machine_check, machine_check, practice_problems, check_position, practice_errors
+        run_machine_check,
+        machine_check,
+        practice_problems,
+        check_position,
+        practice_errors,
+        listings.expand,
+        listings.verify,
+        listings.validate,
     ),
     "content": gate_records.fingerprint(content_review_prompt),
     "citations": gate_records.fingerprint(citation_review_prompt),

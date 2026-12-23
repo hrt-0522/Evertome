@@ -17,6 +17,8 @@ from evertome.generation.application.prompts import (
     FIGURE_RULES,
     INLINE_GUIDE,
     INLINE_REVIEW,
+    LISTING_GUIDE,
+    LISTING_REVIEW,
     PAGE_RULES,
     PRACTICE_PLACEMENT,
     REVIEW_KINDS,
@@ -195,6 +197,7 @@ def writer_prompt(
             "ここにある正しい値で書き、「使ってはいけない言い方」は本文にも図にも書かない（機械の検査が止める）。\n\n"
             + ledger_text,
             book_context(requirements, design),
+            LISTING_GUIDE,
             INLINE_GUIDE,
             PRACTICE_PLACEMENT,
             WRITER_STEPS.format(check_command=check_command),
@@ -297,6 +300,7 @@ def content_review_prompt(
             REVIEW_KINDS.format(
                 error_examples=CONTENT_ERRORS, improvement_examples=CONTENT_IMPROVEMENTS
             ),
+            LISTING_REVIEW,
             INLINE_REVIEW,
             CONTENT_STEPS.format(
                 chapter_id=chapter_id,
@@ -383,6 +387,8 @@ def verify_prompt(
             f"あなたは「{design['outline']['title']}」のコードの検証役です。章を書いたのはあなたでは"
             "ありません。章のコード例を、サンドボックスの中で実際に動かし、動くこと・使い方が正しい"
             "ことを確かめます。Bash はサンドボックスの中だけで動きます。人は見ていません。",
+            LISTING_REVIEW,
+            json_block(plan.detail.get("listings") or []),
             VERIFY_RULES.format(domains="・".join(domains), chapter_id=chapter_id),
             "## 確かめるコード\n\n" + "\n".join(f"- `{file}`" for file in files),
             "## 手順\n\n"

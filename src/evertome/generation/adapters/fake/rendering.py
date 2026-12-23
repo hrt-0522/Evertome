@@ -3,6 +3,7 @@
 import struct
 import zlib
 from pathlib import Path
+from typing import Any
 
 from evertome.generation.domain.layout import BookPaths, figure_png
 
@@ -23,6 +24,9 @@ def blank_png() -> bytes:
 
 class SimulatedRenderer:
     """作り物の本：CSS と PNG を作ったことにする。"""
+
+    def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
+        return []
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         target = paths.stylesheet_path

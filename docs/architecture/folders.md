@@ -150,3 +150,27 @@ practice に誤解、配置先の語句、操作、観察する量、条件を�
   位置更新の入力は x、eta、grad、数値、括弧と四則演算に制限する。
   初回・入力・段階の変更時に表示を更新し、画像の寸法を保って後続の画像を遅延読み込みにする。
   動画は再生まで先読みしない。
+
+### 掲載コードを直下で実行する
+
+[ADR 0116](../adr/0116-listing-runtime.md) の掲載例は domain/design.py の Listing に
+ファイル名、期待する標準出力、順序付きの PNG 名、固定応答、静的な代替の理由を持つ。
+site/listings.py は章内のコードと code/章ID/ のファイルを照合する。
+HTML のエスケープと末尾の改行一つだけを吸収する。表示だけの例は
+verify/章ID/ファイル名.json に記録した sha256 と stdout を照合する。
+原稿の Python は lab_policy.py で構文を検査する。lab-worker.js にこの規則を組み込んだ
+バイト列を生成し、配布先と同じ SHA-256 を確認する。lab.js と lab.css が操作を担当する。
+
+実行検査は Renderer.verify_programs を通す。adapters/rendering/lab.py が別プロセスの
+Chromium で例ごとに Worker を作り、標準出力と PNG の名前、順、復号、単色の図を検査する。
+同じ描画処理の中では、Worker・入力・期待結果が同じ成功済みの例を再利用する。
+adapters/rendering/lab-runtime.json には取得元、取得時とブラウザで使うときの指紋を格納する。
+通常は ~/.cache/evertome/lab-v1 に初回取得する。オフラインでは読み込みだけを行う。
+配布用に組み立てた lab-v1 ディレクトリを環境変数 EVERTOME_LAB_RUNTIME に指定すると、
+そのファイルだけを照合して使う。実行検査と差し戻しの回帰テストは次のように実行できる。
+
+```sh
+EVERTOME_LAB_RUNTIME=/path/to/lab-v1 uv run pytest -q \
+  tests/generation/application/site/test_listings.py \
+  tests/generation/application/test_practice_graph.py
+```

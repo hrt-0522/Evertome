@@ -86,12 +86,19 @@ class BookRenderer:
 
     def __init__(self, paths: BookPaths) -> None:
         self.paths = paths
+        self._browsers: dict[bool, Renderer] = {}
 
     def chosen(self) -> Renderer:
         meta = BookMetaFile(self.paths.meta_path).read()
         if meta and meta.simulate:
             return SimulatedRenderer()
-        return BrowserRenderer(offline=bool(meta and meta.sources is not None))
+        offline = bool(meta and meta.sources is not None)
+        if offline not in self._browsers:
+            self._browsers[offline] = BrowserRenderer(offline=offline)
+        return self._browsers[offline]
+
+    def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
+        return self.chosen().verify_programs(worker, examples)
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         return self.chosen().build_stylesheet(paths)

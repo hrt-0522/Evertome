@@ -90,6 +90,22 @@ def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
             }
             for problem in check_part(outline, detail)
         ]
+        for plan in detail.chapters:
+            listings = plan.listings or []
+            issues = [f"{spec.file} {issue}" for spec in listings for issue in spec.problems()]
+            if len({spec.file for spec in listings}) != len(listings):
+                issues.append("掲載コードのファイル名が重複")
+            if len(listings) < len(plan.code):
+                issues.append("計画したコードに対応する listings がない")
+            for issue in issues:
+                errors.append(
+                    dict(
+                        target=part.id,
+                        location=plan.chapter_id,
+                        problem=issue,
+                        fix="全例の file・stdout・figures をそろえ、未対応は検証済み出力にする",
+                    )
+                )
         for chapter, section, i, reason in practice_issues(detail):
             errors.append(
                 dict(

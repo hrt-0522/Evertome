@@ -356,7 +356,34 @@ class Artifact(BaseModel):
     purpose: str = Field(description="何を分からせるための図・コードか")
 
 
+class Listing(BaseModel, extra="forbid"):
+    file: str = Field(pattern=r"^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,85}\.[a-z0-9]{1,10}$")
+    stdout: str = Field(max_length=32768)
+    figures: list[Text] = Field(default_factory=list, max_length=8)
+    mock: str = Field(default="", max_length=2048)
+    fallback: str = Field(default="", max_length=500)
+
+    def problems(self) -> list[str]:
+        suffix = self.file.split(".")[-1]
+        if self.fallback:
+            if not self.stdout.strip() or self.figures or self.mock:
+                return ["表示のみの例には検証済みの出力と理由を残す"]
+            return []
+        if suffix not in {"py", "sql", "js"}:
+            return ["未対応の言語。検証済みの出力と fallback を指定する"]
+        if self.mock and suffix == "sql":
+            return ["固定モックは Python か JavaScript のみ"]
+        if not self.stdout.strip() and not self.figures:
+            return ["実行で確かめる出力または PNG がない"]
+        if len(set(self.figures)) != len(self.figures) or any(
+            not re.fullmatch(r"[\w-]+[.]png", f) for f in self.figures
+        ):
+            return ["図は重複しない PNG 名を指定する"]
+        return []
+
+
 class ChapterDetail(BaseModel):
+    listings: list[Listing] | None = None
     chapter_id: str
     sections: list[SectionPlan]
     figures: list[Artifact] = Field(default_factory=list)

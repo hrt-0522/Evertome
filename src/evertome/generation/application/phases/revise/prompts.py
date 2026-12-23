@@ -14,6 +14,8 @@ from evertome.generation.application.prompts import (
     CONTENT_IMPROVEMENTS,
     FIGURE_RULES,
     INLINE_REVIEW,
+    LISTING_GUIDE,
+    LISTING_REVIEW,
     PAGE_RULES,
     PRACTICE_PLACEMENT,
     REVIEW_KINDS,
@@ -136,7 +138,9 @@ def fixer_prompt(
             pages_section(design, item.pages),
             "## 決めごと台帳（必ず守る）\n\n" + ledger_text,
             book_context(requirements, design),
+            LISTING_GUIDE,
             PRACTICE_PLACEMENT,
+            LISTING_REVIEW,
             INLINE_REVIEW,
             FIXER_STEPS.format(check_command=check_command),
             PAGE_RULES.format(chapter_id="<ページ>", number="N"),
@@ -207,6 +211,7 @@ def content_review_prompt(
             f"あなたは「{design['outline']['title']}」の厳しめの査読者です。直したのはあなたではありません。",
             *review_context(requirements, design, item, diff_path, fixer_report, previous),
             "## 決めごと台帳\n\n" + ledger_text,
+            LISTING_REVIEW,
             INLINE_REVIEW,
             REVIEW_KINDS.format(
                 error_examples=CONTENT_ERRORS, improvement_examples=CONTENT_IMPROVEMENTS

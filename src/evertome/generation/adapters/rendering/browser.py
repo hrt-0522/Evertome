@@ -7,12 +7,15 @@
 - 作り物の本では、どちらも作り物にする（道具を入れずに流れを試せる。adapters/fake/rendering.py）
 """
 
+import hashlib
+import json
 import shutil
 import subprocess
 import sys
 import tempfile
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from evertome.generation.domain.layout import BookPaths
 
@@ -45,6 +48,32 @@ def tailwind_config(paths: BookPaths) -> str:
 class BrowserRenderer:
     figure_timeout_seconds: int = FIGURE_TIMEOUT_SECONDS
     offline: bool = False
+
+    _checked: set[bytes] = field(default_factory=set, init=False, repr=False, compare=False)
+
+    def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
+        # 起動中のグラフのイベントループとは別のプロセスで、例ごとに Worker を捨てる。
+        job = json.dumps(dict(worker=worker, examples=examples, offline=self.offline))
+        key = hashlib.sha256(job.encode()).digest()
+        if key in self._checked:
+            return []
+        try:
+            result = subprocess.run(
+                [sys.executable, "-m", "evertome.generation.adapters.rendering.lab"],
+                input=job,
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=180 + 125 * len(examples),
+            )
+            errors = json.loads(result.stdout)
+            if not errors:
+                self._checked.add(key)
+            return errors
+        except subprocess.TimeoutExpired:
+            return ["掲載例の検査が制限時間を超えました"]
+        except (subprocess.CalledProcessError, ValueError) as exc:
+            return [f"掲載例の検査環境を確認してください {str(exc)[-200:]}"]
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         import pytailwindcss

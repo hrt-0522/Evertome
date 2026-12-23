@@ -3,7 +3,12 @@
 import json
 from typing import Any
 
-from evertome.generation.application.prompts import INLINE_GUIDE, INLINE_REVIEW
+from evertome.generation.application.prompts import (
+    INLINE_GUIDE,
+    INLINE_REVIEW,
+    LISTING_GUIDE,
+    LISTING_REVIEW,
+)
 from evertome.generation.domain.design import chapter_numbers
 
 
@@ -51,6 +56,7 @@ def detail_prompt(
         "- 構成にある、この部の章をすべて細分化する（章を足したり減らしたりしない）",
         "- 節（sections）は、1 つのセッションで書ける大きさにし、書くことを points に箇条で書く",
         "- 新規の points は文字列を避け、説明ごとに topic、学習目標 goal、教材 kinds、選択理由 reason、静的な代替 fallback を書く。節内の説明順に配置する。図 SVG、アニメーション、動画、実行できるコードエディタで何を見せ試せるかを先に考え、自律的に複数選択してよい。文章のみも可。種類別の最低数はない。",
+        LISTING_GUIDE,
         INLINE_GUIDE,
         "- 未対応の教材は実装を要求せず代替を本文に残す。表現の不足は findings の gap、既存部品の不具合は defect、設定誤りは configuration に分ける。",
         "- video は代替説明 description と、字幕付き更新動画の gradient（animation と同じ指定）か、assets 内の既存 WebM の file と書き起こし transcript のどちらか。外部URL不可。",
@@ -105,6 +111,7 @@ def review_prompt(
         "## 誤りの target",
         "- 本の構成（部・章の分け方、順番、用語）を直す必要があるなら outline",
         "- link=rate-percent は整数の出力、学習率、最後の x、固定動画の初期設定を照合し、不一致は設計で直す。",
+        LISTING_REVIEW,
         INLINE_REVIEW,
         "- 説明ごとにつまずきと学習目標を照合し、教材の選択理由・配置・代替表現で理解や実践を助けられるか検査する。未使用の種類を理由に不合格にしない。不足は gap、部品の不具合は defect、設定誤りは configuration として material_findings に章の chapter_id とともに記録する。同じ不足には同じ need を使い、試した設定と版を残す。",
         "- 部の中の細分化だけを直せばよいなら、その部の ID（p1 など）",

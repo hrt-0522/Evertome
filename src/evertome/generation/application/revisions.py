@@ -31,6 +31,7 @@ from evertome.generation.application.checks import (
 )
 from evertome.generation.application.etags import check_item_etag, item_etag
 from evertome.generation.application.services import BookServices, settings_of
+from evertome.generation.application.site import listings
 from evertome.generation.application.site.lessons import practice_problems
 from evertome.generation.application.site.pages import read_references
 from evertome.generation.domain.design import chapter_ids, chapter_numbers
@@ -107,6 +108,12 @@ def check_candidates(services: BookServices) -> list[Candidate]:
     for chapter_id in chapter_ids(design["outline"]):
         draft = paths.draft_path(chapter_id)
         if draft.is_file():
+            for error in listings.verify(
+                paths, chapter_id, chapter_plan(design, chapter_id).detail, services.renderer
+            ):
+                candidates.append(
+                    ([chapter_id], error, "掲載例・ファイル・実測出力を照合して修正する", "fix")
+                )
             for error in practice_problems(
                 chapter_plan(design, chapter_id).detail, draft.read_text(encoding="utf-8")
             ):

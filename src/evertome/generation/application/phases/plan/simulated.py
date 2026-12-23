@@ -118,6 +118,7 @@ def part_detail(prompt: str) -> dict[str, Any]:
                     }
                 ],
                 "code": [],
+                "listings": [],
                 "acceptance": ["節 2 の例が、書いたとおりに動く"],
             }
             for chapter_id in chapters
