@@ -97,6 +97,16 @@ async def test_requirements_to_checked_practice_and_repair(book, run_plan, monke
             calls.append(prompt)
             if len(calls) == 1:
                 draft.write_text(draft.read_text().replace(marker, ""))
+        if schema in ("ContentReview", "RevisionContentReview") and "## 操作実測と査読" in prompt:
+            result["learning_checks"] = [
+                dict(
+                    chapter="ch01",
+                    id="learn-1-1-1",
+                    anchor="受付能力",
+                    diagnosis="受付可能数の見落とし",
+                    transfer="毎分の増加を経過時間に応じて積算する",
+                )
+            ]
         if schema == "RevisionFixerReport":
             assert "受付能力" in prompt
             draft.write_text(draft.read_text().replace("<!--material:1.1:1:chain-->", marker))
@@ -240,3 +250,54 @@ async def test_listing_graph_runs_and_rechecks_real_output(book, run_plan, monke
     assert not build_site_from_sources(s)
     assert (s.paths.build_dir / "assets/lab-worker.js").exists()
     assert not list(s.paths.build_dir.rglob("*.wasm"))
+
+
+async def test_detail_union_feedback_is_private_scoped_and_cleared(book, run_plan):
+    s = open_book(book)
+    s.intake.commit(REQUIREMENTS)
+    attempts = []
+
+    def plan(options, prompt, services):
+        assert "DO_NOT_ECHO" not in prompt
+        data = simulated.respond(options, prompt, services)
+        if options.output_format["schema"]["title"] == "PartDetail" and data["part_id"] == "p1":
+            attempts.append(prompt)
+            if len(attempts) == 1:
+                from copy import deepcopy
+
+                sections = data["chapters"][0]["sections"]
+                while len(sections) < 3:
+                    sections.append(deepcopy(sections[0]))
+                for i in [0, 2]:
+                    point = queue()
+                    point["findings"] = [
+                        dict(
+                            topic="DO_NOT_ECHO",
+                            goal="DO_NOT_ECHO",
+                            kind="svg",
+                            category="gap",
+                            need="X",
+                            template="none",
+                            attempted="X",
+                            fallback="X",
+                        )
+                    ]
+                    sections[i]["points"] = [point]
+                sections[1]["points"] = [dict(queue(), DO_NOT_ECHO="DO_NOT_ECHO")]
+        else:
+            assert "直近の出力の修正指示" not in prompt
+        return data
+
+    state = await run_plan(book, plan)
+    assert state.outcome == "planned" and len(attempts) == 2
+    hint = attempts[1].split("直近の出力の修正指示")[-1]
+    for i in [0, 2]:
+        assert f"chapters[0].sections[{i}].points[0]" in hint
+    assert "不足の記録と説明の項目・目標が不一致" in hint and "完全一致" in hint
+    assert "文字列で指定" not in hint
+    from evertome.entrypoints.verify_learning import calls
+
+    failures = [a for a in calls(book) if a["validation"]]
+    assert len(failures) == 1 and failures[0]["role"] == "planner_detail"
+    assert failures[0]["validation"] == hint.splitlines()[-1]
+    assert "DO_NOT_ECHO" not in failures[0]["validation"]

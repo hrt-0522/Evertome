@@ -174,3 +174,40 @@ EVERTOME_LAB_RUNTIME=/path/to/lab-v1 uv run pytest -q \
   tests/generation/application/site/test_listings.py \
   tests/generation/application/test_practice_graph.py
 ```
+
+### 要件から操作教材を検証する
+
+新規計画では章の interactions に要件の原文、必要な操作、観測量を指定する。
+計画役が各説明の practice へ具体化し、操作が理解に寄与しない場合は reading_only に理由を書く。
+実現できない約束は unmet に残す。既存の計画の再試行上限は4周。
+紙上の代替があっても、明示された自由な数値変更を固定比較で済ませた場合は未達になる。
+自然文の解釈は計画・査読役が担い、機械検査は宣言の対応関係と、明示的な数列操作の表現を補助的に確認する。
+
+- generation/application/validation.py が構造化出力の失敗からスキーマ上の項目名、添字と定型の修正方法を取り出す。直近の失敗を同じ実行の同じノードに渡し、受理後に消す。例外の入力や任意の辞書キーは転記しない。
+- generation/domain/series.py は初期値2〜16個、範囲、刻み、単位と観測量を受け取る。各試行は初期列からの1件の追加か変更。平均、中央値、和、最小、最大、範囲幅、個数、末尾と先頭の差から選ぶ。宣言に式やスクリプトは含めない。
+- generation/application/site/series.js と series.css は該当する章だけが読み込む。点の移動、値の追加・削除、計算の理由、予想と別条件、初期化を同じ図で試せる。JS 無効時は静的な説明と折り畳んだ解答を残す。
+- generation/adapters/rendering/learning.py は組み立てた章と固定の JS・CSS だけを Chromium に渡す。外部通信を遮断し、幅320pxで操作し、数列の表示値と座標を Python の計算に照らす。generation/application/site/quality.py が査読と再検査を結び付ける。未実測、再計算の不一致、査読不足は執筆・改稿へ戻す。新しい操作教材の再構築では原稿・設計、査読記録、操作結果の一致も要求する。
+
+#### 公式 SDK に接続した環境での検証
+
+アプリから試す場合は新規の独立した本で「作り物で動かす」をオフにし、読者、前提、到達目標、範囲、分量と必要な読者操作を要件書で確定する。計画、執筆、仕上げ、修正を通常の順で実行する。設計、原稿、ページを手で補わない。停止中の検証本を実行記録込みで指定すると、一時コピーで検査と静的サイト再構築を行う。実行記録は本の Git 履歴には含まれない。
+
+```sh
+uv run python -m evertome.entrypoints.verify_learning --audit /path/to/book > report.json
+```
+
+別途、同じ生成グラフを一括で試すときだけ、アプリが管理する本の外に存在しない作業先を指定する。公式 SDK の利用枠を消費する。生成ループは最大6回のグラフ起動、2時間のタイムアウト付き。ログイン未設定時は生成を始めない。新しい実験本に入る初期入力は要件書だけ。既定の題材は四則演算を知る人が外れ値のあるデータで代表値を選ぶ短い1章。別題材は要件書の JSON を指定する。やり直すときは別の空の作業先を使う。
+
+```sh
+uv run python -m evertome.entrypoints.verify_learning --new /path/to/fresh-run > report.json
+uv run python -m evertome.entrypoints.verify_learning --new /path/to/another-run --requirements requirements.json > another.json
+```
+
+- 終了値0は検証合格。終了値1の場合は JSON の problems と章別の attempts を確認する。起動失敗やタイムアウト時は報告を作れない場合がある。実行途中の本は停止後に --audit で調べる。
+- runs/実行ID/spans.jsonl に役、応答モデル、入力と構造化応答の SHA-256、呼び出し元と試行を記録する。代役の substitute や由来不明の記録では実モデルの検証は通らない。指紋は照合用で、改ざん防止の署名ではない。
+- runs/実行ID/quality-plan-周.json に計画検査、write/measurements/ に直近の操作実測、write/rounds/ と revise/rounds/ の各周の quality.json に検査結果、write/accepted/ に判定と査読の対応を残す。報告は検証本と同様に非公開で扱う。
+- 検証コマンドは配布や公開設定の変更を行わない。実行例を含む本ではオフライン用ランタイムを先に用意する。回帰試験は次のコマンドで実行できる。
+
+```sh
+uv run pytest -q tests/generation/application/test_series.py tests/generation/application/test_practice_graph.py
+```

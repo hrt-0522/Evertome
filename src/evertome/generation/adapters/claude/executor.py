@@ -29,6 +29,7 @@ from evertome.generation.adapters.claude.skills import (
     unused_after,
 )
 from evertome.generation.adapters.claude.usage import usage_attributes
+from evertome.generation.domain.evidence import invocation
 from evertome.generation.domain.node_notes import note, noted
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
 from evertome.workflow.runtime.limits import RateLimited
@@ -113,6 +114,13 @@ class AgentNodeExecutor:
         finally:
             hooks.close_leftovers()
         record_session(span, role.name, role.model, outcome, hooks)
+        span.set_attributes(
+            invocation(
+                "claude-agent-sdk" if self.session_runner is run_session else "substitute",
+                prompt,
+                outcome.structured_output,
+            )
+        )
 
         if outcome.status == "unauthenticated":
             raise RateLimited(

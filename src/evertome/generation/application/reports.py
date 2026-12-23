@@ -65,7 +65,17 @@ class CheckedSource(BaseModel):
     result: Literal["支えている", "言い過ぎ", "支えていない", "確認できなかった"]
 
 
+class LearningCheck(BaseModel, allow_inf_nan=False):
+    chapter: str
+    id: str
+    anchor: str
+    diagnosis: str
+    transfer: str
+    actual: list[float] = Field(default_factory=list)
+
+
 class Review(BaseModel):
+    learning_checks: list[LearningCheck] = Field(default_factory=list)
     material_findings: list[MaterialFinding] = Field(default_factory=list)
     scope: str = Field(description="検査した範囲（初回は章全体、再検査は前の周の誤りと差分）")
     previous_error_checks: list[PreviousErrorCheck] = Field(

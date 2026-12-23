@@ -1,0 +1,95 @@
+[data-series] {
+  font-size: 1rem;
+  line-height: 1.75;
+  border-block: 1px solid #b8ccc7;
+  padding: 1.25rem 0;
+  margin: 1.5rem 0;
+  overflow-wrap: anywhere;
+  color: #1c3b38;
+}
+[data-series] header,
+[data-series] .entry,
+[data-series] .points,
+[data-series] .choices {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+[data-series] header {
+  justify-content: space-between;
+}
+[data-series] button,
+[data-series] select,
+[data-series] input[type="number"] {
+  border: 1px solid #648c86;
+  border-radius: 0.5rem;
+  background: white;
+  color: #16564f;
+  min-height: 44px;
+  padding: 0.35rem 0.7rem;
+  max-width: 100%;
+  font: inherit;
+}
+[data-series] button {
+  cursor: pointer;
+}
+[data-series] button[aria-pressed="true"],
+[data-series] .choices button:not(:disabled),
+[data-series] .transfer {
+  background: #125c55;
+  color: white;
+}
+[data-series] button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+[data-series] :focus-visible {
+  outline: 3px solid #ad4517;
+  outline-offset: 2px;
+}
+[data-series] svg {
+  display: block;
+  width: 100%;
+  max-width: 35rem;
+  margin: 1rem auto;
+  touch-action: pan-y;
+  font: 14px sans-serif;
+}
+[data-series] circle {
+  cursor: grab;
+}
+[data-series] svg path {
+  pointer-events: none;
+}
+[data-series] input[type="range"] {
+  display: block;
+  width: 100%;
+  accent-color: #12635b;
+  min-height: 42px;
+}
+[data-series] input[type="number"] {
+  width: 8rem;
+}
+[data-series] output {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.8rem;
+  background: #f0f7f5;
+  border-radius: 0.5rem;
+  font-variant-numeric: tabular-nums;
+}
+[data-series] p,
+[data-series] output,
+[data-series] .prediction,
+[data-series] .points {
+  margin: 0.8rem 0;
+}
+[data-series] .feedback {
+  border-left: 3px solid #b34417;
+  padding-left: 0.8rem;
+}
+[data-series] .feedback:empty,
+[data-series] [hidden] {
+  display: none;
+}

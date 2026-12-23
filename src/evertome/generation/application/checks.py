@@ -17,7 +17,7 @@ from typing import Any
 
 from evertome.generation.application.assets import placed_files, required_assets
 from evertome.generation.application.services import BookServices
-from evertome.generation.application.site import listings
+from evertome.generation.application.site import listings, quality
 from evertome.generation.application.site.pages import CITATION, build_all_pages, read_references
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, cover_plan
@@ -345,6 +345,12 @@ def check_chapter(
     if not build_problems:
         problems += listings.verify(paths, chapter_id, plan.detail, renderer)
     problems += renderer.build_stylesheet(paths)
+    if plan.detail.get("quality_version"):
+        problems += quality.gaps(design)
+        if not build_problems:
+            problems += quality.measure(paths, chapter_id, plan.detail, renderer)
+        else:
+            (paths.write_dir / "measurements" / f"{chapter_id}.json").unlink(missing_ok=True)
     for source in files.figure_sources(chapter_id):
         text = source.read_text(encoding="utf-8")
         check_markup(text, f"図 {source.name} ", FIGURE_FONT_SIZES, problems)

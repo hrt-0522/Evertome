@@ -2,17 +2,21 @@
 
 from typing import Any
 
+from evertome.common.files import write_json_atomic
 from evertome.generation.application.retries import error_streak
 from evertome.generation.application.services import BookServices, services_of
 from evertome.generation.application.versioning import design_message, record_version
 from evertome.generation.domain.design import (
+    Explanation,
     check_outline,
     check_part,
     practice_issues,
     use_static_alternatives,
 )
+from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.node_notes import noted
 from evertome.generation.domain.ports import PlanRepository
+from evertome.generation.domain.series import normalized, unmet
 from evertome.workflow import NodeContext, NodeResult, Registry
 
 MAX_ROUNDS = 4  # 計画レビューの周の上限。超えたら、残った指摘を記録して確定する
@@ -91,6 +95,34 @@ def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
             for problem in check_part(outline, detail)
         ]
         for plan in detail.chapters:
+            assigned = next((c.interactions for c in part.chapters if c.id == plan.chapter_id), [])
+            choices = [
+                pt.practice
+                for sec in plan.sections
+                for pt in sec.points
+                if isinstance(pt, Explanation) and pt.practice
+            ]
+            for need in assigned:
+                if (
+                    not any(
+                        p.mode == need.mode
+                        and (
+                            not need.metrics
+                            or p.series
+                            and set(need.metrics) <= set(p.series.metrics)
+                        )
+                        for p in choices
+                    )
+                    or need.mode == "unsupported"
+                ):
+                    errors.append(
+                        dict(
+                            target=part.id,
+                            location=plan.chapter_id,
+                            problem=f"要件未達：{need.mode} {need.metrics} に対応する説明がない",
+                            fix="interactions と照合し、実現不能なら代替と unmet を残す",
+                        )
+                    )
             listings = plan.listings or []
             issues = [f"{spec.file} {issue}" for spec in listings for issue in spec.problems()]
             if len({spec.file for spec in listings}) != len(listings):
@@ -107,11 +139,18 @@ def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
                     )
                 )
         for chapter, section, i, reason in practice_issues(detail):
+            point = section.points[i]
             errors.append(
                 dict(
                     target=part.id,
                     location=f"{chapter} {section.id} #{i + 1}",
-                    problem=reason,
+                    problem=(
+                        "要件未達：数列 " + reason
+                        if isinstance(point, Explanation)
+                        and point.practice
+                        and point.practice.mode == "series"
+                        else reason
+                    ),
                     fix="読者と到達目標に戻り、説明の位置・試す条件・観察・理由をそろえる。未対応なら実例の比較か紙上演習を使う",
                 )
             )
@@ -119,7 +158,60 @@ def machine_errors(store: PlanRepository) -> list[dict[str, Any]]:
 
 
 def validate_design(node_context: NodeContext) -> NodeResult:
-    errors = machine_errors(store_of(node_context))
+    store = store_of(node_context)
+    errors = machine_errors(store)
+    details = list(store.details())
+    practices = []
+    seen = set()
+    for part in details:
+        for chapter in part.chapters:
+            for gap in chapter.unmet:
+                errors.append(
+                    dict(
+                        target=part.part_id,
+                        location=chapter.chapter_id,
+                        problem="要件未達：" + gap,
+                        fix="実現可能な手段を再検討し、代替だけなら未達を残す",
+                    )
+                )
+            for section in chapter.sections:
+                for point in section.points:
+                    if isinstance(point, Explanation) and (p := point.practice):
+                        practices.append(p)
+                        if p.mode == "series":
+                            signature = tuple(
+                                sorted(
+                                    (normalized(t.question), normalized(t.why)) for t in p.trials
+                                )
+                            )
+                            if signature in seen:
+                                errors.append(
+                                    dict(
+                                        target=part.part_id,
+                                        location=section.id,
+                                        problem="要件未達：数値だけを替えた重複",
+                                        fix="別の観測や判断に移す",
+                                    )
+                                )
+                            seen.add(signature)
+    ctx = node_context.context
+    for issue in unmet(ctx["requirements"], practices):
+        errors.append(
+            dict(
+                target=details[0].part_id if details else "outline",
+                location="全体",
+                problem=issue,
+                fix="要件の操作と観測量を満たす節を選び、series で設計する",
+            )
+        )
+    write_json_atomic(
+        node_context.run_dir / f"quality-plan-{ctx['round']}.json",
+        dict(
+            requirements=fingerprint(ctx["requirements"]),
+            parts={p.part_id: fingerprint(p.model_dump()) for p in details},
+            errors=errors,
+        ),
+    )
     if errors:
         return NodeResult(
             "invalid",

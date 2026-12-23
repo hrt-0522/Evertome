@@ -34,6 +34,7 @@ from evertome.generation.application.phases.write import simulated as write_simu
 from evertome.generation.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from evertome.generation.application.phases.write.roles import make_roles as make_write_roles
 from evertome.generation.application.services import BookServices, settings_of
+from evertome.generation.application.validation import with_feedback
 from evertome.generation.domain.models import resolve_models
 from evertome.workflow import Registry, RunnerSettings
 
@@ -119,7 +120,7 @@ def build_registry(services: BookServices) -> Registry:
         *make_revise_roles(models),
     ]
     for role in roles:
-        registry.add_role(role)
+        registry.add_role(with_feedback(role))
     for graph in (PLAN, *WRITE_GRAPHS, *FINISH_GRAPHS, *REVISE_GRAPHS):
         registry.add_graph(graph)
     return registry

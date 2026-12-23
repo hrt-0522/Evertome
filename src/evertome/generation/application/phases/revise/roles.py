@@ -33,6 +33,7 @@ from evertome.generation.application.phases.revise.schemas import (
 )
 from evertome.generation.application.reports import WriterReport, schema_titled
 from evertome.generation.application.services import paths_of, services_of
+from evertome.generation.application.site import quality
 from evertome.generation.domain.models import PRODUCTION, RoleModels
 from evertome.generation.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult, Role
@@ -171,7 +172,7 @@ def content_prompt(node_context: NodeContext) -> str:
         diff_path_of(node_context),
         fixer_report(node_context),
         previous_review(node_context, "content"),
-    )
+    ) + quality.instructions(node_context.context.get("measurements", {}))
 
 
 def citation_prompt(node_context: NodeContext) -> str:

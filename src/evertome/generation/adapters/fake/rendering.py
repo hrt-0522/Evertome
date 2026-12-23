@@ -25,6 +25,11 @@ def blank_png() -> bytes:
 class SimulatedRenderer:
     """作り物の本：CSS と PNG を作ったことにする。"""
 
+    def probe_learning(
+        self, paths: BookPaths, chapter: str, cases: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return dict(engine="substitute", errors=["代役のため操作は未実測"])
+
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         return []
 

@@ -218,13 +218,17 @@ def render(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilde
 
 
 def practice_block(p: Practice, fallback: str, anchor_id: str) -> str:
-    data = escape(p.model_dump_json())
+    data = escape(p.model_dump_json(exclude=set() if p.series else {"series"}))
     notes = "".join(
         f"<details><summary>{escape(t.condition)}　{escape(t.question)}</summary>"
         f"<p>{escape(t.result)}　{escape(t.why)}</p></details>"
         for t in p.trials
     )
     content = f"<p>{escape(fallback)}</p>{notes}"
+    if p.mode == "series" and p.series:
+        s = p.series
+        initial = f"{escape(s.label)}（{escape(s.unit)}） " + "、".join(map(str, s.data))
+        return f'<div id="{anchor_id}" data-series="{data}"><p>{initial}</p>{content}</div>'
     if p.mode == "paper":
         return f'<div id="{anchor_id}">{content}</div>'
     return f'<div data-inline="{p.mode}" id="{anchor_id}" data-practice="{data}">{content}</div>'
@@ -279,7 +283,7 @@ def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
     for extra in re.findall(r"<!--material:[^>]*?:[^:>]*?:[^:>]*?-->", fragment):
         if extra not in expected:
             errors.append(f"設計と違う印 {extra} を確認する")
-    if re.search(r"<[^>]+\sdata-practice\s*=", fragment, re.I):
+    if re.search(r"<[^>]+\sdata-(?:practice|series)\s*=", fragment, re.I):
         errors.append("操作の設定は設計から生成する。原稿には印だけを置く")
     if expected and re.search(r"<div\s+data-inline=", fragment):
         errors.append("設計で宣言した操作図を原稿に重ねて置かない")
@@ -335,8 +339,12 @@ def insert(
         body += asset(paths, "gradient.js")
     if 'class="lesson-' in body:
         body = asset(paths, "lesson.css") + body
+    if "data-series=" in body:
+        body = asset(paths, "series.css") + asset(paths, "series.js") + body
     if "data-inline=" in body:
         body = inline_figures(paths, body, chapter, problems)
+    elif "data-series=" in body:
+        body = lazy_media(body)
     return body, list(dict.fromkeys(problems))
 
 
@@ -366,6 +374,10 @@ def inline_figures(paths: BookPaths, body: str, chapter: str, problems: list[str
         problems.append(f"教材 {chapter}：操作図の種類または代替説明を確認してください")
         return body
 
+    return asset(paths, "inline.css") + asset(paths, "inline.js") + lazy_media(body)
+
+
+def lazy_media(body: str) -> str:
     # 先頭の画像と明示指定は保ち、後続の図（実験ノートを含む）を遅延読み込みにする。
     first = True
 
@@ -379,4 +391,4 @@ def inline_figures(paths: BookPaths, body: str, chapter: str, problems: list[str
 
     body = re.sub(r"<img [^>]*>", lazy, body)
     body = re.sub(r'(<video\b[^>]*?\s)preload="metadata"', r'\1preload="none"', body)
-    return asset(paths, "inline.css") + asset(paths, "inline.js") + body
+    return body

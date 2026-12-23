@@ -13,6 +13,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from evertome.generation.application.services import paths_of, services_of
+from evertome.generation.application.validation import diagnostics
 from evertome.generation.domain.ledger import render_ledger
 from evertome.generation.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult
@@ -87,9 +88,14 @@ def screen_edits(node_context: NodeContext) -> list[Path]:
 ROLE_DEFAULTS: dict[str, Any] = {"setting_sources": (), "max_turns": 500, "max_budget_usd": 60.0}
 
 
-def invalid_output(error: ValidationError) -> NodeResult:
-    """構造化した出力の形が違ったときの結果（error：セッションのエラーと同じく試し直す）。"""
-    return NodeResult("error", **noted("output_invalid", message=error.errors()[0].get("msg", "")))
+def invalid_output(ctx: NodeContext, error: ValidationError, model: type[BaseModel]) -> NodeResult:
+    message = diagnostics(error, model)
+    return NodeResult(
+        "error",
+        attributes={"evertome.agent.validation": message},
+        updates={"output_failure": dict(run=ctx.run_id, node=ctx.node_id, message=message)},
+        **noted("output_invalid", message=message),
+    )
 
 
 def receives[OutputModel: BaseModel](
@@ -106,8 +112,11 @@ def receives[OutputModel: BaseModel](
             try:
                 parsed = model.model_validate(output)
             except ValidationError as error:
-                return invalid_output(error)
-            return handler(node_context, parsed)
+                return invalid_output(node_context, error, model)
+            result = handler(node_context, parsed)
+            if node_context.context.get("output_failure"):
+                result.updates["output_failure"] = None
+            return result
 
         return handle
 

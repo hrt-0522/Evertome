@@ -97,6 +97,11 @@ class BookRenderer:
             self._browsers[offline] = BrowserRenderer(offline=offline)
         return self._browsers[offline]
 
+    def probe_learning(
+        self, paths: BookPaths, chapter: str, cases: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        return self.chosen().probe_learning(paths, chapter, cases)
+
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         return self.chosen().verify_programs(worker, examples)
 
