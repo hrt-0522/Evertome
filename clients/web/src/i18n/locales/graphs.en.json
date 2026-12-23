@@ -13,6 +13,7 @@
       "outline_error": "Retry",
       "detail_error": "Retry",
       "review_error": "Retry",
+      "set_aside": "Replanning on hold",
       "planned": "Design doc ready",
       "no_requirements": "No requirements doc",
       "failed": "Errors kept happening"

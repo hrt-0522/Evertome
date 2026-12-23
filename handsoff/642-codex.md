@@ -11,3 +11,9 @@
 - 再計画の案を実行内に分離。採用前の要件、親版、原稿等を照合。対象外の部・章、並び、題を保ち、範囲を超える変更や未承認案は保留する。章の自動差し戻しは最大2回。承認記録を親版へたどり、初回の全担当と更新分の実行・周・査読を照合。新しい証跡のない旧版をこの実証の合格には使わない。
 - 代役を実グラフで実行。広い関連試験で165件成功、未変更案を採用する旧期待1件が失敗。期待を保留に修正。最終の文書・計画・執筆・改稿・見回り判断・検証CLI等214件成功（文書表示はループバックHTTP）。要件・OpenAPI等22件成功。オフラインChromiumの series_graph と計画証跡2件成功。件数は重複あり。FastAPI の依存に非推奨警告。ruff check・format、pyright、lint-imports 14契約、差分検査に合格。
 - フルスイートは未実施。依頼により実モデル・外部AI、運用反映、配信、Ready化、マージなし。残件は [#642](https://github.com/hrt-0522/Evertome/issues/642)。PR・Draft CI 結果は同Issueに追記し、次は依頼元が取り込みを判断する。
+
+## 2026-12-23 15:03 UTC — 通常CIの辞書検査を修正
+
+- [再開宣言](https://github.com/hrt-0522/Evertome/issues/642#issuecomment-7997355386)・[PR #643](https://github.com/hrt-0522/Evertome/pull/643)。通常CIで判明した plan.set_aside の英語不足と固定文の直接記述を修正前に2件再現。英語辞書と NOTES に再計画のメモを追加し、指摘・理由を値として保存。判定と検査基準は維持。
+- 既存の test_graph_dictionary、test_node_notes、代役の再計画、文書の合計245件成功（文書表示はループバックHTTP、依存の非推奨警告1件）。実グラフで未承認と上限のコードも確認。pyright、ruff、lint-imports、辞書の Prettier、差分検査成功。文書データ再生成で差分なし。
+- 残件 [#642](https://github.com/hrt-0522/Evertome/issues/642)。通常push後の自動CIと取り込みを確認してから #641 に移る。ラベルとReady状態を変えず、直接マージ・実モデル・運用反映は行わない。

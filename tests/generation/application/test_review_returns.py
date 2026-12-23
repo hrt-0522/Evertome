@@ -103,7 +103,9 @@ async def test_rejected_plan_does_not_replace_approved_design(book, run_plan):
     assert s.plan.latest_design() == design and s.plan.part("p1").model_dump() == design["parts"][0]
     assert next_graph(open_book(book)) == "finish"
     assert not set_aside_candidates(s)
-    assert "未修正" in s.progress.progress().find("ch01").note
+    held = s.progress.progress().find("ch01")
+    assert "未修正" in held.note
+    assert held.note_code == "plan_rejected" and "未修正" in held.note_values["errors"]
 
 
 async def test_bounded_returns_reopen_and_approval_chain(book, run_plan, monkeypatch):
@@ -123,6 +125,7 @@ async def test_bounded_returns_reopen_and_approval_chain(book, run_plan, monkeyp
     assert next_graph(open_book(book)) == "finish"
     assert s.progress.progress().find("ch01").status == "needs_human"
     assert not set_aside_candidates(s)
+    assert s.progress.progress().find("ch01").note_code == "plan_return_limit"
     report = audit(book)
     assert not report["passed"]
     plans = [p for p in report["planning"] if p.get("design")]

@@ -137,7 +137,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
                     ch.review_return = prior.review_return
                     if not returns.unchanged(services, ch, design):
                         ch.status = "needs_human"
-                        put_note(ch, "再計画後に要件か原稿が変更されたため保留")
+                        put_note(ch, note("plan_return_stale"))
             kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
             kept |= {COVER_ID} if progress.cover.attempts else set()
             for chapter in [*old.chapters, old.cover]:
@@ -308,7 +308,7 @@ def record_failed(node_context: NodeContext) -> NodeResult:
             if len(chapter.review_return["history"]) >= returns.MAX_RETURNS and any(
                 e["owner"] in ("outline", "detail") for e in chapter.review_return["issues"]
             ):
-                chapter.note += "；再計画の上限に到達"
+                put_note(chapter, note("plan_return_limit", reason=chapter.note))
         store.save_progress(progress)
     refresh_index(node_context)
     status_label = (
@@ -366,7 +366,7 @@ def prepare_round(node_context: NodeContext) -> NodeResult:
                 "stale",
                 updates={
                     "review_issues": context["returned"],
-                    "gate_problems": ["再計画後に要件か原稿が変更されたため保留"],
+                    "gate_problems": [note("plan_return_stale").text()],
                     "materials_digest": context["return_stamp"],
                 },
             )

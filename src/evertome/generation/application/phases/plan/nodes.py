@@ -368,7 +368,7 @@ def freeze_design(node_context: NodeContext) -> NodeResult:
     if context.get("candidate"):
         design = repair.commit(node_context)
         if not design:
-            return NodeResult("held", note="再計画案を採用せず直前の設計を維持")
+            return NodeResult("held", **noted("plan_held"))
         repair.receipt(node_context, design)
         version = f"v{design['version']:03d}"
         record_version(services_of(node_context), design_message(version))

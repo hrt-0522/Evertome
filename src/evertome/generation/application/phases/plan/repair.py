@@ -7,6 +7,7 @@ from evertome.generation.application import review_returns as returns
 from evertome.generation.application.services import services_of
 from evertome.generation.domain.design import Outline, PartDetail
 from evertome.generation.domain.evidence import fingerprint
+from evertome.generation.domain.node_notes import note, put_note
 from evertome.generation.domain.ports import PlanRepository
 from evertome.workflow import NodeContext
 
@@ -141,7 +142,14 @@ def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
                 ticket.update(state="approved", design=fingerprint(approved))
             else:
                 ticket["state"] = "held"
-                chapter.note += "；再計画は未承認：" + "；".join(e["problem"] for e in failures)
+                put_note(
+                    chapter,
+                    note(
+                        "plan_rejected",
+                        reason=chapter.note,
+                        errors=[e["problem"] for e in failures],
+                    ),
+                )
         s.progress.save_progress(progress)
         return approved
 
