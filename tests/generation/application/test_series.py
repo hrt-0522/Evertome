@@ -417,3 +417,144 @@ def test_series_closed_calculation_and_observation_with_same_plan(tmp_path):
     rebuilt, errors = insert(paths, "ch01", detail, fragment, None)
     assert not errors and rebuilt == html
     assert not (issues := inspect(rebuilt)), issues
+
+
+@needs_tools("chromium")
+def test_branch_before_paper_and_ordered_series(tmp_path):
+    from evertome.generation.adapters.rendering.learning import probe
+    from evertome.generation.application.site.lessons import insert
+    from evertome.generation.domain.layout import BookPaths
+
+    paths = BookPaths(tmp_path)
+    paper = simulated.paper("個数の確認")
+    paper.update(
+        kinds=["svg"],
+        svg=dict(
+            position="before",
+            labels=["小さい順に並べる", "個数の確認"],
+            branches=["奇数の場合は中央の一つ", "偶数の場合は中央の二つの平均"],
+            description="個数に応じて中央値の求め方を選びます。",
+        ),
+    )
+    paper["practice"].update(
+        answer_order="reason-first",
+        trials=[
+            dict(
+                condition="9、1、5分",
+                question="3人の中央値は？",
+                options=["5分", "1分"],
+                correct=0,
+                result="中央値は5分です。",
+                why="昇順では1、5、9分。中央は2番目です。",
+            ),
+            dict(
+                condition="8、3、1、5分",
+                question="4人の中央値は？",
+                options=["3分", "4分"],
+                correct=1,
+                result="中央値は4分です。",
+                why="昇順では1、3、5、8分。中央の3分と5分を平均します。",
+            ),
+        ],
+    )
+    series = sample()
+    series["answer_order"] = "ascending-first"
+    series["trials"][0]["condition"] += "。"
+    series["trials"][0]["options"].append("12")
+    series["series"]["data"] = [3, 2, 4, 5, 6]
+    point = dict(simulated.paper("待ち時間"), practice=series)
+    detail = dict(quality_version=2, sections=[dict(id="1.1", points=[paper, point])])
+    fragment = (
+        "<h2>1.1 時間</h2><p>個数の確認です。</p><!--material:1.1:1:paper-->"
+        "<p>待ち時間を比べます。</p><!--material:1.1:2:series-->"
+    )
+    page = paths.page_path("ch01")
+    page.parent.mkdir(parents=True, exist_ok=True)
+    job = dict(
+        page=str(page),
+        assets=str(paths.stylesheet_path.parent),
+        cases=quality.cases(detail, paper=True),
+    )
+    html, errors = insert(paths, "ch01", detail, fragment, None)
+    assert not errors
+    assert html.index("lesson-diagram") < html.index("learn-1-1-1")
+    assert html.index("昇順では1、5、9分") < html.index("中央値は5分です。")
+    assert "4分 ／ 8分 ／ 12分" in html
+    assert "2、3、4、5、26" in html
+
+    def inspect(body):
+        page.write_text('<meta charset="utf-8">' + body)
+        return probe(job)["errors"]
+
+    assert insert(paths, "ch01", detail, fragment, None) == (html, [])
+    assert not (issues := inspect(html)), issues
+    assert inspect(html.replace("4分 ／", "4 ／"))
+    assert inspect(html.replace("2、3、4、5、26", "26、5、4、3、2"))
+    figure, rest = html.split("</figure>", 1)
+    assert inspect(rest + figure + "</figure>")
+    svg = paths.images_dir / "lesson-ch01-1.1-1.svg"
+    svg.write_text(svg.read_text().replace("奇数の場合", "偶数の場合"))
+    assert any("分岐" in e for e in inspect(html))
+    assert insert(paths, "ch01", detail, fragment, None) == (html, [])
+    assert not inspect(html)
+
+
+def test_order_constraints_on_one_point_and_non_answer_supplement():
+    from evertome.generation.application.site.lessons import practice_problems
+    from evertome.generation.domain.design import Explanation, Interaction, reader_errors, satisfies
+
+    extra = "時間は窓口までの移動を含みません。"
+    point = dict(simulated.paper("待ち時間"), practice=sample(), fallback=extra)
+    detail = dict(sections=[dict(id="1.1", points=[point])])
+    marker = "<!--material:1.1:1:series-->"
+    intro = "<h2>1.1 時間</h2><p>待ち時間の比較です。</p>"
+    assert not practice_problems(detail, intro + marker + f"<p>{extra}</p>")
+    assert any(
+        "直後" in reason for reason in practice_problems(detail, intro + f"<p>{extra}</p>" + marker)
+    )
+    need = Interaction(
+        mode="series", requirement="単位は分", unit="分", answer_order="ascending-first"
+    )
+    model = Explanation.model_validate(point)
+    assert not satisfies(model, need)
+    point["practice"]["answer_order"] = "ascending-first"
+    model = Explanation.model_validate(point)
+    assert satisfies(model, need) and not satisfies(model, need.model_copy(update={"unit": "秒"}))
+    point.update(
+        kinds=["svg"],
+        svg=dict(labels=["空席の場合は案内", "満席の場合は待機"], description="正解は8分です。"),
+    )
+    errors = reader_errors(Explanation.model_validate(point), "")
+    assert any("branches" in e for e in errors) and any("先出し" in e for e in errors)
+
+
+@needs_tools("chromium")
+def test_count_has_own_unit_and_reason_first(tmp_path):
+    from evertome.generation.adapters.rendering.learning import probe
+    from evertome.generation.application.site.lessons import insert
+    from evertome.generation.domain.layout import BookPaths
+
+    paths = BookPaths(tmp_path)
+    p = sample()
+    p["series"]["metrics"].append("count")
+    p["series"]["targets"][1] = "count"
+    p["trials"][1].update(
+        question="観測値は何個？",
+        options=["6", "5"],
+        result="6",
+        why="追加した値も一つと数えます。",
+    )
+    p["answer_order"] = "reason-first"
+    point = dict(simulated.paper("待ち時間"), practice=p)
+    detail = dict(quality_version=2, sections=[dict(id="1.1", points=[point])])
+    html, errors = insert(
+        paths, "ch01", detail, "<h2>1.1 時間</h2><p>待ち時間</p><!--material:1.1:1:series-->", None
+    )
+    assert not errors and "30分 を追加" in html and "6個 ／ 5個" in html
+    page = paths.page_path("ch01")
+    page.parent.mkdir(parents=True, exist_ok=True)
+    page.write_text('<meta charset="utf-8">' + html)
+    report = probe(
+        dict(page=str(page), assets=str(paths.stylesheet_path.parent), cases=quality.cases(detail))
+    )
+    assert not report["errors"], report

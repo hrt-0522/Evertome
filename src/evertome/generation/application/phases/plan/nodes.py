@@ -11,6 +11,7 @@ from evertome.generation.domain.design import (
     check_outline,
     check_part,
     practice_issues,
+    satisfies,
     use_static_alternatives,
 )
 from evertome.generation.domain.evidence import fingerprint
@@ -128,30 +129,25 @@ def machine_errors(store: PlanRepository, style: str) -> list[dict[str, Any]]:
         for plan in detail.chapters:
             assigned = next((c.interactions for c in part.chapters if c.id == plan.chapter_id), [])
             choices = [
-                pt.practice
+                pt
                 for sec in plan.sections
                 for pt in sec.points
                 if isinstance(pt, Explanation) and pt.practice
             ]
             for need in assigned:
-                if (
-                    not any(
-                        p.mode == need.mode
-                        and (
-                            not need.metrics
-                            or p.series
-                            and set(need.metrics) <= set(p.series.metrics)
-                        )
-                        for p in choices
-                    )
-                    or need.mode == "unsupported"
-                ):
+                if not any(satisfies(pt, need) for pt in choices) or need.mode == "unsupported":
                     errors.append(
                         dict(
                             target=part.id,
                             location=plan.chapter_id,
                             problem=f"要件未達：{need.mode} {need.metrics} に対応する説明がない",
-                            fix="interactions と照合し、実現不能なら代替と unmet を残す",
+                            fix=(
+                                f"同じ説明で図の位置 figure_position={need.figure_position}、"
+                                f"構造 layout={need.layout}、"
+                                f"解答順 answer_order={need.answer_order}、"
+                                f"入力単位 unit={need.unit} を満たす。None は指定なし。"
+                                "実現不能なら代替と unmet を残す"
+                            ),
                         )
                     )
             listings = plan.listings or []

@@ -664,9 +664,9 @@
           "　" +
           t.condition +
           "　" +
-          t.result +
-          " " +
-          t.why;
+          (lesson.answer_order === "reason-first"
+            ? t.why + " " + t.result
+            : t.result + " " + t.why);
         verdict.replaceChildren(note);
         button(verdict, "やり直す", () => {
           ask();
@@ -808,7 +808,7 @@
     draw();
     root.replaceChildren(content);
     const original = root.nextElementSibling;
-    if (lesson && original?.tagName === "FIGURE") {
+    if (lesson && original?.tagName === "FIGURE" && !original.querySelector("img.lesson-diagram")) {
       const ref = document.createElement("details");
       ref.className = "reference-figure";
       const summary = document.createElement("summary");

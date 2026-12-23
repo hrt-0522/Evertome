@@ -18,8 +18,15 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 from evertome.generation.domain.layout import COVER_ID
 from evertome.generation.domain.series import Metric, Series, normalized, series_errors
 
+Position = Literal["before", "after"]
+AnswerOrder = Literal["result-first", "reason-first", "ascending-first"]
+
 
 class Interaction(BaseModel, extra="forbid"):
+    figure_position: Position | None = None
+    layout: Literal["flow", "branch"] | None = None
+    answer_order: AnswerOrder | None = None
+    unit: str | None = Field(default=None, min_length=1, description="数列の入力単位")
     requirement: str = Field(min_length=1, description="要件書の読者操作の原文")
     mode: str = Field(min_length=1, description="必要な操作。実現不能なら unsupported")
     metrics: list[Metric] = Field(default_factory=list, description="数列で必須の観測量")
@@ -110,16 +117,25 @@ class MaterialFinding(BaseModel, extra="forbid"):
 
 
 class Diagram(BaseModel, extra="forbid"):
-    """flow-v1。上から順にたどる手順。"""
+    """共通の手順と、最後の箱から分かれる並列の行き先。"""
 
-    labels: list[Text] = Field(min_length=2, max_length=12)
+    position: Position = "after"
+    branches: list[Text] = Field(default_factory=list, max_length=6)
+
+    labels: list[Text] = Field(min_length=1, max_length=12)
     description: Text = Field(
         description="図の意味・順序を伝える読者向けの説明。alt と図注にそのまま掲載"
     )
 
     @model_validator(mode="after")
     def plain_text(self) -> "Diagram":
-        for text in [*self.labels, self.description]:
+        if not self.branches and len(self.labels) < 2:
+            raise ValueError("直列の手順は2個以上")
+        if self.branches and (
+            len(self.branches) < 2 or len(set(self.branches)) != len(self.branches)
+        ):
+            raise ValueError("分岐は異なる行き先を2個以上")
+        for text in [*self.labels, *self.branches, self.description]:
             if len(text) > 180 or re.search(
                 r"[<>\x00-\x1f]|//|(?:javascript|data|https?):", text, re.I
             ):
@@ -230,6 +246,7 @@ class Practice(BaseModel, extra="forbid"):
     """本文の一節で予想して試し、条件を変えて確かめる。"""
 
     mode: Text
+    answer_order: AnswerOrder = "result-first"
     series: Series | None = None
     anchor: Text = Field(description="直前の説明に一度だけ出る短い語句")
     misconception: Text
@@ -322,6 +339,12 @@ def practice_errors(p: Practice) -> list[str]:
     if ranges is None:
         return [f"未対応の操作 {p.mode}。実測例の compare または紙上比較 paper と不足記録に替える"]
     errors = series_errors(p) if p.mode == "series" else []
+    if p.answer_order == "ascending-first" and p.mode != "series":
+        errors.append(
+            "昇順の自動計算は series 専用。紙上では why に途中式を書き reason-first にする"
+        )
+    if p.answer_order == "reason-first" and p.mode in ("derivative", "direction", "boundary"):
+        errors.append("専用の章末操作は result-first のみ。途中式が先なら paper で示す")
     if p.mode != "series" and p.series:
         errors.append("数列の設定と操作の種類が不一致")
     first, second = p.trials
@@ -394,6 +417,25 @@ class Explanation(BaseModel, extra="forbid"):
         if any((f.topic, f.goal) != (self.topic, self.goal) for f in self.findings):
             raise ValueError("不足の記録と説明の項目・目標が不一致")
         return self
+
+
+def satisfies(point: Explanation, need: Interaction) -> bool:
+    """別々の教材で条件を部分的に満たしていても、一つの操作にはならない。"""
+    p, svg = point.practice, point.svg
+    if not p or p.mode != need.mode:
+        return False
+    if need.metrics or need.unit:
+        if not p.series or not set(need.metrics) <= set(p.series.metrics):
+            return False
+        if need.unit and need.unit != p.series.unit:
+            return False
+    if need.answer_order and need.answer_order != p.answer_order:
+        return False
+    if need.figure_position and (not svg or svg.position != need.figure_position):
+        return False
+    if need.layout and (not svg or bool(svg.branches) != (need.layout == "branch")):
+        return False
+    return True
 
 
 class SectionPlan(BaseModel):
@@ -598,6 +640,45 @@ def cover_plan(outline: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any],
     return {"id": "front", "title": "表紙"}, chapter, detail
 
 
+def figure_first(text: str) -> bool:
+    """図を前提にした作業と、図の直後に解く指定を一つの文の中で探す。"""
+    for sentence in re.split(r"[。！？!?\n]", text):
+        match = re.search(
+            r"図(?:を|で手順を)(?:見て|読んで|確認して)から"
+            r"|図の(?:あと|後|直後)に.{0,40}?(?:紙上の問題|演習|練習問題|設問|問題を解)"
+            r"|図の手順を.{0,20}?紙に(?:書き|写し)ながら(?:進め|解|計算)",
+            sentence,
+        )
+        if match and not re.match(
+            r"[^、,]{0,16}(?:なら(?:ば)?[、, ]|としたら|の場合は|置かない|設けない|配置しない)",
+            sentence[match.end() :],
+        ):
+            return True
+    return False
+
+
+def parallel_conditions(labels: list[str]) -> bool:
+    """単独の「なら」は仮定や順次手順にも現れる。同じ判断対象の別条件を探す。"""
+    previous = None
+    for label in labels:
+        condition = re.match(
+            r"([^、,。]+?)(の場合|のとき|の時は|ならば|なら(?=[、,：:\s]|$))", label
+        )
+        if not condition or label.startswith(("次に", "その後", "続いて", "あなた", "読者")):
+            previous = None
+            continue
+        parts = re.split("[がは]", condition[1], maxsplit=1)
+        if len(parts) == 1 and condition[2] == "なら":
+            # 「初めてなら」のような読者への助言から分岐を推定しない。
+            previous = None
+            continue
+        subject, value = parts if len(parts) == 2 else ("", parts[0])
+        if previous and previous[0] == subject and previous[1] != value:
+            return True
+        previous = (subject, value)
+    return False
+
+
 def check_outline(outline: Outline) -> list[str]:
     problems = []
     chapters = [chapter for part in outline.parts for chapter in part.chapters]
@@ -614,6 +695,16 @@ def check_outline(outline: Outline) -> list[str]:
     known = set(ids)
     order = {chapter_id: index for index, chapter_id in enumerate(ids)}
     for chapter in chapters:
+        for index, need in enumerate(chapter.interactions):
+            where = f"要件未達：{chapter.id} interactions[{index}]"
+            if need.mode != "series" and (
+                need.unit or need.metrics or need.answer_order == "ascending-first"
+            ):
+                problems.append(f"{where} 数列の単位・観測量・自動昇順は series に指定")
+            if need.figure_position != "before" and figure_first(need.requirement):
+                problems.append(f"{where} 図を先に見る指定を figure_position=before に反映")
+            if need.layout != "branch" and re.search("図で場合分け|分岐図", need.requirement):
+                problems.append(f"{where} 分岐図の指定を layout=branch に反映")
         for dependency in chapter.depends_on:
             if dependency not in known:
                 problems.append(f"{chapter.id} が知らない章 {dependency} に依存している")
@@ -686,7 +777,29 @@ def reader_errors(point: Explanation, style: str) -> list[str]:
     if editorial(point.fallback):
         errors.append("【設計】fallback の編集指示を読者向けの補足に直す")
     if point.svg:
-        texts["svg.description"] = point.svg.description
+        svg = point.svg
+        texts["svg.description"] = svg.description
+        if any(editorial(label) for label in [*svg.labels, *svg.branches]):
+            errors.append("【設計】図の手順・分岐から編集指示を除く")
+        if parallel_conditions(svg.labels):
+            errors.append("【設計】場合別の手順は直列の labels から並列の branches に移す")
+        if (
+            point.practice
+            and svg.position == "after"
+            and any(
+                figure_first(text)
+                for text in (
+                    point.reason,
+                    point.goal,
+                    point.topic,
+                    svg.description,
+                    point.practice.anchor,
+                    point.practice.action,
+                    point.practice.observe,
+                )
+            )
+        ):
+            errors.append("【設計】図を先に読むなら svg.position を before にする")
         if diagram_instruction(point.svg.description):
             errors.append("【設計】svg.description は作図指示を除き図の順序と意味を読者に伝える")
     if point.video:
@@ -695,6 +808,8 @@ def reader_errors(point: Explanation, style: str) -> list[str]:
         for i, trial in enumerate(point.practice.trials):
             p = point.practice
             visible = (trial.question, trial.condition, p.action, p.observe, *trial.options)
+            if point.svg:
+                visible = (*visible, point.svg.description, *point.svg.labels, *point.svg.branches)
             label = (
                 re.escape(trial.options[trial.correct])
                 if trial.correct < len(trial.options)
@@ -741,6 +856,8 @@ def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, Sect
         for section in chapter.sections:
             for i, point in enumerate(section.points):
                 reasons = reader_errors(point, style) if isinstance(point, Explanation) else []
+                if isinstance(point, Explanation) and "svg" in point.kinds and not point.svg:
+                    reasons.append("【設計】選択した図の svg に手順と説明を指定")
                 if isinstance(point, Explanation) and point.reading_only and not point.practice:
                     if any(getattr(point, k) is None for k in point.kinds):
                         reasons.append("選択した教材の設定がない")

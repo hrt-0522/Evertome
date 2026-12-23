@@ -40,9 +40,30 @@ def diagram(paths: BookPaths, name: str, spec: Diagram) -> str:
         for i, line in enumerate(lines):
             elements.append(f'<text x="160" y="{y + 27 + i * 24}">{escape(line)}</text>')
         y += height
+    # 横幅を増やさず、共通の幹から各終端へ。終端同士は接続しない。
+    if spec.branches:
+        elements.append(f'<path d="M160 {y}v12H10" stroke="#15645e" fill="none"/>')
+        trunk = y + 12
+        y += 24
+        for label in spec.branches:
+            lines = [label[i : i + 14] for i in range(0, len(label), 14)]
+            height = 18 + len(lines) * 24
+            middle = y + height // 2
+            elements.append(
+                f'<g><path d="M10 {trunk}V{middle}h18m-6 -6 6 6 -6 6" '
+                'stroke="#15645e" fill="none"/>'
+                f'<rect x="32" y="{y}" width="282" height="{height}" rx="9" fill="#f6edd8"/>'
+            )
+            for i, line in enumerate(lines):
+                elements.append(f'<text x="173" y="{y + 27 + i * 24}">{escape(line)}</text>')
+            elements.append("</g>")
+            trunk = middle
+            y += height + 12
     description = spec.description
     if diagram_instruction(description):
         description = " → ".join(spec.labels)
+    if spec.branches:
+        description += "　場合分け：" + " ／ ".join(spec.branches)
     desc = escape(description)
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 {y + 8}" '
@@ -246,18 +267,30 @@ def practice_block(p: Practice, fallback: str, anchor_id: str) -> str:
         content = f"<p>{escape(s.label)}（{escape(s.unit)}） {initial}</p>"
     for n, t in enumerate(p.trials, 1):
         condition = escape(t.condition)
+        unit = ""
+        result = t.result
         if p.series:
+            unit = "個" if p.series.targets[n - 1] == "count" else p.series.unit
+            result += unit
             change = (
-                f"{series_number(t.values[0])} を追加"
+                f"{series_number(t.values[0])}{escape(p.series.unit)} を追加"
                 if len(t.values) == 1
-                else f"{int(t.values[0]) + 1}番目を {series_number(t.values[1])} に変更"
+                else f"{int(t.values[0]) + 1}番目を "
+                f"{series_number(t.values[1])}{escape(p.series.unit)} に変更"
             )
             condition += f"（初期状態から {change}）"
-        choices = " ／ ".join(map(escape, t.options))
+        choices = " ／ ".join(escape(opt + unit) for opt in t.options)
+        answer = [result, t.why]
+        if p.answer_order == "reason-first":
+            answer.reverse()
+        if p.answer_order == "ascending-first" and p.series:
+            ordered = sorted(p.series.changed(t.values))
+            answer.insert(0, f"昇順（{p.series.unit}）" + "、".join(map(series_number, ordered)))
+        solution = "　".join(map(escape, answer))
         content += (
             f'<div class="practice-trial"><p>{condition}　{escape(t.question)}</p>'
             f"<p>{choices}</p><details><summary>問{n}の答えと理由</summary>"
-            f"<p>{escape(t.result)}　{escape(t.why)}</p></details></div>"
+            f"<p>{solution}</p></details></div>"
         )
     if extra := supplement(p, fallback):
         content += (
@@ -335,7 +368,11 @@ def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
                 errors.append(f"{marker} と本文の設問が重複。本文には前提と印だけを残す")
             if marker in fragment and repeated_choices(fragment, marker, spec):
                 errors.append(f"{marker} の選択肢は設計から生成する。本文の一覧を除く")
-            answers = [point.get("fallback", ""), *(t.why for t in spec.trials)]
+            # 補足の要否は要件と意味で査読する。正答や解法の転記はここで止める。
+            extra = prose_key(point.get("fallback", ""))
+            answers = [t.why for t in spec.trials]
+            if any(prose_key(t.result) in extra for t in spec.trials):
+                answers.append(extra)
             if any(len(key := prose_key(text)) >= 8 and key in prose for text in answers):
                 errors.append(f"{marker} の解説が本文と重複。理由や補足の転記を除く")
             if fragment.count(marker) != 1:
@@ -391,6 +428,11 @@ def insert(
                     seen.add(signature)
                     block = practice_block(
                         practice, point.fallback, "learn-" + sid.replace(".", "-") + f"-{index}"
+                    )
+                if practice and point.svg and point.svg.position == "before":
+                    block = diagram(paths, name, point.svg) + block
+                    point = point.model_copy(
+                        update={"kinds": [k for k in point.kinds if k != "svg"], "svg": None}
                     )
                 body = body.replace(marker, block + render(paths, name, point, builder))
             except ValueError as exc:
