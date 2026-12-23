@@ -13,6 +13,7 @@ from typing import Any
 
 from evertome.common.files import read_json
 from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
+from evertome.entrypoints.observing import configure_span_files
 from evertome.generation.adapters.claude.login import AppLogin
 from evertome.generation.adapters.rendering.browser import BrowserRenderer
 from evertome.generation.adapters.storage.library import Library
@@ -229,6 +230,7 @@ def main() -> int:
     group.add_argument("--audit", type=Path, help="停止中の検証本。SDK 呼び出しなし")
     parser.add_argument("--requirements", type=Path, help="別題材の要件書 JSON")
     args = parser.parse_args()
+    configure_span_files()
     if args.audit and args.requirements:
         parser.error("要件は新規作成時のみ")
     root = args.audit or asyncio.run(
