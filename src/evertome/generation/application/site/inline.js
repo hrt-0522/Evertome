@@ -653,7 +653,7 @@
           const row = document.createElement("p");
           row.textContent = t.condition;
           graph.replaceChildren(row);
-          find("output").textContent = lesson.observe;
+          find("output").textContent = lesson.observe || "条件と結果の比較";
         }
         explained = true;
         const note = document.createElement("p");
@@ -686,7 +686,7 @@
       run.disabled = true;
       if (!plot) {
         graph.replaceChildren();
-        find("output").textContent = lesson.action;
+        find("output").textContent = "予想を選び、条件を試す";
       }
     }
     function change() {

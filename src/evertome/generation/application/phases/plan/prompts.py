@@ -25,6 +25,7 @@ def outline_prompt(
         "## 決まり",
         "- 要件書の「分量」に合わせて部と章の数を決める。読者が前から順に読めば分かる順番にする",
         "- 要件書で読者に約束した操作を省略せず担当章の interactions に一度だけ割り当てる。requirement は要件から抜粋。連続的に試せることを単なる二択で代用しない。mode は数直線で観測値の追加・移動なら series（metrics に mean,median,sum,min,max,range,count,change から必須のもの）、二条件の比較なら compare、専用図なら secant,difference,gradient,chain,descent,paths,derivative,direction,boundary のいずれか。対応しない操作・観測量は unsupported。紙で解く課題も paper として含める。順序・分岐・単位の指定は同じ interaction の figure_position（図が演習の before/after）、layout（flow/branch）、answer_order（result-first/reason-first/数列の昇順が先なら ascending-first）、unit（数列の入力単位）に原文から必ず転記。指定なしは null。明示の要求がないときは空でよい。",
+        "- 数直線を使う要件は比較する指標を同一の interactions 項目の metrics に全て列挙。位置の印は mean,median,min,max だけ。静的な数直線は paper、値の追加や移動は series。数値のみの量に印を求める場合は unsupported。",
         "- 章どうしで範囲が重ならないようにし、重なりそうなら out_of_scope に「どの章に任せるか」を書く",
         "- 依存（depends_on）は前の章だけにする",
         "- 本の中で表記を揃える用語を glossary に、最初に定義する章と一緒に書く",

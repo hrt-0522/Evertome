@@ -25,15 +25,14 @@ LABELS = dict(
 Label = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=48)]
 
 
-class Series(BaseModel, extra="forbid", allow_inf_nan=False):
+class NumberLine(BaseModel, extra="forbid", allow_inf_nan=False):
     label: Label
     unit: Label
     data: list[float] = Field(min_length=2, max_length=16)
     low: float = Field(ge=-1000000)
     high: float = Field(le=1000000)
     step: float = Field(default=1, ge=0.001)
-    metrics: list[Metric] = Field(min_length=1, max_length=5)
-    targets: list[Metric] = Field(min_length=2, max_length=2)
+    metrics: list[Metric] = Field(default_factory=list, max_length=4)
 
     def contains(self, value: float) -> bool:
         if not self.low <= value <= self.high:
@@ -42,6 +41,26 @@ class Series(BaseModel, extra="forbid", allow_inf_nan=False):
             round(value, 3) == value
             and (round(value * 1000) - round(self.low * 1000)) % round(self.step * 1000) == 0
         )
+
+    def measure(self, data: list[float]) -> dict[str, float]:
+        # 刻みの最小単位で加算し、表示直前まで丸めない。
+        total = sum(round(x * 1000) for x in data)
+        results = dict(
+            mean=total / (1000 * len(data)),
+            median=statistics.median(data),
+            sum=total / 1000,
+            min=min(data),
+            max=max(data),
+            range=max(data) - min(data),
+            count=len(data),
+            change=data[-1] - data[0],
+        )
+        return {key: results[key] for key in self.metrics}
+
+
+class Series(NumberLine):
+    metrics: list[Metric] = Field(min_length=1, max_length=5)
+    targets: list[Metric] = Field(min_length=2, max_length=2)
 
     def changed(self, values: list[float]) -> list[float]:
         data = self.data.copy()
@@ -61,21 +80,6 @@ class Series(BaseModel, extra="forbid", allow_inf_nan=False):
             raise ValueError("変更前と同じ値。別の値にするか追加なら [追加値] だけを指定")
         return data
 
-    def measure(self, data: list[float]) -> dict[str, float]:
-        # 刻みの最小単位で加算し、表示直前まで丸めない。
-        total = sum(round(x * 1000) for x in data)
-        results = dict(
-            mean=total / (1000 * len(data)),
-            median=statistics.median(data),
-            sum=total / 1000,
-            min=min(data),
-            max=max(data),
-            range=max(data) - min(data),
-            count=len(data),
-            change=data[-1] - data[0],
-        )
-        return {key: results[key] for key in self.metrics}
-
 
 def normalized(text: str) -> str:
     return re.sub(r"[\W\d_]+", "", unicodedata.normalize("NFKC", text).casefold())
@@ -86,10 +90,40 @@ def displayed(value: float) -> Decimal:
     return Decimal(str(value)).quantize(Decimal("0.000001"), rounding=ROUND_HALF_UP)
 
 
-def series_errors(p: "Practice") -> list[str]:
-    s = p.series
-    if not s:
-        return ["series の初期データ、範囲、観測量がない"]
+# 入力と同じ軸上に常に置ける位置統計量だけ。和・差・個数は数値欄で扱う。
+MARKS = {"mean": "◆", "median": "▲", "min": "■", "max": "✚"}
+
+
+def line_needs(text: str) -> set[str] | None:
+    """数直線を使う明示的な説明から、同じ図で比べる位置を読む。"""
+    if re.search(
+        r"数直線(?:ではなく|(?:は|が|を)?(?:不要|なし|使わ|用いず|省略|使いません|描かない))",
+        text,
+    ):
+        return None
+    keys = {k for k in MARKS if re.search(LABELS[k] + r"(?!的|化)", text)}
+    explicit = {
+        key
+        for key, name in LABELS.items()
+        if re.search(
+            re.escape(name) + r"(?:の両方|のそれぞれ)?(?:の|にも|に|を)?(?:印(?!刷)|マーカー)", text
+        )
+    }
+    if "数直線" not in text and not explicit:
+        return None
+    return keys | explicit
+
+
+def missing_line(text: str, plots: list[set[str]]) -> bool:
+    """文ごとに、約束した印が同じ数直線で読めるか。空集合は点だけの図。"""
+    for sentence in re.split(r"[。！？\n]", text):
+        marks = line_needs(sentence)
+        if marks is not None and not any(marks <= MARKS.keys() and marks <= line for line in plots):
+            return True
+    return False
+
+
+def line_errors(s: NumberLine) -> list[str]:
     if (
         s.high <= s.low
         or any(round(x, 3) != x for x in (s.low, s.high, s.step))
@@ -103,6 +137,16 @@ def series_errors(p: "Practice") -> list[str]:
     ]
     if len(set(s.metrics)) != len(s.metrics):
         errors.append("metrics の重複を除く")
+    if not isinstance(s, Series) and not set(s.metrics) <= MARKS.keys():
+        errors.append("数直線の印は mean,median,min,max のみ。和・差・個数は数値で示す")
+    return errors
+
+
+def series_errors(p: "Practice") -> list[str]:
+    s = p.series
+    if not s:
+        return ["series の初期データ、範囲、観測量がない"]
+    errors = line_errors(s)
     for i, key in enumerate(s.targets):
         if key not in s.metrics:
             errors.append(f"targets[{i}] の {key} を metrics に含める")
@@ -172,6 +216,18 @@ def unmet(requirements: dict[str, Any], practices: list["Practice"]) -> list[str
             r"観測値を(?:変更|編集)|数直線.{0,30}(?:操作|動か|編集|変更)",
             text,
         )
+        marks = line_needs(text)
+        if marks is not None and not any(
+            (line := p.series or p.number_line)
+            and marks <= MARKS.keys()
+            and marks.issubset(line.metrics)
+            for p in practices
+        ):
+            errors.append(
+                "要件未達：同じ数直線の印に必要な観測量を指定（"
+                + "・".join(sorted(marks))
+                + "）。series または紙上の number_line を用意"
+            )
         if not numeric and not (requested and re.search("その場で|即時|操作して|スライダー", text)):
             continue
         if any(

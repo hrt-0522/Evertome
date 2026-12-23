@@ -7,6 +7,7 @@ from html import escape, unescape
 from pathlib import Path
 from typing import Any
 
+from evertome.generation.application.site.number_lines import plot
 from evertome.generation.domain.design import (
     CONTROL_RANGES,
     Diagram,
@@ -18,10 +19,12 @@ from evertome.generation.domain.design import (
     VideoBuilder,
     diagram_instruction,
     editorial,
+    instruction,
     practice_errors,
     supplement,
 )
 from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.series import missing_line
 
 
 def diagram(paths: BookPaths, name: str, spec: Diagram) -> str:
@@ -259,13 +262,24 @@ def series_number(value: float) -> str:
 
 
 def practice_block(p: Practice, fallback: str, anchor_id: str) -> str:
-    data = escape(p.model_dump_json(exclude=set() if p.series else {"series"}))
+    # 制作用の指示や誤解の分析はブラウザに渡さない。
+    omit = {"action", "observe", "misconception", "number_line", "anchor"}
+    # 比較教材は試行後の観察文も従来の承認済み実測に含む。
+    if p.mode == "compare" and not instruction(p.observe):
+        omit.remove("observe")
+    if not p.series:
+        omit.add("series")
+    trials = [
+        t.model_copy(update={"condition": f"条件 {i}"}) if instruction(t.condition) else t
+        for i, t in enumerate(p.trials, 1)
+    ]
+    data = escape(p.model_copy(update={"trials": trials}).model_dump_json(exclude=omit))
     content = ""
-    if p.series:
-        s = p.series
+    if s := p.series or p.number_line:
         initial = "、".join(map(series_number, s.data))
         content = f"<p>{escape(s.label)}（{escape(s.unit)}） {initial}</p>"
-    for n, t in enumerate(p.trials, 1):
+        content += plot(s, s.data, initial=True)
+    for n, t in enumerate(trials, 1):
         condition = escape(t.condition)
         unit = ""
         result = t.result
@@ -287,10 +301,11 @@ def practice_block(p: Practice, fallback: str, anchor_id: str) -> str:
             ordered = sorted(p.series.changed(t.values))
             answer.insert(0, f"昇順（{p.series.unit}）" + "、".join(map(series_number, ordered)))
         solution = "　".join(map(escape, answer))
+        chart = plot(p.series, p.series.changed(t.values), initial=False) if p.series else ""
         content += (
             f'<div class="practice-trial"><p>{condition}　{escape(t.question)}</p>'
             f"<p>{choices}</p><details><summary>問{n}の答えと理由</summary>"
-            f"<p>{solution}</p></details></div>"
+            f"<p>{solution}</p>{chart}</details></div>"
         )
     if extra := supplement(p, fallback):
         content += (
@@ -349,6 +364,25 @@ def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
     errors = []
     expected = set()
     prose = prose_key(unescape(re.sub(r"<[^>]*>", "", fragment)))
+    if detail.get("quality_version"):
+        for block in re.split(r"<h2\b[^>]*>", fragment)[1:]:
+            title, _, rest = block.partition("</h2>")
+            sid = re.split(r"\s+", unescape(re.sub("<[^>]*>", "", title)).strip(), maxsplit=1)[0]
+            part = next((sec for sec in detail["sections"] if sec["id"] == sid), None)
+            if not part:
+                continue
+            lines = [
+                p.get("series") or p.get("number_line")
+                for pt in part["points"]
+                if isinstance(pt, dict) and (p := pt.get("practice"))
+            ]
+            body = re.sub(r"<(pre|code)\b.*?</\1>", "", rest, flags=re.S)
+            body = re.sub(r"</(?:p|li|h3)>", "\n", body)
+            text = unescape(re.sub(r"<[^>]*>", "", title + "\n" + body))
+            if missing_line(text, [set(line.get("metrics", [])) for line in lines if line]):
+                errors.append(
+                    f"{sid} 本文が約束した数直線と同じ節の印が不一致。設計に沿う説明に直す"
+                )
     for section in detail.get("sections", []):
         sid = section["id"]
         for index, point in enumerate(section.get("points", []), 1):
@@ -447,7 +481,9 @@ def insert(
     if 'class="lesson-' in body:
         body = asset(paths, "lesson.css") + body
     if "data-series=" in body:
-        body = asset(paths, "series.css") + asset(paths, "series.js") + body
+        body = asset(paths, "series.js") + body
+    if 'class="line-plot"' in body:
+        body = asset(paths, "series.css") + body
     if "data-inline=" in body:
         body = inline_figures(paths, body, chapter, problems)
     elif "data-series=" in body:

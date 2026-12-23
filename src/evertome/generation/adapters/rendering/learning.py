@@ -1,7 +1,6 @@
 """生成済みページを外部通信なしで操作し、画面の表示を宣言から独立に再計算する。"""
 
 import json
-import math
 import re
 import sys
 from pathlib import Path
@@ -10,8 +9,21 @@ from xml.etree import ElementTree
 
 from playwright.sync_api import Error, Locator, Route, sync_playwright
 
-from evertome.generation.domain.design import Diagram, Practice, diagram_instruction, supplement
-from evertome.generation.domain.series import LABELS, Series, displayed
+from evertome.generation.domain.design import (
+    Diagram,
+    Practice,
+    diagram_instruction,
+    instruction,
+    supplement,
+)
+from evertome.generation.domain.series import (
+    LABELS,
+    MARKS,
+    NumberLine,
+    Series,
+    displayed,
+    missing_line,
+)
 
 ROOT = "https://lesson.invalid/"
 CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'"
@@ -22,15 +34,116 @@ def require(ok: bool, message: str) -> None:
         raise ValueError(message)
 
 
-def observe(root: Locator, s: Series, data: list[float]) -> dict[str, float]:
-    dots = root.locator("svg circle")
-    require(dots.count() == len(data) and dots.first.is_visible(), "数直線の点がない")
-    xs = dots.evaluate_all("dots=>dots.map(d=>Number(d.getAttribute('cx')))")
-    for x, value in zip(xs, data, strict=True):
+def check_line(plot: Locator, s: NumberLine, data: list[float], *, initial: bool = False) -> None:
+    """同じ数値欄を残して線だけ壊れた場合も、実際の座標・形・可視性で検出する。"""
+    require(plot.count() == 1 and plot.is_visible(), "【組立】数直線がないか重複")
+    measured = s.measure(data)
+    keys = [k for k in s.metrics if k in MARKS]
+    disclosure = plot.locator("details")
+    if initial and keys:
         require(
-            math.isclose(x, 16 + 288 * (value - s.low) / (s.high - s.low), abs_tol=1e-4),
-            "点の位置が不一致",
+            disclosure.count() == 1 and not plot.locator(".line-key").is_visible(),
+            "【組立】初期値の印の先出し",
         )
+        disclosure.locator("summary").press("Enter")
+    state = plot.evaluate("""figure=>{
+        const axis=figure.querySelector('.line-axis');
+        const visible=e=>{
+            const b=e.getBoundingClientRect(), c=getComputedStyle(e);
+            return e.checkVisibility({opacityProperty:true,visibilityProperty:true}) &&
+              b.width>0 && b.height>0 && b.left>=-1 && b.right<=innerWidth+1 &&
+              c.fill!=='none' && c.fill!=='transparent' &&
+              !(c.fill.startsWith('rgba(') && c.fill.endsWith(', 0)')) &&
+              Number(c.fillOpacity)>0;
+        };
+        const all=q=>Array.from(figure.querySelectorAll(q));
+        const shape=e=>{
+            const r=e.getBoundingClientRect();
+            const a=axis.getBoundingClientRect();
+            const b=e.ownerSVGElement.getBoundingClientRect();
+            return {visible:visible(e),x:320*(r.x+r.width/2-a.x)/a.width,
+                y:320*(r.y+r.height/2-b.y)/b.width,
+                name:e.dataset.mark,shape:e.getAttribute('d'),size:Math.min(r.width,r.height)};
+        };
+        return !axis?{}:{
+          baseline:all('.line-axis path').some(e=>{
+              const c=getComputedStyle(e);
+              return e.getAttribute('d')==='M16 0H304M16 -5v10M304 -5v10' &&
+                e.checkVisibility({opacityProperty:true,visibilityProperty:true}) &&
+                c.stroke!=='none' && parseFloat(c.strokeWidth)>0 && Number(c.strokeOpacity)>0;
+          }),
+          description:axis.getAttribute('aria-label'),
+          axis:all('.line-axis text').map(e=>visible(e)?e.textContent:null),
+          dots:all('.line-axis circle').map(shape),
+          marks:all('[data-mark]').map(shape),
+          labels:all('[data-legend]').map(e=>visible(e)?[e.dataset.legend,e.innerText]:null)
+        };
+    }""")
+    require(
+        state.get("baseline") is True
+        and state.get("axis") == [decimal_label(s.low), decimal_label(s.high)],
+        "【組立】数直線の目盛りが不一致",
+    )
+
+    def placed(info: dict[str, Any], value: float) -> bool:
+        return (
+            info["visible"]
+            and info["size"] >= 5
+            and abs(info["x"] - (16 + 288 * (value - s.low) / (s.high - s.low))) < 0.1
+        )
+
+    label = f"{s.label}の数直線（{s.unit}）"
+    values = "、".join(map(decimal_label, data))
+    require(
+        state["description"]
+        in (label + values, label + "。" + values + "。下のボタンとスライダーで変更できます。"),
+        "【組立】数直線の読み上げと値が不一致",
+    )
+    dots = state["dots"]
+    require(
+        len(dots) == len(data)
+        and all(
+            abs(d["x"] - prev["x"]) > 12 or abs(d["y"] - prev["y"]) > 12
+            for i, d in enumerate(dots)
+            for prev in dots[:i]
+        )
+        and all(placed(d, n) for d, n in zip(dots, data, strict=True)),
+        "【組立】数直線の点の位置・数が不一致",
+    )
+    require(
+        len(state["marks"]) == len(keys) == len(state["labels"]),
+        "【組立】数直線の印か凡例が不足・重複",
+    )
+    shapes = {
+        "mean": "M0 -7 7 0 0 7 -7 0Z",
+        "median": "M0 -7 7 7 -7 7Z",
+        "min": "M-6 -6H6V6H-6Z",
+        "max": "M-2 -7H2V-2H7V2H2V7H-2V2H-7V-2H-2Z",
+    }
+    for i, key in enumerate(keys):
+        m = state["marks"][i]
+        require(
+            m["name"] == key
+            and m["shape"] == shapes[key]
+            and placed(m, measured[key])
+            and abs(m["y"] - 10 - 20 * i) < 0.1,
+            "【組立】数直線の印の形・位置が不一致",
+        )
+        value = format(displayed(measured[key]), "f").rstrip("0").rstrip(".")
+        require(
+            state["labels"][i] == [key, f"{MARKS[key]} {LABELS[key]} {value}{s.unit}"],
+            "【組立】数直線の凡例・値・単位が不一致",
+        )
+    expected = decimal_label(s.low) + decimal_label(s.high)
+    if initial and keys:
+        expected += "初期値の印と凡例"
+    expected += "".join(label for _, label in state["labels"])
+    require(compact(plot.inner_text()) == compact(expected), "【組立】数直線に余分な説明・正答")
+    if initial and keys:
+        disclosure.locator("summary").press("Space")
+
+
+def observe(root: Locator, s: Series, data: list[float]) -> dict[str, float]:
     seen = {}
     for key, expected in s.measure(data).items():
         out = root.locator(f'output [data-metric="{key}"]')
@@ -47,6 +160,7 @@ def observe(root: Locator, s: Series, data: list[float]) -> dict[str, float]:
             f"{key} 表示 {actual} と再計算 {expected} が不一致",
         )
         seen[key] = actual
+    check_line(root.locator(".line-plot"), s, data)
     return seen
 
 
@@ -88,6 +202,44 @@ def exam(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
             root.locator(".actions button").last.click()
 
 
+def check_prediction(root: Locator, p: Practice, index: int) -> None:
+    s = p.series
+    assert s
+    t = p.trials[index]
+    change = (
+        f"{decimal_label(t.values[0])}{s.unit} を追加"
+        if len(t.values) == 1
+        else f"{int(t.values[0]) + 1}番目を {decimal_label(t.values[1])}{s.unit} に変更"
+    )
+    condition = t.condition + ("" if t.condition.endswith(tuple("。！？.?!")) else "。")
+    task = (
+        ("別の条件　" if index else "予想する　")
+        + condition
+        + "初期状態から "
+        + change
+        + "。"
+        + t.question
+        + f"（{LABELS[s.targets[index]]}）"
+    )
+    unit = "個" if s.targets[index] == "count" else s.unit
+    expected = (
+        f"{s.label}（{s.unit}）初期値に戻す初期値"
+        + "、".join(map(decimal_label, s.data))
+        + task
+        + "".join(opt + unit for opt in t.options)
+        + "予想を一つ選択 → 変更後の数直線と計算を確認数直線と計算を開く"
+        + ("補足を読む" if root.locator(".practice-extra").count() else "")
+    )
+    require(
+        compact(root.inner_text()) == compact(expected)
+        and not root.locator(".line-key").is_visible()
+        and not root.locator("output").is_visible()
+        and not root.locator(".feedback").inner_text()
+        and not any(t.why in root.inner_text() for t in p.trials),
+        "【組立】予想前の条件不一致・制作指示・正答の混在",
+    )
+
+
 def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
     if p.mode in ("derivative", "direction", "boundary"):
         exam(root, p, log)
@@ -100,7 +252,11 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
 
     work = root.locator(".practice-work")
     if s:
-        require(not root.locator("output").is_visible(), "【組立】計算の先出し")
+        require(
+            not root.locator("output").is_visible() and not root.locator(".line-key").is_visible(),
+            "【組立】計算の先出し",
+        )
+        check_prediction(root, p, 0)
         require(root.locator(".initial").is_visible(), "初期データが読めない")
         work.locator("summary").press("Enter")
         record("initial", s.data)
@@ -148,6 +304,11 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
         )
         if p.mode != "compare":
             require(not root.locator("output").is_visible(), "【組立】予想前の計算が見える")
+        else:
+            require(
+                root.locator("output").inner_text() == "予想を選び、条件を試す",
+                "【組立】比較前に制作指示・結果が混在",
+            )
         unit = ""
         if s:
             unit = "個" if s.targets[i] == "count" else s.unit
@@ -155,6 +316,7 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
                 buttons.all_inner_texts() == [opt + unit for opt in trial.options],
                 "【組立】選択肢か単位が不一致",
             )
+            check_prediction(root, p, i)
             task = root.locator(".task").inner_text()
             require(
                 "。。" not in task and decimal_label(trial.values[-1]) + s.unit in task,
@@ -203,6 +365,12 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
                     "els=>els.map(e=>e.valueAsNumber)"
                 )
                 require(values == trial.values, "操作値が不一致")
+            else:
+                observation = "条件と結果の比較" if instruction(p.observe) else p.observe
+                require(
+                    root.locator("output").inner_text() == observation,
+                    "【組立】比較後の観察文が不一致",
+                )
             log.append(
                 dict(
                     action=action,
@@ -242,8 +410,11 @@ def read_answers(root: Locator, practice: Practice, extra: str) -> None:
     parts = []
     positions = []
     answers = []
-    if s := practice.series:
+    if s := practice.series or practice.number_line:
+        plot = root.locator(":scope > .line-plot")
+        check_line(plot, s, s.data, initial=True)
         parts.append(f"{s.label}（{s.unit}）" + "、".join(map(decimal_label, s.data)))
+        parts.append(plot.inner_text())
     for n, trial in enumerate(practice.trials, 1):
         parts.append(trial.condition)
         unit = ""
@@ -271,7 +442,7 @@ def read_answers(root: Locator, practice: Practice, extra: str) -> None:
         positions.append(len(parts))
     closed = compact("".join(parts))
     require(compact(root.inner_text()) == closed, "【組立】解答前の紙面に漏れ・重複・不足")
-    boxes = root.locator("details")
+    boxes = root.locator(".practice-trial details, details.practice-extra")
     if extra:
         answers.append(extra)
     require(boxes.count() == len(answers), "【組立】解答欄の数が違う")
@@ -281,7 +452,12 @@ def read_answers(root: Locator, practice: Practice, extra: str) -> None:
         require(not box.locator("p").is_visible(), "【組立】予想前に解答が見える")
         summary.press("Enter")
         pos = positions[i]
-        opened = compact("".join([*parts[:pos], answer, *parts[pos:]]))
+        chart = ""
+        if practice.series and i < len(practice.trials):
+            plot = box.locator(".line-plot")
+            check_line(plot, practice.series, practice.series.changed(practice.trials[i].values))
+            chart = plot.inner_text()
+        opened = compact("".join([*parts[:pos], answer, chart, *parts[pos:]]))
         require(compact(root.inner_text()) == opened, "【組立】開いた問以外の解答が混在")
         require(
             box.locator("p").is_visible()
@@ -377,6 +553,34 @@ def probe(job: dict[str, Any]) -> dict[str, Any]:
         page.route("**/*", route)
         page.on("pageerror", lambda _: errors.append("教材スクリプトの実行エラー"))
         page.goto(url, wait_until="load")
+        # 設計上の配置だけでなく、JS の有無それぞれで実際の見出しと図を対応させる。
+        for mode, doc in (("JSなし", static), ("JSあり", page)):
+            sections = doc.evaluate(r"""()=>{
+                const sections=[];
+                let part;
+                for(const el of document.querySelectorAll("h2,h3,p,li,.line-plot")){
+                    if(el.matches(".line-plot")){
+                        if(part) part.plots.push([...el.querySelectorAll("[data-mark]")]
+                            .map(m=>m.dataset.mark));
+                        continue;
+                    }
+                    if(el.closest('[id^="learn-"],pre,nav,code')) continue;
+                    if(el.matches("h2")){
+                        const id=el.innerText.trim().match(/^([0-9]+(?:\.[0-9]+)+)(?:\s|$)/);
+                        part=id?{id:id[1],text:[],plots:[]}:null;
+                        if(part) sections.push(part);
+                    }
+                    if(part && el.checkVisibility()){
+                        const copy=el.cloneNode(true);
+                        copy.querySelectorAll("code,pre,[id^=learn-]").forEach(e=>e.remove());
+                        part.text.push(copy.textContent);
+                    }
+                }
+                return sections;
+            }""")
+            for section in sections:
+                if missing_line("\n".join(section["text"]), [set(x) for x in section["plots"]]):
+                    errors.append(f"{section['id']} {mode} 本文と同じ節の数直線・印が不一致")
         for case in job["cases"]:
             key = case["id"]
             root = page.locator("#" + key)
