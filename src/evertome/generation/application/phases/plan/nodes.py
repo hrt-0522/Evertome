@@ -3,6 +3,8 @@
 from typing import Any
 
 from evertome.common.files import write_json_atomic
+from evertome.generation.application import review_returns as returns
+from evertome.generation.application.phases.plan import repair
 from evertome.generation.application.retries import error_streak
 from evertome.generation.application.services import BookServices, services_of
 from evertome.generation.application.versioning import design_message, record_version
@@ -39,20 +41,45 @@ def design_feedback(services: BookServices, version: int) -> list[dict[str, Any]
     owners = {
         c["chapter_id"]: part["part_id"] for part in design["parts"] for c in part["chapters"]
     }
-    notes = [(c.id, c.note) for c in progress.chapters if c.status == "needs_human"]
-    for item in services.revisions.items():
-        if item.status == "needs_human" and item.history:
-            notes.extend((page, item.history[-1].note) for page in item.pages)
-    for chapter, note in notes:
-        if chapter in owners and note.startswith("【設計】"):
-            errors.append(
-                dict(
-                    target=owners[chapter],
-                    location=chapter,
-                    problem=note,
-                    fix="設計側で修正し、初期表示と展開後の両方を再確認する",
+    for chapter in progress.chapters:
+        if chapter.status != "needs_human" or chapter.id not in owners:
+            continue
+        ticket = chapter.review_return
+        if ticket and not returns.unchanged(services, chapter, design):
+            continue
+        issues = (
+            ticket.get("issues")
+            if ticket
+            else [
+                issue
+                for name in ("content", "citations")
+                for issue in returns.findings(
+                    services.chapter_rounds.latest_round_file(chapter.id, name) or {}, name
                 )
+            ]
+        )
+        errors.extend(returns.planning_errors(design, {chapter.id: {"issues": issues}}))
+    for item in services.revisions.items():
+        if item.status != "needs_human":
+            continue
+        for chapter in item.pages:
+            if chapter not in owners:
+                continue
+            rounds = (
+                services.chapter_rounds
+                if item.kind == "rewrite"
+                else services.revision_rounds(item.pages)
             )
+            issues = [
+                issue
+                for name in ("content", "citations")
+                for issue in returns.findings(
+                    rounds.latest_round_file(chapter if item.kind == "rewrite" else item.id, name)
+                    or {},
+                    name,
+                )
+            ]
+            errors.extend(returns.planning_errors(design, {chapter: {"issues": issues}}))
     return errors
 
 
@@ -63,8 +90,27 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
         return NodeResult("missing", **noted("plan_no_requirements"))
     version = versions[-1]
     requirements = store.latest() or {}
+    services = services_of(node_context)
+    design = services.plan.latest_design() or {}
+    tickets = returns.pending(services, design)
+    extra = {}
+    outcome = "ready"
+    if tickets:
+        errors = returns.planning_errors(design, tickets)
+        targets = {e["target"] for e in errors}
+        parts = [p["part_id"] for p in design["parts"] if p["part_id"] in targets]
+        extra = dict(
+            tickets=tickets,
+            parent=fingerprint(design),
+            candidate=design,
+            parts_todo=parts,
+            errors=errors,
+            review_errors=errors,
+        )
+        if "outline" not in targets:
+            outcome = "parts"
     return NodeResult(
-        "ready",
+        outcome,
         updates={
             "requirements": requirements,
             "requirements_version": version.number,
@@ -73,6 +119,7 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
             "review_attempts": 0,
             "errors": design_feedback(services_of(node_context), version.number),
             "review_errors": [],
+            **extra,
             "error_streak": 0,
         },
         attributes={"evertome.book.requirements.version": version.number},
@@ -95,7 +142,7 @@ def pick_part(node_context: NodeContext) -> NodeResult:
     )
 
 
-def machine_errors(store: PlanRepository, style: str) -> list[dict[str, Any]]:
+def machine_errors(store: PlanRepository | repair.Candidate, style: str) -> list[dict[str, Any]]:
     outline = store.outline()
     if outline is None:
         return [
@@ -185,7 +232,7 @@ def machine_errors(store: PlanRepository, style: str) -> list[dict[str, Any]]:
 
 
 def validate_design(node_context: NodeContext) -> NodeResult:
-    store = store_of(node_context)
+    store = repair.view(node_context)
     errors = machine_errors(store, node_context.context["requirements"].get("style", ""))
     details = list(store.details())
     practices = []
@@ -245,6 +292,12 @@ def validate_design(node_context: NodeContext) -> NodeResult:
     write_json_atomic(
         node_context.run_dir / f"quality-plan-{ctx['round']}.json",
         dict(
+            run=node_context.run_id,
+            round=ctx["round"],
+            parent=ctx.get("parent"),
+            outline=fingerprint(outline.model_dump() if outline else {}),
+            outline_round=ctx.get("outline_round"),
+            detail_runs=ctx.get("detail_runs", {}),
             requirements=fingerprint(ctx["requirements"]),
             parts={p.part_id: fingerprint(p.model_dump()) for p in details},
             errors=errors,
@@ -281,10 +334,20 @@ def route(node_context: NodeContext) -> NodeResult:
             updates={"errors": errors + [e for e in pending if e not in errors]},
             **noted("plan_exhausted", rounds=round_number),
         )
-    outline = store_of(node_context).outline()
+    outline = repair.view(node_context).outline()
     part_ids = [part.id for part in outline.parts] if outline else []
     targets = {error.get("target") for error in errors}
     updates: dict[str, Any] = {"round": round_number + 1}
+    if context.get("candidate"):
+        original = returns.planning_errors(context["candidate"], context["tickets"])
+        allowed = {e["target"] for e in original}
+        if not targets <= allowed:
+            return NodeResult(
+                "exhausted",
+                updates={"errors": errors},
+                **noted("plan_exhausted", rounds=round_number),
+            )
+        updates["errors"] = errors + original
     if "outline" in targets or not targets & set(part_ids):
         return NodeResult(
             "revise_outline",
@@ -302,11 +365,22 @@ def route(node_context: NodeContext) -> NodeResult:
 def freeze_design(node_context: NodeContext) -> NodeResult:
     context = node_context.context
     store = store_of(node_context)
+    if context.get("candidate"):
+        design = repair.commit(node_context)
+        if not design:
+            return NodeResult("held", **noted("plan_held"))
+        repair.receipt(node_context, design)
+        version = f"v{design['version']:03d}"
+        record_version(services_of(node_context), design_message(version))
+        return NodeResult(
+            "frozen", updates={"design_version": version}, **noted("plan_frozen", version=version)
+        )
     if context.get("errors"):
         for detail in store.details():
             if use_static_alternatives(detail):
                 store.save_part(detail)
     path = store.freeze(context.get("requirements_version", 0), context.get("errors", []))
+    repair.receipt(node_context, store.latest_design() or {})
     record_version(services_of(node_context), design_message(path.stem))
     return NodeResult(
         "frozen",
@@ -342,8 +416,15 @@ def domain_view(services: BookServices) -> dict[str, Any]:
     }
 
 
+def plan_error(node_context: NodeContext) -> NodeResult:
+    result = error_streak(node_context)
+    if result.outcome == "give_up" and node_context.context.get("candidate"):
+        repair.commit(node_context, rejected=True)
+    return result
+
+
 def register(registry: Registry) -> None:
     for function in (load_requirements, pick_part, validate_design, route, freeze_design):
         registry.function()(function)
     for name in ("outline", "detail", "review"):
-        registry.function(f"{name}_error")(error_streak)
+        registry.function(f"{name}_error")(plan_error)

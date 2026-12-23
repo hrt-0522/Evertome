@@ -370,6 +370,6 @@ async def test_review_returns_design_problem_to_owner_without_rewriting(book, ru
             details[result["part_id"]] = prompt
         return result
 
-    assert (await run_plan(book, plan)).outcome == "planned"
+    assert (await run_plan(book, plan)).outcome == "set_aside"  # 未変更の案を採用しない
     assert "全て同じ形式にする" in details["p1"]
-    assert "全て同じ形式にする" not in details["p2"]
+    assert "p2" not in details  # 対象外の部を再生成しない

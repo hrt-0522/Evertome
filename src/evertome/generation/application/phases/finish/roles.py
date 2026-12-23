@@ -37,7 +37,7 @@ from evertome.generation.application.phases.finish.schemas import (
     Review,
 )
 from evertome.generation.application.reports import schema_titled
-from evertome.generation.application.services import paths_of
+from evertome.generation.application.services import paths_of, services_of
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import noted
@@ -126,7 +126,18 @@ def reviewer_protected(node_context: NodeContext) -> list[Path]:
 
 def finisher_protected(node_context: NodeContext) -> list[Path]:
     paths = paths_of(node_context)
+    progress = services_of(node_context).progress.progress()
+    held = (
+        [
+            paths.draft_path(c.id)
+            for c in progress.chapters
+            if c.status == "needs_human" and c.review_return
+        ]
+        if progress
+        else []
+    )
     return [
+        *held,
         paths.finish_dir,
         paths.revise_dir,
         paths.write_dir,

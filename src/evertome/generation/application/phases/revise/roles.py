@@ -142,7 +142,24 @@ def handle_fixer(node_context: NodeContext, report: WriterReport) -> NodeResult:
 
 def fixer_protected(node_context: NodeContext) -> list[Path]:
     paths = paths_of(node_context)
+    services = services_of(node_context)
+    progress = services.progress.progress()
+    others = (
+        [
+            path
+            for ch in [*progress.chapters, progress.cover]
+            if ch.id not in node_context.context["pages"]
+            for path in (
+                paths.chapter_dir(ch.id),
+                paths.code_dir / ch.id,
+                *services.files.figure_sources(ch.id),
+            )
+        ]
+        if progress
+        else []
+    )
     return [
+        *others,
         paths.revise_dir,
         paths.write_dir,
         paths.design_dir,

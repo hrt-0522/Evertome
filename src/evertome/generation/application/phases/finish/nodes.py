@@ -164,6 +164,12 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
     部ごとのレビューが書き出した決めごとを台帳の候補として足す（人が承認するまで使わない）。"""
     services = services_of(node_context)
     paths = paths_of(node_context)
+    progress = services.progress.progress()
+    held = (
+        {ch.id for ch in progress.chapters if ch.status == "needs_human" and ch.review_return}
+        if progress
+        else set()
+    )
     automatic, human = [], []
     added_total, conflicts_total = 0, 0
     ledger = services.ledger
@@ -171,7 +177,11 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
         review = read_json(path) or {}
         for finding in review.get("findings", []):
             finding = {**finding, "review": path.stem}
-            (automatic if finding["kind"] in AUTO_FIX_KINDS else human).append(finding)
+            (
+                automatic
+                if finding["kind"] in AUTO_FIX_KINDS and not held.intersection(finding["pages"])
+                else human
+            ).append(finding)
         candidates = [
             LedgerCandidate.model_validate(candidate)
             for candidate in review.get("ledger_candidates", [])

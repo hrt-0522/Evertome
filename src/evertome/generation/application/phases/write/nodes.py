@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from evertome.common.files import digest, file_stamps
+from evertome.generation.application import review_returns as returns
 from evertome.generation.application.agents import MAX_ATTEMPTS, ROUNDS_PER_ATTEMPT
 from evertome.generation.application.assets import missing_assets
 from evertome.generation.application.chapter_code import RUN_LOG_NAME, chapter_code_files
@@ -31,6 +32,7 @@ from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import chapter_message, record_version
 from evertome.generation.domain.book import ChapterProgress, Progress, new_cover
 from evertome.generation.domain.design import cover_plan, practice_errors
+from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import initial_entries
 from evertome.generation.domain.node_notes import Note, checked, note, noted, put_note
@@ -125,6 +127,17 @@ def load_design(node_context: NodeContext) -> NodeResult:
             design, version_name, old, not services.source_problem and imported_cover(paths)
         )
         if old is not None:
+            for ch in progress.chapters:
+                prior = next((c for c in old.chapters if c.id == ch.id), None)
+                if (
+                    prior
+                    and prior.review_return.get("state") == "approved"
+                    and prior.review_return["design"] == fingerprint(design)
+                ):
+                    ch.review_return = prior.review_return
+                    if not returns.unchanged(services, ch, design):
+                        ch.status = "needs_human"
+                        put_note(ch, note("plan_return_stale"))
             kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
             kept |= {COVER_ID} if progress.cover.attempts else set()
             for chapter in [*old.chapters, old.cover]:
@@ -194,6 +207,13 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
         updates={
             "chapter_id": chapter.id,
             "attempt": chapter.attempts + 1,
+            "review_issues": [],
+            "returned": chapter.review_return.get("issues", [])
+            if chapter.review_return.get("state") == "approved"
+            else [],
+            "return_stamp": chapter.review_return.get("materials")
+            if chapter.review_return.get("state") == "approved"
+            else None,
             "round": 0,
             "gate_problems": [],
             **NO_FAILURE,
@@ -235,6 +255,7 @@ def record_passed(node_context: NodeContext) -> NodeResult:
         assert progress is not None
         chapter = progress.find(chapter_id)
         chapter.status = "passed"
+        chapter.review_return = {}
         chapter.attempts += 1
         report = last_writer_report(node_context)
         added, conflicts = services.ledger.merge(
@@ -273,9 +294,21 @@ def record_failed(node_context: NodeContext) -> NodeResult:
         chapter.attempts += 1
         problems = context.get("gate_problems") or []
         reason = failure_of(context) or "；".join(problems[:5]) or note("chapter_failed")
+        if context.get("review_issues"):
+            reason = "；".join(
+                [
+                    *(returns.describe(e) for e in context["review_issues"]),
+                    *(p for p in problems if not p.startswith(("【設計】", "【組立】"))),
+                ]
+            )
         put_note(chapter, reason)
         if quality.blocked(context) or chapter.attempts >= MAX_ATTEMPTS:
             chapter.status = "needs_human"
+            returns.remember(services, chapter, context)
+            if len(chapter.review_return["history"]) >= returns.MAX_RETURNS and any(
+                e["owner"] in ("outline", "detail") for e in chapter.review_return["issues"]
+            ):
+                put_note(chapter, note("plan_return_limit", reason=chapter.note))
         store.save_progress(progress)
     refresh_index(node_context)
     status_label = (
@@ -323,6 +356,20 @@ def prepare_round(node_context: NodeContext) -> NodeResult:
     """周を 1 進め、書く前の原稿を写す（再検査の差分の元）。"""
     context = node_context.context
     round_number = int(context.get("round", 0)) + 1
+    if context.get("return_stamp") and round_number == 1 and context["attempt"] == 1:
+        services = services_of(node_context)
+        progress = services.progress.progress()
+        if not progress or not returns.unchanged(
+            services, progress.find(context["chapter_id"]), services.plan.latest_design() or {}
+        ):
+            return NodeResult(
+                "stale",
+                updates={
+                    "review_issues": context["returned"],
+                    "gate_problems": [note("plan_return_stale").text()],
+                    "materials_digest": context["return_stamp"],
+                },
+            )
     rounds_of(node_context).snapshot(context["chapter_id"], int(context["attempt"]), round_number)
     return NodeResult(
         "ready",
@@ -465,7 +512,23 @@ def gate(node_context: NodeContext) -> NodeResult:
                 ],
             },
         )
+    issues = []
+    for e in [*context.get("returned", []), *context.get("review_issues", [])]:
+        if e["owner"] == "assembly" and e not in issues:
+            issues.append(e)
     problems = list(machine)
+    for message in machine:
+        if returns.owner(message) != "writer":
+            issues.append(
+                dict(
+                    problem=message,
+                    location=chapter_id,
+                    reason="機械検査",
+                    fix="検査結果を確認",
+                    owner=returns.owner(message),
+                    review="machine",
+                )
+            )
     validate = services_of(node_context).source_problem
     if validate and (reason := validate(chapter_id)):
         problems.append(reason)
@@ -483,8 +546,11 @@ def gate(node_context: NodeContext) -> NodeResult:
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
-            problems[:0] = quality.upstream(review)
+            issues.extend(returns.findings(review, name))
             problems.append(f"{label}が合格にしていない（誤り {len(review.get('errors', []))} 件）")
+    for issue in issues:
+        if issue["owner"] != "writer":
+            problems.insert(0, returns.describe(issue))
     if context.get("verify_planned"):
         verify = verify_problems(
             rounds.round_file(chapter_id, attempt, round_number, "verify"),
@@ -522,6 +588,7 @@ def gate(node_context: NodeContext) -> NodeResult:
         "failed",
         updates={
             "gate_problems": problems,
+            "review_issues": issues,
             **NO_FAILURE,
             "failure_reason": "；".join(problems[:5]),
         },
@@ -558,7 +625,9 @@ def mark_invalid(node_context: NodeContext) -> NodeResult:
 
 
 def rounds_left(context: dict[str, Any]) -> bool:
-    return not quality.blocked(context) and int(context.get("round", 0)) < ROUNDS_PER_ATTEMPT
+    owners = {e["owner"] for e in context.get("review_issues", [])}
+    can_fix = not quality.blocked(context) or owners == {"assembly", "writer"}
+    return can_fix and int(context.get("round", 0)) < ROUNDS_PER_ATTEMPT
 
 
 def domain_view(services: BookServices) -> dict[str, Any] | None:

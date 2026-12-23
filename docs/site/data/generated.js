@@ -16,6 +16,7 @@ window.TC_DOCS.generated = {
      "subgraph": null,
      "outcomes": [
       "ready",
+      "parts",
       "missing"
      ]
     },
@@ -105,7 +106,8 @@ window.TC_DOCS.generated = {
      "function": "freeze_design",
      "subgraph": null,
      "outcomes": [
-      "frozen"
+      "frozen",
+      "held"
      ]
     },
     {
@@ -145,6 +147,15 @@ window.TC_DOCS.generated = {
      ]
     },
     {
+     "id": "set_aside",
+     "kind": "end",
+     "label": "再計画を保留",
+     "role": null,
+     "function": null,
+     "subgraph": null,
+     "outcomes": []
+    },
+    {
      "id": "planned",
      "kind": "end",
      "label": "設計書ができた",
@@ -178,6 +189,13 @@ window.TC_DOCS.generated = {
      "on": "ready",
      "when": null,
      "target": "outline",
+     "label": ""
+    },
+    {
+     "source": "load_requirements",
+     "on": "parts",
+     "when": null,
+     "target": "pick_part",
      "label": ""
     },
     {
@@ -336,6 +354,13 @@ window.TC_DOCS.generated = {
     },
     {
      "source": "freeze_design",
+     "on": "held",
+     "when": null,
+     "target": "set_aside",
+     "label": ""
+    },
+    {
+     "source": "freeze_design",
      "on": "frozen",
      "when": null,
      "target": "planned",
@@ -357,7 +382,8 @@ window.TC_DOCS.generated = {
      "function": "prepare_round",
      "subgraph": null,
      "outcomes": [
-      "ready"
+      "ready",
+      "stale"
      ]
     },
     {
@@ -526,6 +552,13 @@ window.TC_DOCS.generated = {
     }
    ],
    "edges": [
+    {
+     "source": "prepare_round",
+     "on": "stale",
+     "when": null,
+     "target": "failed",
+     "label": ""
+    },
     {
      "source": "prepare_round",
      "on": "ready",
@@ -20295,6 +20328,10 @@ window.TC_DOCS.generated = {
    "summary": "計画エージェントと計画レビューへの指示。"
   },
   {
+   "path": "evertome/generation/application/phases/plan/repair.py",
+   "summary": "査読から戻った計画案は実行のチェックポイントにだけ保存し、承認後に版を作る。"
+  },
+  {
    "path": "evertome/generation/application/phases/plan/roles.py",
    "summary": "計画フェーズの役：計画エージェント（構成・細分化）と計画レビュー。"
   },
@@ -20413,6 +20450,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/application/retries.py",
    "summary": "エージェントのセッションのエラーが続いたときの試し直し（実行・仕上げ・修正で共通）。"
+  },
+  {
+   "path": "evertome/generation/application/review_returns.py",
+   "summary": "査読原本から担当別の指摘を作る。進捗の表示用メモは判定に使わない。"
   },
   {
    "path": "evertome/generation/application/revisions.py",
@@ -20753,6 +20794,7 @@ window.TC_DOCS.generated = {
     "plan_digest: str",
     "status: ChapterStatus",
     "attempts: int",
+    "review_return: dict[str, Any]",
     "note: str",
     "note_code: str",
     "note_values: dict[str, Any]",
@@ -21249,7 +21291,6 @@ window.TC_DOCS.generated = {
     "tick_books(books)",
     "tick_book(book)",
     "tick_book_locked(book)",
-    "continues_to(latest, graph, upcoming)",
     "assets_placed_after_finish(book, state)",
     "revisions_waiting(book, state)",
     "spawn(book, subcommand, graph)",

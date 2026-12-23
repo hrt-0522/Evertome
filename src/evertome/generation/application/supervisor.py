@@ -34,18 +34,16 @@ from typing import Any, Literal
 from evertome.common.files import now_iso, read_json, write_json_atomic
 from evertome.common.timing import StepTimer
 from evertome.generation.application.app import (
-    FINISH_GRAPH,
     PHASE_LABELS,
-    PLAN_GRAPH,
     REVISE_GRAPH,
     WRITE_GRAPH,
-    has_revision_work,
+    automatic_revision,
+    following,
     next_graph,
 )
 from evertome.generation.application.assets import waiting_chapters_ready
 from evertome.generation.application.loops import RESUMABLE
-from evertome.generation.application.revisions import import_set_aside_chapters
-from evertome.generation.application.services import BookServices, settings_of
+from evertome.generation.application.services import BookServices
 from evertome.generation.domain.book import Book
 from evertome.generation.domain.ports import BookCatalog, LoopLauncher
 from evertome.workflow.runtime.reader import shared_reader
@@ -55,7 +53,6 @@ logger = logging.getLogger(__name__)
 Desired = Literal["running", "stopped", "idle"]
 RESPAWN_SECONDS = 60  # 落ちたあと、起こし直すまでに空ける時間
 # 止めずに続けて動かすフェーズ（ここを抜けたら修正のフェーズ。#41）
-CHAINED = (PLAN_GRAPH, WRITE_GRAPH, FINISH_GRAPH)
 
 # 本を消せないときの理由（画面にそのまま出す）
 LOOP_ALIVE = "ループが動いています。Stop で止めて、止まってから消してください"
@@ -397,8 +394,8 @@ class Supervisor:
                     message = said("resumed_new_code" if restarted else "resumed")
                     self.save_state(book, restart=False, **message)
             else:
-                upcoming = next_graph(self.open_book(book.root))
-                if self.continues_to(latest, graph, upcoming):
+                upcoming = following(self.open_book(book.root), graph, latest["status"])
+                if upcoming:
                     self.spawn(book, "run", upcoming)
                     self.save_state(
                         book,
@@ -410,21 +407,6 @@ class Supervisor:
                     code = "phase_finished" if latest["status"] == "completed" else "phase_failed"
                     self.save_state(book, desired="idle", **said(code, phase=graph))
         return self.status(book)
-
-    @staticmethod
-    def continues_to(latest: dict[str, Any], graph: str, upcoming: str) -> bool:
-        """終わった実行のあと、Start を待たずに次のフェーズを始めるか（#41）。
-
-        要件定義のあとは、計画 → 実行 → 仕上げ と止めずに続け、修正のフェーズに入ったら止まる
-        （修正は、直す項目があるときに revisions_waiting が起こす）。失敗したときと、同じフェーズが
-        続くとき（素材待ちの章が残った実行など）は止まる。
-        """
-        return (
-            latest["status"] == "completed"
-            and upcoming != graph
-            and graph in CHAINED
-            and upcoming in CHAINED
-        )
 
     def assets_placed_after_finish(self, book: Book, state: dict[str, Any]) -> bool:
         """実行が終わって何もしていないときに、素材待ちの章の素材が置かれたか。"""
@@ -446,14 +428,8 @@ class Supervisor:
         if state["desired"] != "idle" or self.live_pid(book) is not None:
             return False
         services = self.open_book(book.root)
-        if not settings_of(services).auto_revise:
+        if not automatic_revision(services):
             return False
-        if next_graph(services) != REVISE_GRAPH:
-            return False  # 仕上げる前（ライフサイクル）
-        # 要確認で止まった章は、ここで「章を書き直す」項目にする（1 章 1 回。#265）
-        import_set_aside_chapters(services)
-        if not has_revision_work(services):
-            return False  # 直す項目も振り分ける候補もない
         latest = self.latest_run(book.paths.runs_dir, REVISE_GRAPH)
         if latest is None or latest["status"] == "completed":
             return True

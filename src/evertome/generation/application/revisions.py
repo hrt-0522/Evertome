@@ -23,6 +23,7 @@ from collections import defaultdict
 from typing import Any
 
 from evertome.common.files import now_iso
+from evertome.generation.application import review_returns
 from evertome.generation.application.checks import (
     PLACEHOLDER_PROBLEM,
     chapter_plan,
@@ -150,7 +151,13 @@ def check_candidates(services: BookServices, *, pending_review: bool = False) ->
     for key, pages in sorted(citation_key_conflicts(paths).items()):
         problem = f"出典のキー {key} が、ページによって別の URL を指している（{'、'.join(pages)}）"
         candidates.append((pages, problem, KEY_CONFLICT_REQUEST, "fix"))
-    return candidates
+    progress = services.progress.progress()
+    held = (
+        {ch.id for ch in progress.chapters if review_returns.protected(services, ch, design)}
+        if progress
+        else set()
+    )
+    return [candidate for candidate in candidates if not held.intersection(candidate[0])]
 
 
 def set_aside_candidates(services: BookServices) -> list[Candidate]:
@@ -161,6 +168,8 @@ def set_aside_candidates(services: BookServices) -> list[Candidate]:
     candidates: list[Candidate] = []
     for chapter in [*progress.chapters, progress.cover]:
         if chapter.status != "needs_human" or not can_rewrite(chapter.id):
+            continue
+        if review_returns.protected(services, chapter, services.plan.latest_design() or {}):
             continue
         lines = [SET_ASIDE_REQUEST, f"止まった理由：{chapter.note}"]
         lines += [f"- {error}" for error in last_review_errors(services, chapter.id)]

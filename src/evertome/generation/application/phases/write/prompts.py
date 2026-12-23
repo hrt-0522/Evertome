@@ -329,7 +329,7 @@ def citation_review_prompt(
     policy = requirements.get("sources_policy", "")
     return "\n\n".join(
         [
-            f"あなたは「{design['outline']['title']}」の出典の検査役です。章を書いたのはあなたではありません。"
+            f"あなたは「{design['outline']['title']}」の出典の検査役です。章を書いたのはあなたではありません。出典の問題は一件ずつ根拠・場所・直し方を書く。設計自体の問題のみ先頭に【設計】、全体構成なら【設計】【全体】、組立の不具合のみ【組立】を付ける。"
             "本文の主張と、そこに付いた出典が本当に対応しているかを、資料を実際に開いて確かめます。",
             f"## 要件書の資料の方針\n\n{policy or '（指定なし。公式の資料を優先する）'}",
             REVIEW_KINDS.format(

@@ -16,3 +16,22 @@ def invocation(source: str, prompt: str, result: Any) -> dict[str, str]:
         "evertome.agent.input_sha256": fingerprint(prompt),
         "evertome.agent.output_sha256": fingerprint(result),
     }
+
+
+def plan_review_key(plan: dict[str, Any]) -> str:
+    """承認の呼び出しを対象の計画・親版・担当の実行周に結び付ける。"""
+    return fingerprint(
+        {
+            key: plan.get(key)
+            for key in (
+                "run",
+                "round",
+                "parent",
+                "requirements",
+                "outline",
+                "parts",
+                "outline_round",
+                "detail_runs",
+            )
+        }
+    )

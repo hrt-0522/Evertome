@@ -24,7 +24,13 @@ CHAPTER = Graph(
     # 前のトレースのまま続く）
     own_trace=True,
     nodes=(
-        Node("prepare_round", "function", ("ready",), function="prepare_round", label="周を始める"),
+        Node(
+            "prepare_round",
+            "function",
+            ("ready", "stale"),
+            function="prepare_round",
+            label="周を始める",
+        ),
         Node("writer", "agent", AGENT_OUTCOMES, role="writer", label="執筆"),
         Node(
             "prepare_review",
@@ -89,6 +95,7 @@ CHAPTER = Graph(
         Node("failed", "end", label="不合格"),
     ),
     edges=(
+        Edge("prepare_round", "stale", "failed"),
         Edge("prepare_round", "ready", "writer"),
         Edge("writer", "done", "prepare_review"),
         Edge("writer", "violated", "mark_invalid"),
@@ -146,7 +153,14 @@ WRITE = Graph(
             "subgraph",
             ("passed", "failed"),
             subgraph="chapter",
-            exports=("round", "failure_reason", "failure_note", "gate_problems"),
+            exports=(
+                "round",
+                "failure_reason",
+                "failure_note",
+                "gate_problems",
+                "review_issues",
+                "materials_digest",
+            ),
             label="章の試行",
         ),
         Node(
