@@ -1,0 +1,177 @@
+{
+  "pyodide.js": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js",
+    "b4cb23a53aba19c221659b9fb40a2f18281d685691dc06647fb0afd0681baf98",
+    "b4cb23a53aba19c221659b9fb40a2f18281d685691dc06647fb0afd0681baf98"
+  ],
+  "pyodide.asm.js": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.asm.js",
+    "6b4c90de5b7172873f04f21884d0e9d2274e305fe32116558fe3e4fbe3618d51",
+    "6b4c90de5b7172873f04f21884d0e9d2274e305fe32116558fe3e4fbe3618d51"
+  ],
+  "pyodide.asm.wasm": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.asm.wasm",
+    "a50dd1843f805a0b7c45b61037ee0d7b26dfe85efe0e18ef95a34ad24e401f5f",
+    "a50dd1843f805a0b7c45b61037ee0d7b26dfe85efe0e18ef95a34ad24e401f5f"
+  ],
+  "python_stdlib.zip": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/python_stdlib.zip",
+    "16611534726e5d8ac2bd8f926410b2dcb8d6f49aa24913463533b457a2115c16",
+    "16611534726e5d8ac2bd8f926410b2dcb8d6f49aa24913463533b457a2115c16"
+  ],
+  "pyodide-lock.json": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide-lock.json",
+    "9c45b916001a750f4102fc287494f3eab215909c7535c626a20db80fd6333e2c",
+    "9c45b916001a750f4102fc287494f3eab215909c7535c626a20db80fd6333e2c"
+  ],
+  "pytz-2024.1-py2.py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pytz-2024.1-py2.py3-none-any.whl",
+    "fcfc168155da8d19057b17bee735fef71dc3a39f1dccd83514e16ecc6abaddc4",
+    "fcfc168155da8d19057b17bee735fef71dc3a39f1dccd83514e16ecc6abaddc4"
+  ],
+  "matplotlib-3.8.4-cp312-cp312-pyodide_2024_0_wasm32.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/matplotlib-3.8.4-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "50d4641b32e84ecb0a2c271728d4be73b1e0a0f5f29aa7dd6ea280f888b91340",
+    "50d4641b32e84ecb0a2c271728d4be73b1e0a0f5f29aa7dd6ea280f888b91340"
+  ],
+  "fonttools-4.51.0-py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/fonttools-4.51.0-py3-none-any.whl",
+    "0c9a46b9246333de02d0fe02c0580840d7136744121f256a870218ed7482b607",
+    "0c9a46b9246333de02d0fe02c0580840d7136744121f256a870218ed7482b607"
+  ],
+  "contourpy-1.3.0-cp312-cp312-pyodide_2024_0_wasm32.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/contourpy-1.3.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "f6ca0437a039c40691be53ff5bd3c9774868add8d5c2d032167495c6ff1f1c4b",
+    "f6ca0437a039c40691be53ff5bd3c9774868add8d5c2d032167495c6ff1f1c4b"
+  ],
+  "packaging-24.2-py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/packaging-24.2-py3-none-any.whl",
+    "fbf6a5ace596eb8e28fe0089ecfc0bca2eb3930563e9ca06acb98ea5302b99f7",
+    "fbf6a5ace596eb8e28fe0089ecfc0bca2eb3930563e9ca06acb98ea5302b99f7"
+  ],
+  "numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/numpy-2.0.2-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "ebb61241d962b98b21597d7ce43b67668a6d5bab3acec4fbe958657320d7cd08",
+    "ebb61241d962b98b21597d7ce43b67668a6d5bab3acec4fbe958657320d7cd08"
+  ],
+  "pillow-10.2.0-cp312-cp312-pyodide_2024_0_wasm32.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pillow-10.2.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "43eab147a9355385a99eeac18fb577d4af2fe4bd0bbd23d3ba3ddb92e72c2815",
+    "43eab147a9355385a99eeac18fb577d4af2fe4bd0bbd23d3ba3ddb92e72c2815"
+  ],
+  "matplotlib_pyodide-0.2.3-py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/matplotlib_pyodide-0.2.3-py3-none-any.whl",
+    "070d6244e7ae44f8753d3a78cf5c30f93c8d781e620991af848dcfd44112839f",
+    "070d6244e7ae44f8753d3a78cf5c30f93c8d781e620991af848dcfd44112839f"
+  ],
+  "python_dateutil-2.9.0.post0-py2.py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/python_dateutil-2.9.0.post0-py2.py3-none-any.whl",
+    "02811ea3714f6697d639c07dc5ec63f5774dc7a688e4e1cbbe9beb2f33c3e6c9",
+    "02811ea3714f6697d639c07dc5ec63f5774dc7a688e4e1cbbe9beb2f33c3e6c9"
+  ],
+  "six-1.16.0-py2.py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/six-1.16.0-py2.py3-none-any.whl",
+    "f61235bc3a15086f0369585e5071ae9ba0bd244a111d12b37f683862e6850c0a",
+    "f61235bc3a15086f0369585e5071ae9ba0bd244a111d12b37f683862e6850c0a"
+  ],
+  "pyparsing-3.1.2-py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyparsing-3.1.2-py3-none-any.whl",
+    "9070866557845375d8180e9236021fdecb2b93be75a7c8de48841f1465133a60",
+    "9070866557845375d8180e9236021fdecb2b93be75a7c8de48841f1465133a60"
+  ],
+  "kiwisolver-1.4.5-cp312-cp312-pyodide_2024_0_wasm32.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/kiwisolver-1.4.5-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "d7652d88b3390d9d1d0175d6c79da675b42bac2cd748cc9b5766a3235da4b762",
+    "d7652d88b3390d9d1d0175d6c79da675b42bac2cd748cc9b5766a3235da4b762"
+  ],
+  "sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/sqlite3-1.0.0-cp312-cp312-pyodide_2024_0_wasm32.whl",
+    "43061928762b03482676a1e11dcef99a003148e59fe914b6a3e41180c382cfc3",
+    "43061928762b03482676a1e11dcef99a003148e59fe914b6a3e41180c382cfc3"
+  ],
+  "cycler-0.12.1-py3-none-any.whl": [
+    "https://cdn.jsdelivr.net/pyodide/v0.27.7/full/cycler-0.12.1-py3-none-any.whl",
+    "e33687b4269fe3eda13c2d38006f9a5daa602c95f5c4f8d0576aff0717d001a6",
+    "e33687b4269fe3eda13c2d38006f9a5daa602c95f5c4f8d0576aff0717d001a6"
+  ],
+  "module-6F3E5H7Y.mjs": [
+    "https://cdn.jsdelivr.net/npm/quickjs-emscripten-core@0.31.0/dist/module-6F3E5H7Y.mjs",
+    "45773fba6cf160d03b5a6769ba4ed46584e17c4b5a8d630d7b45a32bf4d9a087",
+    "45773fba6cf160d03b5a6769ba4ed46584e17c4b5a8d630d7b45a32bf4d9a087"
+  ],
+  "index.mjs": [
+    "https://cdn.jsdelivr.net/npm/quickjs-emscripten-core@0.31.0/dist/index.mjs",
+    "7a2318b1483b9b5141df33b2b0609524fde413a63d60582dd6d7ec5a1eb0acff",
+    "dc5a542d4740ae228139483dcd5be6fa00f3ca4d4326666f4f01158937340874"
+  ],
+  "chunk-JTKJZQYV.mjs": [
+    "https://cdn.jsdelivr.net/npm/quickjs-emscripten-core@0.31.0/dist/chunk-JTKJZQYV.mjs",
+    "291bc4ae003612f15b0a03ecbe3ab564f0afc165e6a68ebc953d302a29fb34e8",
+    "0f94c59f089856ecd2cd66e1ca762c7adad30ec255be7226b554ea3e975050dd"
+  ],
+  "chunk-PEXOKBOE.mjs": [
+    "https://cdn.jsdelivr.net/npm/quickjs-emscripten-core@0.31.0/dist/chunk-PEXOKBOE.mjs",
+    "e0ec4b24bfaca56286b018c95051365646f319e1c6bbf7e350ba700fae0855c3",
+    "e0ec4b24bfaca56286b018c95051365646f319e1c6bbf7e350ba700fae0855c3"
+  ],
+  "module-asyncify-R6PWJ6ZV.mjs": [
+    "https://cdn.jsdelivr.net/npm/quickjs-emscripten-core@0.31.0/dist/module-asyncify-R6PWJ6ZV.mjs",
+    "6332b747f436470a33e91b1f5a72da2953ac30ae7c36d0cd80b17fc1207bf7d1",
+    "6332b747f436470a33e91b1f5a72da2953ac30ae7c36d0cd80b17fc1207bf7d1"
+  ],
+  "quickjs-emscripten-core.txt": [
+    "https://cdn.jsdelivr.net/npm/quickjs-emscripten-core@0.31.0/LICENSE",
+    "3c6040aa318612a234cc951609b640c0c63d85ae5a98a9330d3116f1553a79db",
+    "3c6040aa318612a234cc951609b640c0c63d85ae5a98a9330d3116f1553a79db"
+  ],
+  "ffi.mjs": [
+    "https://cdn.jsdelivr.net/npm/@jitl/quickjs-wasmfile-release-sync@0.31.0/dist/ffi.mjs",
+    "f2b8db0c8ae5c4ef466ab0479fb3a6c236aa4dd822dba1b806de3407fa25dd67",
+    "f2b8db0c8ae5c4ef466ab0479fb3a6c236aa4dd822dba1b806de3407fa25dd67"
+  ],
+  "emscripten-module.browser.mjs": [
+    "https://cdn.jsdelivr.net/npm/@jitl/quickjs-wasmfile-release-sync@0.31.0/dist/emscripten-module.browser.mjs",
+    "09c9a01df72dc19624e3e356afb0512fabc515a092cb1351a5f70d32c534bcdf",
+    "09c9a01df72dc19624e3e356afb0512fabc515a092cb1351a5f70d32c534bcdf"
+  ],
+  "emscripten-module.wasm": [
+    "https://cdn.jsdelivr.net/npm/@jitl/quickjs-wasmfile-release-sync@0.31.0/dist/emscripten-module.wasm",
+    "0c031dd404df00f2d1ed9491a6590d014e88a50424996e5fd70feff1c931c045",
+    "0c031dd404df00f2d1ed9491a6590d014e88a50424996e5fd70feff1c931c045"
+  ],
+  "quickjs-wasmfile-release-sync.txt": [
+    "https://cdn.jsdelivr.net/npm/@jitl/quickjs-wasmfile-release-sync@0.31.0/LICENSE",
+    "446a69ae534aa8612d8b16d3bfc670c5a5050597dca3ce9820441a60d5d04fbb",
+    "446a69ae534aa8612d8b16d3bfc670c5a5050597dca3ce9820441a60d5d04fbb"
+  ],
+  "types.mjs": [
+    "https://cdn.jsdelivr.net/npm/@jitl/quickjs-ffi-types@0.31.0/dist/index.mjs",
+    "5b6ccfe50a0d0066411135c66964b0c15c05167f5324df2e8066493da807efbe",
+    "5b6ccfe50a0d0066411135c66964b0c15c05167f5324df2e8066493da807efbe"
+  ],
+  "quickjs-ffi-types.txt": [
+    "https://cdn.jsdelivr.net/npm/@jitl/quickjs-ffi-types@0.31.0/LICENSE",
+    "3c6040aa318612a234cc951609b640c0c63d85ae5a98a9330d3116f1553a79db",
+    "3c6040aa318612a234cc951609b640c0c63d85ae5a98a9330d3116f1553a79db"
+  ],
+  "pyodide.txt": [
+    "https://raw.githubusercontent.com/pyodide/pyodide/0.27.7/LICENSE",
+    "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+    "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5"
+  ],
+  "cpython.txt": [
+    "https://raw.githubusercontent.com/python/cpython/v3.12.7/LICENSE",
+    "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf",
+    "3b2f81fe21d181c499c59a256c8e1968455d6689d269aa85373bfb6af41da3bf"
+  ],
+  "quickjs.txt": [
+    "https://raw.githubusercontent.com/bellard/quickjs/6daaa0f12ac4614ffe81376f6f86cc962d4693e7/LICENSE",
+    "598fd7fc928e4350abce36e337ba5a1346923c5c692f5be92c3d8e29ddd7c18d",
+    "598fd7fc928e4350abce36e337ba5a1346923c5c692f5be92c3d8e29ddd7c18d"
+  ],
+  "emscripten.txt": [
+    "https://raw.githubusercontent.com/emscripten-core/emscripten/3.1.58/LICENSE",
+    "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86",
+    "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+  ]
+}

@@ -1,0 +1,242 @@
+"""要件から本文・改稿まで。生成役の応答だけを差し替える。"""
+
+import dataclasses
+
+from book_fixtures import REQUIREMENTS
+from tools import needs_tools
+
+from evertome.common.files import write_json_atomic
+from evertome.entrypoints import bootstrap
+from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
+from evertome.generation.adapters.rendering.browser import BrowserRenderer
+from evertome.generation.application.app import REVISE_GRAPH, WRITE_GRAPH, respond
+from evertome.generation.application.checks import machine_check
+from evertome.generation.application.phases.plan import simulated
+from evertome.generation.application.phases.write.simulated import chapter_in
+from evertome.generation.application.revisions import check_candidates
+
+
+def queue():
+    first = dict(
+        condition="毎分6人",
+        question="1分後の列は？",
+        options=["1人", "6人"],
+        correct=0,
+        result="1人残る",
+        why="毎分5人を処理できる",
+    )
+    second = dict(
+        first,
+        condition="毎分8人",
+        question="3分後の列は？",
+        options=["3人", "9人"],
+        correct=1,
+        result="9人残る",
+        why="毎分3人ずつ増える",
+    )
+    return dict(
+        topic="窓口の待ち行列",
+        goal="列の増加を予想する",
+        reason="入場と受付を比べる",
+        fallback="毎分6人が来て5人を受け付けると1人ずつ増える。",
+        kinds=["svg"],
+        svg=dict(labels=["入場", "受付"], description="入場してから受付へ"),
+        practice=dict(
+            mode="compare",
+            anchor="受付能力",
+            misconception="待ち時間はいつも一定",
+            action="人数を切り替える",
+            observe="列の長さ",
+            trials=[first, second],
+        ),
+    )
+
+
+@needs_tools("chromium", "tailwind")
+async def test_requirements_to_checked_practice_and_repair(book, run_plan, monkeypatch):
+    # Keep real rendering and machine checks, including the generated CSS and figure.
+    monkeypatch.setattr(
+        bootstrap, "BrowserRenderer", lambda **kwargs: BrowserRenderer(offline=True)
+    )
+    s = open_book(book)
+    write_json_atomic(s.paths.meta_path, {"name": "受付"})
+    s.intake.commit(
+        dict(REQUIREMENTS, title="窓口の設計", audience="受付担当者", goals=["待ち行列を予測する"])
+    )
+    visits = []
+
+    def plan(options, prompt, services):
+        schema = options.output_format["schema"]["title"]
+        if schema == "PlanReview":
+            assert "待ち時間はいつも一定" in prompt
+            return dict(errors=[], summary="比較できる")
+        data = simulated.respond(options, prompt, services)
+        if schema == "Outline":
+            data["parts"] = data["parts"][:1]
+            data["parts"][0]["chapters"] = data["parts"][0]["chapters"][:1]
+        if schema == "PartDetail" and data["part_id"] == "p1":
+            assert "受付担当者" in prompt and "待ち行列を予測する" in prompt
+            visits.append(prompt)
+            point = queue()
+            if len(visits) == 1:
+                point["practice"]["mode"] = "unsupported"
+            data["chapters"][0]["sections"][0]["points"] = [point]
+        return data
+
+    assert (await run_plan(book, plan)).outcome == "planned"
+    assert len(visits) == 2 and "未対応" in visits[-1]
+    marker = "<!--material:1.1:1:compare-->"
+    draft = s.paths.draft_path("ch01")
+    calls = []
+
+    def agent(options, prompt, services):
+        schema = options.output_format["schema"]["title"]
+        result = respond(options, prompt, services)
+        if schema == "WriterReport" and chapter_in(prompt) == "ch01":
+            assert "受付能力" in prompt and "受付担当者" in prompt
+            calls.append(prompt)
+            if len(calls) == 1:
+                draft.write_text(draft.read_text().replace(marker, ""))
+        if schema == "RevisionFixerReport":
+            assert "受付能力" in prompt
+            draft.write_text(draft.read_text().replace("<!--material:1.1:1:chain-->", marker))
+        return result
+
+    async def run(graph):
+        app = dataclasses.replace(book_app(book, graph), simulation_responder=agent)
+        return await make_runner(app, simulate=True, simulate_step=0).start(graph, {})
+
+    assert (await run(WRITE_GRAPH)).outcome == "written"
+    assert len(calls) == 2 and marker in calls[-1] and "1回" in calls[-1]
+    assert s.chapter_rounds.round_file("ch01", 1, 1, "practice")["problems"]
+    assert not s.chapter_rounds.round_file("ch01", 1, 2, "practice")["problems"]
+    assert machine_check(s, "ch01") == []
+    assert (s.paths.images_dir / "fig-01-01_figure-1.png").read_bytes().startswith(b"\x89PNG")
+    page = s.paths.page_path("ch01").read_text()
+    assert 'data-inline="compare"' in page and "9人残る" in page and "lesson-diagram" in page
+    draft.write_text(draft.read_text().replace(marker, "<!--material:1.1:1:chain-->"))
+    assert any("compare" in c[1] for c in check_candidates(s))
+    write_json_atomic(s.paths.finish_state_path, {"status": "completed"})
+    assert (await run(REVISE_GRAPH)).outcome == "fixed"
+    assert marker in draft.read_text() and not check_candidates(s)
+    assert not machine_check(s, "ch01")
+
+
+async def test_unavailable_practice_falls_back_after_plan_limit(book, run_plan):
+    from evertome.generation.application.feedback import findings
+    from evertome.generation.application.phases.plan.nodes import MAX_ROUNDS
+
+    calls = []
+
+    def plan(options, prompt, services):
+        data = simulated.respond(options, prompt, services)
+        if options.output_format["schema"]["title"] == "PartDetail" and data["part_id"] == "p1":
+            calls.append(prompt)
+            point = queue()
+            point["practice"]["mode"] = "camera"
+            data["chapters"][0]["sections"][0]["points"] = [point]
+        return data
+
+    assert (await run_plan(book, plan)).outcome == "planned"
+    s = open_book(book)
+    design = s.plan.latest_design()
+    assert len(calls) == MAX_ROUNDS and "未対応" in design["unresolved"][0]["problem"]
+    point = design["parts"][0]["chapters"][0]["sections"][0]["points"][0]
+    assert point["practice"]["mode"] == "paper"
+    assert point["practice"]["trials"][1]["result"] == "9人残る"
+    assert any(f.category == "gap" and f.need == "camera" for _, f in findings(s))
+
+
+def test_control_values_match_labels_and_transfer():
+    from evertome.generation.domain.design import Practice, practice_errors
+
+    data = queue()["practice"]
+    data["mode"] = "paths"
+    first, second = data["trials"]
+    first.update(condition="η = 0.20", values=[3, 10])
+    second.update(condition="η = 0.21", values=[4, 10])
+    assert not practice_errors(Practice.model_validate(data))
+    second["values"] = [3, 10]
+    issues = practice_errors(Practice.model_validate(data))
+    assert any("別条件" in issue for issue in issues)
+    assert any("不一致" in issue for issue in issues)
+    second["values"] = [5, 10]
+    assert "操作範囲" in practice_errors(Practice.model_validate(data))[0]
+
+
+@needs_tools("chromium", "tailwind")
+async def test_listing_graph_runs_and_rechecks_real_output(book, run_plan, monkeypatch):
+    """EVERTOME_LAB_RUNTIME points to a verified local lab-v1. No browser doubles."""
+    import os
+
+    import pytest
+
+    from evertome.generation.application.site.rebuild import build_site_from_sources
+
+    if not os.environ.get("EVERTOME_LAB_RUNTIME"):
+        pytest.skip("requires the staged lab-v1 directory")
+    monkeypatch.setattr(
+        bootstrap, "BrowserRenderer", lambda **kwargs: BrowserRenderer(offline=True)
+    )
+    s = open_book(book)
+    write_json_atomic(s.paths.meta_path, {"name": "在庫管理"})
+    s.intake.commit(dict(REQUIREMENTS, title="在庫計算", audience="書店員", goals=["残数を予測"]))
+    plans = []
+
+    def plan(options, prompt, services):
+        schema = options.output_format["schema"]["title"]
+        if schema == "PlanReview":
+            return dict(errors=[], summary="入荷を確認")
+        data = simulated.respond(options, prompt, services)
+        if schema == "Outline":
+            data["parts"] = data["parts"][:1]
+            data["parts"][0]["chapters"] = data["parts"][0]["chapters"][:1]
+        if schema == "PartDetail":
+            plans.append(prompt)
+            chapter = data["chapters"][0]
+            chapter["code"] = [dict(id="code-01-1", title="在庫", purpose="残数を予測")]
+            if len(plans) > 1:
+                chapter["listings"] = [dict(file="stock.py", stdout="7", figures=[])]
+        return data
+
+    assert (await run_plan(book, plan)).outcome == "planned"
+    assert len(plans) == 2 and "listings がない" in plans[1]
+    draft = s.paths.draft_path("ch01")
+    directory = s.paths.code_dir / "ch01"
+    file = directory / "stock.py"
+    calls = []
+
+    def agent(options, prompt, services):
+        schema = options.output_format["schema"]["title"]
+        result = respond(options, prompt, services)
+        if schema == "WriterReport" and chapter_in(prompt) == "ch01":
+            assert "stock.py" in prompt and "書店員" in prompt
+            calls.append(prompt)
+            source = "print(10 + 3)" if len(calls) == 1 else "print(10 - 3)"
+            directory.mkdir(exist_ok=True, parents=True)
+            file.write_text(source + "\n")
+            (directory / "RUN_LOG.md").write_text("在庫から販売分を引く。")
+            draft.write_text(
+                draft.read_text() + f"<p>残数（stock.py）</p><pre><code>{source}</code></pre>"
+            )
+        if schema == "RevisionFixerReport":
+            file.write_text("print(10 - 3)\n")
+        return result
+
+    async def run(graph):
+        app = dataclasses.replace(book_app(book, graph), simulation_responder=agent)
+        return await make_runner(app, simulate=True, simulate_step=0).start(graph, {})
+
+    assert (await run(WRITE_GRAPH)).outcome == "written"
+    assert len(calls) == 2 and "実測 13" in calls[-1]
+    assert "実測 13" in str(s.chapter_rounds.round_file("ch01", 1, 2, "practice")["resolved"])
+    assert 'id="run-stock-py"' in s.paths.page_path("ch01").read_text()
+    file.write_text("print(8)\n")
+    assert any("stock.py" in c[1] for c in check_candidates(s))
+    assert any("stock.py" in e for e in build_site_from_sources(s))
+    write_json_atomic(s.paths.finish_state_path, {"status": "completed"})
+    assert (await run(REVISE_GRAPH)).outcome == "fixed"
+    assert not check_candidates(s)
+    assert not build_site_from_sources(s)
+    assert (s.paths.build_dir / "assets/lab-worker.js").exists()
+    assert not list(s.paths.build_dir.rglob("*.wasm"))

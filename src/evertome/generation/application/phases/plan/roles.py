@@ -88,6 +88,9 @@ def detail_prompt(node_context: NodeContext) -> str:
 def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
     # 部の ID は役に任せず、いま細分化している部にそろえる
     detail = detail.model_copy(update={"part_id": node_context.context["current_part"]})
+    for chapter in detail.chapters:
+        if chapter.listings is None:
+            chapter.listings = []
     store_of(node_context).save_part(detail)
     sections = sum(len(chapter.sections) for chapter in detail.chapters)
     return NodeResult(

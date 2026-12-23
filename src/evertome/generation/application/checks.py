@@ -17,6 +17,7 @@ from typing import Any
 
 from evertome.generation.application.assets import placed_files, required_assets
 from evertome.generation.application.services import BookServices
+from evertome.generation.application.site import listings
 from evertome.generation.application.site.pages import CITATION, build_all_pages, read_references
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, cover_plan
@@ -341,6 +342,8 @@ def check_chapter(
     # ページ → CSS（ページと図のクラスから作る）→ 図の PNG の順に書き出してから、ページを確かめる
     page_html, build_problems = build_site(paths, design, chapter_id, video_builder)
     problems += build_problems
+    if not build_problems:
+        problems += listings.verify(paths, chapter_id, plan.detail, renderer)
     problems += renderer.build_stylesheet(paths)
     for source in files.figure_sources(chapter_id):
         text = source.read_text(encoding="utf-8")

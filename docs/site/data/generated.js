@@ -20011,6 +20011,10 @@ window.TC_DOCS.generated = {
    "summary": "ページの CSS と図の PNG を作る（決まった手順なので、プログラムで行う）。"
   },
   {
+   "path": "evertome/generation/adapters/rendering/lab.py",
+   "summary": "検査用 Chromium。外のページは開かず、組み立てと同じ Worker だけを実行する。"
+  },
+  {
    "path": "evertome/generation/adapters/rendering/screenshot.py",
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
@@ -20423,8 +20427,16 @@ window.TC_DOCS.generated = {
    "summary": "付録に差し込む一覧（決まった手順なので、プログラムで作る）。"
   },
   {
+   "path": "evertome/generation/application/site/lab_policy.py",
+   "summary": "掲載例の数値計算用 Python。生成時と独立 Worker で同じ構文を検査する。"
+  },
+  {
    "path": "evertome/generation/application/site/lessons.py",
    "summary": "構造化した説明の印を、定義済みの静的教材に展開する。"
+  },
+  {
+   "path": "evertome/generation/application/site/listings.py",
+   "summary": "原稿の掲載コードを保持し、設計と照合して固定の実行部品を添える。"
   },
   {
    "path": "evertome/generation/application/site/pages.py",
@@ -20844,6 +20856,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [],
    "methods": [
+    "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],
@@ -21610,6 +21623,7 @@ window.TC_DOCS.generated = {
     "offline: bool"
    ],
    "methods": [
+    "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],
@@ -21621,6 +21635,7 @@ window.TC_DOCS.generated = {
    "bases": [],
    "fields": [],
    "methods": [
+    "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],
@@ -21651,6 +21666,7 @@ window.TC_DOCS.generated = {
    ],
    "methods": [
     "chosen()",
+    "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],

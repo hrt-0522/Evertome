@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from evertome.generation.application.site import appendix, lessons
+from evertome.generation.application.site import appendix, lessons, listings
 from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, chapter_numbers
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 
@@ -429,6 +429,8 @@ def build_chapter_page(
     fragment, sections = section_headings(fill_generated_lists(paths, outline, draft))
     references, problems = page_references(paths, chapter_id)
     body, has_references = citations_and_references(fragment, references)
+    body, listing_errors = listings.expand(paths, chapter_id, detail or {}, body)
+    problems.extend(listing_errors)
     body, issues = lessons.insert(paths, chapter_id, detail or {}, body, video_builder)
     problems.extend(issues)
     if has_references:

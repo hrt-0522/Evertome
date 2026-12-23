@@ -57,6 +57,34 @@ def outline(prompt: str) -> dict[str, Any]:
     }
 
 
+def paper(topic: str) -> dict[str, Any]:
+    return dict(
+        topic=topic,
+        goal=f"{topic}を説明する",
+        kinds=[],
+        reason="二つの条件を読み比べる",
+        fallback="実行した結果と期待した結果を比べる。",
+        practice=dict(
+            mode="paper",
+            anchor=topic,
+            misconception="実行できれば正しい",
+            action="結果を比較",
+            observe="期待値との差",
+            trials=[
+                dict(
+                    condition=f"期待値は{n}",
+                    question=f"{topic}で結果が1なら期待値{n}と一致するか",
+                    options=["一致", "不一致"],
+                    correct=n - 1,
+                    result=f"差は{n - 1}",
+                    why=f"期待値{n}から実測値1を引く",
+                )
+                for n in (1, 2)
+            ],
+        ),
+    )
+
+
 def part_detail(prompt: str) -> dict[str, Any]:
     match = re.search(r"対象の部：(\S+)", prompt)
     part_id = match.group(1) if match else "p1"
@@ -74,12 +102,12 @@ def part_detail(prompt: str) -> dict[str, Any]:
                     {
                         "id": f"{int(chapter_id[2:])}.1",
                         "title": "なぜ要るか",
-                        "points": ["困りごと", "解き方の方針"],
+                        "points": [paper("困りごと"), paper("解き方の方針")],
                     },
                     {
                         "id": f"{int(chapter_id[2:])}.2",
                         "title": "手を動かす",
-                        "points": ["最小の例", "結果の読み方"],
+                        "points": [paper("最小の例"), paper("結果の読み方")],
                     },
                 ],
                 "figures": [
@@ -90,6 +118,7 @@ def part_detail(prompt: str) -> dict[str, Any]:
                     }
                 ],
                 "code": [],
+                "listings": [],
                 "acceptance": ["節 2 の例が、書いたとおりに動く"],
             }
             for chapter_id in chapters

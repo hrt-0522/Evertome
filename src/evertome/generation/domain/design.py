@@ -206,7 +206,102 @@ class Video(BaseModel, extra="forbid"):
 VideoBuilder = Callable[[Path, Video], bytes]
 
 
+class Trial(BaseModel, extra="forbid", allow_inf_nan=False):
+    condition: Text
+    question: Text
+    options: list[Text] = Field(min_length=2, max_length=4)
+    correct: int = Field(ge=0)
+    result: Text
+    why: Text
+    values: list[float] = Field(default_factory=list, max_length=3)
+
+
+class Practice(BaseModel, extra="forbid"):
+    """本文の一節で予想して試し、条件を変えて確かめる。"""
+
+    mode: Text
+    anchor: Text = Field(description="直前の説明に一度だけ出る短い語句")
+    misconception: Text
+    action: Text
+    observe: Text
+    trials: list[Trial] = Field(min_length=2, max_length=2)
+
+
+# 入力順と範囲は配信する操作部品と合わせる。比較・紙上演習は数式を必要としない。
+CONTROL_RANGES: dict[str, list[tuple[float, float, float]]] = {
+    "compare": [],
+    "paper": [],
+    "secant": [(-2, 2, 0.1), (0.01, 2, 0.01)],
+    "difference": [(-15, 0, 1)],
+    "gradient": [(-2, 2, 0.1), (-1.5, 1.5, 0.1), (-180, 180, 1)],
+    "chain": [(-3, 3, 0.1)],
+    "descent": [(0.05, 1, 0.05), (0, 10, 1)],
+    "paths": [(0, 4, 1), (0, 30, 1)],
+    "derivative": [(-5, 5, 1)],
+    "direction": [(-3, 3, 1), (-3, 3, 1)],
+    "boundary": [(0.15, 0.25, 0.001)],
+}
+
+
+def condition_matches(mode: str, trial: Trial) -> bool:
+    """明記された代入と座標を、図に渡す操作値と照合する。"""
+    values = trial.values
+    if not values:
+        return True
+    condition = trial.condition.replace("−", "-")
+    number = r"(-?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)"
+    if mode in ("direction", "gradient"):
+        pair = re.fullmatch(rf"(?:点\s*)?[(（]\s*{number}\s*[,，]\s*{number}\s*[)）]", condition)
+        return not pair or list(map(float, pair.groups())) == values[:2]
+    if mode == "paths":
+        targets = {"η": [0.02, 0.08, 0.18, 0.20, 0.21][int(values[0])]}
+    elif mode == "secant":
+        targets = {"a": values[0], "h": values[1]}
+    elif mode == "difference":
+        targets = {"h": 10 ** values[0]}
+    elif mode in ("boundary", "descent"):
+        targets = {"η": values[0]}
+    else:
+        targets = {"x": values[0]}
+    for term in re.split("[、,]", condition):
+        m = re.fullmatch(rf"([ahηx])\s*[=＝]\s*{number}", term.strip())
+        if m and m[1] in targets and not math.isclose(targets[m[1]], float(m[2])):
+            return False
+    return True
+
+
+def practice_errors(p: Practice) -> list[str]:
+    ranges = CONTROL_RANGES.get(p.mode)
+    if ranges is None:
+        return [f"未対応の操作 {p.mode}。実測例の compare または紙上比較 paper と不足記録に替える"]
+    errors = []
+    first, second = p.trials
+    if (
+        first.condition == second.condition
+        or first.question == second.question
+        or (ranges and first.values == second.values)
+    ):
+        errors.append("同じ問いを繰り返さず別条件で理解を確かめる")
+    for t in p.trials:
+        if (
+            len(set(t.options)) != len(t.options)
+            or t.correct >= len(t.options)
+            or t.result == t.why
+        ):
+            errors.append("選択肢・正答と、観察結果とは別の理由を確認する")
+        if len(ranges) != len(t.values) or any(
+            not lo <= v <= hi
+            or not math.isclose((v - lo) / step, round((v - lo) / step), abs_tol=1e-8)
+            for v, (lo, hi, step) in zip(t.values, ranges, strict=True)
+        ):
+            errors.append(f"{p.mode} の条件値が操作範囲と一致しない：{ranges}")
+        elif not condition_matches(p.mode, t):
+            errors.append(f"{p.mode} の表示条件「{t.condition}」と操作値が不一致")
+    return errors
+
+
 class Explanation(BaseModel, extra="forbid"):
+    practice: Practice | None = None
     topic: Text
     goal: Text
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
@@ -261,7 +356,34 @@ class Artifact(BaseModel):
     purpose: str = Field(description="何を分からせるための図・コードか")
 
 
+class Listing(BaseModel, extra="forbid"):
+    file: str = Field(pattern=r"^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,85}\.[a-z0-9]{1,10}$")
+    stdout: str = Field(max_length=32768)
+    figures: list[Text] = Field(default_factory=list, max_length=8)
+    mock: str = Field(default="", max_length=2048)
+    fallback: str = Field(default="", max_length=500)
+
+    def problems(self) -> list[str]:
+        suffix = self.file.split(".")[-1]
+        if self.fallback:
+            if not self.stdout.strip() or self.figures or self.mock:
+                return ["表示のみの例には検証済みの出力と理由を残す"]
+            return []
+        if suffix not in {"py", "sql", "js"}:
+            return ["未対応の言語。検証済みの出力と fallback を指定する"]
+        if self.mock and suffix == "sql":
+            return ["固定モックは Python か JavaScript のみ"]
+        if not self.stdout.strip() and not self.figures:
+            return ["実行で確かめる出力または PNG がない"]
+        if len(set(self.figures)) != len(self.figures) or any(
+            not re.fullmatch(r"[\w-]+[.]png", f) for f in self.figures
+        ):
+            return ["図は重複しない PNG 名を指定する"]
+        return []
+
+
 class ChapterDetail(BaseModel):
+    listings: list[Listing] | None = None
     chapter_id: str
     sections: list[SectionPlan]
     figures: list[Artifact] = Field(default_factory=list)
@@ -501,3 +623,66 @@ def check_part(outline: Outline, detail: PartDetail) -> list[str]:
         if not chapter.acceptance:
             problems.append(f"{chapter.chapter_id} に合格の条件がない")
     return problems
+
+
+def practice_issues(detail: PartDetail) -> list[tuple[str, SectionPlan, int, str]]:
+    """新規の計画に適用する。確定済みの文字列の設計書はそのまま読める。"""
+    issues = []
+    for chapter in detail.chapters:
+        seen = set()
+        for section in chapter.sections:
+            for i, point in enumerate(section.points):
+                reasons = []
+                if isinstance(point, str) or not point.practice:
+                    reasons.append("読者の誤解、予想、観察、別条件の practice がない")
+                else:
+                    p = point.practice
+                    reasons.extend(practice_errors(p))
+                    signature = tuple(sorted(t.question.strip() for t in p.trials))
+                    if signature in seen:
+                        reasons.append("同じ予想と確認の重複。観察する量か別条件を見直す")
+                    seen.add(signature)
+                    for kind in point.kinds:
+                        if getattr(point, kind) is None:
+                            reasons.append(f"{kind} の設定がない")
+                    if point.editor and point.editor.language != "python-int-v1":
+                        reasons.append("未対応の言語。実行を求めず紙面で結果を比較する")
+                if reasons:
+                    issues.append((chapter.chapter_id, section, i, "、".join(reasons)))
+    return issues
+
+
+def use_static_alternatives(detail: PartDetail) -> bool:
+    """上限でも使えない操作は配信せず、目標と代替を残す。"""
+    issues = practice_issues(detail)
+    for _, section, i, reason in issues:
+        point = section.points[i]
+        if isinstance(point, str):
+            continue
+        trial = point.practice
+        if trial:
+            paper = trial.model_copy(
+                update={
+                    "mode": "paper",
+                    "trials": [t.model_copy(update={"values": []}) for t in trial.trials],
+                }
+            )
+            point.practice = None if practice_errors(paper) or "重複" in reason else paper
+        point.findings.append(
+            MaterialFinding(
+                topic=point.topic,
+                goal=point.goal,
+                kind=point.kinds[0] if point.kinds else "svg",
+                category="gap" if "未対応" in reason else "configuration",
+                need=trial.mode if trial else point.goal,
+                template="none",
+                attempted=reason,
+                fallback=point.fallback,
+            )
+        )
+        point.kinds = [k for k in point.kinds if getattr(point, k) is not None]
+        if point.editor and point.editor.language != "python-int-v1":
+            point.kinds.remove("editor")
+            point.editor = None
+            point.link = None
+    return bool(issues)

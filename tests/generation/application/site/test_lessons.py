@@ -633,3 +633,159 @@ def test_link_is_opt_in_even_when_output_matches(tmp_path):
     assert build_site_from_sources(open_book(old.root)) == []
     assert "lesson-" not in paths.page_path("ch01").read_text()
     assert not (paths.stylesheet_path.parent / "editor.js").exists()
+
+
+def test_inline_assets_are_fixed_and_local(tmp_path):
+    from evertome.generation.application.site.lessons import insert
+
+    paths = lesson(tmp_path, svg=SVG).paths
+    media = '<img width="90"><img height="24"><video preload="metadata">'
+    assert insert(paths, "ch01", {}, media, None) == (media, [])
+    marker = '<div data-inline="secant"><p>割線の傾きは 2+h。</p></div>'
+    html, issues = insert(paths, "ch01", {}, media + marker * 2, None)
+    assert not issues
+    assert html.count("inline.js") == html.count("inline.css") == 1
+    assert html.count('loading="lazy"') == 1
+    assert 'height="24"' in html and 'preload="none"' in html
+    assert html.count(marker) == 2
+    bad, issues = insert(paths, "ch01", {}, '<div data-inline="../bad.js"></div>', None)
+    assert issues and "<script" not in bad
+    assert insert(paths, "ch01", {}, marker.replace("secant", "boundary"), None)[1]
+    forged = '<div data-inline="compare" id="learn-1-1-1" data-practice="{}"></div>'
+    assert insert(paths, "ch01", {}, forged, None)[1]
+
+
+@needs_tools("chromium")
+def test_inline_release_with_keyboard(tmp_path, reader):
+    import gzip
+
+    from playwright.sync_api import expect
+
+    services = lesson(tmp_path, svg=SVG)
+    draft = services.paths.draft_path("ch01")
+    examples = ("secant", "difference", "gradient", "chain", "descent", "paths")
+    extra = "".join(f'<div data-inline="{key}"><p>静的な説明</p></div>' for key in examples)
+    draft.write_text(draft.read_text() + extra)
+    assert machine_check(services, "ch01") == []
+    site = release(services.paths, tmp_path)
+    compressed = sum(len(gzip.compress(p.read_bytes())) for p in (site / "assets").glob("inline.*"))
+    assert compressed + len(gzip.compress(extra.encode())) < 15000
+    page, url = reader
+    page.set_viewport_size(dict(width=320, height=800))
+    page.goto(url)
+    boxes = page.locator("[data-inline]")
+    expect(boxes.locator("output")).to_have_count(6)
+    assert boxes.evaluate_all("xs => xs.every(x => x.scrollWidth <= x.clientWidth)")
+    secant, difference, gradient, chain, descent, paths = boxes.all()
+    expect(secant.locator("output")).to_contain_text("2a + h ≈ 4")
+    secant.locator("input").last.press("Home")
+    expect(secant.locator("output")).to_contain_text("2a + h ≈ 2.01")
+    expect(difference.locator("output")).to_contain_text("中心 ≈ 2.718281828")
+    difference.locator("input").press("End")
+    expect(difference.locator("output")).to_contain_text("前進 ≈ 4.67077")
+    expect(gradient.locator("output")).to_contain_text("(2, 4)")
+    gradient.get_by_role("slider", name="x₂").press("Home")
+    expect(gradient.locator("output")).to_contain_text("(2, -6)")
+    expect(chain.locator("output")).to_contain_text("dy/dx ≈ 0.25")
+    chain.locator("input").press("End")
+    expect(chain.locator("output")).to_contain_text("dy/dx ≈ 0.045177")
+    for x in ("-0.8", "-0.08"):
+        descent.get_by_text("一歩進む").press("Enter")
+        expect(descent.locator("output")).to_contain_text(f"歩目　x ≈ {x}")
+    descent.get_by_text("初期値に戻す").press("Enter")
+    expect(descent.locator("output")).to_contain_text("0 歩目")
+    expect(paths.locator("output")).to_contain_text("7.118e-5")
+    paths.locator("input").first.press("End")
+    expect(paths.locator("output")).to_contain_text("η = 0.21")
+    expect(paths.locator("p")).to_contain_text("発散")
+    assert page.context.browser
+    fallback = page.context.browser.new_page(java_script_enabled=False)
+    fallback.goto(url)
+    expect(fallback.get_by_text("静的な説明")).to_have_count(6)
+    fallback.close()
+
+
+def weather():
+    trial = dict(
+        condition="雨",
+        question="道は？",
+        options=["ぬれる", "乾く"],
+        correct=0,
+        result="路面に水滴",
+        why="雨が路面に落ちる",
+    )
+    point = dict(
+        topic="天気",
+        goal="路面の様子を予測",
+        reason="条件を比べる",
+        kinds=[],
+        fallback="雨なら路面に水滴が残る。",
+        practice=dict(
+            mode="compare",
+            anchor="空を観察",
+            misconception="いつも乾燥",
+            action="天気を変える",
+            observe="水滴の有無",
+            trials=[
+                trial,
+                dict(
+                    trial,
+                    condition="晴れ",
+                    question="日なたでは？",
+                    correct=1,
+                    result="乾いた路面",
+                    why="日射で蒸発する",
+                ),
+            ],
+        ),
+    )
+    detail = dict(sections=[dict(id="1.1", points=[point])])
+    intro = "<h2>1.1　気象</h2><p>空を観察します。</p>"
+    marker = "<!--material:1.1:1:compare-->"
+    return detail, intro, marker
+
+
+def test_practice_follows_declared_paragraph(tmp_path):
+    from evertome.generation.application.site.lessons import insert
+
+    paths = lesson(tmp_path, svg=SVG).paths
+    detail, intro, marker = weather()
+    for wrong in [
+        "",
+        marker * 2,
+        "<p>別の話</p>" + marker,
+        "<p>空を観察" + marker + "</p>",
+        "<h2>1.2　風</h2><p>空を観察</p>" + marker,
+        marker.replace("compare", "chain"),
+    ]:
+        assert insert(paths, "ch01", detail, intro + wrong, None)[1]
+    html, issues = insert(paths, "ch01", detail, intro + marker, None)
+    assert not issues and 'id="learn-1-1-1"' in html and "日なたでは" in html
+
+
+@needs_tools("chromium")
+def test_compare_release_predict_before_feedback(tmp_path, reader):
+    services = lesson(tmp_path, svg=SVG)
+    path = services.paths.design_dir / "v001.json"
+    design = json.loads(path.read_text())
+    detail, intro, marker = weather()
+    practice = detail["sections"][0]["points"][0]["practice"]
+    practice["trials"][0]["why"] += '<img src="x" onerror="alert(1)">'
+    design["parts"][0]["chapters"][0]["sections"] = detail["sections"]
+    path.write_text(json.dumps(design))
+    services.paths.draft_path("ch01").write_text(intro.replace("。", "。{{DOC}}") + marker)
+    assert machine_check(services, "ch01") == []
+    release(services.paths, tmp_path)
+    page, url = reader
+    page.goto(url)
+    block = page.locator("#learn-1-1-1")
+    run = block.get_by_role("button", name="この条件で試す")
+    assert run.is_disabled() and "水滴が残る" not in block.inner_text()
+    block.get_by_role("button", name="乾く").press("Enter")
+    run.press("Enter")
+    assert "雨が路面に落ちる<img" in block.inner_text() and not block.locator("img").count()
+    block.get_by_role("button", name="別の条件へ").press("Enter")
+    assert run.is_disabled() and "日射で蒸発" not in block.inner_text()
+    block.get_by_role("button", name="乾く").press("Enter")
+    run.press("Enter")
+    assert "予想どおり" in block.inner_text() and "日射で蒸発" in block.inner_text()

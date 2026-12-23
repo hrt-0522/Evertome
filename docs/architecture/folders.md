@@ -126,3 +126,51 @@ entrypoints/model_catalog.py は実験作成用に提供元の一覧と対応す
 `editor.js` は [Worker の制限](../adr/0112-python-integer-worker.md)を保ち、
 現在の実行から返った整数だけを同じ領域の `gradient.js` に渡す。古い応答は無視する。
 読者が入力したコードや結果を保存・送信しない。初期例の損失列と動画は生成時のまま残す。
+
+### 説明に合わせて予想と検証を組み立てる
+
+新しい計画では、要件の読者と目標から各節の points に Explanation を作る。
+practice に誤解、配置先の語句、操作、観察する量、条件を変えた二つの試行を記録する。
+章頭の到達目標を章末の初見問題で使えるかは計画・執筆・改稿の検査役が照合する。
+
+たとえば毎分5人を受け付ける窓口で、毎分6人が来るときの1分後と、毎分8人のときの
+3分後を予想する。比較する量が列の長さなら、compare で条件を切り替え、予想した後で
+人数とその理由を開く。手順を示す図も必要なら同じ項目の kinds に svg を指定する。
+本文には対応する段落直後か設問の末尾に `<!--material:1.1:1:compare-->` を置く。
+番号は節と節内の項目の順を表す。図と問いが同じ印から展開される。
+
+- domain/design.py は対応する操作、選択肢、重複、操作値の範囲と刻み、明示した座標や代入を検査する。
+  自由文の因果や正答は検査役が確認する。計画の再試行上限でも未対応なら不足を記録し、
+  有効な試行は紙上で答えを開く paper にする。重複などで試行も使えないときは代替説明を使う。
+- site/lessons.py は設計と原稿の節・項目・種類、直前の説明の語句と印の個数を照合する。
+  執筆の関門は問題と解消した指摘を各回の practice.json に記録する。改稿候補も同じ規則で探す。
+- 既刊の文字列の項目、種類のない従来の印、平文の代替説明を持つ旧式の data-inline も読める。
+  操作図を含む章だけに固定の inline.css と inline.js を添える。原稿からコードを実行しない。
+  専用図の対象の式と入力順は application/prompts.py の INLINE_GUIDE にまとめた。
+  位置更新の入力は x、eta、grad、数値、括弧と四則演算に制限する。
+  初回・入力・段階の変更時に表示を更新し、画像の寸法を保って後続の画像を遅延読み込みにする。
+  動画は再生まで先読みしない。
+
+### 掲載コードを直下で実行する
+
+[ADR 0116](../adr/0116-listing-runtime.md) の掲載例は domain/design.py の Listing に
+ファイル名、期待する標準出力、順序付きの PNG 名、固定応答、静的な代替の理由を持つ。
+site/listings.py は章内のコードと code/章ID/ のファイルを照合する。
+HTML のエスケープと末尾の改行一つだけを吸収する。表示だけの例は
+verify/章ID/ファイル名.json に記録した sha256 と stdout を照合する。
+原稿の Python は lab_policy.py で構文を検査する。lab-worker.js にこの規則を組み込んだ
+バイト列を生成し、配布先と同じ SHA-256 を確認する。lab.js と lab.css が操作を担当する。
+
+実行検査は Renderer.verify_programs を通す。adapters/rendering/lab.py が別プロセスの
+Chromium で例ごとに Worker を作り、標準出力と PNG の名前、順、復号、単色の図を検査する。
+同じ描画処理の中では、Worker・入力・期待結果が同じ成功済みの例を再利用する。
+adapters/rendering/lab-runtime.json には取得元、取得時とブラウザで使うときの指紋を格納する。
+通常は ~/.cache/evertome/lab-v1 に初回取得する。オフラインでは読み込みだけを行う。
+配布用に組み立てた lab-v1 ディレクトリを環境変数 EVERTOME_LAB_RUNTIME に指定すると、
+そのファイルだけを照合して使う。実行検査と差し戻しの回帰テストは次のように実行できる。
+
+```sh
+EVERTOME_LAB_RUNTIME=/path/to/lab-v1 uv run pytest -q \
+  tests/generation/application/site/test_listings.py \
+  tests/generation/application/test_practice_graph.py
+```

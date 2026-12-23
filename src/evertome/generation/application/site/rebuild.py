@@ -6,6 +6,7 @@ CSS にないことがある（コピーのボタンなど）。ページを組�
 """
 
 from evertome.generation.application.services import BookServices
+from evertome.generation.application.site import listings
 from evertome.generation.application.site.pages import build_all_pages
 
 
@@ -30,6 +31,15 @@ def build_site_from_sources(services: BookServices) -> list[str]:
     if services.plan.latest_design() is None:
         return []
     problems = rebuild_site(services)
+    if problems:
+        return problems
+    for part in (services.plan.latest_design() or {}).get("parts", []):
+        for detail in part["chapters"]:
+            chapter = detail["chapter_id"]
+            if detail.get("listings") and not services.paths.draft_path(chapter).is_file():
+                problems.append(f"教材 {chapter} 掲載コードのある章がありません")
+            elif services.paths.draft_path(chapter).is_file():
+                problems.extend(listings.verify(services.paths, chapter, detail, services.renderer))
     if problems:
         return problems
     figures_dir = services.paths.figures_dir

@@ -80,6 +80,11 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
         )
         if chapter_id == COVER_ID and section["id"] == "0.3":
             blocks.append(TOC_MARKER)  # 目次はプログラムが差し込む
+        for i, point in enumerate(section.get("points", []), 1):
+            if isinstance(point, dict) and (practice := point.get("practice")):
+                blocks.append(
+                    f"<p>{html.escape(practice['anchor'])}を確かめます。</p><!--material:{section['id']}:{i}:{practice['mode']}-->"
+                )
         if index < len(figure_blocks):
             blocks.append(figure_blocks[index])
     blocks += figure_blocks[len(sections) :]

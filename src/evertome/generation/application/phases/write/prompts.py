@@ -15,7 +15,12 @@ from evertome.generation.application.prompts import (
     CONTENT_ERRORS,
     CONTENT_IMPROVEMENTS,
     FIGURE_RULES,
+    INLINE_GUIDE,
+    INLINE_REVIEW,
+    LISTING_GUIDE,
+    LISTING_REVIEW,
     PAGE_RULES,
+    PRACTICE_PLACEMENT,
     REVIEW_KINDS,
     STYLE_RULES,
     book_context,
@@ -32,7 +37,7 @@ WRITER_STEPS = """## 手順
 
 1. 前の周・前の試行の結果（上に書いた）があれば、それを最初に片づける。ないときは、設計書のこの章の節・図・コード・合格の条件を全部読む。この章の原稿が既にあれば（設計書の前のバージョンで書いたもの）、そこから今の設計書に合わせて直す。
 2. 資料を集める：この章の根拠の資料から始め、公式のページを WebFetch で実際に開いて内容を確かめる。検索結果の抜粋だけで「確かめた」としない。開けない資料は使わないか、本文で二次情報だと明記する。
-3. points の説明ごとに goal と reason に沿い、対応テンプレートだけを使う。未対応なら fallback を本文で説明し、不足は material_findings の gap、部品の不具合は defect に記録する。新しい図はHTMLで描かない。教材を選んだ各項目の直後に <!--material:節ID:項目番号-->（例 <!--material:1.1:1-->、points の先頭が1）を1回置く。定義済み教材は自動で組み込まれる。link=rate-percent はコードを変える例と比較する損失を説明する。本文を書き、references.tsv を作る。設計書にない話で膨らませない。設計書の誤りに気づいたら、直せる範囲で筋の通るように書き、報告の plan_problems に書く。
+3. points の説明ごとに goal と reason に沿い、対応テンプレートだけを使う。未対応なら fallback を本文で説明し、不足は material_findings の gap、部品の不具合は defect に記録する。新しい図はHTMLで描かない。practice のない旧設計で kinds がある場合だけ各項目の直後に <!--material:節ID:項目番号-->（例 <!--material:1.1:1-->、points の先頭が1）を1回置く。定義済み教材は自動で組み込まれる。link=rate-percent はコードを変える例と比較する損失を説明する。本文を書き、references.tsv を作る。設計書にない話で膨らませない。設計書の誤りに気づいたら、直せる範囲で筋の通るように書き、報告の plan_problems に書く。
 4. 機械の検査を動かす：`{check_command}`。ページ・CSS・図の PNG を作り直し、問題を 1 行ずつ出す（2 つの検査役の判定は含まない）。問題がなくなるまで直す。
 5. 報告を返す（下の「返すもの」）。
 
@@ -192,6 +197,9 @@ def writer_prompt(
             "ここにある正しい値で書き、「使ってはいけない言い方」は本文にも図にも書かない（機械の検査が止める）。\n\n"
             + ledger_text,
             book_context(requirements, design),
+            LISTING_GUIDE,
+            INLINE_GUIDE,
+            PRACTICE_PLACEMENT,
             WRITER_STEPS.format(check_command=check_command),
             PAGE_RULES.format(chapter_id=chapter_id, number=number),
             FIGURE_RULES.format(number2=file_number),
@@ -292,6 +300,8 @@ def content_review_prompt(
             REVIEW_KINDS.format(
                 error_examples=CONTENT_ERRORS, improvement_examples=CONTENT_IMPROVEMENTS
             ),
+            LISTING_REVIEW,
+            INLINE_REVIEW,
             CONTENT_STEPS.format(
                 chapter_id=chapter_id,
                 number2=figure_number(chapter_id),
@@ -377,6 +387,8 @@ def verify_prompt(
             f"あなたは「{design['outline']['title']}」のコードの検証役です。章を書いたのはあなたでは"
             "ありません。章のコード例を、サンドボックスの中で実際に動かし、動くこと・使い方が正しい"
             "ことを確かめます。Bash はサンドボックスの中だけで動きます。人は見ていません。",
+            LISTING_REVIEW,
+            json_block(plan.detail.get("listings") or []),
             VERIFY_RULES.format(domains="・".join(domains), chapter_id=chapter_id),
             "## 確かめるコード\n\n" + "\n".join(f"- `{file}`" for file in files),
             "## 手順\n\n"

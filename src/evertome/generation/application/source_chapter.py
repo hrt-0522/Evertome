@@ -58,7 +58,11 @@ def compose(
             blocks.append(f"<p>「{quote}」{{{{{identifier(hit)}}}}}</p>")
         if hits:
             for number_in_section, point in enumerate(section.get("points", []), 1):
-                if isinstance(point, dict) and point.get("kinds"):
+                if isinstance(point, dict) and (practice := point.get("practice")):
+                    blocks.append(
+                        f"<p>{html.escape(practice['anchor'])}について、引用と比べてください。</p><!--material:{label}:{number_in_section}:{practice['mode']}-->"
+                    )
+                elif isinstance(point, dict) and point.get("kinds"):
                     blocks.append(f"<!--material:{label}:{number_in_section}-->")
         if hits and i >= len(hits):
             hit = hits[i % len(hits)]
