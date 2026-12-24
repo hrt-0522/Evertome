@@ -12,6 +12,7 @@ from evertome.generation.application.prompts import (
     book_context,
     json_block,
 )
+from evertome.generation.domain.review import references
 
 KINDS = """## 指摘の種類
 
@@ -48,8 +49,8 @@ def part_review_prompt(
             f"あなたは「{design['outline']['title']}」の一貫性レビュー役です（1 段目：部ごとに読む）。"
             "本はもう書き上がっています。部の中を通して読み、章をまたぐ揃いを見ます。人は見ていません。",
             f"## 今回読む部：{group_title}\n\n{pages_list(pages)}\n\n"
-            "それぞれの原稿を最初から最後まで読みます。読み切れなかった章は limitations に書きます（読んだふりをしない）。"
-            "原稿に参考文献の節はありません。参考文献は `manuscript/<章>/references.tsv` にあり、ページを組むときに章末へ並べるので、節がないことは指摘しません。",
+            "それぞれの原稿を最初から最後まで読みます。読み切れなかった章は limitations に書きます（読んだふりをしない）。",
+            references.GUIDE,
             KINDS,
             "## 決めごと台帳（本全体でぶれてはいけないこと）\n\n" + ledger_text,
             book_context(requirements, design),

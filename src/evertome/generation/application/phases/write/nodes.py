@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import Any
 
 from evertome.common.files import digest, file_stamps
-from evertome.generation.application import review_returns as returns
 from evertome.generation.application.agents import MAX_ATTEMPTS, ROUNDS_PER_ATTEMPT
 from evertome.generation.application.assets import missing_assets
 from evertome.generation.application.chapter_code import RUN_LOG_NAME, chapter_code_files
@@ -20,6 +19,8 @@ from evertome.generation.application.phases.write.prompts import (
 )
 from evertome.generation.application.reports import WriterReport
 from evertome.generation.application.retries import NO_FAILURE, error_streak, failure, failure_of
+from evertome.generation.application.review import returns
+from evertome.generation.application.review.gate import collect
 from evertome.generation.application.services import (
     BookServices,
     paths_of,
@@ -31,12 +32,15 @@ from evertome.generation.application.site.lessons import check_position, practic
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import chapter_message, record_version
 from evertome.generation.domain.book import ChapterProgress, Progress, new_cover
-from evertome.generation.domain.design import cover_plan, practice_errors
+from evertome.generation.domain.design.cover import cover_plan
+from evertome.generation.domain.design.practice import practice_errors
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import initial_entries
 from evertome.generation.domain.node_notes import Note, checked, note, noted, put_note
 from evertome.generation.domain.ports import ChapterRoundsRepository, ProgressRepository
+from evertome.generation.domain.review.findings import describe
+from evertome.generation.domain.review.routing import decision
 from evertome.workflow import NodeContext, NodeResult, Registry
 
 VIOLATION = note("write_violation")
@@ -111,6 +115,47 @@ def build_progress(
     return Progress(design_version=version_name, chapters=chapters, cover=cover)
 
 
+def _resume(
+    services: BookServices, design: dict[str, Any], old: Progress, progress: Progress
+) -> None:
+    version_name = progress.design_version
+    for ch in progress.chapters:
+        prior = next((c for c in old.chapters if c.id == ch.id), None)
+        if (
+            prior
+            and prior.review_return.get("state") == "approved"
+            and prior.review_return["design"] == fingerprint(design)
+        ):
+            ch.review_return = prior.review_return
+            if not returns.unchanged(services, ch, design):
+                ch.status = "needs_human"
+                put_note(ch, note("plan_return_stale"))
+            elif old.design_version != version_name:
+                ch.status = "todo"
+                ch.attempts = 0
+                put_note(ch, "")
+    kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
+    kept |= {COVER_ID} if progress.cover.attempts else set()
+    for chapter in [*old.chapters, old.cover]:
+        if chapter.id not in kept and chapter.attempts:
+            services.chapter_rounds.set_aside_rounds(chapter.id, old.design_version)
+
+
+def _hold_unresolved(old: Progress | None, progress: Progress, design: dict[str, Any]) -> None:
+    # 確定済みの全体検査で必ず不合格になる設計は、執筆で再試行しない。
+    if old and old.design_version != progress.design_version:
+        for chapter in [*progress.chapters, progress.cover]:
+            if returns.awaiting_plan(chapter):
+                chapter.status = "todo"
+                put_note(chapter, "")
+    if gaps := quality.gaps(design):
+        for chapter in [*progress.chapters, progress.cover]:
+            if chapter.status == "todo":
+                chapter.status = "needs_human"
+                put_note(chapter, gaps[0])
+                chapter.note_values["plan_hold"] = True
+
+
 def load_design(node_context: NodeContext) -> NodeResult:
     services = services_of(node_context)
     paths = paths_of(node_context)
@@ -127,38 +172,8 @@ def load_design(node_context: NodeContext) -> NodeResult:
             design, version_name, old, not services.source_problem and imported_cover(paths)
         )
         if old is not None:
-            for ch in progress.chapters:
-                prior = next((c for c in old.chapters if c.id == ch.id), None)
-                if (
-                    prior
-                    and prior.review_return.get("state") == "approved"
-                    and prior.review_return["design"] == fingerprint(design)
-                ):
-                    ch.review_return = prior.review_return
-                    if not returns.unchanged(services, ch, design):
-                        ch.status = "needs_human"
-                        put_note(ch, note("plan_return_stale"))
-                    elif old.design_version != version_name:
-                        ch.status = "todo"
-                        ch.attempts = 0
-                        put_note(ch, "")
-            kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
-            kept |= {COVER_ID} if progress.cover.attempts else set()
-            for chapter in [*old.chapters, old.cover]:
-                if chapter.id not in kept and chapter.attempts:
-                    services.chapter_rounds.set_aside_rounds(chapter.id, old.design_version)
-        # 確定済みの全体検査で必ず不合格になる設計は、執筆で再試行しない。
-        if old and old.design_version != version_name:
-            for chapter in [*progress.chapters, progress.cover]:
-                if returns.awaiting_plan(chapter):
-                    chapter.status = "todo"
-                    put_note(chapter, "")
-        if gaps := quality.gaps(design):
-            for chapter in [*progress.chapters, progress.cover]:
-                if chapter.status == "todo":
-                    chapter.status = "needs_human"
-                    put_note(chapter, gaps[0])
-                    chapter.note_values["plan_hold"] = True
+            _resume(services, design, old, progress)
+        _hold_unresolved(old, progress, design)
         store.save_progress(progress)
     ledger = services.ledger
     if not paths.ledger_path.exists():
@@ -217,7 +232,8 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
         updates={
             "chapter_id": chapter.id,
             "attempt": chapter.attempts + 1,
-            "review_issues": [],
+            "plan_returns": returns.return_count(progress, [chapter.id]),
+            "review_issues": returns.carry(progress, [chapter.id]),
             "returned": chapter.review_return.get("issues", [])
             if chapter.review_return.get("state") == "approved"
             else [],
@@ -306,19 +322,14 @@ def record_failed(node_context: NodeContext) -> NodeResult:
         problems = context.get("gate_problems") or []
         reason = failure_of(context) or "；".join(problems[:5]) or note("chapter_failed")
         if context.get("review_issues"):
-            reason = "；".join(
-                [
-                    *(returns.describe(e) for e in context["review_issues"]),
-                    *(p for p in problems if not p.startswith(("【設計】", "【組立】"))),
-                ]
-            )
+            messages = [describe(e) for e in context["review_issues"]]
+            if failure_of(context):
+                messages.append(str(failure_of(context)))
+            reason = "；".join(dict.fromkeys([*messages, *problems]))
         put_note(chapter, reason)
-        if quality.blocked(context) or chapter.attempts >= MAX_ATTEMPTS:
+        if decision(context).blocked or chapter.attempts >= MAX_ATTEMPTS:
             chapter.status = "needs_human"
-            returns.remember(services, chapter, context)
-            if len(chapter.review_return["history"]) >= returns.MAX_RETURNS and any(
-                e["owner"] in ("outline", "detail") for e in chapter.review_return["issues"]
-            ):
+            if returns.remember(services, chapter, context).limit:
                 put_note(chapter, note("plan_return_limit", reason=chapter.note))
         store.save_progress(progress)
     refresh_index(node_context)
@@ -494,20 +505,13 @@ def saved_log(root: Path, log: str) -> bool:
     return target.is_relative_to(verify_dir) and target.is_file()
 
 
-def gate(node_context: NodeContext) -> NodeResult:
-    """合否を決める：機械の検査、2 つの検査役の判定、検査のあとに原稿が変わっていないか。
-
-    判定は評価の記録（約束 3）としても出す（#337。gate_records.py）。
-    """
-    context = node_context.context
-    chapter_id, attempt, round_number = (
-        context["chapter_id"],
-        int(context["attempt"]),
-        int(context["round"]),
-    )
-    rounds = rounds_of(node_context)
-    subject = gate_records.subject_of(node_context)
-    machine = run_machine_check(node_context)
+def _record_materials(
+    rounds: ChapterRoundsRepository,
+    chapter_id: str,
+    attempt: int,
+    round_number: int,
+    machine: list[str],
+) -> None:
     material_errors = [item for item in machine if item.startswith("教材 ")]
     previous = rounds.latest_round_file(chapter_id, "practice") or {}
     if material_errors or previous.get("problems"):
@@ -523,34 +527,43 @@ def gate(node_context: NodeContext) -> NodeResult:
                 ],
             },
         )
-    issues = []
-    for e in [*context.get("returned", []), *context.get("review_issues", [])]:
-        if e["owner"] == "assembly" and e not in issues:
-            issues.append(e)
+
+
+def gate(node_context: NodeContext) -> NodeResult:
+    """合否を決める：機械の検査、2 つの検査役の判定、検査のあとに原稿が変わっていないか。
+
+    判定は評価の記録（約束 3）としても出す（#337。gate_records.py）。
+    """
+    context = node_context.context
+    chapter_id, attempt, round_number = (
+        context["chapter_id"],
+        int(context["attempt"]),
+        int(context["round"]),
+    )
+    rounds = rounds_of(node_context)
+    subject = gate_records.subject_of(node_context)
+    machine = run_machine_check(node_context)
+    _record_materials(rounds, chapter_id, attempt, round_number, machine)
     problems = list(machine)
-    issues.extend(returns.machine_findings(machine, chapter_id))
     validate = services_of(node_context).source_problem
     if validate and (reason := validate(chapter_id)):
         problems.append(reason)
     records = [
         gate_records.verdict(gate_records.MACHINE_CHECK, machine, GATE_VERSIONS["machine"], subject)
     ]
+    reviews = {}
     for name, label, record_name in (
         ("content", "内容の検査", gate_records.CONTENT),
         ("citations", "出典の検査", gate_records.CITATIONS),
     ):
-        review = rounds.round_file(chapter_id, attempt, round_number, name)
+        review = reviews[name] = rounds.round_file(chapter_id, attempt, round_number, name)
         records.append(
             gate_records.review_verdict(record_name, review, GATE_VERSIONS[name], subject)
         )
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
-            issues.extend(returns.findings(review, name))
             problems.append(f"{label}が合格にしていない（誤り {len(review.get('errors', []))} 件）")
-    for issue in issues:
-        if issue["owner"] != "writer":
-            problems.insert(0, returns.describe(issue))
     if context.get("verify_planned"):
         verify = verify_problems(
             rounds.round_file(chapter_id, attempt, round_number, "verify"),
@@ -565,19 +578,7 @@ def gate(node_context: NodeContext) -> NodeResult:
         )
     if materials_digest(node_context, chapter_id) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
-    if reports := context.get("measurements"):
-        evidence = quality.assess(
-            paths_of(node_context),
-            services_of(node_context).plan.latest_design() or {},
-            reports,
-            rounds.round_file(chapter_id, attempt, round_number, "content") or {},
-            rounds.round_file(chapter_id, attempt, round_number, "citations") or {},
-            problems,
-            node_context.run_id,
-            attempt,
-            round_number,
-        )
-        rounds.save_round_file(chapter_id, attempt, round_number, "quality", evidence)
+    issues = collect(node_context, rounds, chapter_id, problems, reviews)
     records.append(
         gate_records.verdict(gate_records.CHAPTER_GATE, problems, GATE_VERSIONS["gate"], subject)
     )
@@ -616,7 +617,9 @@ GATE_VERSIONS = {
     ),
     "citations": gate_records.fingerprint(citation_review_prompt),
     "verify": gate_records.fingerprint(verify_prompt, verify_problems, saved_log),
-    "gate": gate_records.fingerprint(gate, verify_problems, saved_log, quality.assess),
+    "gate": gate_records.fingerprint(
+        gate, collect, decision, verify_problems, saved_log, quality.assess
+    ),
 }
 
 
@@ -625,8 +628,7 @@ def mark_invalid(node_context: NodeContext) -> NodeResult:
 
 
 def rounds_left(context: dict[str, Any]) -> bool:
-    owners = {e["owner"] for e in context.get("review_issues", [])}
-    can_fix = not quality.blocked(context) or owners == {"assembly", "writer"}
+    can_fix = decision(context).action in ("rewrite", "pass")
     return can_fix and int(context.get("round", 0)) < ROUNDS_PER_ATTEMPT
 
 

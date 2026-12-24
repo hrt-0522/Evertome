@@ -72,3 +72,9 @@ application の直下のものはフェーズを import しません。例外は
 - [Best practices for hexagonal architectures](https://docs.aws.amazon.com/prescriptive-guidance/latest/hexagonal-architectures/best-practices.html)（AWS Prescriptive Guidance）
 - [Layers contract](https://import-linter.readthedocs.io/en/stable/contract_types/layers/)（import-linter）
 - [ARCHITECTURE.md](https://matklad.github.io/2021/02/06/ARCHITECTURE.md.html)（matklad。この文書の書き方）
+
+## 生成の設計と査読
+
+- `generation/domain/design/` は構成・部の詳細・教材の型を定義し、検査規則がその型を参照する。保存済みの設計書と従来の Python の公開名は維持する。パッケージ内部では各定義元から読み、公開名の集約に逆向きに依存しない。
+- `generation/domain/review/` は指摘の読み替え、担当別の判断、原稿と完成ページの出典規則を持つ。ファイル、グラフ、プロンプトの組み立てには依存しない。
+- `generation/application/review/` は検査結果に実行と版を結び付け、既存の保存の口から周の記録・章の進捗を更新する。執筆・改稿・再計画のノードが呼び出す。HTML は引き続き `application/site/` で組み立てる。検査は原稿と完成ページを照合し、表示用の章のメモから担当を推測しない。

@@ -9,8 +9,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from evertome.generation.domain.design import MaterialFinding
+from evertome.generation.domain.design.materials import MaterialFinding
 from evertome.generation.domain.ledger import LedgerCandidate
+from evertome.generation.domain.review.findings import Assignment
 
 
 class WriterReport(BaseModel):
@@ -33,6 +34,9 @@ class WriterReport(BaseModel):
 class ReviewError(BaseModel):
     """合格を止める指摘。"""
 
+    assignments: list[Assignment] = Field(
+        default_factory=list, description="修正担当と対象ページ。担当ごとに1件"
+    )
     location: str = Field(description="場所。節の番号、図・表の番号、ファイルと行")
     problem: str = Field(description="何が問題か")
     reason: str = Field(description="なぜ誤りか。根拠（資料、ほかの章、コードの動き）")
@@ -87,6 +91,13 @@ class Review(BaseModel):
         default_factory=list, description="出典の検査だけが使う。内容の検査は空"
     )
     limitations: str = Field(default="", description="確かめられなかったこと（開けない資料など）")
+
+    def assignment_error(self, pages: list[str]) -> str:
+        for error in self.errors:
+            for assignment in error.assignments:
+                if assignment.chapter not in pages and (assignment.chapter or len(pages) != 1):
+                    return "assignments の chapter に対象ページの ID を指定してください。"
+        return ""
 
     @property
     def passed(self) -> bool:

@@ -25,18 +25,21 @@ src/evertome/
 ├── generation/          生成の基盤（要件書から本を作り、直し続ける。#507 で直下の domain/・application/・adapters/ を移した）
 │   ├── domain/
 │   │   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダも book.json も読まない（読むのは generation/adapters/storage/book_files.py。約束は ports.py の BookFiles。#241。book.json の形は book.py の BookMeta、読み書きは generation/adapters/storage/book_meta.py。#306。取り込んだ本かどうか（site_frozen）は、本を開くとき entrypoints/bootstrap.py の open_book が book.json から渡す。application は BookPaths を作り直さず services.paths を使う。#242）
-│   │   ├── design.py        設計書の形と、その機械の検査
+│   │   ├── design/         outline.py・detail.py（構成と詳細）、cover.py（表紙）、materials.py（教材の型）
+│   │   │                   structure.py（構成検査）、practice.py（操作）、wording.py・reader.py（読者向け表現）、inspection.py（節ごとの検査と代替）
 │   │   ├── book.py          本・章とその状態、「人の判断待ち」
 │   │   ├── models.py        役ごとのモデルと、本ごとのモデルの組み合わせ（resolve_models。本番の本はいつも production、実験の本だけ書く役を替える。ADR 0096・#521）
 │   │   ├── config_version.py 設定のバージョン（約束 1。結果を左右する設定の指紋 ConfigSnapshot。#512、ADR 0097）
 │   │   ├── ledger.py        決めごと台帳
 │   │   ├── link_visits.py   見に行ったリンクの記録（結果の見分け方、URL ごとのまとめ）
+│   │   ├── review/          findings.py（指摘と担当）・routing.py（差し戻し判断）・references.py（出典規則）
 │   │   ├── revisions.py     修正項目
 │   │   ├── triage.py        候補の自動の振り分け
 │   │   ├── node_notes.py    ノードの結果のメモと章のメモの言い方（code と値。ADR 0083）
 │   │   ├── changes.py       本文の差分：章の原稿を読むまとまりに分けて比べる（#239）
 │   │   └── ports.py         保存・資料の取得・フィードバック・書き出し・通知の約束
 │   ├── application/
+│   │   ├── review/          gate.py（査読と実測の照合）・returns.py（進捗と復元）・history.py（再計画履歴）・bibliography.py（原稿と完成ページの検査）
 │   │   ├── phases/          requirements/・plan/・write/・finish/・revise/
 │   │   └── books.py・loops.py・config_version.py（今のコードと本の設定から設定のバージョンを作り、books/.config-versions/ に残す。#512）・supervisor.py・ledger.py・revisions.py・link_visits.py・jobs.py（仕事を受け付けて列に積む JobBoard と、列から借りて動かす Worker。#149・#270）・events.py（変化のイベントの列と、本のフォルダの見回り。#150）・sessions.py（画面のクッキー。#151）・chapter_code.py（章のコードとみなすファイル。付録と検証で共通。#308）・artifacts.py（約束 4：本のバージョンの記録から章の並びと本文を読む。#341）・chapters.py（章の一覧と章 1 つ：進み具合・周の判定・修正項目をまとめて読む。#359）・traces.py（本 1 冊のトレース：仕事の単位を本の言葉にし、章の試行に周の判定を添える。#349）・status.py（本をまたいだ状態と「あなたの番」の決め方。どの入口も API の答えを読む。#379）・change_log.py（本の変更の記録：記録 1 件で本文が変わった章と差分。#239）・chat/
 │   └── adapters/        storage/・claude/・codex/（公式 SDK の排他実行）・fake/・rendering/・notify/・versioning/・documents/・process/・auth/（ID 提供元のアクセストークンを確かめる・外から開いた画面のログイン。#151・#283）・app_data.py（アプリのデータの置き場所）
@@ -68,7 +71,7 @@ infra/
 
 ### 説明ごとの学習目標で教材を選ぶ
 
-generation/domain/design.py の節の points に説明、目標、教材の順、理由、静的な代替をまとめる。既刊の文字列も受け付ける。計画・執筆・検査は共通の MaterialFinding で表現の不足と不具合・設定ミスを分ける。（[ADR 0110](../adr/0110-material-selection.md)）
+generation/domain/design/ の節の points に説明、目標、教材の順、理由、静的な代替をまとめる。既刊の文字列も受け付ける。計画・執筆・検査は共通の MaterialFinding で表現の不足と不具合・設定ミスを分ける。（[ADR 0110](../adr/0110-material-selection.md)）
 
 ### 教材を章の組み立て時に静的ファイルへ展開する
 
@@ -80,7 +83,7 @@ site/editor.js は操作ごとに静的な python-int.js を Worker として起
 
 ### 勾配降下のアニメーション
 
-generation/domain/design.py の Gradient は損失 x² の更新列を計算して最終値と照合する。
+generation/domain/design/materials.py の Gradient は損失 x² の更新列を計算して最終値と照合する。
 site/lessons.py は数表と SVG を同じ列から作り、gradient.js はキー操作やタイマーで表示する行を選ぶ。
 読者が学習率を変えると再生を止め、初期値から x を毎回 (1 − 2 × 学習率) 倍して
 全ステップを求め直す。図の横軸は今回の |x| の最大値、縦軸はその二乗で正規化する。
@@ -139,7 +142,7 @@ practice に誤解、配置先の語句、操作、観察する量、条件を�
 本文には対応する段落直後か設問の末尾に `<!--material:1.1:1:compare-->` を置く。
 番号は節と節内の項目の順を表す。図と問いが同じ印から展開される。
 
-- domain/design.py は対応する操作、選択肢、重複、操作値の範囲と刻み、明示した座標や代入を検査する。
+- domain/design/ は対応する操作、選択肢、重複、操作値の範囲と刻み、明示した座標や代入を検査する。
   自由文の因果や正答は検査役が確認する。計画の再試行上限でも未対応なら不足を記録し、
   有効な試行は紙上で答えを開く paper にする。重複などで試行も使えないときは代替説明を使う。
 - site/lessons.py は設計と原稿の節・項目・種類、直前の説明の語句と印の個数を照合する。
@@ -153,7 +156,7 @@ practice に誤解、配置先の語句、操作、観察する量、条件を�
 
 ### 掲載コードを直下で実行する
 
-[ADR 0116](../adr/0116-listing-runtime.md) の掲載例は domain/design.py の Listing に
+[ADR 0116](../adr/0116-listing-runtime.md) の掲載例は domain/design/detail.py の Listing に
 ファイル名、期待する標準出力、順序付きの PNG 名、固定応答、静的な代替の理由を持つ。
 site/listings.py は章内のコードと code/章ID/ のファイルを照合する。
 HTML のエスケープと末尾の改行一つだけを吸収する。表示だけの例は
@@ -185,7 +188,7 @@ EVERTOME_LAB_RUNTIME=/path/to/lab-v1 uv run pytest -q \
 
 - generation/application/validation.py が構造化出力の失敗からスキーマ上の項目名、添字と定型の修正方法を取り出す。直近の失敗を同じ実行の同じノードに渡し、受理後に消す。例外の入力や任意の辞書キーは転記しない。
 - generation/domain/line_contract.py は数直線の指標・形・色と表示の決まりを計画、執筆、改稿、査読と実描画検査で共有する。規約の矛盾は構成へ、設問の矛盾は詳細へ、本文だけの誤りは執筆へ戻す。表示自体の不一致は組立の保留にする。
-- application/review_returns.py は執筆前の設計保留を欠損修復から除き、改稿で初めて見つかった設計指摘も復元後の章に結び付ける。再計画後は章全体を再検査し、単章の元依頼は内容と出典の両方が根拠付きで確認した場合だけ閉じる。計画の機械検査の上限で残った旧査読は、対象版の変更有無と未確認を記録する。
+- application/review/returns.py は執筆前の設計保留を欠損修復から除き、改稿で初めて見つかった設計指摘も復元後の章に結び付ける。再計画後は章全体を再検査し、単章の元依頼は内容と出典の両方が根拠付きで確認した場合だけ閉じる。計画の機械検査の上限で残った旧査読は、対象版の変更有無と未確認を記録する。
 - generation/domain/series.py は初期値2〜16個、範囲、刻み、単位と観測量を受け取る。各試行は初期列からの1件の追加か変更。平均、中央値、和、最小、最大、範囲幅、個数、末尾と先頭の差から選ぶ。宣言に式やスクリプトは含めない。
 - generation/application/site/series.js と series.css は該当する章だけが読み込む。点の移動、値の追加・削除、計算の理由、予想と別条件、初期化を同じ図で試せる。JS 無効時は静的な説明と折り畳んだ解答を残す。
 - generation/adapters/rendering/learning.py は組み立てた章と固定の JS・CSS だけを Chromium に渡す。外部通信を遮断し、幅320pxで操作し、数列の表示値と座標を Python の計算に照らす。generation/application/site/quality.py が査読と再検査を結び付ける。未実測、再計算の不一致、査読不足は執筆・改稿へ戻す。新しい操作教材の再構築では原稿・設計、査読記録、操作結果の一致も要求する。
@@ -205,7 +208,7 @@ EVERTOME_LAB_RUNTIME=/path/to/lab-v1 uv run pytest -q \
 
 #### 実行査読からの再計画（#642）
 
-- `application/review_returns.py` が内容と出典の両査読を読み、章の進捗の `review_return` に担当と検査時の状態を残す。通常は執筆、【設計】は対象部の細分化、【設計】【全体】は構成に戻す。【組立】は本体での対処が必要であり、混在する別の指摘を直しても保留を解かない。
+- `application/review/gate.py` が内容と出典の両査読を読み、`domain/review/routing.py` が執筆と改稿に共通の判断を返す。`application/review/returns.py` が章の進捗の `review_return` に担当と検査時の状態を残す。旧形式の複合タグと新しい担当指定は[設計の概要](../design/overview.md)を参照。
 - `phases/plan/repair.py` は確定済みの版から指定された章の構成項目・詳細だけを更新した案を作る。部と章の順・題・他章は固定する。案は実行のチェックポイントに保存し、承認までは作業場も確定版も更新しない。採用時に要件・親版・原稿等を再照合する。未変更、範囲外の修正が必要な場合や査読上限では前版を保ち、章に理由を記録する。実行からの自動差し戻しは章あたり最大 2 回。通常の検査の周・試行の上限も維持する。
 - `app.py` の次工程判定を見回りと `verify_learning` が共有する。停止や要件の変更を優先し、仕上げ後の自動改稿は `auto_revise` に従う。保留章の部分修正は仕上げで直接当てず、修正項目として記録する。組立・設計の未解決や検査後に変更された原稿は自動改稿しない。
 - 検証では `runs/<実行>/quality-plan-<周>.json` の採用版と親版、構成と各部の内容、担当の実行周を確定ファイルと査読の記録に照合する。変更していない範囲だけ親版をたどり、最初の全体計画まで確かめる。証跡のない旧版は新しい実証には使わない。

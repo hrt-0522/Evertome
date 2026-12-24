@@ -20452,7 +20452,23 @@ window.TC_DOCS.generated = {
    "summary": "エージェントのセッションのエラーが続いたときの試し直し（実行・仕上げ・修正で共通）。"
   },
   {
-   "path": "evertome/generation/application/review_returns.py",
+   "path": "evertome/generation/application/review/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "evertome/generation/application/review/bibliography.py",
+   "summary": "出典の原稿検査と組み立てた一覧の照合。章の検査と再構築で共有する。"
+  },
+  {
+   "path": "evertome/generation/application/review/gate.py",
+   "summary": "両フェーズの検査原本に版と実行位置を付け、周ごとの判定を記録する。"
+  },
+  {
+   "path": "evertome/generation/application/review/history.py",
+   "summary": "採用または却下された計画を進捗へ転記する。保存は呼出元のロック下で一括。"
+  },
+  {
+   "path": "evertome/generation/application/review/returns.py",
    "summary": "査読原本から担当別の指摘を作る。進捗の表示用メモは判定に使わない。"
   },
   {
@@ -20552,8 +20568,44 @@ window.TC_DOCS.generated = {
    "summary": "設定のバージョン（約束 1 のバージョンの印の 1 つ。#512、ADR 0097）。"
   },
   {
-   "path": "evertome/generation/domain/design.py",
+   "path": "evertome/generation/domain/design/__init__.py",
    "summary": "設計書の形。計画エージェントは構造化した出力でこの形を返す。"
+  },
+  {
+   "path": "evertome/generation/domain/design/cover.py",
+   "summary": "表紙に使う計画の導出。"
+  },
+  {
+   "path": "evertome/generation/domain/design/detail.py",
+   "summary": "章・節の詳細と掲載コード。"
+  },
+  {
+   "path": "evertome/generation/domain/design/inspection.py",
+   "summary": "逐節の教材検査と上限時の代替。"
+  },
+  {
+   "path": "evertome/generation/domain/design/materials.py",
+   "summary": "説明に添える教材と操作・確認問題の型。"
+  },
+  {
+   "path": "evertome/generation/domain/design/outline.py",
+   "summary": "全体構成と章・部・付録・素材の指定。"
+  },
+  {
+   "path": "evertome/generation/domain/design/practice.py",
+   "summary": "操作の範囲と計算・条件の照合。"
+  },
+  {
+   "path": "evertome/generation/domain/design/reader.py",
+   "summary": "読者に見える説明・図の整合と解答の先出し。"
+  },
+  {
+   "path": "evertome/generation/domain/design/structure.py",
+   "summary": "章の順序・操作要件・付録と素材の整合。"
+  },
+  {
+   "path": "evertome/generation/domain/design/wording.py",
+   "summary": "編集指示・図の順と分岐・代替説明の規則。"
   },
   {
    "path": "evertome/generation/domain/evidence.py",
@@ -20598,6 +20650,22 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/domain/resources.py",
    "summary": "要件定義の資料：人が画面から置くファイル（試験ガイドの PDF など。#71）。"
+  },
+  {
+   "path": "evertome/generation/domain/review/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "evertome/generation/domain/review/findings.py",
+   "summary": "査読の担当と対象。旧データの接頭辞を解釈するのはこの境界だけ。"
+  },
+  {
+   "path": "evertome/generation/domain/review/references.py",
+   "summary": "原稿・章の完成ページ・計画に共通の出典の責務。"
+  },
+  {
+   "path": "evertome/generation/domain/review/routing.py",
+   "summary": "執筆・改稿に共通の判断。現在の検査結果だけを受け取り、保存先を知らない。"
   },
   {
    "path": "evertome/generation/domain/revisions.py",

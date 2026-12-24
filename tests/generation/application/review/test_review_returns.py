@@ -114,7 +114,7 @@ async def test_bounded_returns_reopen_and_approval_chain(book, run_plan, monkeyp
 
     monkeypatch.setattr(verify_learning, "BrowserRenderer", lambda **kw: SimulatedRenderer())
     from evertome.entrypoints.verify_learning import audit, plan_evidence
-    from evertome.generation.application.review_returns import MAX_RETURNS
+    from evertome.generation.domain.review.routing import MAX_RETURNS
 
     s, log, agent = await failed_book(book, run_plan, ["【設計】手順"], True)
     for _ in range(MAX_RETURNS):
@@ -125,6 +125,8 @@ async def test_bounded_returns_reopen_and_approval_chain(book, run_plan, monkeyp
     assert next_graph(open_book(book)) == "finish"
     assert s.progress.progress().find("ch01").status == "needs_human"
     assert not set_aside_candidates(s)
+    assert s.chapter_rounds.latest_round_file("ch01", "routing")["action"] == "hold"
+    assert s.progress.progress().find("ch01").review_return["action"] == "hold"
     assert s.progress.progress().find("ch01").note_code == "plan_return_limit"
     report = audit(book)
     assert not report["passed"]

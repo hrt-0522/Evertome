@@ -11,6 +11,7 @@ from evertome.generation.application.prompts import (
 )
 from evertome.generation.domain.design import chapter_numbers
 from evertome.generation.domain.line_contract import GUIDE
+from evertome.generation.domain.review import references
 
 
 def dump(value: Any) -> str:
@@ -22,6 +23,7 @@ def outline_prompt(
 ) -> str:
     parts = [
         GUIDE,
+        references.GUIDE,
         "あなたは技術書の計画エージェントです。要件書から、本全体の構成（部・章・用語・決まり）を決めます。",
         "章の中の節や図は、このあと部ごとに別のセッションで決めます。ここでは章の範囲と順番、章どうしのつながりに集中してください。",
         "## 決まり",
@@ -70,7 +72,7 @@ def detail_prompt(
         "- 同じ目標でコードの結果を学習率として試す場合だけ link=rate-percent を指定。editor の出力は1〜150の整数1つ（%）、animation.rate はその値÷100。例は print(25) と 0.25。動画を添えるなら video.gradient は初期の animation と同一。図は手順を示し、fallback に初期結果の読み方を書く。独立した教材は link を省く。",
         "- 新しい図は svg に labels（直列2〜12個、分岐なら共通手順1〜12個と branches に条件ごとの終端2〜6個。各180字以内）と description を指定。figures は既刊HTML図専用で新規は空。表せない場合は代替と不足を記録。",
         "- 図（figures）とコード（code）は、何を分からせるためのものかを purpose に書く",
-        "- 章の終わりの参考文献の一覧は、実行フェーズのプログラムが本文の出典から作る。参考文献・参考資料の節や、それを書く points は入れない",
+        references.GUIDE,
         "- 節の番号は「章.節」（例：1.1）。章の番号は、章の ID ではなく本全体での並び順（下の一覧）。まとめ・演習なども節として番号を付ける",
         "- この部の章の番号："
         + "、".join(
@@ -118,6 +120,7 @@ def review_prompt(
         "- link=rate-percent は整数の出力、学習率、最後の x、固定動画の初期設定を照合し、不一致は設計で直す。",
         LISTING_REVIEW,
         INLINE_REVIEW,
+        references.GUIDE,
         "- 説明ごとにつまずきと学習目標を照合し、教材の選択理由・配置・代替表現で理解や実践を助けられるか検査する。未使用の種類を理由に不合格にしない。不足は gap、部品の不具合は defect、設定誤りは configuration として material_findings に章の chapter_id とともに記録する。同じ不足には同じ need を使い、試した設定と版を残す。",
         "- 部の中の細分化だけを直せばよいなら、その部の ID（p1 など）",
         "## 改善（improvements）",

@@ -2,7 +2,7 @@
 
 from pydantic import BaseModel, Field
 
-from evertome.generation.domain.design import MaterialFinding
+from evertome.generation.domain.design.materials import MaterialFinding
 
 
 class PlanError(BaseModel):

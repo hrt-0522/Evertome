@@ -364,7 +364,7 @@ def test_code_changed_since_compares_with_the_newest_code_time(supervisor, launc
 
 
 async def test_watch_follows_review_returns_and_respects_stop(supervisor, launcher, book, run_plan):
-    from .test_review_returns import run, scenario
+    from .review.test_review_returns import run, scenario
 
     await run_plan(book.root)
     log = []

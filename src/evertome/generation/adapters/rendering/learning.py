@@ -9,13 +9,8 @@ from xml.etree import ElementTree
 
 from playwright.sync_api import Error, Locator, Route, sync_playwright
 
-from evertome.generation.domain.design import (
-    Diagram,
-    Practice,
-    diagram_instruction,
-    instruction,
-    supplement,
-)
+from evertome.generation.domain.design.materials import Diagram, Practice
+from evertome.generation.domain.design.wording import diagram_instruction, instruction, supplement
 from evertome.generation.domain.line_contract import KEYS, RGB, wrong_mark
 from evertome.generation.domain.series import (
     LABELS,

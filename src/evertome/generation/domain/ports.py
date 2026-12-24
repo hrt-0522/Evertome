@@ -25,7 +25,8 @@ from evertome.generation.domain.agent_login import LoginStatus
 from evertome.generation.domain.auth import Principal, TokenSet
 from evertome.generation.domain.book import Book, BookMeta, Progress
 from evertome.generation.domain.config_version import ConfigSnapshot
-from evertome.generation.domain.design import Outline, PartDetail
+from evertome.generation.domain.design.detail import PartDetail
+from evertome.generation.domain.design.outline import Outline
 from evertome.generation.domain.jobs import Claim, Job
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.ledger import Conflict, LedgerEntry

@@ -26,9 +26,11 @@ from evertome.generation.application.app import (
 from evertome.generation.application.books import commit_requirements, intake
 from evertome.generation.application.checks import page_problems
 from evertome.generation.application.phases.finish.nodes import groups_of
-from evertome.generation.application.review_returns import current, stopped
+from evertome.generation.application.review.returns import current, stopped
+from evertome.generation.application.services import BookServices
 from evertome.generation.application.site import quality
 from evertome.generation.application.site.rebuild import build_site_from_sources
+from evertome.generation.domain.book import Progress
 from evertome.generation.domain.evidence import fingerprint, plan_review_key
 
 Data = dict[str, Any]
@@ -112,6 +114,19 @@ def calls(root: Path) -> list[Data]:
     return rows
 
 
+def _matches_execution(
+    row: Data, revision: str | None, chapter: str, verdict: Data, expected: Data
+) -> bool:
+    return (
+        row["outcome"] == "done"
+        and row["chapter"] == (revision or chapter)
+        and (not revision or row["revision"] == revision)
+        and all(row[k] == verdict.get(k) for k in ("run", "attempt", "round"))
+        and row["role"] in expected
+        and row.get("review") == expected[row["role"]]
+    )
+
+
 def final_evidence(
     chapter: str, verdict: Data, valid: list[Data], pages: dict[str, list[str]]
 ) -> bool:
@@ -129,14 +144,7 @@ def final_evidence(
         prefix + "citation_reviewer": hashes["citations"],
     }
     for row in valid:
-        if (
-            row["outcome"] == "done"
-            and row["chapter"] == (revision or chapter)
-            and (not revision or row["revision"] == revision)
-            and all(row[k] == verdict.get(k) for k in ("run", "attempt", "round"))
-            and row["role"] in expected
-            and row.get("review") == expected[row["role"]]
-        ):
+        if _matches_execution(row, revision, chapter, verdict, expected):
             del expected[row["role"]]
     return not expected
 
@@ -169,6 +177,37 @@ def plan_evidence(plan: Data, report: Data, valid: list[Data]) -> bool:
     )
 
 
+def _plan_roles(plan: Data, valid: list[Data]) -> bool:
+    run = plan["run"]
+    rows = [a for a in valid if a["run"] == run]
+    if not any(
+        a["role"] == "plan_reviewer"
+        and a["round"] == plan["round"]
+        and a.get("review") == plan_review_key(plan)
+        for a in rows
+    ):
+        return False
+    outline = plan.get("outline_round")
+    if outline and not any(a["role"] == "planner_outline" and a["round"] == outline for a in rows):
+        return False
+    details = plan.get("detail_runs", {})
+    executed = {(a["part"], a["round"]) for a in rows if a["role"] == "planner_detail"}
+    return set(details) <= set(plan["parts"]) and details.items() <= executed
+
+
+def _inherited(plan: Data, parent: Data) -> bool:
+    outline = plan.get("outline_round")
+    details = plan.get("detail_runs", {})
+    if (
+        parent["version"] + 1 != plan["version"]
+        or parent["parts"].keys() != plan["parts"].keys()
+        or (not outline and parent["outline"] != plan["outline"])
+        or any(parent["parts"][k] != v for k, v in plan["parts"].items() if k not in details)
+    ):
+        return False
+    return True
+
+
 def approved_chain(plan: Data, report: Data, valid: list[Data]) -> bool:
     """採用版から各親版へ。未変更の部だけ親の証跡を使える。"""
     if plan.get("design") != report["design"] or plan.get("outline") != report.get("outline"):
@@ -179,40 +218,17 @@ def approved_chain(plan: Data, report: Data, valid: list[Data]) -> bool:
         if run in seen or plan["errors"] or plan["requirements"] != report["requirements"]:
             return False
         seen.add(run)
-        rows = [a for a in valid if a["run"] == run]
-        if not any(
-            a["role"] == "plan_reviewer"
-            and a["round"] == plan["round"]
-            and a.get("review") == plan_review_key(plan)
-            for a in rows
-        ):
+        if not _plan_roles(plan, valid):
             return False
         outline = plan.get("outline_round")
-        if outline and not any(
-            a["role"] == "planner_outline" and a["round"] == outline for a in rows
-        ):
-            return False
         details = plan.get("detail_runs", {})
-        if not set(details) <= set(plan["parts"]) or any(
-            not any(
-                a["role"] == "planner_detail" and a["part"] == part and a["round"] == turn
-                for a in rows
-            )
-            for part, turn in details.items()
-        ):
-            return False
         if not plan.get("parent"):
             return bool(outline and set(plan["parts"]) == set(details))
         parents = [p for p in report["planning"] if p.get("design") == plan["parent"]]
         if len(parents) != 1 or not (details or outline):
             return False
         parent = parents[0]
-        if (
-            parent["version"] + 1 != plan["version"]
-            or parent["parts"].keys() != plan["parts"].keys()
-            or (not outline and parent["outline"] != plan["outline"])
-            or any(parent["parts"][k] != v for k, v in plan["parts"].items() if k not in details)
-        ):
+        if not _inherited(plan, parent):
             return False
         plan = parent
 
@@ -236,23 +252,29 @@ def finish_errors(groups: list[Data], finish: Data, valid: list[Data]) -> list[s
     return problems
 
 
-def verify(root: Path, rows: list[Data]) -> Data:
-    """コピー上でだけ再構築。欠けた証跡は実モデルの成功に数えない。"""
-    s = replace(open_book(root), renderer=BrowserRenderer(offline=True))
-    design = s.plan.latest_design() or {}
-    requirements = s.intake.latest() or {}
+def _book_errors(s: BookServices, design: Data, requirements: Data, rows: list[Data]) -> list[str]:
     problems = []
-    valid = successful(rows)
     if any(a["source"] not in ("claude-agent-sdk", "openai-codex") for a in rows):
         problems.append("代役または由来不明の呼び出しを含む")
     if not design or not requirements or design.get("unresolved") or not current(s, design):
         problems.append("要件・計画が不足または未解決")
-    progress = s.progress.progress()
+    return problems
+
+
+def _completion_errors(
+    s: BookServices, design: Data, valid: list[Data], progress: Progress | None
+) -> list[str]:
+    problems = []
     finish = read_json(s.paths.finish_report_path, {})
     if not s.finish.completed() or not finish or finish.get("limitations"):
         problems.append("仕上げまたは全体査読が不完全")
     if design:
         problems += finish_errors(groups_of(s.paths, s.files, design), finish, valid)
+    return problems + _progress_errors(s, design, progress)
+
+
+def _progress_errors(s: BookServices, design: Data, progress: Progress | None) -> list[str]:
+    problems = []
     pending = [i.id for i in s.revisions.items() if i.status not in ("fixed", "declined")]
     if pending:
         problems.append("未解決の修正 " + ",".join(pending))
@@ -260,44 +282,52 @@ def verify(root: Path, rows: list[Data]) -> Data:
         problems.append("進捗と採用した設計の版が不一致")
     if progress is None or progress.cover.status != "passed":
         problems.append("表紙または進捗の合格記録がない")
-    chapters = {}
-    for part in design.get("parts", []):
-        for detail in part["chapters"]:
-            chapter = detail["chapter_id"]
-            verdict = read_json(s.paths.write_dir / "accepted" / (chapter + ".json"), {})
-            status = (
-                next((c.status for c in progress.chapters if c.id == chapter), None)
-                if progress
-                else None
-            )
-            if status != "passed" or not detail.get("quality_version") or detail.get("unmet"):
-                problems.append(f"{chapter} 章の合格記録が不足または要件未達")
-            required = {"writer", "content_reviewer", "citation_reviewer"}
-            for name in sorted(required - {a["role"] for a in valid if a["chapter"] == chapter}):
-                problems.append(f"{chapter} {name} の実モデルの記録がない")
-            # 実測教材は再構築時に採用した周の両査読を照合する。後の失敗周とは混ぜない。
-            if not quality.cases(detail):
-                for reviewer in ["content", "citations"]:
-                    review = s.chapter_rounds.latest_round_file(chapter, reviewer) or {}
-                    if (
-                        not review.get("passed")
-                        or not review.get("scope")
-                        or review.get("limitations")
-                    ):
-                        problems.append(f"{chapter} {reviewer} の査読不足")
-            elif not final_evidence(
-                chapter, verdict, valid, {i.id: i.pages for i in s.revisions.items()}
-            ):
-                problems.append(f"{chapter} 実測と査読の実行記録が対応しない")
-            chapters[chapter] = dict(
-                feedback=progress.find(chapter).review_return if progress and status else {},
-                status=status,
-                accepted=verdict,
-                attempts=[
-                    dict(round=f.parent.name, problems=read_json(f).get("problems", []))
-                    for f in sorted(s.paths.rounds_dir(chapter).glob("*/quality.json"))
-                ],
-            )
+    return problems
+
+
+def _review_errors(s: BookServices, detail: Data, verdict: Data, valid: list[Data]) -> list[str]:
+    problems = []
+    chapter = detail["chapter_id"]
+    required = {"writer", "content_reviewer", "citation_reviewer"}
+    for name in sorted(required - {a["role"] for a in valid if a["chapter"] == chapter}):
+        problems.append(f"{chapter} {name} の実モデルの記録がない")
+    # 実測教材は再構築時に採用した周の両査読を照合する。後の失敗周とは混ぜない。
+    if not quality.cases(detail):
+        for reviewer in ["content", "citations"]:
+            review = s.chapter_rounds.latest_round_file(chapter, reviewer) or {}
+            if not review.get("passed") or not review.get("scope") or review.get("limitations"):
+                problems.append(f"{chapter} {reviewer} の査読不足")
+    elif not final_evidence(chapter, verdict, valid, {i.id: i.pages for i in s.revisions.items()}):
+        problems.append(f"{chapter} 実測と査読の実行記録が対応しない")
+    return problems
+
+
+def _chapter_evidence(
+    s: BookServices, detail: Data, valid: list[Data], progress: Progress | None
+) -> tuple[Data, list[str]]:
+    problems = []
+    chapter = detail["chapter_id"]
+    verdict = read_json(s.paths.write_dir / "accepted" / (chapter + ".json"), {})
+    status = (
+        next((c.status for c in progress.chapters if c.id == chapter), None) if progress else None
+    )
+    if status != "passed" or not detail.get("quality_version") or detail.get("unmet"):
+        problems.append(f"{chapter} 章の合格記録が不足または要件未達")
+    problems.extend(_review_errors(s, detail, verdict, valid))
+    record = dict(
+        feedback=progress.find(chapter).review_return if progress and status else {},
+        status=status,
+        accepted=verdict,
+        attempts=[
+            dict(round=f.parent.name, problems=read_json(f).get("problems", []))
+            for f in sorted(s.paths.rounds_dir(chapter).glob("*/quality.json"))
+        ],
+    )
+    return record, problems
+
+
+def _coverage_errors(design: Data, requirements: Data, chapters: Data) -> list[str]:
+    problems = []
     if not any(quality.cases(c) for part in design.get("parts", []) for c in part["chapters"]):
         problems.append("この操作教材の実証に必要なブラウザ実測がない")
     if not chapters:
@@ -306,18 +336,41 @@ def verify(root: Path, rows: list[Data]) -> Data:
         chapters
     ) != int(size[1]):
         problems.append("指定した分量と異なる")
+    return problems
+
+
+def _rebuild(s: BookServices, chapters: Data) -> list[str]:
+    problems = []
+    problems += page_problems(s, list(chapters))
+    problems += build_site_from_sources(s)
+    for chapter, record in chapters.items():
+        page = s.paths.page_path(chapter)
+        if not page.is_file():
+            problems.append(chapter + " 再構築したページがない")
+        else:
+            record["page_sha256"] = hashlib.sha256(page.read_bytes()).hexdigest()
+        record["measurement"] = read_json(s.paths.write_dir / "measurements" / (chapter + ".json"))
+    return problems
+
+
+def verify(root: Path, rows: list[Data]) -> Data:
+    """コピー上でだけ再構築。欠けた証跡は実モデルの成功に数えない。"""
+    s = replace(open_book(root), renderer=BrowserRenderer(offline=True))
+    design = s.plan.latest_design() or {}
+    requirements = s.intake.latest() or {}
+    valid = successful(rows)
+    progress = s.progress.progress()
+    problems = _book_errors(s, design, requirements, rows)
+    problems.extend(_completion_errors(s, design, valid, progress))
+    chapters = {}
+    for part in design.get("parts", []):
+        for detail in part["chapters"]:
+            record, errors = _chapter_evidence(s, detail, valid, progress)
+            chapters[detail["chapter_id"]] = record
+            problems.extend(errors)
+    problems.extend(_coverage_errors(design, requirements, chapters))
     if design:
-        problems += page_problems(s, list(chapters))
-        problems += build_site_from_sources(s)
-        for chapter, record in chapters.items():
-            page = s.paths.page_path(chapter)
-            if not page.is_file():
-                problems.append(chapter + " 再構築したページがない")
-            else:
-                record["page_sha256"] = hashlib.sha256(page.read_bytes()).hexdigest()
-            record["measurement"] = read_json(
-                s.paths.write_dir / "measurements" / (chapter + ".json")
-            )
+        problems.extend(_rebuild(s, chapters))
     return dict(
         passed=not problems,
         requirements=fingerprint(requirements),

@@ -8,8 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from evertome.generation.application.site.number_lines import plot
-from evertome.generation.domain.design import (
-    CONTROL_RANGES,
+from evertome.generation.domain.design.materials import (
     Diagram,
     Editor,
     Explanation,
@@ -17,11 +16,13 @@ from evertome.generation.domain.design import (
     Practice,
     Video,
     VideoBuilder,
+)
+from evertome.generation.domain.design.practice import CONTROL_RANGES, practice_errors
+from evertome.generation.domain.design.reader import legend_errors
+from evertome.generation.domain.design.wording import (
     diagram_instruction,
     editorial,
     instruction,
-    legend_errors,
-    practice_errors,
     supplement,
 )
 from evertome.generation.domain.layout import BookPaths

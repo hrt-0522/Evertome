@@ -153,8 +153,8 @@ window.TC_DOCS.architecture = {
     {"from": "ext_claude", "to": "fs_manuscript", "title": "draft.html・references.tsv・図を書く", "detail": "書き終えたら、その章で決めたこと（台帳の候補）を構造化した出力で返す。"},
     {"from": "app_phases", "to": "ad_renderer", "title": "prepare_review：差分と書き出し", "detail": "書く役の差分（changes.diff）を作り、ページを組んで CSS と図の PNG を書き出す（検査役が見る）。"},
     {"from": "ad_renderer", "to": "ext_chromium", "title": "Tailwind で CSS、Chromium で PNG", "detail": "図の HTML は 1280×720。作り物の本では書き出しも作り物。"},
-    {"from": "wf_runner", "to": "ad_executor", "title": "content_reviewer・citation_reviewer", "detail": "2 つの検査役は書く道具を持たず、判定を構造化した出力で返す。出典の検査役は Web で資料を開いて照らす。"},
-    {"from": "wf_runner", "to": "app_checks", "title": "gate（関門・関数）", "detail": "機械の検査、2 つの判定（誤り 0 件、前の周の誤りが直った）、検査のあとに原稿が変わっていないか。合否はルールで決める。"},
+    {"from": "wf_runner", "to": "ad_executor", "title": "content_reviewer・citation_reviewer", "detail": "2 つの検査役は書く道具を持たず、指摘ごとに修正担当・対象ページと根拠を返す。出典の検査役は Web で資料を開いて照らす。"},
+    {"from": "wf_runner", "to": "app_checks", "title": "gate（関門・関数）", "detail": "機械の検査、2 つの判定（誤り 0 件、前の周の誤りが直った）、検査のあとに原稿が変わっていないか。執筆と改稿で同じ規則を使い、周ごとに判断を記録する。設計を直しても組立障害が残れば保留する。"},
     {"from": "app_phases", "to": "fs_write", "title": "record_passed：合格を記録", "detail": "ロックの中で章を passed にし、最後の周の台帳の候補を決定として入れる（矛盾したら入れずに conflicts.md）。不合格なら次の周、1 試行 2 周 × 2 試行で要確認。"},
     {"from": "wf_runner", "to": "wf_store", "title": "ノードごとにチェックポイント", "detail": "札でエッジを選び、checkpoint.json を書き、STOP がないかを確かめてから次のノードへ。"}
    ]

@@ -209,6 +209,8 @@ def make_review_handler(name: str):
     @receives(RevisionReview)
     def handle(node_context: NodeContext, review: RevisionReview) -> NodeResult:
         item_id, attempt, round_number = position(node_context)
+        if hint := review.assignment_error(node_context.context["pages"]):
+            return output_problem(node_context, hint)
         saved = {**review.model_dump(), "passed": review.passed}
         ctx = node_context.context
         prior = (
