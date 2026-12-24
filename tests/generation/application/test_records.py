@@ -176,8 +176,10 @@ class LockedOnlyFinishRepository:
         self.lock = lock
         self.saved_state: dict = {}
         self.writes = 0
+        self.loads_inside_lock: list[bool] = []
 
     def state(self):
+        self.loads_inside_lock.append(self.lock.depth > 0)
         return dict(self.saved_state)
 
     def save_state(self, state) -> None:
@@ -214,7 +216,7 @@ class LockedOnlyProgress:
         self.saved = progress
 
 
-FINISHING_WRITES = {"mark_completed"}
+FINISHING_WRITES = {"mark_completed", "require_recheck"}
 
 
 def test_every_finishing_write_happens_inside_the_lock(lock):
@@ -225,6 +227,44 @@ def test_every_finishing_write_happens_inside_the_lock(lock):
     assert finishing.completed()
     assert repository.writes == 1 and repository.saved_state["status"] == "completed"
     assert lock.depth == 0
+
+
+@pytest.mark.parametrize("status", ["completed", "awaiting_human"])
+def test_recheck_reads_and_writes_under_one_lock(lock, status):
+    repository = LockedOnlyFinishRepository(lock)
+    repository.saved_state = {"status": status, "completed_at": "old"}
+    finishing = Finishing(repository, LockedOnlyProgress(lock), lock)
+    finishing.require_recheck()
+    assert repository.loads_inside_lock == [True]
+    assert repository.writes == 1
+    assert repository.saved_state == {"status": "pending"}
+    assert lock.holds == 1 and lock.depth == 0
+
+
+@pytest.mark.parametrize("state", [{}, {"status": "pending"}, {"status": "running", "batch": 3}])
+def test_recheck_preserves_unfinished_state(lock, state):
+    repository = LockedOnlyFinishRepository(lock)
+    repository.saved_state = dict(state)
+    finishing = Finishing(repository, LockedOnlyProgress(lock), lock)
+    finishing.require_recheck()
+    assert repository.loads_inside_lock == [True]
+    assert repository.writes == 0
+    assert repository.saved_state == state
+    assert lock.holds == 1 and lock.depth == 0
+
+
+def test_recheck_inside_plan_commit_lock(tmp_path):
+    from evertome.common.file_lock import FileStateLock
+    from evertome.entrypoints.bootstrap import open_book
+
+    services = open_book(tmp_path)
+    assert isinstance(services.lock, FileStateLock)
+    services.finish.mark_completed()
+    with services.lock.hold():
+        services.finish.require_recheck()
+        assert services.lock.held
+        assert services.finish.state() == {"status": "pending"}
+    assert not services.lock.held
 
 
 # ---- 試し忘れの見張り ----

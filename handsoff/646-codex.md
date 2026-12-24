@@ -18,3 +18,17 @@
 - ruff check と format --check（src tests scripts）、pyright、lint-imports 14規則、git diff --check、scripts/build_docs_data.py 再生成、clients/web の npm run check（312件）と npm run build を確認。
 - 変更範囲を対象にし Python 全スイートは未実施。実モデル・既存の本・運用反映・公開・Ready 化・マージは依頼範囲外。Draft CI は PR 作成後に Issue へ記録する。
 - 01:52 UTC 追記。site/test_lessons と generation/domain が214件合格。test_review_recovery、test_review_returns、test_number_lines、test_practice_graph の合同実行は45件合格、キャッシュ指定のない掲載コード1件をスキップ。Cloud の検証用 lab-v1 キャッシュを EVERTOME_LAB_RUNTIME に指定してその1件も合格。最終差分で上記19件を再確認した。
+
+## 2026-12-24 02:12 UTC — Ready 済み [#647](https://github.com/hrt-0522/Evertome/pull/647) の追加修正
+
+- [重い CI](https://github.com/hrt-0522/Evertome/actions/runs/51486581902) と同じ Finishing.require_recheck の登録漏れを再現。前回の関連試験に test_records が含まれていなかった。書き込み一覧に登録し、修正前は新しい5件が失敗することも確認。
+- 完了判定と pending への更新を同じ lock.hold() で囲んだ。completed と awaiting_human は保存1回、状態なし・pending・処理中は保存0回。実際の共有ロックを保持した再計画からの呼び出しも、外側の保持と解放を確認。既存の検査条件と CI 設定を維持。
+- test_records と test_file_lock 計24件合格。test_review_returns と test_review_recovery も含めた合同実行は51件合格（重複あり）。Ruff 検査・整形、lint-imports 14規則、pyright（設定対象 src）、git diff --check 合格。対象外の test_records.py 単独の型検査は 8442267 と同じ既存6件（代役の引数名と AST.lineno）。新規エラーなし。
+- 645 のメモと同じ AST 集計で再計測。8442267 から物理行だけ各1行増加。668afa2 比では全体で476行増。前回表の「今回」を以下に更新する。
+
+|範囲|ファイル|物理行|関数|80行超|11以上|最大|上位3関数（点）|
+|---|---:|---:|---:|---:|---:|---:|---|
+|全体|317|42078|2054|20|89|41|verify 41、check_outline 35、practice_issues 34|
+|生成|173|27077|1374|16|74|35|check_outline 35、practice_issues 34、reader_errors 33|
+
+- 残件は [#645](https://github.com/hrt-0522/Evertome/issues/645) と [#646](https://github.com/hrt-0522/Evertome/issues/646)。同じブランチへ通常 push 後の CI・マージ確認は依頼元が担当。実モデル、運用、配信には触れていない。
