@@ -138,17 +138,27 @@ def load_design(node_context: NodeContext) -> NodeResult:
                     if not returns.unchanged(services, ch, design):
                         ch.status = "needs_human"
                         put_note(ch, note("plan_return_stale"))
+                    elif old.design_version != version_name:
+                        ch.status = "todo"
+                        ch.attempts = 0
+                        put_note(ch, "")
             kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
             kept |= {COVER_ID} if progress.cover.attempts else set()
             for chapter in [*old.chapters, old.cover]:
                 if chapter.id not in kept and chapter.attempts:
                     services.chapter_rounds.set_aside_rounds(chapter.id, old.design_version)
         # 確定済みの全体検査で必ず不合格になる設計は、執筆で再試行しない。
+        if old and old.design_version != version_name:
+            for chapter in [*progress.chapters, progress.cover]:
+                if returns.awaiting_plan(chapter):
+                    chapter.status = "todo"
+                    put_note(chapter, "")
         if gaps := quality.gaps(design):
             for chapter in [*progress.chapters, progress.cover]:
                 if chapter.status == "todo":
                     chapter.status = "needs_human"
                     put_note(chapter, gaps[0])
+                    chapter.note_values["plan_hold"] = True
         store.save_progress(progress)
     ledger = services.ledger
     if not paths.ledger_path.exists():
@@ -255,6 +265,7 @@ def record_passed(node_context: NodeContext) -> NodeResult:
         assert progress is not None
         chapter = progress.find(chapter_id)
         chapter.status = "passed"
+        returns.resolve_revision(services, chapter)
         chapter.review_return = {}
         chapter.attempts += 1
         report = last_writer_report(node_context)
@@ -517,18 +528,7 @@ def gate(node_context: NodeContext) -> NodeResult:
         if e["owner"] == "assembly" and e not in issues:
             issues.append(e)
     problems = list(machine)
-    for message in machine:
-        if returns.owner(message) != "writer":
-            issues.append(
-                dict(
-                    problem=message,
-                    location=chapter_id,
-                    reason="機械検査",
-                    fix="検査結果を確認",
-                    owner=returns.owner(message),
-                    review="machine",
-                )
-            )
+    issues.extend(returns.machine_findings(machine, chapter_id))
     validate = services_of(node_context).source_problem
     if validate and (reason := validate(chapter_id)):
         problems.append(reason)

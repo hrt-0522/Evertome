@@ -8,16 +8,16 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from evertome.generation.domain.line_contract import KEYS
+from evertome.generation.domain.line_contract import MARKS as MARKS
+
 if TYPE_CHECKING:
     from evertome.generation.domain.design import Practice
 
 Metric = Literal["mean", "median", "sum", "min", "max", "range", "count", "change"]
 LABELS = dict(
-    mean="平均",
-    median="中央値",
+    **{k: v[0] for k, v in KEYS.items()},
     sum="合計",
-    min="最小値",
-    max="最大値",
     range="範囲幅",
     count="個数",
     change="最後と最初の差",
@@ -91,7 +91,6 @@ def displayed(value: float) -> Decimal:
 
 
 # 入力と同じ軸上に常に置ける位置統計量だけ。和・差・個数は数値欄で扱う。
-MARKS = {"mean": "◆", "median": "▲", "min": "■", "max": "✚"}
 
 
 def line_needs(text: str) -> set[str] | None:
@@ -164,6 +163,12 @@ def series_errors(p: "Practice") -> list[str]:
         observations.append(result)
         expected = displayed(result[key])
         hint = f"初期列からこの条件だけを適用した実測は {expected:f}"
+        for number in re.findall(
+            rf"(?:{LABELS[key]}(?:値)?(?:は|が|=|：)|答えは)\s*約\s*([-+]?\d+(?:[.]\d+)?)",
+            unicodedata.normalize("NFKC", t.why),
+        ):
+            if Decimal(number) != expected:
+                errors.append(f"{where} why の概数を表示値にそろえる。{hint}")
         choices = []
         for j, item in enumerate([*t.options, t.result]):
             name = f"options[{j}]" if j < len(t.options) else "result"

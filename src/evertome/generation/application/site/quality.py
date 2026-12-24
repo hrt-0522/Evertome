@@ -37,7 +37,7 @@ def blocked(context: Data) -> bool:
     if any(e["owner"] != "writer" for e in context.get("review_issues", [])):
         return True
     return any(
-        problem.startswith(("【設計】", "【組立】", "教材 計画の未解決 "))
+        problem.startswith(("【査読】", "【設計】", "【組立】", "教材 計画の未解決 "))
         or bool(re.search(r"教材 ch[0-9]+ (?:learn-[0-9-]+ )?【(?:設計|組立)】", problem))
         for problem in context.get("gate_problems", [])
     )
@@ -49,7 +49,14 @@ def gaps(design: Data) -> list[str]:
     ):
         return []
     return [
-        "教材 計画の未解決 " + issue["problem"]
+        "教材 計画の未解決 "
+        + str(issue.get("target", ""))
+        + " "
+        + (
+            "旧査読の根拠は未確認。現行版を再査読"
+            if issue.get("status") == "unchecked"
+            else issue["problem"]
+        )
         for issue in design.get("unresolved", [])
         if "【設計】" in issue["problem"]
         or "【組立】" in issue["problem"]
@@ -167,16 +174,40 @@ def measurements(paths: BookPaths, chapters: list[str], design: Data) -> Data:
     }
 
 
-def instructions(reports: Data) -> str:
+def measured_cases(design: Data, reports: Data) -> dict[str, list[Data]]:
+    return {
+        ch["chapter_id"]: cases(ch)
+        for part in design["parts"]
+        for ch in part["chapters"]
+        if ch["chapter_id"] in reports
+    }
+
+
+def targets(tests: list[Data]) -> str:
+    return "\n".join(
+        case["id"]
+        + " actual: "
+        + "、".join(
+            f"問{i}={key}" for i, key in enumerate(case["practice"]["series"]["targets"], 1)
+        )
+        for case in tests
+        if case["practice"]["mode"] == "series"
+    )
+
+
+def instructions(reports: Data, design: Data) -> str:
     if not reports:
         return ""
-    return """
+    order = "\n".join(targets(tests) for tests in measured_cases(design, reports).values())
+    return f"""
 ## 操作実測と査読
 各教材の実測を独立に検算し、直前の本文との対応、単位と誤解を点検。
 learning_checks に章 chapter と教材 id ごとに本文の anchor、
 誤答の原因 diagnosis、別条件に応用できる理由 transfer、
 series は各試行を初期列から独立に計算し、最後に小数第7位を四捨五入。
-targets 順に actual（引用符なしの数値2個。他は空）を返す。
+各問の targets の指標のみ順に actual（引用符なしの数値2個。他は空）を返す。
+両方の指標を各問に並べない。差分がなくても対象章全体を再検査する。
+{order}
 操作不能・未達・不足は errors に残す。未確認事項がない場合 limitations は空文字にする。
 """ + json.dumps(reports, ensure_ascii=False)
 
@@ -190,6 +221,11 @@ def review_errors(chapter: str, tests: list[Data], content: Data, citations: Dat
             or review.get("limitations", "").strip()
         ):
             errors.append("査読に未確認の範囲または誤りがある")
+    return errors + learning_errors(chapter, tests, content)
+
+
+def learning_errors(chapter: str, tests: list[Data], content: Data) -> list[str]:
+    errors = []
     for case in tests:
         key, p = case["id"], case["practice"]
         checks = [
@@ -213,9 +249,28 @@ def review_errors(chapter: str, tests: list[Data], content: Data, citations: Dat
         ):
             errors.append(
                 f"{key} の査読値と結果が不一致。各試行を初期列から再計算し"
-                " targets 順に小数6桁で actual に記入"
+                " targets 順に小数6桁で actual に記入。" + targets([case])
             )
     return errors
+
+
+CITATION_SCOPE = (
+    "差分がなくても章全体の根拠を再確認。未確認なら limitations を残し、不明点を隠さない。"
+)
+
+
+def evidence_hint(design: Data, reports: Data, name: str, review: Data) -> str:
+    if not reports or not review["passed"]:
+        return ""
+    if review["limitations"].strip() or not review["scope"].strip():
+        return CITATION_SCOPE
+    if name == "citations":
+        return ""
+    return "；".join(
+        error
+        for chapter, tests in measured_cases(design, reports).items()
+        for error in learning_errors(chapter, tests, review)
+    )
 
 
 def assess(

@@ -21,6 +21,7 @@ from evertome.generation.application.agents import (
     check_command,
     design_of,
     ledger_text,
+    output_problem,
     receives,
     reviewer_protected,
     screen_edits,
@@ -189,6 +190,22 @@ def recheck_of(node_context: NodeContext, name: str) -> dict[str, Any] | None:
     }
 
 
+def recheck_requests(node: NodeContext) -> dict[str, str]:
+    return {
+        e["revision"]: describe(e) for e in node.context.get("returned", []) if e.get("revision")
+    }
+
+
+def request_prompt(node: NodeContext) -> str:
+    if requests := recheck_requests(node):
+        return (
+            "\n再計画後の章全体と元依頼を照合。初回も previous_error_checks の "
+            "previous_error に依頼ID、fixed に判定、note に根拠を記録。未解消は errors にも記載。"
+            + str(requests)
+        )
+    return ""
+
+
 def content_prompt(node_context: NodeContext) -> str:
     chapter_id, attempt, round_number = position(node_context)
     design = design_of(node_context)
@@ -202,20 +219,30 @@ def content_prompt(node_context: NodeContext) -> str:
             store.round_file(chapter_id, attempt, round_number, "writer"),
             recheck_of(node_context, "content"),
         )
+        + request_prompt(node_context)
         + "\n組み立て時の教材指摘（本文と照合）："
         + str(node_context.context.get("practice_errors", []))
-        + quality.instructions(node_context.context.get("measurements", {}))
+        + quality.instructions(node_context.context.get("measurements", {}), design)
+        + "\n".join(
+            x
+            for x in node_context.context.get("gate_problems", [])
+            if "査読値" in x or "learning_checks" in x
+        )
     )
 
 
 def citation_prompt(node_context: NodeContext) -> str:
     chapter_id, _, _ = position(node_context)
     design = design_of(node_context)
-    return prompts.citation_review_prompt(
-        node_context.context["requirements"],
-        design,
-        chapter_plan(design, chapter_id),
-        recheck_of(node_context, "citations"),
+    return (
+        prompts.citation_review_prompt(
+            node_context.context["requirements"],
+            design,
+            chapter_plan(design, chapter_id),
+            recheck_of(node_context, "citations"),
+        )
+        + request_prompt(node_context)
+        + ("\n" + quality.CITATION_SCOPE if node_context.context.get("measurements") else "")
     )
 
 
@@ -223,6 +250,18 @@ def make_review_handler(name: str):
     @receives(Review)
     def handle(node_context: NodeContext, review: Review) -> NodeResult:
         chapter_id, attempt, round_number = position(node_context)
+        if review.passed and (requests := recheck_requests(node_context)):
+            confirmed = {
+                c.previous_error for c in review.previous_error_checks if c.fixed and c.note.strip()
+            }
+            if (
+                requests.keys() - confirmed
+                or review.limitations.strip()
+                or not review.scope.strip()
+            ):
+                return output_problem(
+                    node_context, "元依頼の確認が不足。章全体を確認し依頼IDごとに判定と根拠を記録。"
+                )
         saved = {**review.model_dump(), "passed": review.passed}
         services_of(node_context).chapter_rounds.save_round_file(
             chapter_id,

@@ -10,6 +10,7 @@ from typing import Any
 from pydantic import BaseModel
 
 from evertome.common.files import read_json, write_json_atomic
+from evertome.generation.application import review_returns
 from evertome.generation.application.agents import (
     READ_TOOLS,
     ROLE_DEFAULTS,
@@ -126,16 +127,7 @@ def reviewer_protected(node_context: NodeContext) -> list[Path]:
 
 def finisher_protected(node_context: NodeContext) -> list[Path]:
     paths = paths_of(node_context)
-    progress = services_of(node_context).progress.progress()
-    held = (
-        [
-            paths.draft_path(c.id)
-            for c in progress.chapters
-            if c.status == "needs_human" and c.review_return
-        ]
-        if progress
-        else []
-    )
+    held = [paths.draft_path(key) for key in review_returns.held_pages(services_of(node_context))]
     return [
         *held,
         paths.finish_dir,

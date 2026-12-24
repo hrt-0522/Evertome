@@ -121,11 +121,11 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
     design = services.plan.latest_design() or {}
     # 保留章の再執筆を先に行う。先に仕上げ由来の部分修正を当てると、
     # 査読時の原稿との一致を検証できなくなる。
-    held = (
-        {c.id for c in progress.chapters if c.status == "needs_human" and c.review_return}
-        if progress
-        else set()
-    )
+    held = returns.held_pages(services)
+    if any(i.source == "check" and i.status == "accepted" for i in store.items()):
+        store.decline_stale_checks(
+            {(tuple(pages), problem) for pages, problem, _, _ in check_candidates(services)}
+        )
     accepted = [i for i in store.items() if i.status == "accepted"]
     accepted.sort(
         key=lambda i: (
@@ -139,7 +139,7 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
             or item.source in ("human", "chat")
             or not any(
                 ch.id in item.pages and returns.protected(services, ch, design)
-                for ch in progress.chapters
+                for ch in [*progress.chapters, progress.cover]
             )
         ):
             break
@@ -285,6 +285,7 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
             **noted("revise_rewrite_next", item=item.id, chapter=chapter_id, reason=short(reason)),
         )
     restore_chapter(services.paths, services.files, chapter_id, base_attempt or attempt)
+    returns.recover_revision(services, context)
     rebuild_pages(services)
     record_version(
         services,
@@ -378,6 +379,7 @@ def record_unfixed(node_context: NodeContext) -> NodeResult:
     )
     if item.status == "needs_human":
         restore_original(paths, services.files, item.id, item.pages)
+        returns.recover_revision(services, context)
         rebuild_pages(services)
     outcome = item.status_label if item.status == "needs_human" else "直らなかった（もう一度直す）"
     record_version(services, revision_message(item.id, item.problem, outcome))
@@ -444,7 +446,11 @@ def new_problems(node_context: NodeContext) -> list[str]:
     )
     baseline = set((read_json(baseline_path) or {}).get("problems", []))
     current = page_problems(services_of(node_context), context["pages"])
-    return [problem for problem in current if problem not in baseline]
+    return [
+        problem
+        for problem in current
+        if problem not in baseline or returns.owner(problem) != "writer"
+    ]
 
 
 def check_item_remains(node_context: NodeContext) -> list[str]:
@@ -471,6 +477,7 @@ def revision_gate(node_context: NodeContext) -> NodeResult:
     rounds = rounds_of(node_context)
     issues = [e for e in context.get("review_issues", []) if e["owner"] == "assembly"]
     problems = new_problems(node_context) + check_item_remains(node_context)
+    issues.extend(returns.machine_findings(problems))
     for name, label in (("content", "内容の検査"), ("citations", "出典の検査")):
         review = rounds.round_file(context["revision_id"], attempt, round_number, name)
         if review is None:

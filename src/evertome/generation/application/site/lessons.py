@@ -20,10 +20,12 @@ from evertome.generation.domain.design import (
     diagram_instruction,
     editorial,
     instruction,
+    legend_errors,
     practice_errors,
     supplement,
 )
 from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.line_contract import LEGEND, display_conflict
 from evertome.generation.domain.series import missing_line
 
 
@@ -364,7 +366,15 @@ def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
     errors = []
     expected = set()
     prose = prose_key(unescape(re.sub(r"<[^>]*>", "", fragment)))
+    uses_line = False
     if detail.get("quality_version"):
+        uses_line = any(
+            isinstance(pt, dict)
+            and (p := pt.get("practice"))
+            and (p.get("series") or p.get("number_line"))
+            for sec in detail["sections"]
+            for pt in sec["points"]
+        )
         for block in re.split(r"<h2\b[^>]*>", fragment)[1:]:
             title, _, rest = block.partition("</h2>")
             sid = re.split(r"\s+", unescape(re.sub("<[^>]*>", "", title)).strip(), maxsplit=1)[0]
@@ -379,6 +389,10 @@ def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
             body = re.sub(r"<(pre|code)\b.*?</\1>", "", rest, flags=re.S)
             body = re.sub(r"</(?:p|li|h3)>", "\n", body)
             text = unescape(re.sub(r"<[^>]*>", "", title + "\n" + body))
+            if uses_line and display_conflict(text):
+                errors.append(
+                    f"{sid} 本文の凡例・表示桁が不一致。{LEGEND}、全て紫。結果は小数最大6桁"
+                )
             if missing_line(text, [set(line.get("metrics", [])) for line in lines if line]):
                 errors.append(
                     f"{sid} 本文が約束した数直線と同じ節の印が不一致。設計に沿う説明に直す"
@@ -389,6 +403,11 @@ def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
             if not isinstance(point, dict) or not point.get("practice"):
                 continue
             try:
+                if uses_line:
+                    errors.extend(
+                        f"{msg}（{sid} #{index}）"
+                        for msg in legend_errors(Explanation.model_validate(point))
+                    )
                 spec = Practice.model_validate(point["practice"])
             except ValueError:
                 errors.append(f"{sid} #{index} の操作の設定が不正")

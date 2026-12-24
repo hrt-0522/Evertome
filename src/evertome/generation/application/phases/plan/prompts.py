@@ -10,6 +10,7 @@ from evertome.generation.application.prompts import (
     LISTING_REVIEW,
 )
 from evertome.generation.domain.design import chapter_numbers
+from evertome.generation.domain.line_contract import GUIDE
 
 
 def dump(value: Any) -> str:
@@ -20,6 +21,7 @@ def outline_prompt(
     requirements: dict, previous: dict | None, feedback: list[dict], round_number: int
 ) -> str:
     parts = [
+        GUIDE,
         "あなたは技術書の計画エージェントです。要件書から、本全体の構成（部・章・用語・決まり）を決めます。",
         "章の中の節や図は、このあと部ごとに別のセッションで決めます。ここでは章の範囲と順番、章どうしのつながりに集中してください。",
         "## 決まり",

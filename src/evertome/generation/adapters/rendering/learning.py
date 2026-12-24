@@ -16,6 +16,7 @@ from evertome.generation.domain.design import (
     instruction,
     supplement,
 )
+from evertome.generation.domain.line_contract import KEYS, RGB, wrong_mark
 from evertome.generation.domain.series import (
     LABELS,
     MARKS,
@@ -63,7 +64,7 @@ def check_line(plot: Locator, s: NumberLine, data: list[float], *, initial: bool
             const b=e.ownerSVGElement.getBoundingClientRect();
             return {visible:visible(e),x:320*(r.x+r.width/2-a.x)/a.width,
                 y:320*(r.y+r.height/2-b.y)/b.width,
-                name:e.dataset.mark,shape:e.getAttribute('d'),size:Math.min(r.width,r.height)};
+                fill:getComputedStyle(e).fill,name:e.dataset.mark,shape:e.getAttribute('d'),size:Math.min(r.width,r.height)};
         };
         return !axis?{}:{
           baseline:all('.line-axis path').some(e=>{
@@ -76,7 +77,7 @@ def check_line(plot: Locator, s: NumberLine, data: list[float], *, initial: bool
           axis:all('.line-axis text').map(e=>visible(e)?e.textContent:null),
           dots:all('.line-axis circle').map(shape),
           marks:all('[data-mark]').map(shape),
-          labels:all('[data-legend]').map(e=>visible(e)?[e.dataset.legend,e.innerText]:null)
+          labels:all('[data-legend]').map(e=>visible(e)?[e.dataset.legend,e.innerText,getComputedStyle(e).color]:null)
         };
     }""")
     require(
@@ -114,30 +115,25 @@ def check_line(plot: Locator, s: NumberLine, data: list[float], *, initial: bool
         len(state["marks"]) == len(keys) == len(state["labels"]),
         "【組立】数直線の印か凡例が不足・重複",
     )
-    shapes = {
-        "mean": "M0 -7 7 0 0 7 -7 0Z",
-        "median": "M0 -7 7 7 -7 7Z",
-        "min": "M-6 -6H6V6H-6Z",
-        "max": "M-2 -7H2V-2H7V2H2V7H-2V2H-7V-2H-2Z",
-    }
     for i, key in enumerate(keys):
         m = state["marks"][i]
         require(
             m["name"] == key
-            and m["shape"] == shapes[key]
+            and m["shape"] == KEYS[key][3]
+            and m["fill"] == RGB
             and placed(m, measured[key])
             and abs(m["y"] - 10 - 20 * i) < 0.1,
-            "【組立】数直線の印の形・位置が不一致",
+            "【組立】数直線の印の形・色・位置が不一致",
         )
         value = format(displayed(measured[key]), "f").rstrip("0").rstrip(".")
         require(
-            state["labels"][i] == [key, f"{MARKS[key]} {LABELS[key]} {value}{s.unit}"],
+            state["labels"][i] == [key, f"{MARKS[key]} {LABELS[key]} {value}{s.unit}", RGB],
             "【組立】数直線の凡例・値・単位が不一致",
         )
     expected = decimal_label(s.low) + decimal_label(s.high)
     if initial and keys:
         expected += "初期値の印と凡例"
-    expected += "".join(label for _, label in state["labels"])
+    expected += "".join(label for _, label, _ in state["labels"])
     require(compact(plot.inner_text()) == compact(expected), "【組立】数直線に余分な説明・正答")
     if initial and keys:
         disclosure.locator("summary").press("Space")
@@ -579,7 +575,10 @@ def probe(job: dict[str, Any]) -> dict[str, Any]:
                 return sections;
             }""")
             for section in sections:
-                if missing_line("\n".join(section["text"]), [set(x) for x in section["plots"]]):
+                text = "\n".join(section["text"])
+                if section["plots"] and wrong_mark(text):
+                    errors.append(f"{section['id']} {mode} 本文の色・形と凡例が不一致")
+                if missing_line(text, [set(x) for x in section["plots"]]):
                     errors.append(f"{section['id']} {mode} 本文と同じ節の数直線・印が不一致")
         for case in job["cases"]:
             key = case["id"]

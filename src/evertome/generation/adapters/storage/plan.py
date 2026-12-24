@@ -12,6 +12,8 @@ from evertome.generation.domain.layout import BookPaths
 
 def issue_line(issue: dict[str, Any]) -> str:
     where = f"[{issue.get('target')}] {issue.get('location')}"
+    if issue.get("status") == "unchecked":
+        where += "（旧査読・変更後未確認）" if issue.get("changed") else "（旧査読・未再検査）"
     return f"- {where}：{issue.get('problem')}（直し方：{issue.get('fix')}）"
 
 

@@ -97,7 +97,10 @@ def next_graph(services: BookServices) -> str:
     if (
         progress
         and progress.design_version != f"v{design['version']:03d}"
-        and any(c.review_return.get("state") == "approved" for c in progress.chapters)
+        and any(
+            c.review_return.get("state") == "approved" or review_returns.awaiting_plan(c)
+            for c in [*progress.chapters, progress.cover]
+        )
     ):
         return WRITE_GRAPH
     if not writing_finished(services):
@@ -112,7 +115,13 @@ def following(services: BookServices, graph: str, status: str) -> str | None:
     if status != "completed" or review_returns.stopped(services):
         return None
     upcoming = next_graph(services)
-    if upcoming == graph or graph == REVISE_GRAPH or upcoming == REVISE_GRAPH:
+    if graph == REVISE_GRAPH and (
+        upcoming != PLAN_GRAPH
+        or not settings_of(services).auto_revise
+        or not review_returns.pending(services, services.plan.latest_design() or {})
+    ):
+        return None
+    if upcoming == graph or upcoming == REVISE_GRAPH:
         return None
     if requirements_change.needs_assessment(services) and not requirements_change.replans(services):
         return None
