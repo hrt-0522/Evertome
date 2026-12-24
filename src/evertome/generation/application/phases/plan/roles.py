@@ -12,7 +12,8 @@ from evertome.generation.application.phases.plan import prompts, repair
 from evertome.generation.application.phases.plan.schemas import PlanReview
 from evertome.generation.application.reports import schema_titled
 from evertome.generation.application.services import services_of
-from evertome.generation.domain.design import Outline, PartDetail, parts_needing_detail
+from evertome.generation.domain.design.detail import PartDetail
+from evertome.generation.domain.design.outline import Outline, parts_needing_detail
 from evertome.generation.domain.evidence import plan_review_key
 from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import noted

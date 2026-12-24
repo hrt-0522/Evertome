@@ -20552,8 +20552,44 @@ window.TC_DOCS.generated = {
    "summary": "設定のバージョン（約束 1 のバージョンの印の 1 つ。#512、ADR 0097）。"
   },
   {
-   "path": "evertome/generation/domain/design.py",
+   "path": "evertome/generation/domain/design/__init__.py",
    "summary": "設計書の形。計画エージェントは構造化した出力でこの形を返す。"
+  },
+  {
+   "path": "evertome/generation/domain/design/cover.py",
+   "summary": "表紙に使う計画の導出。"
+  },
+  {
+   "path": "evertome/generation/domain/design/detail.py",
+   "summary": "章・節の詳細と掲載コード。"
+  },
+  {
+   "path": "evertome/generation/domain/design/inspection.py",
+   "summary": "逐節の教材検査と上限時の代替。"
+  },
+  {
+   "path": "evertome/generation/domain/design/materials.py",
+   "summary": "説明に添える教材と操作・確認問題の型。"
+  },
+  {
+   "path": "evertome/generation/domain/design/outline.py",
+   "summary": "全体構成と章・部・付録・素材の指定。"
+  },
+  {
+   "path": "evertome/generation/domain/design/practice.py",
+   "summary": "操作の範囲と計算・条件の照合。"
+  },
+  {
+   "path": "evertome/generation/domain/design/reader.py",
+   "summary": "読者に見える説明・図の整合と解答の先出し。"
+  },
+  {
+   "path": "evertome/generation/domain/design/structure.py",
+   "summary": "章の順序・操作要件・付録と素材の整合。"
+  },
+  {
+   "path": "evertome/generation/domain/design/wording.py",
+   "summary": "編集指示・図の順と分岐・代替説明の規則。"
   },
   {
    "path": "evertome/generation/domain/evidence.py",

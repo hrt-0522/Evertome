@@ -25,7 +25,8 @@ src/evertome/
 ├── generation/          生成の基盤（要件書から本を作り、直し続ける。#507 で直下の domain/・application/・adapters/ を移した）
 │   ├── domain/
 │   │   ├── layout.py        本のフォルダの中の置き場所（エージェントと取り決めたファイルの場所）。場所を決めるだけで、フォルダも book.json も読まない（読むのは generation/adapters/storage/book_files.py。約束は ports.py の BookFiles。#241。book.json の形は book.py の BookMeta、読み書きは generation/adapters/storage/book_meta.py。#306。取り込んだ本かどうか（site_frozen）は、本を開くとき entrypoints/bootstrap.py の open_book が book.json から渡す。application は BookPaths を作り直さず services.paths を使う。#242）
-│   │   ├── design.py        設計書の形と、その機械の検査
+│   │   ├── design/         outline.py・detail.py（構成と詳細）、cover.py（表紙）、materials.py（教材の型）
+│   │   │                   structure.py（構成検査）、practice.py（操作）、wording.py・reader.py（読者向け表現）、inspection.py（節ごとの検査と代替）
 │   │   ├── book.py          本・章とその状態、「人の判断待ち」
 │   │   ├── models.py        役ごとのモデルと、本ごとのモデルの組み合わせ（resolve_models。本番の本はいつも production、実験の本だけ書く役を替える。ADR 0096・#521）
 │   │   ├── config_version.py 設定のバージョン（約束 1。結果を左右する設定の指紋 ConfigSnapshot。#512、ADR 0097）
@@ -68,7 +69,7 @@ infra/
 
 ### 説明ごとの学習目標で教材を選ぶ
 
-generation/domain/design.py の節の points に説明、目標、教材の順、理由、静的な代替をまとめる。既刊の文字列も受け付ける。計画・執筆・検査は共通の MaterialFinding で表現の不足と不具合・設定ミスを分ける。（[ADR 0110](../adr/0110-material-selection.md)）
+generation/domain/design/ の節の points に説明、目標、教材の順、理由、静的な代替をまとめる。既刊の文字列も受け付ける。計画・執筆・検査は共通の MaterialFinding で表現の不足と不具合・設定ミスを分ける。（[ADR 0110](../adr/0110-material-selection.md)）
 
 ### 教材を章の組み立て時に静的ファイルへ展開する
 
@@ -80,7 +81,7 @@ site/editor.js は操作ごとに静的な python-int.js を Worker として起
 
 ### 勾配降下のアニメーション
 
-generation/domain/design.py の Gradient は損失 x² の更新列を計算して最終値と照合する。
+generation/domain/design/materials.py の Gradient は損失 x² の更新列を計算して最終値と照合する。
 site/lessons.py は数表と SVG を同じ列から作り、gradient.js はキー操作やタイマーで表示する行を選ぶ。
 読者が学習率を変えると再生を止め、初期値から x を毎回 (1 − 2 × 学習率) 倍して
 全ステップを求め直す。図の横軸は今回の |x| の最大値、縦軸はその二乗で正規化する。
@@ -139,7 +140,7 @@ practice に誤解、配置先の語句、操作、観察する量、条件を�
 本文には対応する段落直後か設問の末尾に `<!--material:1.1:1:compare-->` を置く。
 番号は節と節内の項目の順を表す。図と問いが同じ印から展開される。
 
-- domain/design.py は対応する操作、選択肢、重複、操作値の範囲と刻み、明示した座標や代入を検査する。
+- domain/design/ は対応する操作、選択肢、重複、操作値の範囲と刻み、明示した座標や代入を検査する。
   自由文の因果や正答は検査役が確認する。計画の再試行上限でも未対応なら不足を記録し、
   有効な試行は紙上で答えを開く paper にする。重複などで試行も使えないときは代替説明を使う。
 - site/lessons.py は設計と原稿の節・項目・種類、直前の説明の語句と印の個数を照合する。
@@ -153,7 +154,7 @@ practice に誤解、配置先の語句、操作、観察する量、条件を�
 
 ### 掲載コードを直下で実行する
 
-[ADR 0116](../adr/0116-listing-runtime.md) の掲載例は domain/design.py の Listing に
+[ADR 0116](../adr/0116-listing-runtime.md) の掲載例は domain/design/detail.py の Listing に
 ファイル名、期待する標準出力、順序付きの PNG 名、固定応答、静的な代替の理由を持つ。
 site/listings.py は章内のコードと code/章ID/ のファイルを照合する。
 HTML のエスケープと末尾の改行一つだけを吸収する。表示だけの例は

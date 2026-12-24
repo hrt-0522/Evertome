@@ -31,7 +31,8 @@ from evertome.generation.application.site.lessons import check_position, practic
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import chapter_message, record_version
 from evertome.generation.domain.book import ChapterProgress, Progress, new_cover
-from evertome.generation.domain.design import cover_plan, practice_errors
+from evertome.generation.domain.design.cover import cover_plan
+from evertome.generation.domain.design.practice import practice_errors
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import initial_entries

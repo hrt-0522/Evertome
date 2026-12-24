@@ -1,0 +1,137 @@
+"""設計書の形。計画エージェントは構造化した出力でこの形を返す。
+
+設計書 = 本の構成（Outline）＋ 部ごとの細分化（PartDetail）。実行フェーズは設計書だけを読む。
+
+設計書の機械の検査（check_outline・check_part）もここに置く。決まった手順なので、プログラムで行う。
+"""
+
+from ..layout import COVER_ID
+from ..line_contract import LEGEND, display_conflict
+from ..series import (
+    MARKS,
+    Metric,
+    NumberLine,
+    Series,
+    line_errors,
+    line_needs,
+    missing_line,
+    normalized,
+    series_errors,
+)
+from .cover import TOC_MARKER, cover_plan
+from .detail import Artifact, ChapterDetail, Listing, PartDetail, SectionPlan, check_part
+from .inspection import practice_issues, use_static_alternatives
+from .materials import (
+    ATOM,
+    EXPR,
+    OPS,
+    Diagram,
+    Editor,
+    Explanation,
+    Gradient,
+    Kind,
+    MaterialFinding,
+    Practice,
+    Text,
+    Trial,
+    Video,
+    VideoBuilder,
+)
+from .outline import (
+    APPENDIX_ID,
+    ASSET_ID,
+    CHAPTER_ID,
+    AnswerOrder,
+    AppendixPlan,
+    ChapterPlan,
+    Interaction,
+    Outline,
+    PartPlan,
+    Position,
+    RequiredAsset,
+    Term,
+    chapter_ids,
+    chapter_numbers,
+    page_number,
+    parts_needing_detail,
+)
+from .practice import CONTROL_RANGES, condition_matches, practice_errors, satisfies
+from .reader import copy_errors, legend_errors, reader_errors
+from .structure import check_outline
+from .wording import (
+    diagram_instruction,
+    editorial,
+    figure_first,
+    instruction,
+    parallel_conditions,
+    supplement,
+)
+
+__all__ = [
+    "Series",
+    "NumberLine",
+    "Metric",
+    "MARKS",
+    "normalized",
+    "line_needs",
+    "missing_line",
+    "series_errors",
+    "line_errors",
+    "LEGEND",
+    "display_conflict",
+    "COVER_ID",
+    "APPENDIX_ID",
+    "ASSET_ID",
+    "ATOM",
+    "AnswerOrder",
+    "AppendixPlan",
+    "Artifact",
+    "CHAPTER_ID",
+    "CONTROL_RANGES",
+    "ChapterDetail",
+    "ChapterPlan",
+    "Diagram",
+    "EXPR",
+    "Editor",
+    "Explanation",
+    "Gradient",
+    "Interaction",
+    "Kind",
+    "Listing",
+    "MaterialFinding",
+    "OPS",
+    "Outline",
+    "PartDetail",
+    "PartPlan",
+    "Position",
+    "Practice",
+    "RequiredAsset",
+    "SectionPlan",
+    "TOC_MARKER",
+    "Term",
+    "Text",
+    "Trial",
+    "Video",
+    "VideoBuilder",
+    "chapter_ids",
+    "chapter_numbers",
+    "check_outline",
+    "check_part",
+    "condition_matches",
+    "copy_errors",
+    "cover_plan",
+    "diagram_instruction",
+    "editorial",
+    "figure_first",
+    "instruction",
+    "legend_errors",
+    "page_number",
+    "parallel_conditions",
+    "parts_needing_detail",
+    "practice_errors",
+    "practice_issues",
+    "reader_errors",
+    "satisfies",
+    "supplement",
+    "use_static_alternatives",
+]

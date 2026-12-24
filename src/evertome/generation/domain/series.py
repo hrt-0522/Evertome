@@ -12,7 +12,7 @@ from evertome.generation.domain.line_contract import KEYS
 from evertome.generation.domain.line_contract import MARKS as MARKS
 
 if TYPE_CHECKING:
-    from evertome.generation.domain.design import Practice
+    from evertome.generation.domain.design.materials import Practice
 
 Metric = Literal["mean", "median", "sum", "min", "max", "range", "count", "change"]
 LABELS = dict(

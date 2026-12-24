@@ -8,14 +8,11 @@ from evertome.generation.application.phases.plan import repair
 from evertome.generation.application.retries import error_streak
 from evertome.generation.application.services import BookServices, services_of
 from evertome.generation.application.versioning import design_message, record_version
-from evertome.generation.domain.design import (
-    Explanation,
-    check_outline,
-    check_part,
-    practice_issues,
-    satisfies,
-    use_static_alternatives,
-)
+from evertome.generation.domain.design.detail import check_part
+from evertome.generation.domain.design.inspection import practice_issues, use_static_alternatives
+from evertome.generation.domain.design.materials import Explanation
+from evertome.generation.domain.design.practice import satisfies
+from evertome.generation.domain.design.structure import check_outline
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.line_contract import GUIDE, display_conflict
 from evertome.generation.domain.node_notes import noted

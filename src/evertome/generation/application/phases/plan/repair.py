@@ -5,7 +5,8 @@ from typing import Any
 from evertome.common.files import read_json, write_json_atomic
 from evertome.generation.application import review_returns as returns
 from evertome.generation.application.services import services_of
-from evertome.generation.domain.design import Outline, PartDetail
+from evertome.generation.domain.design.detail import PartDetail
+from evertome.generation.domain.design.outline import Outline
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.line_contract import display_conflict
 from evertome.generation.domain.node_notes import note, put_note
