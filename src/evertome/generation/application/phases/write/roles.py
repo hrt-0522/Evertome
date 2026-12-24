@@ -44,12 +44,12 @@ from evertome.generation.application.reports import (
     WriterReport,
     schema_titled,
 )
-from evertome.generation.application.review_returns import describe
 from evertome.generation.application.services import paths_of, services_of, settings_of
 from evertome.generation.application.site import quality
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import noted
+from evertome.generation.domain.review.findings import describe
 from evertome.workflow import NodeContext, NodeResult, Role
 
 
@@ -250,6 +250,8 @@ def make_review_handler(name: str):
     @receives(Review)
     def handle(node_context: NodeContext, review: Review) -> NodeResult:
         chapter_id, attempt, round_number = position(node_context)
+        if hint := review.assignment_error([chapter_id]):
+            return output_problem(node_context, hint)
         if review.passed and (requests := recheck_requests(node_context)):
             confirmed = {
                 c.previous_error for c in review.previous_error_checks if c.fixed and c.note.strip()

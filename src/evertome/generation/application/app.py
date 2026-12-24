@@ -14,7 +14,7 @@ from functools import partial
 from typing import Any
 
 from evertome.contracts.evaluation import BOOK_ID, CONFIG_VERSION
-from evertome.generation.application import requirements_change, review_returns
+from evertome.generation.application import requirements_change
 from evertome.generation.application.config_version import record_config
 from evertome.generation.application.loops import DomainApp, SimulatedRequest
 from evertome.generation.application.phases.finish import nodes as finish_nodes
@@ -33,6 +33,7 @@ from evertome.generation.application.phases.write import nodes as write_nodes
 from evertome.generation.application.phases.write import simulated as write_simulated
 from evertome.generation.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from evertome.generation.application.phases.write.roles import make_roles as make_write_roles
+from evertome.generation.application.review import returns
 from evertome.generation.application.revisions import import_set_aside_chapters
 from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.application.validation import with_feedback
@@ -91,14 +92,14 @@ def next_graph(services: BookServices) -> str:
         # 要件書が変わり、人が計画からやり直すを選んだ（記録のない古い変更も）。
         # 見積もり中・選ぶ前は、要件の変更がないときと同じフェーズを続ける（#62）
         return PLAN_GRAPH
-    if review_returns.pending(services, design):
+    if returns.pending(services, design):
         return PLAN_GRAPH
     progress = services.progress.progress()
     if (
         progress
         and progress.design_version != f"v{design['version']:03d}"
         and any(
-            c.review_return.get("state") == "approved" or review_returns.awaiting_plan(c)
+            c.review_return.get("state") == "approved" or returns.awaiting_plan(c)
             for c in [*progress.chapters, progress.cover]
         )
     ):
@@ -112,13 +113,13 @@ def next_graph(services: BookServices) -> str:
 
 def following(services: BookServices, graph: str, status: str) -> str | None:
     """通常運用と検証で共有する、完走したグラフからの自動遷移。"""
-    if status != "completed" or review_returns.stopped(services):
+    if status != "completed" or returns.stopped(services):
         return None
     upcoming = next_graph(services)
     if graph == REVISE_GRAPH and (
         upcoming != PLAN_GRAPH
         or not settings_of(services).auto_revise
-        or not review_returns.pending(services, services.plan.latest_design() or {})
+        or not returns.pending(services, services.plan.latest_design() or {})
     ):
         return None
     if upcoming == graph or upcoming == REVISE_GRAPH:
@@ -132,7 +133,7 @@ def automatic_revision(services: BookServices) -> bool:
     """仕上げ後、保留章の取り込みも運用と検証で同じ条件にする。"""
     if (
         not settings_of(services).auto_revise
-        or review_returns.stopped(services)
+        or returns.stopped(services)
         or requirements_change.needs_assessment(services)
         or next_graph(services) != REVISE_GRAPH
     ):

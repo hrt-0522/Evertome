@@ -11,6 +11,7 @@ from evertome.generation.application.checks import chapter_plan
 from evertome.generation.application.services import BookServices
 from evertome.generation.domain.design import TOC_MARKER, page_number
 from evertome.generation.domain.layout import COVER_ID, figure_number
+from evertome.generation.domain.review.references import source_uri
 from evertome.generation.domain.sources import Evidence
 
 
@@ -20,7 +21,7 @@ def identifier(hit: Evidence) -> str:
 
 
 def reference(hit: Evidence, day: str) -> str:
-    uri = hit.document if hit.route.kind == "web" else f"urn:evertome:{identifier(hit)}"
+    uri = hit.document if hit.route.kind == "web" else source_uri(identifier(hit))
     return "\t".join(
         [
             identifier(hit),

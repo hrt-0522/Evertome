@@ -11,10 +11,10 @@ from evertome.generation.application.revisions import check_candidates
 from evertome.generation.application.site.lessons import practice_problems
 from evertome.generation.domain.design import Explanation, reader_errors
 
-from .phases.revise.test_revise_loop import written_book
-from .test_number_lines import fixture
+from ..phases.revise.test_revise_loop import written_book
+from ..test_number_lines import fixture
+from ..test_series import sample
 from .test_review_returns import issue, run, scenario
-from .test_series import sample
 
 
 def series_plan(log, rule="", persist=False):
@@ -314,8 +314,8 @@ def test_explanation_and_displayed_value():
 
 
 def test_machine_ownership_and_neutral_phrases():
-    from evertome.generation.application.review_returns import machine_findings
     from evertome.generation.domain.line_contract import LEGEND, wrong_mark, wrong_precision
+    from evertome.generation.domain.review.findings import machine_findings
 
     assert not wrong_mark(LEGEND)
     assert not wrong_precision("平均は小数第7位を四捨五入。入力の刻みは小数第1位。")

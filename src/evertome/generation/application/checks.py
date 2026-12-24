@@ -16,14 +16,24 @@ from pathlib import Path
 from typing import Any
 
 from evertome.generation.application.assets import placed_files, required_assets
+from evertome.generation.application.review.bibliography import (
+    check_bibliography,
+    check_references,
+    manual_sections,
+)
 from evertome.generation.application.services import BookServices
 from evertome.generation.application.site import listings, quality
-from evertome.generation.application.site.pages import CITATION, build_all_pages, read_references
+from evertome.generation.application.site.pages import (
+    CITATION,
+    build_all_pages,
+    read_references,
+)
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, cover_plan
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import LedgerEntry, avoid_hits
 from evertome.generation.domain.ports import BookFiles, Renderer
+from evertome.generation.domain.review import references as bibliography
 
 # 使ってよい文字の大きさ（ページは 5 段階、図は 3 段階）
 PAGE_FONT_SIZES = {14, 17, 19, 22, 32}
@@ -99,50 +109,21 @@ def heading_numbers(page_html: str) -> list[str]:
     return numbers
 
 
-REFERENCE_HEADINGS = ("参考文献", "参考資料", "出典一覧")
-
-
 def check_headings(fragment: str, problems: list[str]) -> None:
     """見出しにはすべて番号を付ける（教科書の検査と同じ）。参考文献の一覧は本文に書かない。"""
+    problems.extend(manual_sections(fragment))
     for match in re.finditer(r"<h([23])[^>]*>(.*?)</h\1>", fragment, re.S):
         text = re.sub(r"<[^>]+>", "", match.group(2)).strip()
-        if any(word in text for word in REFERENCE_HEADINGS):
-            problems.append(
-                f"本文に「{text}」の節がある（参考文献の一覧はプログラムが作る。本文には書かない）"
-            )
-        elif not re.match(r"\d+(?:\.\d+)+[\s\u3000]", text):
+        if not bibliography.reference_title(text) and not re.match(
+            r"\d+(?:\.\d+)+[\s\u3000]", text
+        ):
             problems.append(f"見出し「{text}」に番号がない（h2 は「1.2　題」、h3 は「1.2.1　題」）")
-
-
-def check_references(paths: BookPaths, chapter_id: str, fragment: str, problems: list[str]) -> None:
-    references_path = paths.references_path(chapter_id)
-    if not references_path.exists():
-        return
-    references, reference_problems = read_references(references_path.read_text(encoding="utf-8"))
-    problems += reference_problems
-    listed = {reference.key: reference for reference in references}
-    cited = set(CITATION.findall(fragment))
-    if not cited:
-        problems.append("本文に出典（{{キー}}）が 1 つもない")
-    for key in sorted(cited - listed.keys()):
-        problems.append(f"本文の出典 {key} が references.tsv にない")
-    # 同じキーは本全体で同じ資料を指す（ほかの章の references.tsv と照らす）
-    for other in sorted(paths.manuscript_dir.glob("*/references.tsv")):
-        if other.parent.name == chapter_id:
-            continue
-        others, _ = read_references(other.read_text(encoding="utf-8"))
-        for reference in others:
-            mine = listed.get(reference.key)
-            if mine and set(mine.urls) != set(reference.urls):
-                problems.append(
-                    f"出典のキー {reference.key} が {other.parent.name} では別の URL を指している"
-                    "（同じ資料なら URL をそろえ、別の資料ならキーを変える）"
-                )
 
 
 def check_page(
     paths: BookPaths, page_html: str, plan: ChapterPlan, chapter_id: str, problems: list[str]
 ) -> None:
+    problems.extend(check_bibliography(paths, chapter_id, page_html))
     if CITATION.search(page_html):
         problems.append("ページに置き換わっていない {{キー}} が残っている")
     for number in sorted(set(re.findall(r'href="#ref-(\d+)"', page_html)), key=int):

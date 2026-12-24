@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from pathlib import Path
 from typing import Any
 
 from evertome.common.files import read_json, write_json_atomic
@@ -31,16 +32,6 @@ def cases(detail: Data, *, paper: bool = False) -> list[Data]:
         and (p := point.get("practice"))
         and (paper or p["mode"] != "paper")
     ]
-
-
-def blocked(context: Data) -> bool:
-    if any(e["owner"] != "writer" for e in context.get("review_issues", [])):
-        return True
-    return any(
-        problem.startswith(("【査読】", "【設計】", "【組立】", "教材 計画の未解決 "))
-        or bool(re.search(r"教材 ch[0-9]+ (?:learn-[0-9-]+ )?【(?:設計|組立)】", problem))
-        for problem in context.get("gate_problems", [])
-    )
 
 
 def gaps(design: Data) -> list[str]:
@@ -129,6 +120,12 @@ def approval_errors(
         accepted.get(k) != v for k, v in stamp(paths, chapter, detail).items()
     ):
         return ["実測と査読が未完了、または査読後に原稿・設計が変更された"]
+    return _review_receipt(paths, chapter, detail, accepted, report)
+
+
+def _review_receipt(
+    paths: BookPaths, chapter: str, detail: Data, accepted: Data, report: Data | None
+) -> list[str]:
     revision = accepted.get("revision")
     if revision and not re.fullmatch(r"r[0-9]+", revision):
         return ["査読の修正番号が不正"]
@@ -139,27 +136,36 @@ def approval_errors(
     files = directory / position
     reviews = [read_json(files / f"{key}.json", {}) for key in ("content", "citations")]
     if "review_hashes" in accepted:
-        receipt = read_json(files / "quality.json", {})
-        if receipt.get("records", {}).get(chapter) != accepted or receipt.get("problems"):
-            return ["合格した周の実測・査読の記録が一致しない"]
-        measured = receipt.get("measurements", {}).get(chapter, {})
-        if (
-            measured.get("engine") != "chromium"
-            or measured.get("errors") != []
-            or any(measured.get(k) != accepted[k] for k in ("draft", "design"))
-            or fingerprint(measured.get("observations")) != accepted.get("observed")
-        ):
-            return ["合格した周の操作実測が不足または変更された"]
-        if accepted["review_hashes"] != dict(
-            content=fingerprint(reviews[0]), citations=fingerprint(reviews[1])
-        ):
-            return ["査読の指紋が不一致"]
+        errors = _measurement_receipt(files, chapter, accepted, reviews)
+        if errors:
+            return errors
     if fingerprint(reviews) != accepted.get("reviews") or review_errors(
         chapter, cases(detail), *reviews
     ):
         return ["対応する査読記録が不足または変更された"]
     if report and fingerprint(report.get("observations")) != accepted.get("observed"):
         return ["再構築した操作結果が査読時と不一致"]
+    return []
+
+
+def _measurement_receipt(
+    files: Path, chapter: str, accepted: Data, reviews: list[Data]
+) -> list[str]:
+    receipt = read_json(files / "quality.json", {})
+    if receipt.get("records", {}).get(chapter) != accepted or receipt.get("problems"):
+        return ["合格した周の実測・査読の記録が一致しない"]
+    measured = receipt.get("measurements", {}).get(chapter, {})
+    if (
+        measured.get("engine") != "chromium"
+        or measured.get("errors") != []
+        or any(measured.get(k) != accepted[k] for k in ("draft", "design"))
+        or fingerprint(measured.get("observations")) != accepted.get("observed")
+    ):
+        return ["合格した周の操作実測が不足または変更された"]
+    if accepted["review_hashes"] != dict(
+        content=fingerprint(reviews[0]), citations=fingerprint(reviews[1])
+    ):
+        return ["査読の指紋が不一致"]
     return []
 
 

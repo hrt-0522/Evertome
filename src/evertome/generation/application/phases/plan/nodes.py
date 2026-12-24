@@ -3,9 +3,9 @@
 from typing import Any
 
 from evertome.common.files import write_json_atomic
-from evertome.generation.application import review_returns as returns
 from evertome.generation.application.phases.plan import repair
 from evertome.generation.application.retries import error_streak
+from evertome.generation.application.review import returns
 from evertome.generation.application.services import BookServices, services_of
 from evertome.generation.application.versioning import design_message, record_version
 from evertome.generation.domain.design.detail import check_part
@@ -17,6 +17,9 @@ from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.line_contract import GUIDE, display_conflict
 from evertome.generation.domain.node_notes import noted
 from evertome.generation.domain.ports import PlanRepository
+from evertome.generation.domain.review import references
+from evertome.generation.domain.review.findings import addressed, findings
+from evertome.generation.domain.review.routing import planning_errors
 from evertome.generation.domain.series import normalized, unmet
 from evertome.workflow import NodeContext, NodeResult, Registry
 
@@ -55,12 +58,12 @@ def design_feedback(services: BookServices, version: int) -> list[dict[str, Any]
             else [
                 issue
                 for name in ("content", "citations")
-                for issue in returns.findings(
+                for issue in findings(
                     services.chapter_rounds.latest_round_file(chapter.id, name) or {}, name
                 )
             ]
         )
-        errors.extend(returns.planning_errors(design, {chapter.id: {"issues": issues}}))
+        errors.extend(planning_errors(design, {chapter.id: {"issues": issues}}))
     for item in services.revisions.items():
         if item.status != "needs_human":
             continue
@@ -75,14 +78,15 @@ def design_feedback(services: BookServices, version: int) -> list[dict[str, Any]
             issues = [
                 issue
                 for name in ("content", "citations")
-                for issue in returns.findings(
+                for issue in findings(
                     rounds.latest_round_file(chapter if item.kind == "rewrite" else item.id, name)
                     or {},
                     name,
                 )
+                if addressed(issue, chapter, item.pages)
             ]
-            errors.extend(returns.planning_errors(design, {chapter: {"issues": issues}}))
-    return errors
+            errors.extend(planning_errors(design, {chapter: {"issues": issues}}))
+    return list({(e.get("target"), e["location"], e["problem"]): e for e in errors}.values())
 
 
 def load_requirements(node_context: NodeContext) -> NodeResult:
@@ -98,7 +102,7 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
     extra = {}
     outcome = "ready"
     if tickets:
-        errors = returns.planning_errors(design, tickets)
+        errors = planning_errors(design, tickets)
         targets = {e["target"] for e in errors}
         parts = [p["part_id"] for p in design["parts"] if p["part_id"] in targets]
         extra = dict(
@@ -176,6 +180,16 @@ def machine_errors(store: PlanRepository | repair.Candidate, style: str) -> list
             for problem in check_part(outline, detail)
         ]
         for plan in detail.chapters:
+            for i, rule in enumerate(plan.acceptance):
+                if references.ambiguous(rule):
+                    errors.append(
+                        dict(
+                            target=part.id,
+                            location=f"{plan.chapter_id} acceptance[{i}]",
+                            problem="【設計】参考文献の禁止範囲が不明または完成ページと矛盾",
+                            fix=references.GUIDE,
+                        )
+                    )
             assigned = next((c.interactions for c in part.chapters if c.id == plan.chapter_id), [])
             choices = [
                 pt
@@ -393,7 +407,7 @@ def route(node_context: NodeContext) -> NodeResult:
     targets = {error.get("target") for error in errors}
     updates: dict[str, Any] = {"round": round_number + 1}
     if context.get("candidate"):
-        original = returns.planning_errors(context["candidate"], context["tickets"])
+        original = planning_errors(context["candidate"], context["tickets"])
         allowed = {e["target"] for e in original}
         if not targets <= allowed:
             return NodeResult(

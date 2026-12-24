@@ -21,6 +21,7 @@ from typing import Any
 from evertome.generation.application.site import appendix, lessons, listings
 from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, chapter_numbers
 from evertome.generation.domain.layout import COVER_ID, BookPaths
+from evertome.generation.domain.review.references import valid_url
 
 CITATION = re.compile(r"\{\{([A-Za-z0-9][A-Za-z0-9_.-]*)\}\}")
 
@@ -80,6 +81,10 @@ def read_references(text: str) -> tuple[list[Reference], list[str]]:
         key, title, publisher, urls, checked_on, *rest = (field.strip() for field in fields)
         if not urls:
             problems.append(f"references.tsv の {key} に URL がない")
+        elif not all(valid_url(url, key) for url in urls.split()):
+            problems.append(f"references.tsv の {key} の URL が不正")
+        if any(entry.key == key for entry in references):
+            problems.append(f"references.tsv の {key} が重複")
         if not checked_on:
             problems.append(f"references.tsv の {key} に確認日がない")
         references.append(

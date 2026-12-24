@@ -15,12 +15,13 @@ import shutil
 from typing import Any
 
 from evertome.common.files import digest, file_stamps, read_json, write_json_atomic
-from evertome.generation.application import review_returns as returns
 from evertome.generation.application.agents import MAX_ATTEMPTS
 from evertome.generation.application.checks import page_problems
 from evertome.generation.application.ledger import triage_candidates
 from evertome.generation.application.reports import WriterReport
 from evertome.generation.application.retries import NO_FAILURE, error_streak, failure, failure_of
+from evertome.generation.application.review import returns
+from evertome.generation.application.review.gate import collect
 from evertome.generation.application.revisions import check_candidates, import_check_candidates
 from evertome.generation.application.services import BookServices, paths_of, services_of
 from evertome.generation.application.site import quality
@@ -29,6 +30,8 @@ from evertome.generation.application.versioning import record_version, revision_
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.node_notes import Note, checked, note, noted, put_note, text_of
 from evertome.generation.domain.ports import BookFiles, RoundsRepository
+from evertome.generation.domain.review.findings import legacy_roles
+from evertome.generation.domain.review.routing import decision
 from evertome.generation.domain.revisions import RevisionItem
 from evertome.workflow import NodeContext, NodeResult, Registry
 
@@ -159,7 +162,8 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
             "attempt": item.attempts + 1,
             "round": 0,
             "gate_problems": [],
-            "review_issues": [],
+            "plan_returns": returns.return_count(progress, item.pages),
+            "review_issues": returns.carry(progress, item.pages),
             **NO_FAILURE,
             "error_streak": 0,
         },
@@ -188,7 +192,8 @@ def start_rewrite(node_context: NodeContext, item: RevisionItem) -> NodeResult:
             "attempt": attempts + 1,
             "round": 0,
             "gate_problems": [],
-            "review_issues": [],
+            "plan_returns": returns.return_count(progress, item.pages),
+            "review_issues": returns.carry(progress, item.pages),
             **NO_FAILURE,
             "error_streak": 0,
             "rewrite_reason": f"修正項目 {item.id}：{reason}",
@@ -275,7 +280,7 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
         context["revision_id"],
         False,
         text_of(reason) or "書き直せなかった",
-        1 if quality.blocked(context) else MAX_ATTEMPTS,
+        1 if decision(context).blocked else MAX_ATTEMPTS,
     )
     if item.status == "accepted":
         outcome = f"{chapter_id} の書き直しを次の試行で続ける"
@@ -375,7 +380,7 @@ def record_unfixed(node_context: NodeContext) -> NodeResult:
         context["revision_id"],
         False,
         text_of(reason) or "直らなかった",
-        1 if quality.blocked(context) else MAX_ATTEMPTS,
+        1 if decision(context).blocked else MAX_ATTEMPTS,
     )
     if item.status == "needs_human":
         restore_original(paths, services.files, item.id, item.pages)
@@ -449,7 +454,7 @@ def new_problems(node_context: NodeContext) -> list[str]:
     return [
         problem
         for problem in current
-        if problem not in baseline or returns.owner(problem) != "writer"
+        if problem not in baseline or legacy_roles(problem) != {"writer"}
     ]
 
 
@@ -475,38 +480,24 @@ def revision_gate(node_context: NodeContext) -> NodeResult:
     context = node_context.context
     attempt, round_number = int(context["attempt"]), int(context["round"])
     rounds = rounds_of(node_context)
-    issues = [e for e in context.get("review_issues", []) if e["owner"] == "assembly"]
     problems = new_problems(node_context) + check_item_remains(node_context)
-    issues.extend(returns.machine_findings(problems))
+    reviews = {}
     for name, label in (("content", "内容の検査"), ("citations", "出典の検査")):
-        review = rounds.round_file(context["revision_id"], attempt, round_number, name)
+        review = reviews[name] = rounds.round_file(
+            context["revision_id"], attempt, round_number, name
+        )
         if review is None:
             problems.append(f"{label}の判定がない")
         elif not review.get("passed"):
-            issues.extend(returns.findings(review, name))
             if not review.get("item_resolved", False):
                 problems.append(
                     f"{label}：修正項目がまだ直っていない（{review.get('item_note', '')}）"
                 )
             if review.get("errors"):
                 problems.append(f"{label}：直しで入った誤り {len(review['errors'])} 件")
-    problems[:0] = [returns.describe(e) for e in issues]
     if materials_digest(node_context) != context.get("materials_digest"):
         problems.append("検査のあとに原稿・図・コードが変わった（再検査が要る）")
-    if reports := context.get("measurements"):
-        evidence = quality.assess(
-            paths_of(node_context),
-            services_of(node_context).plan.latest_design() or {},
-            reports,
-            rounds.round_file(context["revision_id"], attempt, round_number, "content") or {},
-            rounds.round_file(context["revision_id"], attempt, round_number, "citations") or {},
-            problems,
-            node_context.run_id,
-            attempt,
-            round_number,
-            context["revision_id"],
-        )
-        rounds.save_round_file(context["revision_id"], attempt, round_number, "quality", evidence)
+    issues = collect(node_context, rounds, context["revision_id"], problems, reviews)
     if not problems:
         return NodeResult("passed", updates={"gate_problems": []}, **noted("gate_passed"))
     return NodeResult(

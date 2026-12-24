@@ -10,7 +10,6 @@ from typing import Any
 from pydantic import BaseModel
 
 from evertome.common.files import read_json, write_json_atomic
-from evertome.generation.application import review_returns
 from evertome.generation.application.agents import (
     READ_TOOLS,
     ROLE_DEFAULTS,
@@ -38,6 +37,7 @@ from evertome.generation.application.phases.finish.schemas import (
     Review,
 )
 from evertome.generation.application.reports import schema_titled
+from evertome.generation.application.review import returns
 from evertome.generation.application.services import paths_of, services_of
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.models import RoleModels
@@ -127,7 +127,7 @@ def reviewer_protected(node_context: NodeContext) -> list[Path]:
 
 def finisher_protected(node_context: NodeContext) -> list[Path]:
     paths = paths_of(node_context)
-    held = [paths.draft_path(key) for key in review_returns.held_pages(services_of(node_context))]
+    held = [paths.draft_path(key) for key in returns.held_pages(services_of(node_context))]
     return [
         *held,
         paths.finish_dir,

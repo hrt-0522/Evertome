@@ -13,11 +13,11 @@ from pathlib import Path
 from typing import Any
 
 from evertome.common.files import now_iso, read_json, write_json_atomic
-from evertome.generation.application import review_returns
 from evertome.generation.application.checks import page_problems
 from evertome.generation.application.ledger import triage_candidates
 from evertome.generation.application.phases.finish.schemas import AUTO_FIX_KINDS
 from evertome.generation.application.retries import NO_FAILURE, error_streak, failure_of
+from evertome.generation.application.review import returns
 from evertome.generation.application.revisions import import_check_candidates
 from evertome.generation.application.services import BookServices, paths_of, services_of
 from evertome.generation.application.versioning import finish_message, record_version
@@ -165,7 +165,7 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
     部ごとのレビューが書き出した決めごとを台帳の候補として足す（人が承認するまで使わない）。"""
     services = services_of(node_context)
     paths = paths_of(node_context)
-    held = review_returns.held_pages(services)
+    held = returns.held_pages(services)
     automatic, human = [], []
     added_total, conflicts_total = 0, 0
     ledger = services.ledger

@@ -20452,7 +20452,23 @@ window.TC_DOCS.generated = {
    "summary": "エージェントのセッションのエラーが続いたときの試し直し（実行・仕上げ・修正で共通）。"
   },
   {
-   "path": "evertome/generation/application/review_returns.py",
+   "path": "evertome/generation/application/review/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "evertome/generation/application/review/bibliography.py",
+   "summary": "出典の原稿検査と組み立てた一覧の照合。章の検査と再構築で共有する。"
+  },
+  {
+   "path": "evertome/generation/application/review/gate.py",
+   "summary": "両フェーズの検査原本に版と実行位置を付け、周ごとの判定を記録する。"
+  },
+  {
+   "path": "evertome/generation/application/review/history.py",
+   "summary": "採用または却下された計画を進捗へ転記する。保存は呼出元のロック下で一括。"
+  },
+  {
+   "path": "evertome/generation/application/review/returns.py",
    "summary": "査読原本から担当別の指摘を作る。進捗の表示用メモは判定に使わない。"
   },
   {
@@ -20634,6 +20650,22 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/domain/resources.py",
    "summary": "要件定義の資料：人が画面から置くファイル（試験ガイドの PDF など。#71）。"
+  },
+  {
+   "path": "evertome/generation/domain/review/__init__.py",
+   "summary": ""
+  },
+  {
+   "path": "evertome/generation/domain/review/findings.py",
+   "summary": "査読の担当と対象。旧データの接頭辞を解釈するのはこの境界だけ。"
+  },
+  {
+   "path": "evertome/generation/domain/review/references.py",
+   "summary": "原稿・章の完成ページ・計画に共通の出典の責務。"
+  },
+  {
+   "path": "evertome/generation/domain/review/routing.py",
+   "summary": "執筆・改稿に共通の判断。現在の検査結果だけを受け取り、保存先を知らない。"
   },
   {
    "path": "evertome/generation/domain/revisions.py",

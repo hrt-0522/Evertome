@@ -3,13 +3,12 @@
 from typing import Any
 
 from evertome.common.files import read_json, write_json_atomic
-from evertome.generation.application import review_returns as returns
+from evertome.generation.application.review import history, returns
 from evertome.generation.application.services import services_of
 from evertome.generation.domain.design.detail import PartDetail
 from evertome.generation.domain.design.outline import Outline
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.line_contract import display_conflict
-from evertome.generation.domain.node_notes import note, put_note
 from evertome.generation.domain.ports import PlanRepository
 from evertome.workflow import NodeContext
 
@@ -97,6 +96,25 @@ def sections(data: Data) -> dict[str, Any]:
     }
 
 
+def _candidate_errors(previous: Data, ctx: Data, rejected: bool) -> list[Data]:
+    candidate = ctx["candidate"]
+    before, after = sections(previous), sections(candidate)
+    failures = list(ctx.get("errors", []))
+    if rejected or not ctx.get("review_attempts") or ctx.get("last_check") != "review":
+        failures.append(dict(problem="再計画が未承認"))
+    changed = previous["outline"].get("conventions") != candidate["outline"].get("conventions")
+    for chapter_id, ticket in ctx["tickets"].items():
+        assigned = {e["owner"] for e in ticket["issues"]}
+        for i, owner in enumerate(("outline", "detail")):
+            if owner == "outline" and changed:
+                continue
+            if owner in assigned and before[chapter_id][i] == after[chapter_id][i]:
+                failures.append(dict(problem=f"{chapter_id} の {owner} が未変更"))
+    if any(before[c] != after.get(c) for c in before if c not in ctx["tickets"]):
+        failures.append(dict(problem="対象外の変更"))
+    return failures
+
+
 def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
     s = services_of(node)
     ctx = node.context
@@ -112,24 +130,7 @@ def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
         ):
             return None
         approved = None
-        before, after = sections(previous), sections(candidate)
-        failures = list(ctx.get("errors", []))
-        if rejected or not ctx.get("review_attempts") or ctx.get("last_check") != "review":
-            failures.append(dict(problem="再計画が未承認"))
-        for chapter_id, ticket in ctx["tickets"].items():
-            for i, owner in enumerate(("outline", "detail")):
-                if (
-                    any(e["owner"] == owner for e in ticket["issues"])
-                    and before[chapter_id][i] == after[chapter_id][i]
-                    and (
-                        owner != "outline"
-                        or previous["outline"].get("conventions")
-                        == candidate["outline"].get("conventions")
-                    )
-                ):
-                    failures.append(dict(problem=f"{chapter_id} の {owner} が未変更"))
-        if any(before[c] != after.get(c) for c in before if c not in ctx["tickets"]):
-            failures.append(dict(problem="対象外の変更"))
+        failures = _candidate_errors(previous, ctx, rejected)
         outline = s.plan.outline()
         if (
             not outline
@@ -146,26 +147,7 @@ def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
             for other in progress.chapters:
                 if other.id not in ctx["tickets"] and returns.unchanged(s, other, previous):
                     other.review_return["design"] = fingerprint(approved)
-        for key in ctx["tickets"]:
-            chapter = progress.find(key)
-            ticket = chapter.review_return
-            ticket["history"].append(
-                dict(
-                    run=node.run_id, issues=ticket["issues"], errors=failures, design=ctx["parent"]
-                )
-            )
-            if approved:
-                ticket.update(state="approved", design=fingerprint(approved))
-            else:
-                ticket["state"] = "held"
-                put_note(
-                    chapter,
-                    note(
-                        "plan_rejected",
-                        reason=chapter.note,
-                        errors=[e["problem"] for e in failures],
-                    ),
-                )
+        history.record_plan(progress, node.run_id, ctx, approved, failures)
         s.progress.save_progress(progress)
         return approved
 

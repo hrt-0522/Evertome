@@ -1,58 +1,24 @@
 """査読原本から担当別の指摘を作る。進捗の表示用メモは判定に使わない。"""
 
-import re
 from typing import Any
 
 from evertome.common.files import digest, file_stamps, now_iso, read_json
 from evertome.generation.application.services import BookServices
 from evertome.generation.application.site import quality
-from evertome.generation.domain.book import ChapterProgress
+from evertome.generation.domain.book import ChapterProgress, Progress
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.node_notes import put_note
+from evertome.generation.domain.review.findings import PLANNERS, addressed, describe, unique
+from evertome.generation.domain.review.routing import (
+    MAX_RETURNS,
+    Decision,
+    assembly,
+    decide,
+    restore,
+)
 from evertome.generation.domain.revisions import RevisionItem, touch
 
 Data = dict[str, Any]
-MAX_RETURNS = 2
-
-
-def owner(problem: str, location: str = "") -> str:
-    text = re.sub(r"^ch[0-9]+：", "", problem.strip())
-    text = re.sub(r"^教材 ch[0-9]+ (?:learn-[0-9-]+ )?", "", text)
-    if text.startswith("【組立】"):
-        return "assembly"
-    if text.startswith("【設計】"):
-        if re.match(
-            r"【設計】\s*(?:【全体】|【構成】|全体規約|全体構成|本全体|構成[：:]|outline\b)", text
-        ) or re.match(r"^(?:本全体|全体|構成|目次|outline)(?:$|[：:、\s])", location.strip()):
-            return "outline"
-        return "detail"
-    return "writer"
-
-
-def findings(review: Data, name: str) -> list[Data]:
-    return [
-        dict(e, review=name, owner=owner(e["problem"], e["location"]))
-        for e in review.get("errors", [])
-    ]
-
-
-def machine_findings(messages: list[str], chapter: str = "") -> list[Data]:
-    return [
-        dict(
-            problem=msg,
-            location=chapter or msg.partition("：")[0],
-            reason="機械検査",
-            fix="検査結果を確認",
-            owner=role,
-            review="machine",
-        )
-        for msg in messages
-        if (role := owner(msg)) != "writer"
-    ]
-
-
-def describe(e: Data) -> str:
-    return f"{e['problem']}（{e['location']}、根拠：{e['reason']}）{e['fix']}"
 
 
 def stamp(s: BookServices, chapter: str) -> str:
@@ -71,22 +37,23 @@ def current(s: BookServices, design: Data) -> bool:
     return bool(versions and versions[-1].number == design.get("requirements_version"))
 
 
-def remember(s: BookServices, ch: ChapterProgress, ctx: Data) -> None:
+def remember(s: BookServices, ch: ChapterProgress, ctx: Data) -> Decision:
     design = s.plan.latest_design() or {}
-    issues = ctx.get("review_issues", [])
     prior = ch.review_return
+    issues = restore(
+        ctx.get("review_issues", []) + [e for e in prior.get("issues", []) if e.get("revision")]
+    )
+    route = decide(issues, ctx.get("gate_problems", []), len(prior.get("history", [])))
     ch.review_return = dict(
-        issues=issues
-        + [e for e in prior.get("issues", []) if e.get("revision") and e not in issues],
+        issues=issues,
         history=prior.get("history", []),
         materials=ctx.get("materials_digest"),
         design=fingerprint(design),
         requirements=fingerprint(ctx.get("requirements")),
-        state="pending"
-        if len(prior.get("history", [])) < MAX_RETURNS
-        and any(e["owner"] in ("detail", "outline") for e in issues)
-        else "held",
+        action=route.action,
+        state="pending" if route.action == "replan" else "held",
     )
+    return route
 
 
 def unchanged(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
@@ -105,6 +72,19 @@ def unchanged(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
     )
 
 
+def _pending(ticket: Data) -> bool:
+    if ticket.get("state") == "pending":
+        return True
+    # 旧版で先頭の組立タグだけを読み、未送付のまま保留した場合に限る。
+    issues = ticket.get("issues", [])
+    return (
+        ticket.get("state") == "held"
+        and not ticket.get("history")
+        and not any(e["owner"] in PLANNERS for e in issues)
+        and decide(restore(issues), []).action == "replan"
+    )
+
+
 def pending(s: BookServices, design: Data) -> dict[str, Data]:
     if not design or design.get("unresolved"):
         return {}
@@ -112,30 +92,14 @@ def pending(s: BookServices, design: Data) -> dict[str, Data]:
     if not progress or progress.design_version != f"v{design['version']:03d}":
         return {}
     return {
-        ch.id: ch.review_return
+        ch.id: dict(ch.review_return, issues=restore(ch.review_return["issues"]))
         for ch in progress.chapters
         if ch.status == "needs_human"
         and (not s.finish.completed() or ch.review_return.get("revision"))
-        and ch.review_return.get("state") == "pending"
+        and _pending(ch.review_return)
         and len(ch.review_return["history"]) < MAX_RETURNS
         and unchanged(s, ch, design)
     }
-
-
-def planning_errors(design: Data, tickets: dict[str, Data]) -> list[Data]:
-    owners = {c["chapter_id"]: p["part_id"] for p in design["parts"] for c in p["chapters"]}
-    return [
-        dict(
-            target="outline" if e["owner"] == "outline" else owners[chapter],
-            location=f"{chapter} {e['location']}",
-            problem=e["problem"],
-            reason=e["reason"],
-            fix=e["fix"],
-        )
-        for chapter, r in tickets.items()
-        for e in r["issues"]
-        if e["owner"] in ("outline", "detail")
-    ]
 
 
 def awaiting_plan(ch: ChapterProgress) -> bool:
@@ -158,9 +122,31 @@ def held_pages(s: BookServices) -> set[str]:
     }
 
 
+def return_count(progress: Progress | None, pages: list[str]) -> int:
+    if not progress or len(pages) != 1:
+        return 0
+    return next(
+        (len(ch.review_return.get("history", [])) for ch in progress.chapters if ch.id == pages[0]),
+        0,
+    )
+
+
+def carry(progress: Progress | None, pages: list[str]) -> list[Data]:
+    if not progress:
+        return []
+    return assembly(
+        [
+            dict(e, chapter=ch.id)
+            for ch in [*progress.chapters, progress.cover]
+            if ch.id in pages
+            for e in ch.review_return.get("issues", [])
+        ]
+    )
+
+
 def recover_revision(s: BookServices, ctx: Data) -> None:
     """復元済みの章を基準にする。複数ページの指摘を無関係な章に複写しない。"""
-    issues = ctx.get("review_issues", [])
+    issues = restore(ctx.get("review_issues", []))
     if not any(e["owner"] != "writer" for e in issues):
         return
     with s.lock.hold():
@@ -170,13 +156,7 @@ def recover_revision(s: BookServices, ctx: Data) -> None:
         for ch in progress.chapters:
             if ch.id not in ctx["pages"] or awaiting_plan(ch):
                 continue
-            relevant = [
-                e
-                for e in issues
-                if len(ctx["pages"]) == 1
-                or ch.id in e["location"]
-                or re.match(rf"^(?:第)?{int(ch.id[2:])}(?:[.]|章)", e["location"])
-            ]
+            relevant = [e for e in issues if addressed(e, ch.id, ctx["pages"])]
             if not any(e["owner"] != "writer" for e in relevant):
                 continue
             prior = ch.review_return.get("issues", [])
@@ -188,6 +168,8 @@ def recover_revision(s: BookServices, ctx: Data) -> None:
                     dict(
                         owner="writer",
                         review="revision",
+                        target="manuscript",
+                        chapter=ch.id,
                         location=item.id,
                         problem=item.problem,
                         reason="元の修正項目",
@@ -201,7 +183,7 @@ def recover_revision(s: BookServices, ctx: Data) -> None:
                 ch,
                 dict(
                     ctx,
-                    review_issues=prior + [e for e in relevant if e not in prior],
+                    review_issues=unique(prior + relevant),
                     materials_digest=stamp(s, ch.id),
                 ),
             )
