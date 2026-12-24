@@ -80,6 +80,8 @@ def test_drawn_comparison_and_tampering(tmp_path):
     assert check(
         html.replace('<svg class="line-axis"', '<p>平均は8分です。</p><svg class="line-axis"', 1)
     )
+    assert check(html.replace("#573c90", "#ff0000", 1))
+    assert check(html.replace("平均と中央値を数直線", "平均は赤い三角。平均と中央値を数直線"))
     assert check(html.replace('data-mark="median"', 'data-mark="min"', 1))
     assert check(html.replace("中央値 4分", "中央値 5分", 1))
     js = paths.stylesheet_path.parent / "series.js"
@@ -88,6 +90,16 @@ def test_drawn_comparison_and_tampering(tmp_path):
         source.replace(
             "mark.setAttribute(",
             'if (k==="median" && data.length > s.data.length) mark.remove(); mark.setAttribute(',
+        )
+    )
+    assert check(html)
+    js.write_text(
+        source.replace(
+            "const k = mark.dataset.mark;",
+            """
+        const k = mark.dataset.mark;
+        if (data.length > s.data.length) mark.setAttribute("fill","red");
+    """,
         )
     )
     assert check(html)

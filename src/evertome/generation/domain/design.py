@@ -16,6 +16,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from evertome.generation.domain.layout import COVER_ID
+from evertome.generation.domain.line_contract import LEGEND, display_conflict
 from evertome.generation.domain.series import (
     MARKS,
     Metric,
@@ -819,7 +820,7 @@ def instruction(text: str) -> bool:
     )
 
 
-def reader_errors(point: Explanation, style: str) -> list[str]:
+def reader_errors(point: Explanation, style: str, uses_line: bool = False) -> list[str]:
     """文体を明示した本だけ、説明文の明らかな終止形を検査。ラベルや数式は対象外。"""
     texts = {"fallback": point.fallback}
     errors = []
@@ -903,6 +904,35 @@ def reader_errors(point: Explanation, style: str) -> list[str]:
                 )
             texts[f"trials[{i}].why"] = trial.why
             texts[f"trials[{i}].result"] = trial.result
+    errors.extend(copy_errors(texts, style))
+    if uses_line or line or any("数直線" in text for text in descriptions):
+        errors.extend(legend_errors(point))
+    return errors
+
+
+def legend_errors(point: Explanation) -> list[str]:
+    texts = dict(fallback=point.fallback, topic=point.topic, goal=point.goal, reason=point.reason)
+    if p := point.practice:
+        texts.update(action=p.action, observe=p.observe, anchor=p.anchor)
+        for i, t in enumerate(p.trials):
+            for field in ("condition", "question", "result", "why"):
+                texts[f"trials[{i}].{field}"] = getattr(t, field)
+            texts.update({f"trials[{i}].options[{j}]": opt for j, opt in enumerate(t.options)})
+    if point.svg:
+        texts["svg.description"] = point.svg.description
+        for field in ("labels", "branches"):
+            texts.update(
+                {f"svg.{field}[{j}]": label for j, label in enumerate(getattr(point.svg, field))}
+            )
+    return [
+        f"【設計】{key} の印・表示規約を修正。{LEGEND}、全て紫。結果は小数最大6桁"
+        for key, text in texts.items()
+        if display_conflict(text)
+    ]
+
+
+def copy_errors(texts: dict[str, str], style: str) -> list[str]:
+    errors = []
     polite = bool(re.search("です[・、/ ]*ます|敬体", style))
     plain = bool(re.search("である調|常体|だ・である|^である$", style))
     for field, text in texts.items():
@@ -932,6 +962,13 @@ def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, Sect
     """新規の計画に適用する。確定済みの文字列の設計書はそのまま読める。"""
     issues = []
     for chapter in detail.chapters:
+        uses_line = any(
+            isinstance(pt, Explanation)
+            and pt.practice
+            and (pt.practice.series or pt.practice.number_line)
+            for sec in chapter.sections
+            for pt in sec.points
+        )
         seen = set()
         for section in chapter.sections:
             plots = [
@@ -942,7 +979,9 @@ def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, Sect
                 and (line := item.practice.series or item.practice.number_line)
             ]
             for i, point in enumerate(section.points):
-                reasons = reader_errors(point, style) if isinstance(point, Explanation) else []
+                reasons = (
+                    reader_errors(point, style, uses_line) if isinstance(point, Explanation) else []
+                )
                 if i == 0 and missing_line(section.title, plots):
                     reasons.append(
                         "【設計】節題の数直線と印を同じ節の series または paper.number_line に指定"

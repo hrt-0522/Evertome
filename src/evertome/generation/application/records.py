@@ -306,6 +306,11 @@ class Finishing:
     def completed(self) -> bool:
         return self.state().get("status") in self.FINISHED
 
+    def require_recheck(self) -> None:
+        """承認後の再執筆には再度仕上げが必要。前回の報告は仕上げ開始まで残す。"""
+        if self.completed():
+            self.repository.save_state({"status": "pending"})
+
     def mark_completed(self) -> None:
         with self.lock.hold():
             self.repository.save_state({"status": "completed", "completed_at": now_iso()})

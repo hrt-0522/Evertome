@@ -17,6 +17,7 @@ from evertome.generation.domain.design import (
     use_static_alternatives,
 )
 from evertome.generation.domain.evidence import fingerprint
+from evertome.generation.domain.line_contract import GUIDE, display_conflict
 from evertome.generation.domain.node_notes import noted
 from evertome.generation.domain.ports import PlanRepository
 from evertome.generation.domain.series import normalized, unmet
@@ -34,7 +35,11 @@ def design_feedback(services: BookServices, version: int) -> list[dict[str, Any]
     design = services.plan.latest_design()
     if not design or design.get("requirements_version") != version:
         return []
-    errors = [issue for issue in design.get("unresolved", []) if "【設計】" in issue["problem"]]
+    errors = [
+        issue
+        for issue in design.get("unresolved", [])
+        if "【設計】" in issue["problem"] and issue.get("status") != "unchecked"
+    ]
     progress = services.progress.progress()
     if not progress or progress.design_version != f"v{design['version']:03d}":
         return errors
@@ -231,6 +236,25 @@ def machine_errors(store: PlanRepository | repair.Candidate, style: str) -> list
     return errors
 
 
+def display_errors(
+    requirements: dict[str, Any], conventions: list[str], active: bool
+) -> list[dict[str, Any]]:
+    """自動で決めた規約は構成へ。要件そのものは書き換えない。"""
+    fields = ("goals", "in_scope", "constraints", "format", "theme", "done_definition", "style")
+    sources = [("明示要件 " + k, str(requirements.get(k, ""))) for k in fields]
+    sources.extend((f"conventions[{i}]", rule) for i, rule in enumerate(conventions))
+    return [
+        dict(
+            target="outline",
+            location=location,
+            problem=f"【設計】【全体】要件未達：{location} と数直線の凡例・小数表示が矛盾",
+            fix="自動の conventions は構成で直す。明示要件は維持し、変更不能なら未達。" + GUIDE,
+        )
+        for location, text in sources
+        if (active or "数直線" in text) and display_conflict(text)
+    ]
+
+
 def validate_design(node_context: NodeContext) -> NodeResult:
     store = repair.view(node_context)
     errors = machine_errors(store, node_context.context["requirements"].get("style", ""))
@@ -270,6 +294,14 @@ def validate_design(node_context: NodeContext) -> NodeResult:
                             seen.add(signature)
     ctx = node_context.context
     outline = store.outline()
+    if outline:
+        active = any(p.series or p.number_line for p in practices) or any(
+            need.mode == "series"
+            for part in outline.parts
+            for ch in part.chapters
+            for need in ch.interactions
+        )
+        errors.extend(display_errors(ctx["requirements"], outline.conventions, active))
     for issue in unmet(ctx["requirements"], practices):
         # 宣言された操作を直す担当に返す。未割当なら構成で割り当て直す。
         owners = [
@@ -317,6 +349,31 @@ def validate_design(node_context: NodeContext) -> NodeResult:
     return NodeResult("valid", **noted("plan_machine_passed"))
 
 
+def unchecked(node: NodeContext) -> list[dict[str, Any]]:
+    """前の査読の対象版と現在の機械検査対象を照合。失効した根拠で修正を指示しない。"""
+    ctx = node.context
+    old = ctx.get("review_snapshot", {})
+    store = repair.view(node)
+    outline = store.outline()
+    current = {
+        "outline": fingerprint(outline.model_dump() if outline else {}),
+        **{p.part_id: fingerprint(p.model_dump()) for p in store.details()},
+    }
+    pending = []
+    for error in ctx.get("review_errors", []):
+        target = error["target"]
+        changed = old.get(target) != current.get(target) or old.get("outline") != current["outline"]
+        pending.append(
+            dict(
+                error,
+                status="unchecked",
+                changed=changed,
+                fix="旧査読の根拠は未確認。現行版を再査読し、現在も該当する場合だけ修正",
+            )
+        )
+    return pending
+
+
 def route(node_context: NodeContext) -> NodeResult:
     """指摘の行き先を決める。構成の誤りなら構成から、部の誤りならその部だけやり直す。"""
     context = node_context.context
@@ -328,7 +385,7 @@ def route(node_context: NodeContext) -> NodeResult:
     machine = context.get("last_check") == "machine"
     count = context.get("machine_failures" if machine else "review_attempts", round_number)
     if count >= MAX_ROUNDS:
-        pending = context.get("review_errors", []) if machine else []
+        pending = unchecked(node_context) if machine else []
         return NodeResult(
             "exhausted",
             updates={"errors": errors + [e for e in pending if e not in errors]},
@@ -380,6 +437,9 @@ def freeze_design(node_context: NodeContext) -> NodeResult:
             if use_static_alternatives(detail):
                 store.save_part(detail)
     path = store.freeze(context.get("requirements_version", 0), context.get("errors", []))
+    progress = services_of(node_context).progress.progress()
+    if progress and any(returns.awaiting_plan(c) for c in progress.chapters):
+        services_of(node_context).finish.require_recheck()
     repair.receipt(node_context, store.latest_design() or {})
     record_version(services_of(node_context), design_message(path.stem))
     return NodeResult(

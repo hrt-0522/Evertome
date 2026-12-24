@@ -20572,6 +20572,10 @@ window.TC_DOCS.generated = {
    "summary": "決めごと台帳：ぶれてはいけないことだけを小さく持ち、執筆に必ず見せる（docs/design/decision-ledger.md）。"
   },
   {
+   "path": "evertome/generation/domain/line_contract.py",
+   "summary": "固定の数直線で表示できるもの。計画・読者向け説明・実表示の共通契約。"
+  },
+  {
    "path": "evertome/generation/domain/link_visits.py",
    "summary": "見に行ったリンクの記録（#168）の規則：記録の 1 件、取得の結果の見分け方、URL ごとのまとめ。"
   },
@@ -21256,6 +21260,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "state()",
     "completed()",
+    "require_recheck()",
     "mark_completed()",
     "summary()"
    ],

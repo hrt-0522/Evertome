@@ -7,6 +7,7 @@ from evertome.generation.application import review_returns as returns
 from evertome.generation.application.services import services_of
 from evertome.generation.domain.design import Outline, PartDetail
 from evertome.generation.domain.evidence import fingerprint
+from evertome.generation.domain.line_contract import display_conflict
 from evertome.generation.domain.node_notes import note, put_note
 from evertome.generation.domain.ports import PlanRepository
 from evertome.workflow import NodeContext
@@ -39,13 +40,21 @@ def scope(node: NodeContext) -> str:
     return (
         "\n実行査読からの再計画。変更できるのは次の章だけ。部・章のID、順、表紙に載る題、他章を保つ。対象外の改変が必要なら未解決として報告する。"
         + "、".join(node.context["tickets"])
-        + "。指摘と修正の対応を確認する。\n"
+        + "。指摘と修正の対応を確認する。全章が対象で構成に戻ったとき、自動規約のうち"
+        "表示に矛盾する行だけを除く。それ以外の規約・明示要件は変更しない。\n"
     )
 
 
 def merge_outline(node: NodeContext, outline: Outline) -> Data:
     ctx = node.context
     old = Candidate(ctx["candidate"]).outline()
+    if all(c.id in ctx["tickets"] for part in old.parts for c in part.chapters) and any(
+        e["owner"] == "outline" for ticket in ctx["tickets"].values() for e in ticket["issues"]
+    ):
+        # 全章が対象でも、変更できる規約は既存の表示矛盾だけ。
+        kept = [x for x in old.conventions if not display_conflict(x)]
+        if kept != old.conventions and outline.conventions == kept:
+            old.conventions = kept
     for part in old.parts:
         incoming = next((p for p in outline.parts if p.id == part.id), None)
         if incoming:
@@ -111,6 +120,11 @@ def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
                 if (
                     any(e["owner"] == owner for e in ticket["issues"])
                     and before[chapter_id][i] == after[chapter_id][i]
+                    and (
+                        owner != "outline"
+                        or previous["outline"].get("conventions")
+                        == candidate["outline"].get("conventions")
+                    )
                 ):
                     failures.append(dict(problem=f"{chapter_id} の {owner} が未変更"))
         if any(before[c] != after.get(c) for c in before if c not in ctx["tickets"]):
@@ -127,6 +141,7 @@ def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
                 ctx["requirements_version"], candidate["outline"], candidate["parts"]
             )
         if approved:
+            s.finish.require_recheck()
             for other in progress.chapters:
                 if other.id not in ctx["tickets"] and returns.unchanged(s, other, previous):
                     other.review_return["design"] = fingerprint(approved)

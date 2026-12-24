@@ -142,12 +142,17 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
         write_json_atomic(
             node_context.run_dir / f"repair-review-{round_number}.json", review.model_dump()
         )
+    checked = read_json(node_context.run_dir / f"quality-plan-{round_number}.json", {})
     errors = [error.model_dump() for error in review.errors]
+    for error in errors:
+        if "全体規約" in error["problem"] or "conventions" in error["location"]:
+            error["target"] = "outline"
     return NodeResult(
         "passed" if review.passed else "failed",
         updates={
             "errors": errors,
             "review_errors": errors,
+            "review_snapshot": dict(checked.get("parts", {}), outline=checked.get("outline")),
             "error_streak": 0,
             "last_check": "review",
             "review_attempts": node_context.context.get("review_attempts", 0) + 1,

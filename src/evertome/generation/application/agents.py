@@ -89,7 +89,10 @@ ROLE_DEFAULTS: dict[str, Any] = {"setting_sources": (), "max_turns": 500, "max_b
 
 
 def invalid_output(ctx: NodeContext, error: ValidationError, model: type[BaseModel]) -> NodeResult:
-    message = diagnostics(error, model)
+    return output_problem(ctx, diagnostics(error, model))
+
+
+def output_problem(ctx: NodeContext, message: str) -> NodeResult:
     return NodeResult(
         "error",
         attributes={"evertome.agent.validation": message},
@@ -114,7 +117,10 @@ def receives[OutputModel: BaseModel](
             except ValidationError as error:
                 return invalid_output(node_context, error, model)
             result = handler(node_context, parsed)
-            if node_context.context.get("output_failure"):
+            if (
+                node_context.context.get("output_failure")
+                and "output_failure" not in result.updates
+            ):
                 result.updates["output_failure"] = None
             return result
 

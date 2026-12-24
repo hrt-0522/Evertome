@@ -153,7 +153,11 @@ def check_candidates(services: BookServices, *, pending_review: bool = False) ->
         candidates.append((pages, problem, KEY_CONFLICT_REQUEST, "fix"))
     progress = services.progress.progress()
     held = (
-        {ch.id for ch in progress.chapters if review_returns.protected(services, ch, design)}
+        {
+            ch.id
+            for ch in [*progress.chapters, progress.cover]
+            if review_returns.protected(services, ch, design)
+        }
         if progress
         else set()
     )

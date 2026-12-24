@@ -16,6 +16,7 @@ from evertome.generation.application.agents import (
     check_command,
     design_of,
     ledger_text,
+    output_problem,
     receives,
     reviewer_protected,
     screen_edits,
@@ -190,7 +191,7 @@ def content_prompt(node_context: NodeContext) -> str:
         diff_path_of(node_context),
         fixer_report(node_context),
         previous_review(node_context, "content"),
-    ) + quality.instructions(node_context.context.get("measurements", {}))
+    ) + quality.instructions(node_context.context.get("measurements", {}), design_of(node_context))
 
 
 def citation_prompt(node_context: NodeContext) -> str:
@@ -201,7 +202,7 @@ def citation_prompt(node_context: NodeContext) -> str:
         diff_path_of(node_context),
         fixer_report(node_context),
         previous_review(node_context, "citations"),
-    )
+    ) + ("\n" + quality.CITATION_SCOPE if node_context.context.get("measurements") else "")
 
 
 def make_review_handler(name: str):
@@ -209,6 +210,28 @@ def make_review_handler(name: str):
     def handle(node_context: NodeContext, review: RevisionReview) -> NodeResult:
         item_id, attempt, round_number = position(node_context)
         saved = {**review.model_dump(), "passed": review.passed}
+        ctx = node_context.context
+        prior = (
+            rounds_of(node_context).round_file(item_id, attempt, round_number, "content")
+            if name == "citations"
+            else None
+        )
+        if (not prior or prior.get("passed")) and (
+            hint := quality.evidence_hint(
+                design_of(node_context), ctx.get("measurements", {}), name, saved
+            )
+        ):
+            # 査読の記録だけが不備。原稿の修正周を進めず同じ担当に返す。
+            rounds_of(node_context).save_round_file(
+                item_id,
+                attempt,
+                round_number,
+                f"{name}-invalid-{ctx.get('error_streak', 0)}",
+                dict(review=saved, problem=hint),
+            )
+            failure = output_problem(node_context, hint)
+            failure.updates["gate_problems"] = ["【査読】" + hint]
+            return failure
         rounds_of(node_context).save_round_file(
             item_id,
             attempt,

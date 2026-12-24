@@ -4,6 +4,7 @@ import json
 from typing import Any
 
 from evertome.generation.domain.design import CONTROL_RANGES
+from evertome.generation.domain.line_contract import GUIDE
 
 PAGE_RULES = """## 本文の HTML の書き方（ページの部品）
 
@@ -148,7 +149,9 @@ CITATION_IMPROVEMENTS = """- より適した資料の提案、補足すると親
 ORDER_GUIDE = """印の位置での実際の展開順を確認する。svg.position=before の図 → practice（問い、閉じた解答、閉じた補足）→ 残りの kinds 順（既定の図は after）。図で手順を確認してから解く指定なら同じ説明に before と paper を置く。svg.labels は順に接続し、末尾から branches 各項へ分かれる。排他的な場合を直列にしない。各枝に条件と処理を併記し図には設問の正解を載せない。
 解答内は practice.answer_order の既定 result-first なら result → why。途中式を先に読む指定なら reason-first で why に並べ替えた全項や途中式を書き、その後 result で結論。series の ascending-first は試行後の昇順列 → result → why を自動表示。series の変更値には入力単位、選択肢・結果には対象の単位（count は個）が自動で付く。誤答の原因を断定しない。本文の予告、直前の段落、図の構造、解答順、単位を要件と照合する。"""
 TRANSFER_GUIDE = (
-    ORDER_GUIDE
+    GUIDE
+    + "\n"
+    + ORDER_GUIDE
     + """
 選択肢は trials[].options だけに書き、本文・図注・question・補足に別の一覧を持たない。svg.description は図注・代替テキスト・SVG の題に使う完成文。作図指示を入れず、図を見なくても順序と関係が分かるように書く。video.description、fallback、why、result の説明文にも要件書の文体を適用する。ラベルや式・単位は簡潔に。数列は整数に不要な .0 を付けず本文と表示の桁をそろえる。
 practice は紙面と操作版の共通の出題元。condition と question に解くためのデータ・単位をそろえ、解答・途中計算は result と why に限る。fallback は解答後に読む読者向けの具体的な補足や別手順。編集指示、HTML、出題の再掲は禁止。章末では到達目標を初見の条件で使わせる。予想前の本文、見出し、条件、選択肢、図の初期表示に答えや正解だけの理由を漏らさない。選択肢は単位と表現をそろえる。想定した誤った解き方でも実際に計算し、正答と偶然一致する場合はデータを変える。並べ替えが課題なら未整列の入力を渡し、操作後も誤った順序で解くと違う結果になるか確認する。"""
@@ -175,13 +178,16 @@ INLINE_GUIDE = (
 )
 
 PRACTICE_PLACEMENT = (
-    ORDER_GUIDE
+    GUIDE
+    + "\n"
+    + ORDER_GUIDE
     + """
 数直線は当該節の series または number_line がある紙上課題でのみ案内する。凡例は観測点と別段で、値の印のない量まで描くと書かない。
 直後指定では対象の説明と印の間に別段落を挟まない。組み立て時に印から問い・条件・選択肢・答え・理由・補足が一度だけ生成される。本文は前提と導入にとどめ、同じ設問を言い換えて再掲したり、答え、別の解答欄や fallback を書き足したりしない。practice があれば宣言した節内の anchor を含む説明段落の </p> 直後、または設問の </li> 直前に <!--material:節ID:項目番号:mode--> を1回だけ置く。例 <!--material:1.1:1:compare-->。番号は points の1始まり。kinds の併用もこの印一つで展開する。初期条件・式・単位を段落とそろえ、併設する図を手で重ねて挿入しない。原稿に実装用のタグ、JS、イベント属性、外部読み込みを書かない。旧設計で practice がないときは既存の印を保ち、使えない教材には具体的な fallback を書く。"""
 )
 
 INLINE_REVIEW = (
+    "全体規約と部品の矛盾は構成担当に戻す。印の誤りは発生源ごとに、本文・【設計】・【組立】を分ける。"
     "数直線を使う各節で点と各指標の形、凡例、単位、位置が重なる初期値と移動後、JSなしの図を照合。条件・操作・観察の文体と予想前の制作指示にも注意。"
     "補足は本文にない手順・根拠・注意点があるか意味で比べる。補足の新情報や重複禁止が必須なら違反を errors にし、単に省くと読みやすいという提案だけなら improvements にする。"
     "明示要件に反する文体・精度、誤答、正解漏れ、出題や選択肢の重複・不一致、内部指示の露出、代替説明の欠落は errors に根拠を添える。単なる好み、指定のない同値の表示差や短いラベルの語尾は improvements に限り、再試行の理由にしない。"
