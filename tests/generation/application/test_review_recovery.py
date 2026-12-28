@@ -326,3 +326,24 @@ def test_machine_ownership_and_neutral_phrases():
         ("ch02", "assembly"),
         ("ch02", "outline"),
     ]
+
+
+async def test_findings_survive_when_the_other_reviewer_keeps_failing(book, run_plan):
+    """出典の検査が落ち続けても、内容の検査が見つけた設計の指摘は計画に届く。"""
+    s = open_book(book)
+    write_json_atomic(s.paths.meta_path, dict(name="打ち切り", simulate=True))
+    await run_plan(book)
+
+    def broken(options, prompt, services):
+        obj = respond(options, prompt, services)
+        title = options.output_format["schema"]["title"]
+        if title == "ContentReview" and "ch01" in prompt:
+            obj["errors"] = [issue("【設計】単位の誤り")]
+        return {"合わない": "形"} if title == "CitationReview" else obj
+
+    await run(book, "write", broken)
+    progress = s.progress.progress()
+    assert progress
+    ticket = progress.find("ch01").review_return
+    assert [e["problem"] for e in ticket["issues"]] == ["【設計】単位の誤り"]
+    assert next_graph(s) == "plan"

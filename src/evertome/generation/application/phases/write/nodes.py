@@ -36,7 +36,7 @@ from evertome.generation.domain.design import appendix_plan, cover_plan, practic
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import initial_entries
-from evertome.generation.domain.node_notes import Note, checked, note, noted, put_note
+from evertome.generation.domain.node_notes import Note, checked, note, noted, put_note, text_of
 from evertome.generation.domain.ports import ChapterRoundsRepository, ProgressRepository
 from evertome.workflow import NodeContext, NodeResult, Registry
 
@@ -334,9 +334,26 @@ def record_passed(node_context: NodeContext) -> NodeResult:
     )
 
 
+def finished_findings(node_context: NodeContext) -> list[dict[str, Any]]:
+    """関門まで進まずに終わった周で、終わっていた検査の指摘。"""
+    context = node_context.context
+    place = context["chapter_id"], int(context["attempt"]), int(context.get("round", 0))
+    return [
+        finding
+        for name in ("content", "citations")
+        for finding in returns.findings(
+            rounds_of(node_context).round_file(*place, name) or {}, name
+        )
+    ]
+
+
 def record_failed(node_context: NodeContext) -> NodeResult:
     """不合格を記録する。試行の上限に達したら要確認にして脇に置く（ほかの章を進める）。"""
     context = node_context.context
+    # 関門まで進んだ周は、関門が指摘を集めている。エラーで打ち切った周は、ここで集める
+    stopped = text_of(failure_of(context)) if context.get("failure_note") else ""
+    if stopped and (found := finished_findings(node_context)):
+        context = {**context, "review_issues": found}
     chapter_id = context["chapter_id"]
     store = store_of(node_context)
     services = services_of(node_context)
@@ -351,6 +368,7 @@ def record_failed(node_context: NodeContext) -> NodeResult:
         if context.get("review_issues"):
             reason = "；".join(
                 [
+                    *([stopped] if stopped else []),
                     *(returns.describe(e) for e in context["review_issues"]),
                     *(p for p in problems if not p.startswith(("【設計】", "【組立】"))),
                 ]
