@@ -13,7 +13,7 @@ pytestmark = needs_chromium
 def book_with_ledger(library):
     book = library.create("台帳の本", simulate=True)
     paths = write_two_chapter_book(book.root)
-    write_text(paths.draft_path("ch01"), "<p>外部記憶を使う。</p>")
+    write_text(paths.draft_path("ch01"), "<p>外部記憶を使う。1 つ目と一つ目。</p>")
 
     def entry(entry_id, kind, subject, value, status="decided"):
         return LedgerEntry(

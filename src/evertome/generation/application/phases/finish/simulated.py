@@ -42,9 +42,9 @@ def part_review(options: SimulatedRequest, prompt: str, services: BookServices) 
         )
         candidates.append(
             {
-                "kind": "用語",
-                "subject": "作り物の用語",
-                "value": "仕上げで決めた書き方",
+                "kind": "数値",
+                "subject": "作り物の数値",
+                "value": "仕上げで決めた値",
                 "avoid": [],
                 "basis": "作り物の根拠",
             }

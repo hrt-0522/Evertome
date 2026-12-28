@@ -968,6 +968,9 @@ export const en: Messages = {
     notYet: "Not polished yet",
     notYetHint:
       "Once every chapter is written, polishing starts with “Start polish” on the Overview. The report appears here when it's done.",
+    again: "Polishing will run again",
+    againHint:
+      "The plan changed, so the book is polished again once every chapter is ready. Below is the previous report ({{time}}).",
     human: "Findings for you to decide ({{count}})",
     noHuman: "No conflicts across chapters were found.",
     humanHint: "Each was added as a candidate to the Revisions list. To fix one, accept it on the Revisions page.",
