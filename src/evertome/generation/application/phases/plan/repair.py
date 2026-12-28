@@ -35,8 +35,36 @@ def view(node: NodeContext) -> Candidate | PlanRepository:
     return Candidate(data) if data else services_of(node).plan
 
 
+def about_conventions(error: Data) -> bool:
+    """本全体の決まりへの指摘か。"""
+    text = f"{error.get('location', '')} {error.get('problem', '')}"
+    return bool(re.search(r"conventions|全体規約|(?:本全体|全体)の決まり", text))
+
+
+def named_conventions(node: NodeContext, errors: list[Data]) -> set[int]:
+    """指摘が名指しした決まりの行。番号か、引いた言葉で探す。再計画で直せるのはここだけ。"""
+    texts = [
+        " ".join(str(e.get(key, "")) for key in ("location", "problem", "reason", "fix"))
+        for e in errors
+        if about_conventions(e)
+    ]
+    rules = Candidate(node.context["candidate"]).outline().conventions
+    found = {int(n) for text in texts for n in re.findall(r"conventions\[([0-9]+)\]", text)}
+    quotes = [
+        q for text in texts for q in re.findall(r"[「『`“\"]([^「」『』`“”\"]{3,})[」』`”\"]", text)
+    ]
+    found |= {i for i, rule in enumerate(rules) if any(quote in rule for quote in quotes)}
+    return {i for i in found if i < len(rules)}
+
+
+def asked_errors(node: NodeContext) -> list[Data]:
+    """この再計画が受けた指摘。章の査読から戻ったものと、いまの周のもの。"""
+    returned = [e for ticket in node.context["tickets"].values() for e in ticket["issues"]]
+    return returned + list(node.context.get("errors", []))
+
+
 def split_errors(node: NodeContext, errors: list[Data]) -> tuple[list[Data], list[Data]]:
-    """直せる指摘と、対象外の章だけへの指摘に分ける。
+    """直せる指摘と、再計画では直せない指摘に分ける。
 
     再計画では対象外の章を書き換えられない。道具の検査が増えると、前に確定した章にも指摘が付くので、
     それで対象の章の直しまで捨てない。
@@ -48,31 +76,46 @@ def split_errors(node: NodeContext, errors: list[Data]) -> tuple[list[Data], lis
     for error in errors:
         chapters = set(re.findall(r"ch[0-9]{2}", error["location"]))
         others = chapters and not chapters & set(node.context["tickets"])
-        (outside if others else ours).append(error)
+        # どの行か分からない決まりへの指摘は、再計画では直しようがない
+        fixed = about_conventions(error) and not named_conventions(node, [error])
+        (outside if others or fixed else ours).append(error)
     return ours, outside
 
 
 def scope(node: NodeContext) -> str:
     if not node.context.get("candidate"):
         return ""
+    rules = Candidate(node.context["candidate"]).outline().conventions
+    named = [rules[i] for i in sorted(named_conventions(node, asked_errors(node)))]
     return (
-        "\n実行査読からの再計画。変更できるのは次の章だけ。部・章のID、順、表紙に載る題、他章を保つ。対象外の改変が必要なら未解決として報告する。"
+        "\n実行査読からの再計画。変更できるのは次の章だけ。部・章のID、順、表紙に載る題、他章を保つ。"
         + "、".join(node.context["tickets"])
-        + "。指摘と修正の対応を確認する。全章が対象で構成に戻ったとき、自動規約のうち"
-        "表示に矛盾する行だけを除く。それ以外の規約・明示要件は変更しない。\n"
+        + "。unmet は、要件の約束をいまの部品で果たせないときだけに使う。"
+        "対象外を変えられないことは unmet に書かない。"
+        "指摘と修正の対応を確認する。全章が対象で構成に戻ったとき、自動規約のうち"
+        "表示に矛盾する行だけを除く。"
+        + (
+            "本全体の決まり（conventions）のうち、指摘が名指しした次の行は構成で直す。"
+            "行の数と順は保つ：" + "／".join(named) + "。"
+            if named
+            else ""
+        )
+        + "それ以外の規約・明示要件は変更しない。\n"
     )
 
 
 def merge_outline(node: NodeContext, outline: Outline) -> Data:
     ctx = node.context
     old = Candidate(ctx["candidate"]).outline()
-    if all(c.id in ctx["tickets"] for part in old.parts for c in part.chapters) and any(
+    whole = all(c.id in ctx["tickets"] for part in old.parts for c in part.chapters) and any(
         e["owner"] == "outline" for ticket in ctx["tickets"].values() for e in ticket["issues"]
-    ):
-        # 全章が対象でも、変更できる規約は既存の表示矛盾だけ。
-        kept = [x for x in old.conventions if not display_conflict(x)]
-        if kept != old.conventions and outline.conventions == kept:
-            old.conventions = kept
+    )
+    kept = [x for x in old.conventions if not display_conflict(x)]
+    if whole and kept != old.conventions and outline.conventions == kept:
+        old.conventions = kept  # 行を除けるのは、数直線の表示と矛盾するときだけ
+    elif len(outline.conventions) == len(old.conventions):
+        for i in named_conventions(node, asked_errors(node)):
+            old.conventions[i] = outline.conventions[i]
     for part in old.parts:
         incoming = next((p for p in outline.parts if p.id == part.id), None)
         if incoming:
