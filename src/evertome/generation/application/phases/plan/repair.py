@@ -8,6 +8,7 @@ from evertome.generation.application import review_returns as returns
 from evertome.generation.application.services import services_of
 from evertome.generation.domain.design import Outline, PartDetail
 from evertome.generation.domain.evidence import fingerprint
+from evertome.generation.domain.ledger import PLAN_DECIDED, render_ledger
 from evertome.generation.domain.line_contract import display_conflict
 from evertome.generation.domain.node_notes import note, put_note
 from evertome.generation.domain.ports import PlanRepository
@@ -101,6 +102,19 @@ def scope(node: NodeContext) -> str:
             else ""
         )
         + "それ以外の規約・明示要件は変更しない。\n"
+        + decided_later(node)
+    )
+
+
+def decided_later(node: NodeContext) -> str:
+    """計画のあとに、章・仕上げ・修正で決めたこと。計画で決めたことは、構成に書いてある。"""
+    entries = [e for e in services_of(node).ledger.entries() if e.decided_in != PLAN_DECIDED]
+    if not entries:
+        return ""
+    return (
+        "\n## 書き進めて決めたこと（決めごと台帳）\n\n"
+        "変更する章では、合格の条件・問い・解答・補足・図の文も、この決まりに合わせる。"
+        "指摘された所のほかに食い違う文があれば、一緒に直す。\n\n" + render_ledger(entries) + "\n\n"
     )
 
 
