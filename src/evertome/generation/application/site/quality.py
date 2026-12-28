@@ -245,19 +245,17 @@ series は各試行を初期列から独立に計算し、最後に小数第7位
 各問の targets の指標のみ順に actual（引用符なしの数値2個。他は空）を返す。
 両方の指標を各問に並べない。差分がなくても対象章全体を再検査する。
 {order}
-操作不能・未達・不足は errors に残す。未確認事項がない場合 limitations は空文字にする。
+操作不能・未達・不足と、合格に必要なのに確かめられなかったことは errors に残す。
+limitations は合否に使わない記録で、見ていない範囲や検査の限界だけを書く（なければ空文字）。
 """ + json.dumps(reports, ensure_ascii=False)
 
 
 def review_errors(chapter: str, tests: list[Data], content: Data, citations: Data) -> list[str]:
     errors = []
     for review in [content, citations]:
-        if (
-            not review.get("passed")
-            or not review.get("scope", "").strip()
-            or review.get("limitations", "").strip()
-        ):
-            errors.append("査読に未確認の範囲または誤りがある")
+        # limitations は検査の限界の記録。合格に必要な未確認は errors に入る（ADR 0125）
+        if not review.get("passed") or not review.get("scope", "").strip():
+            errors.append("査読に誤りがあるか、検査した範囲の記録がない")
     return errors + learning_errors(chapter, tests, content)
 
 
@@ -292,14 +290,16 @@ def learning_errors(chapter: str, tests: list[Data], content: Data) -> list[str]
 
 
 CITATION_SCOPE = (
-    "差分がなくても章全体の根拠を再確認。未確認なら limitations を残し、不明点を隠さない。"
+    "差分がなくても章全体の根拠を再確認。合格に必要な未確認は errors に入れ、"
+    "合否に関わらない検査の限界だけを limitations に残す。"
 )
 
 
-def evidence_hint(design: Data, reports: Data, name: str, review: Data) -> str:
+def evidence_hint(design: Data, reports: Data, name: str, review: Data, asked: bool) -> str:
+    """査読の記録に足りないもの。limitations があれば、errors との書き分けを 1 回だけ聞き直す。"""
     if not reports or not review["passed"]:
         return ""
-    if review["limitations"].strip() or not review["scope"].strip():
+    if (review["limitations"].strip() and not asked) or not review["scope"].strip():
         return CITATION_SCOPE
     if name == "citations":
         return ""

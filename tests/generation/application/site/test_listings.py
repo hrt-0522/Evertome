@@ -120,3 +120,13 @@ def test_real_engines_and_restrictions():
         "blank.py",
     ], errors
     assert "単色" in errors[-1]
+
+
+def test_output_keeps_the_indent_of_its_first_line(tmp_path):
+    paths = BookPaths(tmp_path)
+    (paths.code_dir / "ch01").mkdir(parents=True)
+    (paths.code_dir / "ch01" / "calls.py").write_text("print('  深さ')\n")
+    draft = "<p>calls.py</p><pre><code>print('  深さ')</code></pre>"
+    plan = dict(listings=[dict(file="calls.py", stdout="  深さ 1\n深さ 0\n", figures=[])])
+    html, errors = expand(paths, "ch01", plan, draft)
+    assert not errors and "<samp>  深さ 1\n深さ 0</samp>" in html

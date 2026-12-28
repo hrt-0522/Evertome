@@ -97,7 +97,7 @@ def expand(
                 f"<section {attrs}>",
                 block[0],
                 f"<p>{escape(spec.fallback)}</p>" if spec.fallback else "",
-                f"<details><summary>{summary}</summary><samp>{escape(preview.strip())}</samp></details></section>",
+                f"<details><summary>{summary}</summary><samp>{escape(preview.strip('\n'))}</samp></details></section>",
             ]
         )
         last = block.end()

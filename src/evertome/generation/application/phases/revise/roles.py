@@ -218,7 +218,11 @@ def make_review_handler(name: str):
         )
         if (not prior or prior.get("passed")) and (
             hint := quality.evidence_hint(
-                design_of(node_context), ctx.get("measurements", {}), name, saved
+                design_of(node_context),
+                ctx.get("measurements", {}),
+                name,
+                saved,
+                asked=bool(ctx.get("error_streak")),
             )
         ):
             # 査読の記録だけが不備。原稿の修正周を進めず同じ担当に返す。

@@ -86,7 +86,10 @@ class Review(BaseModel):
     checked_sources: list[CheckedSource] = Field(
         default_factory=list, description="出典の検査だけが使う。内容の検査は空"
     )
-    limitations: str = Field(default="", description="確かめられなかったこと（開けない資料など）")
+    limitations: str = Field(
+        default="",
+        description="検査の限界の記録（合否に使わない）。合格に必要な未確認は errors に入れる",
+    )
 
     @property
     def passed(self) -> bool:
