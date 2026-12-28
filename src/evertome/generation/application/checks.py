@@ -355,7 +355,7 @@ def check_chapter(
             paths, chapter_id, plan.detail, renderer, save=save_measurements
         )
     if plan.detail.get("quality_version"):
-        problems += quality.gaps(design)
+        problems += quality.gaps(design, chapter_id)
         if not build_problems:
             problems += quality.measure(
                 paths, chapter_id, plan.detail, renderer, save=save_measurements

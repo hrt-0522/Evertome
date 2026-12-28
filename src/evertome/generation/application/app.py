@@ -82,6 +82,16 @@ def has_revision_work(services: BookServices) -> bool:
     return store.next_accepted() is not None or bool(store.unjudged())
 
 
+def nothing_written(services: BookServices) -> bool:
+    """計画の未解決だけを理由に、すべての章が執筆前に止まっている。"""
+    progress = services.progress.progress()
+    return bool(
+        progress
+        and progress.chapters
+        and all(review_returns.awaiting_plan(chapter) for chapter in progress.chapters)
+    )
+
+
 def next_graph(services: BookServices) -> str:
     """Start が始めるグラフ。"""
     design = services.plan.latest_design()
@@ -105,6 +115,8 @@ def next_graph(services: BookServices) -> str:
         return WRITE_GRAPH
     if not writing_finished(services):
         return WRITE_GRAPH
+    if nothing_written(services):
+        return PLAN_GRAPH
     if not services.finish.completed():
         return FINISH_GRAPH
     return REVISE_GRAPH
@@ -115,6 +127,8 @@ def following(services: BookServices, graph: str, status: str) -> str | None:
     if status != "completed" or review_returns.stopped(services):
         return None
     upcoming = next_graph(services)
+    if graph == WRITE_GRAPH and nothing_written(services):
+        return None  # 同じ計画を自動で繰り返さない。人が始めたら計画からやり直す
     if graph == REVISE_GRAPH and (
         upcoming != PLAN_GRAPH
         or not settings_of(services).auto_revise

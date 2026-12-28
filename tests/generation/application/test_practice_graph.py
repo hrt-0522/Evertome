@@ -405,8 +405,9 @@ async def test_authoring_note_exhaustion_never_goes_to_writer(book, run_plan):
     assert len(attempts) == MAX_ROUNDS
     assert "【設計】" in open_book(book).plan.latest_design()["unresolved"][0]["problem"]
 
-    def forbidden(*args):
-        raise AssertionError("固定された設計を執筆役では直せない")
+    def forbidden(options, prompt, services):
+        assert chapter_in(prompt) != "ch01", "固定された設計を執筆役では直せない"
+        return respond(options, prompt, services)
 
     app = dataclasses.replace(book_app(book, WRITE_GRAPH), simulation_responder=forbidden)
     result = await make_runner(app, simulate=True, simulate_step=0).start(WRITE_GRAPH, {})

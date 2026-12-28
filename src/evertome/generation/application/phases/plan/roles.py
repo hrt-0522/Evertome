@@ -138,6 +138,7 @@ def review_prompt(node_context: NodeContext) -> str:
         context.get("review_errors", []),
         context.get("review_attempts", 0) + 1,
         list(still_points(store.details())),
+        context.get("declared", []),
     )
 
 
