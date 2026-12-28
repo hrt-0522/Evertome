@@ -75,6 +75,30 @@ async def test_an_old_assembly_finding_is_checked_again(book, run_plan, fixed, n
     assert s.progress.progress().find("ch01").status == status
 
 
+@pytest.mark.parametrize(("again", "status"), [(False, "passed"), (True, "needs_human")])
+async def test_a_cleared_assembly_finding_stays_cleared(book, run_plan, again, status):
+    """1 周目に直ったと答えた指摘は、本文の直しで 2 周目に入っても残りに戻らない。"""
+    s, _, agent = await failed_book(book, run_plan, ["【組立】表示", "【設計】単位"])
+    await run(book, "plan", agent)
+    prompts = []
+
+    def reviewer(options, prompt, services):
+        data = answering(agent, True)(options, prompt, services)
+        if options.output_format["schema"]["title"] == "ContentReview" and "ch01" in prompt:
+            prompts.append(prompt)
+            if len(prompts) == 1:
+                data["errors"] = [issue("本文の不足")]
+            else:
+                data["previous_error_checks"] = []
+                data["errors"] = [issue("【組立】表示")] if again else []
+        return data
+
+    await run(book, "write", reviewer)
+    asked = "## 前に出た【組立】の指摘"
+    assert asked in prompts[0] and asked not in prompts[1]
+    assert s.progress.progress().find("ch01").status == status
+
+
 def test_machine_findings_are_not_carried_over():
     old = dict(issue("【組立】手順か分岐が不一致"), owner="assembly", review="machine")
     seen = dict(issue("【組立】表示"), owner="assembly", review="content")
