@@ -201,7 +201,7 @@ INLINE_REVIEW = (
 LISTING_GUIDE = """## 掲載プログラムをその場で試す
 浮動小数点は途中で丸めない。表示時に桁数を固定し、stdout は末尾のゼロや改行も実行結果と一致させる。
 要件と到達目標から、読者が入力値を変えると違いを追える完全なプログラムを章の code と listings に設計する。新しい章では掲載する順に全例を listings に入れ、なければ []。file は章内で一意の短い英数字のファイル名、stdout は改行を含め再現できる期待出力、figures は保存する PNG 名を順に列挙する。浮動小数点は桁をそろえ、乱数は種を固定する。実測前の値を測定済みとは書かない。
-- .py は Python 3.12、NumPy 2.0、Matplotlib 3.8 の制限された数値計算。import numpy as np、import matplotlib.pyplot as plt、math、標準エラー用 sys が使える。図は fig.savefig("plot.png", dpi=120) の形で明示保存する。8枚・各辺2400px以内。ファイル、通信、端末、動的評価には依存しない。
+- .py は Python 3.12、NumPy 2.0、Matplotlib 3.8 の制限された環境。import できるのは numpy as np、matplotlib.pyplot as plt、math、collections（deque・Counter・defaultdict・OrderedDict）、heapq、bisect、random（種を固定）、標準エラー用 sys だけ。クラス・list・dict・set・内包表記・例外・yield・型の注記は使える。デコレータ・dataclass・typing・with・match・format()・input()・ファイル・time は使えない。属性は標準の list・dict・set・str のメソッドと、例の中で自分で定義した名前だけ。手順を説明する章では、データ構造を自然な形で書く。図は fig.savefig("plot.png", dpi=120) の形で明示保存する。8枚・各辺2400px以内。ファイル、通信、端末、動的評価には依存しない。
 - .sql は毎回空の SQLite から始める。列名と各行は「 | 」で区切る。.js はブラウザ API のない QuickJS で同期実行し console.log で示す。LLM や API は Python / JS で mock_api(入力) に置き換え、mock に固定の返信文字列を明記する。モックの応答を受け取った後の処理を実際に動かす。鍵や個人情報を含めない。
 - 本文では <p>…（example.py）</p> の直後に <pre><code>…</code></pre> を一つ置く。HTML エスケープを戻した全文が code/章ID/example.py と一致するようにする。抜粋や出力だけの例とは区別し、出力には samp を使う。原稿にはスクリプト、独自の実行部品を書かない。
 - 実行できない場合だけ fallback に理由と代替操作を指定し、独立に検証した出力を stdout に残す。その場合は verify/章ID/ファイル名.json に元ファイルの sha256 と stdout の2項目を記録する。検証できない値を作らない。"""

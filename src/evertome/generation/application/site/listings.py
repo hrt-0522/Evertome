@@ -15,7 +15,7 @@ from evertome.generation.domain.ports import Renderer
 
 SOURCE = re.compile(r"<pre\b[^>]*>\s*<code\b[^>]*>(.*?)</code>\s*</pre>", re.S)
 HERE = Path(__file__).parent
-PIN = "966a888860308c7659be98eab8ac08268216cd7cdb0e47a3855479a03f461c94"
+PIN = "eef856fb29d0ab68e5d7d0cf1536715e48d042c781f46522711127fc2f7b5750"
 
 
 def worker_bytes() -> bytes:

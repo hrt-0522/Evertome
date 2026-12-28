@@ -65,7 +65,7 @@ if statement.strip(): raise ValueError("SQL が完結していません")
 `;
 
 const python = String.raw`
-import io, contextlib, traceback, sys, math, builtins, json, base64, types
+import io, contextlib, traceback, sys, builtins, json, base64, types, importlib
 class Stream:
     def __init__(self, kind): self.kind = kind
     def write(self, text):
@@ -74,7 +74,10 @@ class Stream:
     def flush(self): pass
 
 def execute_lesson():
-    allowed = {"math": math, "sys": types.SimpleNamespace(stderr=sys.stderr)}
+    # 標準のモジュールは、決めた名前だけを写して渡す
+    allowed = {name: types.SimpleNamespace(**{k: getattr(importlib.import_module(name), k) for k in names})
+               for name, names in EXPORTS.items()}
+    allowed["sys"] = types.SimpleNamespace(stderr=sys.stderr)
     if "numpy" in packages:
         import numpy
         allowed["numpy"] = numpy
@@ -102,14 +105,19 @@ def execute_lesson():
             return [ast.copy_location(ast.Assign([ast.Name(a.asname or a.name, ast.Store())],
                 ast.Name("__module"+str(list(allowed).index(a.name)),ast.Load())),node)
                 for a in node.names]
+        def visit_ImportFrom(self, node):
+            module = "__module"+str(list(allowed).index(node.module))
+            return [ast.copy_location(ast.Assign([ast.Name(a.asname or a.name, ast.Store())],
+                ast.Attribute(ast.Name(module,ast.Load()),a.name,ast.Load())),node)
+                for a in node.names]
         def visit_Call(self,node):
             self.generic_visit(node)
             if isinstance(node.func,ast.Attribute) and node.func.attr=="savefig":
                 node.args.insert(0,node.func.value)
                 node.func=ast.Name("__capture",ast.Load())
             return node
-    safe = "print abs len zip range float int str bool enumerate list tuple dict sum min max round sorted all any".split()
-    env = {"__builtins__":{k:getattr(builtins,k) for k in safe}}
+    safe = "print abs len zip range float int str bool enumerate list tuple dict sum min max round sorted all any set frozenset reversed isinstance divmod map filter iter next ord chr repr hash object super pow __build_class__ Exception ValueError TypeError IndexError KeyError StopIteration ZeroDivisionError OverflowError RecursionError RuntimeError ArithmeticError LookupError NotImplementedError AssertionError".split()
+    env = {"__builtins__":{k:getattr(builtins,k) for k in safe},"__name__":"lesson"}
     env.update({"__module"+str(i):v for i,v in enumerate(allowed.values())})
     if mock: env["mock_api"] = lambda *args,**kwargs: mock
     if "matplotlib" in packages:

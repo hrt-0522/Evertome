@@ -20481,7 +20481,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/generation/application/site/lab_policy.py",
-   "summary": "掲載例の数値計算用 Python。生成時と独立 Worker で同じ構文を検査する。"
+   "summary": "掲載例の Python。生成時と独立 Worker で同じ構文を検査する。"
   },
   {
    "path": "evertome/generation/application/site/lessons.py",
