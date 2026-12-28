@@ -211,7 +211,7 @@ def recover_revision(s: BookServices, ctx: Data) -> None:
 
 def protected(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
     """自動改稿は、原稿で直せて検査時のままの章に限る。"""
-    if awaiting_plan(ch) and quality.gaps(design):
+    if awaiting_plan(ch) and quality.gaps(design, ch.id):
         return True
     r = ch.review_return
     return bool(

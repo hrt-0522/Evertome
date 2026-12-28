@@ -153,12 +153,17 @@ def load_design(node_context: NodeContext) -> NodeResult:
                 if returns.awaiting_plan(chapter):
                     chapter.status = "todo"
                     put_note(chapter, "")
-        if gaps := quality.gaps(design):
-            for chapter in [*progress.chapters, progress.cover]:
-                if chapter.status == "todo":
-                    chapter.status = "needs_human"
-                    put_note(chapter, gaps[0])
-                    chapter.note_values["plan_hold"] = True
+        for chapter in progress.chapters:
+            if chapter.status == "todo" and (gaps := quality.gaps(design, chapter.id)):
+                chapter.status = "needs_human"
+                put_note(chapter, gaps[0])
+                chapter.note_values["plan_hold"] = True
+        if progress.cover.status == "todo" and all(
+            returns.awaiting_plan(chapter) for chapter in progress.chapters
+        ):
+            progress.cover.status = "needs_human"
+            put_note(progress.cover, progress.chapters[0].note)
+            progress.cover.note_values["plan_hold"] = True
         store.save_progress(progress)
     ledger = services.ledger
     if not paths.ledger_path.exists():
