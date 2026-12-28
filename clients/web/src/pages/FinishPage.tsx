@@ -34,7 +34,15 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
 
       {report && (
         <>
-          <Finished completedAt={info?.state.completed_at ?? undefined} bookId={bookId} />
+          {info?.state.status === "pending" ? (
+            <Panel title={t("finish.again")}>
+              <p className="text-muted-foreground text-[13px]">
+                {t("finish.againHint", { time: formatDateTime(report.created_at) })}
+              </p>
+            </Panel>
+          ) : (
+            <Finished completedAt={info?.state.completed_at ?? undefined} bookId={bookId} />
+          )}
 
           <Panel title={t("finish.human", { count: report.human.length })}>
             {report.human.length === 0 ? (
