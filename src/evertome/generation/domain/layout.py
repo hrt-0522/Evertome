@@ -125,6 +125,10 @@ class BookPaths:
     def outline_path(self) -> Path:
         return self.design_dir / "outline.json"
 
+    @property
+    def unfinished_plan_path(self) -> Path:
+        return self.design_dir / "unfinished.json"
+
     def part_path(self, part_id: str) -> Path:
         return self.design_dir / "parts" / f"{part_id}.json"
 
