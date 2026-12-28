@@ -28,7 +28,7 @@
 | 元（AI_Agent_System_Textbook） | こちら | 状態 |
 | --- | --- | --- |
 | loop/check_chapter.py（機械の検査） | generation/application/checks.py | 移した。必須の見出しは設計書の節の番号から確かめる。見出しの番号、参考文献を本文に書かない、も確かめる |
-| scripts/build_site.py：出典番号、参考文献の一覧（2 行の形、日付を折り返さない） | generation/application/site/pages.py | 移した |
+| scripts/build_site.py：出典番号、参考文献の一覧（2 行の形、日付を折り返さない） | generation/application/site/pages.py | 移した。教材を差し込んだあとで番号を振り、教材の中の出典も一覧と照らす |
 | scripts/build_site.py：出典番号を直前の 1 文字・直後の句読点と一緒に改行しない範囲で包む | generation/application/site/pages.py | 移した |
 | scripts/build_site.py：左の目次（番号の列、部、今の章と節） | generation/application/site/pages.py | 移した |
 | scripts/build_site.py：付録 B（コードの一覧）・付録 D（参考文献の一覧）を作る | generation/application/site/appendix.py | 2026-11-09 に、どの本でも使える形で作った（下の「付録と表紙の本文」）。発行元ごとの分け方・五十音の並べ方は教科書に固有なので持ち込んでいない |

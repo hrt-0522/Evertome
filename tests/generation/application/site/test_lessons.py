@@ -741,6 +741,43 @@ def test_practice_follows_declared_paragraph(tmp_path):
     assert not issues and 'id="learn-1-1-1"' in html and "日なたでは" in html
 
 
+def test_citations_inside_materials_are_numbered(tmp_path):
+    """補足に付けた出典も、本文と同じ番号になり、参考文献の一覧に入る。"""
+    from evertome.generation.application.site.pages import build_chapter_page
+
+    services = lesson(tmp_path, svg=SVG)
+    paths = services.paths
+    outline = json.loads((paths.design_dir / "v001.json").read_text())["outline"]
+    detail, intro, marker = weather()
+    point = detail["sections"][0]["points"][0]
+    point["fallback"] = "雨なら路面に水滴が残る{{MORE}}。"
+    point["practice"]["trials"][0]["why"] = "雨が路面に落ちる{{MORE}}"
+    paths.draft_path("ch01").write_text(intro.replace("。", "{{DOC}}。") + marker)
+    refs = paths.references_path("ch01")
+    row = "MORE\t別の資料\t発行元 2026\thttps://example.com/more\t2026-12-28\t\n"
+    refs.write_text(refs.read_text().rstrip("\n") + "\n" + row)
+    page, problems = build_chapter_page(paths, outline, "ch01", detail)
+    assert problems == [] and "{{MORE}}" not in page
+    assert 'href="#ref-2">[2]</a>' in page and 'id="ref-2"' in page
+
+    refs.write_text(refs.read_text().replace("MORE", "OTHER"))
+    page, problems = build_chapter_page(paths, outline, "ch01", detail)
+    assert any("MORE" in p and "references.tsv" in p for p in problems)
+
+
+def test_numbers_are_not_put_inside_attributes_or_data():
+    from evertome.generation.application.site.pages import number_citations
+
+    data = '<img alt="図{{DOC}}"><script type="application/json">["{{DOC}}"]</script>'
+    assert number_citations("<p>文{{DOC}}</p>" + data, ["DOC"]).endswith(data)
+
+
+def test_page_checks_ignore_citation_numbers():
+    from evertome.generation.adapters.rendering.learning import compact
+
+    assert compact("回数は 3 回 [2]。") == compact("回数は 3 回{{MORE}}。") == "回数は3回。"
+
+
 @needs_tools("chromium")
 def test_compare_release_predict_before_feedback(tmp_path, reader):
     services = lesson(tmp_path, svg=SVG)
