@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 from evertome.common.files import read_json
-from evertome.generation.application.app import PHASE_LABELS, next_graph
+from evertome.generation.application.app import PHASE_LABELS, starting_graph
 from evertome.generation.application.revisions import revision_pages, revision_summary
 from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.domain.layout import BookPaths
@@ -116,7 +116,7 @@ def book_state(services: BookServices) -> dict[str, Any]:
     state: dict[str, Any] = {
         "本の名前": meta.name or paths.root.name,
         "作り物で動かす本": meta.simulate,
-        "次の Start で動くフェーズ": PHASE_LABELS.get(next_graph(services), ""),
+        "次の Start で動くフェーズ": PHASE_LABELS.get(starting_graph(services), ""),
     }
     progress = services.progress.progress()
     if progress is not None:

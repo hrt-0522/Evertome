@@ -4,6 +4,7 @@ import dataclasses
 from pathlib import Path
 
 from evertome.common.files import read_json, write_json_atomic
+from evertome.entrypoints.api.schemas.finish import FinishView
 from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
 from evertome.generation.application.app import (
     FINISH_GRAPH,
@@ -12,6 +13,7 @@ from evertome.generation.application.app import (
     next_graph,
     respond,
 )
+from evertome.generation.application.books import finish_view
 from evertome.generation.application.phases.finish.nodes import (
     batches_of,
     finisher_path,
@@ -111,3 +113,41 @@ def test_findings_are_split_into_batches_per_review_and_unreported_ones_stay_und
         (1, False),
     ]
     assert data["results"][1]["note"] == "仕上げエージェントの報告になかった"
+
+
+async def test_fixes_that_need_code_changes_go_to_the_revise_phase(book, run_plan):
+    """仕上げ役は code/ を直せない。本文の側だけを直して、コードとずれさせない。"""
+    paths = await written_book(book, run_plan)
+    prompts = []
+
+    def finding(problem, touches_code):
+        return dict(
+            kind="表記",
+            pages=["ch01"],
+            location="1.1",
+            problem=problem,
+            fix="そろえる",
+            touches_code=touches_code,
+        )
+
+    def agent(options, prompt, services):
+        title = options.output_format["schema"]["title"]
+        data = respond(options, prompt, services)
+        if title == "PartConsistencyReview" and data["findings"]:
+            data["findings"] = [finding("出力の文字の揺れ", True), finding("本文の揺れ", False)]
+        elif title == "FinisherReport":
+            prompts.append(prompt)
+            data["results"] = [
+                {**result, "done": False, "needs_code": True} for result in data["results"]
+            ]
+        return data
+
+    app = dataclasses.replace(book_app(book, FINISH_GRAPH), simulation_responder=agent)
+    await make_runner(app, simulate=True, simulate_step=0).start(FINISH_GRAPH, {})
+    assert "本文の揺れ" in prompts[0] and "出力の文字の揺れ" not in prompts[0]
+    result = read_json(paths.finish_report_path)
+    # 本物の仕上げの報告が、画面に出せる形のまま
+    FinishView.of(finish_view(open_book(book)))
+    revisions = open_book(book).revisions
+    problems = [revisions.find(item).problem for item in result["human_items"]]
+    assert "［1.1］出力の文字の揺れ" in problems and "［1.1］本文の揺れ" in problems

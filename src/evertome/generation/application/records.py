@@ -23,6 +23,8 @@ from evertome.generation.domain.ledger import (
     decided_conflicts,
     edit_entry,
     find_entry,
+    follow_plan,
+    initial_entries,
     merge_candidates,
     number_new_entries,
     reject_entry,
@@ -81,6 +83,15 @@ class Ledger:
         with self.lock.hold():
             number_new_entries(entries)
             self.repository.save(entries)
+
+    def behind(self, outline: dict[str, Any]) -> bool:
+        """計画で決めた項目が、いまの設計より古いか。"""
+        entries = self.all_entries()
+        return bool(entries) and follow_plan(entries, initial_entries(outline)) != entries
+
+    def follow(self, outline: dict[str, Any]) -> None:
+        with self.lock.hold():
+            self.save(follow_plan(self.all_entries(), initial_entries(outline)))
 
     def merge(
         self,

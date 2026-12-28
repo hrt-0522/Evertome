@@ -180,7 +180,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
                         ch.attempts = 0
                         put_note(ch, "")
                 elif prior:
-                    returns.reopen_for_new_tool(services, ch, design)
+                    returns.reopen(services, ch, design)
             kept = {page.id for page in progress.pages() if page.attempts}
             for chapter in old.pages():
                 if chapter.id not in kept and chapter.attempts:
@@ -206,6 +206,8 @@ def load_design(node_context: NodeContext) -> NodeResult:
     ledger = services.ledger
     if not paths.ledger_path.exists():
         ledger.save(initial_entries(design["outline"]))
+    elif ledger.behind(design["outline"]):
+        ledger.follow(design["outline"])
     counts = progress.counts()
     return NodeResult(
         "ready",
