@@ -159,7 +159,8 @@ def all_conflicts(candidate: LedgerCandidate, entries: list[LedgerEntry]) -> lis
 
 
 # 決定を置き換えてよい出どころ（計画と実行の章で決めたことは、人が置き換えるときだけ変える）
-REPLACEABLE_ORIGINS = ("仕上げ", "修正")
+FINISH_ORIGIN = "仕上げ"
+REPLACEABLE_ORIGINS = (FINISH_ORIGIN, "修正")
 
 
 def is_duplicate(candidate: LedgerCandidate, entries: list[LedgerEntry]) -> bool:

@@ -22,12 +22,12 @@ from evertome.generation.application.revisions import import_check_candidates
 from evertome.generation.application.services import BookServices, paths_of, services_of
 from evertome.generation.application.versioning import finish_message, record_version
 from evertome.generation.domain.layout import BookPaths
-from evertome.generation.domain.ledger import LedgerCandidate
+from evertome.generation.domain.ledger import FINISH_ORIGIN, LedgerCandidate
 from evertome.generation.domain.node_notes import Note, checked, note, noted, text_of
 from evertome.generation.domain.ports import BookFiles
 from evertome.workflow import NodeContext, NodeResult, Registry
 
-FINISH_DECIDED = "仕上げ"
+FINISH_DECIDED = FINISH_ORIGIN
 
 
 BATCH_SIZE = 25  # 仕上げエージェントの 1 セッションに渡す指摘の数の上限

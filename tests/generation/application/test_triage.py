@@ -33,15 +33,35 @@ def test_candidates_that_follow_the_book_are_approved_without_asking(tmp_path):
     paths = book_with_text(tmp_path, "ツールを呼ぶ。ツールの結果。ツールを選ぶ。道具。")
     open_book(paths.root).ledger.merge(
         "仕上げ",
-        [
-            candidate("tool", "ツール", ["道具"]),  # 多数派（3 対 1）に合わせる
-            candidate("新しい語", "評価スイート", ["評価の組"]),  # 本文に出てこない
-        ],
+        [candidate("tool", "ツール", ["道具"])],  # 多数派（3 対 1）に合わせる
         status="candidate",
     )
     report = triage_candidates(open_book(paths.root))
-    assert (len(report.approved), len(report.rejected)) == (2, 0)
+    assert (len(report.approved), len(report.rejected)) == (1, 0)
     assert all(status == "decided" for status, _ in statuses(paths).values())
+
+
+def test_finish_adds_wording_only_when_the_book_actually_varies(tmp_path):
+    # 出てこない言い方を先回りして禁じる決まりは、合格した章を落とすだけになる
+    paths = book_with_text(tmp_path, "評価スイートを使う。計算量は 3 回。")
+    ledger = open_book(paths.root).ledger
+    ledger.merge(
+        "仕上げ",
+        [
+            candidate("新しい語", "評価スイート", ["評価の組"]),
+            candidate("言い方だけ", "list は英字で書く", []),
+            candidate("回数", "3 回", []).model_copy(update={"kind": "数値"}),
+        ],
+        status="candidate",
+    )
+    # 修正は本文をそろえたあとに候補を出すので、揺れが残っていないのが正しい
+    ledger.merge("修正 R001", [candidate("直した語", "直した", ["直してない"])], status="candidate")
+    triage_candidates(open_book(paths.root))
+    result = statuses(paths)
+    assert result["新しい語"][0] == "rejected" and "ぶれていない" in result["新しい語"][1]
+    assert result["言い方だけ"][0] == "rejected"
+    assert result["回数"][0] == "decided"  # 事実は、出てくる回数では決めない
+    assert result["直した語"][0] == "decided"
 
 
 def test_candidates_against_a_clear_majority_are_rejected_to_keep_the_book(tmp_path):

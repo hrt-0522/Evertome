@@ -10,6 +10,8 @@
 2. 正反対の候補（片方の「使ってはいけない言い方」が、もう片方の正しい値に入っている）は、
    「使ってはいけない言い方」が原稿に少ないほうを承認し、もう片方を却下する（差が小さくても決める）
 3. 残りの候補は、
+   - 仕上げが足した書き方の決まりで、「使ってはいけない言い方」が原稿に 1 回も出てこない → 却下する
+     （いまぶれていないことを先回りして禁じると、決まりが増え、合格した章を落とす。ADR 0130）
    - 正しい値が数えられ、「使ってはいけない言い方」のほうが原稿にはっきり多い（CLEAR_MAJORITY 倍
      以上）→ 却下する（本の多数派の書き方を残す）
    - それ以外 → 承認する（差が小さければ、少ないほうを直す修正項目が機械の検査からできる）
@@ -36,13 +38,20 @@ from evertome.generation.application.services import BookServices
 from evertome.generation.domain.design import chapter_ids
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.ledger import (
+    FINISH_ORIGIN,
     REPLACEABLE_ORIGINS,
     LedgerEntry,
     LedgerError,
     all_conflicts,
     normalized,
 )
-from evertome.generation.domain.triage import CLEAR_MAJORITY, TriageReport, opposite, value_terms
+from evertome.generation.domain.triage import (
+    CLEAR_MAJORITY,
+    WORDING_KINDS,
+    TriageReport,
+    opposite,
+    value_terms,
+)
 
 
 class PhraseCounter:
@@ -131,6 +140,13 @@ def triage_candidates(services: BookServices) -> TriageReport:
             if entry.status != "candidate":
                 continue
             avoid = counter.avoid_count(entry)
+            if (
+                avoid == 0
+                and entry.kind in WORDING_KINDS
+                and entry.decided_in.startswith(FINISH_ORIGIN)
+            ):
+                reject(entry, "いまの原稿ではぶれていない。書き方の決まりを先回りして増やさない")
+                continue
             value = counter.value_count(entry)
             against_majority = (
                 entry.id not in winners
