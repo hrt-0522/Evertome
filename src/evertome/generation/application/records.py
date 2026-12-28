@@ -50,6 +50,7 @@ from evertome.generation.domain.revisions import (
     new_item,
     next_accepted,
     pick_item,
+    release_held,
     release_stale_fixing,
     set_status_by_human,
     start_fixing,
@@ -265,6 +266,15 @@ class Revisions:
         with self.lock.hold():
             items = self.items()
             released = release_stale_fixing(items, now=now_iso())
+            if released:
+                self.save(items)
+            return released
+
+    def release_held(self, blocked: set[str]) -> list[str]:
+        """章を待たせていた項目のうち、待つ章がなくなったものを採用に戻す。"""
+        with self.lock.hold():
+            items = self.items()
+            released = release_held(items, blocked, now=now_iso())
             if released:
                 self.save(items)
             return released

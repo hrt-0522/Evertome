@@ -33,7 +33,10 @@ from evertome.generation.application.phases.write import nodes as write_nodes
 from evertome.generation.application.phases.write import simulated as write_simulated
 from evertome.generation.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from evertome.generation.application.phases.write.roles import make_roles as make_write_roles
-from evertome.generation.application.revisions import import_set_aside_chapters
+from evertome.generation.application.revisions import (
+    import_set_aside_chapters,
+    release_held_items,
+)
 from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.application.validation import with_feedback
 from evertome.generation.domain.models import resolve_models
@@ -192,6 +195,7 @@ def automatic_revision(services: BookServices) -> bool:
     ):
         return False
     import_set_aside_chapters(services)
+    release_held_items(services)
     return has_revision_work(services)
 
 

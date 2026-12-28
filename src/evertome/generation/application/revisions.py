@@ -151,13 +151,24 @@ def check_candidates(services: BookServices, *, pending_review: bool = False) ->
     for key, pages in sorted(citation_key_conflicts(paths).items()):
         problem = f"出典のキー {key} が、ページによって別の URL を指している（{'、'.join(pages)}）"
         candidates.append((pages, problem, KEY_CONFLICT_REQUEST, "fix"))
-    progress = services.progress.progress()
-    held = (
-        {ch.id for ch in progress.pages() if review_returns.protected(services, ch, design)}
-        if progress
-        else set()
-    )
+    held = blocked_pages(services)
     return [candidate for candidate in candidates if not held.intersection(candidate[0])]
+
+
+def blocked_pages(services: BookServices) -> set[str]:
+    """設計か組み立てが直るまで、原稿だけを直してはいけない章。"""
+    progress = services.progress.progress()
+    design = services.plan.latest_design() or {}
+    return {
+        ch.id
+        for ch in (progress.pages() if progress else [])
+        if review_returns.protected(services, ch, design)
+    }
+
+
+def release_held_items(services: BookServices) -> list[str]:
+    """章が直るのを待っていた項目を、採用に戻す（人が採用し直さなくても直す）。"""
+    return services.revisions.release_held(blocked_pages(services))
 
 
 def set_aside_candidates(services: BookServices) -> list[Candidate]:
