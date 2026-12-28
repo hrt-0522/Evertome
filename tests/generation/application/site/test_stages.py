@@ -106,3 +106,59 @@ def test_broken_stage_stops_the_page(tmp_path):
 def test_machine_check_measures_stages(tmp_path, name):
     services, _ = with_stages(tmp_path, EXAMPLES[name])
     assert machine_check(services, "ch01") == []
+
+
+NARROW = dict(
+    title="順に見る",
+    description="いま見ている所を見てください。",
+    controls=[dict(name="n", label="個数", values=[4, 20], unit="個")],
+    legend=[dict(role="now", meaning="いま見る値")],
+    source="""
+step("はじめ", row("列", list(range(100, 100 + n))))
+for i in range(n):
+    step(f"{i} 番を見る", row("列", list(range(100, 100 + n)), mark={i: "now"},
+         at={"i": i} if i % 2 else {}))
+step("グラフ", chart("線", {"y": [(i, i * i) for i in range(n)]},
+     {"点あ": (3, 9), "点い": (3, 9), "点う": (3, 9.1)}, "x", "y"),
+     table("表", [[16384, "O(log n)", 128]] * 2, columns=["値", "書き方", "別の値"]))
+""",
+)
+
+
+def test_narrow_screen_follows_the_current_place(tmp_path):
+    services, detail = with_stages(tmp_path, NARROW)
+    # 同じ座標の点の名札も重ならない（幅 320 と 900 で測る）
+    assert quality.measure_stages(services.paths, "ch01", detail, BrowserRenderer()) == []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport=dict(width=390, height=900), reduced_motion="reduce")
+        page.goto(services.paths.page_path("ch01").as_uri())
+        stage = page.locator(".stage")
+        stage.get_by_label("個数").fill("1")
+        assert "20個" in stage.locator("summary").inner_text()
+        assert stage.locator("details li").count() == 22
+        button = stage.get_by_role("button", name="進む")
+        tops = set()
+        for _ in range(20):
+            button.click()
+            tops.add(round(button.bounding_box()["y"]))
+            area = stage.locator(".stage-scroll").bounding_box()
+            now = stage.locator(".item.now").bounding_box()
+            assert area["x"] - 1 <= now["x"] and now["x"] + now["width"] <= (
+                area["x"] + area["width"] + 1
+            )
+        assert len(tops) == 1  # 名札が出入りしても、ボタンは動かない
+        button.click()
+        picture = stage.locator("svg[role=img]")
+        assert picture.evaluate("s => s.parentElement.scrollWidth <= s.parentElement.clientWidth")
+        scale = picture.evaluate("s => s.getBoundingClientRect().width / s.viewBox.baseVal.width")
+        assert scale == pytest.approx(1, abs=0.02)
+        for cell in stage.locator("tbody td").all():
+            assert (
+                cell.evaluate(
+                    "c => { const r = document.createRange(); r.selectNodeContents(c);"
+                    " return r.getClientRects().length; }"
+                )
+                == 1
+            )
+        browser.close()

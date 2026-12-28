@@ -29,16 +29,39 @@ from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.line_contract import LEGEND, display_conflict
 from evertome.generation.domain.series import missing_line
 
+LINE = 14  # 手順図の 1 行の幅（全角の文字の数）
+WORD = re.compile(r"[!-~]+|.")  # 数・式・英語の語は途中で折らない
+NOT_FIRST = "、。，．）」』】・ー％ぁぃぅぇぉっゃゅょァィゥェォッャュョ"
+
+
+def text_width(text: str) -> float:
+    return sum(0.6 if char.isascii() else 1 for char in text)
+
+
+def wrapped(text: str) -> list[str]:
+    """手順図の行。数や語の途中と、句読点の前では折らない。1 行より長い語だけは途中で折る。"""
+    lines = [""]
+    for word in WORD.findall(text):
+        if text_width(lines[-1] + word) > LINE and word not in NOT_FIRST:
+            if lines[-1].strip():
+                lines.append("")
+            while text_width(word) > LINE:
+                size = int(LINE / 0.6)
+                lines[-1:] = [word[:size], ""]
+                word = word[size:]
+        lines[-1] += word
+    return [line.strip() for line in lines if line.strip()]
+
 
 def diagram(paths: BookPaths, name: str, spec: Diagram) -> str:
-    """全角で一行14文字。箱の高さと矢印の位置を行数から決める。"""
+    """箱の高さと矢印の位置を行数から決める。"""
     y = 8
     elements = []
     for index, label in enumerate(spec.labels):
         if index:
             elements.append(f'<path d="M160 {y}v22m-6 -6 6 6 6 -6" stroke="#15645e" fill="none"/>')
             y += 26
-        lines = [label[i : i + 14] for i in range(0, len(label), 14)]
+        lines = wrapped(label)
         height = 18 + len(lines) * 24
         elements.append(
             f'<rect x="6" y="{y}" width="308" height="{height}" rx="9" fill="#e4f4ef"/>'
@@ -52,7 +75,7 @@ def diagram(paths: BookPaths, name: str, spec: Diagram) -> str:
         trunk = y + 12
         y += 24
         for label in spec.branches:
-            lines = [label[i : i + 14] for i in range(0, len(label), 14)]
+            lines = wrapped(label)
             height = 18 + len(lines) * 24
             middle = y + height // 2
             elements.append(

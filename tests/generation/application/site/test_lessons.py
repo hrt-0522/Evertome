@@ -148,8 +148,13 @@ def test_editor(tmp_path, reader):
     for source, result in [
         ("a = 2\nprint(a * 3)", "6"),
         ("print(-5 // 2)", "-3"),
-        ("print(1 // 0)", "エラー"),
-        ("fetch(document.cookie)", "エラー"),
+        ("print(1 // 0)", "エラー：1 行目。0 では割れません。"),
+        ("a = 99999\nprint(a * a)", "エラー：2 行目。扱えるのは 9 桁までの整数です。"),
+        (
+            "fetch(document.cookie)",
+            "エラー：1 行目。この欄で使えるのは、"
+            "整数の代入・+ - * // を 1 回・print・while True: です。",
+        ),
         ("while True:\n    pass", "時間切れ"),
         ("while True:\n    print(1)", "出力上限"),
     ]:
@@ -916,3 +921,15 @@ def test_same_question_in_two_explanations_is_judged_with_its_conditions(tmp_pat
         trial["condition"] += "（件数は2倍）"
     _, problems = insert(BookPaths(tmp_path), "ch01", detail, body, None)
     assert problems == []
+
+
+def test_diagram_breaks_lines_between_words(tmp_path):
+    from evertome.generation.application.site.lessons import wrapped
+
+    text = "先頭から数えて次の場所は 1024 番地 + 5 × 8 バイト。O(log n) になる"
+    lines = wrapped(text)
+    assert "".join(lines).replace(" ", "") == text.replace(" ", "")
+    assert any("1024" in line for line in lines) and any("O(log" in line for line in lines)
+    assert not any(line[0] in "、。）" for line in lines)
+    assert wrapped("短い文") == ["短い文"]
+    assert "".join(wrapped("a" * 60)) == "a" * 60 and max(map(len, wrapped("a" * 60))) <= 24
