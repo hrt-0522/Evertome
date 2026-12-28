@@ -148,7 +148,7 @@ def fixer_protected(node_context: NodeContext) -> list[Path]:
     others = (
         [
             path
-            for ch in [*progress.chapters, progress.cover]
+            for ch in progress.pages()
             if ch.id not in node_context.context["pages"]
             for path in (
                 paths.chapter_dir(ch.id),

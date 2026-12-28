@@ -20,7 +20,7 @@ from typing import Any
 
 from evertome.generation.application.site import appendix, lessons, listings
 from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, chapter_numbers
-from evertome.generation.domain.layout import COVER_ID, BookPaths
+from evertome.generation.domain.layout import COVER_ID, BookPaths, is_appendix
 
 CITATION = re.compile(r"\{\{([A-Za-z0-9][A-Za-z0-9_.-]*)\}\}")
 
@@ -200,10 +200,6 @@ def chapter_links(paths: BookPaths, outline: dict[str, Any]) -> list[ChapterLink
         for item in outline.get("appendices", [])
     ]
     return chapters + appendices
-
-
-def is_appendix(page_id: str) -> bool:
-    return page_id.startswith("app")
 
 
 def page_label(link: ChapterLink) -> str:

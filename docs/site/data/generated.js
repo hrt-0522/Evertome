@@ -20836,10 +20836,13 @@ window.TC_DOCS.generated = {
    "fields": [
     "design_version: str",
     "chapters: list[ChapterProgress]",
+    "appendices: list[ChapterProgress]",
     "cover: ChapterProgress"
    ],
    "methods": [
     "find(chapter_id)",
+    "pages()",
+    "next_page()",
     "chapters_settled()",
     "next_todo()",
     "counts()",

@@ -337,6 +337,8 @@ async def apply_change(
     with services.lock.hold():
         old_progress = services.progress.progress()
         progress = build_progress(new_design, version_name, None)
+        if old_progress:  # 付録は章の書き直しと関わらない
+            progress.appendices = old_progress.appendices
         previous = (
             {chapter.id: chapter for chapter in old_progress.chapters} if old_progress else {}
         )

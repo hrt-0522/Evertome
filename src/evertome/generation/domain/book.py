@@ -139,6 +139,7 @@ class ChapterProgress(BaseModel):
 
 COVER_TITLE = "表紙の本文"
 COVER_PART = "front"
+APPENDIX_PART = "appendix"
 
 
 def new_cover(plan_digest: str = "") -> ChapterProgress:
@@ -151,6 +152,8 @@ def new_cover(plan_digest: str = "") -> ChapterProgress:
 class Progress(BaseModel):
     design_version: str
     chapters: list[ChapterProgress]
+    # 付録。全章のあと、表紙の前に、章と同じ試行で書く。章の数には入らない（ADR 0126）
+    appendices: list[ChapterProgress] = Field(default_factory=list)
     # 表紙の本文（#80）。全章が「これから」でなくなってから、章と同じ試行で書く。
     # 章の数（counts）や次の章（next_todo）には入らない。表紙の工程より前の progress.json にはない
     cover: ChapterProgress = Field(default_factory=new_cover)
@@ -158,10 +161,20 @@ class Progress(BaseModel):
     def find(self, chapter_id: str) -> ChapterProgress:
         if chapter_id == COVER_ID:
             return self.cover
-        for chapter in self.chapters:
+        for chapter in [*self.chapters, *self.appendices]:
             if chapter.id == chapter_id:
                 return chapter
         raise KeyError(f"進み具合に {chapter_id} がありません")
+
+    def pages(self) -> list[ChapterProgress]:
+        """書くページのすべて（章・付録・表紙。書く順）。"""
+        return [*self.chapters, *self.appendices, self.cover]
+
+    def next_page(self) -> ChapterProgress | None:
+        """次に書くページ。素材待ちの章が残るあいだは、付録と表紙に進まない。"""
+        if (chapter := self.next_todo()) or not self.chapters_settled():
+            return chapter
+        return next((p for p in [*self.appendices, self.cover] if p.status == "todo"), None)
 
     def chapters_settled(self) -> bool:
         """書く章が残っていないか（全章が合格か要確認。素材待ちの章も残っているうちに入る）。"""

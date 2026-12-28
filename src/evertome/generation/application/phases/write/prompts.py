@@ -34,7 +34,7 @@ from evertome.generation.application.stage_guide import (
     STAGE_WRITING,
 )
 from evertome.generation.domain.design import TOC_MARKER, page_number
-from evertome.generation.domain.layout import COVER_ID, figure_number
+from evertome.generation.domain.layout import COVER_ID, figure_number, is_appendix
 
 ROUNDS_NOTE = "1 回の試行は最大 {rounds} 周（書く → 検査 → 直す → 検査）。"
 
@@ -80,6 +80,15 @@ COVER_RULES = """## 表紙の本文を書くとき（今回の対象は章では
 - 節は 0.1〜0.3 の 3 つ。0.3 は見出しのあとに `{toc}` とだけ書く。目次はプログラムがここに部と章の一覧を差し込むので、自分で章の一覧を書かない
 - 章の中身を先回りして説明しない。表紙は「何を・どの順で・何のために」と全体像だけを伝える
 - 事実の主張をするなら、章と同じく出典を付ける（なければ、出典の要らない書き方にする）"""
+
+
+APPENDIX_RULES = """## 付録を書くとき（今回の対象は章ではない）
+
+- 付録は、章のあとに置く資料のページ。読者は要るときに引く。下の設計の scope に書いたことを、全部載せる
+- 全章の原稿（`manuscript/ch*/draft.html`）とコード（`code/`）を先に読む。本文が「付録 {letter}」に任せたことに答え、本文と食い違わないようにする
+- 見出しは {letter}.1 から始める（h2 は「{letter}.2　題」、h3 は「{letter}.2.1　題」、id は `s{letter}-2`）。{letter}.1 は設計にある使い方の節。そのあとの節は scope に合わせて自分で立てる
+- 手順はそのまま実行できる順に、一覧は表で書く。動く図・練習問題・図は要らない
+- 次の印だけの行を置くと、その位置にプログラムが一覧を差し込む。同じ一覧を自分で書かない：`<!--CODE-INDEX-->`（全章のコードのファイル）、`<!--ALL-REFERENCES-->`（全章の参考文献をまとめた一覧）、`<!--GLOSSARY-->`（用語集）"""
 
 
 def page_file(page_id: str) -> str:
@@ -191,6 +200,8 @@ def writer_prompt(
             + (
                 "これは章ではなく、表紙の本文です（見出し・図のキャプションの番号は 0）。"
                 if cover
+                else f"これは章ではなく、付録 {number} です（見出しの番号は {number}.1 から）。"
+                if is_appendix(chapter_id)
                 else f"この章は第 {number} 章です（見出し・図のキャプションの番号は {number}。"
                 f"{chapter_id} はファイル名にだけ使う）。"
             )
@@ -198,6 +209,7 @@ def writer_prompt(
             + "この回が終わると、ループが内容の検査役と出典の検査役を別のセッションとして動かし、関門が合否を決めます。",
             previous_section(previous),
             COVER_RULES.replace("{toc}", TOC_MARKER) if cover else "",
+            APPENDIX_RULES.format(letter=number) if is_appendix(chapter_id) else "",
             chapter_context(plan),
             "## 決めごと台帳（ほかの章で決めたこと。必ず守る）\n\n"
             "ここにある正しい値で書き、「使ってはいけない言い方」は本文にも図にも書かない（機械の検査が止める）。\n\n"
@@ -209,7 +221,7 @@ def writer_prompt(
             PRACTICE_PLACEMENT,
             WRITER_STEPS.format(check_command=check_command),
             PAGE_RULES.format(chapter_id=chapter_id, number=number),
-            FIGURE_RULES.format(number2=file_number),
+            "" if is_appendix(chapter_id) else FIGURE_RULES.format(number2=file_number),
             ASSET_RULES.format(summary=assets) if assets else "",
             code_rules(chapter_id, verified),
             STYLE_RULES.format(style=style),
