@@ -1,20 +1,16 @@
 """検査用 Chromium。外のページは開かず、組み立てと同じ Worker だけを実行する。"""
 
-import hashlib
 import json
-import os
 import sys
-import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
-from urllib.request import urlopen
 
 from playwright.sync_api import Route, sync_playwright
 
+from evertome.generation.adapters.rendering.lab_runtime import LOCK, lab_file
+
 ROOT = "https://lesson.invalid/"
-LIMIT = 25 * 1024 * 1024
-LOCK = json.loads(Path(__file__).with_name("lab-runtime.json").read_text(encoding="utf-8"))
 RUN = """({source, language, mock}) => new Promise(resolve => {
   const w = new Worker('/lab-worker.js');
   let out="", err="", png=[], timer;
@@ -59,32 +55,8 @@ RUN = """({source, language, mock}) => new Promise(resolve => {
 
 
 def assets(offline: bool) -> dict[str, bytes]:
-    folder = Path(os.environ.get("EVERTOME_LAB_RUNTIME", Path.home() / ".cache/evertome/lab-v1"))
-
-    def read(name: str) -> bytes:
-        url, raw, expected = LOCK[name]
-        file = folder / name
-        if not file.exists():
-            if offline or "EVERTOME_LAB_RUNTIME" in os.environ:
-                raise ValueError(f"検査環境に {name} がありません")
-            with urlopen(url, timeout=60) as response:
-                data = response.read(LIMIT + 1)
-            if len(data) > LIMIT or hashlib.sha256(data).hexdigest() != raw:
-                raise ValueError(f"{name} の取得時の指紋が不一致")
-            if name.endswith(".mjs"):
-                data = data.replace(b'"@jitl/quickjs-ffi-types"', b'"./types.mjs"')
-            folder.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile(dir=folder, delete=False) as tmp:
-                tmp.write(data)
-            Path(tmp.name).replace(file)
-        with file.open("rb") as f:
-            content = f.read(LIMIT + 1)
-        if hashlib.sha256(content).hexdigest() != expected:
-            raise ValueError(f"{name} の検査用の指紋が不一致")
-        return content
-
     with ThreadPoolExecutor(max_workers=5) as pool:
-        return dict(zip(LOCK, pool.map(read, LOCK), strict=True))
+        return dict(zip(LOCK, pool.map(lambda name: lab_file(name, offline), LOCK), strict=True))
 
 
 def check(job: dict[str, Any]) -> list[str]:

@@ -3,9 +3,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 
+from evertome.entrypoints.api.book_pages import site_headers
 from evertome.entrypoints.api.deps import (
     ApiContext,
     Context,
@@ -310,15 +311,15 @@ def stop_loop(ctx: Context, book_id: str) -> LoopStatus:
 
 
 @router.get("/books/{book_id}/site/{file_path:path}", include_in_schema=False)
-def book_site(ctx: Context, book_id: str, file_path: str) -> FileResponse:
-    """書き出した本（site/）を開く。本のフォルダの site/ の外は見せない。"""
+def book_site(ctx: Context, request: Request, book_id: str, file_path: str) -> FileResponse:
+    """書き出した本（site/）を開く。site/ の外は見せない。ページのできることは ADR 0123。"""
     site_dir = ctx.book_or_404(book_id).paths.site_dir.resolve()
     target = (site_dir / (file_path or "index.html")).resolve()
     if target.is_dir():
         target = target / "index.html"
     if not target.is_relative_to(site_dir) or not target.is_file():
         raise HTTPException(404, "ありません")
-    return FileResponse(target, headers={"Cache-Control": "no-store"})
+    return FileResponse(target, headers=site_headers(request, book_id, target.name))
 
 
 @router.get("/books/{book_id}/documents")

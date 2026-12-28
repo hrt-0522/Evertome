@@ -26,6 +26,7 @@ from pathlib import Path
 from evertome.common.environment import PREFIX, setting
 from evertome.entrypoints.bootstrap import (
     book_app,
+    lab_file,
     make_access,
     make_backup_repositories,
     make_delivery,
@@ -258,6 +259,7 @@ def serve(
         evaluations=make_evaluations(library.books_dir),
         job_queue=make_job_queue(library.books_dir),
         inline_worker=with_worker,
+        lab_file=lab_file,
         **make_access(library.books_dir),
     )
     app.state.api.discover = discover

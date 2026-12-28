@@ -19596,6 +19596,10 @@ window.TC_DOCS.generated = {
    "summary": "画面のサーバー：画面の配信と、ルーターの組み立て。"
   },
   {
+   "path": "evertome/entrypoints/api/book_pages.py",
+   "summary": "本のページと、掲載コードの実行環境を配るときの決まり（ADR 0123）。"
+  },
+  {
    "path": "evertome/entrypoints/api/deps.py",
    "summary": "ルーターが共通に使うもの：サーバー 1 つぶんの部品（ApiContext）と、FastAPI の依存関係。"
   },
@@ -20050,6 +20054,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/adapters/rendering/lab.py",
    "summary": "検査用 Chromium。外のページは開かず、組み立てと同じ Worker だけを実行する。"
+  },
+  {
+   "path": "evertome/generation/adapters/rendering/lab_runtime.py",
+   "summary": "掲載コードの実行環境（Pyodide・QuickJS）のファイル。検査と画面のサーバーが同じものを使う。"
   },
   {
    "path": "evertome/generation/adapters/rendering/learning.py",

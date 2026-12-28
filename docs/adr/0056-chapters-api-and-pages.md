@@ -16,7 +16,7 @@
 1. 章を API の資源にする。`GET /books/{book_id}/chapters`（`list_chapters`）は、設計書の並び順で区切って返し、状態（`passed`・`needs_human`・`todo`・`waiting`＝素材待ち）・試行の数・言葉（ID・題・最後の結果）でサーバーが絞り込む。状態ごとの数は絞り込みによらず本の全部を返す。`GET /books/{book_id}/chapters/{chapter_id}`（`get_chapter`）は、章の今の様子・周ごとの判定・この章を直す修正項目を返す。ない章は 404（`chapter_missing`）
 2. 周ごとの判定は `write/rounds/` のファイル（執筆役の要約・内容の検査・出典の検査・コードの検証）を読んで、合否・要約・合格を止めた指摘の形にそろえる。判定がまだの周は null
 3. 画面は一覧の型の「章」（`/books/{b}/chapters`）と、詳細の型の章 1 つ（`/books/{b}/chapters/{chapter}/{tab}`）。タブは「原稿」「試行と判定」「修正項目」。タブのない URL は原稿へ移す。左の案内では、章 1 つにいるときも「章」を今ここにする
-4. 原稿のタブは、成果物の章のページ（`site/chapters/<章>.html`）を枠（iframe）で見せる。枠には `sandbox="allow-scripts allow-popups"` を付け、本のページのスクリプトが画面に触れないようにする
+4. 原稿のタブは、成果物の章のページ（`site/chapters/<章>.html`）を枠（iframe）で見せる。枠には `sandbox="allow-scripts allow-popups"` を付け、本のページのスクリプトが画面に触れないようにする（枠の設定は [0123](0123-book-pages-in-screen.md) で上書き）
 5. トレースのタブは、トレースを仕事の単位で切ってから（#348・#349）足す。実行の「本の状態」タブは、観測の画面がそろうまで残す（ui.md 11 節）
 6. 章の控えは、本の知らせ・実行の知らせ・修正項目の知らせで読み直す（[0050](0050-query-cache-invalidated-by-events.md)。表は `web/src/api/queries.ts`）
 

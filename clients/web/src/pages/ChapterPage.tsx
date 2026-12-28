@@ -122,8 +122,9 @@ function DraftTab({ bookId, chapter }: { bookId: string; chapter: ChapterItem })
       <iframe
         title={t("chapter.draftTitle", { title: chapter.title || chapter.id })}
         src={href}
-        // 本のページは図や数式のためにスクリプトを動かすが、画面（同じオリジン）には触らせない
-        sandbox="allow-scripts allow-popups"
+        // 図とコードの Worker は同じ送り元でないと動かない。動かせるスクリプトと通信先は、
+        // サーバーが本のページに付ける CSP で道具のファイルだけにしている（ADR 0123）
+        sandbox="allow-scripts allow-same-origin allow-popups"
         className="border-border bg-card h-[70vh] w-full rounded-lg border"
       />
     </div>
