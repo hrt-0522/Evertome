@@ -84,3 +84,18 @@ def test_appendix_pages_cover_and_code_are_built(tmp_path):
     (paths.code_dir / "ch01" / "loop.py").unlink()
     build_all_pages(paths, OUTLINE)
     assert not (paths.site_dir / "code" / "ch01").exists()
+
+
+def test_citations_point_into_the_list_of_all_references(tmp_path):
+    """全章の一覧があるページでは、本文の番号もその一覧の番号。章末の一覧は重ねない。"""
+    paths = make_book(tmp_path)
+    draft = paths.draft_path("appA")
+    write(draft, "<p>早見表{{DOC-B}}と本文{{DOC-A}}。</p>" + draft.read_text(encoding="utf-8"))
+    row = "DOC-B\t資料 B\t発行元\thttps://b.example\t2026-11-09\n"
+    first = paths.references_path("ch01").read_text(encoding="utf-8")
+    write(paths.references_path("appA"), first + row)
+    build_all_pages(paths, OUTLINE)
+    page = paths.page_path("appA").read_text(encoding="utf-8")
+    assert page.index('href="#ref-2">[2]') < page.index('href="#ref-1">[1]')
+    assert page.count('id="ref-1"') == page.count('id="ref-2"') == 1
+    assert 'id="references"' not in page and "{{" not in page

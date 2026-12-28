@@ -394,14 +394,16 @@ def page_references(paths: BookPaths, page_id: str) -> tuple[list[Reference], li
     return read_references(references_file.read_text(encoding="utf-8"))
 
 
+def page_entries(paths: BookPaths, outline: dict[str, Any]) -> list[appendix.PageEntry]:
+    return [appendix.PageEntry(link.id, page_label(link)) for link in chapter_links(paths, outline)]
+
+
 def fill_generated_lists(paths: BookPaths, outline: dict[str, Any], fragment: str) -> str:
     """付録の原稿の印の位置に、プログラムで作る一覧を差し込む。"""
     markers = (appendix.CODE_INDEX_MARKER, appendix.ALL_REFERENCES_MARKER, appendix.GLOSSARY_MARKER)
     if not any(marker in fragment for marker in markers):
         return fragment
-    pages = [
-        appendix.PageEntry(link.id, page_label(link)) for link in chapter_links(paths, outline)
-    ]
+    pages = page_entries(paths, outline)
     if appendix.CODE_INDEX_MARKER in fragment:
         fragment = fragment.replace(appendix.CODE_INDEX_MARKER, appendix.code_index(paths, pages))
     if appendix.ALL_REFERENCES_MARKER in fragment:
@@ -448,7 +450,14 @@ def build_chapter_page(
         for key in cited_keys(body)
         if key not in listed and key not in cited_keys(fragment)
     )
-    body, has_references = citations_and_references(body, references)
+    if appendix.ALL_REFERENCES_MARKER in draft:
+        # 本文の番号も、全章の一覧の番号にそろえる。同じ一覧を章末に重ねない
+        merged, _ = appendix.merged_references(
+            page_entries(paths, outline), lambda page_id: page_references(paths, page_id)[0]
+        )
+        body, has_references = number_citations(body, [r.key for r in merged]), False
+    else:
+        body, has_references = citations_and_references(body, references)
     if has_references:
         sections = [*sections, ("references", "参考文献")]
     previous_link = next((link for link in reversed(links[:index]) if link.available), None)
