@@ -5,10 +5,11 @@ from typing import Any
 
 from evertome.common.files import read_json, write_json_atomic
 from evertome.generation.application import review_returns as returns
+from evertome.generation.application.prompts import json_block
 from evertome.generation.application.services import services_of
 from evertome.generation.domain.design import Outline, PartDetail
 from evertome.generation.domain.evidence import fingerprint
-from evertome.generation.domain.ledger import PLAN_DECIDED, render_ledger
+from evertome.generation.domain.ledger import PLAN_DECIDED, avoid_hits, render_ledger
 from evertome.generation.domain.line_contract import display_conflict
 from evertome.generation.domain.node_notes import note, put_note
 from evertome.generation.domain.ports import PlanRepository
@@ -116,6 +117,40 @@ def decided_later(node: NodeContext) -> str:
         "変更する章では、合格の条件・問い・解答・補足・図の文も、この決まりに合わせる。"
         "指摘された所のほかに食い違う文があれば、一緒に直す。\n\n" + render_ledger(entries) + "\n\n"
     )
+
+
+def avoided_wording(node: NodeContext) -> list[Data]:
+    """直す章の説明・問い・図に残った、台帳で使わない言い方。
+
+    組み立てるときに設計から差し込まれるので、執筆役には直せない。合格の条件は、
+    「〜とは書かない」と引くことがあるので見ない。
+    """
+    if not node.context.get("candidate"):
+        return []
+    entries = services_of(node).ledger.entries()
+    fixable = {
+        chapter_id
+        for chapter_id, ticket in node.context["tickets"].items()
+        if any(issue["owner"] == "detail" for issue in ticket["issues"])
+    }
+    return [
+        dict(
+            target=part.part_id,
+            location=f"{chapter.chapter_id} {section.id} #{number}",
+            problem=f"台帳で使わない言い方「{phrase}」がある",
+            fix=f"{entry.subject}は「{entry.value}」と書く（決めごと台帳 {entry.id}）",
+        )
+        for part in Candidate(node.context["candidate"]).details()
+        for chapter in part.chapters
+        if chapter.chapter_id in fixable
+        for section in chapter.sections
+        for number, point in enumerate(section.points, 1)
+        for phrase, entry in avoid_hits(point_text(point), entries)
+    ]
+
+
+def point_text(point: Any) -> str:
+    return point if isinstance(point, str) else json_block(point.model_dump(mode="json"))
 
 
 def merge_outline(node: NodeContext, outline: Outline) -> Data:

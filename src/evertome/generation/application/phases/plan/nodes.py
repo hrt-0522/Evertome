@@ -373,6 +373,7 @@ def validate_design(node_context: NodeContext) -> NodeResult:
             part, services_of(node_context).renderer, chapters
         )
     )
+    errors.extend(repair.avoided_wording(node_context))
     # 記録された未達は、見直しを一度だけ頼む。残っても内容のレビューに進み、確定した設計に残す
     declared = declared_gaps(store)
     asked = ctx.get("declared_asked", False) and not ctx.get("candidate")
