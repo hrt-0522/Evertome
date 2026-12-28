@@ -10,7 +10,10 @@ from evertome.generation.application.phases.write.prompts import (
 DESIGN = {
     "outline": {
         "title": "本",
-        "parts": [{"id": "p1", "title": "部", "chapters": [{"id": "ch01", "title": "一"}]}],
+        "summary": "",
+        "parts": [
+            {"id": "p1", "title": "部", "chapters": [{"id": "ch01", "title": "一", "scope": ""}]}
+        ],
     },
     "parts": [{"part_id": "p1", "chapters": [{"chapter_id": "ch01", "sections": []}]}],
 }
