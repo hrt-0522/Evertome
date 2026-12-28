@@ -65,6 +65,8 @@ def handle_outline(node_context: NodeContext, outline: Outline) -> NodeResult:
     ]
     if context.get("candidate"):
         todo = [part_id for part_id in parts if part_id in flagged]
+    else:
+        store.save_remaining(context["requirements_version"], todo)
     chapters = sum(len(part.chapters) for part in outline.parts)
     return NodeResult(
         "done",
@@ -109,7 +111,11 @@ def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
     if ctx.get("candidate"):
         extra["candidate"] = repair.merge_detail(node_context, detail)
     else:
-        store_of(node_context).save_part(detail)
+        store = store_of(node_context)
+        store.save_part(detail)
+        version = ctx["requirements_version"]
+        left = store.remaining(version) or []
+        store.save_remaining(version, [part for part in left if part != detail.part_id])
     sections = sum(len(chapter.sections) for chapter in detail.chapters)
     return NodeResult(
         "done",
