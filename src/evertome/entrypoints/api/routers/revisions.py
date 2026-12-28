@@ -38,7 +38,7 @@ def missing_revision(item_id: str) -> ApiProblem:
 
 def find_revision(services: BookServices, item_id: str) -> Revision:
     try:
-        return Revision.of(revisions.revision_json(services.revisions.find(item_id)))
+        return Revision.of(revisions.revision_json(services, services.revisions.find(item_id)))
     except KeyError as error:
         raise missing_revision(item_id) from error
 
@@ -72,7 +72,7 @@ def add_revision(
         )
     except RevisionError as error:
         raise ApiProblem(400, "invalid_revision", str(error)) from error
-    created = Revision.of(revisions.revision_json(item))
+    created = Revision.of(revisions.revision_json(services, item))
     response.headers["Location"] = f"{API_PREFIX}/books/{book_id}/revisions/{created.id}"
     response.headers["ETag"] = created.etag
     return created
@@ -115,7 +115,7 @@ def update_revision(
         raise missing_revision(item_id) from error
     except RevisionError as error:
         raise ApiProblem(400, "invalid_revision", str(error)) from error
-    updated = Revision.of(revisions.revision_json(item))
+    updated = Revision.of(revisions.revision_json(services, item))
     response.headers["ETag"] = updated.etag
     return updated
 

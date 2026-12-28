@@ -381,6 +381,21 @@ def matches(e: Data, item: RevisionItem) -> bool:
     )
 
 
+def returned_revisions(s: BookServices) -> set[str]:
+    """計画に戻して直している章に結びついた項目。章が合格すれば resolve_revision が閉じる。"""
+    progress = s.progress.progress()
+    entries = [
+        e
+        for ch in (progress.chapters if progress else [])
+        if ch.review_return.get("state") in ("pending", "approved")
+        for e in ch.review_return.get("issues", [])
+        if e.get("revision")
+    ]
+    if not entries:
+        return set()
+    return {item.id for item in s.revisions.items() if any(matches(e, item) for e in entries)}
+
+
 def resolve_revision(s: BookServices, ch: ChapterProgress) -> None:
     """両査読で元依頼の解消を確認した章だけ、手修正のない依頼を閉じる。"""
     for e in ch.review_return.get("issues", []):
