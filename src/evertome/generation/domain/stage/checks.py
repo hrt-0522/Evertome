@@ -4,7 +4,7 @@ import re
 from collections.abc import Sequence
 from typing import Protocol
 
-from evertome.generation.domain.stage.frames import StageRuns, frames_of
+from evertome.generation.domain.stage.frames import Frame, StageRuns, frames_of
 from evertome.generation.domain.stage.program import SAFE, ProgramError
 from evertome.generation.domain.stage.scene import VIEWS
 from evertome.generation.domain.stage.spec import Stage
@@ -52,6 +52,15 @@ def answer_errors(spec: Stage, result: StageRuns, questions: Sequence[Question])
     return errors
 
 
+def only_cuts_short(runs: list[list[Frame]]) -> bool:
+    """どの値でも同じコマの列で、終わる所だけが違う。"""
+    ordered = sorted(runs, key=len)
+    return all(
+        longer[: len(shorter)] == shorter
+        for shorter, longer in zip(ordered, ordered[1:], strict=False)
+    )
+
+
 def stage_errors(spec: Stage, questions: Sequence[Question] = ()) -> list[str]:
     if clash := {c.name for c in spec.controls} & (SAFE.keys() | VIEWS.keys() | {"step"}):
         return ["つまみの名前が手順の関数と同じ：" + "、".join(sorted(clash))]
@@ -73,4 +82,9 @@ def stage_errors(spec: Stage, questions: Sequence[Question] = ()) -> list[str]:
             groups.setdefault((*key[:i], *key[i + 1 :]), []).append(run)
         if all(run == runs[0] for runs in groups.values() for run in runs):
             errors.append(f"つまみ「{control.label}」を動かしても何も変わらない")
+        elif all(only_cuts_short(runs) for runs in groups.values()):
+            errors.append(
+                f"つまみ「{control.label}」は同じコマの列を途中で切るだけで、「次へ」と同じ。"
+                "つまみを外すか、量を動かして見比べる図なら 1 つの値に 1 コマにする"
+            )
     return errors

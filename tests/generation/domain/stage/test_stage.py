@@ -189,7 +189,7 @@ def test_legend_matches_the_marks():
 
 
 def test_control_limits():
-    for values in ([1, "a"], [1, 1], [2, 1], [math.inf, 1]):
+    for values in ([1, "a"], [1, 1], [math.inf, 1]):
         with pytest.raises(ValueError):
             stage("step('a', row('b', [1]))", [dict(name="n", label="数", values=values)])
     assert (
@@ -198,3 +198,24 @@ def test_control_limits():
             stage("step('a', row('b', [1]))", [dict(name="row", label="数", values=[1, 2])])
         )[0]
     )
+
+
+def test_numbers_are_put_in_order_without_moving_the_first_choice():
+    control = dict(name="n", label="数", values=[8, 5, 1, 9], start=1)
+    fixed = stage("step('a', row('b', [n]))", [control]).controls[0]
+    assert (fixed.values, fixed.values[fixed.start]) == ([1, 5, 8, 9], 5)
+    words = dict(control, values=["逆順", "整列済み"], start=0)
+    assert stage("step(n, row('b', [1]))", [words]).controls[0].values == ["逆順", "整列済み"]
+
+
+def test_controls_that_only_cut_the_same_frames_short_are_refused():
+    control = dict(name="limit", label="最後の値", values=[1, 2, 3])
+    cut = "for i in range(limit): step(f'{i} を足す', row('列', list(range(i + 1))))"
+    assert "途中で切るだけ" in stage_errors(stage(cut, [control]))[0]
+    assert stage_errors(stage(cut + "\nstep(f'合計 {limit}', row('列', [limit]))", [control])) == []
+    single = "step(f'{limit} のとき', row('列', list(range(limit))))"
+    assert stage_errors(stage(single, [control])) == []
+    other = dict(name="base", label="始め", values=[0, 5])
+    both = "for i in range(limit): step(f'{base + i} を足す', row('列', [base + i]))"
+    problems = stage_errors(stage(both, [control, other]))
+    assert len(problems) == 1 and "最後の値" in problems[0]

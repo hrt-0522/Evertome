@@ -20533,7 +20533,7 @@ window.TC_DOCS.generated = {
   },
   {
    "path": "evertome/generation/application/validation.py",
-   "summary": "検証器の入力、任意の辞書キーや例外文はモデルや実行記録に転記しない。"
+   "summary": "検証器の入力、任意の辞書キーや例外文は、直し方の文と実行の属性に転記しない。"
   },
   {
    "path": "evertome/generation/application/versioning.py",

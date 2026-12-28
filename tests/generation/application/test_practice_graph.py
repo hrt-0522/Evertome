@@ -285,9 +285,12 @@ async def test_detail_union_feedback_is_private_scoped_and_cleared(book, run_pla
     attempts = []
 
     def plan(options, prompt, services):
-        assert "DO_NOT_ECHO" not in prompt
+        # 落ちた出力は、書いた役の次の試行だけに返す。直し方の文と、ほかの役には出さない（ADR 0120）
+        reason, _, previous = prompt.partition("前回のあなたの出力は次のとおり")
+        assert "DO_NOT_ECHO" not in reason
         data = simulated.respond(options, prompt, services)
         if options.output_format["schema"]["title"] == "PartDetail" and data["part_id"] == "p1":
+            assert ("DO_NOT_ECHO" in previous) == (len(attempts) == 1)
             attempts.append(prompt)
             if len(attempts) == 1:
                 from copy import deepcopy
@@ -312,12 +315,12 @@ async def test_detail_union_feedback_is_private_scoped_and_cleared(book, run_pla
                     sections[i]["points"] = [point]
                 sections[1]["points"] = [dict(queue(), DO_NOT_ECHO="DO_NOT_ECHO")]
         else:
-            assert "直近の出力の修正指示" not in prompt
+            assert "直近の出力の修正指示" not in prompt and not previous
         return data
 
     state = await run_plan(book, plan)
     assert state.outcome == "planned" and len(attempts) == 2
-    hint = attempts[1].split("直近の出力の修正指示")[-1]
+    hint = attempts[1].split("直近の出力の修正指示")[-1].split("\n前回のあなたの出力")[0]
     for i in [0, 2]:
         assert f"chapters[0].sections[{i}].points[0]" in hint
     assert "不足の記録と説明の項目・目標が不一致" in hint and "完全一致" in hint

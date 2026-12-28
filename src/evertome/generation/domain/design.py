@@ -129,6 +129,14 @@ class MaterialFinding(BaseModel, extra="forbid"):
     fallback: Text
 
 
+# 図の文は描くときに文字参照へ直す。比較の < > と割り算の // は通し、タグ・アドレス・改行を断る
+MARKUP = re.compile(
+    r"[\x00-\x1f]|</?[a-z][\w-]*(?:\s[^<>]*)?/?>|<!--"
+    r"|(?:javascript|https?):|data:[a-z]+/|(?<![\w)\]])(?<![\w)\]] )//(?=[a-z])",
+    re.I,
+)
+
+
 class Diagram(BaseModel, extra="forbid"):
     """共通の手順と、最後の箱から分かれる並列の行き先。"""
 
@@ -149,9 +157,7 @@ class Diagram(BaseModel, extra="forbid"):
         ):
             raise ValueError("分岐は異なる行き先を2個以上")
         for text in [*self.labels, *self.branches, self.description]:
-            if len(text) > 180 or re.search(
-                r"[<>\x00-\x1f]|//|(?:javascript|data|https?):", text, re.I
-            ):
+            if len(text) > 180 or MARKUP.search(text):
                 raise ValueError("図には短い平文だけを指定")
         return self
 
