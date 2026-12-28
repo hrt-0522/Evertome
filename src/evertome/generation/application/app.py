@@ -124,7 +124,17 @@ def next_graph(services: BookServices) -> str:
     return REVISE_GRAPH
 
 
-def following(services: BookServices, graph: str, status: str) -> str | None:
+def replanned(services: BookServices, run_id: str) -> bool:
+    """その計画が、受け持った章に結果を残したか。残した章はもう戻せないので、次は別の章になる。"""
+    progress = services.progress.progress()
+    return any(
+        entry.get("run") == run_id
+        for chapter in (progress.chapters if progress else [])
+        for entry in chapter.review_return.get("history", [])[-1:]
+    )
+
+
+def following(services: BookServices, graph: str, status: str, run_id: str = "") -> str | None:
     """通常運用と検証で共有する、完走したグラフからの自動遷移。"""
     if status != "completed" or review_returns.stopped(services):
         return None
@@ -137,7 +147,12 @@ def following(services: BookServices, graph: str, status: str) -> str | None:
         or not review_returns.pending(services, services.plan.latest_design() or {})
     ):
         return None
-    if upcoming == graph or upcoming == REVISE_GRAPH:
+    next_replan = (
+        graph == PLAN_GRAPH
+        and review_returns.pending(services, services.plan.latest_design() or {})
+        and replanned(services, run_id)
+    )
+    if (upcoming == graph and not next_replan) or upcoming == REVISE_GRAPH:
         return None
     if requirements_change.needs_assessment(services) and not requirements_change.replans(services):
         return None

@@ -69,7 +69,7 @@ async def drive(root: Path) -> None:
             break
         runner = make_runner(book_app(root, graph), simulate=False)
         result = await runner.start(graph, {})
-        upcoming = following(services, graph, result.status)
+        upcoming = following(services, graph, result.status, result.run_id)
         if upcoming is None:
             if (
                 result.status != "completed"
