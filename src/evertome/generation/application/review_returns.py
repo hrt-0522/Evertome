@@ -146,10 +146,16 @@ def remember(s: BookServices, ch: ChapterProgress, ctx: Data) -> None:
         design=fingerprint(design),
         requirements=fingerprint(ctx.get("requirements")),
         tool=TOOL,
-        state="pending"
-        if len(prior.get("history", [])) < MAX_RETURNS and for_planner(dict(issues=issues))
-        else "held",
+        # 台帳を合わせて検査し直しても残った指摘は、台帳のせいではない。上限に関わらず 1 回戻す
+        granted=bool(prior.get("ledger_followed")),
+        state="held",
     )
+    if for_planner(ch.review_return) and allowed(ch.review_return):
+        ch.review_return["state"] = "pending"
+
+
+def allowed(ticket: Data) -> bool:
+    return len(ticket["history"]) < MAX_RETURNS or bool(ticket.get("granted"))
 
 
 def unchanged(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
@@ -200,22 +206,34 @@ def held_by_tool(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
     )
 
 
-def rejudgeable(s: BookServices, design: Data, after_finish: bool = False) -> bool:
-    """計画に戻さずに、もう一度検査すればよい章が残っているか。"""
+def rejudgeable(
+    s: BookServices, design: Data, after_finish: bool = False, judged_by: str = ""
+) -> bool:
+    """計画に戻さずに、もう一度検査すればよい章が残っているか。
+
+    judged_by の実行が検査したばかりの章は数えない（同じ章で自動に回り続けないように）。
+    """
     progress = s.progress.progress()
     if not progress or (s.finish.completed() and not after_finish):
         return False
-    if any(held_by_ledger(s, ch, design) for ch in progress.pages()):
+    pages = [
+        ch
+        for ch in progress.pages()
+        if not (judged_by and ch.review_return.get("run") == judged_by)
+    ]
+    if any(held_by_ledger(s, ch, design) for ch in pages):
         return True
     # 読み込んだあとに道具のファイルが変わったプロセスは、どの道具で止めたかを正しく比べられない
-    return any(held_by_tool(s, ch, design) for ch in progress.pages()) and TOOL == tool_digest()
+    return any(held_by_tool(s, ch, design) for ch in pages) and TOOL == tool_digest()
 
 
 def reopen(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
     """止めた原因が章の外で直っていれば、検査し直す。"""
-    if not (held_by_tool(s, ch, design) or held_by_ledger(s, ch, design)):
+    by_ledger = held_by_ledger(s, ch, design)
+    if not (by_ledger or held_by_tool(s, ch, design)):
         return False
     r = ch.review_return
+    r["ledger_followed"] = by_ledger
     # この章の設計が変わっていれば、進み具合は作り直されて review_return がない
     ch.status = "todo"
     r["design"] = fingerprint(design)
@@ -230,7 +248,7 @@ def for_planner(ticket: Data) -> bool:
 def returnable(ticket: Data) -> bool:
     """計画に戻せるか。回数を使い切った章も、止めたあとに道具が変わっていれば 1 回だけ戻す。"""
     if ticket.get("state") == "pending":
-        return len(ticket["history"]) < MAX_RETURNS
+        return allowed(ticket)
     return ticket.get("state") == "held" and ticket.get("tool") != TOOL and for_planner(ticket)
 
 
