@@ -1,0 +1,200 @@
+"""動く図：手順を本当に動かした結果だけがコマになること、危ない手順が止まること。"""
+
+import copy
+import itertools
+import math
+from types import SimpleNamespace
+
+import pytest
+from stage_examples import BINARY_SEARCH, EXAMPLES, INSERTION_SORT, PARABOLA, SEARCH_TREE
+
+from evertome.generation.domain.stage import ProgramError, Stage, frames_of, stage_errors
+
+
+def stage(source, controls=(), legend=(), **extra):
+    return Stage(
+        title="例",
+        description="動きを見る",
+        source=source,
+        controls=controls,
+        legend=legend,
+        **extra,
+    )
+
+
+def question(options, correct):
+    return SimpleNamespace(options=options, correct=correct)
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_one_component_covers_unrelated_subjects(name):
+    assert stage_errors(Stage.model_validate(EXAMPLES[name])) == []
+
+
+def test_sort_frames_come_from_the_real_run():
+    result = frames_of(Stage.model_validate(INSERTION_SORT))
+    assert len(result.runs) == 9
+    for (n, order), run in zip(result.settings, result.runs, strict=True):
+        last = run[-1]["views"][0]
+        assert last["items"] == [str(i) for i in range(1, n + 1)]
+        expected = {"整列済み": n - 1, "逆順": n * (n - 1) // 2}
+        if order in expected:
+            assert run[-1]["values"] == [["比較の回数", str(expected[order])]]
+
+
+def test_frames_keep_the_past_when_the_list_changes():
+    result = frames_of(
+        stage("a = [1]\nstep('前', row('列', a))\na.append(2)\nstep('後', row('列', a))")
+    )
+    assert [f["views"][0]["items"] for f in result.runs[0]] == [["1"], ["1", "2"]]
+
+
+def test_axes_are_shared_between_settings():
+    result = frames_of(Stage.model_validate(PARABOLA))
+    assert {tuple(run[0]["views"][0]["bounds"]) for run in result.runs} == {(-3, -18, 3, 18)}
+
+
+def test_nodes_never_overlap_and_left_right_is_kept():
+    for name in ("search_tree", "breadth_first", "linked_list"):
+        for run in frames_of(Stage.model_validate(EXAMPLES[name])).runs:
+            for view in (v for f in run for v in f["views"] if v["kind"] == "net"):
+                for a, b in itertools.combinations(view["nodes"], 2):
+                    assert abs(a[2] - b[2]) >= a[4] + b[4] or abs(a[3] - b[3]) >= 34, (name, a, b)
+    run = frames_of(Stage.model_validate(SEARCH_TREE)).runs[0]
+    x = {node[0]: node[2] for node in run[-1]["views"][0]["nodes"]}
+    assert x["20"] < x["30"] < x["35"] < x["40"] < x["50"] < x["60"] < x["70"] < x["80"]
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "import os",
+        "().__class__",
+        "[].__class__.__bases__",
+        "__builtins__",
+        "open('/etc/passwd')",
+        "eval('1')",
+        "getattr([], 'append')",
+        "'{0.__class__}'.format(1)",
+        "class A: pass",
+        "try:\n    1\nexcept:\n    pass",
+        "def __call(*a): pass",
+        "lambda __tick: 1",
+        "f'{1:>999999999}'",
+        "f'{1:{9}}'",
+        "'%999999999d' % 1",
+        "print(1)",
+        "(i for i in []).gi_frame",
+    ],
+)
+def test_forbidden_programs_are_refused(source):
+    with pytest.raises(ProgramError):
+        frames_of(stage(source))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "while True: pass",
+        "while True:\n    continue",
+        "def f(): return f()\nf()",
+        "f = lambda n: [f(n), f(n)]\nf(1)",
+        "[0 for i in range(100000) for j in range(100000)]",
+        "9 ** 9 ** 9",
+        "1 << 99999999",
+        "[0] * 999999999",
+        "'a' * 999999999",
+        "a = [0]\nfor i in range(99): a.extend(a)",
+        "a = [0]\nfor i in range(99): a += a",
+        "a = 'x'\nfor i in range(99): a = a + a",
+        "a = 'x' * 4000\nb = a.join([a] * 4000)",
+        "a = [0]\nfor i in range(99): a = [a, a]\nstr(a)",
+        "a = [0]\nb = [0]\nfor i in range(99):\n    a = [a, a]\n    b = [b, b]\na == b",
+        "x = 3\nwhile True: x *= x",
+        "list(range(10 ** 9))",
+        "for i in range(500): step('同じ', row('列', [1]))",
+    ],
+)
+def test_endless_or_huge_programs_stop(source):
+    with pytest.raises(ProgramError):
+        frames_of(stage(source))
+
+
+def test_errors_name_the_line():
+    with pytest.raises(ProgramError, match="2 行目：IndexError"):
+        frames_of(stage("a = [1]\na[3]\n"))
+
+
+def test_augmented_assignment_changes_the_same_list():
+    source = (
+        "a = [1]\nb = a\nb += [2]\ns = {1}\nt = s\nt |= {2}\n"
+        "step('列', row('a', a), row('s', sorted(s)))"
+    )
+    views = frames_of(stage(source)).runs[0][0]["views"]
+    assert views[0]["items"] == views[1]["items"] == ["1", "2"]
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        "row('列', [1], mark={3: 'now'})",
+        "row('列', [1], mark={0: 'red'})",
+        "row('列', [1], at={'左': 5})",
+        "row('列', [-1], bars=True)",
+        "row('列', range(99))",
+        "tree('木', {1: 1, 2: 2}, {1: [2], 2: [1]})",
+        "tree('木', {1: 1}, {1: [2]})",
+        "network('線', {1: 1}, [(1, 2)])",
+        "network('線', {1: 1, 2: 2}, [], place={1: (0, 0), 2: (0, 0)})",
+        "table('表', [[1, 2], [3]])",
+        "chart('線', {'y': [(0, inf)]})",
+        "{'kind': 'row'}",
+    ],
+)
+def test_wrong_views_are_explained(call):
+    with pytest.raises(ProgramError):
+        frames_of(stage(f"step('図', {call})"))
+
+
+def test_answer_is_compared_with_the_actual_run():
+    spec = copy.deepcopy(BINARY_SEARCH)
+    spec["answers"] = [dict(trial=0, settings=[3], value="比較の回数")]
+    spec = Stage.model_validate(spec)
+    assert stage_errors(spec, [question(["2 回", "3 回"], 0)]) == []
+    assert "「2」" in stage_errors(spec, [question(["2 回", "3 回"], 1)])[0]
+    assert stage_errors(spec, [question(["12 回", "3 回"], 0)])
+    assert stage_errors(spec, [])
+
+
+def test_decorative_controls_and_still_pictures_are_refused():
+    control = dict(name="n", label="数", values=[1, 2])
+    still = "step('図', row('列', [1]))"
+    assert "動かしても何も変わらない" in stage_errors(stage(still, [control]))[0]
+    assert "動くところがない" in stage_errors(stage(still))[0]
+
+
+def test_legend_matches_the_marks():
+    source = "step('一', row('列', [1], mark={0: 'now'}))\nstep('二', row('列', [2]))"
+    assert "legend" in stage_errors(stage(source))[0]
+    assert stage_errors(stage(source, legend=[dict(role="now", meaning="注目")])) == []
+    assert (
+        "使っていない"
+        in stage_errors(
+            stage(
+                source.replace("now", "new"),
+                legend=[dict(role="new", meaning="新しい"), dict(role="off", meaning="対象外")],
+            )
+        )[0]
+    )
+
+
+def test_control_limits():
+    for values in ([1, "a"], [1, 1], [2, 1], [math.inf, 1]):
+        with pytest.raises(ValueError):
+            stage("step('a', row('b', [1]))", [dict(name="n", label="数", values=values)])
+    assert (
+        "同じ"
+        in stage_errors(
+            stage("step('a', row('b', [1]))", [dict(name="row", label="数", values=[1, 2])])
+        )[0]
+    )

@@ -175,6 +175,10 @@ def design_markdown(design: dict[str, Any], frozen: bool, language: DocumentLang
                         if practice := point.get("practice"):
                             kinds += f" / {practice['mode']}（{practice['action']}"
                             kinds += f" → {practice['observe']}）"
+                        if stage := point.get("stage"):
+                            knobs = "・".join(c["label"] for c in stage["controls"])
+                            kinds += f" / 動く図「{stage['title']}」"
+                            kinds += f"（つまみ：{knobs}）" if knobs else ""
                         lines.append(
                             f"  - {point['topic']}（{point['goal']}）{kinds}："
                             f"{point['reason']}。代替：{point['fallback']}"

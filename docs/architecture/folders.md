@@ -88,6 +88,16 @@ site/lessons.py は数表と SVG を同じ列から作り、gradient.js はキ�
 初期化では生成時の値と座標を復元する。動画とコードの初期例は変えない。
 動きを抑える設定では連続再生を止める。JavaScript が無効でも数表を開ける。
 
+### 動く図（stage）
+
+generation/domain/stage/ が、設計にある制限した Python の手順を動かしてコマにする。spec.py は設計の形、
+program.py は構文の制限と回数の上限、scene.py は並び・木・つながり・表・グラフの配置、frames.py は
+つまみの全部の組み合わせの実行、checks.py は問いの正答や印の意味との照合を持つ。題材の名前は持たない。
+site/stages.py がコマのデータと全コマの文章を章に入れ、stage.js は描くだけ。
+adapters/rendering/stages.py は幅 320 と 900 の Chromium で全コマを動かし、計算したコマと照らす。
+途中のコマの画像は write/stages/ に置き、内容の検査役が見る（本の記録には入れない）。
+計画・執筆・検査の役への指示は application/stage_guide.py。（[ADR 0117](../adr/0117-stage.md)）
+
 ### 動画と字幕
 
 generation/adapters/rendering/video.py は動画がある本の生成時だけ ffmpeg（libvpx-vp9）と

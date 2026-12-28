@@ -20060,6 +20060,10 @@ window.TC_DOCS.generated = {
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
   {
+   "path": "evertome/generation/adapters/rendering/stages.py",
+   "summary": "組み上がったページの動く図を、読者と同じように動かして確かめる。"
+  },
+  {
    "path": "evertome/generation/adapters/rendering/video.py",
    "summary": "動画を選んだ本だけが生成時に FFmpeg を使う。入力はローカルのバイト列に限定。"
   },
@@ -20504,8 +20508,16 @@ window.TC_DOCS.generated = {
    "summary": "ページと CSS を一緒に作り直す（#82）。"
   },
   {
+   "path": "evertome/generation/application/site/stages.py",
+   "summary": "動く図を章のページに置く。コマは手順を動かして作り、読者の画面には描くデータだけを渡す。"
+  },
+  {
    "path": "evertome/generation/application/source_chapter.py",
    "summary": "許可された原文から引用中心の章を組版する。検査時は原文から再構成する。"
+  },
+  {
+   "path": "evertome/generation/application/stage_guide.py",
+   "summary": "動く図（stage）を設計・執筆・検査する役への指示。題材ごとの型は書かない。"
   },
   {
    "path": "evertome/generation/application/status.py",
@@ -20610,6 +20622,30 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/domain/sources.py",
    "summary": "本の取得許可。未設定だけを呼び出し側で従来の処理に渡す。"
+  },
+  {
+   "path": "evertome/generation/domain/stage/__init__.py",
+   "summary": "動く図（stage）：題材を知らない共通の部品。"
+  },
+  {
+   "path": "evertome/generation/domain/stage/checks.py",
+   "summary": "動く図を実際に動かして、設計の約束と照らす。"
+  },
+  {
+   "path": "evertome/generation/domain/stage/frames.py",
+   "summary": "手順をつまみの全部の組み合わせで動かし、コマにする。"
+  },
+  {
+   "path": "evertome/generation/domain/stage/program.py",
+   "summary": "制限した Python を、時間切れに頼らず止まる形に書き換えて動かす。"
+  },
+  {
+   "path": "evertome/generation/domain/stage/scene.py",
+   "summary": "コマに置ける見せ方。並び・木・つながり・表・グラフの 5 つで、題材の名前は持たない。"
+  },
+  {
+   "path": "evertome/generation/domain/stage/spec.py",
+   "summary": "動く図の設計の形。題材の名前は持たない。"
   },
   {
    "path": "evertome/generation/domain/triage.py",
@@ -20931,6 +20967,7 @@ window.TC_DOCS.generated = {
    "fields": [],
    "methods": [
     "probe_learning(paths, chapter, cases)",
+    "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
@@ -21699,6 +21736,7 @@ window.TC_DOCS.generated = {
    ],
    "methods": [
     "probe_learning(paths, chapter, cases)",
+    "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
@@ -21712,6 +21750,7 @@ window.TC_DOCS.generated = {
    "fields": [],
    "methods": [
     "probe_learning(paths, chapter, cases)",
+    "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
@@ -21744,6 +21783,7 @@ window.TC_DOCS.generated = {
    "methods": [
     "chosen()",
     "probe_learning(paths, chapter, cases)",
+    "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"

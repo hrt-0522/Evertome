@@ -350,6 +350,10 @@ def check_chapter(
     if not build_problems:
         problems += listings.verify(paths, chapter_id, plan.detail, renderer)
     problems += renderer.build_stylesheet(paths)
+    if not build_problems:
+        problems += quality.measure_stages(
+            paths, chapter_id, plan.detail, renderer, save=save_measurements
+        )
     if plan.detail.get("quality_version"):
         problems += quality.gaps(design)
         if not build_problems:

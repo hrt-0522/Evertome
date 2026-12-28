@@ -16,6 +16,7 @@ IGNORED_PATHS: tuple[tuple[str, str], ...] = (
     ("/jobs/", "仕事（長い処理）の記録"),
     ("/site/", "書き出した本（原稿・図・コードから作り直せる）"),
     ("/write/site_preview/", "取り込んだ本の書き出しと機械の検査"),
+    ("/write/stages/", "動く図の検査で撮った画像（設計から作り直せる）"),
     ("/requirements/sessions/", "要件定義のセッションの生ログ"),
     ("/chat/sessions/", "チャット欄のセッションの生ログ"),
     ("/.claude/", "エージェントの作業用の設定"),

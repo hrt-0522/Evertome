@@ -30,6 +30,11 @@ class SimulatedRenderer:
     ) -> dict[str, Any]:
         return dict(engine="substitute", errors=["代役のため操作は未実測"])
 
+    def probe_stages(
+        self, paths: BookPaths, chapter: str, cases: list[dict[str, Any]], pictures: Path | None
+    ) -> list[str]:
+        return []
+
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         return []
 

@@ -509,7 +509,16 @@ def probe(job: dict[str, Any]) -> dict[str, Any]:
     url = ROOT + "chapters/" + Path(job["page"]).name
     files = {
         ROOT + "assets/" + name: Path(job["assets"]) / name
-        for name in ("series.js", "series.css", "inline.js", "inline.css", "lesson.css", "book.css")
+        for name in (
+            "series.js",
+            "series.css",
+            "stage.js",
+            "stage.css",
+            "inline.js",
+            "inline.css",
+            "lesson.css",
+            "book.css",
+        )
     }
 
     figures = {}

@@ -27,6 +27,11 @@ from evertome.generation.application.prompts import (
     code_rules,
     json_block,
 )
+from evertome.generation.application.stage_guide import (
+    STAGE_PICTURES,
+    STAGE_REVIEW,
+    STAGE_WRITING,
+)
 from evertome.generation.domain.design import TOC_MARKER, page_number
 from evertome.generation.domain.layout import COVER_ID, figure_number
 
@@ -199,6 +204,7 @@ def writer_prompt(
             book_context(requirements, design),
             LISTING_GUIDE,
             INLINE_GUIDE,
+            STAGE_WRITING,
             PRACTICE_PLACEMENT,
             WRITER_STEPS.format(check_command=check_command),
             PAGE_RULES.format(chapter_id=chapter_id, number=number),
@@ -219,6 +225,7 @@ CONTENT_STEPS = """## 読むもの
 3. 組み上がったページ：`{page_file}`
 4. 図：`figures/fig-{number2}-*.html` と、`site/images/fig-{number2}-*.png`（PNG は Read で開いて、画像として見る）
 5. コード：`code/{chapter_id}/`（あれば）
+{stage_pictures}
 6. 比べるために、ほかの章の原稿（`manuscript/*/draft.html`）を必要なだけ
 
 ## 見ること
@@ -302,8 +309,10 @@ def content_review_prompt(
             ),
             LISTING_REVIEW,
             INLINE_REVIEW,
+            STAGE_REVIEW,
             CONTENT_STEPS.format(
                 chapter_id=chapter_id,
+                stage_pictures=STAGE_PICTURES.format(chapter_id=chapter_id),
                 number2=figure_number(chapter_id),
                 page_file=page_file(chapter_id),
                 style=requirements.get("style", "です・ます"),
