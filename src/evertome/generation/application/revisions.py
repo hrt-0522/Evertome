@@ -289,7 +289,11 @@ def revision_summary(services: BookServices) -> dict | None:
     store = services.revisions
     counts = store.counts()
     unjudged = len(store.unjudged())
-    stuck = sum(item.status == "needs_human" and not is_held(item) for item in store.items())
+    returned = review_returns.returned_revisions(services)
+    stuck = sum(
+        item.status == "needs_human" and not is_held(item) and item.id not in returned
+        for item in store.items()
+    )
     return {
         "counts": counts,
         "unjudged": unjudged,  # 振り分け役がまだ見ていない候補
@@ -336,16 +340,28 @@ def revision_pages(services: BookServices) -> list[dict[str, str | None]]:
     return pages
 
 
-def revision_json(item: RevisionItem) -> dict[str, Any]:
-    """画面と API に返す修正項目：中身、画面に出す名前、人が移せる状態、印（ETag）。"""
-    return {**item.to_json(), "etag": item_etag(item)}
+def revision_list(services: BookServices, items: list[RevisionItem]) -> list[dict[str, Any]]:
+    """画面と API に返す修正項目：中身、画面に出す名前、人が移せる状態、待っているか、印（ETag）。"""
+    returned = review_returns.returned_revisions(services)
+    return [
+        {
+            **item.to_json(),
+            "waiting": is_held(item) or item.id in returned,
+            "etag": item_etag(item),
+        }
+        for item in items
+    ]
+
+
+def revision_json(services: BookServices, item: RevisionItem) -> dict[str, Any]:
+    return revision_list(services, [item])[0]
 
 
 def revisions_view(services: BookServices) -> dict[str, Any]:
     """修正項目の一覧：項目（古い順）、状態ごとの数、選べるページ。"""
     store = services.revisions
     return {
-        "items": [revision_json(item) for item in store.items()],
+        "items": revision_list(services, store.items()),
         "counts": store.counts(),
         "pages": revision_pages(services),
     }
