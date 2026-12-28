@@ -61,6 +61,7 @@ def paper(topic: str) -> dict[str, Any]:
     return dict(
         topic=topic,
         goal=f"{topic}を説明する",
+        motion=dict(change="なし", way="none", reason="二つの数を一度に見渡せる"),
         kinds=[],
         reason="二つの条件を読み比べる",
         fallback="実行した結果と期待した結果を比べます。",
@@ -126,7 +127,27 @@ def part_detail(prompt: str) -> dict[str, Any]:
     }
 
 
+def motion_checks(prompt: str) -> list[dict[str, Any]]:
+    """指示の一覧にある説明を、全部「動かさずに分かる」と判定する。"""
+    listed = prompt.partition("判定する説明：")[2].partition("\n\n")[0]
+    return [
+        dict(
+            chapter_id=chapter,
+            section_id=section,
+            index=int(index),
+            follow="なし",
+            clear_without_motion=True,
+            reason="二つの数を一度に見渡せる",
+        )
+        for chapter, section, index in re.findall(r"- (ch\d+) (\S+) #(\d+)", listed)
+    ]
+
+
 def review(prompt: str) -> dict[str, Any]:
+    return {**judgement(prompt), "motion_checks": motion_checks(prompt)}
+
+
+def judgement(prompt: str) -> dict[str, Any]:
     if "前の周の誤り" in prompt:
         return {
             "errors": [],

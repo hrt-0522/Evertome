@@ -70,6 +70,8 @@ infra/
 
 generation/domain/design.py の節の points に説明、目標、教材の順、理由、静的な代替をまとめる。既刊の文字列も受け付ける。計画・執筆・検査は共通の MaterialFinding で表現の不足と不具合・設定ミスを分ける。（[ADR 0110](../adr/0110-material-selection.md)）
 
+種類を選ぶ前に、読者が頭の中で追う変化と動かし方（motion）を決める。domain/motion_checks.py が抜けと食い違いを調べ、計画レビューは動く教材のない説明を「動かさずに分かるか」で 1 件ずつ判定する。分からない説明は担当の部に戻す。（[ADR 0118](../adr/0118-motion-judgement.md)）
+
 ### 教材を章の組み立て時に静的ファイルへ展開する
 
 generation/application/site/lessons.py が節と項目の印を展開する。flow-v1 は平文の手順だけを受け取り SVG を直接作る。章の検査とバージョンからの再構築は同じ処理を通り、既刊の HTML 図は従来の PNG にする。（[ADR 0111](../adr/0111-static-templates.md)）

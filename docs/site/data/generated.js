@@ -20596,6 +20596,14 @@ window.TC_DOCS.generated = {
    "summary": "役ごとのモデルと、本ごとの「モデルの組み合わせ」（仕様書 12.11、#521）。"
   },
   {
+   "path": "evertome/generation/domain/motion.py",
+   "summary": "説明ごとに決める「動かし方」。教材の種類を選ぶ前に、読者が頭の中で追う変化から考える。"
+  },
+  {
+   "path": "evertome/generation/domain/motion_checks.py",
+   "summary": "「動かし方」と選んだ教材の対応。分かりやすさの判断は査読がし、ここは抜けと食い違いだけを見る。"
+  },
+  {
    "path": "evertome/generation/domain/node_notes.py",
    "summary": "ループのノードの結果のメモと、章のメモの言い方（#470、ADR 0083）。"
   },

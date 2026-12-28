@@ -28,6 +28,7 @@ from evertome.generation.application.prompts import (
     json_block,
 )
 from evertome.generation.application.stage_guide import (
+    MOTION_CONTENT_REVIEW,
     STAGE_PICTURES,
     STAGE_REVIEW,
     STAGE_WRITING,
@@ -231,7 +232,8 @@ CONTENT_STEPS = """## 読むもの
 ## 見ること
 
 ### 構成と内容
-- 説明ごとにつまずきと学習目標を照合し、教材の選択理由・配置・代替表現で理解や実践を助けられるか検査する。未使用の種類を理由に不合格にしない。不足は gap、部品の不具合は defect、設定誤りは configuration として material_findings に記録する。再検査では残っている不足も同じ need で記録する。
+- 説明ごとにつまずきと学習目標を照合し、教材の選択理由・配置・代替表現で理解や実践を助けられるか検査する。教材の数や種類の多さでは決めない。不足は gap、部品の不具合は defect、設定誤りは configuration として material_findings に記録する。再検査では残っている不足も同じ need で記録する。
+{motion_content_review}
 - 設計書の節・図・コード・合格の条件が、本文に全部あるか。合格の条件の 1 つずつについて、満たしているかを確かめる
 - 設計書にない話で膨らんでいないか。この章の範囲の外（out_of_scope）に踏み込んでいないか
 - ほかの章や決めごと台帳と、言っていることや用語が食い違っていないか
@@ -312,6 +314,7 @@ def content_review_prompt(
             STAGE_REVIEW,
             CONTENT_STEPS.format(
                 chapter_id=chapter_id,
+                motion_content_review=MOTION_CONTENT_REVIEW,
                 stage_pictures=STAGE_PICTURES.format(chapter_id=chapter_id),
                 number2=figure_number(chapter_id),
                 page_file=page_file(chapter_id),

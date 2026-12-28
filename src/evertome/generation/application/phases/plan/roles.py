@@ -7,14 +7,15 @@
 from typing import Any
 
 from evertome.common.files import read_json, write_json_atomic
-from evertome.generation.application.agents import ROLE_DEFAULTS, receives
+from evertome.generation.application.agents import ROLE_DEFAULTS, output_problem, receives
 from evertome.generation.application.phases.plan import prompts, repair
-from evertome.generation.application.phases.plan.schemas import PlanReview
+from evertome.generation.application.phases.plan.schemas import MotionCheck, PlanReview
 from evertome.generation.application.reports import schema_titled
 from evertome.generation.application.services import services_of
 from evertome.generation.domain.design import Outline, PartDetail, parts_needing_detail
 from evertome.generation.domain.evidence import plan_review_key
 from evertome.generation.domain.models import RoleModels
+from evertome.generation.domain.motion_checks import MOTION_VERSION, Place, still_points
 from evertome.generation.domain.node_notes import noted
 from evertome.generation.domain.ports import PlanRepository
 from evertome.workflow import NodeContext, NodeResult, Role
@@ -98,7 +99,7 @@ def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
     # 部の ID は役に任せず、いま細分化している部にそろえる
     detail = detail.model_copy(update={"part_id": node_context.context["current_part"]})
     for chapter in detail.chapters:
-        chapter.quality_version = 2
+        chapter.quality_version = MOTION_VERSION
         if chapter.listings is None:
             chapter.listings = []
     ctx = node_context.context
@@ -130,12 +131,42 @@ def review_prompt(node_context: NodeContext) -> str:
         [detail.model_dump() for detail in store.details()],
         context.get("review_errors", []),
         context.get("review_attempts", 0) + 1,
+        list(still_points(store.details())),
     )
+
+
+def motion_errors(checks: list[MotionCheck], still: dict[Place, str]) -> list[dict[str, Any]]:
+    """動かさないと分からない説明を、担当の部に戻す。"""
+    return [
+        dict(
+            target=still[check.place],
+            location=f"{check.chapter_id} {check.section_id} #{check.index}",
+            problem=f"動かさないと分からない説明に動く教材がない：{check.follow}（{check.reason}）",
+            fix="motion を決め直し、stage で一手ずつか、値を変えて確かめられるようにする",
+        )
+        for check in checks
+        if check.place in still and not check.clear_without_motion
+    ]
 
 
 @receives(PlanReview)
 def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
     round_number = node_context.context.get("round", 1)
+    still = still_points(repair.view(node_context).details())
+    unjudged = [
+        f"{chapter} {section} #{index}"
+        for chapter, section, index in still.keys()
+        - {check.place for check in review.motion_checks}
+    ]
+    asked = (node_context.context.get("output_failure") or {}).get("node") == node_context.node_id
+    if unjudged and not asked:
+        return output_problem(
+            node_context, "motion_checks に判定がない説明：" + "、".join(sorted(unjudged))
+        )
+    if unjudged:  # 聞き直しても抜けたら、本づくりは止めずに抜けたことを残す
+        review.improvements.append(
+            "動かさずに分かるかの判定がないまま進めた説明：" + "、".join(sorted(unjudged))
+        )
     if not node_context.context.get("candidate"):
         store_of(node_context).save_review(round_number, review.model_dump())
     else:
@@ -144,11 +175,12 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
         )
     checked = read_json(node_context.run_dir / f"quality-plan-{round_number}.json", {})
     errors = [error.model_dump() for error in review.errors]
+    errors += motion_errors(review.motion_checks, still)
     for error in errors:
         if "全体規約" in error["problem"] or "conventions" in error["location"]:
             error["target"] = "outline"
     return NodeResult(
-        "passed" if review.passed else "failed",
+        "failed" if errors else "passed",
         updates={
             "errors": errors,
             "review_errors": errors,
