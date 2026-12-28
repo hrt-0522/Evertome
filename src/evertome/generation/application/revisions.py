@@ -33,7 +33,7 @@ from evertome.generation.application.checks import (
 from evertome.generation.application.etags import check_item_etag, item_etag
 from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.application.site import listings, quality
-from evertome.generation.application.site.lessons import practice_problems
+from evertome.generation.application.site.lessons import practice_problems, unguided_editors
 from evertome.generation.application.site.pages import read_references
 from evertome.generation.domain.design import chapter_ids, chapter_numbers
 from evertome.generation.domain.layout import BookPaths
@@ -59,6 +59,12 @@ LEDGER_PREFIX = "本文に台帳で使わない言い方"
 LEDGER_REQUEST = (
     "台帳の決めごとに合わせて言い換える。引用や製品の画面の文言など、"
     "言い換えると意味が変わる箇所は直さず、理由を報告する"
+)
+
+
+GUIDE_REQUEST = (
+    "計算欄のすぐ前か後ろの本文に、どの値を書き換え、何を確かめるかを 1〜2 文で書く。"
+    "計算欄の中身と問いは変えない"
 )
 
 
@@ -127,6 +133,10 @@ def check_candidates(services: BookServices, *, pending_review: bool = False) ->
                 candidates.append(
                     ([chapter_id], error, "掲載例・ファイル・実測出力を照合して修正する", "fix")
                 )
+            for error in unguided_editors(
+                chapter_plan(design, chapter_id).detail, draft.read_text(encoding="utf-8")
+            ):
+                candidates.append(([chapter_id], error, GUIDE_REQUEST, "fix"))
             for error in practice_problems(
                 chapter_plan(design, chapter_id).detail, draft.read_text(encoding="utf-8")
             ):
