@@ -21272,6 +21272,8 @@ window.TC_DOCS.generated = {
     "entries()",
     "candidates()",
     "save(entries)",
+    "behind(outline)",
+    "follow(outline)",
     "merge(decided_in, candidates, status)",
     "find(entry_id)",
     "conflicts(entry_id)",

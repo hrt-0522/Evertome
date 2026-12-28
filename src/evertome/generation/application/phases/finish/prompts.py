@@ -10,7 +10,9 @@ from evertome.generation.application.prompts import (
     FIGURE_RULES,
     STYLE_RULES,
     book_context,
+    design_pages,
     json_block,
+    materials_section,
 )
 
 KINDS = """## 指摘の種類
@@ -24,6 +26,7 @@ KINDS = """## 指摘の種類
 指摘（problem・fix・location）と要約は、日本語で書きます（著者が画面で読みます）。
 
 表記・用語・言い回し・図は、仕上げエージェントがあなたの fix のとおりに直します。食い違いは仕上げでは直さず、修正のフェーズで振り分け役が原稿と照らして、直し方を決めるか著者に聞くかを決めます。食い違いの fix には「人が判断する」と書かず、原稿を確かめたうえで、どちらを正とするのがよいかの案とその根拠を書きます（振り分け役がそのまま使えるように）。
+直すのに掲載コード（本文のコード欄、`code/` のファイル、その出力）を変える必要がある指摘は、種類によらず touches_code を true にします。本文とコードを一緒に直して動かし直すため、修正のフェーズに回します。同じ揺れが地の文とコードの両方にあるときは、指摘を 2 件に分けます。
 内容の正しさ（資料が主張を支えているか）は、実行フェーズで章ごとに確かめ済みです。ここでは見直しません。"""
 
 
@@ -50,6 +53,7 @@ def part_review_prompt(
             f"## 今回読む部：{group_title}\n\n{pages_list(pages)}\n\n"
             "それぞれの原稿を最初から最後まで読みます。読み切れなかった章は limitations に書きます（読んだふりをしない）。"
             "原稿に参考文献の節はありません。参考文献は `manuscript/<章>/references.tsv` にあり、ページを組むときに章末へ並べるので、節がないことは指摘しません。",
+            materials_section(design, [page["id"] for page in pages]),
             KINDS,
             "## 決めごと台帳（本全体でぶれてはいけないこと）\n\n" + ledger_text,
             book_context(requirements, design),
@@ -83,6 +87,7 @@ def cross_review_prompt(
             "1. 要約を並べ、部をまたいで食い違っていそうなところ（同じものへの違う勧め・定義・数値、参照の先の違い、重複）を挙げる。\n"
             "2. 挙げたところは、原稿（`manuscript/<章>/draft.html`）を開いて確かめる。要約だけで食い違いと決めない。\n"
             "3. 確かめて食い違っていたものだけを findings にする。部の中の指摘は、もう 1 段目で出ているので繰り返さない。",
+            materials_section(design, design_pages(design)),
             KINDS,
             "## 決めごと台帳\n\n" + ledger_text,
             book_context(requirements, design),
@@ -129,6 +134,7 @@ def finisher_prompt(
             "指摘は束に分けて渡しており、この回に渡すのはその 1 束です。"
             "内容（事実・主張・構成）は変えません。判断が要るものは直さず、理由を返します。",
             "## 直す指摘\n\n" + json_block(numbered),
+            materials_section(design, [page for finding in findings for page in finding["pages"]]),
             "## 手順\n\n"
             "1. 指摘を 1 件ずつ、該当する原稿（`manuscript/<ページ>/draft.html`）か図（`figures/*.html`）を開いて直す。直すのは指摘の箇所だけ。\n"
             "2. 直すと意味が変わってしまう、指摘が誤っている、と判断したものは直さず、results に理由を書く。\n"
@@ -145,6 +151,7 @@ def finisher_prompt(
             "## やってはいけないこと\n\n"
             "- 指摘にない箇所を直すこと。事実・主張・節の構成を変えること\n"
             "- 判定や記録（`finish/`・`revise/`・`write/` の下）、設計書（`design/`）、要件書（`requirements/`）を書き換えること（書き換えると無効になる）\n"
+            "- 掲載コード（本文のコード欄、`code/` のファイル、検証時の出力）を変えること。本文の側だけを直すと、コードのファイルとずれる。直すのに要るなら、その指摘は何も変えずに done=false・needs_code=true にする（修正のフェーズで本文と一緒に直す）\n"
             "- 人に質問すること",
             "## 返すもの（構造化した出力）\n\n- summary：直したことの要約\n- results：指摘の番号ごとに、直したか（done）と、何をどう直したか・どう確かめたか・直さなかった理由（note）",
         ]
