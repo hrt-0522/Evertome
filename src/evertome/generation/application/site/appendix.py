@@ -3,7 +3,8 @@
 付録の原稿に次の印を書くと、ページを組むときに、その位置へ一覧を差し込む。
 
 - <!--CODE-INDEX-->：code/ の章ごとのファイルの一覧（site/code/ に写したファイルへのリンク）
-- <!--ALL-REFERENCES-->：全章の参考文献を 1 つにまとめた一覧（どのページで使ったかを添える）
+- <!--ALL-REFERENCES-->：全章の参考文献を 1 つにまとめた一覧（どのページで使ったかを添える）。
+  本文の出典番号もこの一覧の番号になり、章末の一覧は付かない
 - <!--GLOSSARY-->：設計書の用語集（用語・説明・最初に定義する章）
 """
 
@@ -75,12 +76,10 @@ def code_index(paths: BookPaths, pages: list[PageEntry]) -> str:
     return "".join(sections)
 
 
-def all_references(
-    pages: list[PageEntry],
-    references_of: Callable[[str], list[Any]],
-    render_item: Callable[[int, Any], str],
-) -> str:
-    """全ページの参考文献を、キーごとに 1 つにまとめて題の順に並べる。使ったページを添える。"""
+def merged_references(
+    pages: list[PageEntry], references_of: Callable[[str], list[Any]]
+) -> tuple[list[Any], dict[str, list[str]]]:
+    """全ページの参考文献を、キーごとに 1 つにまとめた題の順の並びと、使ったページ。"""
     first_seen: dict[str, Any] = {}
     used_in: dict[str, list[str]] = {}
     for entry in pages:
@@ -90,6 +89,16 @@ def all_references(
             if entry.label not in used_in[reference.key]:
                 used_in[reference.key].append(entry.label)
     ordered = sorted(first_seen.values(), key=lambda reference: reference.title.casefold())
+    return ordered, used_in
+
+
+def all_references(
+    pages: list[PageEntry],
+    references_of: Callable[[str], list[Any]],
+    render_item: Callable[[int, Any], str],
+) -> str:
+    """全ページの参考文献の一覧。使ったページを添える。"""
+    ordered, used_in = merged_references(pages, references_of)
     items = []
     for number, reference in enumerate(ordered, start=1):
         item = render_item(number, reference)
