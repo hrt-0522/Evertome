@@ -12,11 +12,12 @@ from evertome.entrypoints.api.schemas.common import ApiModel, NoteValue
 from evertome.generation.application.phases.finish.schemas import FindingKind
 from evertome.generation.domain.ledger import LedgerKind
 
-FinishStatus = Literal["completed", "awaiting_human"]
+FinishStatus = Literal["completed", "pending", "awaiting_human"]
 
 
 class FinishState(ApiModel):
     """仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
+    pending：計画をやり直したので、章がそろったらもう一度仕上げる（report は前の仕上げのもの）。
     awaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。"""
 
     status: FinishStatus | None = Field(default=None, description="まだ仕上げていなければ null")

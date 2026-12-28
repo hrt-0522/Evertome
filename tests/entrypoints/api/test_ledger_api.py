@@ -3,6 +3,8 @@
 1 つの決めごとを変える操作は If-Match が要る。
 """
 
+from book_fixtures import write_text
+
 from evertome.entrypoints.bootstrap import open_book
 from evertome.generation.domain.ledger import LedgerCandidate, LedgerEntry
 
@@ -104,6 +106,8 @@ def test_remaining_candidates_can_be_approved_together(client, library, headers)
 
 def test_triage_approves_candidates_that_do_not_clash_with_the_book(client, library, headers):
     book_id = make_book(library)
+    # 仕上げの書き方の決まりは、原稿でぶれているものだけが承認される
+    write_text(library.get(book_id).paths.draft_path("ch01"), "<p>1 つ目と一つ目。</p>")
     response = client.post(f"/api/v1/books/{book_id}/ledger:triage", headers=headers)
     job = run_job(client, response)  # 振り分けは仕事（202）にする（#269）
     assert (job["kind"], job["result_url"]) == ("ledger_triage", f"/api/v1/books/{book_id}/ledger")

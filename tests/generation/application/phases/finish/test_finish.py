@@ -65,7 +65,7 @@ async def test_finish_reviews_fixes_and_hands_over_to_the_revise_phase(book, run
     item = open_book(paths.root).revisions.find(result["human_items"][0])
     assert (item.source, item.status, item.pages) == ("finish", "candidate", ["ch01", "ch02"])
     # 部ごとのレビューが書き出した決めごとは台帳の候補になり、自動で振り分けられる。
-    # 原稿とぶつからない（使ってはいけない言い方がない）ものは、人に聞かずに決定になる
+    # 原稿とぶつからない事実の決めごとは、人に聞かずに決定になる
     ledger = open_book(paths.root).ledger
     from_finish = [entry for entry in ledger.all_entries() if entry.decided_in == "仕上げ"]
     assert from_finish and result["ledger"]["candidates"] == len(from_finish)
