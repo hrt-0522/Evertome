@@ -37,8 +37,9 @@ def trial_errors(
                     continue
                 anchor = stages.anchor_of(section.id, index)
                 places[anchor] = (section.id, index)
-                cases.append(dict(id=anchor, **stages.payload(point.stage)))
-                blocks.append(stages.block(point.stage, anchor))
+                questions = stages.asked(point.practice.trials if point.practice else [])
+                cases.append(dict(id=anchor, **stages.payload(point.stage, questions)))
+                blocks.append(stages.block(point.stage, anchor, questions))
         if not cases:
             continue
         with tempfile.TemporaryDirectory(prefix="evertome-stage-") as folder:
