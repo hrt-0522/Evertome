@@ -175,7 +175,9 @@ def merge_findings(node_context: NodeContext) -> NodeResult:
             finding = {**finding, "review": path.stem}
             (
                 automatic
-                if finding["kind"] in AUTO_FIX_KINDS and not held.intersection(finding["pages"])
+                if finding["kind"] in AUTO_FIX_KINDS
+                and not finding.get("touches_code")
+                and not held.intersection(finding["pages"])
                 else human
             ).append(finding)
         candidates = [
@@ -337,7 +339,11 @@ def write_report(node_context: NodeContext) -> NodeResult:
         {"name": path.stem, **(read_json(path) or {})}
         for path in sorted(reviews_dir(paths).glob("*.json"))
     ]
-    item_ids = human_items(services, findings.get("human", []))
+    # 掲載コードは本文と一緒に直して動かし直すので、仕上げ役が気づいた分も修正に回す
+    needs_code = {r["finding"] for r in finisher.get("results", []) if r.get("needs_code")}
+    automatic = findings.get("automatic", [])
+    left = [finding for finding in automatic if finding["番号"] in needs_code]
+    item_ids = human_items(services, [*findings.get("human", []), *left])
     # 機械で確かめられる誤り（台帳に反する言い方、出典の URL の食い違いなど）は、
     # 採用の修正項目にする。修正のフェーズで、直すループが直す
     check_items = [item.id for item in import_check_candidates(services)]
@@ -345,7 +351,7 @@ def write_report(node_context: NodeContext) -> NodeResult:
         "created_at": now_iso(),
         "run": node_context.run_id,
         "reviews": reviews,
-        "automatic": findings.get("automatic", []),
+        "automatic": automatic,
         "finisher": finisher,
         "human": findings.get("human", []),
         "human_items": item_ids,
