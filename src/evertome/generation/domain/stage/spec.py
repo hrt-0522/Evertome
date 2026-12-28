@@ -18,7 +18,7 @@ class Control(BaseModel, extra="forbid", allow_inf_nan=False):
     name: str = Field(pattern=r"^[a-z][a-z0-9_]{0,23}$", description="手順の中で使う変数の名前")
     label: Words = Field(description="読者に見せる名前")
     values: list[Setting] = Field(
-        min_length=2, max_length=60, description="選べる値を順に。数だけか、文字だけ"
+        min_length=2, max_length=60, description="選べる値。数だけ（小さい順に並ぶ）か、文字だけ"
     )
     start: int = Field(default=0, ge=0, description="最初に選ぶ値の位置（0 始まり）")
     unit: str = Field(default="", max_length=12)
@@ -34,7 +34,9 @@ class Control(BaseModel, extra="forbid", allow_inf_nan=False):
         if len(set(self.values)) != len(self.values) or self.start >= len(self.values):
             raise ValueError("つまみの値の重複か、最初の位置を直す")
         if self.numeric and list(self.values) != sorted(self.values, key=float):
-            raise ValueError("つまみの数は小さい順に並べる")
+            first = self.values[self.start]
+            self.values = sorted(self.values, key=float)
+            self.start = self.values.index(first)
         if any(isinstance(v, str) and not 0 < len(v) <= 24 for v in self.values):
             raise ValueError("つまみの選択肢は 24 文字まで")
         return self

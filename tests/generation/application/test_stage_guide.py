@@ -68,3 +68,8 @@ def test_unfixed_stage_is_dropped_and_recorded_without_stopping_the_book():
     assert broken.stage is None and broken.kinds == []
     assert broken.findings[0].kind == "stage" and "行目" in broken.findings[0].attempted
     assert kept.stage and point_stage_errors(kept) == []
+
+
+def test_guide_explains_quantities_and_counted_values():
+    assert "1 つの値に 1 コマ" in stage_guide.STAGE_GUIDE
+    assert "数えた変数" in stage_guide.STAGE_GUIDE and "直に書いた数" in stage_guide.STAGE_REVIEW

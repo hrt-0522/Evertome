@@ -42,7 +42,7 @@ def outline_prompt(node_context: NodeContext) -> str:
     )
 
 
-@receives(Outline)
+@receives(Outline, keep_rejected=True)
 def handle_outline(node_context: NodeContext, outline: Outline) -> NodeResult:
     store = store_of(node_context)
     context = node_context.context
@@ -94,7 +94,7 @@ def detail_prompt(node_context: NodeContext) -> str:
     )
 
 
-@receives(PartDetail)
+@receives(PartDetail, keep_rejected=True)
 def handle_detail(node_context: NodeContext, detail: PartDetail) -> NodeResult:
     # 部の ID は役に任せず、いま細分化している部にそろえる
     detail = detail.model_copy(update={"part_id": node_context.context["current_part"]})

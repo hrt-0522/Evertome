@@ -13,7 +13,7 @@ from typing import Any
 from pydantic import BaseModel, ValidationError
 
 from evertome.generation.application.services import paths_of, services_of
-from evertome.generation.application.validation import diagnostics
+from evertome.generation.application.validation import diagnostics, keep_output
 from evertome.generation.domain.ledger import render_ledger
 from evertome.generation.domain.node_notes import noted
 from evertome.workflow import NodeContext, NodeResult
@@ -103,10 +103,13 @@ def output_problem(ctx: NodeContext, message: str) -> NodeResult:
 
 def receives[OutputModel: BaseModel](
     model: type[OutputModel],
+    keep_rejected: bool = False,
 ) -> Callable[[Callable[[NodeContext, OutputModel], NodeResult]], OutputHandler]:
     """役の出力を model で確かめてから handler に渡す（形が違えば invalid_output）。
 
     handler の名前はそのまま残す（graph.json と設計資料に出る名前）。
+    keep_rejected：落ちた出力を残し、次の試行で土台にさせる。全体を一度に書く役だけに使う
+    （検査役は、前の判定を写さずに見直させる）。
     """
 
     def decorate(handler: Callable[[NodeContext, OutputModel], NodeResult]) -> OutputHandler:
@@ -115,7 +118,12 @@ def receives[OutputModel: BaseModel](
             try:
                 parsed = model.model_validate(output)
             except ValidationError as error:
-                return invalid_output(node_context, error, model)
+                failure = invalid_output(node_context, error, model)
+                if keep_rejected:
+                    failure.updates["output_failure"]["rejected"] = keep_output(
+                        node_context, output
+                    )
+                return failure
             result = handler(node_context, parsed)
             if (
                 node_context.context.get("output_failure")
