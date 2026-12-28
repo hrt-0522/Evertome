@@ -9,6 +9,7 @@ from evertome.generation.application.retries import error_streak
 from evertome.generation.application.services import BookServices, services_of
 from evertome.generation.application.versioning import design_message, record_version
 from evertome.generation.domain.design import (
+    STAGE_PROBLEM,
     Explanation,
     check_outline,
     check_part,
@@ -25,6 +26,13 @@ from evertome.generation.domain.series import normalized, unmet
 from evertome.workflow import NodeContext, NodeResult, Registry
 
 MAX_ROUNDS = 4  # 機械検査の不合格と内容査読に別々に適用。超えたら、残った指摘を記録して確定する
+
+
+PRACTICE_FIX = (
+    "読者と到達目標に戻り、説明の位置・試す条件・観察・理由をそろえる。"
+    "未対応なら実例の比較か紙上演習を使う"
+)
+STAGE_FIX = "stage の source・controls・legend・answers のうち、指摘の所を直す。動く図はやめない"
 
 
 def store_of(node_context: NodeContext) -> PlanRepository:
@@ -240,7 +248,7 @@ def machine_errors(store: PlanRepository | repair.Candidate, style: str) -> list
                         and point.practice.mode == "series"
                         else reason
                     ),
-                    fix="読者と到達目標に戻り、説明の位置・試す条件・観察・理由をそろえる。未対応なら実例の比較か紙上演習を使う",
+                    fix=STAGE_FIX if reason.startswith(STAGE_PROBLEM) else PRACTICE_FIX,
                 )
             )
     return errors

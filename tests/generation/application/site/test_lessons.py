@@ -893,3 +893,26 @@ def test_meaningful_figure_text_survives_even_if_it_mentions_the_diagram(tmp_pat
     description = "この図は、矢印で水が移動する向きを示す。"
     html = diagram(paths, "flow", Diagram(labels=["上流", "下流"], description=description))
     assert f'alt="{description}"' in html and f"<figcaption>{description}</figcaption>" in html
+
+
+def test_same_question_in_two_explanations_is_judged_with_its_conditions(tmp_path):
+    from copy import deepcopy
+
+    from evertome.generation.application.site.lessons import insert
+    from evertome.generation.domain.layout import BookPaths
+
+    detail, _, _ = weather()
+    first = detail["sections"][0]["points"][0]
+    for trial in first["practice"]["trials"]:
+        trial["question"] = "回数は何回ですか。"
+    second = deepcopy(first)
+    detail["sections"][0]["points"].append(second)
+    body = "<h2>1.1　気象</h2>" + "".join(
+        f"<p>空を観察します。</p><!--material:1.1:{i}:compare-->" for i in (1, 2)
+    )
+    _, problems = insert(BookPaths(tmp_path), "ch01", detail, body, None)
+    assert any("重複" in problem for problem in problems)
+    for trial in second["practice"]["trials"]:
+        trial["condition"] += "（件数は2倍）"
+    _, problems = insert(BookPaths(tmp_path), "ch01", detail, body, None)
+    assert problems == []

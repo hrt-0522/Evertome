@@ -166,7 +166,7 @@ INLINE_GUIDE = (
 - topic と goal は「どんな誤解を、どの条件で何ができれば解消したと判断できるか」を明確にする。practice.misconception はその読者がしそうな誤り。anchor は本文のこの段落だけに現れる自然な語句。action に変える条件と固定する条件、observe に比較する量・単位・方向を書く。
 - action と observe を操作前に表示しない。series の案内は条件や実測から組み立てる。compare は試行後に observe を表示する。条件・操作・観察は読者の言葉で短いラベルか指定文体の文にし、読者に何かをさせる制作指示、答えの示唆を含めない。
 - 数直線を約束した説明には series または paper の practice.number_line（label,unit,data,low,high,step,metrics。targets なし）を置く。手順図だけで代用しない。同じ数直線で比べる位置は mean,median,min,max を一つの metrics に全て含める。和・差・個数は series の数値欄専用。
-- trials は2件。まず予想して試す例、次に解き方を別条件へ移す例。各 condition と question を変える。options にもっともらしい誤答と正答を置き、correct は0始まり。result は確かめた観察結果、why は誤解をどう見分けるかを説明する因果。結果を言い直すだけにしない。数値は独立に計算する。
+- trials は2件。まず予想して試す例、次に解き方を別条件へ移す例。各 condition を変える。条件だけを変えて同じ question に答え、違いを見比べる形でもよい。結果の違いが何から来たか分かるよう、確かめたい条件だけを変え、ほかはそろえる。options にもっともらしい誤答と正答を置き、correct は0始まり。result は確かめた観察結果、why は誤解をどう見分けるかを説明する因果。結果を言い直すだけにしない。数値は独立に計算する。
 - 操作が理解を助けない説明は reading_only に理由を記し practice は省く。教材の個数を増やさない。要件書の明示した操作を代替に落として達成扱いしない。不可能な要件は章の unmet に原文と理由を残し、代替も提示する。
 - 数列や観測値を動かす・追加する・数直線上で結果を即時に見る場合は practice.mode=series。practice.series に label, unit, data（初期値2〜16個）, low, high, step（刻み0.001以上、範囲端を含め小数3桁までで全値を刻みに合わせる）, metrics（mean,median,sum,min,max,range=最大−最小,count,change=末尾−先頭から1〜5個）, targets（各試行の問いの対象をmetricsから順に2件）を設計する。試行ごとに初期列から values=[追加値] または [0始まりの位置,変更後の値]。options と result は単位なし数値文字列で小数6桁までに丸める。操作前後の変化を計算し、why は数字だけを置き換えない。単位と条件を本文に明記。系列以外は series を省く。
 - series の correct は選択肢の0始まりの位置。options の各要素と result は引用符で囲む10進数文字列とし、単位・式・桁区切りや指数を付けない。途中で丸めず最後に小数第7位を四捨五入する。丸めた正答が1つだけになることを確認。必須の metrics は読者が観察する量だけ。個数の制限や所要時間など別の記述を含めない。
