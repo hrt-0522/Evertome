@@ -363,6 +363,7 @@ def validate_design(node_context: NodeContext) -> NodeResult:
     asked = ctx.get("declared_asked", False) and not ctx.get("candidate")
     if not asked:
         errors.extend(declared)
+    errors, outside = repair.split_errors(node_context, errors)
     write_json_atomic(
         node_context.run_dir / f"quality-plan-{ctx['round']}.json",
         dict(
@@ -375,6 +376,7 @@ def validate_design(node_context: NodeContext) -> NodeResult:
             requirements=fingerprint(ctx["requirements"]),
             parts={p.part_id: fingerprint(p.model_dump()) for p in details},
             errors=errors,
+            outside=outside,
             declared=declared,
         ),
     )

@@ -1,5 +1,6 @@
 """査読から戻った計画案は実行のチェックポイントにだけ保存し、承認後に版を作る。"""
 
+import re
 from typing import Any
 
 from evertome.common.files import read_json, write_json_atomic
@@ -32,6 +33,23 @@ class Candidate:
 def view(node: NodeContext) -> Candidate | PlanRepository:
     data = node.context.get("candidate")
     return Candidate(data) if data else services_of(node).plan
+
+
+def split_errors(node: NodeContext, errors: list[Data]) -> tuple[list[Data], list[Data]]:
+    """直せる指摘と、対象外の章だけへの指摘に分ける。
+
+    再計画では対象外の章を書き換えられない。道具の検査が増えると、前に確定した章にも指摘が付くので、
+    それで対象の章の直しまで捨てない。
+    """
+    if not node.context.get("candidate"):
+        return errors, []
+    ours: list[Data] = []
+    outside: list[Data] = []
+    for error in errors:
+        chapters = set(re.findall(r"ch[0-9]{2}", error["location"]))
+        others = chapters and not chapters & set(node.context["tickets"])
+        (outside if others else ours).append(error)
+    return ours, outside
 
 
 def scope(node: NodeContext) -> str:

@@ -174,6 +174,15 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
         review.improvements.append(
             "動かさずに分かるかの判定がないまま進めた説明：" + "、".join(sorted(unjudged))
         )
+    errors = [error.model_dump() for error in review.errors]
+    errors += motion_errors(review.motion_checks, still)
+    errors, outside = repair.split_errors(node_context, errors)
+    if outside:
+        kept = {(error["location"], error["problem"]) for error in errors}
+        review.errors = [e for e in review.errors if (e.location, e.problem) in kept]
+        review.improvements += [
+            f"再計画の対象外の章：{e['location']}：{e['problem']}（{e['fix']}）" for e in outside
+        ]
     if not node_context.context.get("candidate"):
         store_of(node_context).save_review(round_number, review.model_dump())
     else:
@@ -181,8 +190,6 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
             node_context.run_dir / f"repair-review-{round_number}.json", review.model_dump()
         )
     checked = read_json(node_context.run_dir / f"quality-plan-{round_number}.json", {})
-    errors = [error.model_dump() for error in review.errors]
-    errors += motion_errors(review.motion_checks, still)
     for error in errors:
         if "全体規約" in error["problem"] or "conventions" in error["location"]:
             error["target"] = "outline"
