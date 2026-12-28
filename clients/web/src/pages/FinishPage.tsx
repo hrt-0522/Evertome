@@ -21,6 +21,7 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
   const { data: info, error } = useFinish(bookId);
 
   const report = info?.report;
+  const polishing = summary.status?.alive && summary.status.graph === "finish";
 
   return (
     <div className="mx-auto max-w-5xl space-y-4">
@@ -30,7 +31,8 @@ export function FinishPage({ summary }: { summary: BookSummary }) {
       </div>
       {error && <div className="bg-destructive/10 text-destructive rounded-xl px-4 py-2 text-[13px]">{error}</div>}
 
-      {!report && <EmptyState title={t("finish.notYet")}>{t("finish.notYetHint")}</EmptyState>}
+      {!report && polishing && <EmptyState title={t("finish.now")}>{t("finish.nowHint")}</EmptyState>}
+      {!report && !polishing && <EmptyState title={t("finish.notYet")}>{t("finish.notYetHint")}</EmptyState>}
 
       {report && (
         <>

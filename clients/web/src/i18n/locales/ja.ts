@@ -950,6 +950,8 @@ export const ja = {
   finish: {
     about:
       "本を部ごとに通して読み、表記・用語・言い回し・図をそろえます。内容の正しさは実行フェーズで確かめ済みなので、ここでは見直しません。章をまたぐ食い違いは直さず、あなたが判断します。",
+    now: "仕上げています",
+    nowHint: "終わると、ここに報告が出ます。",
     notYet: "まだ仕上げていません",
     notYetHint: "全章を書き終えたら、「状態と操作」の「仕上げを始める」で始まります。終わると、ここに報告が出ます。",
     again: "もう一度仕上げます",
@@ -1080,6 +1082,7 @@ export const ja = {
     action: { accepted: "採用する", declined: "見送る", candidate: "候補に戻す" },
     yours: "あなたの判断待ち",
     all: "すべて",
+    waitingForChapter: "章の直しを待っています",
     progress: { judge: "振り分け待ち", accepted: "直す待ち", fixing: "直し中", fixed: "直した", declined: "見送り" },
     chat: {
       head: "修正項目 {{id}}（{{status}}{{rewrite}}）について相談したい。",

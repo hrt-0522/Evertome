@@ -50,6 +50,7 @@ function waitingForJudge(item: RevisionItem): boolean {
 /** あなたが決めること：あなたが候補に戻した項目と、直すループで直らなかった項目。
  *  採用・直し中はループの仕事なので入れない。 */
 function isYours(item: RevisionItem): boolean {
+  if (item.waiting) return false; // 章が直れば、自分で採用に戻る
   return item.status === "needs_human" || (item.status === "candidate" && !waitingForJudge(item));
 }
 
@@ -439,6 +440,7 @@ function ItemCard({
         <span className="text-muted-foreground text-[12px]">{revisionSourceName(item.source)}</span>
         <span className="text-muted-foreground text-[12px]">{formatDateTime(item.updated_at)}</span>
         {item.kind === "rewrite" && <Pill tone="slate">{t("revise.rewriteTag")}</Pill>}
+        {item.waiting && <Pill tone="slate">{t("revise.waitingForChapter")}</Pill>}
         {waitingForJudge(item) && <Pill tone="slate">{t("revise.progress.judge")}</Pill>}
         <div className="ml-auto flex flex-wrap gap-1.5">
           {isYours(item) && (

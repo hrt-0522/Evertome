@@ -965,6 +965,8 @@ export const en: Messages = {
   finish: {
     about:
       "Reads the book part by part and evens out notation, terms, wording and figures. Correctness was already checked while writing, so it isn't reviewed again here. Conflicts across chapters aren't fixed here; you decide.",
+    now: "Polishing now",
+    nowHint: "The report appears here when it's done.",
     notYet: "Not polished yet",
     notYetHint:
       "Once every chapter is written, polishing starts with “Start polish” on the Overview. The report appears here when it's done.",
@@ -1105,6 +1107,7 @@ export const en: Messages = {
     action: { accepted: "Accept", declined: "Decline", candidate: "Back to candidate" },
     yours: "Waiting for you",
     all: "All",
+    waitingForChapter: "Waiting for the chapter to be fixed",
     progress: {
       judge: "Waiting for triage",
       accepted: "Waiting to fix",

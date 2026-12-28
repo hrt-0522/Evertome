@@ -10654,6 +10654,11 @@ window.TC_DOCS.generated = {
        "updated_at": {
         "title": "Updated At",
         "type": "string"
+       },
+       "waiting": {
+        "description": "要確認のうち、章が直るのを待っているだけか（直れば自分で採用に戻る）",
+        "title": "Waiting",
+        "type": "boolean"
        }
       },
       "required": [
@@ -10677,6 +10682,7 @@ window.TC_DOCS.generated = {
        "history",
        "editable",
        "next_statuses",
+       "waiting",
        "etag"
       ],
       "title": "Revision",
