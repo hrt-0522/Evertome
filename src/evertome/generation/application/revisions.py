@@ -341,7 +341,7 @@ def revision_pages(services: BookServices) -> list[dict[str, str | None]]:
 
 
 def revision_list(services: BookServices, items: list[RevisionItem]) -> list[dict[str, Any]]:
-    """画面と API に返す修正項目：中身、画面に出す名前、人が移せる状態、待っているか、印（ETag）。"""
+    """画面と API に返す修正項目：中身、出す名前、人が移せる状態、待っているか、印（ETag）。"""
     returned = review_returns.returned_revisions(services)
     return [
         {
