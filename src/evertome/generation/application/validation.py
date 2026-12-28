@@ -30,7 +30,7 @@ FIXES = {
     "選択していないアニメーション": "animation を kinds に含めるか設定を除く",
     "期待する出力と計算結果が不一致": "コードを再計算して expected を直す",
     "勾配降下の最終値と期待値が不一致": "更新を再計算して期待値を直す",
-    "図には短い平文だけを指定": "labels・branches・description を各 180 字以内の 1 行にし、"
+    "図には短い平文だけを指定": "labels・branches・description を改行のない文にし、"
     "HTML のタグと URL を除く。比較の < と > は前後に空白を入れる",
     "直列の手順は2個以上": "labels を増やすか branches を指定する",
     "分岐は異なる行き先を2個以上": "branches を重複のない 2 個以上にする",
@@ -59,8 +59,14 @@ RULES = {
     "model_type": "構造化した項目で指定する",
     "int_parsing": "整数で指定する",
     "float_parsing": "数値で指定する",
-    "too_short": "配列に必要な項目を追加する",
-    "too_long": "配列の上限に合わせる",
+    "too_short": "{min_length} 個以上にする",
+    "too_long": "{max_length} 個以内にする",
+    "string_too_long": "{max_length} 字以内にする",
+    "greater_than": "{gt:g} より大きい数にする",
+    "greater_than_equal": "{ge:g} 以上にする",
+    "less_than": "{lt:g} より小さい数にする",
+    "less_than_equal": "{le:g} 以下にする",
+    "string_pattern_mismatch": "決まった書き方（使える文字と長さ）に合わせる",
 }
 
 
@@ -70,7 +76,7 @@ def diagnostics(error: ValidationError, model: type[BaseModel]) -> str:
         k for obj in [schema, *schema.get("$defs", {}).values()] for k in obj.get("properties", {})
     }
     hints = []
-    for e in error.errors(include_input=False, include_url=False, include_context=False):
+    for e in error.errors(include_input=False, include_url=False, include_context=True):
         path = ""
         for k in e["loc"]:
             if isinstance(k, int):
@@ -84,6 +90,8 @@ def diagnostics(error: ValidationError, model: type[BaseModel]) -> str:
         else:
             rank = 2 if e["type"] in ("string_type", "model_type") else 1
             fix = RULES.get(e["type"], "型・範囲と関連項目の整合を出力仕様に合わせる")
+            # 型に書いた上限の数だけを入れる。落ちた値は入れない
+            fix = fix.format(**e.get("ctx", {}))
         if e["type"] == "string_type" and (".options[" in path or path.endswith(".result")):
             rank = 1
             fix = (
