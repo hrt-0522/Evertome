@@ -32,6 +32,7 @@
 .stage-values dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
 .stage-view { margin:.8rem 0; }
 .stage-name { font-size:14px; color:#5b6275; }
+.stage button.stage-whole { margin:.2rem 0 .4rem; }
 .stage-scroll { overflow-x:auto; }
 .stage-view svg { display:block; height:auto; margin:auto; overflow:visible; }
 .stage-view text { font-size:16px; fill:#1c2030; text-anchor:middle; dominant-baseline:central; }
