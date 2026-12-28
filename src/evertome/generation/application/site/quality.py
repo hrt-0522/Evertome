@@ -3,9 +3,12 @@
 import hashlib
 import json
 import re
+import shutil
+from pathlib import Path
 from typing import Any
 
 from evertome.common.files import read_json, write_json_atomic
+from evertome.generation.application.site import stages
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.ports import Renderer
@@ -117,6 +120,25 @@ def measure(
     elif save:
         write_json_atomic(paths.write_dir / "measurements" / f"{chapter}.json", report)
     return [f"教材 {chapter} {e}" for e in errors]
+
+
+def stage_pictures(paths: BookPaths, chapter: str) -> Path:
+    """検査役が見る、動く図のコマの画像の置き場（読者には配らない）。"""
+    return paths.write_dir / "stages" / chapter
+
+
+def measure_stages(
+    paths: BookPaths, chapter: str, detail: Data, renderer: Renderer, *, save: bool = False
+) -> list[str]:
+    """動く図を狭い画面と広い画面で最後まで動かし、設計から作り直したコマと照らす。"""
+    pictures = stage_pictures(paths, chapter) if save else None
+    if pictures:
+        shutil.rmtree(pictures, ignore_errors=True)
+    tests = stages.cases(detail)
+    if not tests or not paths.page_path(chapter).is_file():
+        return []
+    problems = renderer.probe_stages(paths, chapter, tests, pictures)
+    return [f"教材 {chapter} {problem}" for problem in problems]
 
 
 def approval_errors(

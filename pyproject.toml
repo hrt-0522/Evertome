@@ -93,6 +93,7 @@ select = ["E", "F", "B", "UP", "I"]
 # エージェントに渡す指示の文面は、渡す形のまま 1 行で持つ
 "src/evertome/**/prompts.py" = ["E501"]
 "src/evertome/generation/application/phases/requirements/turn.py" = ["E501"]
+"src/evertome/generation/application/stage_guide.py" = ["E501"]
 
 # 層の向き。CI の lint-imports で検査する（docs/architecture/layers.md）。
 [tool.importlinter]

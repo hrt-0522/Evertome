@@ -73,6 +73,30 @@ class BrowserRenderer:
         except (ValueError, OSError, subprocess.SubprocessError):
             return dict(engine="unavailable", errors=["Chromium の操作検査を完了できませんでした"])
 
+    def probe_stages(
+        self, paths: BookPaths, chapter: str, cases: list[dict[str, Any]], pictures: Path | None
+    ) -> list[str]:
+        if not cases:
+            return []
+        job = dict(
+            page=str(paths.page_path(chapter)),
+            assets=str(paths.stylesheet_path.parent),
+            pictures=str(pictures) if pictures else None,
+            cases=cases,
+        )
+        try:
+            result = subprocess.run(
+                [sys.executable, "-m", "evertome.generation.adapters.rendering.stages"],
+                input=json.dumps(job),
+                text=True,
+                capture_output=True,
+                check=True,
+                timeout=60 + 30 * len(cases),
+            )
+            return json.loads(result.stdout)
+        except (ValueError, OSError, subprocess.SubprocessError):
+            return ["【組立】動く図の検査を Chromium で完了できませんでした"]
+
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         # 起動中のグラフのイベントループとは別のプロセスで、例ごとに Worker を捨てる。
         job = json.dumps(dict(worker=worker, examples=examples, offline=self.offline))

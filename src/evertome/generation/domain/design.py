@@ -28,6 +28,7 @@ from evertome.generation.domain.series import (
     normalized,
     series_errors,
 )
+from evertome.generation.domain.stage import Stage, stage_errors
 
 Position = Literal["before", "after"]
 AnswerOrder = Literal["result-first", "reason-first", "ascending-first"]
@@ -113,7 +114,7 @@ class Outline(BaseModel):
 
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-Kind = Literal["svg", "animation", "video", "editor"]
+Kind = Literal["svg", "animation", "video", "editor", "stage"]
 
 
 class MaterialFinding(BaseModel, extra="forbid"):
@@ -407,6 +408,7 @@ class Explanation(BaseModel, extra="forbid"):
     animation: Gradient | None = None
     editor: Editor | None = None
     svg: Diagram | None = None
+    stage: Stage | None = Field(default=None, description="動く図。手順を動かしてコマにする")
     findings: list[MaterialFinding] = Field(default_factory=list)
 
     @model_validator(mode="after")
@@ -430,6 +432,8 @@ class Explanation(BaseModel, extra="forbid"):
             raise ValueError("選択していないコード")
         if self.svg and "svg" not in self.kinds:
             raise ValueError("選択していない図")
+        if self.stage and "stage" not in self.kinds:
+            raise ValueError("選択していない動く図")
         if len(set(self.kinds)) != len(self.kinds):
             raise ValueError("教材の種類が重複")
         if any((f.topic, f.goal) != (self.topic, self.goal) for f in self.findings):
@@ -958,6 +962,20 @@ def copy_errors(texts: dict[str, str], style: str) -> list[str]:
     return errors
 
 
+STAGE_PROBLEM = "【動く図】"
+
+
+def point_stage_errors(point: Explanation) -> list[str]:
+    if "stage" not in point.kinds:
+        return []
+    if not point.stage:
+        return ["stage の設定がない"]
+    errors = stage_errors(point.stage, point.practice.trials if point.practice else ())
+    if editorial(point.stage.description) or editorial(point.stage.title):
+        errors.append("title と description の制作指示を除き、読者に見る所を伝える")
+    return errors
+
+
 def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, SectionPlan, int, str]]:
     """新規の計画に適用する。確定済みの文字列の設計書はそのまま読める。"""
     issues = []
@@ -988,6 +1006,8 @@ def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, Sect
                     )
                 if isinstance(point, Explanation) and "svg" in point.kinds and not point.svg:
                     reasons.append("【設計】選択した図の svg に手順と説明を指定")
+                if isinstance(point, Explanation):
+                    reasons.extend(STAGE_PROBLEM + e for e in point_stage_errors(point))
                 if isinstance(point, Explanation) and point.reading_only and not point.practice:
                     if any(getattr(point, k) is None for k in point.kinds):
                         reasons.append("選択した教材の設定がない")
@@ -1034,8 +1054,38 @@ def practice_issues(detail: PartDetail, style: str = "") -> list[tuple[str, Sect
     return issues
 
 
+def drop_broken_stages(detail: PartDetail) -> bool:
+    """上限まで直らなかった動く図だけを外し、代替と理由を残す。本づくりは止めない。"""
+    dropped = False
+    for chapter in detail.chapters:
+        for section in chapter.sections:
+            for point in section.points:
+                if not isinstance(point, Explanation):
+                    continue
+                errors = point_stage_errors(point)
+                if not errors:
+                    continue
+                point.findings.append(
+                    MaterialFinding(
+                        topic=point.topic,
+                        goal=point.goal,
+                        kind="stage",
+                        category="configuration",
+                        need=point.stage.title if point.stage else point.goal,
+                        template="stage-v1",
+                        attempted="、".join(errors)[:1000],
+                        fallback=point.fallback,
+                    )
+                )
+                point.stage = None
+                point.kinds = [kind for kind in point.kinds if kind != "stage"]
+                dropped = True
+    return dropped
+
+
 def use_static_alternatives(detail: PartDetail) -> bool:
     """上限でも使えない操作は配信せず、目標と代替を残す。"""
+    dropped = drop_broken_stages(detail)
     issues = practice_issues(detail)
     for _, section, i, reason in issues:
         point = section.points[i]
@@ -1072,4 +1122,4 @@ def use_static_alternatives(detail: PartDetail) -> bool:
             point.kinds.remove("editor")
             point.editor = None
             point.link = None
-    return bool(issues)
+    return dropped or bool(issues)

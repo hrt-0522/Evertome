@@ -39,6 +39,7 @@ def build_site_from_sources(services: BookServices) -> list[str]:
             problems += quality.measure(
                 services.paths, chapter, detail, services.renderer, release=True
             )
+            problems += quality.measure_stages(services.paths, chapter, detail, services.renderer)
             if detail.get("listings") and not services.paths.draft_path(chapter).is_file():
                 problems.append(f"教材 {chapter} 掲載コードのある章がありません")
             elif services.paths.draft_path(chapter).is_file():

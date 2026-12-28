@@ -7,6 +7,7 @@ from html import escape, unescape
 from pathlib import Path
 from typing import Any
 
+from evertome.generation.application.site import stages
 from evertome.generation.application.site.number_lines import plot
 from evertome.generation.domain.design import (
     CONTROL_RANGES,
@@ -252,6 +253,11 @@ def render(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilde
             blocks.append(animation(point.animation))
         elif kind == "editor" and point.editor:
             blocks.append(editor(point.editor))
+        elif kind == "stage" and point.stage:
+            chapter_part = name.rsplit("-", 2)
+            blocks.append(
+                stages.block(point.stage, stages.anchor_of(chapter_part[1], int(chapter_part[2])))
+            )
         else:
             if not point.practice and not editorial(point.fallback):
                 blocks.append(f"<p>{escape(point.fallback)}</p>")
@@ -499,6 +505,8 @@ def insert(
         body += asset(paths, "gradient.js")
     if 'class="lesson-' in body:
         body = asset(paths, "lesson.css") + body
+    if 'class="stage"' in body:
+        body = asset(paths, "stage.css") + asset(paths, "stage.js") + body
     if "data-series=" in body:
         body = asset(paths, "series.js") + body
     if 'class="line-plot"' in body:

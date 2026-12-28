@@ -102,6 +102,11 @@ class BookRenderer:
     ) -> dict[str, Any]:
         return self.chosen().probe_learning(paths, chapter, cases)
 
+    def probe_stages(
+        self, paths: BookPaths, chapter: str, cases: list[dict[str, Any]], pictures: Path | None
+    ) -> list[str]:
+        return self.chosen().probe_stages(paths, chapter, cases, pictures)
+
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         return self.chosen().verify_programs(worker, examples)
 
