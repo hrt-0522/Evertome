@@ -359,7 +359,8 @@ def record_failed(node_context: NodeContext) -> NodeResult:
         if quality.blocked(context) or chapter.attempts >= MAX_ATTEMPTS:
             chapter.status = "needs_human"
             returns.remember(services, chapter, context)
-            if len(chapter.review_return["history"]) >= returns.MAX_RETURNS and any(
+            chapter.review_return["run"] = node_context.run_id
+            if not returns.allowed(chapter.review_return) and any(
                 e["owner"] in ("outline", "detail") for e in chapter.review_return["issues"]
             ):
                 put_note(chapter, note("plan_return_limit", reason=chapter.note))

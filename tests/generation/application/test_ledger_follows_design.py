@@ -117,3 +117,36 @@ async def test_a_finished_book_returns_to_planning_only_after_the_tool_changes(
     assert starting_graph(s) == "revise"
     monkeypatch.setattr(review_returns, "TOOL", "直した道具")
     assert starting_graph(s) == "plan"
+
+
+async def test_a_run_never_repeats_the_chapters_it_just_judged(book, run_plan, monkeypatch):
+    """見回りとループの道具が違って見えても、同じ章で執筆を回し続けず、仕上げへ進む。"""
+    s, _, agent = await failed_book(book, run_plan, ["【組立】表示"])
+    for name in ("TOOL", "tool_digest"):
+        monkeypatch.setattr(review_returns, name, "見回り" if name == "TOOL" else lambda: "見回り")
+    assert following(s, "write", "completed", "前の実行") == "write"
+    progress = s.progress.progress()
+    assert progress
+    judged = progress.find("ch01").review_return["run"]
+    assert following(s, "write", "completed", judged) == "finish"
+
+
+async def test_a_finding_that_outlives_the_old_ledger_gets_one_more_plan(book, run_plan):
+    """台帳にも触れた設計の誤りは、台帳を合わせても直らない。回数を使い切っていても計画に戻す。"""
+    problem = "【設計】合格の条件が台帳の決まりと逆"
+    s, log, agent = await failed_book(book, run_plan, [problem], repeat=True)
+    progress = s.progress.progress()
+    assert progress
+    ticket = progress.find("ch01").review_return
+    ticket.update(state="held", history=[{}] * review_returns.MAX_RETURNS)
+    s.progress.save_progress(progress)
+    entries = s.ledger.all_entries()
+    next(e for e in entries if e.subject == "本全体の決まり 1").value = "コードは Python 2"
+    s.ledger.save(entries)
+
+    assert next_graph(s) == "write"
+    await run(book, "write", agent)
+    assert next_graph(s) == "plan"
+    await run(book, "plan", agent)
+    await run(book, "write", agent)
+    assert next_graph(s) == "finish"  # 戻すのは 1 回だけ
