@@ -56,7 +56,7 @@ src/evertome/
 │   ├── domain/          aggregation.py（スパンの集計）・units.py（仕事の単位の切り方）・usage.py（日ごと・本ごとの費用と、問い合わせる期間。#534）・ports.py（記録を読む口）
 │   ├── application/     runs.py（実行 1 つの合計・集計・仕事の単位・スパン・生ログ）・usage.py（本をまたいだ日ごとの費用。#534）
 │   └── adapters/        duckdb_queries.py（全部の実行の spans.jsonl を DuckDB でその場で読む。本をまたいだ日ごとの費用 UsageQueries も（#534、ADR 0099）。決まった SQL・置き場の外は読ませない。#505、ADR 0092）・span_files.py（実行のフォルダの spans.jsonl・live.json・sessions/ を読む SpanFiles と、エンジンの口に差し込んで書く SpanFileWriter。#504）
-└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py（ワーカー：仕事の種類ごとの手順。#270）・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・observing.py（観測の基盤の組み立て：エンジンの記録の置き場を SpanFileWriter にする configure_span_files（cli.main が最初に呼ぶ。#504）・runs/ ごとに RunTelemetry を使い回し、生成のトレースの読み替えに実行の一覧と仕事の単位を渡す。#503）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・web_build.py（配る画面を決める：手元のビルド clients/web/dist か、Release から受け取って static/ に入れたもの。git には入れない。#495・#496、ADR 0090・0093）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）・experiments.py（問題のセットから組み合わせごとに実験の本を作り、要件書を確定してループを始める。組み合わせごとに比べる表も組む（進み具合・観測の合計・実験の採点。#524）。評価・観測・生成をつなぐ。#523）
+└── entrypoints/         api/（routers/＝操作・jobs.py＝本ごとの仕事の列・schemas/＝送る中身と答えの型（資源ごとのファイル：books・runs・finish ほか。dialog.py は要件定義とチャットで共通、common.py は土台の ApiModel と型のパターンで使う空白の範囲 SPACES）・headers.py＝If-Match などのヘッダー・book_pages.py＝本のページに付ける CSP と掲載コードの実行環境の配信・problems.py＝誤りの形・pagination.py＝一覧の区切り・version.py＝API のバージョン）・cli.py・worker.py（ワーカー：仕事の種類ごとの手順。#270）・launchd.py・bootstrap.py・openapi_document.py（api/openapi.json を作る）・contract_schemas.py（基盤どうしの約束の JSON Schema を contracts/ に書き出す。Reading Room が写しを持つ。#415）・publishing.py（テスト公開・公開・戻すの流れ。生成と配布をつなぐ）・observing.py（観測の基盤の組み立て：エンジンの記録の置き場を SpanFileWriter にする configure_span_files（cli.main が最初に呼ぶ。#504）・runs/ ごとに RunTelemetry を使い回し、生成のトレースの読み替えに実行の一覧と仕事の単位を渡す。#503）・telemetry.py（OpenTelemetry の SDK と送り先の組み立て。#334）・web_build.py（配る画面を決める：手元のビルド clients/web/dist か、Release から受け取って static/ に入れたもの。git には入れない。#495・#496、ADR 0090・0093）・evaluating.py（公開に出ている本をあとから採点する流れ。配布・生成・評価をつなぐ。LLM の採点役を生成と同じ Claude の呼び方につなぐ ClaudeJudge。#343・#346）・experiments.py（問題のセットから組み合わせごとに実験の本を作り、要件書を確定してループを始める。組み合わせごとに比べる表も組む（進み具合・観測の合計・実験の採点。#524）。評価・観測・生成をつなぐ。#523）
 
 infra/
 └── auth0/               ID 提供元（Auth0）の設定（Terraform。docs/operations/identity-provider.md）
@@ -180,6 +180,8 @@ verify/章ID/ファイル名.json に記録した sha256 と stdout を照合す
 実行検査は Renderer.verify_programs を通す。adapters/rendering/lab.py が別プロセスの
 Chromium で例ごとに Worker を作り、標準出力と PNG の名前、順、復号、単色の図を検査する。
 同じ描画処理の中では、Worker・入力・期待結果が同じ成功済みの例を再利用する。
+同じ実行環境は、画面のサーバーも /lab-v1/ で配る（adapters/rendering/lab_runtime.py と
+entrypoints/api/book_pages.py。[ADR 0123](../adr/0123-book-pages-in-screen.md)）。
 adapters/rendering/lab-runtime.json には取得元、取得時とブラウザで使うときの指紋を格納する。
 通常は ~/.cache/evertome/lab-v1 に初回取得する。オフラインでは読み込みだけを行う。
 配布用に組み立てた lab-v1 ディレクトリを環境変数 EVERTOME_LAB_RUNTIME に指定すると、

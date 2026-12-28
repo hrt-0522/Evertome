@@ -23,6 +23,7 @@ from starlette.convertors import Convertor, register_url_convertor
 from evertome.common.files import now_iso
 from evertome.delivery.application.deployments import Delivery
 from evertome.entrypoints import worker as job_worker
+from evertome.entrypoints.api.book_pages import LAB_PREFIX, LabFile, lab_router, no_lab_file
 from evertome.entrypoints.api.deps import (
     RESTART_SERVER,
     SERVER_OUTDATED,
@@ -86,8 +87,8 @@ from evertome.observability.domain.ports import DailyUsageQuery
 
 # Release から受け取った画面の置き場（clients/web をビルドしたもの。#495・#496）
 STATIC_DIR = INSTALLED_DIR
-# 画面を返さないパスの頭（API・画面のファイル・OAuth の決まった場所）
-SERVER_ONLY_PREFIXES = ("api", "assets", ".well-known")
+# 画面を返さないパスの頭（API・画面のファイル・OAuth の決まった場所・掲載コードの実行環境）
+SERVER_ONLY_PREFIXES = ("api", "assets", ".well-known", LAB_PREFIX)
 
 
 class ScreenPathConvertor(Convertor[str]):
@@ -168,6 +169,7 @@ def create_app(
     usage: DailyUsageQuery | None = None,
     job_queue: JobQueue,
     inline_worker: bool = False,
+    lab_file: LabFile = no_lab_file,
 ) -> FastAPI:
     """画面のサーバー。
 
@@ -185,7 +187,8 @@ def create_app(
     置き場だけ books/.evaluations/ に作り、LLM の採点はできない。job_queue は仕事の列（#270。
     bootstrap.py の make_job_queue）。仕事を動かすのは別のプロセスのワーカー
     （`evertome worker`）で、inline_worker なら同じワーカーをこのサーバーの中でも動かす
-    （テストと、ワーカーを別に常駐させないとき）。
+    （テストと、ワーカーを別に常駐させないとき）。lab_file は掲載コードの実行環境の 1 ファイルを返す
+    関数（bootstrap.py の lab_file。ADR 0123）。
     """
     guard = guard or RequestGuard(port=8765)
     queue = job_queue  # ワーカーと同じ置き場を見る
@@ -297,6 +300,7 @@ def create_app(
         responses=PROBLEM_RESPONSES,
         dependencies=authorized,
     )
+    app.include_router(lab_router(lab_file), dependencies=authorized)
     document_security(app)
 
     def protected_resource(request: Request) -> JSONResponse:
