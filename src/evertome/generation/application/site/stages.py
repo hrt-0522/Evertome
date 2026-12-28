@@ -4,7 +4,14 @@ import json
 from html import escape
 from typing import Any
 
-from evertome.generation.domain.stage import Stage, frames_of
+from evertome.generation.domain.stage import Stage, StageAnswer, StageRuns, frames_of
+
+
+def picks_the_answer(answer: StageAnswer, result: StageRuns) -> bool:
+    """答えがつまみの値そのものか。条件に合わせるボタンが、答えを選ぶボタンになる。"""
+    run = result.at(answer.settings)
+    found = dict(run[-1]["values"]).get(answer.value) if run else None
+    return found is not None and str(found) in map(str, answer.settings)
 
 
 def payload(spec: Stage) -> dict[str, Any]:
@@ -29,7 +36,7 @@ def payload(spec: Stage) -> dict[str, Any]:
                 [c.values.index(v) for c, v in zip(spec.controls, answer.settings, strict=True)],
             ]
             for answer in spec.answers
-            if spec.controls
+            if spec.controls and not picks_the_answer(answer, result)
         ],
         runs=result.runs,
     )

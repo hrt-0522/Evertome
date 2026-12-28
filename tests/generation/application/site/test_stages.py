@@ -12,6 +12,8 @@ from evertome.generation.adapters.rendering.browser import BrowserRenderer
 from evertome.generation.application.checks import machine_check
 from evertome.generation.application.site import quality
 from evertome.generation.application.site.rebuild import build_site_from_sources
+from evertome.generation.application.site.stages import payload
+from evertome.generation.domain.stage import Stage
 
 pytestmark = needs_tools("chromium")
 
@@ -212,3 +214,20 @@ def test_long_words_do_not_push_the_page_sideways(tmp_path):
         )
         assert lines == 1  # 数は折らずに、表だけを横に送る
         browser.close()
+
+
+def test_a_button_never_picks_the_answer_itself():
+    """答えがつまみの値そのものなら、条件に合わせるボタンが答えになる。"""
+    control = dict(name="place", label="置く位置", values=[1, 3, 5], start=0)
+    spec = dict(
+        title="挿入",
+        description="ずれる数を見てください。",
+        controls=[control],
+        source="step('ずらす', row('列', [place]), values={'位置': place, 'ずれ': 9 - place})",
+        legend=[],
+        answers=[
+            dict(trial=0, settings=[3], value="ずれ"),
+            dict(trial=1, settings=[5], value="位置"),
+        ],
+    )
+    assert [name for name, _ in payload(Stage(**spec))["presets"]] == ["問1の条件にする"]

@@ -16,7 +16,7 @@ STAGE_GUIDE = """## 動く図 stage：手順や式を、読者が一手ずつ・
   - 印は now（いま扱う）・compare（比べる相手）・done（済んだ）・new（加えた・変わった）・off（対象から外れた）。使った印の意味を legend に全部書き、使わない印は書かない。
   - 同じ見せ方は、どのコマでも同じ名前にする。変わった所がつながって動いて見える。
   - 使えるのは変数・関数・if・for・while・内包表記・list・dict・set・tuple・deque・f文字列と、abs all any bool dict enumerate float int len list max min range reversed round set sorted str sum tuple zip deque divmod ord chr inf sqrt log2 log sin cos exp floor ceil pi shuffled(列, 種)。import・class・try・print・ファイルは使えない。節は dict で持つ。
-- 同じ説明に practice があれば、予想したあと、この図で確かめる形にする。問いの条件をつまみで選べるようにし、answers に trial（0か1）、settings（controls の順の値）、value（最後のコマの values の名前）を書く。プログラムが動かした結果と正答を照らす。図は問いのすぐ下に見えるので、start は問いと違う条件にし、答えの値を最初のコマに出さない。
+- 同じ説明に practice があれば、予想したあと、この図で確かめる形にする。問いの条件をつまみで選べるようにし、answers に trial（0か1）、settings（controls の順の値）、value（最後のコマの values の名前）を書く。プログラムが動かした結果と正答を照らす。図は問いのすぐ下に見えるので、start は問いと違う条件にし、答えの値を最初のコマに出さない。start のまま「次へ」で進めて答えが出るのも、解く前に教えるのと同じ。
 - 組み立てのとき、プログラムが全部の組み合わせを実行し、読者の画面で表示・文字の重なり・はみ出しを確かめる。失敗は行番号付きで戻る。
 
 書き方の例（形だけの例。題材に合わせて作り直す）：

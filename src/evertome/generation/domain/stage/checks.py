@@ -58,7 +58,7 @@ def answer_errors(spec: Stage, result: StageRuns, questions: Sequence[Question])
 
 
 def shown_early(spec: Stage, result: StageRuns) -> list[str]:
-    """最初の表示に、問いの答えの値がもう出ていないか。"""
+    """最初の表示か、最初の設定のまま進めた先に、問いの答えの値が出ていないか。"""
     first = result.at([c.values[c.start] for c in spec.controls])
     errors = []
     for answer in spec.answers:
@@ -74,6 +74,11 @@ def shown_early(spec: Stage, result: StageRuns) -> list[str]:
             errors.append(
                 f"問い {answer.trial} の答え「{answer.value} {wanted}」が、図の最初の表示に出ていて"
                 "解く前に見える。start を問いと違う値にするか、その値は後のコマで出す"
+            )
+        elif wanted is not None and first is run and spec.controls:
+            errors.append(
+                f"問い {answer.trial} の条件が図の最初の設定と同じで、「次へ」で進めるだけで"
+                "答えが出る。start を問いと違う値にする"
             )
     return errors
 
