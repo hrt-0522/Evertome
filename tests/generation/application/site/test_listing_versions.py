@@ -54,6 +54,12 @@ def test_only_python_versions_are_read_from_the_requirements():
     assert listing_versions.wanted(REQUIREMENTS) == ["3.15.3", "3.12"]
     assert listing_versions.wanted({"platforms": ["Node.js 3.12", "Python（最新）"]}) == []
     assert listing_versions.wanted({}) == []
+    # 使わないと書いたバージョンは動かさない。同じ系統は、細かく書いたほうだけを動かす
+    text = (
+        "Python 3.15（今の 3.15.3）。3.12 系でも動かす（3.13 以降で入った新しい書き方は使わない）"
+    )
+    assert listing_versions.wanted({"platforms": [text]}) == ["3.15.3", "3.12"]
+    assert listing_versions.wanted({"platforms": ["Python 3.12 以上"]}) == ["3.12"]
 
 
 def test_every_version_is_run_and_shown_to_the_reviewers(paths):
@@ -62,7 +68,7 @@ def test_every_version_is_run_and_shown_to_the_reviewers(paths):
     assert runner.asked == [(["3.15.3", "3.12"], ["queue.py"])]
     shown = listing_versions.section(paths, ["ch01", "ch02"])
     assert "Python 3.15.3" in shown and "Python 3.12" in shown
-    assert "queue.py：期待した出力と一致" in shown
+    assert "1 本すべて、期待した出力と一致（queue.py）" in shown
     assert "wave.py" in shown and "動かしていない" in shown  # NumPy が要る例は、動かしたと言わない
     assert "実行の記録として扱う" in shown
     assert "ch02" not in shown
@@ -73,6 +79,8 @@ def test_a_different_output_fails_the_chapter(paths):
     assert first.startswith("教材 ch01 queue.py") and "Python 3.15.3" in first and "10" in first
     assert "Python 3.12" in second
     assert "SyntaxError" in check(paths, Runner(error="SyntaxError: x"))[0]
+    shown = listing_versions.section(paths, ["ch01"])
+    assert "一致しない：queue.py（SyntaxError: x）" in shown and "すべて" not in shown
 
 
 def test_a_missing_interpreter_is_recorded_not_failed(paths):
@@ -90,4 +98,4 @@ def test_old_records_disappear_when_nothing_is_run(paths):
 def test_records_of_changed_code_are_not_shown(paths):
     check(paths, Runner())
     (paths.code_dir / "ch01/queue.py").write_text("print(3 + 6)\n")
-    assert "queue.py：期待した出力と一致" not in listing_versions.section(paths, ["ch01"])
+    assert "期待した出力と一致（" not in listing_versions.section(paths, ["ch01"])

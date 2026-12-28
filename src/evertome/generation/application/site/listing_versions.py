@@ -15,6 +15,9 @@ from evertome.generation.domain.design import Listing
 from evertome.generation.domain.layout import BookPaths
 
 VERSION = re.compile(r"(?<![\w.])3\.\d{1,2}(?:\.\d{1,2})?(?![\w.])")
+# 「3.13 以降の書き方は使わない」のような、動かす相手ではないバージョンを書いた所
+CLAUSE = re.compile(r"[。、，,；;（）()\n]")
+UNUSED = re.compile(r"使わない|扱わない|使えない|対象外|除く|除き|非対応")
 POLICY = Path(lab_policy.__file__)
 
 
@@ -30,9 +33,16 @@ def wanted(requirements: dict[str, Any]) -> list[str]:
         version
         for platform in requirements.get("platforms") or []
         if "python" in str(platform).lower()
-        for version in VERSION.findall(str(platform))
+        for clause in CLAUSE.split(str(platform))
+        if not UNUSED.search(clause)
+        for version in VERSION.findall(clause)
     ]
-    return list(dict.fromkeys(found))
+    # 3.15 と 3.15.3 は同じ Python なので、細かく書いたほうだけを動かす
+    return [
+        version
+        for version in dict.fromkeys(found)
+        if not any(other.startswith(version + ".") for other in found)
+    ]
 
 
 def record_path(paths: BookPaths, chapter: str) -> Path:
@@ -112,12 +122,16 @@ def chapter_lines(paths: BookPaths, chapter: str) -> list[str]:
                 f"- Python {version['wanted']}：この計算機に入っていないので動かしていない"
             )
             continue
+        runs = [run for run in version["runs"] if run["file"] in current]
+        same = [run["file"] for run in runs if run["ok"]]
         lines.append(f"- Python {version['actual']}（要件書の {version['wanted']}）")
+        if same:
+            count = f"{len(same)} 本" + ("すべて" if len(same) == len(runs) else "")
+            lines.append(f"  - {count}、期待した出力と一致（{'、'.join(same)}）")
         lines += [
-            f"  - {run['file']}："
-            + ("期待した出力と一致" if run["ok"] else f"一致しない {run['error']}")
-            for run in version["runs"]
-            if run["file"] in current
+            f"  - 一致しない：{run['file']}（{run['error'] or '出力が違う'}）"
+            for run in runs
+            if not run["ok"]
         ]
     if record["skipped"]:
         lines.append(
