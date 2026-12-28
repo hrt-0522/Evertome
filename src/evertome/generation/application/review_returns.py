@@ -11,7 +11,7 @@ from evertome.generation.application.site import quality
 from evertome.generation.domain.book import ChapterProgress
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.node_notes import put_note
-from evertome.generation.domain.revisions import RevisionItem, touch
+from evertome.generation.domain.revisions import RevisionItem, is_chapter, touch
 
 Data = dict[str, Any]
 MAX_RETURNS = 2
@@ -161,12 +161,15 @@ def untouched(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
 def reopen_for_new_tool(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
     """道具が変わったので検査し直す章か。設計に戻す指摘がなく、止めたときのままの章だけ。"""
     r = ch.review_return
+    # 付録と表紙の設計はプログラムが作る。計画に戻す先がないので、指摘の担当に関わらず検査し直す
+    chapter = is_chapter(ch.id)
     if (
         ch.status != "needs_human"
-        or r.get("state") != "held"
+        or not r
+        or (chapter and r.get("state") != "held")
         or r.get("tool") == TOOL
         or r.get("revision")
-        or any(e["owner"] in ("detail", "outline") for e in r["issues"])
+        or (chapter and any(e["owner"] in ("detail", "outline") for e in r["issues"]))
         or not untouched(s, ch, design)
     ):
         return False
@@ -225,7 +228,7 @@ def held_pages(s: BookServices) -> set[str]:
         return set()
     return {
         ch.id
-        for ch in [*progress.chapters, progress.cover]
+        for ch in progress.pages()
         if ch.status == "needs_human" and (ch.review_return or awaiting_plan(ch))
     }
 

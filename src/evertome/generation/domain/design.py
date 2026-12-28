@@ -15,7 +15,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from evertome.generation.domain.layout import COVER_ID
+from evertome.generation.domain.layout import COVER_ID, is_appendix
 from evertome.generation.domain.line_contract import LEGEND, display_conflict
 from evertome.generation.domain.motion import Motion
 from evertome.generation.domain.series import (
@@ -112,7 +112,9 @@ class Outline(BaseModel):
         description="人が入手して置く素材（執筆が自分で用意できないもの）。なければ空",
     )
     appendices: list[AppendixPlan] = Field(
-        default_factory=list, description="付録（開発環境の準備、コードの一覧など）。なければ空"
+        default_factory=list,
+        description="付録（開発環境の準備、早見表など、読者が要るときに引くもの）。章のあとに書く。"
+        "scope に載せることを具体的に書く。なければ空",
     )
 
 
@@ -600,8 +602,10 @@ def parts_needing_detail(
     return redo
 
 
-def page_number(outline: dict[str, Any], page_id: str) -> int:
-    """見出し・図のキャプションに使う番号。章は設計書の並び順、表紙の本文は 0（#80）。"""
+def page_number(outline: dict[str, Any], page_id: str) -> int | str:
+    """見出し・図のキャプションに使う番号。章は設計書の並び順、表紙は 0（#80）、付録は A・B。"""
+    if is_appendix(page_id):
+        return page_id[3:]
     return 0 if page_id == COVER_ID else chapter_numbers(outline)[page_id]
 
 
@@ -691,6 +695,37 @@ def cover_plan(outline: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any],
         ],
     }
     return {"id": "front", "title": "表紙"}, chapter, detail
+
+
+def appendix_plan(item: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """付録の設計（部・章・細分化の形）。計画の役が決めた題と載せることから、プログラムが作る。"""
+    letter = item["id"][3:]
+    chapter = {
+        "id": item["id"],
+        "title": item["title"],
+        "scope": item.get("scope") or item["title"],
+        "out_of_scope": "章の説明のくり返し。付録に載せると決めていない新しい話題。",
+        "depends_on": [],
+        "key_sources": [],
+    }
+    detail = {
+        "chapter_id": item["id"],
+        "sections": [
+            {
+                "id": f"{letter}.1",
+                "title": "この付録の使い方",
+                "points": ["何を載せているか、本文のどこを読むときに使うか"],
+            }
+        ],
+        "figures": [],
+        "code": [],
+        "acceptance": [
+            "scope に書いたことが、すべて載っている",
+            "本文が付録に任せたことに答えている",
+            "手順・数値・一覧が、全章の原稿とコードに書かれた内容と食い違わない",
+        ],
+    }
+    return {"id": "appendix", "title": "付録"}, chapter, detail
 
 
 def figure_first(text: str) -> bool:

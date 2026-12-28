@@ -40,7 +40,7 @@
 
 **付録と表紙の本文（2026-11-09）**：どの本でも使える最小の形にした（本人の決定：この本のためだけに Evertome を大きく変えない）。
 
-- 設計書の `appendices`（ID は appA の形）に書いた付録は、`manuscript/<ID>/draft.html` を章と同じ形でページにし、左の目次と表紙の目次では章の後ろに「付録」としてまとめる
+- 設計書の `appendices`（ID は appA の形）に書いた付録は、`manuscript/<ID>/draft.html` を章と同じ形でページにし、左の目次と表紙の目次では章の後ろに「付録」としてまとめる。原稿は執筆の段階が章のあとに書く（[ADR 0126](../adr/0126-write-appendices.md)）
 - 付録の原稿の印 `<!--CODE-INDEX-->`・`<!--ALL-REFERENCES-->`・`<!--GLOSSARY-->` に、コードの一覧・全参考文献・設計書の用語集を差し込む
 - `manuscript/index/draft.html` があれば、表紙の要約の代わりに載せる。`<!--TOC-->` の位置（なければ後ろ）に目次を置く
 

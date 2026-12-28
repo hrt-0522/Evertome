@@ -18,10 +18,11 @@ from typing import Any
 from evertome.generation.application.assets import placed_files, required_assets
 from evertome.generation.application.services import BookServices
 from evertome.generation.application.site import listings, quality
+from evertome.generation.application.site.appendix import ALL_REFERENCES_MARKER
 from evertome.generation.application.site.pages import CITATION, build_all_pages, read_references
 from evertome.generation.application.site.rebuild import rebuild_site
-from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, cover_plan
-from evertome.generation.domain.layout import COVER_ID, BookPaths
+from evertome.generation.domain.design import TOC_MARKER, VideoBuilder, appendix_plan, cover_plan
+from evertome.generation.domain.layout import COVER_ID, BookPaths, is_appendix
 from evertome.generation.domain.ledger import LedgerEntry, avoid_hits
 from evertome.generation.domain.ports import BookFiles, Renderer
 
@@ -72,6 +73,9 @@ class ChapterPlan:
 def chapter_plan(design: dict[str, Any], chapter_id: str) -> ChapterPlan:
     if chapter_id == COVER_ID:
         return ChapterPlan(*cover_plan(design["outline"]))  # 表紙の本文（#80）
+    for item in design["outline"].get("appendices", []):
+        if item["id"] == chapter_id:
+            return ChapterPlan(*appendix_plan(item))
     details = {
         detail["chapter_id"]: detail
         for part_detail in design.get("parts", [])
@@ -93,7 +97,7 @@ def heading_numbers(page_html: str) -> list[str]:
     numbers = []
     for match in re.finditer(r"<h([23])[^>]*>(.*?)</h\1>", main, re.S):
         text = re.sub(r"<[^>]+>", "", match.group(2)).strip()
-        number = re.match(r"(\d+(?:\.\d+)+)[\s　]", text)
+        number = re.match(r"((?:\d+|[A-Z])(?:\.\d+)+)[\s　]", text)
         if number:
             numbers.append(number.group(1))
     return numbers
@@ -106,11 +110,12 @@ def check_headings(fragment: str, problems: list[str]) -> None:
     """見出しにはすべて番号を付ける（教科書の検査と同じ）。参考文献の一覧は本文に書かない。"""
     for match in re.finditer(r"<h([23])[^>]*>(.*?)</h\1>", fragment, re.S):
         text = re.sub(r"<[^>]+>", "", match.group(2)).strip()
-        if any(word in text for word in REFERENCE_HEADINGS):
+        listed = ALL_REFERENCES_MARKER in fragment  # 付録に全章の一覧を差し込むときだけ書ける
+        if any(word in text for word in REFERENCE_HEADINGS) and not listed:
             problems.append(
                 f"本文に「{text}」の節がある（参考文献の一覧はプログラムが作る。本文には書かない）"
             )
-        elif not re.match(r"\d+(?:\.\d+)+[\s\u3000]", text):
+        elif not re.match(r"(?:\d+|[A-Z])(?:\.\d+)+[\s\u3000]", text):
             problems.append(f"見出し「{text}」に番号がない（h2 は「1.2　題」、h3 は「1.2.1　題」）")
 
 
@@ -122,7 +127,7 @@ def check_references(paths: BookPaths, chapter_id: str, fragment: str, problems:
     problems += reference_problems
     listed = {reference.key: reference for reference in references}
     cited = set(CITATION.findall(fragment))
-    if not cited:
+    if not cited and not is_appendix(chapter_id):
         problems.append("本文に出典（{{キー}}）が 1 つもない")
     for key in sorted(cited - listed.keys()):
         problems.append(f"本文の出典 {key} が references.tsv にない")

@@ -52,6 +52,11 @@ from pathlib import Path
 COVER_ID = "index"
 
 
+def is_appendix(page_id: str) -> bool:
+    """付録のページか（appA など）。"""
+    return page_id.startswith("app") and page_id[3:].isupper()
+
+
 def figure_number(page_id: str) -> str:
     """図のファイル名に使うページの番号（fig-<番号>-<図>_…）。章は ID の 2 桁、表紙は 00。"""
     return "00" if page_id == COVER_ID else page_id[2:]

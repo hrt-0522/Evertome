@@ -99,6 +99,7 @@ NOTES: dict[str, str] = {
         "台帳と矛盾した候補 {count} 件（write/conflicts.md）"
     ),
     "chapter_failed": "不合格",
+    "chapter_imported_appendix": "取り込んだ付録の本文を使っている",
     "chapter_imported_cover": (
         "既にあった表紙の本文を使う（書き直すなら、修正項目の「章を書き直す」で表紙を選ぶ）"
     ),

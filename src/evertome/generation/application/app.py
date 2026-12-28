@@ -68,6 +68,8 @@ def writing_finished(services: BookServices) -> bool:
     progress = services.progress.progress()
     if progress is None or progress.counts()["todo"] != 0:
         return False
+    if any(page.status == "todo" for page in progress.appendices):
+        return False
     cover = progress.cover
     return cover.status != "todo" or cover.plan_digest == ""
 
@@ -109,7 +111,7 @@ def next_graph(services: BookServices) -> str:
         and progress.design_version != f"v{design['version']:03d}"
         and any(
             c.review_return.get("state") == "approved" or review_returns.awaiting_plan(c)
-            for c in [*progress.chapters, progress.cover]
+            for c in progress.pages()
         )
     ):
         return WRITE_GRAPH

@@ -197,7 +197,7 @@ class SourceRun:
         if not progress or not self.services.plan.latest_design():
             return
         changed = False
-        for chapter in [*progress.chapters, progress.cover]:
+        for chapter in progress.pages():
             if chapter.status == "passed" and self.problem(chapter.id):
                 chapter.status = "todo"
                 changed = True

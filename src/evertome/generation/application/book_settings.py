@@ -58,7 +58,7 @@ def update_settings(
         with services.lock.hold():
             progress = services.progress.progress()
             if progress:
-                for chapter in [*progress.chapters, progress.cover]:
+                for chapter in progress.pages():
                     chapter.status = "todo"
                 services.progress.save_progress(progress)
     updated = catalog.get(book.id)
