@@ -76,12 +76,12 @@ async def test_mixed_feedback(book, run_plan, reverse):
     assert not set_aside_candidates(s)
 
 
-async def failed_book(book, run_plan, errors, repeat=False):
+async def failed_book(book, run_plan, errors, repeat=False, wrap=lambda agent: agent):
     s = open_book(book)
     write_json_atomic(s.paths.meta_path, {"name": "再検査", "simulate": True})
     await run_plan(book)
     log = []
-    agent = scenario(log, errors, repeat)
+    agent = wrap(scenario(log, errors, repeat))
     assert (await run(book, "write", agent)).outcome == "set_aside"
     return s, log, agent
 

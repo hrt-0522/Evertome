@@ -140,6 +140,8 @@ class RoundsRepository(Protocol):
 class ChapterRoundsRepository(RoundsRepository, Protocol):
     """実行フェーズの章ごとの周の記録と、書く前の写しと差分（write/rounds/<章>/）。"""
 
+    def earlier_review(self, chapter_id: str, name: str) -> dict[str, Any] | None: ...
+
     def set_aside_rounds(self, chapter_id: str, design_version: str) -> None: ...
 
 

@@ -121,11 +121,13 @@ def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
     with s.lock.hold():
         previous = s.plan.latest_design() or {}
         progress = s.progress.progress()
+        # 途中で道具が変わると、戻せる章が増えることがある。受け持った章だけを照らす
+        waiting = returns.pending(s, previous)
         if (
             not progress
             or returns.stopped(s)
             or fingerprint(previous) != ctx["parent"]
-            or returns.pending(s, previous) != ctx["tickets"]
+            or any(waiting.get(key) != ticket for key, ticket in ctx["tickets"].items())
         ):
             return None
         approved = None
@@ -174,7 +176,7 @@ def commit(node: NodeContext, *, rejected: bool = False) -> Data | None:
             if approved:
                 ticket.update(state="approved", design=fingerprint(approved))
             else:
-                ticket["state"] = "held"
+                ticket.update(state="held", tool=returns.TOOL)
                 put_note(
                     chapter,
                     note(

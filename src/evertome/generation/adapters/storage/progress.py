@@ -125,6 +125,16 @@ class RoundsStore:
 class ChapterRounds(RoundsStore):
     """実行フェーズの章ごとの周の記録（write/rounds/<章>/）。"""
 
+    def earlier_review(self, chapter_id: str, name: str) -> dict[str, Any] | None:
+        """前の試行の最後の判定。設計が変わってよけた記録しかなければ、新しいほうから探す。"""
+        if found := self.latest_round_file(chapter_id, name):
+            return found
+        rounds = self.paths.rounds_dir(chapter_id)
+        for aside in sorted(rounds.parent.glob(f"{chapter_id}@*"), reverse=True):
+            if found := self.latest_round_file(aside.name, name):
+                return found
+        return None
+
     def set_aside_rounds(self, chapter_id: str, design_version: str) -> None:
         """設計書が変わって書き直す章の、前のバージョンの周の記録をよけておく（上書きしない）。"""
         rounds_dir = self.paths.rounds_dir(chapter_id)

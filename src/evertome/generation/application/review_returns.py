@@ -132,8 +132,7 @@ def remember(s: BookServices, ch: ChapterProgress, ctx: Data) -> None:
         requirements=fingerprint(ctx.get("requirements")),
         tool=TOOL,
         state="pending"
-        if len(prior.get("history", [])) < MAX_RETURNS
-        and any(e["owner"] in ("detail", "outline") for e in issues)
+        if len(prior.get("history", [])) < MAX_RETURNS and for_planner(dict(issues=issues))
         else "held",
     )
 
@@ -169,7 +168,7 @@ def reopen_for_new_tool(s: BookServices, ch: ChapterProgress, design: Data) -> b
         or (chapter and r.get("state") != "held")
         or r.get("tool") == TOOL
         or r.get("revision")
-        or (chapter and any(e["owner"] in ("detail", "outline") for e in r["issues"]))
+        or (chapter and for_planner(r))
         or not untouched(s, ch, design)
     ):
         return False
@@ -178,6 +177,17 @@ def reopen_for_new_tool(s: BookServices, ch: ChapterProgress, design: Data) -> b
     r["design"] = fingerprint(design)
     r["state"] = "approved"
     return True
+
+
+def for_planner(ticket: Data) -> bool:
+    return any(e["owner"] in ("detail", "outline") for e in ticket.get("issues", []))
+
+
+def returnable(ticket: Data) -> bool:
+    """計画に戻せるか。回数を使い切った章も、止めたあとに道具が変わっていれば 1 回だけ戻す。"""
+    if ticket.get("state") == "pending":
+        return len(ticket["history"]) < MAX_RETURNS
+    return ticket.get("state") == "held" and ticket.get("tool") != TOOL and for_planner(ticket)
 
 
 def pending(s: BookServices, design: Data) -> dict[str, Data]:
@@ -191,8 +201,7 @@ def pending(s: BookServices, design: Data) -> dict[str, Data]:
         for ch in progress.chapters
         if ch.status == "needs_human"
         and (not s.finish.completed() or ch.review_return.get("revision"))
-        and ch.review_return.get("state") == "pending"
-        and len(ch.review_return["history"]) < MAX_RETURNS
+        and returnable(ch.review_return)
         and unchanged(s, ch, design)
     }
 

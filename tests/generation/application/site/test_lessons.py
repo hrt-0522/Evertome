@@ -970,3 +970,14 @@ def test_diagram_breaks_lines_between_words(tmp_path):
     assert not any(line[0] in "、。）" for line in lines)
     assert wrapped("短い文") == ["短い文"]
     assert "".join(wrapped("a" * 60)) == "a" * 60 and max(map(len, wrapped("a" * 60))) <= 24
+
+
+def test_diagram_keeps_a_formula_on_one_line():
+    from evertome.generation.application.site.lessons import wrapped
+
+    lines = wrapped("先頭の場所に足す（1000 + 24 = 1024）")
+    assert "（1000 + 24 = 1024）" in lines
+    assert "（3 × 8 = 24）" in wrapped("3 番の手前にある量を求める（3 × 8 = 24）")
+    long = "a + b + c + d + e + f + g + h + i + j = k"
+    assert "".join(wrapped(long)).replace(" ", "") == long.replace(" ", "")
+    assert all(len(line) <= 24 for line in wrapped(long))
