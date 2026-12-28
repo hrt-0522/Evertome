@@ -295,11 +295,11 @@ CITATION_SCOPE = (
 )
 
 
-def evidence_hint(design: Data, reports: Data, name: str, review: Data, asked: bool) -> str:
-    """査読の記録に足りないもの。limitations があれば、errors との書き分けを 1 回だけ聞き直す。"""
+def evidence_hint(design: Data, reports: Data, name: str, review: Data) -> str:
+    """査読の記録に足りないもの。limitations は記録で、あっても聞き直さない（ADR 0125）。"""
     if not reports or not review["passed"]:
         return ""
-    if (review["limitations"].strip() and not asked) or not review["scope"].strip():
+    if not review["scope"].strip():
         return CITATION_SCOPE
     if name == "citations":
         return ""
