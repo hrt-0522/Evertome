@@ -184,6 +184,10 @@ verify/章ID/ファイル名.json に記録した sha256 と stdout を照合す
 実行検査は Renderer.verify_programs を通す。adapters/rendering/lab.py が別プロセスの
 Chromium で例ごとに Worker を作り、標準出力と PNG の名前、順、復号、単色の図を検査する。
 同じ描画処理の中では、Worker・入力・期待結果が同じ成功済みの例を再利用する。
+要件書にある Python のバージョンでの実行は Renderer.run_versions を通す。
+application/site/listing_versions.py がバージョンを読み、記録を検査役に渡す。
+adapters/rendering/python_versions.py が計算機の Python を探し、
+lesson_host.py をその Python の別プロセスで動かす（ADR 0131）。
 同じ実行環境は、画面のサーバーも /lab-v1/ で配る（adapters/rendering/lab_runtime.py と
 entrypoints/api/book_pages.py。[ADR 0123](../adr/0123-book-pages-in-screen.md)）。
 adapters/rendering/lab-runtime.json には取得元、取得時とブラウザで使うときの指紋を格納する。
