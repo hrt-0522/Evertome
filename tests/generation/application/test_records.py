@@ -98,9 +98,11 @@ def test_every_ledger_write_happens_inside_the_lock(lock):
     ledger.record_conflicts("ch02", [])
     ledger.replace("L001", "外部記憶")  # 決定の値を人が差し替える（#58）
     ledger.follow({"conventions": ["です・ます で書く"]})
-    assert repository.saves == 7
+    assert repository.saves == 8
     assert lock.depth == 0
-    assert [entry.status for entry in repository.records] == ["decided", "decided", "rejected"]
+    assert [entry.status for entry in repository.records] == [
+        *("decided", "decided", "rejected", "decided")
+    ]
     assert repository.records[2].value == "AI エージェント"
     assert (repository.records[0].value, repository.records[0].avoid) == ("外部記憶", ["メモリ"])
 
