@@ -464,6 +464,18 @@ def read_answers(root: Locator, practice: Practice, extra: str) -> None:
         require(compact(root.inner_text()) == closed, "【組立】閉じた後も答えが残る")
 
 
+def same_steps(tree: "ElementTree.ElementTree[Any]", spec: Diagram) -> bool:
+    """手順と分岐が設計どおり描けているか。折り返しで省いた行の端の空白は違いにしない。"""
+    labels = "".join(t.text or "" for t in tree.findall("./{*}text"))
+    branches = ["".join(t.text or "" for t in g.findall("{*}text")) for g in tree.findall("./{*}g")]
+    return (
+        compact(labels) == compact("".join(spec.labels))
+        and [compact(b) for b in branches] == [compact(b) for b in spec.branches]
+        and len(tree.findall("./{*}g/{*}path")) == len(spec.branches)
+        and len(tree.findall("./{*}path")) == len(spec.labels) - 1 + bool(branches)
+    )
+
+
 def check_figure(root: Locator, spec: Diagram, path: Path) -> None:
     img = root.page.locator(f'img.lesson-diagram[src="../images/{path.name}"]')
     require(img.count() == 1 and img.is_visible(), "【組立】手順図がないか重複")
@@ -480,15 +492,8 @@ def check_figure(root: Locator, spec: Diagram, path: Path) -> None:
         tree = ElementTree.parse(path)
     except (ElementTree.ParseError, OSError) as exc:
         raise ValueError("【組立】手順図が不正") from exc
-    labels = "".join(t.text or "" for t in tree.findall("./{*}text"))
-    branches = ["".join(t.text or "" for t in g.findall("{*}text")) for g in tree.findall("./{*}g")]
-    require(
-        labels == "".join(spec.labels)
-        and branches == spec.branches
-        and len(tree.findall("./{*}g/{*}path")) == len(spec.branches)
-        and len(tree.findall("./{*}path")) == len(spec.labels) - 1 + bool(branches),
-        "【組立】手順か分岐が不一致",
-    )
+    require(same_steps(tree, spec), "【組立】手順か分岐が不一致")
+    branches = spec.branches
     description = (
         " → ".join(spec.labels) if diagram_instruction(spec.description) else spec.description
     )

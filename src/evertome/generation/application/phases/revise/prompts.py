@@ -170,7 +170,7 @@ REVIEW_TAIL = """## 返すもの（構造化した出力）
 - errors：差分が入れた誤り。重要な順。書き手がそのまま直せる具体さで
 - improvements：改善
 - checked_sources：出典の検査だけが使う
-- limitations：確かめられなかったこと
+- limitations：見ていない範囲や検査の限界の記録（合否に使わない）。合格に必要なのに確かめられなかったことは、ここではなく errors に入れる
 - item_resolved：修正項目が直ったか
 - item_note：その根拠、または何が残っているか
 
