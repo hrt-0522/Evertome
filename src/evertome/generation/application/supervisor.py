@@ -40,6 +40,7 @@ from evertome.generation.application.app import (
     automatic_revision,
     following,
     next_graph,
+    starting_graph,
 )
 from evertome.generation.application.assets import waiting_chapters_ready
 from evertome.generation.application.loops import RESUMABLE
@@ -193,7 +194,11 @@ class Supervisor:
             return self.start_locked(book, fresh, graph)
 
     def start_locked(self, book: Book, fresh: bool, graph: str | None) -> BookStatus:
-        graph = graph or next_graph(self.open_book(book.root))
+        if graph is None:
+            services = self.open_book(book.root)
+            graph = starting_graph(services)
+            if graph != next_graph(services):
+                services.finish.require_recheck()  # 残った章を直すので、仕上げもやり直す
         stop_file = book.paths.stop_file
         if fresh and self.live_pid(book) is not None:
             # 動いている実行をノードの切れ目で止めてから、新しい実行を始める
@@ -307,7 +312,7 @@ class Supervisor:
         state = self.load_state(book)
         pid = self.live_pid(book)
         services = self.open_book(book.root)
-        upcoming = next_graph(services)
+        upcoming = starting_graph(services)
         graph = self.watched_graph(state, upcoming)
         return BookStatus(
             desired=state["desired"],
