@@ -64,6 +64,9 @@ class Revision(ApiModel):
     history: list[RevisionHistoryEntry]
     editable: bool = Field(description="人がページ・場所・頼み方を書き直せるか")
     next_statuses: list[HumanStatus] = Field(description="人が移せる状態")
+    waiting: bool = Field(
+        description="要確認のうち、章が直るのを待っているだけか（直れば自分で採用に戻る）"
+    )
     etag: str = Field(description="今の印（直すときに If-Match に入れる）")
 
 
