@@ -51,7 +51,7 @@
 .stage-legend { display:flex; flex-wrap:wrap; gap:.2rem 1.2rem; margin:.6rem 0; font-size:14px; list-style:none; padding:0; }
 .stage-legend li { display:flex; align-items:center; gap:.4rem; margin:0; }
 .stage-legend svg { width:24px; height:20px; flex:none; }
-.stage table { border-collapse:collapse; margin:auto; font-size:15px; font-variant-numeric:tabular-nums; }
+.stage table { display:table; width:auto; border-collapse:collapse; margin:auto; font-size:15px; font-variant-numeric:tabular-nums; }
 .stage th, .stage td { min-width:2.6rem; overflow-wrap:normal; word-break:keep-all; padding:.3rem .5rem; border:1px solid #d9dde6; text-align:center; background:#fff; }
 .stage th { background:#f7f8fa; font-weight:700; }
 .stage td.now { background:#fbf1df; outline:3px solid #c2410c; outline-offset:-3px; }

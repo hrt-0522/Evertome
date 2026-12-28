@@ -7,6 +7,9 @@
    出典番号は .cite-group で直前の文字・直後の句読点と離れないようにする（site.py が包む） */
 @layer base {
   html { word-break: normal; line-break: strict; }
+  /* 長い URL やファイル名で、ページごと横にずれないようにする。表は数を折らず、表だけを横に送る */
+  main { overflow-wrap: anywhere; }
+  main table { overflow-wrap: normal; }
   main p, main li, main dd, main figcaption {
     text-align: justify;
     text-justify: inter-character;
@@ -22,7 +25,7 @@
   main p { @apply mb-4; }
   main ul { @apply mb-4 list-disc space-y-1 pl-6; }
   main ol { @apply mb-4 list-decimal space-y-1 pl-6; }
-  main table { @apply mb-6 w-full border-collapse text-[14px]; }
+  main table { @apply mb-6 w-full border-collapse text-[14px] max-sm:block max-sm:overflow-x-auto; }
   main caption { @apply mb-2 text-left text-[14px] text-ink-muted; }
   main th, main td { @apply border border-ink-line px-3 py-2 text-left align-top; }
   main th { @apply bg-paper font-bold; }

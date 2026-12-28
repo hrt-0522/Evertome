@@ -75,7 +75,7 @@ def detail_prompt(
         "- 未対応の教材は実装を要求せず代替を本文に残す。表現の不足は findings の gap、既存部品の不具合は defect、設定誤りは configuration に分ける。",
         "- video は代替説明 description と、字幕付き更新動画の gradient（animation と同じ指定）か、assets 内の既存 WebM の file と書き起こし transcript のどちらか。外部URL不可。",
         "- animation は gradient-v1（損失 x²、読者が学習率を変えて図と数表を比較可能）。初期値 start、学習率 rate、更新回数 steps（1〜20）と最終 x の期待値 expected を指定。",
-        "- editor は language=python-int-v1。source は9桁以内の整数、変数への代入と print(式) を1行1文、式に + - * // の演算は1回まで。expected に出力を書く。他言語は表示だけ。",
+        "- 掲載コード（listings）は、読者がその場で書き換えて実行できる。同じ計算を確かめるだけなら editor を足さず、掲載コードの入力を変えさせる。editor は、整数の式を一つ変えて試せば足りるときだけ使い、何を確かめるかを goal に書く。editor は language=python-int-v1。source は9桁以内の整数、変数への代入と print(式) を1行1文、式に + - * // の演算は1回まで。expected に出力を書く。他言語は表示だけ。",
         "- 同じ目標でコードの結果を学習率として試す場合だけ link=rate-percent を指定。editor の出力は1〜150の整数1つ（%）、animation.rate はその値÷100。例は print(25) と 0.25。動画を添えるなら video.gradient は初期の animation と同一。図は手順を示し、fallback に初期結果の読み方を書く。独立した教材は link を省く。",
         "- 新しい図は svg に labels（直列2〜12個、分岐なら共通手順1〜12個と branches に条件ごとの終端2〜6個。各180字以内）と description（400字以内）を指定。figures は既刊HTML図専用で新規は空。表せない場合は代替と不足を記録。",
         "- 図（figures）とコード（code）は、何を分からせるためのものかを purpose に書く",

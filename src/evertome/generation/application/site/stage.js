@@ -62,6 +62,15 @@
     area.scrollLeft = right - left > room ? left : (left + right - room) / 2;
   }
 
+  // 注目する所。印の強い順に、最初に見つかった印の場所を返す
+  function focus(places, role) {
+    for (const wanted of ["now", "new", "compare"]) {
+      const found = places.filter(place => role(place) === wanted);
+      if (found.length) return found;
+    }
+    return [];
+  }
+
   function row(area, view) {
     const w = view.cell, n = view.items.length, high = view.bars ? 120 : 0;
     const pointers = new Map();
@@ -90,7 +99,7 @@
       names.forEach((name, i) => svg(over, "text", {class: "tag", x: place * w + w / 2, y: high + under + 17 + i * 18}, "▲" + name));
     }
     if (!n) svg(over, "text", {class: "small", x: 0, y: high + 19}, "空");
-    const marked = Object.keys(view.mark).filter(i => view.mark[i] === "now").map(Number);
+    const marked = focus(Object.keys(view.mark).map(Number), role);
     follow(area, box, (marked.length ? marked : Array.from(pointers.keys())).map(i => [i * w, (i + 1) * w]));
   }
 
@@ -112,7 +121,7 @@
       svg(node, "text", {x: 0, y: 0}, item.text);
     });
     for (const [, , x, y, , , tag] of view.nodes) if (tag) svg(over, "text", {class: "tag", x, y: y - 28}, tag + "▼");
-    const now = view.nodes.filter(node => node[5] === "now");
+    const now = focus(view.nodes, node => node[5]);
     follow(area, view.box, (now.length ? now : view.nodes.filter(node => node[6])).map(([, , x, , half]) => [x - half, x + half]));
   }
 

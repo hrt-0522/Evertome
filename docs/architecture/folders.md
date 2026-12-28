@@ -100,6 +100,7 @@ adapters/rendering/stages.py は幅 320 と 900 の Chromium で全コマを動�
 途中のコマの画像は write/stages/ に置き、内容の検査役が見る（本の記録には入れない）。
 計画・執筆・検査の役への指示は application/stage_guide.py。（[ADR 0117](../adr/0117-stage.md)）
 設計の検査（checks.py）は、隅の点にしか見えない線と、最初の表示に出ている問いの答えも返す（[ADR 0124](../adr/0124-stage-legibility.md)）。
+コマの説明に ['a', 'b'] のようなコードの書き方が出ていれば、それも返す（#675）。
 
 ### 掲載コードで使える Python
 
