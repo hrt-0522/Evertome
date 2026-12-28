@@ -141,7 +141,6 @@ class RevisionItem(BaseModel):
             "source_label": SOURCE_LABELS[self.source],
             "editable": self.status in EDITABLE,
             "next_statuses": sorted(ALLOWED_BY_HUMAN[self.status]),
-            "waiting": is_held(self),
         }
 
 

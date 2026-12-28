@@ -10656,7 +10656,7 @@ window.TC_DOCS.generated = {
         "type": "string"
        },
        "waiting": {
-        "description": "要確認のうち、章が直るのを待っているだけか（直れば自分で採用に戻る）",
+        "description": "要確認のうち、章が直るのを待っているだけか（直れば Evertome が続きを進める）",
         "title": "Waiting",
         "type": "boolean"
        }

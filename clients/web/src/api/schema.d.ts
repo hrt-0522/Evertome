@@ -5147,7 +5147,7 @@ export interface components {
             updated_at: string;
             /**
              * Waiting
-             * @description 要確認のうち、章が直るのを待っているだけか（直れば自分で採用に戻る）
+             * @description 要確認のうち、章が直るのを待っているだけか（直れば Evertome が続きを進める）
              */
             waiting: boolean;
         };
