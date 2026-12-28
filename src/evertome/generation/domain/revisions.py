@@ -141,6 +141,7 @@ class RevisionItem(BaseModel):
             "source_label": SOURCE_LABELS[self.source],
             "editable": self.status in EDITABLE,
             "next_statuses": sorted(ALLOWED_BY_HUMAN[self.status]),
+            "waiting": is_held(self),
         }
 
 
@@ -389,12 +390,18 @@ def release_stale_fixing(items: list[RevisionItem], *, now: str) -> list[str]:
 HELD_NOTE = "設計・組立の未解決または原稿変更のため保留"
 
 
+def is_held(item: RevisionItem) -> bool:
+    """章が直るのを待っているか。直れば自分で採用に戻すので、人の番ではない。"""
+    return (
+        item.status == "needs_human" and bool(item.history) and item.history[-1].note == HELD_NOTE
+    )
+
+
 def release_held(items: list[RevisionItem], blocked: set[str], *, now: str) -> list[str]:
     """章を待たせていた項目のうち、待つ章がなくなったものを採用に戻す。"""
     released = []
     for item in items:
-        waited = item.status == "needs_human" and item.history[-1].note == HELD_NOTE
-        if waited and not blocked.intersection(item.pages):
+        if is_held(item) and not blocked.intersection(item.pages):
             item.status = "accepted"
             item.attempts = 0
             touch(item, "採用", "待っていた章が直ったので、もう一度直す", now=now)

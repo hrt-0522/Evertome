@@ -1,6 +1,7 @@
 """本：一覧・作る・見る・名前・ID・ゴミ箱、本の設定、進行（Start・Stop・Restart）、サーバーの様子、
 書き出した本（site/）、設計書の文書。型は schemas/books.py（#144）。"""
 
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -44,7 +45,9 @@ from evertome.generation.application.supervisor import (
 )
 from evertome.generation.domain.book import Book
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
+UNREADABLE = "この本の記録を読めません。理由はサーバーのログにあります。"
 
 
 def summary_data(ctx: ApiContext, book: Book) -> dict:
@@ -60,6 +63,19 @@ def summary_data(ctx: ApiContext, book: Book) -> dict:
 
 def summary(ctx: ApiContext, book: Book) -> BookSummary:
     return BookSummary.of(summary_data(ctx, book))
+
+
+def listed_summary(ctx: ApiContext, book: Book) -> BookSummary:
+    """一覧に出すまとめ。1 冊の記録が読めないせいで、ほかの本まで見えなくしない。
+
+    読めない本は、名前と読めなかった理由だけを出す。その本を開くとエラーになる
+    （足りない中身を、正しいもののように見せない）。
+    """
+    try:
+        return summary(ctx, book)
+    except Exception:  # どんな壊れ方でも、理由を残してほかの本を出す
+        logger.exception("本のまとめを作れない：%s", book.id)
+        return BookSummary.of(books.unreadable_summary(ctx.services(book), book, UNREADABLE))
 
 
 def missing_book(error: BookMissingError) -> ApiProblem:
@@ -95,7 +111,7 @@ def list_books(ctx: Context, cursor: Cursor = None, limit: Limit = DEFAULT_LIMIT
         limit=limit,
         descending=True,
     )
-    return BookPage(items=[summary(ctx, book) for book in page], next_cursor=next_cursor)
+    return BookPage(items=[listed_summary(ctx, book) for book in page], next_cursor=next_cursor)
 
 
 @router.post("/books", status_code=201)

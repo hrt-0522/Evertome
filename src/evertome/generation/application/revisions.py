@@ -44,6 +44,7 @@ from evertome.generation.domain.revisions import (
     RevisionItem,
     can_rewrite,
     edit_item,
+    is_held,
     pick_item,
     set_status_by_human,
 )
@@ -288,10 +289,11 @@ def revision_summary(services: BookServices) -> dict | None:
     store = services.revisions
     counts = store.counts()
     unjudged = len(store.unjudged())
+    stuck = sum(item.status == "needs_human" and not is_held(item) for item in store.items())
     return {
         "counts": counts,
         "unjudged": unjudged,  # 振り分け役がまだ見ていない候補
-        "yours": counts["candidate"] - unjudged + counts["needs_human"],  # あなたの判断待ち
+        "yours": counts["candidate"] - unjudged + stuck,  # あなたの判断待ち
     }
 
 
