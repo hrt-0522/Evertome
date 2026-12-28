@@ -38,6 +38,8 @@ class FinishFinding(ApiModel):
         validation_alias="番号",
         description="直す指摘の通し番号（仕上げエージェントの結果の finding と対応）",
     )
+    # 直す先を振り分けるための印。画面では使わないので、答えには出さない
+    touches_code: bool = Field(default=False, exclude=True)
 
 
 class LedgerProposal(ApiModel):
@@ -73,6 +75,7 @@ class FixResult(ApiModel):
     finding: int = Field(description="指摘の番号")
     done: bool
     note: str = Field(description="何をどう直したか。直さなかったなら理由")
+    needs_code: bool = Field(default=False, exclude=True)
 
 
 class FinisherReport(ApiModel):
@@ -108,6 +111,8 @@ class ChapterNote(ApiModel):
 
 class FinishReport(ApiModel):
     created_at: str
+    # どの実行が作ったか（検証で使う）。画面では使わないので、答えには出さない
+    run: str | None = Field(default=None, exclude=True)
     reviews: list[FinishReview]
     automatic: list[FinishFinding] = Field(description="仕上げエージェントが直す指摘")
     finisher: FinisherReport

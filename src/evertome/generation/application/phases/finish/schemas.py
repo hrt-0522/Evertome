@@ -47,6 +47,13 @@ class Finding(BaseModel):
             "食い違いは、原稿を確かめたうえで、どちらを正とするのがよいかの案と根拠）"
         )
     )
+    touches_code: bool = Field(
+        default=False,
+        description=(
+            "直すのに、掲載コード（本文のコード欄、`code/` のファイル、その出力）を"
+            "変える必要があるか。本文とコードを一緒に直して動かし直すので、修正のフェーズに回す"
+        ),
+    )
 
 
 class Review(BaseModel):
@@ -72,6 +79,9 @@ class FixResult(BaseModel):
     finding: int = Field(description="渡された指摘の「番号」")
     done: bool
     note: str = Field(description="何をどう直したか。直さなかったなら理由")
+    needs_code: bool = Field(
+        default=False, description="掲載コードを変えないと直せないので、直さなかったか"
+    )
 
 
 class FinisherReport(BaseModel):
