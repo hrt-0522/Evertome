@@ -191,7 +191,7 @@ def handle_review(node_context: NodeContext, review: PlanReview) -> NodeResult:
         )
     checked = read_json(node_context.run_dir / f"quality-plan-{round_number}.json", {})
     for error in errors:
-        if "全体規約" in error["problem"] or "conventions" in error["location"]:
+        if repair.about_conventions(error):
             error["target"] = "outline"
     return NodeResult(
         "failed" if errors else "passed",

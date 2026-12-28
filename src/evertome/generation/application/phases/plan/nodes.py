@@ -460,6 +460,8 @@ def route(node_context: NodeContext) -> NodeResult:
     if context.get("candidate"):
         original = returns.planning_errors(context["candidate"], context["tickets"])
         allowed = {e["target"] for e in original}
+        if all(repair.about_conventions(e) for e in errors if e.get("target") == "outline"):
+            allowed.add("outline")  # 名指しされた決まりの行だけなら、構成役が直せる
         if not targets <= allowed:
             return NodeResult(
                 "exhausted",
