@@ -15,15 +15,15 @@ from evertome.generation.domain.design import (
 from evertome.generation.domain.layout import BookPaths
 
 
-def spans(root):
-    run_dir = sorted(BookPaths(root).runs_dir.glob("2*"))[-1]
+def spans(root, run_id="2*"):
+    run_dir = sorted(BookPaths(root).runs_dir.glob(run_id))[-1]
     return [json.loads(line) for line in (run_dir / "spans.jsonl").read_text().splitlines()]
 
 
-def agent_calls(root) -> list[str]:
+def agent_calls(root, run_id="2*") -> list[str]:
     return [
         span["name"].removeprefix("invoke_agent ")
-        for span in spans(root)
+        for span in spans(root, run_id)
         if span["name"].startswith("invoke_agent ")
     ]
 
@@ -143,6 +143,53 @@ async def test_broken_output_is_retried_then_gives_up(book, run_plan):
 
     assert report.outcome == "failed"
     assert agent_calls(book) == ["planner_outline"] * 4
+
+
+def stuck_on(part_id: str):
+    """その部だけ、いつも壊れた出力を返す。"""
+
+    def responder(options, prompt, services):
+        data = simulated.respond(options, prompt, services)
+        return {"nonsense": True} if data.get("part_id") == part_id else data
+
+    return responder
+
+
+async def test_failed_plan_continues_from_the_parts_that_are_left(book, run_plan):
+    assert (await run_plan(book, stuck_on("p2"))).outcome == "failed"
+    saved = PlanStore(BookPaths(book)).part("p1")
+
+    report = await run_plan(book, lambda *a: _quiet(simulated.respond(*a)))
+    assert report.outcome == "planned"
+    assert agent_calls(book, report.run_id) == ["planner_detail", "plan_reviewer"]
+    assert PlanStore(BookPaths(book)).part("p1") == saved
+
+    # 確定したあとの計画し直しは、最初から
+    report = await run_plan(book, lambda *a: _quiet(simulated.respond(*a)))
+    assert agent_calls(book, report.run_id)[:3] == [
+        "planner_outline",
+        "planner_detail",
+        "planner_detail",
+    ]
+
+
+async def test_changed_requirements_start_the_plan_over(book, run_plan):
+    assert (await run_plan(book, stuck_on("p2"))).outcome == "failed"
+    intake = open_book(book).intake
+    intake.commit({**intake.latest(), "title": "別の本"})
+    report = await run_plan(book, lambda *a: _quiet(simulated.respond(*a)))
+    assert agent_calls(book, report.run_id)[0] == "planner_outline"
+
+
+async def test_plan_that_failed_in_the_outline_starts_over(book, run_plan):
+    assert (await run_plan(book, lambda *a: {"nonsense": True})).outcome == "failed"
+    report = await run_plan(book, lambda *a: _quiet(simulated.respond(*a)))
+    assert agent_calls(book, report.run_id)[0] == "planner_outline"
+
+
+def _quiet(data):
+    """レビューの指摘だけを空にする。"""
+    return {**data, "errors": []} if "errors" in data else data
 
 
 async def test_without_requirements_the_plan_does_not_start(tmp_path, run_plan):

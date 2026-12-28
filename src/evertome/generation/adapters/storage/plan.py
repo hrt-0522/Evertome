@@ -35,6 +35,25 @@ class PlanStore:
     def save_part(self, detail: PartDetail) -> None:
         write_json_atomic(self.paths.part_path(detail.part_id), detail.model_dump())
 
+    def save_remaining(self, requirements_version: int, parts: list[str]) -> None:
+        """確定前の計画で、まだ細分化していない部。失敗で終わっても続きから始めるための印。"""
+        write_json_atomic(
+            self.paths.unfinished_plan_path,
+            {"requirements_version": requirements_version, "parts": parts},
+        )
+
+    def remaining(self, requirements_version: int) -> list[str] | None:
+        """同じ要件の確定前の計画があれば、残りの部を構成の順に返す。なければ None。"""
+        data = read_json(self.paths.unfinished_plan_path)
+        outline = self.outline()
+        if not data or outline is None or data["requirements_version"] != requirements_version:
+            return None
+        return [
+            part.id
+            for part in outline.parts
+            if part.id in data["parts"] or self.part(part.id) is None
+        ]
+
     def details(self) -> list[PartDetail]:
         outline = self.outline()
         if outline is None:
@@ -67,6 +86,7 @@ class PlanStore:
         self.save_outline(Outline.model_validate(outline))
         for part in parts:
             self.save_part(PartDetail.model_validate(part))
+        self.paths.unfinished_plan_path.unlink(missing_ok=True)
         return design
 
     def freeze(self, requirements_version: int, issues: list[dict[str, Any]]) -> Path:
@@ -88,6 +108,7 @@ class PlanStore:
             },
         )
         self.write_issues(number, outline, issues)
+        self.paths.unfinished_plan_path.unlink(missing_ok=True)
         return path
 
     def write_issues(self, version: int, outline: Outline, issues: list[dict[str, Any]]) -> None:

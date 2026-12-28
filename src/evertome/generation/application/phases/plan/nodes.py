@@ -115,6 +115,10 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
         )
         if "outline" not in targets:
             outcome = "parts"
+    elif (left := services.plan.remaining(version.number)) is not None:
+        # 確定の前に失敗で終わった計画は、できた構成と部を残して続ける
+        extra = {"parts_todo": left}
+        outcome = "parts"
     return NodeResult(
         outcome,
         updates={
