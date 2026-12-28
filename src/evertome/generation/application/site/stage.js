@@ -47,9 +47,19 @@
     }
     picture.setAttribute("viewBox", box.join(" "));
     picture.setAttribute("aria-label", name);
-    // 小さい図は等倍、大きい図は読める大きさまで縮め、それより狭ければ横に送る
-    picture.style.width = `min(${box[2]}px, max(100%, ${Math.round(box[2] * 0.72)}px))`;
+    // 小さい図は等倍、大きい図は文字が読める大きさまで縮め、それより狭ければ横に送る
+    picture.style.width = `min(${box[2]}px, max(100%, ${Math.round(box[2] * 0.92)}px))`;
     return Array.from(picture.children);
+  }
+
+  // 横に送る図では、いま見る所（なければ名札の所）を見える位置に置く
+  function follow(area, box, spans) {
+    const room = area.clientWidth, scale = area.scrollWidth / box[2];
+    if (!spans.length || area.scrollWidth <= room + 1) return;
+    const left = (Math.min(...spans.map(s => s[0])) - box[0]) * scale - 12;
+    const right = (Math.max(...spans.map(s => s[1])) - box[0]) * scale + 12;
+    if (left >= area.scrollLeft && right <= area.scrollLeft + room) return;
+    area.scrollLeft = right - left > room ? left : (left + right - room) / 2;
   }
 
   function row(area, view) {
@@ -57,9 +67,9 @@
     const pointers = new Map();
     for (const [name, place] of view.at) pointers.set(place, [...(pointers.get(place) || []), name]);
     const outside = view.at.some(([, i]) => i < 0 || i >= n) ? w : 0;
-    const most = Math.max(0, ...Array.from(pointers.values(), names => names.length));
-    const bottom = high + 60 + most * 18;
-    const [back, front, over] = canvas(area, [-outside - 26, -10, n * w + 2 * outside + 52, bottom + 10],
+    const under = view.numbers ? 46 : 28;
+    const box = [-outside - 26, -10, n * w + 2 * outside + 52, high + under + 24 + view.tags * 18];
+    const [back, front, over] = canvas(area, box,
       `${view.label}：${view.items.join("、") || "空"}`);
     const seen = new Map();
     const role = i => view.mark[i];
@@ -75,11 +85,13 @@
     });
     back.replaceChildren();
     over.replaceChildren();
-    for (let i = 0; i < n; i++) svg(back, "text", {class: "small", x: i * w + w / 2, y: high + 46}, i);
+    if (view.numbers) for (let i = 0; i < n; i++) svg(back, "text", {class: "small", x: i * w + w / 2, y: high + under}, i);
     for (const [place, names] of pointers) {
-      names.forEach((name, i) => svg(over, "text", {class: "tag", x: place * w + w / 2, y: high + 63 + i * 18}, "▲" + name));
+      names.forEach((name, i) => svg(over, "text", {class: "tag", x: place * w + w / 2, y: high + under + 17 + i * 18}, "▲" + name));
     }
     if (!n) svg(over, "text", {class: "small", x: 0, y: high + 19}, "空");
+    const marked = Object.keys(view.mark).filter(i => view.mark[i] === "now").map(Number);
+    follow(area, box, (marked.length ? marked : Array.from(pointers.keys())).map(i => [i * w, (i + 1) * w]));
   }
 
   function net(area, view) {
@@ -100,6 +112,8 @@
       svg(node, "text", {x: 0, y: 0}, item.text);
     });
     for (const [, , x, y, , , tag] of view.nodes) if (tag) svg(over, "text", {class: "tag", x, y: y - 28}, tag + "▼");
+    const now = view.nodes.filter(node => node[5] === "now");
+    follow(area, view.box, (now.length ? now : view.nodes.filter(node => node[6])).map(([, , x, , half]) => [x - half, x + half]));
   }
 
   function table(area, view) {
@@ -131,7 +145,9 @@
     let [x0, y0, x1, y1] = view.bounds;
     if (x0 === x1) { x0 -= 1; x1 += 1; }
     if (y0 === y1) { y0 -= 1; y1 += 1; }
-    const yt = ticks(y0, y1), left = 24 + 8 * Math.max(...yt.map(v => format(v).length)), W = 520, H = 230;
+    const yt = ticks(y0, y1), left = 24 + 8 * Math.max(...yt.map(v => format(v).length)), H = 230;
+    // 画面の幅に合わせて描き、文字は縮めない
+    const W = Math.max(270, Math.min(520, area.clientWidth || 520));
     const px = x => left + (x - x0) / (x1 - x0) * (W - left - 24);
     const py = y => 28 + (1 - (y - y0) / (y1 - y0)) * (H - 28);
     const [back, front, over] = canvas(area, [0, 0, W, H + 46], `${view.label}のグラフ`);
@@ -146,12 +162,25 @@
     svg(back, "path", {class: "axis", d: `M${left} ${H}H${W - 24}`});
     if (view.y) svg(back, "text", {class: "small start", x: 4, y: 10}, view.y);
     if (view.x) svg(back, "text", {class: "small end", x: W - 4, y: H + 36}, view.x);
-    view.lines.forEach(([, points], i) =>
-      svg(front, "path", {class: `line s${i}`, d: "M" + points.map(([x, y]) => `${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join("L")}));
+    view.lines.forEach(([, points], i) => {
+      svg(front, "path", {class: `line s${i}`, d: "M" + points.map(([x, y]) => `${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join("L")});
+      // 点の少ない線は、曲線でなく値を結んだ線だと分かるようにする
+      if (points.length <= 12) for (const [x, y] of points) svg(front, "circle", {class: `spot s${i}`, cx: px(x), cy: py(y), r: 3.5});
+    });
+    const placed = [];
     view.points.forEach(([name, x, y]) => {
       svg(over, "circle", {class: "dot", cx: px(x), cy: py(y), r: 6});
-      const right = px(x) > W * 0.7;
-      svg(over, "text", {class: "tag link-text " + (right ? "end" : "start"), x: px(x) + (right ? -10 : 10), y: py(y) - 12}, name);
+      const right = px(x) > W * 0.6;
+      const text = svg(over, "text", {class: "tag link-text " + (right ? "end" : "start"), x: px(x) + (right ? -10 : 10)}, name);
+      // 近い点の名札は、上下にずらして重ねない
+      const free = [-12, 14, -30, 32, -48, 50, -66].find(shift => {
+        text.setAttribute("y", py(y) + shift);
+        const b = text.getBBox();
+        return b.y > 16 && b.y + b.height < H + 4 && !placed.some(p =>
+          b.x < p.x + p.width && p.x < b.x + b.width && b.y < p.y + p.height && p.y < b.y + b.height);
+      });
+      if (free === undefined) text.setAttribute("y", py(y) - 12);
+      placed.push(text.getBBox());
     });
     hover(area, view, px, W);
     let legend = area.querySelector(".stage-legend");
@@ -230,6 +259,7 @@
         });
       }
     }
+    const bar = el(live, "div", "stage-steps");  // 図の高さが変わっても動かないよう、図の上に置く
     const views = el(live, "div");
     const legend = el(live, "ul", "stage-legend");
     for (const [role, meaning] of data.legend) {
@@ -242,7 +272,6 @@
     const values = el(live, "dl", "stage-values");
     const note = el(live, "p", "stage-note");
     note.setAttribute("role", "status");
-    const bar = el(live, "div", "stage-steps");
     const button = (text, label, cls, action) => {
       const node = el(bar, "button", cls, text);
       node.type = "button";
@@ -272,9 +301,7 @@
       play.textContent = "再生";
       note.removeAttribute("aria-live");
     }
-    function show(i) {
-      index = Math.max(0, Math.min(run.length - 1, i));
-      const frame = run[index];
+    function paint(frame) {
       const old = new Map(Array.from(views.children, node => [node.dataset.view, node]));
       for (const view of frame.views) {
         const key = view.kind + "|" + view.label;
@@ -290,6 +317,11 @@
         draw[view.kind](box.lastElementChild, view);
       }
       for (const node of old.values()) node.remove();
+    }
+    function show(i) {
+      index = Math.max(0, Math.min(run.length - 1, i));
+      const frame = run[index];
+      paint(frame);
       values.replaceChildren();
       for (const [name, value] of frame.values) {
         const pair = el(values, "div");
@@ -313,10 +345,29 @@
       bar.hidden = data.runs.every(r => r.length === 1);
       play.disabled = run.length === 1;
       show(0);
+      describe();
+    }
+    // 文章で読む手順も、選んだ値に合わせる
+    function describe() {
+      const chosenText = data.controls.map((c, i) => `${c.label} ${c.values[chosen[i]]}${c.unit}`).join("、");
+      root.querySelector("summary").textContent = "手順を文章で読む" + (chosenText && `（${chosenText}）`);
+      const list = root.querySelector("details ol");
+      list.replaceChildren();
+      for (const frame of run) {
+        const rows = frame.views.filter(v => v.kind === "row").map(v => `${v.label}：${v.items.join("、") || "空"}`);
+        el(list, "li", "", [frame.note, ...rows, ...frame.values.map(([name, value]) => `${name}：${value}`)].join("　"));
+      }
     }
     if (reduced.matches) play.hidden = true;
     root.classList.add("stage-ready");
     select();
+    // 画面の向きや幅が変わったら、グラフを描き直す
+    let wide = views.clientWidth;
+    new ResizeObserver(() => {
+      if (views.clientWidth === wide) return;
+      wide = views.clientWidth;
+      paint(run[index]);
+    }).observe(views);
   }
   for (const root of document.querySelectorAll(".stage")) start(root);
 })();

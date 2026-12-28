@@ -2,6 +2,8 @@
 
 import itertools
 import json
+from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -58,26 +60,54 @@ class Recorder:
         )
 
 
+def around(boxes: Iterable[list[float]]) -> list[float]:
+    """全部を囲む [左, 上, 右, 下]。"""
+    left, top, right, bottom = zip(*boxes, strict=True)
+    return [min(left), min(top), max(right), max(bottom)]
+
+
+def extent(view: View) -> list[float]:
+    points = [p for _, line in view["lines"] for p in line]
+    points += [[px, py] for _, px, py in view["points"]]
+    return around([*p, *p] for p in points)
+
+
 def same_scales(runs: list[list[Frame]]) -> None:
-    """同じ名前のグラフと棒は、どのコマ・どのつまみでも同じ目盛りで描く。"""
-    bounds: dict[str, list[float]] = {}
-    tops: dict[str, float] = {}
-    views = [view for run in runs for frame in run for view in frame["views"]]
-    for view in views:
-        key = view["label"]
-        if view["kind"] == "chart":
-            points = [p for _, line in view["lines"] for p in line]
-            points += [[px, py] for _, px, py in view["points"]]
-            box = bounds.setdefault(key, [*points[0], *points[0]])
-            for px, py in points:
-                box[:] = [min(box[0], px), min(box[1], py), max(box[2], px), max(box[3], py)]
-        elif "bars" in view:
-            tops[key] = max([tops.get(key, 0), *view["bars"]])
-    for view in views:
-        if view["kind"] == "chart":
-            view["bounds"] = bounds[view["label"]]
-        elif "bars" in view:
-            view["top"] = tops[view["label"]] or 1
+    """同じ名前の見せ方は、同じ目盛りと大きさで描く。
+
+    グラフと棒はどのつまみの値でも同じ目盛り（fit のグラフだけは値ごと）。つながりの図の枠と
+    名札の段は、一手ごとに図とボタンが動かないように、1 回の実行の中でそろえる。
+    """
+    groups: dict[tuple, list[View]] = {}
+    for index, run in enumerate(runs):
+        for frame in run:
+            for view in frame["views"]:
+                alone = view["kind"] == "net" or view.get("fit")
+                key = (view["kind"], view["label"], index if alone else None)
+                groups.setdefault(key, []).append(view)
+    for (kind, *_), views in groups.items():
+        if kind == "chart":
+            bounds = around(map(extent, views))
+            for view in views:
+                view["bounds"] = bounds
+        elif kind == "row":
+            tags = max(most_tags(view) for view in views)
+            top = max((bar for view in views for bar in view.get("bars", [])), default=0) or 1
+            for view in views:
+                view["tags"] = tags
+                if "bars" in view:
+                    view["top"] = top
+        elif kind == "net":
+            left, up, right, down = around(
+                [x, y, x + w, y + h] for x, y, w, h in (view["box"] for view in views)
+            )
+            for view in views:
+                view["box"] = [left, up, right - left, down - up]
+
+
+def most_tags(view: View) -> int:
+    """1 つの場所に重なる名札の数の最大。"""
+    return max(Counter(place for _, place in view["at"]).values(), default=0)
 
 
 @lru_cache(maxsize=256)

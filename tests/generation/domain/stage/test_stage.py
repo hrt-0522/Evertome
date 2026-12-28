@@ -219,3 +219,54 @@ def test_controls_that_only_cut_the_same_frames_short_are_refused():
     both = "for i in range(limit): step(f'{base + i} を足す', row('列', [base + i]))"
     problems = stage_errors(stage(both, [control, other]))
     assert len(problems) == 1 and "最後の値" in problems[0]
+
+
+GROWTH = """
+points = [(x * n / 20, (x * n / 20) ** 2) for x in range(21)]
+step(f"n = {n} まで", chart("伸び方", {"n²": points}, x="n"FIT))
+"""
+
+
+def test_curves_shrunk_to_a_corner_are_sent_back():
+    control = dict(name="n", label="入力の大きさ", values=[10, 200, 1000], start=1)
+    (problem,) = stage_errors(stage(GROWTH.replace("FIT", ""), [control]))
+    assert "伸び方" in problem and "入力の大きさ 10" in problem and "fit=True" in problem
+    fitted = stage(GROWTH.replace("FIT", ", fit=True"), [control])
+    assert stage_errors(fitted) == []
+    bounds = [run[0]["views"][0]["bounds"] for run in frames_of(fitted).runs]
+    assert bounds == [[0, 0, 10, 100], [0, 0, 200, 40000], [0, 0, 1000, 1000000]]
+
+
+def test_axis_of_a_fitted_chart_does_not_move_while_stepping():
+    source = "for i in (1, 5): step(f'{i}', chart('線', {'y': [(0, 0), (i, i)]}, fit=True))"
+    assert [f["views"][0]["bounds"] for f in frames_of(stage(source)).runs[0]] == [[0, 0, 5, 5]] * 2
+
+
+def test_answer_shown_before_the_question_is_sent_back():
+    control = dict(name="n", label="数", values=[2, 3])
+    source = "step(f'{n} 個', row('列', list(range(n))), values={'倍率': 4, '個数': n})"
+    answers = [dict(trial=0, settings=[3], value="倍率")]
+    spec = stage(source, [control], answers=answers)
+    (problem,) = stage_errors(spec, [question(["2 倍", "4 倍"], 1)])
+    assert "倍率" in problem and "解く前" in problem
+    hidden = "step('はじめ', row('列', []))\n" + source
+    assert stage_errors(stage(hidden, [control], answers=answers), [question(["2", "4"], 1)]) == []
+
+
+def test_picture_keeps_its_size_while_stepping():
+    source = """
+step("一", row("列", [1, 2], at={"左": 0}), network("図", {"a": "a"}, []))
+step("二", row("列", [1, 2], at={"左": 0, "右": 0}), network("図", {"a": "a", "b": "b"}, []))
+"""
+    frames = frames_of(stage(source)).runs[0]
+    assert [f["views"][0]["tags"] for f in frames] == [2, 2]
+    assert frames[0]["views"][1]["box"] == frames[1]["views"][1]["box"]
+
+
+def test_numbers_under_a_row_can_be_left_out():
+    source = """
+step("一", row("足す数", [1, 2], numbers=False), row("列", [1, 2]))
+step("二", row("列", [3]))
+"""
+    views = frames_of(stage(source)).runs[0][0]["views"]
+    assert [v["numbers"] for v in views] == [False, True]

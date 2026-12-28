@@ -53,8 +53,16 @@ def roles(mark: Any, known: Any, what: str) -> dict[Any, str]:
     return mark
 
 
-def row(name: Any, items: Any, mark: Any = None, at: Any = None, bars: bool = False) -> View:
-    """並び。at は {名札: 位置}。位置は両端の 1 つ外（-1 と長さ）まで置ける。"""
+def row(
+    name: Any,
+    items: Any,
+    mark: Any = None,
+    at: Any = None,
+    bars: bool = False,
+    numbers: bool = True,
+) -> View:
+    """並び。at は {名札: 位置}。位置は両端の 1 つ外（-1 と長さ）まで置ける。
+    numbers は、下に 0 からの番号を出すか。"""
     items = list(items)
     if len(items) > 24:
         raise ProgramError("並びは 24 個まで。多いときは一部かグラフで見せる")
@@ -72,6 +80,7 @@ def row(name: Any, items: Any, mark: Any = None, at: Any = None, bars: bool = Fa
         cell=round(max([34, *(width(t) + 14 for t in texts)])),
         mark={str(k): v for k, v in marks.items()},
         at=pointers,
+        numbers=bool(numbers),
     )
     if bars:
         if any(
@@ -298,8 +307,16 @@ def table(name: Any, rows: Any, columns: Any = None, heads: Any = None, mark: An
     )
 
 
-def chart(name: Any, lines: Any = None, points: Any = None, x: Any = "", y: Any = "") -> View:
-    """グラフ。lines は {名前: [(x, y), …]}、points は {名前: (x, y)}。"""
+def chart(
+    name: Any,
+    lines: Any = None,
+    points: Any = None,
+    x: Any = "",
+    y: Any = "",
+    fit: bool = False,
+) -> View:
+    """グラフ。lines は {名前: [(x, y), …]}、points は {名前: (x, y)}。
+    fit は、軸をつまみの値ごとに合わせるか（ふつうは全部の値で同じ軸にして見比べる）。"""
 
     def pair(value: Any) -> list[float]:
         px, py = value
@@ -317,7 +334,7 @@ def chart(name: Any, lines: Any = None, points: Any = None, x: Any = "", y: Any 
         raise ProgramError("グラフは線 4 本（各 200 点）・点 6 個まで")
     return View(
         kind="chart", label=label(name), lines=drawn_lines, points=drawn_points,
-        x=label(x, 16), y=label(y, 16),
+        x=label(x, 16), y=label(y, 16), fit=bool(fit),
     )  # fmt: skip
 
 
