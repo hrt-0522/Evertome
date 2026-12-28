@@ -240,9 +240,21 @@ def check_figures(
     ]
     for source in files.stale_figures(sources):
         problems.append(f"図 {source.name} の PNG ができていない")
-    planned = len(plan.detail.get("figures", []))
-    if len(sources) < planned:
-        problems.append(f"図が設計書の {planned} 枚に対して {len(sources)} 枚しかない")
+    if missing := missing_figures(plan.detail, len(sources)):
+        problems.append(missing)
+
+
+def missing_figures(detail: dict[str, Any], drawn: int) -> str:
+    """設計書の図に足りないか。手順図と動く図は組み立てで作られるので、描いた図に足して数える。"""
+    planned = len(detail.get("figures", []))
+    made = drawn + sum(
+        bool(point.get(kind))
+        for section in detail.get("sections", [])
+        for point in section["points"]
+        if isinstance(point, dict)
+        for kind in ("svg", "stage", "animation", "video")
+    )
+    return f"図が設計書の {planned} 枚に対して {made} 枚しかない" if made < planned else ""
 
 
 def check_figure_images(paths: BookPaths, source: Path, problems: list[str]) -> None:

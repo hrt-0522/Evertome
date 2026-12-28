@@ -142,7 +142,7 @@ def load_design(node_context: NodeContext) -> NodeResult:
                         ch.status = "todo"
                         ch.attempts = 0
                         put_note(ch, "")
-                elif prior and old.design_version == version_name:
+                elif prior:
                     returns.reopen_for_new_tool(services, ch, design)
             kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
             kept |= {COVER_ID} if progress.cover.attempts else set()

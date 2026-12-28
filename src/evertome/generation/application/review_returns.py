@@ -139,6 +139,11 @@ def remember(s: BookServices, ch: ChapterProgress, ctx: Data) -> None:
 
 
 def unchanged(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
+    return ch.review_return.get("design") == fingerprint(design) and untouched(s, ch, design)
+
+
+def untouched(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
+    """要件・原稿・元の依頼が、章を止めたときのままか（設計のほかの章が変わったかは見ない）。"""
     r = ch.review_return
     return bool(
         r
@@ -148,7 +153,6 @@ def unchanged(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
             if e.get("revision")
         )
         and current(s, design)
-        and r["design"] == fingerprint(design)
         and r["requirements"] == fingerprint(s.intake.latest())
         and r["materials"] == stamp(s, ch.id)
     )
@@ -163,10 +167,12 @@ def reopen_for_new_tool(s: BookServices, ch: ChapterProgress, design: Data) -> b
         or r.get("tool") == TOOL
         or r.get("revision")
         or any(e["owner"] in ("detail", "outline") for e in r["issues"])
-        or not unchanged(s, ch, design)
+        or not untouched(s, ch, design)
     ):
         return False
+    # この章の設計が変わっていれば、進み具合は作り直されて review_return がない
     ch.status = "todo"
+    r["design"] = fingerprint(design)
     r["state"] = "approved"
     return True
 

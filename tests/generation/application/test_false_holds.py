@@ -8,6 +8,7 @@ from generation.application.test_review_returns import failed_book, issue, run
 from evertome.generation.adapters.rendering.learning import same_steps
 from evertome.generation.application import review_returns
 from evertome.generation.application.app import next_graph
+from evertome.generation.application.checks import missing_figures
 from evertome.generation.application.site import quality
 from evertome.generation.application.site.lessons import diagram
 from evertome.generation.domain.design import Diagram
@@ -126,3 +127,27 @@ def test_a_mark_in_the_place_still_decides_who_fixes(problem, location, expected
     found = review_returns.findings({"errors": [error]}, "citations")[0]
     assert (found["owner"], found["location"]) == expected
     assert problem in found["problem"]
+
+
+def test_figures_made_by_the_tool_are_counted(tmp_path):
+    def point(**shown):
+        return dict(topic="流れ", goal="追える", **shown)
+
+    detail = dict(
+        figures=[{"id": f"fig-05-{i}"} for i in range(3)],
+        sections=[dict(points=["文だけ", point(svg={"labels": []}), point(stage={"code": ""})])],
+    )
+    assert missing_figures(detail, drawn=0) == "図が設計書の 3 枚に対して 2 枚しかない"
+    assert missing_figures(detail, drawn=1) == ""
+    assert missing_figures(dict(figures=[{}], sections=[]), drawn=0)
+
+
+async def test_a_held_chapter_is_judged_after_others_are_replanned(book, run_plan, monkeypatch):
+    s, log, agent = await failed_book(book, run_plan, ["【組立】表示", "本文の不足"])
+    design = s.plan.latest_design()
+    monkeypatch.setattr(review_returns, "TOOL", "直した道具")
+    progress = s.progress.progress()
+    chapter = progress.find("ch01")
+    design["parts"][0]["chapters"][1]["acceptance"].append("別の章だけの変更")
+    assert review_returns.reopen_for_new_tool(s, chapter, design)
+    assert chapter.status == "todo" and review_returns.unchanged(s, chapter, design)
