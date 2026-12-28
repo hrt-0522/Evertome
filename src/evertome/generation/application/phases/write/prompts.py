@@ -295,9 +295,22 @@ REVIEW_TAIL = """## 返すもの（構造化した出力）
 あなたは本文を直しません。ファイルは何も書き換えないでください（書き換えると、この周は無効になります）。"""
 
 
+EARLIER = """
+
+### 前の試行での判定（参考）
+
+このページは前にも検査しています。そのあと本文や設計が変わった所があるので、前の誤りが残っているかは自分で確かめます。
+前に「改善」とした指摘や、前に誤りとしなかった所を、今回「誤り」にするときは、上の 1〜4 のどれに当たるかに加えて、前と何が違うか（変わった所か、前の見落としか）を reason に書きます。書けなければ「改善」に入れます。
+前の自分の直し方のとおりに直っている所を誤りにするのは、前の指示が間違っていたときだけです。そのときは、前の指示のどこが間違いで、両方を満たす直し方は何かを fix に書きます。
+線引きと指示が検査のたびに変わると、直しても合格に近づかないためです。
+
+{review}"""
+
+
 def target_section(chapter_id: str, recheck: dict[str, Any] | None) -> str:
-    if recheck is None:
-        return f"## 今回の対象\n\n{chapter_id} の**初回の検査**です。章全体を検査してください（範囲を絞らない）。"
+    if recheck is None or "diff_path" not in recheck:
+        first = f"## 今回の対象\n\n{chapter_id} の**初回の検査**です。章全体を検査してください（範囲を絞らない）。"
+        return first + (EARLIER.format(review=json_block(recheck["previous"])) if recheck else "")
     return (
         f"## 今回の対象\n\n{chapter_id} の**再検査**です（上の「再検査のとき」に従う）。"
         f"書く役が変えた箇所の差分は `{recheck['diff_path']}` にあります。\n\n"
