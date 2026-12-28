@@ -378,11 +378,8 @@ def practice_errors(p: Practice) -> list[str]:
     if p.mode != "series" and p.series:
         errors.append("数列の設定と操作の種類が不一致")
     first, second = p.trials
-    if (
-        first.condition == second.condition
-        or first.question == second.question
-        or (ranges and first.values == second.values)
-    ):
+    # 条件を変えて同じ問いに答えるのは、違いを見比べる良い問題。問いの文では判断しない
+    if first.condition == second.condition or (ranges and first.values == second.values):
         errors.append("同じ問いを繰り返さず別条件で理解を確かめる")
     for t in p.trials:
         if (

@@ -538,3 +538,36 @@ async def test_implicit_diagram_constraints_return_to_detail(book, run_plan):
     assert (await run_plan(book, plan)).outcome == "planned"
     assert len(visits) == 2 and "branches" in visits[-1] and "svg.position" in visits[-1]
     assert not open_book(book).plan.latest_design()["unresolved"]
+
+
+def test_same_question_under_another_condition_is_not_a_repetition():
+    from evertome.generation.domain.design import Practice, practice_errors
+
+    data = queue()["practice"]
+    first, second = data["trials"]
+    second["question"] = first["question"]
+    assert practice_errors(Practice.model_validate(data)) == []
+    second["condition"] = first["condition"]
+    assert any("繰り返さず" in e for e in practice_errors(Practice.model_validate(data)))
+
+
+async def test_a_broken_picture_is_returned_with_its_own_fix(book, run_plan):
+    from stage_examples import BINARY_SEARCH
+
+    prompts = []
+
+    def plan(options, prompt, services):
+        data = simulated.respond(options, prompt, services)
+        if data.get("part_id") == "p1":
+            prompts.append(prompt)
+            point = data["chapters"][0]["sections"][0]["points"][0]
+            point["motion"].update(way="steps", change="範囲が減る")
+            point["kinds"] = ["stage"]
+            source = BINARY_SEARCH["source"]
+            point["stage"] = dict(BINARY_SEARCH, source=source if prompts[1:] else "step(1 / 0)")
+        return data
+
+    assert (await run_plan(book, plan)).outcome == "planned"
+    returned = prompts[1].split("## 直すこと")[1]
+    assert "【動く図】" in returned and "stage の source" in returned
+    assert "紙上演習を使う" not in returned

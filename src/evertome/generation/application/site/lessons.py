@@ -481,7 +481,9 @@ def insert(
                 name = f"lesson-{chapter}-{sid}-{index}"
                 block = ""
                 if practice:
-                    signature = practice.mode + str([t.question for t in practice.trials])
+                    signature = practice.mode + str(
+                        [(t.condition, t.question) for t in practice.trials]
+                    )
                     if signature in seen:
                         raise ValueError("同じ操作と問いが重複。別の条件にする")
                     seen.add(signature)
