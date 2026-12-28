@@ -65,7 +65,6 @@ def test_diagram_text_may_compare_and_divide(text):
         "javascript:alert(1)",
         "data:text/html,x",
         "二行\n目",
-        "あ" * 181,
     ],
 )
 def test_diagram_text_refuses_markup_and_addresses(text):
@@ -116,3 +115,31 @@ def test_planners_keep_what_they_wrote(tmp_path):
         failed = handler(context(tmp_path), {"title": "書きかけの計画"})
         hint = retry_hint(context(tmp_path, **failed.updates))
         assert "書きかけの計画" in hint, model
+
+
+def test_limits_are_visible_before_writing():
+    shape = PartDetail.model_json_schema()["$defs"]["Diagram"]["properties"]
+    assert shape["description"]["maxLength"] == 400
+    assert shape["labels"]["items"]["maxLength"] == shape["branches"]["items"]["maxLength"] == 180
+    Diagram(labels=["始め", "次へ"], description="あ" * 400)
+
+
+@pytest.mark.parametrize(
+    "field, limit",
+    [
+        (dict(description="あ" * 401), "400 字以内"),
+        (dict(labels=["あ" * 181, "次へ"]), "180 字以内"),
+        (dict(labels=["手順"] * 13), "12 個以内"),
+    ],
+)
+def test_a_broken_limit_is_told_with_its_number(field, limit):
+    with pytest.raises(ValidationError) as error:
+        Diagram.model_validate(dict(labels=["始め", "次へ"], description="説明") | field)
+    assert limit in diagnostics(error.value, Diagram)
+
+
+def test_a_broken_range_is_told_with_its_number():
+    with pytest.raises(ValidationError) as error:
+        design.Gradient(start=101, rate=0, steps=21, expected=0)
+    message = diagnostics(error.value, design.Gradient)
+    assert "100 以下" in message and "0 より大きい" in message and "20 以下" in message

@@ -137,15 +137,19 @@ MARKUP = re.compile(
 )
 
 
+BoxText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=180)]
+
+
 class Diagram(BaseModel, extra="forbid"):
     """共通の手順と、最後の箱から分かれる並列の行き先。"""
 
     position: Position = "after"
-    branches: list[Text] = Field(default_factory=list, max_length=6)
+    branches: list[BoxText] = Field(default_factory=list, max_length=6)
 
-    labels: list[Text] = Field(min_length=1, max_length=12)
+    labels: list[BoxText] = Field(min_length=1, max_length=12)
     description: Text = Field(
-        description="図の意味・順序を伝える読者向けの説明。alt と図注にそのまま掲載"
+        max_length=400,
+        description="図の意味・順序を伝える読者向けの説明。alt と図注にそのまま掲載。400 字以内",
     )
 
     @model_validator(mode="after")
@@ -157,7 +161,7 @@ class Diagram(BaseModel, extra="forbid"):
         ):
             raise ValueError("分岐は異なる行き先を2個以上")
         for text in [*self.labels, *self.branches, self.description]:
-            if len(text) > 180 or MARKUP.search(text):
+            if MARKUP.search(text):
                 raise ValueError("図には短い平文だけを指定")
         return self
 
