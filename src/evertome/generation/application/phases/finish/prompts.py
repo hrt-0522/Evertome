@@ -10,7 +10,9 @@ from evertome.generation.application.prompts import (
     FIGURE_RULES,
     STYLE_RULES,
     book_context,
+    design_pages,
     json_block,
+    materials_section,
 )
 
 KINDS = """## 指摘の種類
@@ -50,6 +52,7 @@ def part_review_prompt(
             f"## 今回読む部：{group_title}\n\n{pages_list(pages)}\n\n"
             "それぞれの原稿を最初から最後まで読みます。読み切れなかった章は limitations に書きます（読んだふりをしない）。"
             "原稿に参考文献の節はありません。参考文献は `manuscript/<章>/references.tsv` にあり、ページを組むときに章末へ並べるので、節がないことは指摘しません。",
+            materials_section(design, [page["id"] for page in pages]),
             KINDS,
             "## 決めごと台帳（本全体でぶれてはいけないこと）\n\n" + ledger_text,
             book_context(requirements, design),
@@ -83,6 +86,7 @@ def cross_review_prompt(
             "1. 要約を並べ、部をまたいで食い違っていそうなところ（同じものへの違う勧め・定義・数値、参照の先の違い、重複）を挙げる。\n"
             "2. 挙げたところは、原稿（`manuscript/<章>/draft.html`）を開いて確かめる。要約だけで食い違いと決めない。\n"
             "3. 確かめて食い違っていたものだけを findings にする。部の中の指摘は、もう 1 段目で出ているので繰り返さない。",
+            materials_section(design, design_pages(design)),
             KINDS,
             "## 決めごと台帳\n\n" + ledger_text,
             book_context(requirements, design),
@@ -129,6 +133,7 @@ def finisher_prompt(
             "指摘は束に分けて渡しており、この回に渡すのはその 1 束です。"
             "内容（事実・主張・構成）は変えません。判断が要るものは直さず、理由を返します。",
             "## 直す指摘\n\n" + json_block(numbered),
+            materials_section(design, [page for finding in findings for page in finding["pages"]]),
             "## 手順\n\n"
             "1. 指摘を 1 件ずつ、該当する原稿（`manuscript/<ページ>/draft.html`）か図（`figures/*.html`）を開いて直す。直すのは指摘の箇所だけ。\n"
             "2. 直すと意味が変わってしまう、指摘が誤っている、と判断したものは直さず、results に理由を書く。\n"
