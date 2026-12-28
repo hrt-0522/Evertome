@@ -205,8 +205,8 @@ def request_prompt(node: NodeContext) -> str:
     if requests := recheck_requests(node):
         return (
             "\n再計画後の章全体と元依頼を照合。初回も previous_error_checks の "
-            "previous_error に依頼ID、fixed に判定、note に根拠を記録。未解消は errors にも記載。"
-            + str(requests)
+            "previous_error に依頼IDだけ、fixed に判定、note に根拠を記録。"
+            "未解消は errors にも記載。" + str(requests)
         )
     return ""
 
@@ -269,17 +269,18 @@ def make_review_handler(name: str):
     def handle(node_context: NodeContext, review: Review) -> NodeResult:
         chapter_id, attempt, round_number = position(node_context)
         if review.passed and (requests := recheck_requests(node_context)):
-            confirmed = {
-                c.previous_error for c in review.previous_error_checks if c.fixed and c.note.strip()
-            }
+            checks = [check.model_dump() for check in review.previous_error_checks]
+            missing = requests.keys() - returns.confirmed_ids(checks, set(requests))
             if (
-                requests.keys() - confirmed
+                missing
                 or (review.limitations.strip() and not node_context.context.get("error_streak"))
                 or not review.scope.strip()
             ):
+                short = "、".join(sorted(missing)) or "全体"
                 return output_problem(
                     node_context,
-                    "元依頼の確認が不足。章全体を確認し依頼IDごとに判定と根拠を記録。"
+                    f"元依頼の確認が不足（{short}）。"
+                    "章全体を確認し依頼IDごとに判定と根拠を記録。"
                     "合格に必要な未確認は errors に入れる。",
                 )
         saved = {**review.model_dump(), "passed": review.passed}
