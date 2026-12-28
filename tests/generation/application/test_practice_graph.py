@@ -37,6 +37,7 @@ def queue():
     return dict(
         topic="窓口の待ち行列",
         goal="列の増加を予想する",
+        motion=dict(change="なし", way="none", reason="二つの条件の結果を見比べれば分かる"),
         reason="入場と受付を比べる",
         fallback="毎分6人が来て5人を受け付けると1人ずつ増えます。",
         kinds=["svg"],

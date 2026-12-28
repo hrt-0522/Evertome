@@ -17,6 +17,7 @@ from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from evertome.generation.domain.layout import COVER_ID
 from evertome.generation.domain.line_contract import LEGEND, display_conflict
+from evertome.generation.domain.motion import Motion
 from evertome.generation.domain.series import (
     MARKS,
     Metric,
@@ -398,6 +399,7 @@ class Explanation(BaseModel, extra="forbid"):
     reading_only: Text | None = None
     topic: Text
     goal: Text
+    motion: Motion | None = Field(default=None, description="kinds を選ぶ前に決める。新規は必須")
     kinds: list[Kind] = Field(description="見せる順。文章のみは空")
     reason: Text
     fallback: Text

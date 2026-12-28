@@ -18,6 +18,7 @@ from evertome.generation.domain.design import (
 )
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.line_contract import GUIDE, display_conflict
+from evertome.generation.domain.motion_checks import motion_issues
 from evertome.generation.domain.node_notes import noted
 from evertome.generation.domain.ports import PlanRepository
 from evertome.generation.domain.series import normalized, unmet
@@ -217,6 +218,15 @@ def machine_errors(store: PlanRepository | repair.Candidate, style: str) -> list
                         fix="全例の file・stdout・figures をそろえ、未対応は検証済み出力にする",
                     )
                 )
+        errors += [
+            dict(
+                target=part.id,
+                location=f"{chapter_id} {section_id} #{index}",
+                problem=reason,
+                fix="change（読者が追う変化）から考え直し、way と kinds をそろえる",
+            )
+            for (chapter_id, section_id, index), reason in motion_issues(detail)
+        ]
         for chapter, section, i, reason in practice_issues(detail, style):
             point = section.points[i]
             errors.append(

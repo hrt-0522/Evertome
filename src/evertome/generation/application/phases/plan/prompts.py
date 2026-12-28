@@ -1,6 +1,7 @@
 """計画エージェントと計画レビューへの指示。"""
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 from evertome.generation.application.prompts import (
@@ -9,7 +10,12 @@ from evertome.generation.application.prompts import (
     LISTING_GUIDE,
     LISTING_REVIEW,
 )
-from evertome.generation.application.stage_guide import STAGE_GUIDE, STAGE_REVIEW
+from evertome.generation.application.stage_guide import (
+    MOTION_GUIDE,
+    MOTION_REVIEW,
+    STAGE_GUIDE,
+    STAGE_REVIEW,
+)
 from evertome.generation.domain.design import chapter_numbers
 from evertome.generation.domain.line_contract import GUIDE
 
@@ -60,7 +66,8 @@ def detail_prompt(
         "## 決まり",
         "- 構成にある、この部の章をすべて細分化する（章を足したり減らしたりしない）",
         "- 節（sections）は、1 つのセッションで書ける大きさにし、書くことを points に箇条で書く",
-        "- 新規の points は文字列を避け、説明ごとに topic、学習目標 goal、教材 kinds、選択理由 reason、静的な代替 fallback を書く。節内の説明順に配置する。図 SVG、動く図 stage、アニメーション、動画、実行できるコードエディタで何を見せ試せるかを先に考え、自律的に複数選択してよい。文章のみも可。種類別の最低数はない。",
+        MOTION_GUIDE,
+        "- 新規の points は文字列を避け、説明ごとに topic、学習目標 goal、動かし方 motion、教材 kinds、選択理由 reason、静的な代替 fallback を書く。節内の説明順に配置する。図 SVG、動く図 stage、アニメーション、動画、実行できるコードエディタで何を見せ試せるかを先に考え、自律的に複数選択してよい。motion が none なら文章のみも可。種類別の最低数はない。",
         LISTING_GUIDE,
         INLINE_GUIDE,
         STAGE_GUIDE,
@@ -106,6 +113,7 @@ def review_prompt(
     details: list[dict],
     previous_errors: list[dict],
     round_number: int,
+    still: Sequence[tuple[str, str, int]] = (),
 ) -> str:
     parts = [
         "あなたは技術書の計画レビューの役です。計画（本の構成と、部ごとの細分化）を、書いたエージェントとは別の目で検査します。",
@@ -121,7 +129,10 @@ def review_prompt(
         LISTING_REVIEW,
         INLINE_REVIEW,
         STAGE_REVIEW,
-        "- 説明ごとにつまずきと学習目標を照合し、教材の選択理由・配置・代替表現で理解や実践を助けられるか検査する。未使用の種類を理由に不合格にしない。不足は gap、部品の不具合は defect、設定誤りは configuration として material_findings に章の chapter_id とともに記録する。同じ不足には同じ need を使い、試した設定と版を残す。",
+        "- 説明ごとにつまずきと学習目標を照合し、教材の選択理由・配置・代替表現で理解や実践を助けられるか検査する。教材の数や種類の多さでは決めない。不足は gap、部品の不具合は defect、設定誤りは configuration として material_findings に章の chapter_id とともに記録する。同じ不足には同じ need を使い、試した設定と版を残す。",
+        MOTION_REVIEW
+        + "\n"
+        + ("\n".join(f"  - {c} {s} #{i}" for c, s, i in still) or "  - （なし）"),
         "- 部の中の細分化だけを直せばよいなら、その部の ID（p1 など）",
         "## 改善（improvements）",
         "合否に関わらない提案。好みの違いは誤りにしない。",
