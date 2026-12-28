@@ -231,3 +231,23 @@ def test_a_button_never_picks_the_answer_itself():
         ],
     )
     assert [name for name, _ in payload(Stage(**spec))["presets"]] == ["問1の条件にする"]
+
+
+@pytest.mark.parametrize(
+    "asked, kept",
+    [
+        ("値を 7 個、小さい順に入れる。高さは？", True),
+        ("値を小さい順に入れる。高さが 17 にならないのは？", False),
+    ],
+)
+def test_a_condition_the_question_states_keeps_its_button(asked, kept):
+    """答えと同じ数でも、問題文に書いた条件ならボタンは答えを教えない。"""
+    spec = Stage(
+        title="木の高さ",
+        description="段の数を見てください。",
+        controls=[dict(name="count", label="値の個数", values=[3, 7], start=0)],
+        source="step('入れる', row('列', [count]), values={'高さ': count})",
+        legend=[],
+        answers=[dict(trial=0, settings=[7], value="高さ")],
+    )
+    assert bool(payload(spec, [asked])["presets"]) is kept

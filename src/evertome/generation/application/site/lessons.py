@@ -278,9 +278,9 @@ def render(paths: BookPaths, name: str, point: Explanation, builder: VideoBuilde
             blocks.append(editor(point.editor))
         elif kind == "stage" and point.stage:
             chapter_part = name.rsplit("-", 2)
-            blocks.append(
-                stages.block(point.stage, stages.anchor_of(chapter_part[1], int(chapter_part[2])))
-            )
+            anchor = stages.anchor_of(chapter_part[1], int(chapter_part[2]))
+            questions = stages.asked(point.practice.trials if point.practice else [])
+            blocks.append(stages.block(point.stage, anchor, questions))
         else:
             if not point.practice and not editorial(point.fallback):
                 blocks.append(f"<p>{escape(point.fallback)}</p>")

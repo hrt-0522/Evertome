@@ -95,7 +95,7 @@ site/lessons.py は数表と SVG を同じ列から作り、gradient.js はキ�
 generation/domain/stage/ が、設計にある制限した Python の手順を動かしてコマにする。spec.py は設計の形、
 program.py は構文の制限と回数の上限、scene.py は並び・木・つながり・表・グラフの配置、frames.py は
 つまみの全部の組み合わせの実行、checks.py は問いの正答や印の意味との照合と、意味のないつまみの検出を持つ。題材の名前は持たない。
-site/stages.py がコマのデータと全コマの文章を章に入れ、stage.js は描くだけ。
+site/stages.py がコマのデータと全コマの文章を章に入れ、stage.js は描くだけ。条件に合わせるボタンは、押すと答えが選ばれ、その値が問題文にないときだけ出さない。
 adapters/rendering/stages.py は幅 320 と 900 の Chromium で全コマを動かし、計算したコマと照らす。
 計画の機械の検査でも、site/stage_trial.py が動く図だけを仮のページに並べて同じ検査をし、文字の重なりとはみ出しを
 書く前に担当の部へ返す（#673）。ブラウザを起動できないときは計画を止めず、章の検査に任せる。
