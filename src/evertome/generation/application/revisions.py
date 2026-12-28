@@ -153,11 +153,7 @@ def check_candidates(services: BookServices, *, pending_review: bool = False) ->
         candidates.append((pages, problem, KEY_CONFLICT_REQUEST, "fix"))
     progress = services.progress.progress()
     held = (
-        {
-            ch.id
-            for ch in [*progress.chapters, progress.cover]
-            if review_returns.protected(services, ch, design)
-        }
+        {ch.id for ch in progress.pages() if review_returns.protected(services, ch, design)}
         if progress
         else set()
     )
@@ -170,7 +166,7 @@ def set_aside_candidates(services: BookServices) -> list[Candidate]:
     if progress is None:
         return []
     candidates: list[Candidate] = []
-    for chapter in [*progress.chapters, progress.cover]:
+    for chapter in progress.pages():
         if chapter.status != "needs_human" or not can_rewrite(chapter.id):
             continue
         if review_returns.protected(services, chapter, services.plan.latest_design() or {}):

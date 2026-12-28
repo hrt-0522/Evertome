@@ -54,6 +54,7 @@
     "chapter_passed": "Passed the machine checks and both reviewers (no person has read it yet)",
     "chapter_passed_conflicts": "Passed the machine checks and both reviewers (no person has read it yet). {count} candidates conflicted with the ledger (write/conflicts.md)",
     "chapter_failed": "Failed",
+    "chapter_imported_appendix": "Using the existing appendix text",
     "chapter_imported_cover": "Using the existing cover text (to rewrite it, choose the cover in a revision's Rewrite chapter)",
     "chapter_rewritten": "Rewritten for revision {item}; passed the machine checks and both reviewers",
     "finish_no_design": "No design doc or progress (run Plan and Write first)",

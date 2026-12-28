@@ -3,6 +3,7 @@
 進み具合と台帳を書き換えるのはここだけにする。
 """
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -30,8 +31,8 @@ from evertome.generation.application.site import listings, quality
 from evertome.generation.application.site.lessons import check_position, practice_problems
 from evertome.generation.application.site.rebuild import rebuild_site
 from evertome.generation.application.versioning import chapter_message, record_version
-from evertome.generation.domain.book import ChapterProgress, Progress, new_cover
-from evertome.generation.domain.design import cover_plan, practice_errors
+from evertome.generation.domain.book import APPENDIX_PART, ChapterProgress, Progress, new_cover
+from evertome.generation.domain.design import appendix_plan, cover_plan, practice_errors
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ledger import initial_entries
@@ -53,12 +54,12 @@ def rounds_of(node_context: NodeContext) -> ChapterRoundsRepository:
 IMPORTED_COVER = note("chapter_imported_cover")
 
 
-def imported_cover(paths: BookPaths) -> bool:
-    """表紙の本文が、この道具の試行を通らずに置かれているか（取り込んだ本。#80）。"""
-    rounds = paths.rounds_dir(COVER_ID)
+def imported(paths: BookPaths, page_id: str) -> bool:
+    """表紙や付録の原稿が、この道具の試行を通らずに置かれているか（取り込んだ本。#80）。"""
+    rounds = paths.rounds_dir(page_id)
     # 設計書が変わって書き直すとき、前の周の記録は index@<バージョン> によける（set_aside_rounds）
-    tried = rounds.exists() or any(rounds.parent.glob(f"{COVER_ID}@*"))
-    return paths.draft_path(COVER_ID).exists() and not tried
+    tried = rounds.exists() or any(rounds.parent.glob(f"{page_id}@*"))
+    return paths.draft_path(page_id).exists() and not tried
 
 
 def build_cover(
@@ -78,12 +79,39 @@ def build_cover(
     return new_cover(plan_digest)
 
 
+def build_appendices(
+    design: dict[str, Any], old: Progress | None, written: Callable[[str], bool]
+) -> list[ChapterProgress]:
+    """付録の進み具合。設計の印が変わらなければ状態を残し、取り込んだ原稿は合格として扱う。"""
+    previous = {page.id: page for page in old.appendices} if old else {}
+    pages = []
+    for item in design["outline"].get("appendices", []):
+        plan_digest = digest(appendix_plan(item))
+        kept = previous.get(item["id"])
+        if kept and kept.plan_digest == plan_digest:
+            pages.append(kept)
+            continue
+        page = ChapterProgress(
+            id=item["id"], title=item["title"], part_id=APPENDIX_PART, plan_digest=plan_digest
+        )
+        if kept is None and written(page.id):
+            page.status = "passed"
+            put_note(page, note("chapter_imported_appendix"))
+        pages.append(page)
+    return pages
+
+
 def build_progress(
-    design: dict[str, Any], version_name: str, old: Progress | None, imported: bool = False
+    design: dict[str, Any],
+    version_name: str,
+    old: Progress | None,
+    imported: bool = False,
+    written: Callable[[str], bool] = lambda _: False,
 ) -> Progress:
     """設計書から進み具合を作る。前の進み具合で、中身の変わらない章は状態をそのまま残す。
 
     imported は、取り込んだ表紙の本文があるか（あれば表紙は書かない。#80）。
+    written は、付録の原稿が道具の試行を通らずに置かれているか。
     """
     details = {
         detail["chapter_id"]: detail
@@ -108,7 +136,12 @@ def build_progress(
                     )
                 )
     cover = build_cover(design, old.cover if old else None, imported)
-    return Progress(design_version=version_name, chapters=chapters, cover=cover)
+    return Progress(
+        design_version=version_name,
+        chapters=chapters,
+        appendices=build_appendices(design, old, written),
+        cover=cover,
+    )
 
 
 def load_design(node_context: NodeContext) -> NodeResult:
@@ -124,11 +157,15 @@ def load_design(node_context: NodeContext) -> NodeResult:
     with services.lock.hold():
         old = store.progress()
         progress = build_progress(
-            design, version_name, old, not services.source_problem and imported_cover(paths)
+            design,
+            version_name,
+            old,
+            not services.source_problem and imported(paths, COVER_ID),
+            lambda page: not services.source_problem and imported(paths, page),
         )
         if old is not None:
-            for ch in progress.chapters:
-                prior = next((c for c in old.chapters if c.id == ch.id), None)
+            for ch in progress.pages():
+                prior = next((c for c in old.pages() if c.id == ch.id), None)
                 if (
                     prior
                     and prior.review_return.get("state") == "approved"
@@ -144,14 +181,13 @@ def load_design(node_context: NodeContext) -> NodeResult:
                         put_note(ch, "")
                 elif prior:
                     returns.reopen_for_new_tool(services, ch, design)
-            kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
-            kept |= {COVER_ID} if progress.cover.attempts else set()
-            for chapter in [*old.chapters, old.cover]:
+            kept = {page.id for page in progress.pages() if page.attempts}
+            for chapter in old.pages():
                 if chapter.id not in kept and chapter.attempts:
                     services.chapter_rounds.set_aside_rounds(chapter.id, old.design_version)
         # 確定済みの全体検査で必ず不合格になる設計は、執筆で再試行しない。
         if old and old.design_version != version_name:
-            for chapter in [*progress.chapters, progress.cover]:
+            for chapter in progress.pages():
                 if returns.awaiting_plan(chapter):
                     chapter.status = "todo"
                     put_note(chapter, "")
@@ -160,12 +196,12 @@ def load_design(node_context: NodeContext) -> NodeResult:
                 chapter.status = "needs_human"
                 put_note(chapter, gaps[0])
                 chapter.note_values["plan_hold"] = True
-        if progress.cover.status == "todo" and all(
-            returns.awaiting_plan(chapter) for chapter in progress.chapters
-        ):
-            progress.cover.status = "needs_human"
-            put_note(progress.cover, progress.chapters[0].note)
-            progress.cover.note_values["plan_hold"] = True
+        if all(returns.awaiting_plan(chapter) for chapter in progress.chapters):
+            for page in [*progress.appendices, progress.cover]:
+                if page.status == "todo":
+                    page.status = "needs_human"
+                    put_note(page, progress.chapters[0].note)
+                    page.note_values["plan_hold"] = True
         store.save_progress(progress)
     ledger = services.ledger
     if not paths.ledger_path.exists():
@@ -213,10 +249,8 @@ def pick_chapter(node_context: NodeContext) -> NodeResult:
             return NodeResult("none_left", **noted("write_none_left", waiting=""))
         waiting = refresh_waiting(services, progress)
         store.save_progress(progress)
-    chapter = progress.next_todo()
+    chapter = progress.next_page()  # 全章のあとに付録、最後に表紙の本文を書く（#80）
     waiting_note = note("write_waiting", chapters=waiting) if waiting else ""
-    if chapter is None and progress.chapters_settled() and progress.cover.status == "todo":
-        chapter = progress.cover  # 全章が合格か要確認になったら、表紙の本文を書く（#80）
     if chapter is None:
         return NodeResult("none_left", **noted("write_none_left", waiting=waiting_note))
     return NodeResult(
@@ -360,7 +394,7 @@ def summarize(node_context: NodeContext) -> NodeResult:
         waiting=note("write_summary_waiting", count=waiting) if waiting else "",
         cover_status=status_word(cover),
     )
-    if counts["needs_human"] or waiting or cover.status != "passed":
+    if counts["needs_human"] or waiting or any(p.status != "passed" for p in progress.pages()):
         return NodeResult("some_set_aside", **said)
     return NodeResult("all_passed", **said)
 

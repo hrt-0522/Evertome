@@ -20,7 +20,7 @@ from evertome.generation.application.loops import SimulatedRequest
 from evertome.generation.application.reports import CITATION_REVIEW, CODE_VERIFY, CONTENT_REVIEW
 from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.domain.design import TOC_MARKER, page_number
-from evertome.generation.domain.layout import COVER_ID, figure_number
+from evertome.generation.domain.layout import COVER_ID, figure_number, is_appendix
 
 REFERENCE_KEY = "SIM-REF"
 
@@ -28,7 +28,7 @@ REFERENCE_KEY = "SIM-REF"
 def chapter_in(prompt: str) -> str:
     """プロンプトの「今回の対象」のページ。表紙の本文（index）のプロンプトには章の ID も並ぶので、
     先に「今回の対象」を見る（#80）。"""
-    target = re.search(rf"今回の対象[：\s]*(ch\d{{2}}|{COVER_ID})\b", prompt)
+    target = re.search(rf"今回の対象[：\s]*(ch\d{{2}}|app[A-Z]|{COVER_ID})\b", prompt)
     if target:
         return target.group(1)
     match = re.search(r"(ch\d{2})", prompt)
@@ -54,7 +54,9 @@ def write_chapter(services: BookServices, chapter_id: str) -> None:
     plan = chapter_plan(design, chapter_id)
     number = figure_number(chapter_id)  # 図のファイル名は ID の番号（表紙は 00。#80）
     shown = page_number(design["outline"], chapter_id)  # 見出し・キャプションは並び順（#60）
-    figures = plan.detail.get("figures", []) or [{"title": "全体像"}]
+    figures = plan.detail.get("figures", [])
+    if not figures and not is_appendix(chapter_id):
+        figures = [{"title": "全体像"}]
     paths.figures_dir.mkdir(parents=True, exist_ok=True)
     figure_blocks = []
     for index, figure in enumerate(figures, start=1):

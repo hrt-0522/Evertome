@@ -139,7 +139,7 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
             or item.source in ("human", "chat")
             or not any(
                 ch.id in item.pages and returns.protected(services, ch, design)
-                for ch in [*progress.chapters, progress.cover]
+                for ch in progress.pages()
             )
         ):
             break
