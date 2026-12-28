@@ -93,14 +93,25 @@ def assembly_id(e: Data) -> str:
     return "組立-" + fingerprint([e["problem"], e["location"]])[:8]
 
 
+def confirmed_ids(checks: list[Data], keys: set[str]) -> set[str]:
+    """直ったと根拠つきで答えた ID。番号のあとに説明が続いていても、その ID への答えとみなす。"""
+    answers = [
+        check["previous_error"]
+        for check in checks
+        if check.get("fixed") and check.get("note", "").strip()
+    ]
+    return {
+        key
+        for key in keys
+        if any(re.match(rf"\W*{re.escape(key)}(?![0-9A-Za-z])", answer) for answer in answers)
+    }
+
+
 def remaining_assembly(ctx: Data, review: Data) -> list[Data]:
     """いまのページで直ったと、検査役が根拠つきで答えていない【組立】の指摘。"""
-    fixed = {
-        check["previous_error"].strip()
-        for check in review.get("previous_error_checks", [])
-        if check.get("fixed") and check.get("note", "").strip()
-    }
-    return [e for e in assembly_findings(ctx) if assembly_id(e) not in fixed]
+    found = {assembly_id(e): e for e in assembly_findings(ctx)}
+    fixed = confirmed_ids(review.get("previous_error_checks", []), set(found))
+    return [e for key, e in found.items() if key not in fixed]
 
 
 def describe(e: Data) -> str:
