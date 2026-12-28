@@ -565,7 +565,8 @@ def gate(node_context: NodeContext) -> NodeResult:
             },
         )
     content = rounds.round_file(chapter_id, attempt, round_number, "content") or {}
-    issues = returns.remaining_assembly(context, content)
+    remaining = returns.remaining_assembly(context, content)
+    issues = list(remaining)
     problems = list(machine)
     issues.extend(returns.machine_findings(machine, chapter_id))
     validate = services_of(node_context).source_problem
@@ -628,6 +629,10 @@ def gate(node_context: NodeContext) -> NodeResult:
         updates={
             "gate_problems": problems,
             "review_issues": issues,
+            # 直ったと答えた【組立】は外す。次の周は直した所だけを見るので、もう答えない
+            "returned": [
+                e for e in context.get("returned", []) if e["owner"] != "assembly" or e in remaining
+            ],
             **NO_FAILURE,
             "failure_reason": "；".join(problems[:5]),
         },
