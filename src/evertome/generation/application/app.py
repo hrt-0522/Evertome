@@ -115,13 +115,30 @@ def next_graph(services: BookServices) -> str:
         )
     ):
         return WRITE_GRAPH
-    if not writing_finished(services):
+    if not writing_finished(services) or review_returns.rejudgeable(services, design):
         return WRITE_GRAPH
     if nothing_written(services):
         return PLAN_GRAPH
     if not services.finish.completed():
         return FINISH_GRAPH
     return REVISE_GRAPH
+
+
+def starting_graph(services: BookServices) -> str:
+    """人が Start を押したら始めるグラフ。
+
+    仕上げが済んだ本を自動では戻さない。止めた原因（道具・台帳）が直った章が残っていて、
+    修正の仕事がなければ、Start でその章からやり直す。
+    """
+    upcoming = next_graph(services)
+    if upcoming != REVISE_GRAPH or has_revision_work(services):
+        return upcoming
+    design = services.plan.latest_design() or {}
+    if review_returns.pending(services, design, after_finish=True):
+        return PLAN_GRAPH
+    if review_returns.rejudgeable(services, design, after_finish=True):
+        return WRITE_GRAPH
+    return upcoming
 
 
 def replanned(services: BookServices, run_id: str) -> bool:
@@ -152,7 +169,13 @@ def following(services: BookServices, graph: str, status: str, run_id: str = "")
         and review_returns.pending(services, services.plan.latest_design() or {})
         and replanned(services, run_id)
     )
-    if (upcoming == graph and not next_replan) or upcoming == REVISE_GRAPH:
+    # 検査し直した章は、同じ道具と台帳ではもう選ばれない。同じ章で回り続けることはない
+    judge_again = (
+        graph == WRITE_GRAPH
+        and writing_finished(services)
+        and review_returns.rejudgeable(services, services.plan.latest_design() or {})
+    )
+    if (upcoming == graph and not next_replan and not judge_again) or upcoming == REVISE_GRAPH:
         return None
     if requirements_change.needs_assessment(services) and not requirements_change.replans(services):
         return None

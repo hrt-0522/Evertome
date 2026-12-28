@@ -173,5 +173,5 @@ async def test_a_held_chapter_is_judged_after_others_are_replanned(book, run_pla
     progress = s.progress.progress()
     chapter = progress.find("ch01")
     design["parts"][0]["chapters"][1]["acceptance"].append("別の章だけの変更")
-    assert review_returns.reopen_for_new_tool(s, chapter, design)
+    assert review_returns.reopen(s, chapter, design)
     assert chapter.status == "todo" and review_returns.unchanged(s, chapter, design)

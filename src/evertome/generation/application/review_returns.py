@@ -31,6 +31,10 @@ def tool_digest() -> str:
 TOOL = tool_digest()
 
 
+# 本全体の決まりか、それを写した台帳への指摘
+RULES = re.compile(r"台帳|conventions|全体規約|(?:本全体|全体)の決まり")
+
+
 def owner(problem: str, location: str = "") -> str:
     text = re.sub(r"^ch[0-9]+：", "", problem.strip())
     text = re.sub(r"^教材 ch[0-9]+ (?:learn-[0-9-]+ )?", "", text)
@@ -157,12 +161,24 @@ def untouched(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
     )
 
 
-def reopen_for_new_tool(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
+def held_by_ledger(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
+    """設計はもう直っていて、台帳だけが古いために止まった章か。計画に戻しても直す所がない。"""
+    issues = [e for e in ch.review_return.get("issues", []) if e["owner"] in ("detail", "outline")]
+    return (
+        ch.status == "needs_human"
+        and bool(issues)
+        and all(RULES.search(f"{e['location']} {e['problem']}") for e in issues)
+        and untouched(s, ch, design)
+        and s.ledger.behind(design["outline"])
+    )
+
+
+def held_by_tool(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
     """道具が変わったので検査し直す章か。設計に戻す指摘がなく、止めたときのままの章だけ。"""
     r = ch.review_return
     # 付録と表紙の設計はプログラムが作る。計画に戻す先がないので、指摘の担当に関わらず検査し直す
     chapter = is_chapter(ch.id)
-    if (
+    return not (
         ch.status != "needs_human"
         or not r
         or (chapter and r.get("state") != "held")
@@ -170,8 +186,25 @@ def reopen_for_new_tool(s: BookServices, ch: ChapterProgress, design: Data) -> b
         or r.get("revision")
         or (chapter and for_planner(r))
         or not untouched(s, ch, design)
-    ):
+    )
+
+
+def rejudgeable(s: BookServices, design: Data, after_finish: bool = False) -> bool:
+    """計画に戻さずに、もう一度検査すればよい章が残っているか。"""
+    progress = s.progress.progress()
+    if not progress or (s.finish.completed() and not after_finish):
         return False
+    if any(held_by_ledger(s, ch, design) for ch in progress.pages()):
+        return True
+    # 読み込んだあとに道具のファイルが変わったプロセスは、どの道具で止めたかを正しく比べられない
+    return any(held_by_tool(s, ch, design) for ch in progress.pages()) and TOOL == tool_digest()
+
+
+def reopen(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
+    """止めた原因が章の外で直っていれば、検査し直す。"""
+    if not (held_by_tool(s, ch, design) or held_by_ledger(s, ch, design)):
+        return False
+    r = ch.review_return
     # この章の設計が変わっていれば、進み具合は作り直されて review_return がない
     ch.status = "todo"
     r["design"] = fingerprint(design)
@@ -190,7 +223,8 @@ def returnable(ticket: Data) -> bool:
     return ticket.get("state") == "held" and ticket.get("tool") != TOOL and for_planner(ticket)
 
 
-def pending(s: BookServices, design: Data) -> dict[str, Data]:
+def pending(s: BookServices, design: Data, after_finish: bool = False) -> dict[str, Data]:
+    """計画に戻す章。仕上げのあとは、止めた原因の道具が変わった章だけを、頼まれたときに戻す。"""
     if not design or design.get("unresolved"):
         return {}
     progress = s.progress.progress()
@@ -200,9 +234,14 @@ def pending(s: BookServices, design: Data) -> dict[str, Data]:
         ch.id: ch.review_return
         for ch in progress.chapters
         if ch.status == "needs_human"
-        and (not s.finish.completed() or ch.review_return.get("revision"))
+        and (
+            not s.finish.completed()
+            or ch.review_return.get("revision")
+            or (after_finish and ch.review_return.get("tool") != TOOL)
+        )
         and returnable(ch.review_return)
         and unchanged(s, ch, design)
+        and not held_by_ledger(s, ch, design)
     }
 
 

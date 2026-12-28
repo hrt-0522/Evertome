@@ -88,6 +88,37 @@ def normalized(text: str) -> str:
     return "".join(text.split()).casefold()
 
 
+def follow_plan(entries: list[LedgerEntry], planned: list[LedgerEntry]) -> list[LedgerEntry]:
+    """計画で決めた項目を、いまの設計に合わせた台帳。
+
+    人が差し替えた値（note がある）と、章・仕上げ・修正で決めた項目は変えない。
+    設計から消えた項目は外す。足す項目がほかの決定と矛盾するときは、足さない。
+    """
+
+    def key(entry: LedgerEntry) -> tuple[str, str]:
+        return entry.kind, normalized(entry.subject)
+
+    waiting = {key(entry): entry for entry in planned}
+    followed = []
+    for entry in entries:
+        if entry.decided_in != PLAN_DECIDED or entry.status != "decided":
+            followed.append(entry)
+            continue
+        plan = waiting.pop(key(entry), None)
+        if entry.note:
+            followed.append(entry)
+        elif plan:
+            avoid = [phrase for phrase in entry.avoid if phrase not in plan.value]
+            followed.append(
+                entry.model_copy(update=dict(value=plan.value, basis=plan.basis, avoid=avoid))
+            )
+    decided = [entry for entry in followed if entry.status == "decided"]
+    for plan in waiting.values():
+        if not is_duplicate(plan, followed) and find_conflict(plan, decided) is None:
+            followed.append(plan)
+    return followed
+
+
 @dataclass(frozen=True)
 class Conflict:
     candidate: LedgerCandidate
