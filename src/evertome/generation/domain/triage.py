@@ -6,7 +6,7 @@
 import re
 from dataclasses import dataclass, field
 
-from evertome.generation.domain.ledger import LedgerEntry
+from evertome.generation.domain.ledger import LedgerEntry, LedgerKind
 from evertome.generation.domain.node_notes import Note, note
 
 COUNTABLE_VALUE_LENGTH = 20  # 正しい値がこれより短い語なら、原稿での回数を数えて比べる
@@ -15,6 +15,10 @@ COUNTABLE_VALUE_LENGTH = 20  # 正しい値がこれより短い語なら、原�
 # はっきり多いと言える差。候補の「使ってはいけない言い方」が正しい値のこれ倍以上なら、
 # 本の多数派に逆らう候補として却下する。差が小さければ、決め打ちで統一する（人には聞かない）
 CLEAR_MAJORITY = 2
+
+
+# 書き方の決めごと。仕上げが足せるのは、いま本の中で実際にぶれているものだけ（ADR 0130）
+WORDING_KINDS: tuple[LedgerKind, ...] = ("用語", "名前", "命名の規則", "表記")
 
 
 @dataclass
