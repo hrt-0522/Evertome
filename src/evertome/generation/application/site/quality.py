@@ -10,7 +10,7 @@ from typing import Any
 from evertome.common.files import read_json, write_json_atomic
 from evertome.generation.application.site import stages
 from evertome.generation.domain.evidence import fingerprint
-from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.layout import COVER_ID, BookPaths
 from evertome.generation.domain.ports import Renderer
 from evertome.generation.domain.series import displayed, normalized
 
@@ -46,7 +46,19 @@ def blocked(context: Data) -> bool:
     )
 
 
-def gaps(design: Data) -> list[str]:
+def held_chapters(design: Data, issue: Data) -> set[str]:
+    """指摘が名指しする章。章がなければ担当の部、部もなければ本全体。"""
+    parts = {
+        part.get("part_id"): {c["chapter_id"] for c in part["chapters"]}
+        for part in design.get("parts", [])
+    }
+    everything = set().union(*parts.values())
+    named = set(re.findall(r"ch[0-9]{2}", str(issue.get("location", "")))) & everything
+    return named or parts.get(issue.get("target")) or everything
+
+
+def gaps(design: Data, chapter: str | None = None) -> list[str]:
+    """設計に残った未解決。chapter を渡すと、その章の執筆を止めるものだけ。表紙は本全体を見る。"""
     if not any(
         c.get("quality_version") for part in design.get("parts", []) for c in part["chapters"]
     ):
@@ -61,11 +73,14 @@ def gaps(design: Data) -> list[str]:
             else issue["problem"]
         )
         for issue in design.get("unresolved", [])
-        if "【設計】" in issue["problem"]
-        or "【組立】" in issue["problem"]
-        or "要件未達" in issue["problem"]
-        or "未対応の操作" in issue["problem"]
-        or "数列" in issue["problem"]
+        if (chapter in (None, COVER_ID) or chapter in held_chapters(design, issue))
+        and (
+            "【設計】" in issue["problem"]
+            or "【組立】" in issue["problem"]
+            or "要件未達" in issue["problem"]
+            or "未対応の操作" in issue["problem"]
+            or "数列" in issue["problem"]
+        )
     ]
 
 

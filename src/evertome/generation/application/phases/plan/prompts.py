@@ -33,7 +33,7 @@ def outline_prompt(
         "章の中の節や図は、このあと部ごとに別のセッションで決めます。ここでは章の範囲と順番、章どうしのつながりに集中してください。",
         "## 決まり",
         "- 要件書の「分量」に合わせて部と章の数を決める。読者が前から順に読めば分かる順番にする",
-        "- 要件書で読者に約束した操作を省略せず担当章の interactions に一度だけ割り当てる。requirement は要件から抜粋。連続的に試せることを単なる二択で代用しない。mode は数直線で観測値の追加・移動なら series（metrics に mean,median,sum,min,max,range,count,change から必須のもの）、二条件の比較なら compare、専用図なら secant,difference,gradient,chain,descent,paths,derivative,direction,boundary のいずれか。対応しない操作・観測量は unsupported。紙で解く課題も paper として含める。順序・分岐・単位の指定は同じ interaction の figure_position（図が演習の before/after）、layout（flow/branch）、answer_order（result-first/reason-first/数列の昇順が先なら ascending-first）、unit（数列の入力単位）に原文から必ず転記。指定なしは null。明示の要求がないときは空でよい。",
+        "- 要件書で読者に約束した操作を省略せず担当章の interactions に一度だけ割り当てる。requirement は要件から抜粋。連続的に試せることを単なる二択で代用しない。mode は数直線で観測値の追加・移動なら series（metrics に mean,median,sum,min,max,range,count,change から必須のもの）、二条件の比較なら compare、専用図なら secant,difference,gradient,chain,descent,paths,derivative,direction,boundary のいずれか。手順を1手ずつ進める図、値を変えて形や結果を見る図なら stage。読者がその場で書き換えて実行するプログラムなら code（掲載コード listings で実現する）。どれでも実現できない操作・観測量だけ unsupported。本全体への約束は、それを最初に果たす章に割り当てる。紙で解く課題も paper として含める。順序・分岐・単位の指定は同じ interaction の figure_position（図が演習の before/after）、layout（flow/branch）、answer_order（result-first/reason-first/数列の昇順が先なら ascending-first）、unit（数列の入力単位）に原文から必ず転記。指定なしは null。明示の要求がないときは空でよい。",
         "- 数直線を使う要件は比較する指標を同一の interactions 項目の metrics に全て列挙。位置の印は mean,median,min,max だけ。静的な数直線は paper、値の追加や移動は series。数値のみの量に印を求める場合は unsupported。",
         "- 章どうしで範囲が重ならないようにし、重なりそうなら out_of_scope に「どの章に任せるか」を書く",
         "- 依存（depends_on）は前の章だけにする",
@@ -71,7 +71,7 @@ def detail_prompt(
         LISTING_GUIDE,
         INLINE_GUIDE,
         STAGE_GUIDE,
-        "- 構成の interactions と同じ機能と観測量を適切な説明の practice に具体化。できなければ章の unmet に要件と理由を残す。",
+        "- 構成の interactions と同じ機能と観測量を適切な説明の practice に具体化。mode が stage なら動く図、code なら fallback のない listings で果たす。できなければ章の unmet に要件と理由を残す。",
         "- 未対応の教材は実装を要求せず代替を本文に残す。表現の不足は findings の gap、既存部品の不具合は defect、設定誤りは configuration に分ける。",
         "- video は代替説明 description と、字幕付き更新動画の gradient（animation と同じ指定）か、assets 内の既存 WebM の file と書き起こし transcript のどちらか。外部URL不可。",
         "- animation は gradient-v1（損失 x²、読者が学習率を変えて図と数表を比較可能）。初期値 start、学習率 rate、更新回数 steps（1〜20）と最終 x の期待値 expected を指定。",
@@ -114,6 +114,7 @@ def review_prompt(
     previous_errors: list[dict],
     round_number: int,
     still: Sequence[tuple[str, str, int]] = (),
+    declared: Sequence[dict] = (),
 ) -> str:
     parts = [
         "あなたは技術書の計画レビューの役です。計画（本の構成と、部ごとの細分化）を、書いたエージェントとは別の目で検査します。",
@@ -134,6 +135,9 @@ def review_prompt(
         + "\n"
         + ("\n".join(f"  - {c} {s} #{i}" for c, s, i in still) or "  - （なし）"),
         "- 部の中の細分化だけを直せばよいなら、その部の ID（p1 など）",
+        "## 記録済みの未達",
+        "担当が一度見直しても、今の部品では実現できないと記録したもの。今の部品で果たせる具体的な方法があるときだけ errors に入れる。同じ未達をもう一度書かない。",
+        dump(list(declared)) if declared else "（なし）",
         "## 改善（improvements）",
         "合否に関わらない提案。好みの違いは誤りにしない。",
         f"## 計画の周：{round_number}",

@@ -41,7 +41,9 @@ class Interaction(BaseModel, extra="forbid"):
     answer_order: AnswerOrder | None = None
     unit: str | None = Field(default=None, min_length=1, description="数列の入力単位")
     requirement: str = Field(min_length=1, description="要件書の読者操作の原文")
-    mode: str = Field(min_length=1, description="必要な操作。実現不能なら unsupported")
+    mode: str = Field(
+        min_length=1, description="必要な操作。どれでも実現できないときだけ unsupported"
+    )
     metrics: list[Metric] = Field(default_factory=list, description="数列で必須の観測量")
 
 
@@ -482,6 +484,16 @@ def satisfies(point: Explanation, need: Interaction) -> bool:
     return True
 
 
+def fulfilled(detail: "ChapterDetail", need: Interaction) -> bool:
+    """章の約束を果たす教材があるか。動く図と掲載コードは、問いの有無に関わらず数える。"""
+    points = [p for s in detail.sections for p in s.points if isinstance(p, Explanation)]
+    if need.mode == "stage":
+        return any(p.stage and "stage" in p.kinds for p in points)
+    if need.mode == "code":
+        return any(not x.fallback and not x.problems() for x in detail.listings or [])
+    return any(satisfies(p, need) for p in points)
+
+
 class SectionPlan(BaseModel):
     id: str = Field(description="節の ID。1.2 のように")
     title: str
@@ -741,6 +753,8 @@ def check_outline(outline: Outline) -> list[str]:
     for chapter in chapters:
         for index, need in enumerate(chapter.interactions):
             where = f"要件未達：{chapter.id} interactions[{index}]"
+            if need.mode not in {*CONTROL_RANGES, "stage", "code", "unsupported"}:
+                problems.append(f"{where} 知らない操作 {need.mode}")
             marks = line_needs(need.requirement)
             if marks is not None and (
                 need.mode not in ("paper", "series")

@@ -12,8 +12,8 @@ from evertome.generation.domain.design import (
     Explanation,
     check_outline,
     check_part,
+    fulfilled,
     practice_issues,
-    satisfies,
     use_static_alternatives,
 )
 from evertome.generation.domain.evidence import fingerprint
@@ -129,6 +129,8 @@ def load_requirements(node_context: NodeContext) -> NodeResult:
             "review_attempts": 0,
             "errors": design_feedback(services_of(node_context), version.number),
             "review_errors": [],
+            "declared": [],
+            "declared_asked": False,
             **extra,
             "error_streak": 0,
         },
@@ -185,14 +187,8 @@ def machine_errors(store: PlanRepository | repair.Candidate, style: str) -> list
         ]
         for plan in detail.chapters:
             assigned = next((c.interactions for c in part.chapters if c.id == plan.chapter_id), [])
-            choices = [
-                pt
-                for sec in plan.sections
-                for pt in sec.points
-                if isinstance(pt, Explanation) and pt.practice
-            ]
             for need in assigned:
-                if not any(satisfies(pt, need) for pt in choices) or need.mode == "unsupported":
+                if need.mode != "unsupported" and not fulfilled(plan, need):
                     errors.append(
                         dict(
                             target=part.id,
@@ -250,6 +246,34 @@ def machine_errors(store: PlanRepository | repair.Candidate, style: str) -> list
     return errors
 
 
+def declared_gaps(store: PlanRepository | repair.Candidate) -> list[dict[str, Any]]:
+    """今の部品では実現できないと、計画役が記録した約束。選んだ役に返す。"""
+    outline = store.outline()
+    gaps = [
+        dict(
+            target="outline",
+            location=chapter.id,
+            problem=f"要件未達：対応する操作がない：{need.requirement}",
+            fix="動く図 stage、掲載コード code などの操作で果たせないか見直す。できなければ残す",
+        )
+        for part in (outline.parts if outline else [])
+        for chapter in part.chapters
+        for need in chapter.interactions
+        if need.mode == "unsupported"
+    ]
+    return gaps + [
+        dict(
+            target=part.part_id,
+            location=chapter.chapter_id,
+            problem="要件未達：" + gap,
+            fix="実現可能な手段を再検討する。できなければ、代替と未達の記録を残す",
+        )
+        for part in store.details()
+        for chapter in part.chapters
+        for gap in chapter.unmet
+    ]
+
+
 def display_errors(
     requirements: dict[str, Any], conventions: list[str], active: bool
 ) -> list[dict[str, Any]]:
@@ -277,15 +301,6 @@ def validate_design(node_context: NodeContext) -> NodeResult:
     seen = set()
     for part in details:
         for chapter in part.chapters:
-            for gap in chapter.unmet:
-                errors.append(
-                    dict(
-                        target=part.part_id,
-                        location=chapter.chapter_id,
-                        problem="要件未達：" + gap,
-                        fix="実現可能な手段を再検討し、代替だけなら未達を残す",
-                    )
-                )
             for section in chapter.sections:
                 for point in section.points:
                     if isinstance(point, Explanation) and (p := point.practice):
@@ -335,6 +350,11 @@ def validate_design(node_context: NodeContext) -> NodeResult:
                 fix="要件の操作と観測量を満たす節を選び、series で設計する",
             )
         )
+    # 記録された未達は、見直しを一度だけ頼む。残っても内容のレビューに進み、確定した設計に残す
+    declared = declared_gaps(store)
+    asked = ctx.get("declared_asked", False) and not ctx.get("candidate")
+    if not asked:
+        errors.extend(declared)
     write_json_atomic(
         node_context.run_dir / f"quality-plan-{ctx['round']}.json",
         dict(
@@ -347,12 +367,15 @@ def validate_design(node_context: NodeContext) -> NodeResult:
             requirements=fingerprint(ctx["requirements"]),
             parts={p.part_id: fingerprint(p.model_dump()) for p in details},
             errors=errors,
+            declared=declared,
         ),
     )
+    reviewed = {"declared": declared, "declared_asked": asked or bool(declared)}
     if errors:
         return NodeResult(
             "invalid",
             updates={
+                **reviewed,
                 "errors": errors,
                 "machine_failures": ctx.get("machine_failures", 0) + 1,
                 "last_check": "machine",
@@ -360,7 +383,7 @@ def validate_design(node_context: NodeContext) -> NodeResult:
             attributes={"book.check.errors": len(errors)},
             **noted("plan_machine_errors", count=len(errors)),
         )
-    return NodeResult("valid", **noted("plan_machine_passed"))
+    return NodeResult("valid", updates=reviewed, **noted("plan_machine_passed"))
 
 
 def unchecked(node: NodeContext) -> list[dict[str, Any]]:
@@ -450,7 +473,9 @@ def freeze_design(node_context: NodeContext) -> NodeResult:
         for detail in store.details():
             if use_static_alternatives(detail):
                 store.save_part(detail)
-    path = store.freeze(context.get("requirements_version", 0), context.get("errors", []))
+    issues = list(context.get("errors", []))
+    issues += [gap for gap in context.get("declared", []) if gap not in issues]
+    path = store.freeze(context.get("requirements_version", 0), issues)
     progress = services_of(node_context).progress.progress()
     if progress and any(returns.awaiting_plan(c) for c in progress.chapters):
         services_of(node_context).finish.require_recheck()

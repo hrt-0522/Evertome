@@ -169,7 +169,7 @@ async def test_unchecked_history_is_not_a_current_error(book, run_plan):
         if role == "PartDetail" and any(t == "PlanReview" for t, _ in log):
             ch = obj["chapters"][0]
             ch["sections"][0]["points"][0]["practice"]["series"]["high"] = 30
-            ch["unmet"] = ["別の不整合"]
+            ch["sections"][0]["points"][0]["fallback"] = "解答はdetailsに入れる"
         return obj
 
     await run_plan(book, check)
