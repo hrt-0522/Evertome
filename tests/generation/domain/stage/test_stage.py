@@ -270,3 +270,11 @@ step("二", row("列", [3]))
 """
     views = frames_of(stage(source)).runs[0][0]["views"]
     assert [v["numbers"] for v in views] == [False, True]
+
+
+def test_code_notation_in_a_note_is_sent_back():
+    source = "step(f'{NAMES} を調べる', row('列', [1]))\nstep('終わり', row('列', [2]))"
+    (problem,) = stage_errors(stage(source.replace("NAMES", "list('ab')")))
+    assert "コードの書き方" in problem and "['a', 'b']" in problem
+    assert stage_errors(stage(source.replace("NAMES", "'、'.join(list('ab'))"))) == []
+    assert stage_errors(stage(source.replace("NAMES", "'a[0]'"))) == []

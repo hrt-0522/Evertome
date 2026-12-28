@@ -9,6 +9,8 @@ from evertome.generation.domain.stage.program import SAFE, ProgramError
 from evertome.generation.domain.stage.scene import VIEWS
 from evertome.generation.domain.stage.spec import Stage
 
+# ['a', 'b'] や {'a': 1} のような、Python の値の書き方
+CODE_NOTATION = re.compile(r"[\[{(](?:'[^']*'|\"[^\"]*\")(?:[,:][^\])}]*)?[\])}]")
 # 線がグラフの縦と横のどちらでもこの割合より短いと、隅の点にしか見えない
 SMALLEST_CURVE = 0.1
 
@@ -76,6 +78,18 @@ def shown_early(spec: Stage, result: StageRuns) -> list[str]:
     return errors
 
 
+def code_notation(result: StageRuns) -> list[str]:
+    """列や辞書を文にそのまま入れると、引用符とかっこのコードの書き方で読者に見える。"""
+    for run in result.runs:
+        for frame in run:
+            if found := CODE_NOTATION.search(frame["note"]):
+                return [
+                    f"コマの説明にコードの書き方が出ている：{found[0]}。"
+                    "「、」.join(列) などで読者の文にする"
+                ]
+    return []
+
+
 def shrunk_curves(spec: Stage, result: StageRuns) -> list[str]:
     """共通の軸のせいで、線が隅の点にしか見えないつまみの値。"""
     found: dict[str, str] = {}
@@ -119,7 +133,7 @@ def stage_errors(spec: Stage, questions: Sequence[Question] = ()) -> list[str]:
     except ProgramError as exc:
         return [str(exc)]
     errors = answer_errors(spec, result, questions)
-    errors += shown_early(spec, result) + shrunk_curves(spec, result)
+    errors += shown_early(spec, result) + shrunk_curves(spec, result) + code_notation(result)
     legend = {item.role for item in spec.legend}
     if missing := used_roles(result) - legend:
         errors.append("legend に意味のない印：" + "、".join(sorted(missing)))

@@ -162,3 +162,53 @@ def test_narrow_screen_follows_the_current_place(tmp_path):
                 == 1
             )
         browser.close()
+
+
+@pytest.mark.parametrize("role", ["new", "compare"])
+def test_narrow_screen_follows_other_marks(tmp_path, role):
+    spec = dict(
+        title="後ろを見る",
+        description="後ろに入る値を見てください。",
+        controls=[],
+        legend=[dict(role=role, meaning="注目")],
+        source=f"""
+step("はじめ", row("列", list(range(100, 120))))
+step("後ろ", row("列", list(range(100, 120)), mark={{18: "{role}"}}))
+""",
+    )
+    services, _ = with_stages(tmp_path, spec)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport=dict(width=390, height=900), reduced_motion="reduce")
+        page.goto(services.paths.page_path("ch01").as_uri())
+        page.get_by_role("button", name="進む").click()
+        area = page.locator(".stage-scroll").bounding_box()
+        marked = page.locator(f".item.{role}").bounding_box()
+        assert marked["x"] + marked["width"] <= area["x"] + area["width"] + 1
+        browser.close()
+
+
+@needs_tools("chromium", "tailwind")
+def test_long_words_do_not_push_the_page_sideways(tmp_path):
+    services, _ = with_stages(tmp_path, EXAMPLES["binary_search"])
+    paths = services.paths
+    draft = paths.draft_path("ch01")
+    long = "https://docs.example.org/" + "very/long/path/" * 12
+    cells = "".join(f"<td>長い見出し{i}</td><td>{2**40}</td>" for i in range(5))
+    draft.write_text(
+        draft.read_text() + f"<p>資料は {long} にある。</p><ul><li><code>{long}</code></li></ul>"
+        f"<table><tr>{cells}</tr></table>"
+    )
+    assert build_site_from_sources(services) == []
+    assert BrowserRenderer().build_stylesheet(paths) == []
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport=dict(width=390, height=900))
+        page.goto(paths.page_path("ch01").as_uri())
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+        lines = page.locator("main td", has_text=str(2**40)).first.evaluate(
+            "c => { const r = document.createRange(); r.selectNodeContents(c);"
+            " return r.getClientRects().length; }"
+        )
+        assert lines == 1  # 数は折らずに、表だけを横に送る
+        browser.close()
