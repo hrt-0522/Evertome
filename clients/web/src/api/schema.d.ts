@@ -3561,6 +3561,7 @@ export interface components {
         /**
          * FinishState
          * @description 仕上げの状態。completed：仕上げのグラフが終わった（ここから修正のフェーズ）。
+         *     pending：計画をやり直したので、章がそろったらもう一度仕上げる（report は前の仕上げのもの）。
          *     awaiting_human は前の作り（人が完成にしていたころ）の名残で、仕上げ済みとして扱う。
          */
         FinishState: {
@@ -3572,7 +3573,7 @@ export interface components {
              * Status
              * @description まだ仕上げていなければ null
              */
-            status: ("completed" | "awaiting_human") | null;
+            status: ("completed" | "pending" | "awaiting_human") | null;
         };
         /**
          * FinishView
