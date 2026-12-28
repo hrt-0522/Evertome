@@ -21,7 +21,11 @@ from evertome.generation.application.checks import page_problems
 from evertome.generation.application.ledger import triage_candidates
 from evertome.generation.application.reports import WriterReport
 from evertome.generation.application.retries import NO_FAILURE, error_streak, failure, failure_of
-from evertome.generation.application.revisions import check_candidates, import_check_candidates
+from evertome.generation.application.revisions import (
+    check_candidates,
+    import_check_candidates,
+    release_held_items,
+)
 from evertome.generation.application.services import BookServices, paths_of, services_of
 from evertome.generation.application.site import quality
 from evertome.generation.application.site.rebuild import rebuild_site
@@ -29,7 +33,7 @@ from evertome.generation.application.versioning import record_version, revision_
 from evertome.generation.domain.layout import BookPaths
 from evertome.generation.domain.node_notes import Note, checked, note, noted, put_note, text_of
 from evertome.generation.domain.ports import BookFiles, RoundsRepository
-from evertome.generation.domain.revisions import RevisionItem
+from evertome.generation.domain.revisions import HELD_NOTE, RevisionItem
 from evertome.workflow import NodeContext, NodeResult, Registry
 
 VIOLATION = note("revise_violation")
@@ -60,6 +64,7 @@ def load_revisions(node_context: NodeContext) -> NodeResult:
     store = services.revisions
     released = store.release_stale_fixing()
     # 機械の検査を取り込み直す：新しい誤りは採用で足し、もう出てこないものは見送りにする
+    release_held_items(services)
     before = {item.id: item.status for item in store.items()}
     added = import_check_candidates(services)
     gone = [
@@ -144,7 +149,7 @@ def pick_revision(node_context: NodeContext) -> NodeResult:
         ):
             break
         store.start_fixing(item.id)
-        store.finish(item.id, False, "設計・組立の未解決または原稿変更のため保留", 1)
+        store.finish(item.id, False, HELD_NOTE, 1)
     else:
         return NodeResult("none_left", **noted("revise_none_accepted"))
     if item.kind == "rewrite":

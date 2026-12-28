@@ -385,6 +385,23 @@ def release_stale_fixing(items: list[RevisionItem], *, now: str) -> list[str]:
     return released
 
 
+# 直すページの章が要確認なので、直さずに待たせた項目に付けるメモ
+HELD_NOTE = "設計・組立の未解決または原稿変更のため保留"
+
+
+def release_held(items: list[RevisionItem], blocked: set[str], *, now: str) -> list[str]:
+    """章を待たせていた項目のうち、待つ章がなくなったものを採用に戻す。"""
+    released = []
+    for item in items:
+        waited = item.status == "needs_human" and item.history[-1].note == HELD_NOTE
+        if waited and not blocked.intersection(item.pages):
+            item.status = "accepted"
+            item.attempts = 0
+            touch(item, "採用", "待っていた章が直ったので、もう一度直す", now=now)
+            released.append(item.id)
+    return released
+
+
 def start_fixing(
     item: RevisionItem, rewrite_attempt: int | None = None, *, now: str
 ) -> RevisionItem:

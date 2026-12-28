@@ -6,6 +6,7 @@ from tools import needs_tools
 
 from evertome.common.files import write_json_atomic
 from evertome.entrypoints.bootstrap import open_book
+from evertome.generation.application import review_returns
 from evertome.generation.application.app import following, next_graph, respond
 from evertome.generation.application.revisions import check_candidates
 from evertome.generation.application.site.lessons import practice_problems
@@ -99,9 +100,11 @@ async def test_revision_first_design_return(book, run_plan, kind):
             if len(checked) == 1:
                 return data
             if len(checked) == 2:
-                assert "元依頼の確認が不足" in prompt
+                assert f"元依頼の確認が不足（{item.id}）" in prompt
             data["previous_error_checks"] = [
-                dict(previous_error=item.id, fixed=True, note="設計と本文を再照合")
+                dict(
+                    previous_error=f"{item.id}：説明を詳しく", fixed=True, note="設計と本文を再照合"
+                )
             ]
         return data
 
@@ -326,3 +329,15 @@ def test_machine_ownership_and_neutral_phrases():
         ("ch02", "assembly"),
         ("ch02", "outline"),
     ]
+
+
+def test_answers_name_the_request_even_with_words_after_it():
+    keys = {"r0015", "組立-1a2b3c4d"}
+
+    def check(name, **changes):
+        return dict(previous_error=name, fixed=True, note="見た") | changes
+
+    confirmed = review_returns.confirmed_ids
+    assert confirmed([check(" r0015：実測をやり直す"), check("組立-1a2b3c4d")], keys) == keys
+    assert not confirmed([check("r00151"), check("別の話（r0015）")], keys)
+    assert not confirmed([check("r0015", fixed=False), check("r0015", note=" ")], keys)

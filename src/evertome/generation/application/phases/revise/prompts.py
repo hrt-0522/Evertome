@@ -23,6 +23,7 @@ from evertome.generation.application.prompts import (
     book_context,
     code_rules,
     json_block,
+    materials_section,
 )
 from evertome.generation.domain.revisions import RevisionItem
 
@@ -70,7 +71,8 @@ def pages_section(design: dict[str, Any], pages: list[str]) -> str:
             blocks.append(f"### {page}（付録）\n\n{json_block(appendices[page])}")
         else:
             blocks.append(f"### {page}（表紙の本文。manuscript/index/draft.html）")
-    return "## 直すページの設計\n\n" + "\n\n".join(blocks)
+    shown = materials_section(design, pages)
+    return "\n\n".join(["## 直すページの設計", *blocks, *([shown] if shown else [])])
 
 
 def previous_section(previous: dict[str, Any]) -> str:
@@ -317,6 +319,7 @@ def judge_prompt(
             "## ほかの修正項目（重複を見つけるため。振り分けない）\n\n"
             + ("\n".join(other_lines) if other_lines else "（なし）"),
             "## 決めごと台帳\n\n" + ledger_text,
+            materials_section(design, [page for item in items for page in item.pages]),
             book_context(requirements, design),
             "## 読むもの\n\n"
             "- 原稿：`manuscript/<ページ>/draft.html`、参考文献：`manuscript/<ページ>/references.tsv`\n"

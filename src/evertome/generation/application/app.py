@@ -33,7 +33,10 @@ from evertome.generation.application.phases.write import nodes as write_nodes
 from evertome.generation.application.phases.write import simulated as write_simulated
 from evertome.generation.application.phases.write.graphs import GRAPHS as WRITE_GRAPHS
 from evertome.generation.application.phases.write.roles import make_roles as make_write_roles
-from evertome.generation.application.revisions import import_set_aside_chapters
+from evertome.generation.application.revisions import (
+    import_set_aside_chapters,
+    release_held_items,
+)
 from evertome.generation.application.services import BookServices, settings_of
 from evertome.generation.application.validation import with_feedback
 from evertome.generation.domain.models import resolve_models
@@ -94,8 +97,8 @@ def nothing_written(services: BookServices) -> bool:
     )
 
 
-def next_graph(services: BookServices) -> str:
-    """Start が始めるグラフ。"""
+def next_graph(services: BookServices, judged_by: str = "") -> str:
+    """Start が始めるグラフ。judged_by の実行が検査したばかりの章は、検査し直しに数えない。"""
     design = services.plan.latest_design()
     if design is None:
         return PLAN_GRAPH
@@ -115,7 +118,9 @@ def next_graph(services: BookServices) -> str:
         )
     ):
         return WRITE_GRAPH
-    if not writing_finished(services) or review_returns.rejudgeable(services, design):
+    if not writing_finished(services) or review_returns.rejudgeable(
+        services, design, judged_by=judged_by
+    ):
         return WRITE_GRAPH
     if nothing_written(services):
         return PLAN_GRAPH
@@ -155,7 +160,7 @@ def following(services: BookServices, graph: str, status: str, run_id: str = "")
     """通常運用と検証で共有する、完走したグラフからの自動遷移。"""
     if status != "completed" or review_returns.stopped(services):
         return None
-    upcoming = next_graph(services)
+    upcoming = next_graph(services, judged_by=run_id if graph == WRITE_GRAPH else "")
     if graph == WRITE_GRAPH and nothing_written(services):
         return None  # 同じ計画を自動で繰り返さない。人が始めたら計画からやり直す
     if graph == REVISE_GRAPH and (
@@ -169,11 +174,12 @@ def following(services: BookServices, graph: str, status: str, run_id: str = "")
         and review_returns.pending(services, services.plan.latest_design() or {})
         and replanned(services, run_id)
     )
-    # 検査し直した章は、同じ道具と台帳ではもう選ばれない。同じ章で回り続けることはない
     judge_again = (
         graph == WRITE_GRAPH
         and writing_finished(services)
-        and review_returns.rejudgeable(services, services.plan.latest_design() or {})
+        and review_returns.rejudgeable(
+            services, services.plan.latest_design() or {}, judged_by=run_id
+        )
     )
     if (upcoming == graph and not next_replan and not judge_again) or upcoming == REVISE_GRAPH:
         return None
@@ -192,6 +198,7 @@ def automatic_revision(services: BookServices) -> bool:
     ):
         return False
     import_set_aside_chapters(services)
+    release_held_items(services)
     return has_revision_work(services)
 
 
