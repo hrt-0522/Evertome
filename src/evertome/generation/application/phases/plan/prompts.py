@@ -126,6 +126,7 @@ def review_prompt(
         "- 要件書が使うことを求めている素材（公式のアイコンなど）が required_assets にない、入手先や手順が誤っている、使う章が抜けている",
         "## 誤りの target",
         "- 本の構成（部・章の分け方、順番、用語）を直す必要があるなら outline",
+        "- 本全体の決まりを直す必要があるなら outline。location は conventions[番号]（先頭が 0）、問題には直す言葉を「」で引く",
         "- link=rate-percent は整数の出力、学習率、最後の x、固定動画の初期設定を照合し、不一致は設計で直す。",
         LISTING_REVIEW,
         INLINE_REVIEW,
