@@ -99,6 +99,48 @@ def book_context(requirements: dict[str, Any], design: dict[str, Any]) -> str:
 {json_block(chapters)}"""
 
 
+MATERIAL_NAMES = {"svg": "図", "animation": "アニメーション", "video": "動画"}
+
+
+def material_names(point: dict[str, Any]) -> list[str]:
+    names = []
+    for kind in point.get("kinds") or []:
+        if kind == "editor":
+            source = " / ".join((point.get("editor") or {}).get("source", "").splitlines()[:4])
+            names.append(f"計算欄（最初の中身：`{source}`）")
+        elif kind == "stage":
+            names.append(f"動く図「{(point.get('stage') or {}).get('title', '')}」")
+        else:
+            names.append(MATERIAL_NAMES[kind])
+    return names + (["問い"] if point.get("practice") else [])
+
+
+def materials_section(design: dict[str, Any], pages: list[str]) -> str:
+    """設計から差し込まれ、原稿には印しか出てこない教材の一覧。"""
+    lines = [
+        f"- {section['id']} の {number} 番目の説明「{point['topic']}」：{'、'.join(names)}"
+        for part in design.get("parts", [])
+        for chapter in part.get("chapters", [])
+        if chapter["chapter_id"] in pages
+        for section in chapter.get("sections", [])
+        for number, point in enumerate(section.get("points", []), 1)
+        if isinstance(point, dict) and (names := material_names(point))
+    ]
+    if not lines:
+        return ""
+    return (
+        "## ページに出る教材\n\n"
+        "次の教材は、組み立てるときに設計から差し込まれます。原稿には `<!--material:節:番号…-->` の印しかありませんが、"
+        "読者には、その印の所に中身が見えています。「計算欄がない」「図がない」と判断する前に、この一覧と照らします。"
+        "計算欄（読者が値を書き換えて動かす欄）は、本文がそれを案内し、何を確かめるかを言っているかも見ます。\n\n"
+        + "\n".join(lines)
+    )
+
+
+def design_pages(design: dict[str, Any]) -> list[str]:
+    return [c["chapter_id"] for part in design.get("parts", []) for c in part.get("chapters", [])]
+
+
 REVIEW_KINDS = """## 指摘の 2 つの区分
 
 指摘は必ず「誤り」か「改善」に分けます。合否は「誤り」だけで決まり、あなたは合否を決めません（誤りが 0 件で、前の周の誤りがすべて直っていれば、ループが合格にします）。

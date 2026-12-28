@@ -50,6 +50,7 @@ from evertome.generation.domain.revisions import (
     new_item,
     next_accepted,
     pick_item,
+    release_held,
     release_stale_fixing,
     set_status_by_human,
     start_fixing,
@@ -269,6 +270,15 @@ class Revisions:
                 self.save(items)
             return released
 
+    def release_held(self, blocked: set[str]) -> list[str]:
+        """章を待たせていた項目のうち、待つ章がなくなったものを採用に戻す。"""
+        with self.lock.hold():
+            items = self.items()
+            released = release_held(items, blocked, now=now_iso())
+            if released:
+                self.save(items)
+            return released
+
     def start_fixing(self, item_id: str, rewrite_attempt: int | None = None) -> RevisionItem:
         with self.lock.hold():
             items = self.items()
@@ -296,6 +306,7 @@ class Finishing:
     state の status：
     - （ファイルなし）：まだ仕上げていない
     - completed：仕上げのグラフが終わった。ここから修正のフェーズ（直すループの自動起動もここから）
+    - pending：計画をやり直した。章がそろったらもう一度仕上げる。前の報告は次の仕上げまで残る
     - awaiting_human：前の作り（人が「完成にする」を押していたころ）の名残。仕上げ済みとして扱う
 
     仕上げは人に返さない。判断の要る指摘は、修正の項目の候補として並べるだけ（#41）。

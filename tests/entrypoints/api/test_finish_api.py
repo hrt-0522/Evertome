@@ -6,6 +6,7 @@
 from book_fixtures import write_two_chapter_book
 
 from evertome.common.files import write_json_atomic
+from evertome.entrypoints.bootstrap import open_book
 from evertome.generation.adapters.storage.progress import ProgressStore
 from evertome.generation.domain.book import ChapterProgress, Progress
 
@@ -81,6 +82,21 @@ def test_finish_shows_the_report_after_the_finish_run(client, library):
     assert shown["report"]["finisher"]["results"][0]["done"] is True
     assert shown["diff"] == ""
     assert client.get(f"/api/v1/books/{book_id}").json()["status"]["next_graph"] == "revise"
+
+
+def test_the_last_report_stays_readable_while_the_finish_waits_to_run_again(client, library):
+    # 仕上げのあとに計画をやり直すと、状態だけが「もう一度仕上げる」に戻り、前の報告は残る
+    book_id = make_book(library)
+    paths = library.get(book_id).paths
+    write_json_atomic(paths.finish_report_path, REPORT)
+    write_json_atomic(paths.finish_state_path, {"status": "completed"})
+    open_book(paths.root).finish.require_recheck()
+
+    shown = client.get(f"/api/v1/books/{book_id}/finish")
+    assert shown.status_code == 200
+    assert shown.json()["state"]["status"] == "pending" and shown.json()["report"]
+    overview = client.get(f"/api/v1/books/{book_id}")
+    assert overview.status_code == 200 and overview.json()["finish"]["status"] == "pending"
 
 
 def test_complete_and_reopen_are_gone(client, library, headers):
