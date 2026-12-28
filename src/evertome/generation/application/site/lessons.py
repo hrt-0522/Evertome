@@ -30,7 +30,10 @@ from evertome.generation.domain.line_contract import LEGEND, display_conflict
 from evertome.generation.domain.series import missing_line
 
 LINE = 14  # 手順図の 1 行の幅（全角の文字の数）
-WORD = re.compile(r"[!-~]+|.")  # 数・式・英語の語は途中で折らない
+TOKEN = r"[!-~×÷≤≥≠→]+"
+WORD = re.compile(TOKEN + "|.")  # 数・英語の語は途中で折らない
+# 記号でつながった式は、囲むかっこも含めて 1 つの塊にする
+FORMULA = re.compile(rf"[（「]?{TOKEN}(?: (?:[-+*/=<>×÷≤≥≠→]|==|<=|>=) {TOKEN})+[）」]?|{TOKEN}|.")
 NOT_FIRST = "、。，．）」』】・ー％ぁぃぅぇぉっゃゅょァィゥェォッャュョ"
 
 
@@ -41,7 +44,12 @@ def text_width(text: str) -> float:
 def wrapped(text: str) -> list[str]:
     """手順図の行。数や語の途中と、句読点の前では折らない。1 行より長い語だけは途中で折る。"""
     lines = [""]
-    for word in WORD.findall(text):
+    words = [
+        word
+        for piece in FORMULA.findall(text)
+        for word in ([piece] if text_width(piece) <= LINE else WORD.findall(piece))
+    ]
+    for word in words:
         if text_width(lines[-1] + word) > LINE and word not in NOT_FIRST:
             if lines[-1].strip():
                 lines.append("")

@@ -21043,6 +21043,7 @@ window.TC_DOCS.generated = {
    ],
    "fields": [],
    "methods": [
+    "earlier_review(chapter_id, name)",
     "set_aside_rounds(chapter_id, design_version)"
    ],
    "summary": "実行フェーズの章ごとの周の記録と、書く前の写しと差分（write/rounds/<章>/）。"
@@ -21617,6 +21618,7 @@ window.TC_DOCS.generated = {
    ],
    "fields": [],
    "methods": [
+    "earlier_review(chapter_id, name)",
     "set_aside_rounds(chapter_id, design_version)"
    ],
    "summary": "実行フェーズの章ごとの周の記録（write/rounds/<章>/）。"

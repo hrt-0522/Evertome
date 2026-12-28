@@ -176,11 +176,15 @@ def writer_protected(node_context: NodeContext) -> list[Path]:
 
 
 def recheck_of(node_context: NodeContext, name: str) -> dict[str, Any] | None:
-    """同じ試行の 2 周目以降は再検査（前の周の判定と、書く役の差分を渡す）。"""
+    """同じ試行の 2 周目以降は再検査（前の周の判定と、書く役の差分を渡す）。
+
+    1 周目は章全体を見る。前の試行があれば、その判定だけを参考に渡す。
+    """
     chapter_id, attempt, round_number = position(node_context)
-    if round_number <= 1:
-        return None
     store = services_of(node_context).chapter_rounds
+    if round_number <= 1:
+        earlier = store.earlier_review(chapter_id, name)
+        return {"previous": earlier} if earlier else None
     previous = store.round_file(chapter_id, attempt, round_number - 1, name)
     if previous is None:
         return None
