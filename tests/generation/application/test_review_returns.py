@@ -10,6 +10,7 @@ from evertome.generation.application.app import next_graph, respond
 from evertome.generation.application.phases.write.simulated import chapter_in
 from evertome.generation.application.revisions import set_aside_candidates
 from evertome.generation.domain.layout import BookPaths
+from evertome.generation.domain.ledger import LedgerCandidate
 
 
 async def run(book, graph, agent):
@@ -320,3 +321,18 @@ async def test_outline_only_uses_parent_details(book, run_plan, monkeypatch):
     assert not v.plan_evidence(
         last, report, [dict(r, round=99) if r["role"] == "planner_detail" else r for r in rows]
     )
+
+
+async def test_replanning_sees_what_chapters_decided(book, run_plan):
+    """付録や仕上げが決めた書き方を、計画の役とレビュー役が知らないと、また章の検査で落ちる。"""
+    s, log, agent = await failed_book(book, run_plan, ["【設計】単位の誤り"])
+    candidate = LedgerCandidate(
+        kind="表記", subject="償却", value="O(1)（償却）", avoid=["償却 O(1)"], basis="付録"
+    )
+    s.ledger.merge("appB", [candidate])
+    log.clear()
+    await run(book, "plan", agent)
+    prompts = {title: prompt for title, prompt in log}
+    assert prompts.keys() >= {"p1", "plan_review"}
+    assert all("| 償却 | O(1)（償却） | 償却 O(1) | appB |" in p for p in prompts.values())
+    assert all("本全体の決まり 1 |" not in p for p in prompts.values())
