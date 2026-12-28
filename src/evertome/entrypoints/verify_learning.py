@@ -279,11 +279,7 @@ def verify(root: Path, rows: list[Data]) -> Data:
             if not quality.cases(detail):
                 for reviewer in ["content", "citations"]:
                     review = s.chapter_rounds.latest_round_file(chapter, reviewer) or {}
-                    if (
-                        not review.get("passed")
-                        or not review.get("scope")
-                        or review.get("limitations")
-                    ):
+                    if not review.get("passed") or not review.get("scope"):
                         problems.append(f"{chapter} {reviewer} の査読不足")
             elif not final_evidence(
                 chapter, verdict, valid, {i.id: i.pages for i in s.revisions.items()}

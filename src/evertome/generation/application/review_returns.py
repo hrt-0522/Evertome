@@ -1,6 +1,8 @@
 """査読原本から担当別の指摘を作る。進捗の表示用メモは判定に使わない。"""
 
+import hashlib
 import re
+from pathlib import Path
 from typing import Any
 
 from evertome.common.files import digest, file_stamps, now_iso, read_json
@@ -13,6 +15,20 @@ from evertome.generation.domain.revisions import RevisionItem, touch
 
 Data = dict[str, Any]
 MAX_RETURNS = 2
+
+
+def tool_digest() -> str:
+    """本を作って検査するコード（指示・部品・検査）の指紋。"""
+    root = Path(__file__).resolve().parents[1]
+    found = hashlib.sha256()
+    for path in sorted(root.rglob("*")):
+        if path.suffix in (".py", ".js", ".css"):
+            found.update(path.relative_to(root).as_posix().encode() + b"\0" + path.read_bytes())
+    return found.hexdigest()
+
+
+# 動いているコードの指紋。あとから道具のファイルが入れ替わっても変わらないよう、読み込み時に取る
+TOOL = tool_digest()
 
 
 def owner(problem: str, location: str = "") -> str:
@@ -29,10 +45,19 @@ def owner(problem: str, location: str = "") -> str:
     return "writer"
 
 
+def marked(e: Data) -> Data:
+    """場所の欄に書かれた担当の印を、問題の先頭に移す。印が落ちると、直せない担当に回る。"""
+    marks = re.findall(r"【(?:設計|全体|構成|組立)】", e["location"])
+    if not marks or e["problem"].lstrip().startswith(("【設計】", "【組立】")):
+        return e
+    place = re.sub(r"【(?:設計|全体|構成|組立)】", "", e["location"]).strip()
+    return dict(e, problem="".join(marks) + e["problem"], location=place)
+
+
 def findings(review: Data, name: str) -> list[Data]:
     return [
         dict(e, review=name, owner=owner(e["problem"], e["location"]))
-        for e in review.get("errors", [])
+        for e in map(marked, review.get("errors", []))
     ]
 
 
@@ -49,6 +74,29 @@ def machine_findings(messages: list[str], chapter: str = "") -> list[Data]:
         for msg in messages
         if (role := owner(msg)) != "writer"
     ]
+
+
+def assembly_findings(ctx: Data) -> list[Data]:
+    """検査役が前に出した【組立】の指摘。機械の検査は毎周やり直すので、前の結果は使わない。"""
+    found: list[Data] = []
+    for e in [*ctx.get("returned", []), *ctx.get("review_issues", [])]:
+        if e["owner"] == "assembly" and e.get("review") != "machine" and e not in found:
+            found.append(e)
+    return found
+
+
+def assembly_id(e: Data) -> str:
+    return "組立-" + fingerprint([e["problem"], e["location"]])[:8]
+
+
+def remaining_assembly(ctx: Data, review: Data) -> list[Data]:
+    """いまのページで直ったと、検査役が根拠つきで答えていない【組立】の指摘。"""
+    fixed = {
+        check["previous_error"].strip()
+        for check in review.get("previous_error_checks", [])
+        if check.get("fixed") and check.get("note", "").strip()
+    }
+    return [e for e in assembly_findings(ctx) if assembly_id(e) not in fixed]
 
 
 def describe(e: Data) -> str:
@@ -82,6 +130,7 @@ def remember(s: BookServices, ch: ChapterProgress, ctx: Data) -> None:
         materials=ctx.get("materials_digest"),
         design=fingerprint(design),
         requirements=fingerprint(ctx.get("requirements")),
+        tool=TOOL,
         state="pending"
         if len(prior.get("history", [])) < MAX_RETURNS
         and any(e["owner"] in ("detail", "outline") for e in issues)
@@ -103,6 +152,23 @@ def unchanged(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
         and r["requirements"] == fingerprint(s.intake.latest())
         and r["materials"] == stamp(s, ch.id)
     )
+
+
+def reopen_for_new_tool(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
+    """道具が変わったので検査し直す章か。設計に戻す指摘がなく、止めたときのままの章だけ。"""
+    r = ch.review_return
+    if (
+        ch.status != "needs_human"
+        or r.get("state") != "held"
+        or r.get("tool") == TOOL
+        or r.get("revision")
+        or any(e["owner"] in ("detail", "outline") for e in r["issues"])
+        or not unchanged(s, ch, design)
+    ):
+        return False
+    ch.status = "todo"
+    r["state"] = "approved"
+    return True
 
 
 def pending(s: BookServices, design: Data) -> dict[str, Data]:

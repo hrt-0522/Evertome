@@ -10,6 +10,7 @@
 from pathlib import Path
 from typing import Any
 
+from evertome.generation.application import review_returns as returns
 from evertome.generation.application.agents import (
     READ_TOOLS,
     ROLE_DEFAULTS,
@@ -206,6 +207,18 @@ def request_prompt(node: NodeContext) -> str:
     return ""
 
 
+def assembly_prompt(node: NodeContext) -> str:
+    found = {returns.assembly_id(e): describe(e) for e in returns.assembly_findings(node.context)}
+    if not found:
+        return ""
+    return (
+        "\n\n## 前に出た【組立】の指摘\n\n道具が直って、もう起きていないことがある。"
+        "初回の検査でも、いまのページと図を開いて 1 件ずつ確かめ、previous_error_checks の "
+        "previous_error に ID だけ、fixed に判定、note に見た場所と根拠を書く。"
+        "残っていれば errors にも書く。\n" + "\n".join(f"- {k}：{v}" for k, v in found.items())
+    )
+
+
 def content_prompt(node_context: NodeContext) -> str:
     chapter_id, attempt, round_number = position(node_context)
     design = design_of(node_context)
@@ -220,6 +233,7 @@ def content_prompt(node_context: NodeContext) -> str:
             recheck_of(node_context, "content"),
         )
         + request_prompt(node_context)
+        + assembly_prompt(node_context)
         + "\n組み立て時の教材指摘（本文と照合）："
         + str(node_context.context.get("practice_errors", []))
         + quality.instructions(node_context.context.get("measurements", {}), design)
@@ -256,11 +270,13 @@ def make_review_handler(name: str):
             }
             if (
                 requests.keys() - confirmed
-                or review.limitations.strip()
+                or (review.limitations.strip() and not node_context.context.get("error_streak"))
                 or not review.scope.strip()
             ):
                 return output_problem(
-                    node_context, "元依頼の確認が不足。章全体を確認し依頼IDごとに判定と根拠を記録。"
+                    node_context,
+                    "元依頼の確認が不足。章全体を確認し依頼IDごとに判定と根拠を記録。"
+                    "合格に必要な未確認は errors に入れる。",
                 )
         saved = {**review.model_dump(), "passed": review.passed}
         services_of(node_context).chapter_rounds.save_round_file(

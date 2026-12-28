@@ -142,6 +142,8 @@ def load_design(node_context: NodeContext) -> NodeResult:
                         ch.status = "todo"
                         ch.attempts = 0
                         put_note(ch, "")
+                elif prior and old.design_version == version_name:
+                    returns.reopen_for_new_tool(services, ch, design)
             kept = {chapter.id for chapter in progress.chapters if chapter.attempts}
             kept |= {COVER_ID} if progress.cover.attempts else set()
             for chapter in [*old.chapters, old.cover]:
@@ -528,10 +530,8 @@ def gate(node_context: NodeContext) -> NodeResult:
                 ],
             },
         )
-    issues = []
-    for e in [*context.get("returned", []), *context.get("review_issues", [])]:
-        if e["owner"] == "assembly" and e not in issues:
-            issues.append(e)
+    content = rounds.round_file(chapter_id, attempt, round_number, "content") or {}
+    issues = returns.remaining_assembly(context, content)
     problems = list(machine)
     issues.extend(returns.machine_findings(machine, chapter_id))
     validate = services_of(node_context).source_problem
