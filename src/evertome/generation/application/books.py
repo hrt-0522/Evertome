@@ -401,6 +401,21 @@ def book_summary(services: BookServices, book: Book) -> dict[str, Any]:
     }
 
 
+def unreadable_summary(services: BookServices, book: Book, reason: str) -> dict[str, Any]:
+    """記録を読めない本の、一覧に出すまとめ（book.json の中身と理由だけ）。"""
+    return {
+        "book": book.to_json(),
+        "intake": SPEC.to_json(),
+        "writing": None,
+        "assets": [],
+        "revisions": None,
+        "finish": None,
+        "settings": book_settings(services),
+        "error": reason,
+        "etag": book_etag(services.paths),
+    }
+
+
 def book_etag(paths: BookPaths) -> str:
     """book.json の今の印（HTTP の ETag の形。引用符で囲む）。直すときに、読んだあとに
     ほかで直されていないかを確かめるのに使う（application/book_settings.py。#144）。"""
