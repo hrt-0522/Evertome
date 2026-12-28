@@ -20516,6 +20516,10 @@ window.TC_DOCS.generated = {
    "summary": "ページと CSS を一緒に作り直す（#82）。"
   },
   {
+   "path": "evertome/generation/application/site/stage_trial.py",
+   "summary": "本文を書く前に、設計の動く図だけを仮のページに並べ、読者の画面と同じ部品で動かす。"
+  },
+  {
    "path": "evertome/generation/application/site/stages.py",
    "summary": "動く図を章のページに置く。コマは手順を動かして作り、読者の画面には描くデータだけを渡す。"
   },

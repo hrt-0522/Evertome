@@ -7,6 +7,7 @@ from evertome.generation.application import review_returns as returns
 from evertome.generation.application.phases.plan import repair
 from evertome.generation.application.retries import error_streak
 from evertome.generation.application.services import BookServices, services_of
+from evertome.generation.application.site.stage_trial import trial_errors
 from evertome.generation.application.versioning import design_message, record_version
 from evertome.generation.domain.design import (
     STAGE_PROBLEM,
@@ -358,6 +359,20 @@ def validate_design(node_context: NodeContext) -> NodeResult:
                 fix="要件の操作と観測量を満たす節を選び、series で設計する",
             )
         )
+    # 図の重なりは本文がなくても分かる。書き終えてから設計に戻さないよう、ここで動かす
+    chapters = ctx["tickets"] if ctx.get("candidate") else None
+    errors.extend(
+        dict(
+            target=part.part_id,
+            location=f"{chapter_id} {section_id} #{index}",
+            problem=problem,
+            fix=STAGE_FIX,
+        )
+        for part in details
+        for chapter_id, section_id, index, problem in trial_errors(
+            part, services_of(node_context).renderer, chapters
+        )
+    )
     # 記録された未達は、見直しを一度だけ頼む。残っても内容のレビューに進み、確定した設計に残す
     declared = declared_gaps(store)
     asked = ctx.get("declared_asked", False) and not ctx.get("candidate")
