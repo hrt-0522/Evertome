@@ -382,8 +382,12 @@ def exercise(root: Locator, p: Practice, log: list[dict[str, Any]]) -> None:
             ).click()
 
 
+CITED = re.compile(r"\{\{[A-Za-z0-9][A-Za-z0-9_.-]*\}\}|\[\d+\]")
+
+
 def compact(text: str) -> str:
-    return "".join(text.split())
+    """空白と出典を除いた文。設計の印 {{キー}} は、ページでは番号 [n] になる。"""
+    return "".join(CITED.sub("", text).split())
 
 
 def decimal_label(value: float) -> str:

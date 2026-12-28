@@ -88,9 +88,15 @@ def read_references(text: str) -> tuple[list[Reference], list[str]]:
     return references, problems
 
 
+UNSEEN = re.compile(r"(<script\b.*?</script>|<[^>]*>)", re.S)
+
+
+PRACTICE_DATA = re.compile(r"\bdata-(?:practice|series)=")
+
+
 def cited_keys(fragment: str) -> list[str]:
     """本文に出てくる順の、重なりのない出典のキー。"""
-    return list(dict.fromkeys(CITATION.findall(fragment)))
+    return list(dict.fromkeys(CITATION.findall(UNSEEN.sub("", fragment))))
 
 
 def number_citations(fragment: str, order: list[str]) -> str:
@@ -102,7 +108,14 @@ def number_citations(fragment: str, order: list[str]) -> str:
             return match.group(0)  # 一覧にないキーは残す（機械の検査が見つける）
         return f'<sup><a class="text-main no-underline" href="#ref-{number}">[{number}]</a></sup>'
 
-    return keep_citations_with_preceding_text(CITATION.sub(replace, fragment))
+    # 読者に見える文だけを変える。属性と、部品に渡すデータの中には HTML を入れない
+    pieces = UNSEEN.split(fragment)
+    pieces[::2] = [CITATION.sub(replace, piece) for piece in pieces[::2]]
+    # 問いのデータは文としてそのまま出るので、印を外す。番号は、開いて読む紙面の側に付く
+    pieces[1::2] = [
+        CITATION.sub("", piece) if PRACTICE_DATA.search(piece) else piece for piece in pieces[1::2]
+    ]
+    return keep_citations_with_preceding_text("".join(pieces))
 
 
 CITATION_SEQUENCE = r'(?:<sup><a class="text-main no-underline" href="#ref-\d+">\[\d+\]</a></sup>)+'
@@ -424,11 +437,18 @@ def build_chapter_page(
     draft = paths.draft_path(chapter_id).read_text(encoding="utf-8")
     fragment, sections = section_headings(fill_generated_lists(paths, outline, draft))
     references, problems = page_references(paths, chapter_id)
-    body, has_references = citations_and_references(fragment, references)
-    body, listing_errors = listings.expand(paths, chapter_id, detail or {}, body)
+    body, listing_errors = listings.expand(paths, chapter_id, detail or {}, fragment)
     problems.extend(listing_errors)
     body, issues = lessons.insert(paths, chapter_id, detail or {}, body, video_builder)
     problems.extend(issues)
+    # 補足や解答にも出典が付くので、教材を差し込んだあとで番号を振る
+    listed = {reference.key for reference in references}
+    problems.extend(
+        f"教材の出典 {key} が references.tsv にない"
+        for key in cited_keys(body)
+        if key not in listed and key not in cited_keys(fragment)
+    )
+    body, has_references = citations_and_references(body, references)
     if has_references:
         sections = [*sections, ("references", "参考文献")]
     previous_link = next((link for link in reversed(links[:index]) if link.available), None)
