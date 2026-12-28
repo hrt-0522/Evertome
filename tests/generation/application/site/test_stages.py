@@ -166,6 +166,33 @@ def test_narrow_screen_follows_the_current_place(tmp_path):
         browser.close()
 
 
+def test_narrow_screen_can_show_the_whole_picture(tmp_path):
+    """枠より大きい図だけに、全体を見るボタンを出す。文字の大きさは、押すまで変えない。"""
+    services, _ = with_stages(tmp_path, NARROW)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport=dict(width=390, height=900), reduced_motion="reduce")
+        page.goto(services.paths.page_path("ch01").as_uri())
+        stage = page.locator(".stage")
+        button = stage.get_by_role("button", name="全体を見る")
+        assert not button.count()  # 4 個なら枠に収まる
+        stage.get_by_label("個数").fill("1")
+        area = stage.locator(".stage-scroll")
+        hidden = "a => a.scrollWidth > a.clientWidth + 1"
+        assert area.evaluate(hidden)
+        button.click()
+        assert not area.evaluate(hidden)
+        stage.get_by_role("button", name="進む").click()
+        assert not area.evaluate(hidden)  # 手順を進めても、選んだ大きさのまま
+        stage.get_by_role("button", name="大きく見る").click()
+        assert area.evaluate(hidden)
+        page.set_viewport_size(dict(width=1600, height=900))
+        page.wait_for_timeout(200)
+        shown = stage.locator(".stage-whole").evaluate("b => !b.hidden")
+        assert shown == area.evaluate(hidden)
+        browser.close()
+
+
 @pytest.mark.parametrize("role", ["new", "compare"])
 def test_narrow_screen_follows_other_marks(tmp_path, role):
     spec = dict(

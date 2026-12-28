@@ -47,8 +47,10 @@
     }
     picture.setAttribute("viewBox", box.join(" "));
     picture.setAttribute("aria-label", name);
-    // 小さい図は等倍、大きい図は文字が読める大きさまで縮め、それより狭ければ横に送る
-    picture.style.width = `min(${box[2]}px, max(100%, ${Math.round(box[2] * 0.92)}px))`;
+    // 小さい図は等倍、大きい図は文字が読める大きさまで縮め、それより狭ければ横に送る。全体を見るかは読者が選ぶ
+    const readable = Math.round(box[2] * 0.92), whole = area.previousElementSibling;
+    whole.hidden = readable <= area.clientWidth;
+    picture.style.width = area.dataset.whole ? `min(${box[2]}px, 100%)` : `min(${box[2]}px, max(100%, ${readable}px))`;
     return Array.from(picture.children);
   }
 
@@ -320,7 +322,14 @@
           box = el(views, "div", "stage-view");
           box.dataset.view = key;
           el(box, "div", "stage-name", view.label);
-          el(box, "div", "stage-scroll");
+          const whole = el(box, "button", "stage-whole", "全体を見る"), area = el(box, "div", "stage-scroll");
+          whole.type = "button";
+          whole.hidden = true;
+          whole.addEventListener("click", () => {
+            if (area.dataset.whole) delete area.dataset.whole; else area.dataset.whole = "1";
+            whole.textContent = area.dataset.whole ? "大きく見る" : "全体を見る";
+            paint(run[index]);
+          });
         }
         views.append(box);
         draw[view.kind](box.lastElementChild, view);

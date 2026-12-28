@@ -34,22 +34,41 @@ TOKEN = r"[!-~×÷≤≥≠→]+"
 WORD = re.compile(TOKEN + "|.")  # 数・英語の語は途中で折らない
 # 記号でつながった式は、囲むかっこも含めて 1 つの塊にする
 FORMULA = re.compile(rf"[（「]?{TOKEN}(?: (?:[-+*/=<>×÷≤≥≠→]|==|<=|>=) {TOKEN})+[）」]?|{TOKEN}|.")
-NOT_FIRST = "、。，．）」』】・ー％ぁぃぅぇぉっゃゅょァィゥェォッャュョ"
+NOT_LAST = "（「『【〔"
+NOT_FIRST = "、。，．：；？！…〕）」』】・ー％ぁぃぅぇぉっゃゅょァィゥェォッャュョ"
 
 
 def text_width(text: str) -> float:
     return sum(0.6 if char.isascii() else 1 for char in text)
 
 
+def together(before: str, word: str) -> bool:
+    """離して折れない並びか。始めのかっこのあと、行の頭に置けない字の前、数とその単位。"""
+    return (
+        before[-1] in NOT_LAST
+        or word[0] in NOT_FIRST
+        or (before.rstrip()[-1:].isdigit() and not word.isascii())
+        or (before[-1].isdigit() and word == " ")
+    )
+
+
 def wrapped(text: str) -> list[str]:
-    """手順図の行。数や語の途中と、句読点の前では折らない。1 行より長い語だけは途中で折る。"""
+    """手順図の行。日本語の決まりに合わせて折る。1 行より長い語だけは途中で折る。"""
     lines = [""]
     words = [
         word
         for piece in FORMULA.findall(text)
         for word in ([piece] if text_width(piece) <= LINE else WORD.findall(piece))
     ]
+    units: list[str] = []
     for word in words:
+        if units and together(units[-1], word) and text_width(units[-1] + word) <= LINE:
+            units[-1] += word
+        else:
+            units.append(word)
+    if len(units) > 1 and len(units[-1]) == 1:
+        units[-2:] = [units[-2] + units[-1]]  # 最後の行を 1 文字だけにしない
+    for word in units:
         if text_width(lines[-1] + word) > LINE and word not in NOT_FIRST:
             if lines[-1].strip():
                 lines.append("")

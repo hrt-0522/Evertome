@@ -741,6 +741,28 @@ def test_practice_follows_declared_paragraph(tmp_path):
     assert not issues and 'id="learn-1-1-1"' in html and "日なたでは" in html
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "真ん中の値を目標の値と比較する（1 回だけ）",
+        "左の端から順番にたどって探す：見つかれば終わり",
+        "残りの候補の中から好きなもの 1つ選び、印をつける",
+        "目標の値が見つかるまで順に比べ 1 回ずつ数える",
+        "左の端から順番に値を見て目標と比べる",
+        "計算の量はいつも同じになる（O(n)）：最悪でも変わらない",
+    ],
+)
+def test_diagram_lines_follow_japanese_line_breaks(text):
+    from evertome.generation.application.site.lessons import wrapped
+
+    lines = wrapped(text)
+    assert "".join(lines).replace(" ", "") == text.replace(" ", "")
+    assert all(line[-1] not in "（「『【" for line in lines)
+    assert all(line[0] not in "：；、。）」』】" for line in lines)
+    assert not any(a[-1].isdigit() for a in lines[:-1])
+    assert len(lines[-1]) > 1
+
+
 def test_citations_inside_materials_are_numbered(tmp_path):
     """補足に付けた出典も、本文と同じ番号になり、参考文献の一覧に入る。"""
     from evertome.generation.application.site.pages import build_chapter_page
