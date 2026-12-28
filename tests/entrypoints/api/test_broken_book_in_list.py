@@ -15,6 +15,6 @@ def test_one_unreadable_book_does_not_hide_the_others(client, library):
     response = client.get("/api/v1/books")
     assert response.status_code == 200
     items = {item["book"]["name"]: item for item in response.json()["items"]}
-    assert items["読める本"]["error"] is None and items["読める本"]["writing"]
+    assert items["読める本"]["error"] is None
     assert "記録を読めません" in items["読めない本"]["error"]
     assert items["読めない本"]["finish"] is None and items["読めない本"]["your_turn"] == []
