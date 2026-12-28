@@ -159,6 +159,7 @@ def test_wrong_views_are_explained(call):
 def test_answer_is_compared_with_the_actual_run():
     spec = copy.deepcopy(BINARY_SEARCH)
     spec["answers"] = [dict(trial=0, settings=[3], value="比較の回数")]
+    spec["controls"][0]["start"] = 1  # 問いと違う値から始める
     spec = Stage.model_validate(spec)
     assert stage_errors(spec, [question(["2 回", "3 回"], 0)]) == []
     assert "「2」" in stage_errors(spec, [question(["2 回", "3 回"], 1)])[0]
@@ -278,3 +279,15 @@ def test_code_notation_in_a_note_is_sent_back():
     assert "コードの書き方" in problem and "['a', 'b']" in problem
     assert stage_errors(stage(source.replace("NAMES", "'、'.join(list('ab'))"))) == []
     assert stage_errors(stage(source.replace("NAMES", "'a[0]'"))) == []
+
+
+def test_starting_at_the_question_is_sent_back():
+    """最初の設定のまま「次へ」を押すだけで、答えにたどり着かせない。"""
+    source = "step('はじめ', row('列', []))\nstep('並べる', row('列', [1] * n), values={'個数': n})"
+    control = dict(name="n", label="数", values=[2, 3])
+    ask = [question(["2", "3"], 0)]
+    starting = stage(source, [control], answers=[dict(trial=0, settings=[2], value="個数")])
+    (problem,) = stage_errors(starting, ask)
+    assert "start" in problem and "進めるだけ" in problem
+    moved = stage(source, [dict(control, start=1)], answers=starting.model_dump()["answers"])
+    assert stage_errors(moved, ask) == []
