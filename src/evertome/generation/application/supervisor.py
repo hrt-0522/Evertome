@@ -394,7 +394,9 @@ class Supervisor:
                     message = said("resumed_new_code" if restarted else "resumed")
                     self.save_state(book, restart=False, **message)
             else:
-                upcoming = following(self.open_book(book.root), graph, latest["status"])
+                upcoming = following(
+                    self.open_book(book.root), graph, latest["status"], latest["run_id"]
+                )
                 if upcoming:
                     self.spawn(book, "run", upcoming)
                     self.save_state(

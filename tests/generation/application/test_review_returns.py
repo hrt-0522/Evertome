@@ -108,6 +108,28 @@ async def test_rejected_plan_does_not_replace_approved_design(book, run_plan):
     assert held.note_code == "plan_rejected" and "未修正" in held.note_values["errors"]
 
 
+async def test_next_replan_starts_only_after_the_last_one_left_a_result(
+    book, run_plan, monkeypatch
+):
+    """不成立で終わっても、戻せる章が残っていれば続ける。結果のない計画は繰り返さない。"""
+    from evertome.generation.application import review_returns
+    from evertome.generation.application.app import following
+
+    s, _, agent = await failed_book(book, run_plan, ["【設計】原因"])
+
+    def reject(options, prompt, services):
+        data = agent(options, prompt, services)
+        if options.output_format["schema"]["title"] == "PlanReview":
+            data["errors"] = [dict(target="p1", location="1.1", problem="未修正", fix="再設計")]
+        return data
+
+    result = await run(book, "plan", reject)
+    assert following(s, "plan", "completed", result.run_id) == "finish"
+    monkeypatch.setattr(review_returns, "TOOL", "計画の途中で変わった道具")
+    assert following(s, "plan", "completed", result.run_id) == "plan"
+    assert following(s, "plan", "completed", "取り消された計画") is None
+
+
 async def test_bounded_returns_reopen_and_approval_chain(book, run_plan, monkeypatch):
     from evertome.entrypoints import verify_learning
     from evertome.generation.adapters.fake.rendering import SimulatedRenderer
