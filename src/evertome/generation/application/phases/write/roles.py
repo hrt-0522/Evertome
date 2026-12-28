@@ -271,11 +271,7 @@ def make_review_handler(name: str):
         if review.passed and (requests := recheck_requests(node_context)):
             checks = [check.model_dump() for check in review.previous_error_checks]
             missing = requests.keys() - returns.confirmed_ids(checks, set(requests))
-            if (
-                missing
-                or (review.limitations.strip() and not node_context.context.get("error_streak"))
-                or not review.scope.strip()
-            ):
+            if missing or not review.scope.strip():
                 short = "、".join(sorted(missing)) or "全体"
                 return output_problem(
                     node_context,

@@ -222,7 +222,6 @@ def make_review_handler(name: str):
                 ctx.get("measurements", {}),
                 name,
                 saved,
-                asked=bool(ctx.get("error_streak")),
             )
         ):
             # 査読の記録だけが不備。原稿の修正周を進めず同じ担当に返す。

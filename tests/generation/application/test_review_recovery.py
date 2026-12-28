@@ -106,6 +106,7 @@ async def test_revision_first_design_return(book, run_plan, kind):
                     previous_error=f"{item.id}：説明を詳しく", fixed=True, note="設計と本文を再照合"
                 )
             ]
+            data["limitations"] = "実機の画面は見ていない"  # 書いてあるだけでは聞き直さない
         return data
 
     assert (await run(book, "write", verify)).outcome == "written"
@@ -241,7 +242,7 @@ async def test_revision_reviewers_correct_their_own_evidence(book, run_plan, mon
                 )
             ]
         if role == "RevisionCitationReview" and sum(t == role for t, _ in calls) == 1:
-            obj["limitations"] = "差分がないため未確認"
+            obj["scope"] = " "
         return obj
 
     assert (await run(book, "write", review)).outcome == "written"

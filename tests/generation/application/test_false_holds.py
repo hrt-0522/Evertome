@@ -37,13 +37,12 @@ def test_a_recorded_limit_is_not_a_failure():
     assert quality.review_errors("ch01", [], PASSED, {**PASSED, "scope": " "})
 
 
-def test_a_limit_is_asked_about_only_once():
-    limited = {**PASSED, "limitations": "差分がないため未確認"}
+def test_a_recorded_limit_is_not_asked_about_again():
+    # 聞き直しても合格は変わらず、検査の時間だけが倍になっていた
+    limited = {**PASSED, "limitations": "実機の画面は見ていない"}
     reports = {"ch01": {}}
-    assert "errors" in quality.evidence_hint({}, reports, "citations", limited, asked=False)
-    assert not quality.evidence_hint({}, reports, "citations", limited, asked=True)
-    unscoped = {**PASSED, "scope": ""}
-    assert quality.evidence_hint({}, reports, "citations", unscoped, asked=True)
+    assert not quality.evidence_hint({}, reports, "citations", limited)
+    assert quality.evidence_hint({}, reports, "citations", {**PASSED, "scope": ""})
 
 
 def answering(agent, fixed, note="いまの図で 1024 は 1 行"):
