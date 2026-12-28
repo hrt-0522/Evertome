@@ -100,6 +100,10 @@ adapters/rendering/stages.py は幅 320 と 900 の Chromium で全コマを動�
 途中のコマの画像は write/stages/ に置き、内容の検査役が見る（本の記録には入れない）。
 計画・執筆・検査の役への指示は application/stage_guide.py。（[ADR 0117](../adr/0117-stage.md)）
 
+### 掲載コードで使える Python
+
+site/lab_policy.py が、生成時と読者の Worker の両方で同じ検査をする。クラス・集合・例外・collections・heapq・bisect・random まで使える。属性は一覧と、例の中で自分で定義した名前だけ。モジュールの属性は一覧だけで、標準のモジュールは決めた名前だけを写して渡す。中身を変えたら site/listings.py の PIN と、Reading Room の runtime.py の指紋を一緒に直す。（[ADR 0116](../adr/0116-listing-runtime.md)・[ADR 0119](../adr/0119-lab-structures.md)）
+
 ### 動画と字幕
 
 generation/adapters/rendering/video.py は動画がある本の生成時だけ ffmpeg（libvpx-vp9）と

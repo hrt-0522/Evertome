@@ -97,6 +97,13 @@ def test_real_engines_and_restrictions():
             "abc",
         ),
         case("bad.js", "console.log(1)", "2"),
+        case(
+            "stack.py",
+            "class Stack:\n    def __init__(self): self.items = []\n"
+            "    def push(self, x): self.items.append(x)\n"
+            "s = Stack()\ns.push(3)\nprint(s.items.pop())",
+            "3",
+        ),
         case("reply.py", 'print(len(mock_api("q")) + 1)', "4", "abc"),
         case("guard.py", "import js", ""),
         case(
