@@ -417,6 +417,31 @@ def repeated_choices(fragment: str, marker: str, spec: Practice) -> bool:
     return False
 
 
+# 計算欄を案内する言い方。どれか 1 つが、その節の本文にあればよい
+EDITOR_GUIDES = ("計算欄", "入力欄", "書き換え", "書きかえ", "値を変え", "数を変え")
+
+
+def unguided_editors(detail: dict[str, Any], fragment: str) -> list[str]:
+    """計算欄があるのに、節の本文が一度も案内していない所。
+
+    計算欄は組み立てるときに差し込まれ、原稿には印しかないので、読み返しても気づきにくい。
+    """
+    texts = {}
+    for block in re.split(r"<h2\b[^>]*>", fragment)[1:]:
+        title, _, rest = block.partition("</h2>")
+        number = re.sub(r"<[^>]*>", "", title).split()[0:1]
+        body = re.sub(r"<(pre|code)\b.*?</\1>", "", rest, flags=re.S)
+        texts["".join(number)] = unescape(re.sub(r"<[^>]*>", "", body))
+    return [
+        f"{section['id']} の計算欄「{point['topic']}」を、本文が案内していない"
+        for section in detail.get("sections", [])
+        if section["id"] in texts
+        and not any(guide in texts[section["id"]] for guide in EDITOR_GUIDES)
+        for point in section["points"]
+        if isinstance(point, dict) and "editor" in (point.get("kinds") or [])
+    ]
+
+
 def practice_problems(detail: dict[str, Any], fragment: str) -> list[str]:
     """改稿候補と執筆の両方で、同じ原稿・設計の対応を検査する。"""
     errors = []
