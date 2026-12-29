@@ -82,6 +82,11 @@ def read_references(text: str) -> tuple[list[Reference], list[str]]:
             problems.append(f"references.tsv の {key} に URL がない")
         if not checked_on:
             problems.append(f"references.tsv の {key} に確認日がない")
+        elif re.search(r"[^\d\s/.年月日〜、,-]", checked_on) or len(checked_on.split()) > 1:
+            # 区切りが消えると、補足が確認日につながったまま読者のページに出る
+            problems.append(
+                f"references.tsv の {key} の確認日が日付だけでない（補足との間のタブを確かめる）"
+            )
         references.append(
             Reference(key, title, publisher, tuple(urls.split()), checked_on, " ".join(rest))
         )
