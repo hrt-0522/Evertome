@@ -47,7 +47,7 @@ from evertome.generation.application.reports import (
 )
 from evertome.generation.application.review_returns import describe
 from evertome.generation.application.services import paths_of, services_of, settings_of
-from evertome.generation.application.site import quality
+from evertome.generation.application.site import listing_versions, quality
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.models import RoleModels
 from evertome.generation.domain.node_notes import noted
@@ -241,6 +241,7 @@ def content_prompt(node_context: NodeContext) -> str:
         + "\n組み立て時の教材指摘（本文と照合）："
         + str(node_context.context.get("practice_errors", []))
         + quality.instructions(node_context.context.get("measurements", {}), design)
+        + listing_versions.section(paths_of(node_context), [chapter_id])
         + "\n".join(
             x
             for x in node_context.context.get("gate_problems", [])
@@ -260,6 +261,7 @@ def citation_prompt(node_context: NodeContext) -> str:
             recheck_of(node_context, "citations"),
         )
         + request_prompt(node_context)
+        + listing_versions.section(paths_of(node_context), [chapter_id])
         + ("\n" + quality.CITATION_SCOPE if node_context.context.get("measurements") else "")
     )
 

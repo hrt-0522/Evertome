@@ -34,7 +34,7 @@ from evertome.generation.application.phases.revise.schemas import (
 )
 from evertome.generation.application.reports import WriterReport, schema_titled
 from evertome.generation.application.services import paths_of, services_of
-from evertome.generation.application.site import quality
+from evertome.generation.application.site import listing_versions, quality
 from evertome.generation.domain.evidence import fingerprint
 from evertome.generation.domain.models import PRODUCTION, RoleModels
 from evertome.generation.domain.node_notes import noted
@@ -182,8 +182,12 @@ def fixer_report(node_context: NodeContext) -> dict[str, Any] | None:
     return rounds_of(node_context).round_file(item_id, attempt, round_number, "fixer")
 
 
+def runs_section(node_context: NodeContext) -> str:
+    return listing_versions.section(paths_of(node_context), node_context.context["pages"])
+
+
 def content_prompt(node_context: NodeContext) -> str:
-    return prompts.content_review_prompt(
+    prompt = prompts.content_review_prompt(
         node_context.context["requirements"],
         design_of(node_context),
         item_of(node_context),
@@ -192,10 +196,11 @@ def content_prompt(node_context: NodeContext) -> str:
         fixer_report(node_context),
         previous_review(node_context, "content"),
     ) + quality.instructions(node_context.context.get("measurements", {}), design_of(node_context))
+    return prompt + runs_section(node_context)
 
 
 def citation_prompt(node_context: NodeContext) -> str:
-    return prompts.citation_review_prompt(
+    prompt = prompts.citation_review_prompt(
         node_context.context["requirements"],
         design_of(node_context),
         item_of(node_context),
@@ -203,6 +208,7 @@ def citation_prompt(node_context: NodeContext) -> str:
         fixer_report(node_context),
         previous_review(node_context, "citations"),
     ) + ("\n" + quality.CITATION_SCOPE if node_context.context.get("measurements") else "")
+    return prompt + runs_section(node_context)
 
 
 def make_review_handler(name: str):
