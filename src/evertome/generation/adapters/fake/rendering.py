@@ -38,6 +38,11 @@ class SimulatedRenderer:
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         return []
 
+    def run_versions(
+        self, versions: list[str], policy: str, examples: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        return []
+
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         target = paths.stylesheet_path
         target.parent.mkdir(parents=True, exist_ok=True)

@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from evertome.generation.adapters.rendering import python_versions
 from evertome.generation.domain.layout import BookPaths
 
 TAILWIND_VERSION = "v3.4.17"
@@ -120,6 +121,11 @@ class BrowserRenderer:
             return ["掲載例の検査が制限時間を超えました"]
         except (subprocess.CalledProcessError, ValueError) as exc:
             return [f"掲載例の検査環境を確認してください {str(exc)[-200:]}"]
+
+    def run_versions(
+        self, versions: list[str], policy: str, examples: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        return python_versions.run_versions(versions, policy, examples)
 
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         import pytailwindcss

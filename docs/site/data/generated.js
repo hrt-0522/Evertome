@@ -10656,7 +10656,7 @@ window.TC_DOCS.generated = {
         "type": "string"
        },
        "waiting": {
-        "description": "要確認のうち、章が直るのを待っているだけか（直れば自分で採用に戻る）",
+        "description": "要確認のうち、章が直るのを待っているだけか（直れば Evertome が続きを進める）",
         "title": "Waiting",
         "type": "boolean"
        }
@@ -20071,6 +20071,14 @@ window.TC_DOCS.generated = {
    "summary": "生成済みページを外部通信なしで操作し、画面の表示を宣言から独立に再計算する。"
   },
   {
+   "path": "evertome/generation/adapters/rendering/lesson_host.py",
+   "summary": "掲載コード 1 つを、決めた名前だけを渡して動かす台。選んだバージョンの Python が直接動かす。"
+  },
+  {
+   "path": "evertome/generation/adapters/rendering/python_versions.py",
+   "summary": "要件書のバージョンの Python を探し、掲載コードをそのバージョンで動かす（ADR 0131）。"
+  },
+  {
    "path": "evertome/generation/adapters/rendering/screenshot.py",
    "summary": "図の HTML を PNG にする（render.py が別のプロセスとして呼ぶ）。"
   },
@@ -20501,6 +20509,10 @@ window.TC_DOCS.generated = {
   {
    "path": "evertome/generation/application/site/lessons.py",
    "summary": "構造化した説明の印を、定義済みの静的教材に展開する。"
+  },
+  {
+   "path": "evertome/generation/application/site/listing_versions.py",
+   "summary": "要件書にある Python のバージョンで掲載コードを動かし、結果を検査役に渡す（ADR 0131）。"
   },
   {
    "path": "evertome/generation/application/site/listings.py",
@@ -21000,6 +21012,7 @@ window.TC_DOCS.generated = {
     "probe_learning(paths, chapter, cases)",
     "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
+    "run_versions(versions, policy, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],
@@ -21778,6 +21791,7 @@ window.TC_DOCS.generated = {
     "probe_learning(paths, chapter, cases)",
     "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
+    "run_versions(versions, policy, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],
@@ -21792,6 +21806,7 @@ window.TC_DOCS.generated = {
     "probe_learning(paths, chapter, cases)",
     "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
+    "run_versions(versions, policy, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],
@@ -21825,6 +21840,7 @@ window.TC_DOCS.generated = {
     "probe_learning(paths, chapter, cases)",
     "probe_stages(paths, chapter, cases, pictures)",
     "verify_programs(worker, examples)",
+    "run_versions(versions, policy, examples)",
     "build_stylesheet(paths)",
     "render_figures(paths, sources)"
    ],

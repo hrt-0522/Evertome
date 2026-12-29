@@ -7,7 +7,7 @@
 import re
 from typing import Any, Literal
 
-from evertome.generation.application.revisions import revision_json
+from evertome.generation.application.revisions import revision_list
 from evertome.generation.application.services import BookServices
 from evertome.generation.domain.book import ChapterProgress
 
@@ -132,7 +132,7 @@ def chapter_detail(services: BookServices, chapter_id: str) -> dict[str, Any] | 
     return {
         "chapter": chapter_json(services, chapter),
         "rounds": rounds_json(services, chapter_id),
-        "revisions": [
-            revision_json(item) for item in services.revisions.items() if chapter_id in item.pages
-        ],
+        "revisions": revision_list(
+            services, [item for item in services.revisions.items() if chapter_id in item.pages]
+        ),
     }

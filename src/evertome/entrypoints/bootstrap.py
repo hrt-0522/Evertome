@@ -111,6 +111,11 @@ class BookRenderer:
     def verify_programs(self, worker: str, examples: list[dict[str, Any]]) -> list[str]:
         return self.chosen().verify_programs(worker, examples)
 
+    def run_versions(
+        self, versions: list[str], policy: str, examples: list[dict[str, Any]]
+    ) -> list[dict[str, Any]]:
+        return self.chosen().run_versions(versions, policy, examples)
+
     def build_stylesheet(self, paths: BookPaths) -> list[str]:
         return self.chosen().build_stylesheet(paths)
 
