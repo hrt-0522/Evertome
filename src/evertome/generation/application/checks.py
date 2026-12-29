@@ -17,7 +17,7 @@ from typing import Any
 
 from evertome.generation.application.assets import placed_files, required_assets
 from evertome.generation.application.services import BookServices
-from evertome.generation.application.site import listings, quality
+from evertome.generation.application.site import listing_versions, listings, quality
 from evertome.generation.application.site.appendix import ALL_REFERENCES_MARKER
 from evertome.generation.application.site.pages import CITATION, build_all_pages, read_references
 from evertome.generation.application.site.rebuild import rebuild_site
@@ -348,6 +348,7 @@ def check_chapter(
     video_builder: VideoBuilder | None = None,
     *,
     save_measurements: bool = False,
+    requirements: dict[str, Any] | None = None,
 ) -> list[str]:
     """機械で確かめられる条件をすべて見て、不合格の理由を返す（空なら合格）。
 
@@ -365,7 +366,11 @@ def check_chapter(
     page_html, build_problems = build_site(paths, design, chapter_id, video_builder)
     problems += build_problems
     if not build_problems:
-        problems += listings.verify(paths, chapter_id, plan.detail, renderer)
+        wrong = listings.verify(paths, chapter_id, plan.detail, renderer)
+        # 読者の画面で動かない例は、先にそれを直す（ほかのバージョンでも同じ指摘が並ぶだけ）
+        problems += wrong or listing_versions.verify(
+            paths, chapter_id, plan.detail, requirements or {}, renderer
+        )
     problems += renderer.build_stylesheet(paths)
     if not build_problems:
         problems += quality.measure_stages(
@@ -411,6 +416,7 @@ def machine_check(
         services.renderer,
         services.video_builder,
         save_measurements=save_measurements,
+        requirements=services.intake.latest(),
     )
 
 
