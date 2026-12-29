@@ -7,6 +7,7 @@
 from typing import Any
 
 from evertome.generation.application.prompts import (
+    CHECK_FORM,
     FIGURE_RULES,
     STYLE_RULES,
     book_context,
@@ -138,7 +139,7 @@ def finisher_prompt(
             "## 手順\n\n"
             "1. 指摘を 1 件ずつ、該当する原稿（`manuscript/<ページ>/draft.html`）か図（`figures/*.html`）を開いて直す。直すのは指摘の箇所だけ。\n"
             "2. 直すと意味が変わってしまう、指摘が誤っている、と判断したものは直さず、results に理由を書く。\n"
-            f"3. 直した章ごとに機械の検査を動かす：`{check_command} <章>`。直しで新しく出た問題はなくす。\n"
+            f"3. 直した章ごとに機械の検査を動かす：`{check_command} <章>`。直しで新しく出た問題はなくす。{CHECK_FORM}\n"
             "4. 指摘の 1 件ごとの結果を返す。",
             "## done にしてよいもの\n\n"
             "done=true は、この回の終わりに、該当するファイルを Read か Grep で開き、指摘の箇所が fix のとおりになっているのを自分の目で確かめたものだけにする。"
