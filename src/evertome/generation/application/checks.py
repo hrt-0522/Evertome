@@ -369,7 +369,12 @@ def check_chapter(
         wrong = listings.verify(paths, chapter_id, plan.detail, renderer)
         # 読者の画面で動かない例は、先にそれを直す（ほかのバージョンでも同じ指摘が並ぶだけ）
         problems += wrong or listing_versions.verify(
-            paths, chapter_id, plan.detail, requirements or {}, renderer
+            paths,
+            chapter_id,
+            plan.detail,
+            requirements or {},
+            renderer,
+            save=save_measurements,
         )
     problems += renderer.build_stylesheet(paths)
     if not build_problems:
