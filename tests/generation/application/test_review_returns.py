@@ -160,7 +160,9 @@ async def test_bounded_returns_reopen_and_approval_chain(book, run_plan, monkeyp
         assert not plan_evidence(last, report, [a for a in rows if a["run"] != plan["run"]])
     assert not plan_evidence(dict(last, parent=last["design"]), report, rows)
     assert not plan_evidence(dict(last, parent="unrelated"), report, rows)
-    assert not plan_evidence(dict(last, run=plans[0]["run"]), report, rows)
+    # 同じ秒に動いた計画の並びは決まらないので、順番ではなく番号で別の計画を選ぶ
+    other = next(p for p in plans if p["run"] != last["run"])
+    assert not plan_evidence(dict(last, run=other["run"]), report, rows)
 
 
 async def test_outline_and_detail_roles_and_reinspection(book, run_plan):
