@@ -71,6 +71,7 @@ def part_prompt(node_context: NodeContext) -> str:
         group["title"],
         group["pages"],
         ledger_text(node_context),
+        services_of(node_context).revisions.items(),
     )
 
 
@@ -89,6 +90,7 @@ def cross_prompt(node_context: NodeContext) -> str:
         design_of(node_context),
         part_reviews,
         ledger_text(node_context),
+        services_of(node_context).revisions.items(),
     )
 
 
