@@ -367,8 +367,8 @@ def check_chapter(
     problems += build_problems
     if not build_problems:
         wrong = listings.verify(paths, chapter_id, plan.detail, renderer)
-        # 読者の画面で動かない例は、先にそれを直す（ほかのバージョンでも同じ指摘が並ぶだけ）
-        problems += wrong or listing_versions.verify(
+        # 読者の画面で動かない例も、動かした記録は残す（検査役に「動かしていない」と見せない）
+        others = listing_versions.verify(
             paths,
             chapter_id,
             plan.detail,
@@ -376,6 +376,7 @@ def check_chapter(
             renderer,
             save=save_measurements,
         )
+        problems += wrong or others  # 先に直すほうだけを出す（同じ指摘を並べない）
     problems += renderer.build_stylesheet(paths)
     if not build_problems:
         problems += quality.measure_stages(
