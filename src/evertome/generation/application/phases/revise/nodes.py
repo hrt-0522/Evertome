@@ -290,6 +290,7 @@ def record_unrewritten(node_context: NodeContext) -> NodeResult:
             **noted("revise_rewrite_next", item=item.id, chapter=chapter_id, reason=short(reason)),
         )
     restore_chapter(services.paths, services.files, chapter_id, base_attempt or attempt)
+    returns.follow_materials(services, [chapter_id])
     returns.recover_revision(services, context)
     rebuild_pages(services)
     record_version(
@@ -356,6 +357,7 @@ def record_fixed(node_context: NodeContext) -> NodeResult:
     item = services.revisions.finish(
         context["revision_id"], True, "機械の検査と 2 つの検査役に合格", MAX_ATTEMPTS
     )
+    returns.follow_materials(services, item.pages)
     data = rounds_of(node_context).round_file(
         item.id, int(context["attempt"]), int(context["round"]), "fixer"
     )
