@@ -73,13 +73,17 @@ def verify(
     detail: dict[str, Any],
     requirements: dict[str, Any],
     runner: VersionRunner,
+    *,
+    save: bool = False,
 ) -> list[str]:
     """掲載コードを要件書のバージョンごとに動かして記録し、設計の出力と違うものを返す。
 
-    listings.expand が本文・コードファイル・構文の制限を確かめたあとに呼ぶ。
+    listings.expand が本文・コードファイル・構文の制限を確かめたあとに呼ぶ。記録を書く・消すのは
+    正式な検査（save）だけ。章コマンドはエージェントが動かすので、write/ の中を変えない。
     """
     target = record_path(paths, chapter)
-    target.unlink(missing_ok=True)
+    if save:
+        target.unlink(missing_ok=True)
     specs = [
         spec
         for item in detail.get("listings") or []
@@ -102,7 +106,7 @@ def verify(
                     f"教材 {chapter} {run['file']} を Python {record['actual']} で動かすと、"
                     f"設計の出力と一致しない。{actual}"
                 )
-    if records:
+    if save and records:
         files = {file: stamp(paths, chapter, file) for file in expected}
         write_json_atomic(
             target, dict(at=now_iso(), versions=records, skipped=skipped, files=files)
