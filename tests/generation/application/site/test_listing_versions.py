@@ -1,7 +1,12 @@
 """要件書にある Python のバージョンすべてで掲載コードを動かし、検査役に記録を渡す（#742）。"""
 
-import pytest
+import json
 
+import pytest
+from lesson_fixtures import lesson
+
+from evertome.generation.adapters.fake.rendering import SimulatedRenderer
+from evertome.generation.application import checks
 from evertome.generation.application.site import listing_versions
 from evertome.generation.domain.layout import BookPaths
 
@@ -47,7 +52,7 @@ DETAIL = dict(
 
 
 def check(paths, runner, requirements=REQUIREMENTS):
-    return listing_versions.verify(paths, "ch01", DETAIL, requirements, runner)
+    return listing_versions.verify(paths, "ch01", DETAIL, requirements, runner, save=True)
 
 
 def test_only_python_versions_are_read_from_the_requirements():
@@ -99,3 +104,41 @@ def test_records_of_changed_code_are_not_shown(paths):
     check(paths, Runner())
     (paths.code_dir / "ch01/queue.py").write_text("print(3 + 6)\n")
     assert "期待した出力と一致（" not in listing_versions.section(paths, ["ch01"])
+
+
+@pytest.mark.parametrize("save", [False, True])
+def test_only_the_official_check_changes_the_records(tmp_path, save):
+    """エージェントが動かす章コマンドは、同じ誤りを見つけるが、write/ の中を変えない（#750）。"""
+
+    class Other(SimulatedRenderer):
+        run_versions = Runner(stdout="10\n").run_versions
+
+    services = lesson(tmp_path)
+    paths = services.paths
+    path = paths.design_dir / "v001.json"
+    design = json.loads(path.read_text())
+    design["parts"][0]["chapters"][0]["listings"] = [dict(file="queue.py", stdout="9")]
+    draft = paths.draft_path("ch01")
+    text = draft.read_text().replace("<!--material:1.1:1-->", "<p>queue.py</p>")
+    draft.write_text(text + "<pre><code>print(3 * 3)</code></pre>")
+    code = paths.code_dir / "ch01/queue.py"
+    code.parent.mkdir(parents=True, exist_ok=True)
+    code.write_text("print(3 * 3)\n")
+    record = listing_versions.record_path(paths, "ch01")
+    record.parent.mkdir(parents=True)
+    record.write_text("前の正式な検査の記録")
+    before = {p: p.read_bytes() for p in paths.write_dir.rglob("*") if p.is_file()}
+
+    problems = checks.check_chapter(
+        paths,
+        services.files,
+        design,
+        "ch01",
+        [],
+        Other(),
+        save_measurements=save,
+        requirements=REQUIREMENTS,
+    )
+    assert any("Python 3.15.3 で動かすと" in problem for problem in problems), problems
+    after = {p: p.read_bytes() for p in paths.write_dir.rglob("*") if p.is_file()}
+    assert (after != before) is save
