@@ -10,9 +10,9 @@ from typing import Any
 from evertome.generation.application.checks import ChapterPlan
 from evertome.generation.application.prompts import (
     ALIGN_FIXES,
+    CHECK_FORM,
     CITATION_ERRORS,
     CITATION_IMPROVEMENTS,
-    CHECK_FORM,
     CONTENT_ERRORS,
     CONTENT_IMPROVEMENTS,
     FIGURE_RULES,
