@@ -4,9 +4,11 @@
 章をまたぐ揃い（表記・用語・言い回し・図）を整え、食い違いを人に回す（docs/design/overview.md）。
 """
 
+from collections.abc import Sequence
 from typing import Any
 
 from evertome.generation.application.prompts import (
+    CHECK_FORM,
     FIGURE_RULES,
     STYLE_RULES,
     book_context,
@@ -14,6 +16,7 @@ from evertome.generation.application.prompts import (
     json_block,
     materials_section,
 )
+from evertome.generation.domain.revisions import RevisionItem
 
 KINDS = """## 指摘の種類
 
@@ -39,12 +42,42 @@ def pages_list(pages: list[dict[str, str]]) -> str:
     )
 
 
+KNOWN_LIMIT = 60
+
+
+def known_items_section(items: Sequence[RevisionItem], pages: list[str] | None) -> str:
+    """このページに関わる、待っている項目と見送った項目（pages が None なら本全体）。"""
+
+    def line(item: RevisionItem) -> str:
+        reason = item.history[-1].note if item.status == "declined" and item.history else ""
+        return f"- {item.id}（{'、'.join(item.pages)}）{item.problem[:160]}" + (
+            f"：見送った理由 {reason[:160]}" if reason else ""
+        )
+
+    related = [item for item in items if pages is None or set(pages) & set(item.pages)]
+    waiting = [i for i in related if i.status in ("candidate", "accepted", "fixing", "needs_human")]
+    declined = [item for item in related if item.status == "declined"]
+    if not waiting and not declined:
+        return ""
+    return "\n\n".join(
+        [
+            "## もう記録してある指摘\n\n"
+            "前の仕上げや読者から届き、修正のフェーズで直すのを待っているものと、確かめて見送ったもの。"
+            "同じ問題は findings に入れない。待っている項目に入っていない場所に同じ問題があるときと、"
+            "見送った理由が今の原稿に当てはまらないときだけ、項目の番号と違いを problem に書いて入れる。",
+            "### 待っている\n\n" + ("\n".join(map(line, waiting[-KNOWN_LIMIT:])) or "（なし）"),
+            "### 見送った\n\n" + ("\n".join(map(line, declined[-KNOWN_LIMIT:])) or "（なし）"),
+        ]
+    )
+
+
 def part_review_prompt(
     requirements: dict[str, Any],
     design: dict[str, Any],
     group_title: str,
     pages: list[dict[str, str]],
     ledger_text: str,
+    known: Sequence[RevisionItem] = (),
 ) -> str:
     return "\n\n".join(
         [
@@ -55,6 +88,7 @@ def part_review_prompt(
             "原稿に参考文献の節はありません。参考文献は `manuscript/<章>/references.tsv` にあり、ページを組むときに章末へ並べるので、節がないことは指摘しません。",
             materials_section(design, [page["id"] for page in pages]),
             KINDS,
+            known_items_section(known, [page["id"] for page in pages]),
             "## 決めごと台帳（本全体でぶれてはいけないこと）\n\n" + ledger_text,
             book_context(requirements, design),
             "## 返すもの（構造化した出力）\n\n"
@@ -73,6 +107,7 @@ def cross_review_prompt(
     design: dict[str, Any],
     part_reviews: list[dict[str, Any]],
     ledger_text: str,
+    known: Sequence[RevisionItem] = (),
 ) -> str:
     summaries = [
         {"part": review["title"], "part_summary": review.get("part_summary", [])}
@@ -89,6 +124,7 @@ def cross_review_prompt(
             "3. 確かめて食い違っていたものだけを findings にする。部の中の指摘は、もう 1 段目で出ているので繰り返さない。",
             materials_section(design, design_pages(design)),
             KINDS,
+            known_items_section(known, None),
             "## 決めごと台帳\n\n" + ledger_text,
             book_context(requirements, design),
             "## 返すもの（構造化した出力）\n\n- summary\n- findings：部をまたぐ指摘\n- limitations：確かめられなかったこと",
@@ -138,7 +174,7 @@ def finisher_prompt(
             "## 手順\n\n"
             "1. 指摘を 1 件ずつ、該当する原稿（`manuscript/<ページ>/draft.html`）か図（`figures/*.html`）を開いて直す。直すのは指摘の箇所だけ。\n"
             "2. 直すと意味が変わってしまう、指摘が誤っている、と判断したものは直さず、results に理由を書く。\n"
-            f"3. 直した章ごとに機械の検査を動かす：`{check_command} <章>`。直しで新しく出た問題はなくす。\n"
+            f"3. 直した章ごとに機械の検査を動かす：`{check_command} <章>`。直しで新しく出た問題はなくす。{CHECK_FORM}\n"
             "4. 指摘の 1 件ごとの結果を返す。",
             "## done にしてよいもの\n\n"
             "done=true は、この回の終わりに、該当するファイルを Read か Grep で開き、指摘の箇所が fix のとおりになっているのを自分の目で確かめたものだけにする。"

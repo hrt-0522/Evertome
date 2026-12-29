@@ -106,13 +106,8 @@ def test_records_of_changed_code_are_not_shown(paths):
     assert "期待した出力と一致（" not in listing_versions.section(paths, ["ch01"])
 
 
-@pytest.mark.parametrize("save", [False, True])
-def test_only_the_official_check_changes_the_records(tmp_path, save):
-    """エージェントが動かす章コマンドは、同じ誤りを見つけるが、write/ の中を変えない（#750）。"""
-
-    class Other(SimulatedRenderer):
-        run_versions = Runner(stdout="10\n").run_versions
-
+def listed_chapter(tmp_path):
+    """掲載コードが 1 本ある章。"""
     services = lesson(tmp_path)
     paths = services.paths
     path = paths.design_dir / "v001.json"
@@ -124,6 +119,18 @@ def test_only_the_official_check_changes_the_records(tmp_path, save):
     code = paths.code_dir / "ch01/queue.py"
     code.parent.mkdir(parents=True, exist_ok=True)
     code.write_text("print(3 * 3)\n")
+    return services, design
+
+
+@pytest.mark.parametrize("save", [False, True])
+def test_only_the_official_check_changes_the_records(tmp_path, save):
+    """エージェントが動かす章コマンドは、同じ誤りを見つけるが、write/ の中を変えない（#750）。"""
+
+    class Other(SimulatedRenderer):
+        run_versions = Runner(stdout="10\n").run_versions
+
+    services, design = listed_chapter(tmp_path)
+    paths = services.paths
     record = listing_versions.record_path(paths, "ch01")
     record.parent.mkdir(parents=True)
     record.write_text("前の正式な検査の記録")
@@ -142,3 +149,29 @@ def test_only_the_official_check_changes_the_records(tmp_path, save):
     assert any("Python 3.15.3 で動かすと" in problem for problem in problems), problems
     after = {p: p.read_bytes() for p in paths.write_dir.rglob("*") if p.is_file()}
     assert (after != before) is save
+
+
+def test_a_mismatch_in_the_reader_page_is_still_recorded(tmp_path):
+    """読者の画面で出力が違っても、動かしたことは検査役に見せる。理由は先の 1 種類だけ（#759）。"""
+
+    class Other(SimulatedRenderer):
+        run_versions = Runner(stdout="10\n").run_versions
+
+        def verify_programs(self, worker, examples):
+            return ["queue.py の出力が不一致"]
+
+    services, design = listed_chapter(tmp_path)
+    problems = checks.check_chapter(
+        services.paths,
+        services.files,
+        design,
+        "ch01",
+        [],
+        Other(),
+        save_measurements=True,
+        requirements=REQUIREMENTS,
+    )
+    assert any("queue.py の出力が不一致" in problem for problem in problems)
+    assert not any("で動かすと" in problem for problem in problems)
+    shown = listing_versions.section(services.paths, ["ch01"])
+    assert "Python 3.15.3" in shown and "一致しない：queue.py" in shown
