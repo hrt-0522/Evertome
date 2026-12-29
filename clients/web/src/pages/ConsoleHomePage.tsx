@@ -43,6 +43,16 @@ function MoreLink({ link, label }: { link: PageLink; label: string }) {
   );
 }
 
+/** まだ読めていない（#737）。0 件や「ありません」と読み違えないように、読めた結果とは別に出す。 */
+function Unread({ error }: { error: string | null }) {
+  const { t } = useTranslation();
+  return (
+    <p className={`text-[13px] ${error ? "text-destructive" : "text-muted-foreground"}`}>
+      {error ?? t("common.loading")}
+    </p>
+  );
+}
+
 /**
  * Console Home（#515、ADR 0100）。AWS のコンソールのホームにならい、全部の本と 4 つの基盤の今を 1 枚で見せ、
  * 気になるところから中へ入れるようにする。決め方はサーバー（状態・トレース・実行）で、ここは並べるだけ。
@@ -51,10 +61,12 @@ export function ConsoleHomePage() {
   const { t } = useTranslation();
   const [now] = useState(() => new Date());
   const yesterday = localDay(new Date(now.getTime() - 24 * 60 * 60 * 1000));
-  const { data: status } = useStatus();
+  const statusQuery = useStatus();
+  const status = statusQuery.data;
   const { data: books } = useBooks();
   const traces = useTraces(null, { since: yesterday });
-  const { data: usage } = useDailyUsage(now);
+  const usageQuery = useDailyUsage(now);
+  const usage = usageQuery.data;
 
   const rows = status?.items ?? [];
   const summary = statusSummary(rows);
@@ -66,21 +78,28 @@ export function ConsoleHomePage() {
   const recent = recentBooks().filter((id) => progress.has(id));
   const nameOf = new Map((books ?? []).map((book) => [book.book.id, book.book.name]));
 
+  const unread = "…";
   const platformLines: Record<Platform, string[]> = {
-    generation: [
-      t("home.generation.running", { count: summary.running }),
-      t("home.generation.setAside", { count: summary.setAside }),
-    ],
+    generation: status
+      ? [
+          t("home.generation.running", { count: summary.running }),
+          t("home.generation.setAside", { count: summary.setAside }),
+        ]
+      : [unread],
     evaluation: [t("home.evaluation.byBook")],
-    observability: [
-      t("home.observability.traces", { count: traces.items?.length ?? 0 }),
-      t("home.observability.problems", { count: problems.length }),
-    ],
-    delivery: [
-      t("home.delivery.published", { count: delivery.published }),
-      t("home.delivery.withChanges", { count: delivery.withChanges }),
-      t("home.delivery.backupBehind", { count: delivery.backupBehind }),
-    ],
+    observability: traces.items
+      ? [
+          t("home.observability.traces", { count: traces.items.length }),
+          t("home.observability.problems", { count: problems.length }),
+        ]
+      : [unread],
+    delivery: status
+      ? [
+          t("home.delivery.published", { count: delivery.published }),
+          t("home.delivery.withChanges", { count: delivery.withChanges }),
+          t("home.delivery.backupBehind", { count: delivery.backupBehind }),
+        ]
+      : [unread],
   };
 
   return (
@@ -105,27 +124,27 @@ export function ConsoleHomePage() {
           icon={Loader}
           accent="cyan"
           label={t("home.kpi.running")}
-          value={`${summary.running} / ${summary.total}`}
-          sub={t("home.kpi.runningSub", { total: summary.total })}
+          value={status ? `${summary.running} / ${summary.total}` : unread}
+          sub={status ? t("home.kpi.runningSub", { total: summary.total }) : undefined}
         />
         <StatCard
           icon={UserRound}
           accent="amber"
           label={t("home.kpi.yourTurn")}
-          value={String(status?.your_turn ?? 0)}
+          value={status ? String(status.your_turn) : unread}
         />
         <StatCard
           icon={CircleX}
           accent="rose"
           label={t("home.kpi.problems")}
-          value={String(problems.length)}
-          sub={t("home.kpi.setAside", { count: summary.setAside })}
+          value={traces.items ? String(problems.length) : unread}
+          sub={status ? t("home.kpi.setAside", { count: summary.setAside }) : undefined}
         />
         <StatCard
           icon={Coins}
           accent="violet"
           label={t("home.kpi.cost")}
-          value={formatUsd(month)}
+          value={usage ? formatUsd(month) : unread}
           sub={t("home.kpi.costNote")}
         />
       </div>
@@ -136,7 +155,9 @@ export function ConsoleHomePage() {
             title={t("home.yourTurn")}
             actions={<MoreLink link={statusLink({ wait: "person" })} label={SHELL_LABELS.status} />}
           >
-            {summary.yourTurn.length === 0 ? (
+            {!status ? (
+              <Unread error={statusQuery.error} />
+            ) : summary.yourTurn.length === 0 ? (
               <p className="text-muted-foreground text-[13px]">{t("home.noYourTurn")}</p>
             ) : (
               <ul className="divide-border divide-y">
@@ -163,7 +184,9 @@ export function ConsoleHomePage() {
             )}
           </Panel>
           <Panel title={t("home.active")} actions={<MoreLink link={booksLink()} label={SHELL_LABELS.books} />}>
-            {summary.active.length === 0 ? (
+            {!status ? (
+              <Unread error={statusQuery.error} />
+            ) : summary.active.length === 0 ? (
               <p className="text-muted-foreground text-[13px]">{t("home.noActive")}</p>
             ) : (
               <ul className="divide-border divide-y">
@@ -207,7 +230,9 @@ export function ConsoleHomePage() {
             title={t("home.problems")}
             actions={<MoreLink link={tracesLink({ since: yesterday })} label={SHELL_LABELS.traces} />}
           >
-            {problems.length === 0 ? (
+            {!traces.items ? (
+              <Unread error={traces.error} />
+            ) : problems.length === 0 ? (
               <p className="text-muted-foreground text-[13px]">{t("home.noProblems")}</p>
             ) : (
               <ul className="divide-border divide-y">
