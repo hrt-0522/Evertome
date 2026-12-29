@@ -22,6 +22,12 @@ FILE_WRITING_TOOLS = {
     "NotebookEdit": "notebook_path",
 }
 
+SPACES = " \t\u3000"
+KEEP_SPACE = (
+    "直す前の文字列の末尾にある空白かタブが、書き換えると消えます。"
+    "空白やタブのあとの文字まで含めて、もう一度書き換えてください"
+)
+
 
 def deny(reason: str) -> dict[str, Any]:
     return {
@@ -35,6 +41,23 @@ def deny(reason: str) -> dict[str, Any]:
 
 def is_inside(path: Path, protected: Path) -> bool:
     return path == protected or protected in path.parents
+
+
+def lost_trailing_space(tool_name: str, tool_input: dict[str, Any]) -> bool:
+    """書き換えで、直す前の文字列の末尾にあった空白やタブが消えるか。
+
+    モデルは書き換えたあとの文字列の末尾の空白を落とすことがあり、表の区切りや語の間がつながる
+    （実際の本の記録では 12 回中 12 回）。文字列をまるごと消す直しは、わざとなので止めない。
+    """
+
+    def tail(text: str) -> str:
+        return text[len(text.rstrip(SPACES)) :]
+
+    edits = tool_input.get("edits") if tool_name == "MultiEdit" else [tool_input]
+    if tool_name not in ("Edit", "MultiEdit") or not isinstance(edits, list):
+        return False
+    pairs = [(str(e.get("old_string", "")), str(e.get("new_string", ""))) for e in edits]
+    return any(tail(old) and new and tail(new) != tail(old) for old, new in pairs)
 
 
 def skill_name_of(tool_input: dict[str, Any]) -> str | None:
@@ -100,6 +123,8 @@ class ToolHooks:
             self.skills_used.append(skill)
 
         reason = self.violation(tool_name, tool_input)
+        if reason is None and lost_trailing_space(tool_name, tool_input):
+            reason = KEEP_SPACE
         if reason is not None:
             span = self.tracer.start_span(
                 f"execute_tool {tool_name}",
