@@ -122,6 +122,34 @@ def stamp(s: BookServices, chapter: str) -> str:
     return digest(file_stamps(s.files.chapter_materials(chapter)))
 
 
+def follow_materials(s: BookServices, pages: list[str]) -> None:
+    """道具が原稿を戻した・直したあと、止まっている章の指紋を取り直す。人の手直しと取り違えない。"""
+    with s.lock.hold():
+        progress = s.progress.progress()
+        held = [
+            ch
+            for ch in (progress.pages() if progress else [])
+            if ch.id in pages and ch.status == "needs_human" and ch.review_return
+        ]
+        for ch in held:
+            ch.review_return["materials"] = stamp(s, ch.id)
+        if progress and held:
+            s.progress.save_progress(progress)
+
+
+def same_as_snapshot(s: BookServices, chapter: str) -> bool:
+    """いまの材料が、道具が取った「書く前の写し」のどれかと、中身まで同じか。"""
+    now: dict[Path, bytes] = {}
+    for path in s.files.chapter_materials(chapter):
+        for file in [path] if path.is_file() else path.rglob("*"):
+            if file.is_file():
+                now[file.relative_to(s.paths.root)] = file.read_bytes()
+    return bool(now) and any(
+        now == {f.relative_to(copy): f.read_bytes() for f in copy.rglob("*") if f.is_file()}
+        for copy in s.paths.rounds_dir(chapter).glob("*/before")
+    )
+
+
 def stopped(s: BookServices) -> bool:
     return (
         s.paths.stop_file.exists()
@@ -163,7 +191,10 @@ def unchanged(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
 
 
 def untouched(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
-    """要件・原稿・元の依頼が、章を止めたときのままか（設計のほかの章が変わったかは見ない）。"""
+    """要件・原稿・元の依頼が、章を止めたときのままか（設計のほかの章が変わったかは見ない）。
+
+    道具が書く前の写しに戻した原稿も、止めたときのままとみなす（指紋を取り直さなかった前の記録）。
+    """
     r = ch.review_return
     return bool(
         r
@@ -174,7 +205,7 @@ def untouched(s: BookServices, ch: ChapterProgress, design: Data) -> bool:
         )
         and current(s, design)
         and r["requirements"] == fingerprint(s.intake.latest())
-        and r["materials"] == stamp(s, ch.id)
+        and (r["materials"] == stamp(s, ch.id) or same_as_snapshot(s, ch.id))
     )
 
 
