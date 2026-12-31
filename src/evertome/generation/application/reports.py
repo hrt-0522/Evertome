@@ -28,6 +28,10 @@ class WriterReport(BaseModel):
         default_factory=list,
         description="設計書の誤りに気づいたら、その内容（直せないまま書いたこと）",
     )
+    removed_files: list[str] = Field(
+        default_factory=list,
+        description="要らなくなったコードのファイル（code/ch05/old.py の形）。受け取った道具が消す",
+    )
 
 
 class ReviewError(BaseModel):

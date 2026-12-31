@@ -22,6 +22,7 @@ from evertome.generation.application.prompts import (
     LISTING_REVIEW,
     PAGE_RULES,
     PRACTICE_PLACEMENT,
+    REMOVED_FILES,
     REVIEW_KINDS,
     STYLE_RULES,
     book_context,
@@ -58,7 +59,8 @@ WRITER_STEPS = """## 手順
 ).replace("{align_fixes}", ALIGN_FIXES)
 
 
-WRITER_RULES_TAIL = """## やってはいけないこと
+WRITER_RULES_TAIL = (
+    """## やってはいけないこと
 
 - 検査役を呼ぶこと。判定や進み具合のファイル（`write/` の下）、設計書（`design/`）、要件書（`requirements/`）を書き換えること（書き換えると、この周は無効になる）
 - この章以外の原稿・図・コードを書き換えること
@@ -70,7 +72,10 @@ WRITER_RULES_TAIL = """## やってはいけないこと
 - summary：この周にしたことの要約
 - decisions：設計書や要件書で決まっておらず、自分で決めたことと、その理由
 - ledger_candidates：この章で決めた、ほかの章でもぶれてはいけないこと（用語の書き方、定義、数値、製品のバージョン、API や関数の名前、命名の規則、表記）。台帳に既にあるものは書かない。avoid には、本文にそのまま出てはいけない揺れの文字列だけを書く（正しい書き方の一部になる文字列は書かない。機械の検査が本文から文字列で探すため）
-- plan_problems：設計書の誤りに気づいたら、その内容"""
+- plan_problems：設計書の誤りに気づいたら、その内容
+"""
+    + REMOVED_FILES
+)
 
 
 COVER_RULES = """## 表紙の本文を書くとき（今回の対象は章ではない）
@@ -269,6 +274,7 @@ CONTENT_STEPS = """## 読むもの
 
 ### コード（ある場合）
 - 名前が中身の分かるものか。本文とコードの動きが合っているか
+- 名前を変える前のファイルなど、本文・設計書・ほかのコードのどれも使っていないファイルが `code/` に残っていないか（残っていれば、消すファイルを挙げて誤りにする）
 - 実行したことを前提にした書き方（「出力は次のとおりです」）をしていないか
 
 ### 台帳の候補

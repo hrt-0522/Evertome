@@ -22,6 +22,7 @@ from evertome.generation.application.agents import (
     screen_edits,
     writer_tools,
 )
+from evertome.generation.application.chapter_code import remove_unused_code, unused_code_section
 from evertome.generation.application.phases.revise import prompts
 from evertome.generation.application.phases.revise.nodes import item_of, rounds_of
 from evertome.generation.application.phases.revise.schemas import (
@@ -129,6 +130,8 @@ def fixer_prompt(node_context: NodeContext) -> str:
         ROUNDS_PER_ATTEMPT,
         previous_results(node_context),
         check_command(),
+    ) + unused_code_section(
+        paths_of(node_context), design_of(node_context), node_context.context["pages"]
     )
 
 
@@ -138,6 +141,8 @@ def handle_fixer(node_context: NodeContext, report: WriterReport) -> NodeResult:
     rounds_of(node_context).save_round_file(
         item_id, attempt, round_number, "fixer", report.model_dump()
     )
+    pages = node_context.context["pages"]
+    remove_unused_code(paths_of(node_context), design_of(node_context), pages, report.removed_files)
     return NodeResult("done", updates={"error_streak": 0}, note=report.summary[:300])
 
 

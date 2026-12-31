@@ -19,6 +19,7 @@ from evertome.generation.application.prompts import (
     LISTING_REVIEW,
     PAGE_RULES,
     PRACTICE_PLACEMENT,
+    REMOVED_FILES,
     REVIEW_KINDS,
     STYLE_RULES,
     book_context,
@@ -105,7 +106,8 @@ FIXER_STEPS = """## 手順
 5. 報告を返す。""".replace("{align_fixes}", ALIGN_FIXES).replace("{check_form}", CHECK_FORM)
 
 
-FIXER_TAIL = """## やってはいけないこと
+FIXER_TAIL = (
+    """## やってはいけないこと
 
 - 直すページ以外の原稿・図・コードを書き換えること
 - 修正項目・判定・進み具合（`revise/`・`write/` の下）、設計書（`design/`）、要件書（`requirements/`）を書き換えること（書き換えると、この周は無効になる）
@@ -116,7 +118,10 @@ FIXER_TAIL = """## やってはいけないこと
 - summary：何をどう直したか（直さなかったなら、その理由）
 - decisions：判断したことと、その理由
 - ledger_candidates：直しで決めた、ほかの章でもぶれてはいけないこと（なければ空）
-- plan_problems：設計書の誤りに気づいたら、その内容"""
+- plan_problems：設計書の誤りに気づいたら、その内容
+"""
+    + REMOVED_FILES
+)
 
 
 def fixer_prompt(
