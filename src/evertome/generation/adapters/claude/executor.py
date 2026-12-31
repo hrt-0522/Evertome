@@ -2,6 +2,7 @@
 
 役の設定でセッションを動かし、次を確かめて結果の札を決める。
 - 利用枠の上限 → RateLimited を投げる（待つのは実行器）
+- ネットにつながらない → つながるまで待つ RateLimited を投げる（試行に数えない）
 - ログインが使えない → 人の対応待ちの RateLimited を投げる（試行に数えず、止めずに待って通知する。
   画面でトークンを入れ直せば、次に確かめたときに続きから動く）
 - 守るファイルが変わった → violated（フックで止められなかった書き換え）
@@ -32,7 +33,7 @@ from evertome.generation.adapters.claude.usage import usage_attributes
 from evertome.generation.domain.evidence import invocation
 from evertome.generation.domain.node_notes import note, noted
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
-from evertome.workflow.runtime.limits import RateLimited
+from evertome.workflow.runtime.limits import NETWORK, RateLimited
 from evertome.workflow.tracing import Span
 
 # ログインが使えないとき、確かめ直す間隔（入れ直してから動き出すまでの最長の待ち）
@@ -129,6 +130,8 @@ class AgentNodeExecutor:
                 retry_after_seconds=LOGIN_RETRY_SECONDS,
                 needs_person=True,
             )
+        if outcome.status == "error" and outcome.limit_type == NETWORK:
+            raise RateLimited(outcome.error_message or "つながらない", limit_type=NETWORK)
         if outcome.status == "unavailable":
             raise RateLimited(
                 outcome.error_message or outcome.result_text or "利用枠の上限",

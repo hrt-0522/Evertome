@@ -174,3 +174,16 @@ async def test_a_held_chapter_is_judged_after_others_are_replanned(book, run_pla
     design["parts"][0]["chapters"][1]["acceptance"].append("別の章だけの変更")
     assert review_returns.reopen(s, chapter, design)
     assert chapter.status == "todo" and review_returns.unchanged(s, chapter, design)
+
+
+def test_reviewers_get_the_list_of_every_check_to_return():
+    """返す教材の一覧がないと、直しに関係のない教材を省き、検査がはじめからやり直しになる（#773）。"""
+    practice = {"mode": "compare", "anchor": "待ち時間"}
+    point = {"practice": practice, "fallback": "表"}
+    section = {"id": "5.1", "points": [point, "説明だけ", point]}
+    chapter = {"chapter_id": "ch05", "quality_version": 2, "sections": [section]}
+    text = quality.instructions({"ch05": {}}, {"parts": [{"chapters": [chapter]}]})
+    listing = text[: text.index('{"ch05"')]
+    assert "全部で 2 件" in listing and "省かない" in listing
+    assert '- chapter="ch05" id="learn-5-1-1" anchor="待ち時間"' in listing
+    assert '- chapter="ch05" id="learn-5-1-3" anchor="待ち時間"' in listing

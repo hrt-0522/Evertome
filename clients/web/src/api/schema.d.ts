@@ -5481,7 +5481,7 @@ export interface components {
             updated_at: string;
             /**
              * Wait Code
-             * @description 待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）
+             * @description 待つわけの code（quota_reset・quota_unknown・blocked・network・retry_after・too_many_waits・too_far。#466）
              */
             wait_code: string | null;
             /**
@@ -5621,7 +5621,7 @@ export interface components {
             updated_at: string;
             /**
              * Wait Code
-             * @description 待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）
+             * @description 待つわけの code（quota_reset・quota_unknown・blocked・network・retry_after・too_many_waits・too_far。#466）
              */
             wait_code: string | null;
             /**
