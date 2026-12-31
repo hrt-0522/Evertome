@@ -77,6 +77,7 @@ class FixResult(ApiModel):
     done: bool
     note: str = Field(description="何をどう直したか。直さなかったなら理由")
     needs_code: bool = Field(default=False, exclude=True)
+    unseen: bool = Field(default=False, exclude=True)
 
 
 class FinisherReport(ApiModel):
