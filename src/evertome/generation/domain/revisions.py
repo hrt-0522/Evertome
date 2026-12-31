@@ -387,13 +387,25 @@ def release_stale_fixing(items: list[RevisionItem], *, now: str) -> list[str]:
 
 # 直すページの章が要確認なので、直さずに待たせた項目に付けるメモ
 HELD_NOTE = "設計・組立の未解決または原稿変更のため保留"
+# 直すうちに設計・組立の問題が見つかり、章を戻した項目に付けるメモ（章をまたぐ項目だけ。#783）
+RETURNED_NOTE = "設計・組立から直すため、章が直ったらもう一度確かめる"
 
 
 def is_held(item: RevisionItem) -> bool:
     """章が直るのを待っているか。直れば自分で採用に戻すので、人の番ではない。"""
     return (
-        item.status == "needs_human" and bool(item.history) and item.history[-1].note == HELD_NOTE
+        item.status == "needs_human"
+        and bool(item.history)
+        and item.history[-1].note in (HELD_NOTE, RETURNED_NOTE)
     )
+
+
+def wait_for_chapters(item: RevisionItem, *, now: str) -> bool:
+    """章を設計・組立に戻した項目を、章が直るまで待たせる。同じ理由で回り続けないよう 1 回だけ。"""
+    if item.status != "needs_human" or any(e.note == RETURNED_NOTE for e in item.history):
+        return False
+    touch(item, STATUS_LABELS[item.status], RETURNED_NOTE, now=now)
+    return True
 
 
 def release_held(items: list[RevisionItem], blocked: set[str], *, now: str) -> list[str]:

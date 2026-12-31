@@ -350,6 +350,7 @@ def recover_revision(s: BookServices, ctx: Data) -> None:
         progress = s.progress.progress()
         if not progress or progress.design_version != ctx["design_version"]:
             return
+        returned = False
         for ch in progress.chapters:
             if ch.id not in ctx["pages"] or awaiting_plan(ch):
                 continue
@@ -389,7 +390,11 @@ def recover_revision(s: BookServices, ctx: Data) -> None:
                 ),
             )
             ch.review_return["revision"] = ctx["revision_id"]
+            returned = True
         s.progress.save_progress(progress)
+        # 1 つの章の項目は、章の再検査で一緒に確かめて閉じる（resolve_revision）
+        if returned and len(ctx["pages"]) > 1:
+            s.revisions.wait_for_chapters(ctx["revision_id"])
 
 
 def protected(s: BookServices, ch: ChapterProgress, design: Data) -> bool:

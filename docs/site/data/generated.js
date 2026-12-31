@@ -21328,6 +21328,7 @@ window.TC_DOCS.generated = {
     "decline_stale_checks(current)",
     "next_accepted()",
     "release_stale_fixing()",
+    "wait_for_chapters(item_id)",
     "release_held(blocked)",
     "start_fixing(item_id, rewrite_attempt)",
     "finish(item_id, fixed, note, max_attempts)",

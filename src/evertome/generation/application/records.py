@@ -55,6 +55,7 @@ from evertome.generation.domain.revisions import (
     set_status_by_human,
     start_fixing,
     unjudged,
+    wait_for_chapters,
 )
 
 
@@ -269,6 +270,13 @@ class Revisions:
             if released:
                 self.save(items)
             return released
+
+    def wait_for_chapters(self, item_id: str) -> None:
+        """章を設計・組立に戻した項目を、章が直るまで待たせる。"""
+        with self.lock.hold():
+            items = self.items()
+            if wait_for_chapters(pick_item(items, item_id), now=now_iso()):
+                self.save(items)
 
     def release_held(self, blocked: set[str]) -> list[str]:
         """章を待たせていた項目のうち、待つ章がなくなったものを採用に戻す。"""
