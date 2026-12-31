@@ -259,7 +259,12 @@ def record_batch(paths: BookPaths, batch: list[dict[str, Any]], summary: str, re
     reported = {result["finding"]: result for result in results if result["finding"] in numbers}
     batch_results = [
         reported.get(number)
-        or {"finding": number, "done": False, "note": "仕上げエージェントの報告になかった"}
+        or {
+            "finding": number,
+            "done": False,
+            "note": "仕上げエージェントの報告になかった",
+            "unseen": True,
+        }
         for number in numbers
     ]
     data["batches"].append({"summary": summary, "findings": numbers})
@@ -282,7 +287,10 @@ def skip_batch(node_context: NodeContext) -> NodeResult:
         paths_of(node_context),
         batch,
         "",
-        [{"finding": finding["番号"], "done": False, "note": text_of(reason)} for finding in batch],
+        [
+            {"finding": finding["番号"], "done": False, "note": text_of(reason), "unseen": True}
+            for finding in batch
+        ],
     )
     return NodeResult(
         "set",
@@ -339,10 +347,13 @@ def write_report(node_context: NodeContext) -> NodeResult:
         {"name": path.stem, **(read_json(path) or {})}
         for path in sorted(reviews_dir(paths).glob("*.json"))
     ]
-    # 掲載コードは本文と一緒に直して動かし直すので、仕上げ役が気づいた分も修正に回す
-    needs_code = {r["finding"] for r in finisher.get("results", []) if r.get("needs_code")}
+    # 掲載コードは本文と一緒に直して動かし直すので、仕上げ役が気づいた分も修正に回す。
+    # セッションが落ちたなどで、だれも見ていない指摘も回す（判断して残したものは回さない）
+    to_revise = {
+        r["finding"] for r in finisher.get("results", []) if r.get("needs_code") or r.get("unseen")
+    }
     automatic = findings.get("automatic", [])
-    left = [finding for finding in automatic if finding["番号"] in needs_code]
+    left = [finding for finding in automatic if finding["番号"] in to_revise]
     item_ids = human_items(services, [*findings.get("human", []), *left])
     # 機械で確かめられる誤り（台帳に反する言い方、出典の URL の食い違いなど）は、
     # 採用の修正項目にする。修正のフェーズで、直すループが直す
