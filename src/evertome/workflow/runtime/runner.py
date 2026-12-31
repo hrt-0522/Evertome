@@ -32,7 +32,7 @@ from evertome.workflow.model import (
 )
 from evertome.workflow.model.validation import graphs_in_use
 from evertome.workflow.runtime.control import StopControl
-from evertome.workflow.runtime.limits import RateLimited, decide_wait
+from evertome.workflow.runtime.limits import NETWORK, RateLimited, decide_wait
 from evertome.workflow.runtime.lock import RunLock
 from evertome.workflow.runtime.notify import FileNotifier, Notifier
 from evertome.workflow.runtime.run_store import (
@@ -431,6 +431,8 @@ class Runner:
         record.wait_values = dict(decision.values)
         if decision.notify:
             waiting_for = "人の対応" if limited.needs_person else "利用枠の上限"
+            if limited.limit_type == NETWORK:
+                waiting_for = "ネットにつながらないの"
             self.notifier.notify(
                 f"{record.graph}：{waiting_for}で待っています",
                 f"{node_span.name} は "

@@ -10,6 +10,7 @@
 
 import dataclasses
 import json
+import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,6 +27,7 @@ from claude_agent_sdk import (
 
 from evertome.common.files import now_iso
 from evertome.generation.adapters.claude.login import LOGIN_NOTICE, AppLogin
+from evertome.workflow.runtime.limits import NETWORK
 
 # unauthenticated：ログインが使えない（未設定・期限切れ）。人がトークンを入れ直すまで動けない
 SessionStatus = Literal["ok", "unavailable", "unauthenticated", "error"]
@@ -37,6 +39,13 @@ UNAVAILABLE_API_STATUSES = {429, 529}
 # 受け取らないままこれで終わったら、章の誤りではなく動かす側の不調なので、待ってやり直す（#327）
 STARTUP_TIMEOUT_MESSAGE = "Control request timeout: initialize"
 STARTUP_LIMIT_TYPE = "startup"
+# サーバーに届かなかったときの結果の文（状態の番号は付かず、subtype は success のまま。#771）。
+# 応答が長すぎるなど、同じ書き出しで何度やっても直らないエラーとは分ける
+UNREACHABLE = re.compile(
+    r"^API Error: .*(reach the API|connect|timed out|network|socket"
+    r"|ENOTFOUND|EAI_AGAIN|ECONN|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH)",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -93,6 +102,15 @@ def login_failed(result: ResultMessage | None) -> bool:
     if result is None or not result.is_error or not isinstance(result.result, str):
         return False
     return result.result.startswith(LOGIN_FAILURE_PREFIXES)
+
+
+def unreachable(result: ResultMessage | None) -> bool:
+    return bool(
+        result is not None
+        and result.is_error
+        and result.api_error_status is None
+        and UNREACHABLE.search(result.result or "")
+    )
 
 
 def decide_status(
@@ -165,6 +183,8 @@ async def run_session(
                 limit_rejected = True
                 limit_type = STARTUP_LIMIT_TYPE
 
+    if limit_type is None and unreachable(result):
+        limit_type = NETWORK
     outcome = SessionOutcome(
         status=decide_status(result, limit_rejected, authentication_failed),
         log_path=log_path,

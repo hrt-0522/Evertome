@@ -6,11 +6,15 @@
 
 人の対応が要るとき（needs_person。例：ログインの入れ直し）は、決まった間隔（retry_after_seconds）で
 確かめ直し、1 回目から通知する。人が直せば、次に確かめたときに自動で続きから動く。
+
+ネットにつながらないとき（limit_type が NETWORK）は、回数で打ち切らず、短い間隔で確かめ直す。
 """
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Literal
+
+NETWORK = "network"  # AI のサーバーにつながらない
 
 
 class RateLimited(Exception):
@@ -37,6 +41,7 @@ class WaitPolicy:
     margin_seconds: int = 60  # 戻る時刻に足す余裕
     unknown_wait_seconds: int = 1800  # 戻る時刻が分からないときの最初の待ち
     unknown_wait_max_seconds: int = 4 * 3600  # 分からないときの待ちの上限（倍々に延ばす）
+    network_wait_seconds: int = 60  # ネットにつながらないとき、確かめ直すまでの間隔
     poll_seconds: int = 60  # 待っているあいだに時刻と停止の指示を確かめる間隔
     notify_wait_seconds: int = 3600  # これより長く待つときは通知する
     notify_consecutive: int = 6  # 同じノードで続けて動けなかったら通知する（以後この回数ごと）
@@ -70,6 +75,10 @@ def decide_wait(
         until = max(until, now + timedelta(seconds=policy.margin_seconds))
         reason = f"利用枠の上限（{limited.limit_type or '種類不明'}）。戻る時刻まで待つ"
         code, values = "quota_reset", {"limit_type": limited.limit_type or ""}
+    elif limited.limit_type == NETWORK:
+        until = now + timedelta(seconds=policy.network_wait_seconds)
+        reason = "ネットにつながらない。つながるまで待つ"
+        code, values = "network", {}
     elif limited.retry_after_seconds is not None:
         until = now + timedelta(seconds=limited.retry_after_seconds)
         reason = str(limited)
@@ -112,4 +121,6 @@ def decide_wait(
         or (consecutive > 0 and consecutive % policy.notify_consecutive == 0)
         or (limited.needs_person and consecutive == 1)
     )
+    if limited.limit_type == NETWORK:  # 何日も続くことがあるので、知らせるのは 1 度だけ
+        notify = consecutive == policy.notify_consecutive
     return WaitDecision("wait", until, reason, notify, code, values)

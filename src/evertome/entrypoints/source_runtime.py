@@ -25,7 +25,7 @@ from evertome.generation.domain.link_visits import LinkVisit
 from evertome.generation.domain.ports import DialogReply, DialogRequest
 from evertome.generation.domain.sources import Broker, Evidence, Policy
 from evertome.workflow.model import NodeContext, NodeResult, Registry, Role, as_node_result
-from evertome.workflow.runtime.limits import RateLimited
+from evertome.workflow.runtime.limits import NETWORK, RateLimited
 
 REASONS = {"denied": "許可外", "missing": "根拠不足", "unavailable": "取得失敗"}
 
@@ -375,6 +375,8 @@ class SourceRun:
     async def ask(self, ctx: NodeContext, role: Role, schema: dict, prompt: str) -> Any:
         self.check()
         outcome = await isolated(prompt, role.model, schema, ctx.run_dir)
+        if outcome.status == "error" and outcome.limit_type == NETWORK:
+            raise RateLimited("つながらない", limit_type=NETWORK)
         if outcome.status == "unavailable":
             raise RateLimited("利用枠の上限", outcome.limit_resets_at, outcome.limit_type)
         if outcome.status != "ok":
