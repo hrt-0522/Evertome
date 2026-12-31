@@ -90,7 +90,7 @@ class RunRecord(ApiModel):
     wait_reason: str | None = Field(default=None, description="待つわけ（日本語の文）")
     wait_code: str | None = Field(
         default=None,
-        description="待つわけの code（quota_reset・quota_unknown・blocked・retry_after・"
+        description="待つわけの code（quota_reset・quota_unknown・blocked・network・retry_after・"
         "too_many_waits・too_far。#466）",
     )
     wait_values: dict[str, str] = Field(default_factory=dict, description="待つわけの値")

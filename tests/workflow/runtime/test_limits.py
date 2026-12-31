@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 from evertome.workflow.runtime import RateLimited, WaitPolicy, decide_wait
+from evertome.workflow.runtime.limits import NETWORK
 
 NOW = datetime(2026, 11, 7, 1, 0, tzinfo=UTC)
 
@@ -77,3 +78,13 @@ def test_wait_reasons_carry_a_code_and_values():
     assert (many.code, many.values) == ("too_many_waits", {"count": "3"})
     far = decide_wait(policy, RateLimited("x", known + 7200), 1, NOW)
     assert (far.code, far.values) == ("too_far", {"hours": "1"})
+
+
+def test_a_lost_network_is_checked_every_minute_for_as_long_as_it_takes():
+    limited = RateLimited("つながらない", limit_type=NETWORK)
+    first = decide_wait(WaitPolicy(), limited, 1, NOW)
+    assert first.action == "wait" and seconds_until(first) == 60 and first.code == "network"
+    assert "ネット" in first.reason and "利用枠" not in first.reason and not first.notify
+    assert decide_wait(WaitPolicy(), limited, 6, NOW).notify
+    later = decide_wait(WaitPolicy(), limited, 600, NOW)
+    assert later.action == "wait" and seconds_until(later) == 60 and not later.notify

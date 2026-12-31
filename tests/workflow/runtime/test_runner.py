@@ -3,7 +3,7 @@ import json
 from support import FakeAgent, FakeClock, rate_limited
 
 from evertome.workflow.model import NodeResult
-from evertome.workflow.runtime import Runner, RunnerSettings, WaitPolicy
+from evertome.workflow.runtime import RateLimited, Runner, RunnerSettings, WaitPolicy
 
 
 class RecordingNotifier:
@@ -339,3 +339,15 @@ async def test_run_attributes_go_on_the_root_span(tmp_path, registry):
     spans = read_spans(tmp_path / "runs" / report.run_id)
     root = next(span for span in spans if span["parent_span_id"] is None)
     assert root["attributes"]["example.version"] == "abc"
+
+
+async def test_a_lost_network_waits_without_counting_and_says_why(tmp_path, registry):
+    clock = FakeClock()
+    notifier = RecordingNotifier()
+    lost = [RateLimited("つながらない", limit_type="network") for _ in range(8)]
+    agent = FakeAgent({"writer": [*lost, "done", "done"]})
+    report = await make_runner(tmp_path, registry, agent, clock, notifier).start("book")
+
+    assert report.status == "completed"
+    titles = [title for title, _ in notifier.messages]
+    assert titles == ["book：ネットにつながらないので待っています", "book：終わりました"]

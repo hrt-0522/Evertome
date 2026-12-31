@@ -1369,6 +1369,7 @@ export const ja = {
       quota_reset: "利用枠の上限（{{limit_type}}）。戻る時刻まで待つ",
       quota_unknown: "利用枠の上限（戻る時刻が不明）。間隔を延ばしながら待つ",
       blocked: "動けない（{{limit_type}}）。間隔を延ばしながら待つ",
+      network: "ネットにつながらない。つながるまで待つ",
       retry_after: "{{seconds}} 秒後にもう一度試す",
       too_many_waits: "{{count}} 回続けて動けなかった",
       too_far: "戻るのが {{hours}} 時間より先",

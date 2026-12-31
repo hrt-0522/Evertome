@@ -8370,7 +8370,7 @@
                 "type": "null"
               }
             ],
-            "description": "待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）",
+            "description": "待つわけの code（quota_reset・quota_unknown・blocked・network・retry_after・too_many_waits・too_far。#466）",
             "title": "Wait Code"
           },
           "wait_reason": {
@@ -8637,7 +8637,7 @@
                 "type": "null"
               }
             ],
-            "description": "待つわけの code（quota_reset・quota_unknown・blocked・retry_after・too_many_waits・too_far。#466）",
+            "description": "待つわけの code（quota_reset・quota_unknown・blocked・network・retry_after・too_many_waits・too_far。#466）",
             "title": "Wait Code"
           },
           "wait_reason": {

@@ -1414,6 +1414,7 @@ export const en: Messages = {
       quota_reset: "Usage limit reached ({{limit_type}}). Waiting until it resets",
       quota_unknown: "Usage limit reached (reset time unknown). Waiting with growing intervals",
       blocked: "Can't run ({{limit_type}}). Waiting with growing intervals",
+      network: "Can't reach the network. Waiting until it's back",
       retry_after: "Trying again in {{seconds}} seconds",
       too_many_waits: "Couldn't run {{count}} times in a row",
       too_far: "Resets more than {{hours}} hours from now",
