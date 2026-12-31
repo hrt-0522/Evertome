@@ -5,7 +5,11 @@ from generation.application.test_review_returns import run
 
 from evertome.entrypoints.bootstrap import open_book
 from evertome.generation.application.app import respond as simulated_respond
-from evertome.generation.application.chapter_code import remove_unused_code
+from evertome.generation.application.chapter_code import (
+    remove_unused_code,
+    unused_code,
+    unused_code_section,
+)
 from evertome.generation.domain.layout import BookPaths
 
 
@@ -81,3 +85,15 @@ async def test_writer_and_fixer_reports_remove_old_code(book, run_plan):
     assert not list((services.paths.code_dir / "ch01").glob("old_*"))
     assert set(prompts) == {"WriterReport", "RevisionFixerReport"}
     assert all("removed_files" in prompt for prompt in prompts.values())
+
+
+def test_unused_code_is_listed_for_the_writer(paths):
+    """もう新しいコードがある章でも、残っている古いコードに書く役が気づけるようにする。"""
+    folder = paths.code_dir / "ch05"
+    (folder / "remove_node.py").write_text("from shared import size\n", encoding="utf-8")
+    (folder / "shared.py").write_text("size = 1\n", encoding="utf-8")
+    assert unused_code(paths, design("node.py"), "ch05") == ["code/ch05/ex05.py"]
+    section = unused_code_section(paths, design("node.py"), ["ch05", "ch06"])
+    assert "- code/ch05/ex05.py" in section and "- code/ch06/ex06.py" in section
+    assert "removed_files" in section
+    assert unused_code_section(paths, design("node.py", "ex05.py"), ["ch05"]) == ""

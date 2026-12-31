@@ -30,7 +30,7 @@ from evertome.generation.application.agents import (
     writer_tools,
 )
 from evertome.generation.application.assets import assets_summary
-from evertome.generation.application.chapter_code import remove_unused_code
+from evertome.generation.application.chapter_code import remove_unused_code, unused_code_section
 from evertome.generation.application.checks import chapter_plan
 from evertome.generation.application.phases.write import prompts
 from evertome.generation.application.phases.write.nodes import (
@@ -125,7 +125,7 @@ def writer_prompt(node_context: NodeContext) -> str:
         f"{check_command()} {chapter_id}",
         assets_summary(paths_of(node_context), design),
         settings_of(services_of(node_context)).verify_code,
-    )
+    ) + unused_code_section(paths_of(node_context), design, [chapter_id])
 
 
 @receives(WriterReport)
@@ -247,6 +247,7 @@ def content_prompt(node_context: NodeContext) -> str:
         + str(node_context.context.get("practice_errors", []))
         + quality.instructions(node_context.context.get("measurements", {}), design)
         + listing_versions.section(paths_of(node_context), [chapter_id])
+        + unused_code_section(paths_of(node_context), design, [chapter_id])
         + "\n".join(
             x
             for x in node_context.context.get("gate_problems", [])
