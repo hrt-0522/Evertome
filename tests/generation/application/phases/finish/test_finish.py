@@ -3,6 +3,8 @@
 import dataclasses
 from pathlib import Path
 
+import pytest
+
 from evertome.common.files import read_json, write_json_atomic
 from evertome.entrypoints.api.schemas.finish import FinishView
 from evertome.entrypoints.bootstrap import book_app, make_runner, open_book
@@ -151,3 +153,34 @@ async def test_fixes_that_need_code_changes_go_to_the_revise_phase(book, run_pla
     revisions = open_book(book).revisions
     problems = [revisions.find(item).problem for item in result["human_items"]]
     assert "［1.1］出力の文字の揺れ" in problems and "［1.1］本文の揺れ" in problems
+
+
+@pytest.mark.parametrize("lost", ["session", "report"])
+async def test_findings_nobody_looked_at_go_to_the_revise_phase(book, run_plan, lost):
+    """セッションが落ちた束と、報告になかった指摘は、修正で直す。判断して残したものは回さない（#769）。"""
+    paths = await written_book(book, run_plan)
+
+    def agent(options, prompt, services):
+        title = options.output_format["schema"]["title"]
+        data = respond(options, prompt, services)
+        if title == "PartConsistencyReview" and data["findings"]:
+            data["findings"] = [
+                dict(kind="表記", pages=["ch01"], location="1.1", problem=text, fix="そろえる")
+                for text in ("見ていない揺れ", "わざと残した揺れ")
+            ]
+        elif title == "FinisherReport":
+            if lost == "session":
+                return None  # 形の合わない返事が続くと、束ごと飛ばす
+            data["results"] = [
+                {**result, "done": False, "note": "意味が変わる"} for result in data["results"][1:]
+            ]
+        return data
+
+    app = dataclasses.replace(book_app(book, FINISH_GRAPH), simulation_responder=agent)
+    await make_runner(app, simulate=True, simulate_step=0).start(FINISH_GRAPH, {})
+    result = read_json(paths.finish_report_path)
+    FinishView.of(finish_view(open_book(book)))
+    revisions = open_book(book).revisions
+    problems = [revisions.find(item).problem for item in result["human_items"]]
+    assert "［1.1］見ていない揺れ" in problems
+    assert ("［1.1］わざと残した揺れ" in problems) is (lost == "session")
