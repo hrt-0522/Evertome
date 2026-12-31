@@ -7,6 +7,7 @@ from evertome.generation.adapters.claude.session import SessionOutcome
 from evertome.generation.adapters.storage.conversations import IntakeStore
 from evertome.generation.application.dialog import Question
 from evertome.generation.application.phases.requirements.model import IntakeSpec, TurnResult
+from evertome.generation.application.phases.requirements.prompts import INTERVIEWER
 from evertome.generation.application.phases.requirements.turn import IntakeTurnRunner
 
 SCHEMA = {
@@ -128,3 +129,10 @@ async def test_simulated_turns_need_no_model(tmp_path):
     state = await runner.answer({}, "テーマ")
     assert state.draft == {"audience": "x"}
     assert not state.busy
+
+
+def test_the_interviewer_leaves_how_to_show_things_to_the_planner():
+    """見せ方は計画役が考える。道具から聞くと、おまかせの答えで先に決まってしまう（#780）。"""
+    assert "図の多さ" not in INTERVIEWER
+    rule = next(line for line in INTERVIEWER.splitlines() if "見せ方" in line)
+    assert "聞かない" in rule and "著者が自分から" in rule and "constraints" in rule
