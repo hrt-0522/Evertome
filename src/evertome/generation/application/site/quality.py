@@ -232,14 +232,30 @@ def targets(tests: list[Data]) -> str:
     )
 
 
+def checks_to_return(chapters: dict[str, list[Data]]) -> str:
+    """learning_checks に返す教材の一覧。直しに関係のない教材も省かせない（#773）。"""
+    lines = [
+        f'- chapter="{chapter}" id="{case["id"]}" anchor="{case["practice"]["anchor"]}"'
+        for chapter, tests in chapters.items()
+        for case in tests
+    ]
+    return (
+        f"learning_checks に返す教材は、次の全部で {len(lines)} 件。再検査でも、直しに関係のない"
+        "教材や前に合格した教材を省かない。1 件でも抜けると、この検査ははじめからやり直しになる。\n"
+        + "\n".join(lines)
+    )
+
+
 def instructions(reports: Data, design: Data) -> str:
     if not reports:
         return ""
-    order = "\n".join(targets(tests) for tests in measured_cases(design, reports).values())
+    chapters = measured_cases(design, reports)
+    order = "\n".join(targets(tests) for tests in chapters.values())
     return f"""
 ## 操作実測と査読
 各教材の実測を独立に検算し、直前の本文との対応、単位と誤解を点検。
-learning_checks に章 chapter と教材 id ごとに本文の anchor、
+{checks_to_return(chapters)}
+1 件ごとに、一覧の chapter・id・anchor をそのまま写し、
 誤答の原因 diagnosis、別条件に応用できる理由 transfer、
 series は各試行を初期列から独立に計算し、最後に小数第7位を四捨五入。
 各問の targets の指標のみ順に actual（引用符なしの数値2個。他は空）を返す。

@@ -75,7 +75,11 @@ class LearningCheck(BaseModel, allow_inf_nan=False):
 
 
 class Review(BaseModel):
-    learning_checks: list[LearningCheck] = Field(default_factory=list)
+    learning_checks: list[LearningCheck] = Field(
+        default_factory=list,
+        description="内容の検査だけが使う。指示の「learning_checks に返す教材」の一覧を 1 件も"
+        "省かず返す（一覧がなければ空）",
+    )
     material_findings: list[MaterialFinding] = Field(default_factory=list)
     scope: str = Field(description="検査した範囲（初回は章全体、再検査は前の周の誤りと差分）")
     previous_error_checks: list[PreviousErrorCheck] = Field(
