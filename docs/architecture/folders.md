@@ -51,7 +51,7 @@ src/evertome/
 │   ├── domain/          rubric.py（物差し）・ports.py（章を読む口・採点役・結果を出す口）・machine.py（機械の採点役と最初の物差し。#343）・llm.py（LLM の採点役と、その物差し。#346）・runs.py（採点の 1 回と、その置き場の口。#346）・problem_sets.py（問題のセット：モデルを比べる決まった要件書と、その指紋。#523）
 │   ├── application/     grading.py（章を物差しの項目ごとに採点して、約束 3 の記録にする）
 │   ├── adapters/        telemetry.py（結果を OpenTelemetry の出来事として出す）・artifacts.py（採点する章を約束 4 で読む。#341）・run_store.py（採点の記録のファイル books/.evaluations/。#346）・duckdb_queries.py（採点の記録を DuckDB でその場で読み、点の推移にする。#506、ADR 0092）・problem_sets.py（同梱の問題のセットを読み、指紋の控えと照らす。#523）
-│   └── problem_sets/    問題のセットの中身（<id>/v<番号>.json）と指紋の控え digests.json。使ったバージョンは書き換えない（ADR 0098）
+│   └── problem_sets/    問題のセットの中身（<id>/v<番号>.json）と指紋の控え digests.json。git-basics と、見せ方を何も書かない server-queues。使ったバージョンは書き換えない（ADR 0098）
 ├── observability/       観測の基盤（ADR 0091。生成・評価・配布・エンジンと互いに import しない。#503）
 │   ├── domain/          aggregation.py（スパンの集計）・units.py（仕事の単位の切り方）・usage.py（日ごと・本ごとの費用と、問い合わせる期間。#534）・ports.py（記録を読む口）
 │   ├── application/     runs.py（実行 1 つの合計・集計・仕事の単位・スパン・生ログ）・usage.py（本をまたいだ日ごとの費用。#534）

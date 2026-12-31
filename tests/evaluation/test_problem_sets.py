@@ -48,3 +48,17 @@ def test_every_packaged_version_has_its_digest_recorded():
     library = PackagedProblemSets()
     for problem_set in library.list():
         assert library.get(problem_set.ref).digest == problem_set.digest
+
+
+# 見せ方の言葉。混ざると、道具が自分で考えたのか、要件に従っただけなのかが分からなくなる
+PRESENTATION = (
+    "図 グラフ スライダー 動く 動か 操作 アニメ 可視化 視覚 表示 見せ 手を動 体験 試せ 演習 コード"
+)
+
+
+def test_the_queue_set_says_nothing_about_how_to_show_things():
+    """見せ方を道具が自分で考えるかを確かめる題材（#779）。"""
+    queues = PackagedProblemSets().get("server-queues@1")
+    assert "format" not in queues.requirements
+    text = json.dumps(queues.requirements, ensure_ascii=False)
+    assert [word for word in PRESENTATION.split() if word in text] == []
