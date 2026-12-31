@@ -27,19 +27,32 @@ def names_file(text: str, file: str) -> bool:
     return bool(re.search(rf"(?<![\w.-]){re.escape(file)}(?![\w.-])", text))
 
 
-def unused_code(paths: BookPaths, design: dict[str, Any], page: str) -> list[str]:
-    """本文・設計書・同じページのほかのコードのどれも名前を挙げていないコード（#774）。"""
-    files = [path for path in chapter_code_files(paths, page) if path.name != RUN_LOG_NAME]
+def unused_code(
+    paths: BookPaths, design: dict[str, Any], page: str, leaving: list[str] | None = None
+) -> list[str]:
+    """本文・設計書・同じページのほかのコードのどれも名前を挙げていないコード（#774）。
+
+    leaving は消すつもりのファイル。これから消えるコードが使っていても、使っているとは数えない。
+    """
+    files = {
+        path.relative_to(paths.root).as_posix(): path
+        for path in chapter_code_files(paths, page)
+        if path.name != RUN_LOG_NAME
+    }
     text = named_by_page(paths, design, page)
-    codes = {path: path.read_text(encoding="utf-8", errors="replace") for path in files}
+    codes = {
+        name: path.read_text(encoding="utf-8", errors="replace")
+        for name, path in files.items()
+        if name not in (leaving or [])
+    }
     return [
-        path.relative_to(paths.root).as_posix()
-        for path in files
+        name
+        for name, path in files.items()
         if not names_file(text, path.name)
         and not any(
             names_file(code, path.name) or re.search(rf"\b{re.escape(path.stem)}\b", code)
             for other, code in codes.items()
-            if other != path
+            if other != name
         )
     ]
 
@@ -59,16 +72,21 @@ def unused_code_section(paths: BookPaths, design: dict[str, Any], pages: list[st
 
 
 def named_by_page(paths: BookPaths, design: dict[str, Any], page: str) -> str:
-    """このページの本文と設計（コードの名前が出てくる所）。"""
+    """このページの本文と、設計が挙げるコード。
+
+    合格の条件などの文は見ない。「古い名前が残っていない」と書いてあるだけで使っていることになる（#777）。
+    """
     draft = paths.draft_path(page)
-    text = draft.read_text(encoding="utf-8") if draft.exists() else ""
-    details = [
-        str(detail)
-        for part in design.get("parts", [])
-        for detail in part.get("chapters", [])
-        if detail["chapter_id"] == page
-    ]
-    return "\n".join([text, *details])
+    names = [draft.read_text(encoding="utf-8")] if draft.exists() else []
+    for part in design.get("parts", []):
+        for detail in part.get("chapters", []):
+            if detail["chapter_id"] != page:
+                continue
+            if detail.get("listings") is None:
+                names.append(str(detail.get("code", "")))  # 掲載コードの欄がない前の設計
+            else:
+                names += [listing["file"] for listing in detail["listings"]]
+    return "\n".join(names)
 
 
 def remove_unused_code(
@@ -76,15 +94,13 @@ def remove_unused_code(
 ) -> list[str]:
     """書く役が要らないと報告したコードを消し、消したファイルを返す（#774）。
 
-    書く役にはファイルを消す道具がない。消すのは受け持ちのページのコードだけで、本文か設計書が
-    まだ名前を挙げているものと RUN_LOG.md は残す。
+    書く役にはファイルを消す道具がない。消すのは受け持ちのページのコードだけで、本文・設計書・
+    残るコードがまだ使っているものと RUN_LOG.md は残す。
     """
     removed = []
     for page in pages:
-        used = named_by_page(paths, design, page)
-        for path in chapter_code_files(paths, page):
-            name = path.relative_to(paths.root).as_posix()
-            if name in names and path.name != RUN_LOG_NAME and not names_file(used, path.name):
-                path.unlink()
+        for name in unused_code(paths, design, page, leaving=names):
+            if name in names:
+                (paths.root / name).unlink()
                 removed.append(name)
     return removed

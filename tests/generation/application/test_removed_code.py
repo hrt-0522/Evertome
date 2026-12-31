@@ -14,7 +14,9 @@ from evertome.generation.domain.layout import BookPaths
 
 
 def design(*files):
-    detail = {"chapter_id": "ch05", "code": [{"file": name} for name in files]}
+    listings = [{"file": name, "stdout": ""} for name in files]
+    old = "ex05.py の名前が、設計・本文・code のどこにも残っていない"
+    detail = {"chapter_id": "ch05", "listings": listings, "acceptance": [old]}
     return {"parts": [{"chapters": [detail]}]}
 
 
@@ -97,3 +99,21 @@ def test_unused_code_is_listed_for_the_writer(paths):
     assert "- code/ch05/ex05.py" in section and "- code/ch06/ex06.py" in section
     assert "removed_files" in section
     assert unused_code_section(paths, design("node.py", "ex05.py"), ["ch05"]) == ""
+
+
+def test_an_older_design_names_its_code_in_the_code_field(paths):
+    """掲載コードの欄がない前の設計では、コードの欄の文を見る。"""
+    detail = {"chapter_id": "ch05", "listings": None, "code": [{"title": "ex05.py と node.py"}]}
+    older = {"parts": [{"chapters": [detail]}]}
+    assert unused_code(paths, older, "ch05") == []
+
+
+def test_code_that_other_code_reads_is_kept(paths):
+    """書く役が間違えて挙げても、残るコードが読み込むものは消さない。一緒に消すものどうしは数えない。"""
+    folder = paths.code_dir / "ch05"
+    (folder / "remove_node.py").write_text("from shared import size\n", encoding="utf-8")
+    (folder / "shared.py").write_text("size = 1\n", encoding="utf-8")
+    (folder / "node.py").write_text("import ex05\n", encoding="utf-8")
+    asked = ["code/ch05/ex05.py", "code/ch05/node.py", "code/ch05/shared.py"]
+    assert remove_unused_code(paths, design(), ["ch05"], asked) == asked[:2]
+    assert (folder / "shared.py").exists()
