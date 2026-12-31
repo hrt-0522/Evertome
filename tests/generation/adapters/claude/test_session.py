@@ -1,5 +1,6 @@
 import json
 
+import pytest
 from claude_agent_sdk import (
     AssistantMessage,
     ClaudeAgentOptions,
@@ -116,3 +117,27 @@ async def test_model_from_response_only_when_usage_missing(monkeypatch, tmp_path
     assert not (await run_with(monkeypatch, tmp_path, [result])).models
     observed = await run_with(monkeypatch, tmp_path, [assistant("m1", 3), result])
     assert observed.models == ["claude-opus-5-5"]
+
+
+UNREACHABLE = "API Error: Can't reach the API server — check your internet or DNS (ENOTFOUND)"
+
+
+@pytest.mark.parametrize(
+    ("result", "status", "limit_type"),
+    [
+        (UNREACHABLE, None, "network"),
+        ("API Error: Connection error.", None, "network"),
+        ("API Error: Request timed out.", None, "network"),
+        # 応答が返ったあとのエラーは、待っても直るとは限らないので数える
+        ("API Error: 500 Internal server error", 500, None),
+        ("API Error: Claude's response exceeded the 32000 output token maximum", None, None),
+        ("章に connection の説明を書いた", None, None),
+    ],
+)
+async def test_an_unreachable_server_is_told_from_other_errors(
+    monkeypatch, tmp_path, result, status, limit_type
+):
+    """ネットが切れているときの結果（#771）。subtype は success で、状態の番号もない。"""
+    message = result_message(is_error=True, num_turns=1, result=result, api_error_status=status)
+    outcome = await run_with(monkeypatch, tmp_path, [message], RuntimeError("exit code: 1"))
+    assert (outcome.status, outcome.limit_type) == ("error", limit_type)

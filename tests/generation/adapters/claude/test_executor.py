@@ -1,3 +1,4 @@
+import dataclasses
 import json
 from pathlib import Path
 
@@ -373,3 +374,14 @@ async def test_a_dialog_outside_a_trace_writes_no_spans(tmp_path):
     request = DialogRequest("説明役", ["Read"], None, 5, tmp_path, {"type": "object"})
     reply = await ClaudeDialog(fake_session)("聞く", request, tmp_path / "s.jsonl")
     assert reply.status == "ok" and not (tmp_path / "run").exists()
+
+
+async def test_an_unreachable_server_waits_instead_of_counting_an_attempt(tmp_path):
+    async def fake_session(prompt, options, log_path):
+        return dataclasses.replace(outcome(log_path), status="error", limit_type="network")
+
+    with pytest.raises(RateLimited) as limited:
+        await AgentNodeExecutor(tmp_path, fake_session)(
+            make_context(tmp_path), writer_role(tmp_path)
+        )
+    assert limited.value.limit_type == "network"
