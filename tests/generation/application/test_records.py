@@ -135,6 +135,7 @@ REVISION_WRITES = {
     "edit",
     "apply_judgment",
     "decline_stale_checks",
+    "wait_for_chapters",
     "release_held",
     "release_stale_fixing",
     "start_fixing",
@@ -156,13 +157,14 @@ def test_every_revision_write_happens_inside_the_lock(lock):
     revisions.release_stale_fixing()
     revisions.start_fixing(first.id)
     revisions.finish(first.id, fixed=False, note=HELD_NOTE, max_attempts=1)
+    revisions.wait_for_chapters(first.id)
     revisions.release_held(set())  # 待っていた章が直った
     revisions.finish(first.id, fixed=True, note="直した", max_attempts=3)
     revisions.save(revisions.items())
     assert lock.depth == 0
     statuses = {item.id: item.status for item in repository.records}
     assert statuses == {first.id: "fixed", second.id: "declined", third.id: "declined"}
-    assert repository.saves == 14
+    assert repository.saves == 15
 
 
 def test_revisions_locked_covers_a_whole_procedure(lock):
