@@ -30,6 +30,7 @@ from evertome.generation.application.agents import (
     writer_tools,
 )
 from evertome.generation.application.assets import assets_summary
+from evertome.generation.application.chapter_code import remove_unused_code
 from evertome.generation.application.checks import chapter_plan
 from evertome.generation.application.phases.write import prompts
 from evertome.generation.application.phases.write.nodes import (
@@ -133,12 +134,16 @@ def handle_writer(node_context: NodeContext, report: WriterReport) -> NodeResult
     services_of(node_context).chapter_rounds.save_round_file(
         chapter_id, attempt, round_number, "writer", report.model_dump()
     )
+    removed = remove_unused_code(
+        paths_of(node_context), design_of(node_context), [chapter_id], report.removed_files
+    )
     return NodeResult(
         "done",
         updates={"error_streak": 0},
         attributes={
             "book.write.ledger_candidates": len(report.ledger_candidates),
             "book.write.plan_problems": len(report.plan_problems),
+            "book.write.removed_files": len(removed),
         },
         note=report.summary[:300],
     )
