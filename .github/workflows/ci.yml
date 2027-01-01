@@ -209,7 +209,7 @@ jobs:
         if: steps.scope.outputs.code == 'true'
         run: npx --yes @stoplight/spectral-cli@6.17.1 lint api/openapi.json --ruleset api/spectral.json --fail-severity=warn
 
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         if: github.event_name == 'pull_request' && steps.scope.outputs.code == 'true'
         with:
           go-version: stable
